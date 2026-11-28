@@ -1,0 +1,26 @@
+--- job 3
+BEGIN
+nuel_raw|"Duplicate identifier: nuel=100000002 appears in 194 rows: 1087, 1107, 1197, 1248, 1519, 1520, 1521, 1596, 160|194
+nuel_raw|"Duplicate identifier: nuel=100000001 appears in 40 rows: 1677, 2049, 2166, 2181, 2732, 2734, 2762, 3075, 3141|40
+ROLLBACK
+--- job 4
+BEGIN
+legal_unit_nuit_raw|"Legal unit not found with provided identifiers."|7640
+physical_address_part3|{"limit": "200", "too_long": 210}|1
+physical_address_part3|{"limit": "200", "too_long": 229}|1
+ROLLBACK
+--- job 5
+BEGIN
+batch_error_process_activity|"new row for relation \"activity\" violates check constraint \"One and only one statistical unit id must be se|7642
+batch_error_process_contact|"new row for relation \"contact\" violates check constraint \"One and only one statistical unit id must be set|7642
+legal_unit_nuit_raw|"Legal unit not found with provided identifiers."|7592
+unhandled_error_process_est|"new row for relation \"establishment\" violates check constraint \"enterprise_id enables sector_id\""|48
+stat_employees|"new row for relation \"stat_for_unit\" violates check constraint \"One and only one statistical unit id must |48
+stat_homens|"new row for relation \"stat_for_unit\" violates check constraint \"One and only one statistical unit id must |48
+ROLLBACK
+--- job 6
+BEGIN
+legal_unit_nuit_raw|"Legal unit not found with provided identifiers."|7592
+physical_address_part3|{"limit": "200", "too_long": 210}|1
+physical_address_part3|{"limit": "200", "too_long": 229}|1
+ROLLBACK
