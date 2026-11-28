@@ -48,5 +48,6 @@ Cause found for the Norway case (rolled-back prototype 2026-11-21, tmp/slack-tod
 2026-11-23 (Rabbit) Norway (rune) evidence for the first check: Erik's jobs 5 and 6 failed in processing (792,183 rows each, all existing establishments from 2026-11-07, job period from 2026-01-01, no name / no legal unit); cause as in this task's details. Dev jobs 5 and 6 are noted above.
 
 
+file:import-jobs-dev-demo-2026-11-28.log (5048 bytes, sha256:7f6d14d3)
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)

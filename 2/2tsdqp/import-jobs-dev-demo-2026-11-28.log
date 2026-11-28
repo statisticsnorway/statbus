@@ -1,0 +1,39 @@
+=== dev
+ id |            definition             |       state        |  created   | total_rows | imported_rows | error_count | warning_count |                                                                  job_error                                                                   
+----+-----------------------------------+--------------------+------------+------------+---------------+-------------+---------------+----------------------------------------------------------------------------------------------------------------------------------------------
+  3 | legal_unit_job_provided           | finished           | 2026-11-17 |       8195 |          7961 |         234 |          1791 | 
+  4 | establishment_for_lu_job_provided | finished           | 2026-11-17 |       9266 |          1624 |        7642 |           666 | 
+  5 | establishment_for_lu_job_provided | failed             | 2026-11-17 |       7642 |             0 |        7594 |            21 | {"process_contact_error": "new row for relation \"contact\" violates check constraint \"One and only one statistical unit id must be set\""}
+  6 | establishment_for_lu_job_provided | finished           | 2026-11-17 |       7642 |            48 |        7594 |            21 | 
+  7 | legal_unit_source_dates           | waiting_for_upload | 2026-11-25 |            |             0 |           0 |             0 | 
+(5 rows)
+
+=== demo
+ id |            definition             |       state        |  created   | total_rows | imported_rows | error_count | warning_count | job_error 
+----+-----------------------------------+--------------------+------------+------------+---------------+-------------+---------------+-----------
+ 81 | legal_unit_job_provided           | rejected           | 2026-10-30 |        144 |             0 |         144 |             0 | 
+ 82 | legal_unit_job_provided           | finished           | 2026-10-30 |        144 |           144 |           0 |             2 | 
+ 83 | establishment_for_lu_job_provided | rejected           | 2026-10-30 |         10 |             0 |          10 |             0 | 
+ 84 | establishment_for_lu_job_provided | finished           | 2026-10-30 |         10 |             9 |           1 |             0 | 
+ 86 | establishment_for_lu_job_provided | finished           | 2026-10-30 |          1 |             1 |           0 |             0 | 
+ 87 | establishment_for_lu_job_provided | waiting_for_upload | 2026-10-30 |            |             0 |           0 |             0 | 
+ 88 | legal_unit_job_provided           | waiting_for_upload | 2026-10-30 |            |             0 |           0 |             0 | 
+(7 rows)
+
+=== no
+ id |              definition               |  state   |  created   | total_rows | imported_rows | error_count | warning_count |                                                                  job_error                                                                   
+----+---------------------------------------+----------+------------+------------+---------------+-------------+---------------+----------------------------------------------------------------------------------------------------------------------------------------------
+  1 | brreg_hovedenhet_2025                 | finished | 2026-11-08 |    1134476 |       1134475 |           1 |         53592 | 
+  2 | brreg_underenhet_2025                 | finished | 2026-11-08 |     823768 |        823767 |           1 |         26321 | 
+  3 | brreg_roller_2025                     | finished | 2026-11-08 |      33710 |         29504 |        4206 |             0 | 
+  5 | establishment_for_lu_job_provided     | failed   | 2026-11-11 |     792183 |          8000 |           0 |             0 | {"process_establishment_unhandled_error": "null value in column \"name\" of relation \"establishment\" violates not-null constraint"}
+  6 | establishment_for_lu_job_provided     | failed   | 2026-11-11 |     792183 |          8000 |           0 |             0 | {"process_establishment_unhandled_error": "new row for relation \"establishment\" violates check constraint \"Must have either legal_unit_id
+  7 | establishment_without_lu_job_provided | rejected | 2026-11-11 |     792183 |             0 |      792183 |             0 | 
+  8 | legal_unit_job_provided               | finished | 2026-11-11 |    1056318 |       1056318 |           0 |             0 | 
+  9 | legal_unit_source_dates               | finished | 2026-11-12 |    1056318 |       1056318 |           0 |             0 | 
+ 10 | legal_unit_job_provided               | finished | 2026-11-13 |    1048575 |       1048575 |           0 |             0 | 
+ 11 | legal_unit_job_provided               | finished | 2026-11-13 |    1048575 |       1048575 |           0 |             0 | 
+ 12 | legal_unit_job_provided               | finished | 2026-11-13 |          5 |             5 |           0 |             0 | 
+ 13 | legal_unit_job_provided               | finished | 2026-11-13 |          5 |             5 |           0 |             0 | 
+(12 rows)
+
