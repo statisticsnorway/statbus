@@ -9,8 +9,9 @@ import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
 // uploads that do not pass this page.
 test("the upload page refuses a sector and a legal form column for establishments of legal units", async ({
   signedIn: page,
+  e2eMarker,
 }) => {
-  const comment = `2tsdqp e2e ${Date.now()}`;
+  const comment = `2tsdqp ${e2eMarker}`;
   const job = await startEstablishmentsJob(page, comment);
 
   const dir = mkdtempSync(join(tmpdir(), "2tsdqp-"));

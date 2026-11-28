@@ -6,8 +6,8 @@ import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
 // dbmsxy: the upload page states the file's columns on the job (import_job.upload_columns) and the
 // upload route checks the file against them, so a file with a column the import does not take
 // (named "Ignored" in the preview) uploads: the column is kept in the upload table and never written.
-test("a file with an ignored column uploads; the job records its whole header", async ({ signedIn: page }) => {
-  const comment = `dbmsxy e2e ${Date.now()}`;
+test("a file with an ignored column uploads; the job records its whole header", async ({ signedIn: page, e2eMarker }) => {
+  const comment = `dbmsxy ${e2eMarker}`;
   const job = await startEstablishmentsJob(page, comment);
 
   const dir = mkdtempSync(join(tmpdir(), "dbmsxy-"));
