@@ -1,0 +1,32 @@
+---
+id: 0jx3vj
+title: "Map's 'without a region' count asks /rest for quality_finding, which is gone"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-11-29
+updated: 2026-11-29
+---
+
+## Goal
+The Regions map's 'Units in <country> without a region' row shows its number.
+
+## Purpose
+SearchMapPageClient counts with select=unit_id,quality_finding!inner() and quality_finding.rule=eq.missing_region; quality_finding was replaced by statistical_unit.quality_check_ids (h9mhxe), so PostgREST answers 400 and the row shows '…' forever.
+
+## Principle
+The count reads the same finding the missing_region check lists, as the List does.
+
+## Details
+Seen on slot c 2026-11-29 while checking 5necw2: HEAD /rest/statistical_unit?domestic=is.true&...&select=unit_id,quality_finding!inner()&quality_finding.rule=eq.missing_region... -> 400 (tmp/5necw2-map-diag.spec.ts). The facets hold 1 establishment without a region at the time. resolveQualityForCount in SearchMapPageClient.tsx.
+
+## Depends on
+
+## Acceptance
+- [ ] The map at the country shows the missing_region count (a Playwright check reads the number)
+
+## Notes
