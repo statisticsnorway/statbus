@@ -10,7 +10,7 @@ labels:
   - certificate
   - ubuntu
 group: ""
-rank: "zzzzzzzzzzy3"
+rank: "zzzzzzzzzzv8"
 dependencies:
   - STATBUS-389
 priority: high

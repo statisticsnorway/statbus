@@ -11,7 +11,7 @@ labels:
   - worker
   - security
 group: ""
-rank: "zzzzzzzzzzx"
+rank: "zzzzzzzzzzv1"
 dependencies: []
 documentation:
   - doc/design/smtp2go-email.md
