@@ -16,13 +16,13 @@ updated: 2026-11-28
 Each statistic's sort uses one index over only the units that report it, replacing today's two full-table indexes, with the same order.
 
 ## Purpose
-Today each statistic has two btree indexes on statistical_unit (su_ss_<code>_sum_asc_idx and _desc_idx, 160-177 MB each on Norway), yet only 5% of rows report employees and none report turnover on the test slot; the desc scan walks every blank before the values (204 ms worst seen). Owner 2026-11-28 15:35.
+Today each statistic has two btree indexes on statistical_unit (su_ss_<code>_sum_asc_idx and _desc_idx, 160-177 MB each on Norway), yet only 5% of rows report employees and none report turnover on the test slot; the desc scan walks every blank before the values (204 ms worst seen).
 
 ## Principle
 Same order and results as today, blanks last either way. Measure before choosing, and choose from measurements. Each index's comment states which sort it serves.
 
 ## Details
-After the release. Techniques to consider: partial indexes, backward scans, a UNION ALL of the value and blank parts, incremental sort, a function or view Search reads through. Indexes are built by admin.generate_statistical_unit_jsonb_indices (migration 20261112154059) for every enabled statistic; Search sorts on stats_summary->code->sum asc or desc.nullslast, then unit_type, unit_id (app/src/app/search). Reports Map's Top Units (ppvxg2) sends the same /rest/statistical_unit order with sum not.is.null, so it uses these indexes too and is measured with them. Measurements so far: tmp/ppvxg2-index-worst.sql/.log, tmp/ppvxg2-index-shape.sql/.log (5,230,988 rows; 261,906 with employees; 0 with turnover). Likely shape: one partial index WHERE stats_summary->code->'sum' IS NOT NULL, read forwards or backwards, plus the blanks after it by an existing (unit_type, unit_id) order; Search's query must then read values and blanks as two parts.
+Owner 2026-11-28 22:47 moved it to tonight ('an obvious win'). Techniques to consider: partial indexes, backward scans, a UNION ALL of the value and blank parts, incremental sort, a function or view Search reads through. Indexes are built by admin.generate_statistical_unit_jsonb_indices (migration 20261112154059) for every enabled statistic; Search sorts on stats_summary->code->sum asc or desc.nullslast, then unit_type, unit_id (app/src/app/search, searchOrderApiParam in app/src/atoms/search.ts once ppvxg2 lands). Reports Map's Top Units (ppvxg2) sends the same /rest/statistical_unit order with sum not.is.null, so it uses these indexes too and is measured with them; test/sql/359 section 627.3 (on branch review/ppvxg2-reports-map until ppvxg2 lands) checks it reads an index in order. Measurements so far: tmp/ppvxg2-index-worst.sql/.log, tmp/ppvxg2-index-shape.sql/.log, tmp/ppvxg2-bench.sql/.log/.csv (5,230,988 rows; 261,906 with employees; 0 with turnover). Likely shape: one partial index WHERE stats_summary->code->'sum' IS NOT NULL, read forwards or backwards, plus the blanks after it by an existing (unit_type, unit_id) order; Search's query must then read values and blanks as two parts.
 
 ## Depends on
 
