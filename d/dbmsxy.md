@@ -12,10 +12,13 @@ created: 2026-11-21
 updated: 2026-11-21
 doing_since: "2026-11-28T19:34"
 doing_with: "7dw69p"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+waiting_on: "deer's rebased commit with the 4 review items fixed"
+waiting_since: "2026-11-28T19:53"
+waiting_asked_by: "rabbit"
 ---
 
 ## Goal
@@ -81,3 +84,4 @@ check 10: 9dad1ff16, test 426.7-426.9 (plus 426.10 gap status): keep leaves blan
 Waiting on deer's rebased commit, which addresses the 4 review items; after that, rabbit re-reviews and pushes. The UI (upload-columns.ts, import-job-upload.tsx, uncommitted in statbus) goes in after deer's columns land, once the owner has looked at it in Firefox.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
+- 2026-11-28T19:53 doing/active -> doing/waiting (wait)
