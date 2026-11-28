@@ -30,6 +30,7 @@ Owner 2026-11-28 22:47 moved it to tonight ('an obvious win'). Techniques to con
 - [ ] A measured comparison on the Norway copy (index sizes; Search top page by employees and turnover, asc and desc, for Norway, a county and a municipality) before and after, saved in tmp/ and noted here
 - [ ] Search's order is unchanged: a test compares the first pages before and after for a statistic with values and one without
 - [x] [Owner] The approach is approved before the migration is written
+- [ ] Reports Map's Top Units requests (tmp/ppvxg2-bench.sql) are timed before and after on the Norway data, recorded in Notes
 
 ## Notes
 
