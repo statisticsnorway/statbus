@@ -28,7 +28,7 @@ Jobs in Norway (Erik, 2026-11-11: 'null value in column name of relation establi
 Analysis is the gate: it checks what the chosen merge mode will need from each row against the target as it is, so processing errors mean a bug in analysis, not in the file.
 
 ## Relevant details
-Cause found for the Norway case (rolled-back prototype 2026-11-21, tmp/slack-todos/modes-bd.log): analyse_legal_unit and analyse_establishment require a name only when the unit is new (legal_unit_id IS NULL); analyse_valid_time checks only valid_from < valid_until. Nothing compares the row's period with the existing unit's life. With MERGE_ENTITY_PATCH (insert_or_update, the seeded default), a row whose period starts before the unit existed inserts that earlier stretch from the file's columns alone, so NOT NULL columns (name; the establishment's legal_unit_id/enterprise_id link) are missing and processing fails. The dev failures are not yet inspected: the owner looks at them (2026-11-21). Related: dbmsxy (update only given columns).
+Cause found for the Norway case (rolled-back prototype 2026-11-21, tmp/slack-todos/modes-bd.log): analyse_legal_unit and analyse_establishment require a name only when the unit is new (legal_unit_id IS NULL); analyse_valid_time checks only valid_from < valid_until. Nothing compares the row's period with the existing unit's life. With MERGE_ENTITY_PATCH (insert_or_update, the seeded default), a row whose period starts before the unit existed inserts that earlier stretch from the file's columns alone, so NOT NULL columns (name; the establishment's legal_unit_id/enterprise_id link) are missing and processing fails. Related: dbmsxy (update only given columns).
 
 ## Depends on
 
@@ -38,7 +38,7 @@ Cause found for the Norway case (rolled-back prototype 2026-11-21, tmp/slack-tod
 - [ ] The same for an establishment update row without its legal unit link; a SQL test asserts it
 - [ ] On dev after the release, a clone of job 5 finishes with no processing error: its 48 sector rows are refused in analysis with the sector message and nothing else fails; the result is recorded here
 - [ ] An establishment-of-legal-unit row with a sector code is refused in analysis with a message saying the sector belongs to its legal unit; a SQL test asserts the row's state, action and error
-- [ ] A row that fails in processing fails alone: the other rows' units, statistics, contacts and activities are written; a SQL test with one bad row asserts the rest are processed
+- [-] ~~A row that fails in processing fails alone: the other rows' units, statistics, contacts and activities are written; a SQL test with one bad row asserts the rest are processed~~ (not relevant: owner 2026-11-28: processing writes in batches for efficiency; per-row failure there is a dead end. Analysis refuses every row processing cannot write, rabbit, 2026-11-28)
 - [ ] An upload for establishments of legal units whose file has a column an establishment cannot hold (sector, legal form) is refused on the upload page with a message naming the column; a Playwright test asserts it
 
 ## Notes
