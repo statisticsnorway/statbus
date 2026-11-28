@@ -41,6 +41,9 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [ ] Analysis runs only the steps whose columns the file carries; a test with a 3-column file asserts which steps ran
 - [ ] The job records which analysis steps ran and why the others were skipped (no column in the file); the job page shows it and a test asserts the record for a 3-column file
 - [ ] The job's data view shows only the columns of steps that ran for that job; a Playwright test on a 3-column job asserts the shown columns
+- [ ] An upload into a job whose upload_columns is not set is refused with a message naming how to set it; a SQL test asserts the refusal and that rows go in once the columns are set
+- [ ] For every strategy, a column not in upload_columns is never written: a SQL test per strategy, for a legal unit and an establishment, asserts the stored value is unchanged
+- [ ] With empty_cells_clear false a blank cell in a listed column keeps the stored value, with true it clears it; a SQL test asserts both, and that analysis reports how many stored values the job clears
 
 ## Notes
 
