@@ -12,10 +12,13 @@ created: 2026-11-28
 updated: 2026-11-28
 doing_with: "7dw69p"
 doing_since: "2026-11-28T15:41"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+waiting_on: "check 4: observed on a slot upgrade with running work"
+waiting_since: "2026-11-28T19:53"
+waiting_asked_by: "rabbit"
 ---
 
 ## Goal
@@ -47,3 +50,4 @@ check 3: service.go writes under 'Stopping services' interruptedWorkLine (worker
 landed e38bb5d on master 2026-11-28: upgrade: Upgrade Now names the worker's running work and asks to interrupt it…
 ## History
 - 2026-11-28T15:41 todo -> doing/active (take with 7dw69p)
+- 2026-11-28T19:53 doing/active -> doing/waiting (wait)
