@@ -47,3 +47,5 @@ check 2: 423.2: two enqueue_derive_statistical_unit_all under held exclusive loc
 check 3: 423.3: CALL worker.process_tasks() inside a transaction while exclusive held by another session completes its task
 
 check 5: cli/internal/migrate/lock_wait_test.go TestUpWithNothingPendingTakesNoLock: red tmp/test-skvfnn-go-red.log (lock taken), green tmp/test-skvfnn-go-green.log
+
+f8e132405 in statbus_a (not pushed). Check 4: Crystal wait_for_migrate_turn blocks on pg_advisory_lock_shared, no timer; type-checked only, not observed live. Check 6: wait message every 30 s unit-tested (TestLockWaitMessage*, TestReportLockWaitRepeatsUntilStopped); Ctrl-C not observed. Fast suite: 148 ok, 002 and 008 fail on sql_saga provenance_columns drift in the slot's db image, unrelated.
