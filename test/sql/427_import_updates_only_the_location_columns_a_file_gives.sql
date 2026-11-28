@@ -1,0 +1,104 @@
+BEGIN;
+
+\i test/setup.sql
+
+-- dbmsxy: locations follow the same contract as the units (test 426). A job's file changes only the
+-- location columns it carries (import_job.upload_columns): Erik's file of tax_ident, latitude and
+-- longitude sets the coordinates of each establishment's stored physical location from the job's
+-- date, and its address, region and country stay. A blank cell keeps the stored value unless the
+-- job clears it (import_job.empty_cells). A unit without a stored location gets one whose country
+-- is the installation's (settings.country_id), as for a file with an address and no country.
+
+CALL test.set_user_from_email('test.admin@statbus.org');
+
+\o /dev/null
+\set ECHO none
+\i samples/norway/getting-started.sql
+\o
+\set ECHO all
+
+-- Each establishment's physical and postal locations, by its tax_ident.
+CREATE FUNCTION pg_temp.locations(p_tax_ident_prefix text)
+RETURNS TABLE (tax_ident text, type public.location_type, valid_from date, valid_until date,
+               address_part1 text, postcode text, postplace text, region text, country text,
+               latitude numeric, longitude numeric, edit_comment text)
+LANGUAGE sql AS $$
+    SELECT ei.ident, l.type, l.valid_from, l.valid_until, l.address_part1, l.postcode, l.postplace,
+           r.code, c.iso_2, l.latitude, l.longitude, l.edit_comment
+      FROM public.location AS l
+      JOIN public.external_ident AS ei ON ei.establishment_id = l.establishment_id
+      JOIN public.external_ident_type AS eit ON eit.id = ei.type_id AND eit.code = 'tax_ident'
+      LEFT JOIN public.region AS r ON r.id = l.region_id
+      LEFT JOIN public.country AS c ON c.id = l.country_id
+     WHERE ei.ident LIKE p_tax_ident_prefix || '%'
+     ORDER BY ei.ident, l.type, l.valid_from;
+$$;
+
+-- A job on a job-provided definition, valid from p_from, stating its file's columns.
+CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_columns text[], p_comment text)
+RETURNS void LANGUAGE sql AS $$
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
+    SELECT id, p_slug, p_from, 'infinity', p_comment, false, p_columns
+      FROM public.import_definition WHERE slug = p_definition;
+$$;
+
+-- A legal unit and three establishments of it from 2024-01-01: 427000101 and 427000102 with a
+-- physical and a postal address, 427000103 without any location.
+SELECT pg_temp.new_job('import_427_lu', 'legal_unit_job_provided', '2024-01-01',
+       ARRAY['tax_ident', 'name'], 'Test 427 base');
+INSERT INTO public.import_427_lu_upload (tax_ident, name) VALUES ('427000001', 'Legal unit 427');
+CALL worker.process_tasks(p_queue => 'import');
+
+SELECT pg_temp.new_job('import_427_es', 'establishment_for_lu_job_provided', '2024-01-01',
+       ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'physical_address_part1', 'physical_postcode', 'physical_postplace',
+             'physical_region_code', 'latitude', 'longitude', 'postal_address_part1', 'postal_postcode', 'postal_postplace'],
+       'Test 427 base');
+INSERT INTO public.import_427_es_upload (tax_ident, legal_unit_tax_ident, name, physical_address_part1, physical_postcode, physical_postplace,
+                                         physical_region_code, latitude, longitude, postal_address_part1, postal_postcode, postal_postplace) VALUES
+    ('427000101', '427000001', 'Erdvig', 'Erdvig', '4770', 'HØVÅG', '42', NULL, NULL, 'Postboks 1', '4770', 'HØVÅG'),
+    ('427000102', '427000001', 'Bryggen', 'Bryggen 1', '5003', 'BERGEN', '46', '60.397000', '5.324000', 'Postboks 2', '5003', 'BERGEN'),
+    ('427000103', '427000001', 'No address', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.1 the stored locations before Erik's file"
+SELECT * FROM pg_temp.locations('4270001');
+
+-- Erik's file: tax_ident, latitude and longitude only, from 2025-01-01. 427000102 has a blank
+-- latitude and longitude, kept by default.
+SELECT pg_temp.new_job('import_427_coords', 'establishment_for_lu_job_provided', '2025-01-01',
+       ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 427 coordinates');
+INSERT INTO public.import_427_coords_upload (tax_ident, latitude, longitude) VALUES
+    ('427000101', '58.123456', '8.234567'),
+    ('427000102', '', ''),
+    ('427000103', '59.900000', '10.750000');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.2 the coordinates job finishes without an error; every row is used"
+SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_427_coords';
+SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_427_coords_data ORDER BY row_id;
+
+\echo "427.3 coordinates set from 2025-01-01, address, region and country kept; a blank keeps; a unit without a location gets one in the installation's country; postal untouched"
+SELECT * FROM pg_temp.locations('4270001');
+
+-- The same blank cells, with the job choosing to clear them.
+SELECT pg_temp.new_job('import_427_clear', 'establishment_for_lu_job_provided', '2026-01-01',
+       ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 427 clear');
+UPDATE public.import_job SET empty_cells = 'clear' WHERE slug = 'import_427_clear';
+INSERT INTO public.import_427_clear_upload (tax_ident, latitude, longitude) VALUES ('427000102', '', '');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.4 with empty_cells clear, the blank coordinates clear the stored ones from 2026-01-01, the address stays"
+SELECT state, error IS NOT NULL AS has_job_error, empty_cells_cleared_count FROM public.import_job WHERE slug = 'import_427_clear';
+SELECT * FROM pg_temp.locations('427000102');
+
+-- A postal-only file: the postal postcode changes, the physical location and the rest of the postal address stay.
+SELECT pg_temp.new_job('import_427_postal', 'establishment_for_lu_job_provided', '2026-06-01',
+       ARRAY['tax_ident', 'postal_postcode'], 'Test 427 postal');
+INSERT INTO public.import_427_postal_upload (tax_ident, postal_postcode) VALUES ('427000101', '4771');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.5 a postal postcode alone changes only the postal postcode from 2026-06-01"
+SELECT state, error IS NOT NULL AS has_job_error FROM public.import_job WHERE slug = 'import_427_postal';
+SELECT * FROM pg_temp.locations('427000101');
+
+ROLLBACK;

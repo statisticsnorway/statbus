@@ -33,10 +33,35 @@ BEGIN
       FROM jsonb_each(import.clearable_unit_columns(v_target)) AS c
      WHERE EXISTS (SELECT 1 FROM jsonb_array_elements_text(c.value) AS r WHERE r = ANY (v_clear_raw));
 
-    IF v_parts IS NULL THEN
-        RETURN 0;
+    v_count := 0;
+    IF v_parts IS NOT NULL THEN
+        EXECUTE format('SELECT COALESCE(sum(n), 0)::integer FROM (%s) AS parts(n)', v_parts) INTO v_count;
     END IF;
-    EXECUTE format('SELECT COALESCE(sum(n), 0)::integer FROM (%s) AS parts(n)', v_parts) INTO v_count;
+
+    -- dbmsxy: and the stored location values a blank cell clears (import.process_location's second
+    -- pass): per location type and clearable column the job clears, a blank in a row where the
+    -- unit's location of that type holds a value during the row's period. The country is never cleared.
+    SELECT string_agg(format($$
+        SELECT count(*) FROM public.%1$I AS dt
+         WHERE dt.action = 'use' AND dt.%2$I IS NOT NULL AND dt.%3$I IS NULL
+           AND EXISTS (SELECT 1 FROM public.location AS l
+                        WHERE l.%2$I = dt.%2$I AND l.type = %4$L::public.location_type AND l.%5$I IS NOT NULL
+                          AND public.from_until_overlaps(l.valid_from, l.valid_until, dt.valid_from, dt.valid_until))$$,
+            job.data_table_name /* %1$I */, v_id_column /* %2$I */, c.raw /* %3$I */, c.type /* %4$L */, c.col /* %5$I */), ' UNION ALL ')
+      INTO v_parts
+      FROM (VALUES
+              ('physical', 'address_part1', 'physical_address_part1_raw'), ('physical', 'address_part2', 'physical_address_part2_raw'),
+              ('physical', 'address_part3', 'physical_address_part3_raw'), ('physical', 'postcode', 'physical_postcode_raw'),
+              ('physical', 'postplace', 'physical_postplace_raw'), ('physical', 'region_id', 'physical_region_code_raw'),
+              ('physical', 'latitude', 'latitude_raw'), ('physical', 'longitude', 'longitude_raw'), ('physical', 'altitude', 'altitude_raw'),
+              ('postal', 'address_part1', 'postal_address_part1_raw'), ('postal', 'address_part2', 'postal_address_part2_raw'),
+              ('postal', 'address_part3', 'postal_address_part3_raw'), ('postal', 'postcode', 'postal_postcode_raw'),
+              ('postal', 'postplace', 'postal_postplace_raw'), ('postal', 'region_id', 'postal_region_code_raw')
+           ) AS c(type, col, raw)
+     WHERE c.raw = ANY (v_clear_raw);
+    IF v_parts IS NOT NULL THEN
+        EXECUTE format('SELECT %s + COALESCE(sum(n), 0)::integer FROM (%s) AS parts(n)', v_count, v_parts) INTO v_count;
+    END IF;
     RETURN v_count;
 END;
 $function$

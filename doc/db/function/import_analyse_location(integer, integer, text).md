@@ -69,7 +69,10 @@ BEGIN
                        OR NULLIF(dt.physical_address_part3_raw, '') IS NOT NULL
                        OR NULLIF(dt.physical_postcode_raw, '') IS NOT NULL
                        OR NULLIF(dt.physical_postplace_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL)
+                       OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL
+                       -- dbmsxy: a row giving only coordinates places the unit in the installation's country too.
+                       OR NULLIF(dt.latitude_raw, '') IS NOT NULL
+                       OR NULLIF(dt.longitude_raw, '') IS NOT NULL)
              THEN %1$L::INTEGER
              ELSE l.resolved_physical_country_id
         END
