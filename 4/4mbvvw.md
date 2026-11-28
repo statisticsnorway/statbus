@@ -32,3 +32,5 @@ Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_cat
 - [ ] The Drilldown requests facets={region,activity_category} and shows the same figures as before in Firefox
 
 ## Notes
+
+2026-11-28 15:33 depends on wxf4zm (7951a467b on master). Owner on the q8 index question: discuss whether one partial index per statistic can replace the two (to be answered, not part of this task).
