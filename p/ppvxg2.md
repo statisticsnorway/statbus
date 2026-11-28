@@ -39,6 +39,11 @@ Final design (owner 2026-11-28 21:07-22:50), on branch review/ppvxg2-reports-map
 - [ ] On the test slot, the map's value for a region and variable equals a SQL sum over statistical_unit_facet for the same unit type, path and valid_on; query and numbers recorded here
 - [ ] Unit-type tabs and Size by change the circles and the list; a click on a circle or a row goes in, the trail and X go back up; each row links to these units in Search, seen in Firefox
 - [ ] [Owner] approves the page in Firefox
+- [ ] Reports → Map is last in the Reports menu; its Map view draws one circle per region under the filters, and the check boxes add measures as columns of the table, seen in Firefox
+- [ ] A region's figures on the Map view equal statistical_unit_facet_drilldown's for the same filters (Oslo enterprises 188,463 / 888,635 employees on the test slot), recorded in Notes
+- [ ] Top Units sends the same request as Search's first page for the same filters and order: jest (read-top-units.test.ts) and a live check, recorded in Notes
+- [ ] Every filter combination is timed on the Norway data (tmp/ppvxg2-bench.sql) and test 359 checks Top Units reads an index in order, red without the index and green with it
+- [ ] The Drilldown has its rounded tabs Count/Employees/Turnover on the unit-type line, its state in the address (Back steps back), and links to the Map and to Search, seen in Firefox
 
 ## Notes
 
