@@ -248,8 +248,14 @@ var clientServices = []string{"worker", "app", "rest"}
 // proceed with DDL on live services) or log-and-continue (the DDL
 // already ran — we're in a degraded resume path).
 func QuiesceClients(projDir string) ([]string, error) {
+	return QuiesceServices(projDir, clientServices)
+}
+
+// QuiesceServices stops those of services that are running and returns the ones it stopped, as
+// QuiesceClients does for all client services. ./sb migrate up --now stops only the worker.
+func QuiesceServices(projDir string, services []string) ([]string, error) {
 	var stopped []string
-	for _, svc := range clientServices {
+	for _, svc := range services {
 		state, err := probeServiceState(projDir, svc)
 		if err != nil {
 			return stopped, fmt.Errorf("probe %s: %w", svc, err)
@@ -281,6 +287,23 @@ func QuiesceClients(projDir string) ([]string, error) {
 // step 7 / Images). Containers that are NOT in the slice are left
 // alone, including ones already up — Resume is additive, not
 // authoritative.
+// ResumeServices starts the services a QuiesceServices call stopped; an empty slice starts nothing.
+func ResumeServices(projDir string, services []string) error {
+	if len(services) == 0 {
+		return nil
+	}
+	cmd, err := CommandContext(context.Background(), projDir, append([]string{"start"}, services...)...)
+	if err != nil {
+		return err
+	}
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("docker compose start %s: %w", strings.Join(services, " "), err)
+	}
+	return nil
+}
+
 // PsEntry mirrors the fields of `docker compose ps --format json` we care
 // about. The JSON keys are upper-camel as Compose v2 emits them.
 type PsEntry struct {

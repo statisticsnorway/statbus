@@ -1,4 +1,6 @@
-```sql
+-- Migration 20261128151642: drilldown groups each branch by its child key
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.statistical_unit_facet_drilldown(unit_type statistical_unit_type DEFAULT 'enterprise'::statistical_unit_type, region_path ltree DEFAULT NULL::ltree, activity_category_path ltree DEFAULT NULL::ltree, sector_path ltree DEFAULT NULL::ltree, status_id integer DEFAULT NULL::integer, legal_form_id integer DEFAULT NULL::integer, country_id integer DEFAULT NULL::integer, valid_on date DEFAULT CURRENT_DATE)
  RETURNS jsonb
  LANGUAGE sql
@@ -33,38 +35,42 @@ AS $function$
              , suf.status_id
              , count
              , stats_summary
+        -- wxf4zm: the filter names the function's arguments directly rather than the params CTE,
+        -- so the planner sees their values and reads a region or activity selection through the
+        -- facet's GiST path indexes.
         FROM public.statistical_unit_facet AS suf
-           , params
         WHERE
-            suf.valid_from <= param_valid_on AND param_valid_on < suf.valid_until
-            AND (param_unit_type IS NULL OR suf.unit_type = param_unit_type)
+            suf.valid_from <= statistical_unit_facet_drilldown.valid_on AND statistical_unit_facet_drilldown.valid_on < suf.valid_until
+            AND (statistical_unit_facet_drilldown.unit_type IS NULL OR suf.unit_type = statistical_unit_facet_drilldown.unit_type)
             AND (
-                param_region_path IS NULL
-                OR suf.physical_region_path IS NOT NULL AND suf.physical_region_path OPERATOR(public.<@) param_region_path
+                statistical_unit_facet_drilldown.region_path IS NULL
+                OR suf.physical_region_path IS NOT NULL AND suf.physical_region_path OPERATOR(public.<@) statistical_unit_facet_drilldown.region_path
             )
             AND (
-                param_activity_category_path IS NULL
-                OR suf.primary_activity_category_path IS NOT NULL AND suf.primary_activity_category_path OPERATOR(public.<@) param_activity_category_path
+                statistical_unit_facet_drilldown.activity_category_path IS NULL
+                OR suf.primary_activity_category_path IS NOT NULL AND suf.primary_activity_category_path OPERATOR(public.<@) statistical_unit_facet_drilldown.activity_category_path
             )
             AND (
-                param_sector_path IS NULL
-                OR suf.sector_path IS NOT NULL AND suf.sector_path OPERATOR(public.<@) param_sector_path
+                statistical_unit_facet_drilldown.sector_path IS NULL
+                OR suf.sector_path IS NOT NULL AND suf.sector_path OPERATOR(public.<@) statistical_unit_facet_drilldown.sector_path
             )
             AND (
-                param_status_id IS NULL
-                OR suf.status_id IS NOT NULL AND suf.status_id = param_status_id
+                statistical_unit_facet_drilldown.status_id IS NULL
+                OR suf.status_id IS NOT NULL AND suf.status_id = statistical_unit_facet_drilldown.status_id
             )
             AND (
-                param_legal_form_id IS NULL
-                OR suf.legal_form_id IS NOT NULL AND suf.legal_form_id = param_legal_form_id
+                statistical_unit_facet_drilldown.legal_form_id IS NULL
+                OR suf.legal_form_id IS NOT NULL AND suf.legal_form_id = statistical_unit_facet_drilldown.legal_form_id
             )
             AND (
-                param_country_id IS NULL
-                OR suf.physical_country_id IS NOT NULL AND suf.physical_country_id = param_country_id
+                statistical_unit_facet_drilldown.country_id IS NULL
+                OR suf.physical_country_id IS NOT NULL AND suf.physical_country_id = statistical_unit_facet_drilldown.country_id
             )
     ), available_facet_stats AS (
+        -- wxf4zm: every merge below skips the empty summary {"type": "stats_agg"}, the identity of
+        -- jsonb_stats_merge_agg (about 80 % of facet rows), and puts it back where nothing was merged.
         SELECT COALESCE(SUM(af.count), 0) AS count
-             , public.jsonb_stats_merge_agg(af.stats_summary) AS stats_summary
+             , COALESCE(public.jsonb_stats_merge_agg(af.stats_summary) FILTER (WHERE af.stats_summary <> '{"type": "stats_agg"}'::jsonb), '{"type": "stats_agg"}'::jsonb) AS stats_summary
         FROM available_facet AS af
     ),
     breadcrumb_region AS (
@@ -92,20 +98,28 @@ AS $function$
                 (region_path IS NOT NULL AND r.path OPERATOR(public.~) (region_path::text || '.*{1}')::public.lquery)
             )
         ORDER BY r.path
+    ),
+    -- wxf4zm: each branch first groups the facet rows by the child they lie under (the path cut to
+    -- one level below the selection), then joins the children by equality. Joining every child to
+    -- every facet row by <@ cost 0.8 s per branch on Norway.
+    region_facet AS (
+        SELECT subpath(af.physical_region_path, 0, COALESCE(nlevel(region_path), 0) + 1) AS path
+             , SUM(af.count) AS count
+             , public.jsonb_stats_merge_agg(af.stats_summary) FILTER (WHERE af.stats_summary <> '{"type": "stats_agg"}'::jsonb) AS stats_summary
+             , bool_or(nlevel(af.physical_region_path) > COALESCE(nlevel(region_path), 0) + 1) AS has_children
+        FROM available_facet AS af
+        WHERE nlevel(af.physical_region_path) > COALESCE(nlevel(region_path), 0)
+        GROUP BY 1
     ), aggregated_region_counts AS (
         SELECT ar.path
              , ar.label
              , ar.code
              , ar.name
-             , COALESCE(SUM(suf.count), 0) AS count
-             , public.jsonb_stats_merge_agg(suf.stats_summary) AS stats_summary
-             , COALESCE(bool_or(true) FILTER (WHERE suf.physical_region_path OPERATOR(public.<>) ar.path), false) AS has_children
+             , COALESCE(rf.count, 0) AS count
+             , COALESCE(rf.stats_summary, '{"type": "stats_agg"}'::jsonb) AS stats_summary
+             , COALESCE(rf.has_children, false) AS has_children
         FROM available_region AS ar
-        LEFT JOIN available_facet AS suf ON suf.physical_region_path OPERATOR(public.<@) ar.path
-        GROUP BY ar.path
-               , ar.label
-               , ar.code
-               , ar.name
+        LEFT JOIN region_facet AS rf ON rf.path = ar.path
         ORDER BY ar.path
     ),
     breadcrumb_activity_category AS (
@@ -140,21 +154,26 @@ AS $function$
             )
         ORDER BY ac.path
     ),
+    activity_facet AS (
+        SELECT subpath(af.primary_activity_category_path, 0, COALESCE(nlevel(activity_category_path), 0) + 1) AS path
+             , SUM(af.count) AS count
+             , public.jsonb_stats_merge_agg(af.stats_summary) FILTER (WHERE af.stats_summary <> '{"type": "stats_agg"}'::jsonb) AS stats_summary
+             , bool_or(nlevel(af.primary_activity_category_path) > COALESCE(nlevel(activity_category_path), 0) + 1) AS has_children
+        FROM available_facet AS af
+        WHERE nlevel(af.primary_activity_category_path) > COALESCE(nlevel(activity_category_path), 0)
+        GROUP BY 1
+    ),
     aggregated_activity_counts AS (
         SELECT aac.path
              , aac.label
              , aac.code
              , aac.name
-             , COALESCE(SUM(suf.count), 0) AS count
-             , public.jsonb_stats_merge_agg(suf.stats_summary) AS stats_summary
-             , COALESCE(bool_or(true) FILTER (WHERE suf.primary_activity_category_path OPERATOR(public.<>) aac.path), false) AS has_children
+             , COALESCE(acf.count, 0) AS count
+             , COALESCE(acf.stats_summary, '{"type": "stats_agg"}'::jsonb) AS stats_summary
+             , COALESCE(acf.has_children, false) AS has_children
         FROM
             available_activity_category AS aac
-        LEFT JOIN available_facet AS suf ON suf.primary_activity_category_path OPERATOR(public.<@) aac.path
-        GROUP BY aac.path
-               , aac.label
-               , aac.code
-               , aac.name
+        LEFT JOIN activity_facet AS acf ON acf.path = aac.path
         ORDER BY aac.path
     ),
     breadcrumb_sector AS (
@@ -182,20 +201,24 @@ AS $function$
                 (sector_path IS NOT NULL AND "as".path OPERATOR(public.~) (sector_path::text || '.*{1}')::public.lquery)
             )
         ORDER BY "as".path
+    ), sector_facet AS (
+        SELECT subpath(af.sector_path, 0, COALESCE(nlevel(statistical_unit_facet_drilldown.sector_path), 0) + 1) AS path
+             , SUM(af.count) AS count
+             , public.jsonb_stats_merge_agg(af.stats_summary) FILTER (WHERE af.stats_summary <> '{"type": "stats_agg"}'::jsonb) AS stats_summary
+             , bool_or(nlevel(af.sector_path) > COALESCE(nlevel(statistical_unit_facet_drilldown.sector_path), 0) + 1) AS has_children
+        FROM available_facet AS af
+        WHERE nlevel(af.sector_path) > COALESCE(nlevel(statistical_unit_facet_drilldown.sector_path), 0)
+        GROUP BY 1
     ), aggregated_sector_counts AS (
         SELECT "as".path
              , "as".label
              , "as".code
              , "as".name
-             , COALESCE(SUM(suf.count), 0) AS count
-             , public.jsonb_stats_merge_agg(suf.stats_summary) AS stats_summary
-             , COALESCE(bool_or(true) FILTER (WHERE suf.sector_path OPERATOR(public.<>) "as".path), false) AS has_children
+             , COALESCE(sf.count, 0) AS count
+             , COALESCE(sf.stats_summary, '{"type": "stats_agg"}'::jsonb) AS stats_summary
+             , COALESCE(sf.has_children, false) AS has_children
         FROM available_sector AS "as"
-        LEFT JOIN available_facet AS suf ON suf.sector_path OPERATOR(public.<@) "as".path
-        GROUP BY "as".path
-               , "as".label
-               , "as".code
-               , "as".name
+        LEFT JOIN sector_facet AS sf ON sf.path = "as".path
         ORDER BY "as".path
     ),
     breadcrumb_status AS (
@@ -224,7 +247,7 @@ AS $function$
              , s.code
              , s.name
              , COALESCE(SUM(suf.count), 0) AS count
-             , public.jsonb_stats_merge_agg(suf.stats_summary) AS stats_summary
+             , COALESCE(public.jsonb_stats_merge_agg(suf.stats_summary) FILTER (WHERE suf.stats_summary <> '{"type": "stats_agg"}'::jsonb), '{"type": "stats_agg"}'::jsonb) AS stats_summary
              , false AS has_children
         FROM available_status AS s
         LEFT JOIN available_facet AS suf ON suf.status_id = s.id
@@ -258,7 +281,7 @@ AS $function$
              , lf.code
              , lf.name
              , COALESCE(SUM(suf.count), 0) AS count
-             , public.jsonb_stats_merge_agg(suf.stats_summary) AS stats_summary
+             , COALESCE(public.jsonb_stats_merge_agg(suf.stats_summary) FILTER (WHERE suf.stats_summary <> '{"type": "stats_agg"}'::jsonb), '{"type": "stats_agg"}'::jsonb) AS stats_summary
              , false AS has_children
         FROM available_legal_form AS lf
         LEFT JOIN available_facet AS suf ON suf.legal_form_id = lf.id
@@ -291,7 +314,7 @@ AS $function$
              , pc.iso_2
              , pc.name
              , COALESCE(SUM(suf.count), 0) AS count
-             , public.jsonb_stats_merge_agg(suf.stats_summary) AS stats_summary
+             , COALESCE(public.jsonb_stats_merge_agg(suf.stats_summary) FILTER (WHERE suf.stats_summary <> '{"type": "stats_agg"}'::jsonb), '{"type": "stats_agg"}'::jsonb) AS stats_summary
              , false AS has_children
         FROM available_physical_country AS pc
         LEFT JOIN available_facet AS suf ON suf.physical_country_id = pc.id
@@ -333,4 +356,7 @@ AS $function$
         )
     FROM params;
 $function$
-```
+;
+
+
+END;

@@ -1,7 +1,7 @@
 import { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { List as ListIcon } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   ACTIVITY_CATEGORY_PATH,
   REGION,
@@ -34,7 +34,10 @@ export function drilldownSearchHref({
   return `/search?${searchParams}`;
 }
 
-/** The "View and download" button: the selection's units in the Search list. */
+/**
+ * The selection's units in Search, named and drawn as the top bar's "Statistical Units" entry is
+ * (owner 2026-11-28 15:28: the button says where it goes, as the menu does).
+ */
 export const SearchLink = ({
   region,
   activityCategory,
@@ -56,8 +59,8 @@ export const SearchLink = ({
       })}
       data-drilldown-search=""
     >
-      <ListIcon className="mr-1.5 h-4 w-4" />
-      View and download
+      <Search className="mr-1.5 h-4 w-4" />
+      Statistical Units
     </Link>
   </Button>
 );

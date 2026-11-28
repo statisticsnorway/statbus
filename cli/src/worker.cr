@@ -1395,6 +1395,7 @@ module Statbus
       consecutive_errors = 0
       max_consecutive_errors = 3
       tasks_processed = 0
+      yielded_to_migrate = false
 
       begin
         # Use a connection pool or reuse connection if possible
@@ -1418,6 +1419,9 @@ module Statbus
           else
             db.exec "CALL worker.process_tasks(p_queue => $1, p_batch_size => $2)", queue, 10
           end
+          # worker.process_tasks sets this session setting when it returned because ./sb migrate up
+          # holds or awaits the migrate_up advisory lock (see the procedure's claim).
+          yielded_to_migrate = db.query_one("SELECT current_setting('worker.yielded_to_migrate', true) = 'true'", as: Bool?) || false
 
           # Then execute the SELECT statement to get results
           # Using the timestamp from before processing to find recently processed tasks
@@ -1540,7 +1544,33 @@ module Statbus
         @log.debug { "Task processing for queue #{queue} completed in #{duration_ms}ms" }
       end
 
+      # The task connection is closed, so this worker holds no turn. Wait for migrate up's turn to
+      # end and claim again: the queue's pending work is unchanged and no notification will announce
+      # the end of a migration.
+      if yielded_to_migrate && !@shutdown
+        wait_for_migrate_turn(queue)
+        return tasks_processed + process_tasks(queue, mode)
+      end
+
       tasks_processed
+    end
+
+    # Blocks until ./sb migrate up has released the advisory lock hashtext('migrate_up'), which it
+    # holds exclusively while migrations run (cli/internal/migrate acquireAdvisoryLock). A shared
+    # request is granted the moment the exclusive holder commits, closes or dies, so there is no
+    # timer: a crashed migrate releases the lock with its connection. The shared lock is released at
+    # once; worker.process_tasks takes its own per task.
+    private def wait_for_migrate_turn(queue : String)
+      @log.info { "Queue #{queue} waits while ./sb migrate up runs" }
+      DB.connect(@config.connection_string("worker")) do |db|
+        db.exec "SELECT pg_advisory_lock_shared(hashtext('migrate_up'))"
+        db.exec "SELECT pg_advisory_unlock_shared(hashtext('migrate_up'))"
+      end
+      @log.info { "Queue #{queue} resumes: ./sb migrate up has finished" }
+    rescue ex
+      # A lost connection (database restart) ends the wait; the next call reconnects and asks again.
+      @log.error { "Waiting for ./sb migrate up failed for queue #{queue}: #{ex.message}" }
+      wait_with_shutdown_check(5.seconds)
     end
   end
 end

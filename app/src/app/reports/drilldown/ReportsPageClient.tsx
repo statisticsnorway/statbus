@@ -24,11 +24,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { WithinNote } from "@/app/reports/drilldown/within-note";
-import { TopUnitsTable } from "@/app/reports/drilldown/top-units";
-import { unitOrderParam, type UnitOrder } from "@/app/reports/drilldown/region-units";
-
-/** How the region panel draws its regions: as bars, or as circles on a map beside their table. */
-type RegionView = "bars" | "map";
+import { topUnitsHref } from "@/app/reports/top-units/top-units-url";
+import { unitOrderParam } from "@/app/reports/drilldown/region-units";
+import type { RegionView } from "@/app/reports/drilldown/drilldown-url";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { ChartNoAxesGantt } from "lucide-react";
 
 export default function ReportsPageClient({}) {
   const [highchartsModulesLoaded, setHighchartsModulesLoaded] = useState(false);
@@ -40,18 +41,6 @@ export default function ReportsPageClient({}) {
   const [scaleRegionToSelection, setScaleRegionToSelection] = useState(false);
   const [scaleActivityToSelection, setScaleActivityToSelection] =
     useState(false);
-  // The region panel's view (ppvxg2, owner 2026-11-28 14:02): the map is the flip side of the
-  // region bars, as the search map is of the search list and the Regions map of the regions list.
-  const [regionView, setRegionView] = useState<RegionView>("bars");
-  // The region the eye marks in the map view; the bars pick out the same one. Going into another
-  // region clears it.
-  const [markedRegion, setMarkedRegion] = useState<string | null>(null);
-  // How a lowest-level region's units are ordered by the primary variable, in both views.
-  const [unitOrder, setUnitOrder] = useState<UnitOrder>("desc");
-  // The measures shown, "count" and variable codes, and the primary one the bars and circles show
-  // (ppvxg2, owner 2026-11-28 14:06: several measures, as the map prototype had).
-  const [primaryKey, setPrimaryKey] = useState("count");
-  const [shownKeys, setShownKeys] = useState<string[]>(["count"]);
   const {
     drillDown,
     isLoading,
@@ -61,19 +50,24 @@ export default function ReportsPageClient({}) {
     setRegion,
     activityCategory,
     setActivityCategory,
+    urlState,
+    navigate,
   } = useDrillDownData();
+  // The region panel's view (ppvxg2, owner 2026-11-28 14:02): the map is the flip side of the
+  // region bars, as the search map is of the search list and the Regions map of the regions list.
+  // It, and the measures, live in the address with the rest of the state; they redraw the same
+  // selection, so they replace the history entry rather than add one.
+  const regionView = urlState.view;
+  const setRegionView = (view: RegionView) => navigate({ view }, "replace");
+  // The measures shown, "count" and variable codes, and the primary one the bars and circles show
+  // (ppvxg2, owner 2026-11-28 14:06: several measures, as the map prototype had).
+  const primaryKey = urlState.measure;
+  const shownKeys = urlState.shown;
+  const setPrimaryKey = (measure: string) => navigate({ measure, shown: [measure] }, "replace");
+  const setShownKeys = (shown: string[]) => navigate({ shown }, "replace");
 
   const { statDefinitions } = useBaseData();
   const { selectedTimeFrame } = useTimeFrame();
-
-  // A mark belongs to one level's regions: a new selection, by bar, row, circle or trail, clears it.
-  useGuardedEffect(
-    () => {
-      setMarkedRegion(null);
-    },
-    [region?.path],
-    "ReportsPageClient:clearMarkOnRegion"
-  );
 
   useGuardedEffect(
     () => {
@@ -162,8 +156,8 @@ export default function ReportsPageClient({}) {
   const primary = measures[0];
   // The bars' axis title says what a bar measures.
   const primaryTitle = primary.key === "count" ? `Number of ${unitTypeLabel}` : primary.label;
-  // Search's order for the units behind the figures: as the Drilldown orders them.
-  const searchOrder = primary.key === "count" ? null : unitOrderParam(primary.key, unitOrder);
+  // Search's order for the units behind the figures: largest first by the variable shown.
+  const searchOrder = primary.key === "count" ? null : unitOrderParam(primary.key, "desc");
   // A region with no parts is the lowest level: its one bar is the region itself, as the map
   // shows its one circle (owner 2026-11-28 14:55: the bars were empty there).
   const isLowestRegion = !!region && !!drillDown && !(drillDown.available.region?.length);
@@ -294,15 +288,8 @@ export default function ReportsPageClient({}) {
                     trail={drillDown.breadcrumb.region}
                     region={region}
                     onSelect={setRegion}
-                    ringed={markedRegion}
-                    onRing={setMarkedRegion}
-                    unitOrder={unitOrder}
-                    onUnitOrder={setUnitOrder}
                     measures={measures}
                     unitType={selectedUnitType}
-                    unitsLabel={unitTypeLabel}
-                    activityCategory={activityCategory}
-                    validOn={selectedTimeFrame?.valid_on ?? null}
                     frameName={selectedTimeFrame?.name ?? null}
                     isLoading={isLoading}
                   />
@@ -322,44 +309,20 @@ export default function ReportsPageClient({}) {
                       }
                       categoryHeader="Region"
                       onChartReady={setRegionChart}
-                      marked={markedRegion}
                     />
-                    {/* At the lowest level, for a variable, the units that make up the bar,
-                        as the map view lists them (owner 2026-11-28 14:55). */}
-                    {isLowestRegion && region && (
-                      <TopUnitsTable
-                        unitType={selectedUnitType}
-                        unitsLabel={unitTypeLabel}
-                        regionPath={region.path}
-                        activityPath={activityCategory?.path ?? null}
-                        validOn={selectedTimeFrame?.valid_on ?? null}
-                        measures={measures}
-                        order={unitOrder}
-                        onOrder={setUnitOrder}
-                      />
-                    )}
                     {/* Below the chart, at the left: apart from the view switch and the scale
-                        switch above (owner 2026-11-28 14:24). Search's list of the same units at
-                        the right, between the panels (owner 2026-11-28 14:55). */}
-                    <div className="flex items-center justify-between gap-2">
-                      <ChartExportButton
-                        chart={regionChart}
-                        title={primaryTitle}
-                        subtitle={filterSubtitle}
-                        hasActiveFilter={hasActiveDrilldownFilter}
-                        filenameBase={buildChartExportFilenameBase(
-                          "drilldown_by_region",
-                          selectedUnitType,
-                          selectedYear
-                        )}
-                      />
-                      <SearchLink
-                        region={region}
-                        activityCategory={activityCategory}
-                        unitType={selectedUnitType}
-                        order={searchOrder}
-                      />
-                    </div>
+                        switch above (owner 2026-11-28 14:24). */}
+                    <ChartExportButton
+                      chart={regionChart}
+                      title={primaryTitle}
+                      subtitle={filterSubtitle}
+                      hasActiveFilter={hasActiveDrilldownFilter}
+                      filenameBase={buildChartExportFilenameBase(
+                        "drilldown_by_region",
+                        selectedUnitType,
+                        selectedYear
+                      )}
+                    />
                   </>
                 ) : (
                   <Skeleton className="w-full h-[200px]" />
@@ -443,7 +406,24 @@ export default function ReportsPageClient({}) {
               </div>
             ) : null}
           </div>
-          <div className="flex justify-end space-y-6 bg-gray-100 p-6 mt-4">
+          {/* Below both drilldowns, the ways from the selection to its units (owner 2026-11-28
+              16:38): Top Units graphs them by a variable, with the same region, activity and
+              unit type as filters it can widen; Statistical Units lists them all in Search. */}
+          <div className="flex flex-wrap items-center justify-end gap-2 bg-gray-50 p-6" data-drilldown-units-section="">
+            <Button asChild variant="outline">
+              <Link
+                href={topUnitsHref({
+                  unitType: selectedUnitType,
+                  regionPath: region?.path ?? null,
+                  activityPath: activityCategory?.path ?? null,
+                  variable: primary.key === "count" ? null : primary.key,
+                })}
+                data-drilldown-top-units=""
+              >
+                <ChartNoAxesGantt className="mr-1.5 h-4 w-4" />
+                Top Units
+              </Link>
+            </Button>
             <SearchLink
               region={region}
               activityCategory={activityCategory}

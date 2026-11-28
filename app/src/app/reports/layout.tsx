@@ -14,6 +14,7 @@ const reportLinks = [
   },
   { href: "/reports/drilldown", label: "Drilldown" },
   { href: "/reports/statistical-variables", label: "Variables Over Time" },
+  { href: "/reports/top-units", label: "Top Units" },
 ];
 
 export default function ReportsLayout({

@@ -6,10 +6,9 @@
 // answer (statistical_unit_facet_drilldown), so bars and map always agree. Only the region
 // coordinates and, at the lowest level, the region's first units are read here.
 import { useCallback, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useAtomValue } from "jotai";
 import useSWR from "swr";
-import { Eye, SquareArrowOutUpRight, X } from "lucide-react";
+import { Eye, X } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { restClientAtom } from "@/atoms/rest-client";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
@@ -20,9 +19,6 @@ import { ViewControl } from "@/components/map/view-control";
 import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-states";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { reportingOf, valueOf, type Figures, type Measure } from "./measures";
-import { TopUnitRows } from "./top-units";
-import { unitOrderParam, type UnitOrder } from "./region-units";
-import { drilldownSearchHref } from "./search-link";
 
 interface MapRegion {
   path: string;
@@ -42,15 +38,8 @@ export function RegionMap({
   trail,
   region,
   onSelect,
-  ringed,
-  onRing: setRinged,
-  unitOrder,
-  onUnitOrder,
   measures,
   unitType,
-  unitsLabel,
-  activityCategory,
-  validOn,
   frameName,
   isLoading,
 }: {
@@ -62,26 +51,18 @@ export function RegionMap({
   readonly trail: DrillDownPoint[] | null | undefined;
   readonly region: DrillDownPoint | null;
   readonly onSelect: (p: DrillDownPoint | null) => void;
-  /** The region the eye marks: ringed on the map, its bar picked out in the bars (owner
-   * 2026-11-28 14:46), so the mark survives a flip between the views. */
-  readonly ringed: string | null;
-  readonly onRing: (path: string | null) => void;
-  /** How the lowest level's units are ordered by the primary variable; the page keeps it so the
-   * bars view lists them in the same order. */
-  readonly unitOrder: UnitOrder;
-  readonly onUnitOrder: (order: UnitOrder) => void;
   /** The measures shown as columns, the primary first: it sizes the circles and orders the rows. */
   readonly measures: readonly Measure[];
   readonly unitType: UnitType;
-  readonly unitsLabel: string;
-  readonly activityCategory: DrillDownPoint | null;
-  readonly validOn: string | null;
   readonly frameName: string | null;
   readonly isLoading: boolean;
 }) {
   const client = useAtomValue(restClientAtom);
   const at = region?.path ?? "";
   const primary = measures[0];
+  // The part the eye rings on the map: it shows where a region lies without zooming to it, and
+  // belongs to the map alone (owner 2026-11-28 15:38: it does not carry over to the bars).
+  const [ringed, setRinged] = useState<string | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mapReady, setMapReady] = useState(false);
 
@@ -118,7 +99,7 @@ export function RegionMap({
       setRinged(null);
       onSelect(p);
     },
-    [onSelect, setRinged]
+    [onSelect]
   );
   const goPath = useCallback(
     (path: string) => {
@@ -238,7 +219,7 @@ export function RegionMap({
     () => {
       handlers.current = { ring: setRinged, goPath };
     },
-    [goPath, setRinged],
+    [goPath],
     "RegionMap:handlers"
   );
   useGuardedEffect(
@@ -289,27 +270,6 @@ export function RegionMap({
     "RegionMap:draw"
   );
 
-  // The units behind a figure in Search, ordered as this view orders them: the same address as
-  // the page's "View and download", for the place of the row.
-  const searchHref = (path: string) =>
-    drilldownSearchHref({
-      regionPath: path || null,
-      activityPath: activityCategory?.path ?? null,
-      unitType,
-      order: primary.key === "count" ? null : unitOrderParam(primary.key, unitOrder),
-    });
-  // Leaves the Drilldown for Search's list of those units: the box-with-arrow-out icon.
-  const searchLink = (path: string, label: string) => (
-    <Link
-      href={searchHref(path)}
-      className="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-900"
-      title={`Open ${label} in Search`}
-      aria-label={`Open ${label} in Search`}
-      data-drilldown-map-search={path}
-    >
-      <SquareArrowOutUpRight className="h-4 w-4" />
-    </Link>
-  );
   // A figure; a variable's tooltip gives its mean over the units that report it. Shares are read
   // from the bars, whose lengths show them better than a percentage (owner 2026-11-28 14:46).
   const cell = (m: Measure, f: Figures) => {
@@ -353,7 +313,7 @@ export function RegionMap({
                   {m.label}
                 </th>
               ))}
-              <th className="w-14" />
+              <th className="w-8" />
             </tr>
           </thead>
           <tbody>
@@ -370,9 +330,8 @@ export function RegionMap({
                     </td>
                   ))}
               <td className="pr-1 text-right">
-                <span className="flex items-center justify-end">
-                  {searchLink(at, `the ${unitsLabel.toLowerCase()} of ${nameOf(at)}`)}
-                  {at && (
+                {at && (
+                  <span className="flex items-center justify-end">
                     <button
                       type="button"
                       className="rounded p-1 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
@@ -382,8 +341,8 @@ export function RegionMap({
                     >
                       <X className="h-4 w-4" />
                     </button>
-                  )}
-                </span>
+                  </span>
+                )}
               </td>
             </tr>
             {!isLeaf && parts.length > 0 && (
@@ -394,7 +353,9 @@ export function RegionMap({
               </tr>
             )}
             {/* As on the search map and the Regions map: a row click goes in, so it becomes the
-                selection; the eye only rings the region's circle on the map. */}
+                selection, down to the lowest level; the units of any selection open from the
+                page's one "Statistical Units" button, so rows carry no links of their own (owner
+                2026-11-28 15:38). The eye only rings the region's circle on the map. */}
             {parts.map((r) => (
               <tr
                 key={r.path}
@@ -416,25 +377,10 @@ export function RegionMap({
                     >
                       <Eye className="h-4 w-4" />
                     </button>
-                    {searchLink(r.path, `the ${unitsLabel.toLowerCase()} of ${r.name}`)}
                   </span>
                 </td>
               </tr>
             ))}
-            {/* At the lowest level, for a variable, the units that make up the total, in the
-                same table under the same headings. For the number of units, Search lists them. */}
-            {isLeaf && (
-              <TopUnitRows
-                unitType={unitType}
-                unitsLabel={unitsLabel}
-                regionPath={at}
-                activityPath={activityCategory?.path ?? null}
-                validOn={validOn}
-                measures={measures}
-                order={unitOrder}
-                onOrder={onUnitOrder}
-              />
-            )}
           </tbody>
         </table>
         {!isLeaf && parts.length === 0 && isLoading && <MapPanelSkeleton rows={8} />}

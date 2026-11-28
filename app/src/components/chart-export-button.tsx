@@ -94,7 +94,7 @@ export const ChartExportButton = ({
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="flex items-center gap-1.5" data-chart-download="">
           <Download className="h-4 w-4" />
-          Download
+          Download chart
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
