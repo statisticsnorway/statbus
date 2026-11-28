@@ -33,7 +33,7 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 
 ## Acceptance
 - [x] A SQL test compares the new function's jsonb with the old one's for the 15 cases and they are equal (red first: the test runs against the old definition kept as a fixture)
-- [ ] EXPLAIN ANALYZE on the test slot: Norway top level under 1.2 s for enterprise, from 2.0 s
+- [x] EXPLAIN ANALYZE on the test slot: Norway top level under 1.2 s for enterprise, from 2.0 s
 - [ ] The Drilldown in Firefox shows the same figures before and after
 - [ ] [Owner] Installed on the test slot at a moment the owner picks (worker stopped, migrate, worker started), by hibiscus
 
@@ -45,5 +45,6 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 Taken as claude-opus-4-5 by mistake; the model is claude-opus-5-5 (commit trailer claude-opus-5-5/low). Pushed 7951a467b: migrations/20261128151642_drilldown_groups_each_branch_by_its_child_key, test 423.
 landed 7951a46 on master 2026-11-28: db: the drilldown groups each branch by its child key, about 2x faster with the…
 check 1: test/sql/423 (7951a467b) compares against the old definition kept as pg_temp.drilldown_before: 9 selections x 3 unit types x 3 dates, 90/90 identical, 0 differing keys; the same check caught a mutant (4/8 differ). 353, 106 pass; 008 fails only on a stale doc/db-security-report.md from the slot's sql_saga 1.6 vs master's v1.15, not this change
+check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_d, rolled back): Norway top, enterprise 2306/1977 ms before -> 1033/1009 ms; local copy 2.0 s -> 1.05 s (EXPLAIN ANALYZE). Slot itself not migrated per owner (hibiscus installs)
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
