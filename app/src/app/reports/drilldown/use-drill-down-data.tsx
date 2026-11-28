@@ -28,6 +28,10 @@ export const useDrillDownData = () => {
     urlSearchParams.set("valid_on", selectedTimeFrame.valid_on);
   }
 
+  // The page shows the region and activity branches, so only those are computed (4mbvvw): at
+  // Norway's top level about half the time of all six.
+  urlSearchParams.set("facets", "{region,activity_category}");
+
   urlSearchParams.set("unit_type", selectedUnitType);
 
   useGuardedEffect(
