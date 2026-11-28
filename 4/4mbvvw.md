@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzy"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T16:37"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+waiting_on: "check 3: Hibiscus commits the facets line (statbus_test, ppvxg2), then it is seen in Firefox"
+waiting_since: "2026-11-28T19:57"
+waiting_asked_by: "rabbit"
 ---
 
 ## Goal
@@ -53,3 +56,4 @@ check 2: Test slot, read-only prototype in rolled-back txn (same body as 2026112
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
 - 2026-11-28T19:00 handed to rabbit: buffalo's session ended (closed 2026-11-28 17:48)
+- 2026-11-28T19:57 doing/active -> doing/waiting (wait)
