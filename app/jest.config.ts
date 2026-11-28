@@ -165,9 +165,8 @@ const config: Config = {
   // ],
 
   // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
-  // testPathIgnorePatterns: [
-  //   "/node_modules/"
-  // ],
+  // Playwright's browser specs (tests/e2e) run with `pnpm run test:e2e`, not Jest.
+  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/tests/e2e/"],
 
   // The regexp pattern or array of patterns that Jest uses to detect test files
   // testRegex: [],

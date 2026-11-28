@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useRouter } from "next/navigation";
 import { useImportManager, ImportMode } from "@/atoms/import"; // Updated import
@@ -37,11 +37,16 @@ export function ImportJobCreator({ importMode, uploadPath, unitType, onJobCreate
   const { useExplicitDates, explicitStartDate, explicitEndDate, selectedDefinition } = importState;
   const { selectedTimeFrame } = timeFrame;
   const { ask, dialog } = useFixedFrameConfirmation();
+  // x9v924: one press creates one job. isCreating disables the button only from the next render,
+  // so two click events in the same tick both reached createJob and made two jobs; the ref is set
+  // at once, and stays set until the page leaves or the create fails.
+  const creatingRef = useRef(false);
 
   // A job on a relative or fixed frame, or with explicit dates in the past,
   // asks first (useFixedFrameConfirmation); a job with source dates carries
   // its dates in the file and is not asked about here.
   const handleContinue = () => {
+    if (creatingRef.current) return;
     const period =
       selectedDefinition?.valid_time_from === 'job_provided'
         ? useExplicitDates
@@ -64,6 +69,8 @@ export function ImportJobCreator({ importMode, uploadPath, unitType, onJobCreate
       }
     }
 
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setIsCreating(true);
     setError(null);
 
@@ -73,9 +80,11 @@ export function ImportJobCreator({ importMode, uploadPath, unitType, onJobCreate
         onJobCreated?.();
         router.push(`${uploadPath}/${job.slug}`);
       } else {
+        creatingRef.current = false;
         setError("Failed to create import job");
       }
     } catch (err) {
+      creatingRef.current = false;
       setError(`Error creating import job: ${describeError(err)}`);
     } finally {
       setIsCreating(false);

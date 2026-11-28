@@ -8,6 +8,7 @@
     "build": "node scripts/stamp-app-build.mjs && NODE_ENV=production next build && ./scripts/stamp-if-clean.sh app-build-passed-sha && ./scripts/stamp-if-clean.sh app-tsc-passed-sha",
     "start": "next start",
     "test": "jest",
+    "test:e2e": "playwright test",
     "format": "prettier --check src",
     "format:fix": "prettier --write src",
     "lint": "eslint .",
@@ -84,6 +85,7 @@
     "zod-form-data": "^3.0.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@supabase/auth-js": "^2.93.3",
     "@supabase/postgrest-js": "^2.93.3",
     "@supabase/supabase-js": "^2.93.3",

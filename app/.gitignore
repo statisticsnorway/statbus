@@ -11,6 +11,9 @@
 
 # testing
 /coverage
+# Playwright run artifacts (traces, screenshots) of `pnpm run test:e2e`
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/
