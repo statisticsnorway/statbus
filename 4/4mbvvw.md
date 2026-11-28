@@ -1,15 +1,20 @@
 ---
 id: 4mbvvw
 title: "Drilldown computes only the facets a page asks for"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["buffalo"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-11-28
 updated: 2026-11-28
+doing_since: "2026-11-28T16:37"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -34,3 +39,7 @@ Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_cat
 ## Notes
 
 2026-11-28 15:33 depends on wxf4zm (7951a467b on master). Owner on the q8 index question: discuss whether one partial index per statistic can replace the two (to be answered, not part of this task).
+
+
+## History
+- 2026-11-28T16:37 todo -> doing/active (take)
