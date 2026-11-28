@@ -12,10 +12,13 @@ created: 2026-11-21
 updated: 2026-11-21
 doing_since: "2026-11-28T16:19"
 doing_with: "7dw69p"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+waiting_on: "check 4 needs the next release on dev; check 6 needs the owner's approval of the design in notes"
+waiting_since: "2026-11-28T19:53"
+waiting_asked_by: "rabbit"
 ---
 
 ## Goal
@@ -69,3 +72,4 @@ CI green for 366b4e3cc (sector rule, test 430) and 108f3cb03 (gap/after-end guar
 2026-11-28 18:55 rabbit, design for check 6, waiting for the owner's approval. On the upload page of an establishment_formal job, the header is checked against the columns that belong to the legal unit: sector_code and legal_form_code. If the file has any of them, Upload is refused before anything is sent, with: 'This file has sector_code, legal_form_code. An establishment of a legal unit takes these from its legal unit. Remove the columns, or upload them with the legal units.' Informal establishment jobs keep sector_code. Analysis (366b4e3cc) stays the gate for script and API uploads. A Playwright test uploads such a file and asserts the message. The change goes in import-job-upload.tsx, next to the dbmsxy column preview, so it waits for that preview to be reviewed.
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)
+- 2026-11-28T19:53 doing/active -> doing/waiting (wait)
