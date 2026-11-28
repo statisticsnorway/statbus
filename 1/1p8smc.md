@@ -29,10 +29,12 @@ After the release. Techniques to consider: partial indexes, backward scans, a UN
 ## Acceptance
 - [ ] A measured comparison on the Norway copy (index sizes; Search top page by employees and turnover, asc and desc, for Norway, a county and a municipality) before and after, saved in tmp/ and noted here
 - [ ] Search's order is unchanged: a test compares the first pages before and after for a statistic with values and one without
-- [ ] [Owner] The approach is approved before the migration is written
+- [x] [Owner] The approach is approved before the migration is written
 
 ## Notes
 
 2026-11-28 21:33 owner: Reports Map's Top Units reads /rest/statistical_unit with Search's filters and order (plus sum not.is.null), so it rides on these indexes; measure its requests too. Today on the test slot: all Norway enterprises by employees desc uses su_ss_employees_sum_desc_idx, 0.66 ms; Gjemnes+C.10+STI uses the region gist index then sorts, 18 ms.
 
 2026-11-28 22:50 owner, approving the approach for tonight: 'If the index work goes the way I expect it should land on master.' (22:47: 'possibly fix those indices. Have someone else prototype and implement that so that we can get those done as well by morning because that's an obvious win'). Land on master when the measurements show the gain and Search's order is unchanged; otherwise stop at a pushed branch with the numbers.
+
+check 3: Owner 2026-11-28 22:50: 'If the index work goes the way I expect it should land on master' — approach approved for overnight implementation, conditional on the measured gain and unchanged order (checks 1 and 2).
