@@ -42,5 +42,6 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 2026-11-28 14:37 owner: this rewrite first (same signature, same output), merged quickly; buffalo builds it and stops at master + green CI. hibiscus installs it on the test slot with the owner at a moment he picks. A second step, a facets argument (which drilldown branches to compute, NULL = all as today), is to be shown to the owner as a sketch (buffalo, in tmp/ppvxg2-read-study.md) before it is built, with its own tests.
 
 
+Taken as claude-opus-4-5 by mistake; the model is claude-opus-5-5 (commit trailer claude-opus-5-5/low). Pushed 7951a467b: migrations/20261128151642_drilldown_groups_each_branch_by_its_child_key, test 423.
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
