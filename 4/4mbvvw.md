@@ -47,5 +47,6 @@ landed 94dd3b1 on master 2026-11-28: db: the drilldown computes only the facets 
 landed 4b60513 on master 2026-11-28: app: database types name the drilldown's facets argument (4mbvvw)
 check 1: test/sql/425 (94dd3b12f): facets NULL equals the call without facets (9/9); each single facet, {region,activity_category} and all six return exactly the asked branches with values equal to the full call, stats/breadcrumb/filter equal, others null (72 rows); '{region,activity}' raises 22023 naming {activity}. 353 and 423 pass unchanged. CI Fast Tests green on 94dd3b12f and 4b6051307
 check 2: Test slot, read-only prototype in rolled-back txn (same body as 20261128153804), Norway top, enterprise: {region,activity_category} 484/475 ms first/best (full call 1031/1001 ms); hibiscus via /rest on the slot after install: 1.0 s cold vs 2.1 s full
+008_verify_rls_and_grants fails locally in the slot container only on doc/db-security-report.md (sql_saga.__api_set_era_provenance_columns): the container has sql_saga 1.6 while master pins v1.15. Environment drift, not this change; CI Fast Tests green. Types fix 4b6051307 (Images seed round trip) green.
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
