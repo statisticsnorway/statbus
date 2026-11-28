@@ -4,11 +4,11 @@ import { test, expect, rest, openEstablishmentsImport } from "./fixtures";
 // the same task (the Firefox automation's click did this on 2026-11-28: jobs 16/17 and 18/19, 3 and
 // 180 µs apart) both reached createJob, because React disables the button only when it flushes the
 // first click's update, after the task. A person's double-click spans two tasks and is already safe.
-test("two clicks in one task on Continue create one import job and open its upload page", async ({ signedIn: page }) => {
+test("two clicks in one task on Continue create one import job and open its upload page", async ({ signedIn: page, e2eMarker }) => {
   const before = await rest<{ id: number }[]>(page, "import_job?select=id&order=id.desc&limit=1");
   const lastId = before[0]?.id ?? 0;
 
-  const comment = `x9v924 e2e ${Date.now()}`;
+  const comment = `x9v924 ${e2eMarker}`;
   const button = await openEstablishmentsImport(page, comment);
   const posts: string[] = [];
   page.on("request", (request) => {

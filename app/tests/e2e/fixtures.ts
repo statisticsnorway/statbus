@@ -4,10 +4,14 @@ import { test as base, expect, type Page } from "@playwright/test";
 /**
  * A page signed in as the e2e admin. The account is created once per slot with
  * public.user_create (see tests/e2e/README.md); its password is read from E2E_PASSWORD_FILE so no
- * secret lives in the repository.
+ * secret lives in the repository. Import jobs whose comment carries this test's marker (e2eMarker)
+ * are deleted after the test, passed or failed.
  */
-export const test = base.extend<{ signedIn: Page }>({
-  signedIn: async ({ page }, provide) => {
+export const test = base.extend<{ signedIn: Page; e2eMarker: string }>({
+  e2eMarker: async ({}, provide, testInfo) => {
+    await provide(`e2e ${testInfo.testId} ${Date.now()}`);
+  },
+  signedIn: async ({ page, e2eMarker }, provide) => {
     const email = process.env.E2E_EMAIL ?? "e2e.admin@statbus.org";
     const passwordFile = process.env.E2E_PASSWORD_FILE ?? "../tmp/e2e-admin.pw";
     const password = readFileSync(passwordFile, "utf8").trim();
@@ -17,6 +21,7 @@ export const test = base.extend<{ signedIn: Page }>({
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
     await provide(page);
+    await page.request.delete(`/rest/import_job?edit_comment=like.*${encodeURIComponent(e2eMarker)}*`);
   },
 });
 
@@ -32,7 +37,8 @@ export async function rest<T>(page: Page, path: string): Promise<T> {
 /**
  * Opens Import > Establishments with a comment that names the job, once the form is live: the
  * comment stays when typed (the page has hydrated) and the definition and time frame have loaded,
- * which the Continue button shows by being enabled.
+ * which the Continue button shows by being enabled. (Network idle is no signal: the page keeps a
+ * server-sent events stream open.)
  */
 export async function openEstablishmentsImport(page: Page, comment: string) {
   await page.goto("/import/establishments");
@@ -41,7 +47,6 @@ export async function openEstablishmentsImport(page: Page, comment: string) {
     await commentField.fill(comment);
     await expect(commentField).toHaveValue(comment, { timeout: 1000 });
   }).toPass();
-  await page.waitForLoadState("networkidle");
   const button = page.getByRole("button", { name: "Continue to Upload Establishments" });
   await expect(button).toBeEnabled();
   return button;
