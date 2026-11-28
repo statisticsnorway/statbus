@@ -41,5 +41,6 @@ Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_cat
 2026-11-28 15:33 depends on wxf4zm (7951a467b on master). Owner on the q8 index question: discuss whether one partial index per statistic can replace the two (to be answered, not part of this task).
 
 
+15:39 buffalo ran ./sb migrate up in statbus_test by mistake: applied 20261128151642, 20261128152703 and the uncommitted 20261128153804 to the test slot DB. Reported to hibiscus; slot left untouched pending decision.
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
