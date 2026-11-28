@@ -102,5 +102,6 @@ Erik's PR #325 variable features (circle by variable, popup values, legend sums)
 check 9: Test slot 2026-11-28: the Map view and the Drilldown show Oslo enterprises 188,463 / employees 888,635, the same as statistical_unit_facet_drilldown (tmp/ppvxg2-reports-map-selftest.json, tmp/ppvxg2-map-checkboxes.png)
 check 10: jest read-top-units.test.ts: request equals Search's derivedApiSearchParamsAtom first page (tmp/ppvxg2-topunits-search-jest.log); live: 3 filter sets sameRequest true, no errors (tmp/ppvxg2-topunits-is-search.json)
 check 11: tmp/ppvxg2-bench.log: 432 filter sets x 2 variables x 2 orders, Top Units median 0.2-3.5 ms, max 80 ms warm; map median 72 ms, max 367 ms. Test 359 627.3 red with su_ss_employees_sum_desc_idx dropped (tmp/test-359-topunits-red.log), green (tmp/test-359-topunits.log)
+2026-11-28 22:57: CI on review/ppvxg2-reports-map 3b3f2969e: 'app build & lint' status completed, conclusion success (the only workflow that runs on branches).
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
