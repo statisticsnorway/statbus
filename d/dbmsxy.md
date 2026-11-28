@@ -43,7 +43,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [ ] The job's data view shows only the columns of steps that ran for that job; a Playwright test on a 3-column job asserts the shown columns
 - [x] An upload into a job whose upload_columns is not set is refused with a message naming how to set it; a SQL test asserts the refusal and that rows go in once the columns are set
 - [x] For every strategy, a column not in upload_columns is never written: a SQL test per strategy, for a legal unit and an establishment, asserts the stored value is unchanged
-- [ ] With empty_cells_clear false a blank cell in a listed column keeps the stored value, with true it clears it; a SQL test asserts both, and that analysis reports how many stored values the job clears
+- [x] With empty_cells_clear false a blank cell in a listed column keeps the stored value, with true it clears it; a SQL test asserts both, and that analysis reports how many stored values the job clears
 
 ## Notes
 
@@ -66,3 +66,5 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 check 8: 9dad1ff16, test 426.1-426.4 (test/expected/426_import_updates_only_the_columns_a_file_gives.out): insert refused with HINT naming UPDATE public.import_job SET upload_columns; unknown column refused; rows go in once set (state upload_completed). Red run on the parent schema: tmp/dbmsxy/426-red.out (INSERT 0 1).
 
 check 9: 9dad1ff16, test 426.5/426.6: for insert_or_update, insert_or_replace, update_only, replace_only, insert_only on a legal unit and an establishment, only the listed filled unit_size changes from 2025-01-01; name, birth_date, legal_form, status and data_source keep their stored values. Red on the parent: tmp/dbmsxy/426-red.out (replace and update strategies NULLed sector/legal_form/data_source, default status overwrote passive).
+
+check 10: 9dad1ff16, test 426.7-426.9 (plus 426.10 gap status): keep leaves blanks stored; clear empties sector and birth_date but never status; per_column clears only its columns; empty_cells_cleared_count is 2/1/0 at review before processing. import_job.empty_cells is a three-way enum per the owner's 17:00 decision, which replaces the boolean.
