@@ -3,13 +3,13 @@
 import { useDrillDownData } from "@/app/reports/drilldown/use-drill-down-data";
 import { useMemo, useState } from "react";
 import type { Chart } from "highcharts";
-import { ChartBarBig, Map as MapIcon } from "lucide-react";
+import { Map as MapIcon } from "lucide-react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { BreadCrumb } from "@/app/reports/drilldown/bread-crumb";
 import { DrillDownChart } from "@/app/reports/drilldown/drill-down-chart";
 import { SearchLink } from "@/app/reports/drilldown/search-link";
 import { MeasurePicker } from "@/app/reports/drilldown/measure-picker";
-import { RegionMap } from "@/app/reports/drilldown/region-map";
+import { mapHref } from "@/app/reports/map/map-url";
 import { valueOf, type Measure } from "@/app/reports/drilldown/measures";
 import { useBaseData } from "@/atoms/base-data";
 import { useTimeFrame } from "@/atoms/app-derived";
@@ -24,12 +24,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { WithinNote } from "@/app/reports/drilldown/within-note";
-import { topUnitsHref } from "@/app/reports/top-units/top-units-url";
 import { unitOrderParam } from "@/app/reports/drilldown/region-units";
-import type { RegionView } from "@/app/reports/drilldown/drilldown-url";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ChartNoAxesGantt } from "lucide-react";
 
 export default function ReportsPageClient({}) {
   const [highchartsModulesLoaded, setHighchartsModulesLoaded] = useState(false);
@@ -53,14 +50,9 @@ export default function ReportsPageClient({}) {
     urlState,
     navigate,
   } = useDrillDownData();
-  // The region panel's view (ppvxg2, owner 2026-11-28 14:02): the map is the flip side of the
-  // region bars, as the search map is of the search list and the Regions map of the regions list.
-  // It, and the measures, live in the address with the rest of the state; they redraw the same
-  // selection, so they replace the history entry rather than add one.
-  const regionView = urlState.view;
-  const setRegionView = (view: RegionView) => navigate({ view }, "replace");
-  // The measures shown, "count" and variable codes, and the primary one the bars and circles show
-  // (ppvxg2, owner 2026-11-28 14:06: several measures, as the map prototype had).
+  // The measures shown, "count" and variable codes, and the primary one the bars show (ppvxg2,
+  // owner 2026-11-28 14:06). They live in the address with the rest of the state; they redraw
+  // the same selection, so they replace the history entry rather than add one.
   const primaryKey = urlState.measure;
   const shownKeys = urlState.shown;
   const setPrimaryKey = (measure: string) => navigate({ measure, shown: [measure] }, "replace");
@@ -200,9 +192,7 @@ export default function ReportsPageClient({}) {
   );
 
   return (
-    // One width for bars and map, so switching views keeps every control in its place (owner
-    // 2026-11-28 14:24: the page resized and the switch moved).
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col px-2">
+    <div className="mx-auto flex w-full max-w-5xl flex-col px-2">
       <h1 className="mb-3 text-center text-2xl">Statbus Data Drilldown</h1>
       <p className="mb-4 text-center text-gray-600">
         Gain data insights by drilling through the bar charts below
@@ -236,7 +226,7 @@ export default function ReportsPageClient({}) {
                     <WithinNote kind="activity" point={activityCategory} onClear={() => setActivityCategory(null)} />
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    {regionView === "bars" && hasActiveDrilldownFilter && (
+                    {hasActiveDrilldownFilter && (
                       <div className="flex items-center gap-1.5">
                         <Label
                           htmlFor="scale-region-to-selection"
@@ -251,49 +241,9 @@ export default function ReportsPageClient({}) {
                         />
                       </div>
                     )}
-                    {/* Bars or map: two views of the same regions and figures. */}
-                    <div
-                      className="flex rounded-md border bg-white p-0.5"
-                      role="group"
-                      aria-label="Show the regions as"
-                      data-drilldown-region-view=""
-                    >
-                      {(
-                        [
-                          { view: "bars", label: "Bars", Icon: ChartBarBig },
-                          { view: "map", label: "Map", Icon: MapIcon },
-                        ] as const
-                      ).map(({ view, label, Icon }) => (
-                        <button
-                          key={view}
-                          type="button"
-                          aria-pressed={regionView === view}
-                          className={`flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${
-                            regionView === view ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
-                          }`}
-                          onClick={() => setRegionView(view)}
-                          data-drilldown-region-view-option={view}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                          {label}
-                        </button>
-                      ))}
-                    </div>
                   </div>
                 </div>
-                {regionView === "map" ? (
-                  <RegionMap
-                    points={drillDown.available.region}
-                    selection={drillDown.stats}
-                    trail={drillDown.breadcrumb.region}
-                    region={region}
-                    onSelect={setRegion}
-                    measures={measures}
-                    unitType={selectedUnitType}
-                    frameName={selectedTimeFrame?.name ?? null}
-                    isLoading={isLoading}
-                  />
-                ) : highchartsModulesLoaded ? (
+                {highchartsModulesLoaded ? (
                   <>
                     <DrillDownChart
                       points={regionBars}
@@ -310,8 +260,8 @@ export default function ReportsPageClient({}) {
                       categoryHeader="Region"
                       onChartReady={setRegionChart}
                     />
-                    {/* Below the chart, at the left: apart from the view switch and the scale
-                        switch above (owner 2026-11-28 14:24). */}
+                    {/* Below the chart, at the left, apart from the scale switch above (owner
+                        2026-11-28 14:24). */}
                     <ChartExportButton
                       chart={regionChart}
                       title={primaryTitle}
@@ -407,21 +357,22 @@ export default function ReportsPageClient({}) {
             ) : null}
           </div>
           {/* Below both drilldowns, the ways from the selection to its units (owner 2026-11-28
-              16:38): Top Units graphs them by a variable, with the same region, activity and
-              unit type as filters it can widen; Statistical Units lists them all in Search. */}
+              21:07): Reports → Map shows them by region or as the top units, with the same unit
+              type, region and activity as filters it can widen; Statistical Units lists them all
+              in Search. */}
           <div className="flex flex-wrap items-center justify-end gap-2 bg-gray-50 p-6" data-drilldown-units-section="">
             <Button asChild variant="outline">
               <Link
-                href={topUnitsHref({
+                href={mapHref({
                   unitType: selectedUnitType,
                   regionPath: region?.path ?? null,
                   activityPath: activityCategory?.path ?? null,
-                  variable: primary.key === "count" ? null : primary.key,
+                  variable: primary.key,
                 })}
-                data-drilldown-top-units=""
+                data-drilldown-map=""
               >
-                <ChartNoAxesGantt className="mr-1.5 h-4 w-4" />
-                Top Units
+                <MapIcon className="mr-1.5 h-4 w-4" />
+                Map
               </Link>
             </Button>
             <SearchLink

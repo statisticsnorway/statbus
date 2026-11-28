@@ -5,25 +5,23 @@ import { drilldownUrl, readDrilldownUrl, type DrilldownUrlState } from "./drilld
 const at = (query: string) => readDrilldownUrl(new URLSearchParams(query));
 
 describe("readDrilldownUrl", () => {
-  it("opens on enterprises, the whole country, bars and the number of units", () => {
+  it("opens on enterprises, the whole country and the number of units", () => {
     expect(at("")).toEqual({
       unitType: "enterprise",
       regionPath: null,
       activityPath: null,
-      view: "bars",
       measure: "count",
       shown: ["count"],
     });
   });
 
-  it("reads the unit type, region, activity, view and measures in Search's words", () => {
+  it("reads the unit type, region, activity and measures in Search's words", () => {
     expect(
-      at("unit_type=legal_unit&physical_region_path=39.05&primary_activity_category_path=L.68&view=map&measure=employees&shown=employees,count")
+      at("unit_type=legal_unit&physical_region_path=39.05&primary_activity_category_path=L.68&measure=employees&shown=employees,count")
     ).toEqual({
       unitType: "legal_unit",
       regionPath: "39.05",
       activityPath: "L.68",
-      view: "map",
       measure: "employees",
       shown: ["employees", "count"],
     });
@@ -43,7 +41,6 @@ describe("drilldownUrl", () => {
     unitType: "enterprise",
     regionPath: null,
     activityPath: null,
-    view: "bars",
     measure: "count",
     shown: ["count"],
   };
@@ -57,13 +54,12 @@ describe("drilldownUrl", () => {
       unitType: "establishment",
       regionPath: "03.01",
       activityPath: "C",
-      view: "map",
       measure: "employees",
       shown: ["employees", "turnover"],
     };
     const url = drilldownUrl("/reports/drilldown", chosen);
     expect(url).toBe(
-      "/reports/drilldown?unit_type=establishment&physical_region_path=03.01&primary_activity_category_path=C&view=map&measure=employees&shown=employees%2Cturnover"
+      "/reports/drilldown?unit_type=establishment&physical_region_path=03.01&primary_activity_category_path=C&measure=employees&shown=employees%2Cturnover"
     );
     expect(readDrilldownUrl(new URLSearchParams(url.split("?")[1]))).toEqual(chosen);
   });

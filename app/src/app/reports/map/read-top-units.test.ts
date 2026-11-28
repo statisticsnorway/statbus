@@ -1,6 +1,6 @@
 import { fetchWithAuthRefresh } from "@/context/RestClientStore";
 import { readTopUnits, TOP_UNITS } from "./read-top-units";
-import { readTopUnitsUrl, topUnitsRestFilters } from "./top-units-url";
+import { readMapUrl, topUnitsRestFilters } from "./map-url";
 
 jest.mock("@/context/RestClientStore", () => ({
   fetchWithAuthRefresh: jest.fn(),
@@ -24,7 +24,7 @@ async function askedFor(...args: Parameters<typeof readTopUnits>) {
   return { read, path, query: [...new URLSearchParams(query)] };
 }
 
-const filtersOf = (query: string) => topUnitsRestFilters(readTopUnitsUrl(new URLSearchParams(query)));
+const filtersOf = (query: string) => topUnitsRestFilters(readMapUrl(new URLSearchParams(query)));
 
 describe("readTopUnits", () => {
   it("reads the largest reporting units of the whole country by the variable's sum, then unit type and id", async () => {
@@ -47,7 +47,7 @@ describe("readTopUnits", () => {
   it("reads the smallest reporting units within every filter, as Search sends them", async () => {
     const { query } = await askedFor(
       filtersOf(
-        "unit_type=establishment&physical_region_path=03.01&primary_activity_category_path=L.68&sector_path=2100&legal_form_code=AS,ASA&status_code=active&physical_country=215"
+        "unit_type=establishment&physical_region_path=03.01&primary_activity_category_path=L.68&sector_path=2100&legal_form_code=AS&status_code=active&physical_country=215"
       ),
       "2026-11-28",
       "employees",
@@ -59,7 +59,7 @@ describe("readTopUnits", () => {
       ["physical_region_path", "cd.03.01"],
       ["primary_activity_category_path", "cd.L.68"],
       ["sector_path", "cd.2100"],
-      ["legal_form_code", "in.(AS,ASA)"],
+      ["legal_form_code", "in.(AS)"],
       ["status_code", "in.(active)"],
       ["physical_country_id", "in.(215)"],
       ["stats_summary->employees->sum", "not.is.null"],

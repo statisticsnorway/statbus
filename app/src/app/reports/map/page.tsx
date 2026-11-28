@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import TopUnitsPage from "./top-units-page";
+import ReportsMapPage from "./reports-map-page";
 
 export const metadata: Metadata = {
-  title: "Top Units",
+  title: "Map",
 };
 
-export default function TopUnitsRoute() {
+export default function ReportsMapRoute() {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <TopUnitsPage />
+      <ReportsMapPage />
     </Suspense>
   );
 }

@@ -1,10 +1,9 @@
 "use client";
 
-// The Drilldown's region panel, flipped to a map (ppvxg2, owner 2026-11-28 14:02): the same
-// regions, measures and drill as the bars, drawn as circles at each region's coordinates beside a
-// table of the figures. It reads nothing of its own for the figures: they are the Drilldown's
-// answer (statistical_unit_facet_drilldown), so bars and map always agree. Only the region
-// coordinates and, at the lowest level, the region's first units are read here.
+// Reports → Map's map view (ppvxg2, owner 2026-11-28 21:07): the regions of the selection, as
+// circles at each region's coordinates sized by the variable, beside a table of the figures. It
+// reads nothing of its own for the figures: they come from statistical_unit_facet_drilldown under
+// the page's filters, the one canonical sum. Only the region coordinates are read here.
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import useSWR from "swr";
@@ -18,7 +17,7 @@ import { featureBounds } from "@/components/map/map-data";
 import { ViewControl } from "@/components/map/view-control";
 import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-states";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
-import { reportingOf, valueOf, type Figures, type Measure } from "./measures";
+import { reportingOf, valueOf, type Figures, type Measure } from "@/app/reports/drilldown/measures";
 
 interface MapRegion {
   path: string;

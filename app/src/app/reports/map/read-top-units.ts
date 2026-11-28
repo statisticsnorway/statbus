@@ -1,5 +1,5 @@
 import { fetchWithAuthRefresh } from "@/context/RestClientStore";
-import type { TopOrder } from "./top-units-url";
+import type { TopOrder } from "./map-url";
 
 /** One unit, as Top Units draws it. */
 export interface TopUnit {

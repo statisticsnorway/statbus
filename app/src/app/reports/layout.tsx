@@ -14,7 +14,7 @@ const reportLinks = [
   },
   { href: "/reports/drilldown", label: "Drilldown" },
   { href: "/reports/statistical-variables", label: "Variables Over Time" },
-  { href: "/reports/top-units", label: "Top Units" },
+  { href: "/reports/map", label: "Map" },
 ];
 
 export default function ReportsLayout({
@@ -55,12 +55,11 @@ export default function ReportsLayout({
         </nav>
       </aside>
 
-      {/* The Drilldown sets its own width: a text column for its bars, the window's width when
-          its regions show as a map beside their table. */}
+      {/* Reports → Map sets its own width: a square map beside its table needs the window's. */}
       <section
         className={cn(
           "mx-auto p-8 md:py-12 flex-1 min-w-0",
-          pathname === "/reports/drilldown" ? "max-w-screen-2xl" : "max-w-5xl"
+          pathname === "/reports/map" ? "max-w-screen-2xl" : "max-w-5xl"
         )}
       >
         {children}
