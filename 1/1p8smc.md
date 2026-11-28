@@ -1,15 +1,20 @@
 ---
 id: 1p8smc
 title: "One small index per statistic for Search's value sort"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-1p8smc"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzl"
 created: 2026-11-28
 updated: 2026-11-28
+doing_since: "2026-11-28T23:56"
+stage: "active"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -39,3 +44,7 @@ Owner 2026-11-28 22:47 moved it to tonight ('an obvious win'). Techniques to con
 2026-11-28 22:50 owner, approving the approach for tonight: 'If the index work goes the way I expect it should land on master.' (22:47: 'possibly fix those indices. Have someone else prototype and implement that so that we can get those done as well by morning because that's an obvious win'). Land on master when the measurements show the gain and Search's order is unchanged; otherwise stop at a pushed branch with the numbers.
 
 check 3: Owner 2026-11-28 22:50: 'If the index work goes the way I expect it should land on master' — approach approved for overnight implementation, conditional on the measured gain and unchanged order (checks 1 and 2).
+
+
+## History
+- 2026-11-28T23:56 todo -> doing/active (take)
