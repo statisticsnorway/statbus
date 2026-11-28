@@ -24,6 +24,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { WithinNote } from "@/app/reports/drilldown/within-note";
+import { TopUnitsTable } from "@/app/reports/drilldown/top-units";
+import { unitOrderParam, type UnitOrder } from "@/app/reports/drilldown/region-units";
 
 /** How the region panel draws its regions: as bars, or as circles on a map beside their table. */
 type RegionView = "bars" | "map";
@@ -44,6 +46,8 @@ export default function ReportsPageClient({}) {
   // The region the eye marks in the map view; the bars pick out the same one. Going into another
   // region clears it.
   const [markedRegion, setMarkedRegion] = useState<string | null>(null);
+  // How a lowest-level region's units are ordered by the primary variable, in both views.
+  const [unitOrder, setUnitOrder] = useState<UnitOrder>("desc");
   // The measures shown, "count" and variable codes, and the primary one the bars and circles show
   // (ppvxg2, owner 2026-11-28 14:06: several measures, as the map prototype had).
   const [primaryKey, setPrimaryKey] = useState("count");
@@ -158,6 +162,18 @@ export default function ReportsPageClient({}) {
   const primary = measures[0];
   // The bars' axis title says what a bar measures.
   const primaryTitle = primary.key === "count" ? `Number of ${unitTypeLabel}` : primary.label;
+  // Search's order for the units behind the figures: as the Drilldown orders them.
+  const searchOrder = primary.key === "count" ? null : unitOrderParam(primary.key, unitOrder);
+  // A region with no parts is the lowest level: its one bar is the region itself, as the map
+  // shows its one circle (owner 2026-11-28 14:55: the bars were empty there).
+  const isLowestRegion = !!region && !!drillDown && !(drillDown.available.region?.length);
+  const regionBars = useMemo<DrillDownPoint[]>(
+    () =>
+      isLowestRegion && region && drillDown
+        ? [{ ...region, count: drillDown.stats.count, stats_summary: drillDown.stats.stats_summary, has_children: false }]
+        : (drillDown?.available.region ?? []),
+    [isLowestRegion, region, drillDown]
+  );
 
   // Calculate max values only for unfiltered top-level data
   useGuardedEffect(
@@ -280,6 +296,8 @@ export default function ReportsPageClient({}) {
                     onSelect={setRegion}
                     ringed={markedRegion}
                     onRing={setMarkedRegion}
+                    unitOrder={unitOrder}
+                    onUnitOrder={setUnitOrder}
                     measures={measures}
                     unitType={selectedUnitType}
                     unitsLabel={unitTypeLabel}
@@ -291,7 +309,7 @@ export default function ReportsPageClient({}) {
                 ) : highchartsModulesLoaded ? (
                   <>
                     <DrillDownChart
-                      points={drillDown.available.region}
+                      points={regionBars}
                       onSelect={setRegion}
                       variable={primary.key}
                       title={primaryTitle}
@@ -306,19 +324,42 @@ export default function ReportsPageClient({}) {
                       onChartReady={setRegionChart}
                       marked={markedRegion}
                     />
+                    {/* At the lowest level, for a variable, the units that make up the bar,
+                        as the map view lists them (owner 2026-11-28 14:55). */}
+                    {isLowestRegion && region && (
+                      <TopUnitsTable
+                        unitType={selectedUnitType}
+                        unitsLabel={unitTypeLabel}
+                        regionPath={region.path}
+                        activityPath={activityCategory?.path ?? null}
+                        validOn={selectedTimeFrame?.valid_on ?? null}
+                        measures={measures}
+                        order={unitOrder}
+                        onOrder={setUnitOrder}
+                      />
+                    )}
                     {/* Below the chart, at the left: apart from the view switch and the scale
-                        switch above (owner 2026-11-28 14:24). */}
-                    <ChartExportButton
-                      chart={regionChart}
-                      title={primaryTitle}
-                      subtitle={filterSubtitle}
-                      hasActiveFilter={hasActiveDrilldownFilter}
-                      filenameBase={buildChartExportFilenameBase(
-                        "drilldown_by_region",
-                        selectedUnitType,
-                        selectedYear
-                      )}
-                    />
+                        switch above (owner 2026-11-28 14:24). Search's list of the same units at
+                        the right, between the panels (owner 2026-11-28 14:55). */}
+                    <div className="flex items-center justify-between gap-2">
+                      <ChartExportButton
+                        chart={regionChart}
+                        title={primaryTitle}
+                        subtitle={filterSubtitle}
+                        hasActiveFilter={hasActiveDrilldownFilter}
+                        filenameBase={buildChartExportFilenameBase(
+                          "drilldown_by_region",
+                          selectedUnitType,
+                          selectedYear
+                        )}
+                      />
+                      <SearchLink
+                        region={region}
+                        activityCategory={activityCategory}
+                        unitType={selectedUnitType}
+                        order={searchOrder}
+                      />
+                    </div>
                   </>
                 ) : (
                   <Skeleton className="w-full h-[200px]" />
@@ -407,6 +448,7 @@ export default function ReportsPageClient({}) {
               region={region}
               activityCategory={activityCategory}
               unitType={selectedUnitType}
+              order={searchOrder}
             />
           </div>
         </div>

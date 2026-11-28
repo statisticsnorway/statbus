@@ -15,13 +15,14 @@ import { restClientAtom } from "@/atoms/rest-client";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { UnitMap, cssColour } from "@/components/map/unit-map";
 import { BASEMAP_FONT, BASEMAP_FONT_BOLD } from "@/components/map/basemap";
-import { featureBounds, UNIT_PATH, type MapUnitType } from "@/components/map/map-data";
+import { featureBounds } from "@/components/map/map-data";
 import { ViewControl } from "@/components/map/view-control";
 import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-states";
-import { ACTIVITY_CATEGORY_PATH, REGION, UNIT_TYPE } from "@/app/search/filters/url-search-params";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { reportingOf, valueOf, type Figures, type Measure } from "./measures";
-import { readRegionUnits } from "./region-units";
+import { TopUnitRows } from "./top-units";
+import { unitOrderParam, type UnitOrder } from "./region-units";
+import { drilldownSearchHref } from "./search-link";
 
 interface MapRegion {
   path: string;
@@ -43,6 +44,8 @@ export function RegionMap({
   onSelect,
   ringed,
   onRing: setRinged,
+  unitOrder,
+  onUnitOrder,
   measures,
   unitType,
   unitsLabel,
@@ -63,6 +66,10 @@ export function RegionMap({
    * 2026-11-28 14:46), so the mark survives a flip between the views. */
   readonly ringed: string | null;
   readonly onRing: (path: string | null) => void;
+  /** How the lowest level's units are ordered by the primary variable; the page keeps it so the
+   * bars view lists them in the same order. */
+  readonly unitOrder: UnitOrder;
+  readonly onUnitOrder: (order: UnitOrder) => void;
   /** The measures shown as columns, the primary first: it sizes the circles and orders the rows. */
   readonly measures: readonly Measure[];
   readonly unitType: UnitType;
@@ -121,13 +128,6 @@ export function RegionMap({
       go(known ?? ({ path, name: r?.name ?? path, code: r?.code ?? "", label: r?.code ?? "" } as DrillDownPoint));
     },
     [go, parts, trail, byPath]
-  );
-
-  // At the lowest level the region's own units, largest first by the primary.
-  const { data: leafUnits } = useSWR(
-    validOn && isLeaf ? ["drilldown-map:units", unitType, at, activityCategory?.path ?? "", validOn, primary.key] : null,
-    () => readRegionUnits(unitType, at, activityCategory?.path ?? null, validOn!, primary.key),
-    { revalidateOnFocus: false }
   );
 
   const features = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => {
@@ -289,16 +289,15 @@ export function RegionMap({
     "RegionMap:draw"
   );
 
-  // The units behind a figure in Search: the place, the activity, the unit type, sorted by the
-  // primary variable, largest first, so the list opens on the units that make the total.
-  const searchHref = (path: string) => {
-    const q = new URLSearchParams();
-    if (path) q.set(REGION, path);
-    if (activityCategory) q.set(ACTIVITY_CATEGORY_PATH, activityCategory.path);
-    q.set(UNIT_TYPE, unitType);
-    if (primary.key !== "count") q.set("order", `${primary.key}.desc.nullslast`);
-    return `/search?${q}`;
-  };
+  // The units behind a figure in Search, ordered as this view orders them: the same address as
+  // the page's "View and download", for the place of the row.
+  const searchHref = (path: string) =>
+    drilldownSearchHref({
+      regionPath: path || null,
+      activityPath: activityCategory?.path ?? null,
+      unitType,
+      order: primary.key === "count" ? null : unitOrderParam(primary.key, unitOrder),
+    });
   // Leaves the Drilldown for Search's list of those units: the box-with-arrow-out icon.
   const searchLink = (path: string, label: string) => (
     <Link
@@ -422,49 +421,23 @@ export function RegionMap({
                 </td>
               </tr>
             ))}
-            {/* At the lowest level the region's units are its parts: rows of the same table,
-                under the same headings. A unit counts once in the units column. */}
+            {/* At the lowest level, for a variable, the units that make up the total, in the
+                same table under the same headings. For the number of units, Search lists them. */}
             {isLeaf && (
-              <tr>
-                <td colSpan={measures.length + 1} className="pt-3 text-xs font-medium uppercase tracking-wide text-gray-500" data-drilldown-map-units="">
-                  {primary.key === "count"
-                    ? `The first ${unitsLabel.toLowerCase()} by name`
-                    : `Largest ${unitsLabel.toLowerCase()} by ${primary.label.toLowerCase()}`}
-                </td>
-                <td className="pr-1 pt-3 text-right">
-                  <span className="flex justify-end">{searchLink(at, `all the ${unitsLabel.toLowerCase()} of ${nameOf(at)}`)}</span>
-                </td>
-              </tr>
+              <TopUnitRows
+                unitType={unitType}
+                unitsLabel={unitsLabel}
+                regionPath={at}
+                activityPath={activityCategory?.path ?? null}
+                validOn={validOn}
+                measures={measures}
+                order={unitOrder}
+                onOrder={onUnitOrder}
+              />
             )}
-            {isLeaf &&
-              (leafUnits ?? []).map((u) => {
-                const figures: Figures = { count: 1, stats_summary: (u.stats_summary ?? {}) as Figures["stats_summary"] };
-                return (
-                  <tr key={`${u.unit_type}:${u.unit_id}`} data-drilldown-map-unit={`${u.unit_type}:${u.unit_id}`}>
-                    <td className="max-w-[16rem] truncate py-0.5 pl-2" title={u.name}>{u.name}</td>
-                    {measures.map((m) => cell(m, figures))}
-                    {/* Opens the unit's own statistical variables, the page that matches what
-                        this view shows. It leaves the Drilldown, so the box-out icon. */}
-                    <td className="pr-1 text-right">
-                      <span className="flex justify-end">
-                        <Link
-                          href={`/${UNIT_PATH[u.unit_type as MapUnitType]}/${u.unit_id}/statistical-variables`}
-                          className="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-900"
-                          title={`Open ${u.name}'s statistical variables`}
-                          aria-label={`Open ${u.name}'s statistical variables`}
-                          data-drilldown-map-unit-link={`${u.unit_type}:${u.unit_id}`}
-                        >
-                          <SquareArrowOutUpRight className="h-4 w-4" />
-                        </Link>
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
           </tbody>
         </table>
         {!isLeaf && parts.length === 0 && isLoading && <MapPanelSkeleton rows={8} />}
-        {isLeaf && !leafUnits && <MapPanelSkeleton rows={8} />}
       </div>
     </div>
   );
