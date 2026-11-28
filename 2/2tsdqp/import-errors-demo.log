@@ -1,0 +1,15 @@
+--- job 81
+BEGIN
+status_code_raw|"Provided status_code '2' not found/active and no default available"|113
+status_code_raw|"Provided status_code '4' not found/active and no default available"|29
+status_code_raw|"Provided status_code '1' not found/active and no default available"|1
+status_code_raw|"Provided status_code '3' not found/active and no default available"|1
+ROLLBACK
+--- job 83
+BEGIN
+status_code_raw|"Status code not provided and no active default status found"|10
+ROLLBACK
+--- job 84
+BEGIN
+vvn_raw|"Invalid numeric format: '43 256 517'. SQLSTATE: 22P02"|1
+ROLLBACK
