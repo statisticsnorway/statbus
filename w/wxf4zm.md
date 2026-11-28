@@ -49,6 +49,7 @@ Taken as claude-opus-4-5 by mistake; the model is claude-opus-5-5 (commit traile
 landed 7951a46 on master 2026-11-28: db: the drilldown groups each branch by its child key, about 2x faster with the…
 check 1: test/sql/423 (7951a467b) compares against the old definition kept as pg_temp.drilldown_before: 9 selections x 3 unit types x 3 dates, 90/90 identical, 0 differing keys; the same check caught a mutant (4/8 differ). 353, 106 pass; 008 fails only on a stale doc/db-security-report.md from the slot's sql_saga 1.6 vs master's v1.15, not this change
 check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_d, rolled back): Norway top, enterprise 2306/1977 ms before -> 1033/1009 ms; local copy 2.0 s -> 1.05 s (EXPLAIN ANALYZE). Slot itself not migrated per owner (hibiscus installs)
+2026-11-28 15:39 buffalo ran ./sb migrate up in ~/ssb/statbus_test by mistake, without stopping the worker: the test slot now has 20261128151642 (this task), 20261128152703 (skvfnn) and 20261128153804 (4mbvvw, not yet on master). Checked 15:40: the 9-argument function is in place, /rest drilldown answers 200, no worker tasks queued in 30 min. Check 4 (owner-timed install) was overtaken by this; the owner decides whether to keep it.
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
 - 2026-11-28T16:37 doing/active -> doing/waiting (wait)
