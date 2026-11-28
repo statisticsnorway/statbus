@@ -48,6 +48,7 @@ Owner 2026-11-23 (review of z2qt08/5yxn4w): keep the official file; not in this 
 landed e52d181 on master 2026-11-27: db: the United Nations country sits at UN Headquarters (5necw2)
 landed 866d8e3 on master 2026-11-27: test 109, 111: the UN country's centre is UN Headquarters in these outputs too…
 shipped in v2026.11.7 (e52d181)
+2026-11-28 23:04: lint says shipped-not-done because v2026.11.7 contains e52d181. That commit was only the UN centre side job noted above; checks 1-3 (region kind in the upload, /regions 'No place', unknown counts as missing region) are this task's work and are not started.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
