@@ -40,5 +40,6 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 
 landed 295c3e5 on master 2026-11-28: app: one press of Continue creates one import job; the app has a Playwright…
 check 1: 295c3e524: app/playwright.config.ts, tests/e2e/fixtures.ts (sign-in as e2e.admin@statbus.org, password from a file outside the repo), pnpm run test:e2e. The x9v924 spec signs in, opens Import > Establishments and passes against local dev (tmp/test-x9v924-green.log: 1 passed, 12.0s).
+landed 040f051 on master 2026-11-28: test(e2e): fixtures open the Establishments import once the form is live, and…
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
