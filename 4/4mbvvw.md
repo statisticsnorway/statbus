@@ -42,5 +42,6 @@ Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_cat
 
 
 15:39 buffalo ran ./sb migrate up in statbus_test by mistake: applied 20261128151642, 20261128152703 and the uncommitted 20261128153804 to the test slot DB. Reported to hibiscus; slot left untouched pending decision.
+2026-11-28 15:41 owner chose (a): the test slot keeps 20261128153804 as buffalo ran it at 15:39; the pushed files must match what ran.
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
