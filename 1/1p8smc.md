@@ -45,6 +45,8 @@ Owner 2026-11-28 22:47 moved it to tonight ('an obvious win'). Techniques to con
 
 check 3: Owner 2026-11-28 22:50: 'If the index work goes the way I expect it should land on master' — approach approved for overnight implementation, conditional on the measured gain and unchanged order (checks 1 and 2).
 
+2026-11-28 22:56: worker duck spawned in ~/ssb/statbus_a (Norway data; lent by rabbit for tonight). It takes this task itself.
+
 
 ## History
 - 2026-11-28T23:56 todo -> doing/active (take)
