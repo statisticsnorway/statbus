@@ -1,15 +1,21 @@
 ---
 id: dbmsxy
 title: "An import can update only the columns a file gives, on existing units"
-state: todo
+state: "doing"
 type: feature
 priority: "high"
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "00000000000p"
 created: 2026-11-21
 updated: 2026-11-21
+doing_since: "2026-11-28T19:34"
+doing_with: "7dw69p"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -70,3 +76,7 @@ check 9: 9dad1ff16, test 426.5/426.6: for insert_or_update, insert_or_replace, u
 check 10: 9dad1ff16, test 426.7-426.9 (plus 426.10 gap status): keep leaves blanks stored; clear empties sector and birth_date but never status; per_column clears only its columns; empty_cells_cleared_count is 2/1/0 at review before processing. import_job.empty_cells is a three-way enum per the owner's 17:00 decision, which replaces the boolean.
 
 2026-11-28 18:35 rabbit reviewed 9dad1ff16 (deer, statbus_a). The design matches the contract. Sent back with 4 items: (1) blocker: upload_columns NULL breaks every real job creator (the /api/import/upload route, the demo/brreg/history scripts), hidden by a test-only setup trigger. The route sets it from the header, the scripts state their \copy list, and a test covers the real path. (2) keep_stored_status restore writes the stored edit_* back over stretches the import changed. Restore status only, with the row's edit info. (3) benchmark the status fallback on Norway-sized updates. (4) rebase, renumber the migration after 20261128181340.
+
+
+## History
+- 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
