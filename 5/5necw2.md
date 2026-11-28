@@ -23,7 +23,7 @@ Official region lists hold codes that are not places (Norway: airspace, continen
 The region upload file says what each code is; nothing is hard-coded per country. The official file is kept as published.
 
 ## Details
-Owner 2026-11-23 (review of z2qt08/5yxn4w): keep the official file; not in this iteration. Proposal: a region kind column (place, no_place, unknown) in public.region and the region upload. no_place shows 'No place' in the coordinate column and gets no Place on map; unknown counts as a missing region in data quality (missing-region-card.tsx counts physical_region_path IS NULL today) and on the Regions map. Norway today: 23, 24, 25, 26, 27, 28 have no centre and 0 units; 99 and 99.99 Uoppgitt have 0 units (tmp/z2qt08-placeholder-regions.sql).
+Owner 2026-11-23 (review of z2qt08/5yxn4w): the official file is kept as published; this work was set aside from that iteration and is now ready. Proposal: a region kind column (place, no_place, unknown) in public.region and the region upload. no_place shows 'No place' in the coordinate column and gets no Place on map; unknown counts as a missing region in data quality (missing-region-card.tsx counts physical_region_path IS NULL today) and on the Regions map. Norway today: 23, 24, 25, 26, 27, 28 have no centre and 0 units; 99 and 99.99 Uoppgitt have 0 units (tmp/z2qt08-placeholder-regions.sql). The UN country centre (question 1, answered) was done separately in e52d181.
 
 ## Depends on
 - 5yxn4w
