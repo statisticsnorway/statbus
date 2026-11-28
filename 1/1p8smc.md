@@ -48,5 +48,18 @@ check 3: Owner 2026-11-28 22:50: 'If the index work goes the way I expect it sho
 2026-11-28 22:56: worker duck spawned in ~/ssb/statbus_a (Norway data; lent by rabbit for tonight). It takes this task itself.
 
 
+2026-11-28 23:30 jcode-1p8smc (claude-opus-4), slot a, Norway (5,230,988 rows, 261,906 with employees; turnover enabled the documented way in both runs, 0 values). NOT LANDED: the index change alone makes Search slower. Files: statbus_a tmp/1p8smc-* and tmp/journal.md.
+SIZES: today's full asc and desc indexes are 162+162 MB (employees) and 157+157 MB (turnover). The partial asc and desc indexes WHERE sum IS NOT NULL are 12+12 MB (employees) and about 0 (turnover).
+SEARCH, request unchanged, page of 10, enterprise, valid today; first page and page from the end; asc and desc.nullslast:
+before (full indexes), every case reads the index in order: 0.2-1.1 ms employees, 0.2-3.2 ms turnover.
+partial only: a Sort over the filtered set every time. Norway 1.4-3.0 s, county 46 300-350 ms, municipality 46.01 180-210 ms. Cause: Search's order includes the blanks, and a partial index cannot return them.
+TOP UNITS (tmp/1p8smc-bench-top.sql = ppvxg2-bench with Top Units only; the map drilldown hit the 120 s timeout on this slot). 432 combinations, warm ms:
+employees before: median 2.6, p95 35, max 240.
+employees, partial + CREATE STATISTICS: median 5.7, p95 27, max 46.
+192 combinations got more than 2 ms faster and 130 more than 2 ms slower. Turnover is 0.2 ms in both.
+FINDINGS: (1) The DESC partial index must be NULLS LAST, or a Sort comes back. (2) Dropping the full indexes loses the planner's statistics on the sum expression (estimates 2.18M rows, actual 72k; the plans went bitmap+Sort at 97 ms or a gist walk at 12 s). CREATE STATISTICS on each expression is needed. (3) Search's two directions keep unit_type, unit_id ascending in both, so one index cannot serve both by a backward read.
+TO GET THE GAIN: Search must read values and blanks as two requests. Values come from the partial index. Blanks are read by (unit_type, unit_id) with a filter sum IS NULL, i.e. statistical_unit_unit_idx. Offsets, the tail-page reversal and the count have to span the boundary between the two (app/src/atoms/search.ts performSearchAtom). That is an app paging change, so it is for the owner to decide. No migration written. The slot is restored: prototype indexes dropped, turnover disabled again.
+
+
 ## History
 - 2026-11-28T23:56 todo -> doing/active (take)
