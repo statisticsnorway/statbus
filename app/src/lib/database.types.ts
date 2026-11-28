@@ -12415,6 +12415,12 @@ export type Database = {
         }
         Returns: string
       },
+      clearable_columns: {
+        Args: {
+          job?: Database["public"]["Tables"]["import_job"]["Row"]
+        }
+        Returns: string[]
+      },
       connect_legal_unit_to_enterprise: {
         Args: {
           legal_unit_id?: number

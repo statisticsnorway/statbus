@@ -127,6 +127,7 @@ Not-null constraints:
     "import_job_truncate_overlong_not_null" NOT NULL "truncate_overlong"
     "import_job_empty_cells_not_null" NOT NULL "empty_cells"
 Triggers:
+    import_job_check_clear_columns BEFORE INSERT OR UPDATE OF empty_cells, empty_cells_clear_columns, upload_columns ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_check_clear_columns()
     import_job_cleanup BEFORE DELETE OR UPDATE OF upload_table_name, data_table_name ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_cleanup()
     import_job_derive_trigger BEFORE INSERT ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_derive()
     import_job_generate AFTER INSERT OR UPDATE OF upload_table_name, data_table_name ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_generate()
