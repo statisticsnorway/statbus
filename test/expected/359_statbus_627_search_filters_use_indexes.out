@@ -177,4 +177,40 @@ ORDER BY s.sort_key, d.direction;
  stats_summary->turnover->sum     | desc.nullslast, from end | t
 (44 rows)
 
+-- Reports → Map's Top Units (ppvxg2, app/src/app/reports/map/read-top-units.ts) sends Search's
+-- first page sorted by a statistic, plus stats_summary->code->sum=not.is.null so that only units
+-- reporting it are drawn. That page is served when it comes straight from an index in its order:
+-- the plan reads an index and has no Sort step, whether the index covers every unit or only those
+-- reporting the statistic.
+CREATE FUNCTION pg_temp.top_units_use_index(p_code text, p_order text) RETURNS boolean LANGUAGE plpgsql AS $$
+DECLARE
+    v_line text;
+    v_sorted boolean := false;
+    v_index boolean := false;
+BEGIN
+    FOR v_line IN EXECUTE format(
+        $q$EXPLAIN (COSTS OFF) SELECT unit_id FROM public.statistical_unit
+           WHERE unit_type = ANY ('{enterprise}') AND stats_summary->%1$L->'sum' IS NOT NULL
+           ORDER BY (stats_summary->%1$L->'sum') %2$s, unit_type ASC, unit_id ASC LIMIT 15$q$,
+        p_code, p_order) LOOP
+        IF v_line ~ 'Sort' THEN v_sorted := true; END IF;
+        IF v_line ~ 'Index (Only )?Scan' THEN v_index := true; END IF;
+    END LOOP;
+    RETURN v_index AND NOT v_sorted;
+END;
+$$;
+\echo "627.3 Top Units reads the units reporting a statistic from its index in order"
+"627.3 Top Units reads the units reporting a statistic from its index in order"
+SELECT code, d.direction, pg_temp.top_units_use_index(code, d.order_sql) AS uses_index
+FROM public.stat_definition_enabled
+CROSS JOIN (VALUES ('largest first', 'DESC NULLS LAST'), ('smallest first', 'ASC')) AS d (direction, order_sql)
+ORDER BY code, d.direction;
+   code    |   direction    | uses_index 
+-----------+----------------+------------
+ employees | largest first  | t
+ employees | smallest first | t
+ turnover  | largest first  | t
+ turnover  | smallest first | t
+(4 rows)
+
 ROLLBACK;

@@ -1,17 +1,18 @@
 "use client";
 
 import { useDrillDownData } from "@/app/reports/drilldown/use-drill-down-data";
-import { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { useMemo, useState } from "react";
 import type { Chart } from "highcharts";
+import { Map as MapIcon } from "lucide-react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { BreadCrumb } from "@/app/reports/drilldown/bread-crumb";
 import { DrillDownChart } from "@/app/reports/drilldown/drill-down-chart";
 import { SearchLink } from "@/app/reports/drilldown/search-link";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MeasureTabs } from "@/app/reports/drilldown/measure-tabs";
+import { mapHref } from "@/app/reports/map/map-url";
+import { valueOf, type Measure } from "@/app/reports/drilldown/measures";
 import { useBaseData } from "@/atoms/base-data";
 import { useTimeFrame } from "@/atoms/app-derived";
-import { Tables } from "@/lib/database.types";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUnitTypeLabel, UnitTypeTabs } from "@/app/reports/unit-type-tabs";
 import { ChartExportButton } from "@/components/chart-export-button";
@@ -21,6 +22,11 @@ import {
 } from "@/lib/chart-export";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import type { DrillDownPoint } from "@/app/reports/types/drill-down";
+import { WithinNote } from "@/app/reports/drilldown/within-note";
+import { unitOrderParam } from "@/app/reports/drilldown/region-units";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function ReportsPageClient({}) {
   const [highchartsModulesLoaded, setHighchartsModulesLoaded] = useState(false);
@@ -41,7 +47,13 @@ export default function ReportsPageClient({}) {
     setRegion,
     activityCategory,
     setActivityCategory,
+    urlState,
+    navigate,
   } = useDrillDownData();
+  // The measure the bars show: "count" or a variable code (ppvxg2). It lives in the address with
+  // the rest of the state; it redraws the same selection, so it replaces the history entry rather
+  // than add one.
+  const setPrimaryKey = (measure: string) => navigate({ measure }, "replace");
 
   const { statDefinitions } = useBaseData();
   const { selectedTimeFrame } = useTimeFrame();
@@ -112,22 +124,33 @@ export default function ReportsPageClient({}) {
       ].join("<br/>")
     : baseSubtitleLine;
 
-  const statisticalVariables = useMemo(() => {
-    return [
-      {
-        value: "count",
-        label: "Count",
-        title: `Number of ${unitTypeLabel}`,
-      },
-      ...(statDefinitions.map(
-        ({ code, name }: Tables<"stat_definition_enabled">) => ({
-          value: code!,
-          label: name!,
-          title: name!,
-        })
-      ) ?? []),
-    ];
-  }, [statDefinitions, unitTypeLabel]);
+  // Every measure the page can show: the number of units, then the variables that add up over
+  // units (int and float).
+  const allMeasures = useMemo<Measure[]>(
+    () => [
+      { key: "count", label: unitTypeLabel },
+      ...statDefinitions
+        .filter((d) => d.code && (d.type === "int" || d.type === "float"))
+        .map((d) => ({ key: d.code!, label: d.name ?? d.code! })),
+    ],
+    [statDefinitions, unitTypeLabel]
+  );
+  // The measure the bars show; an unknown one in the address falls back to the number of units.
+  const primary = allMeasures.find((m) => m.key === urlState.measure) ?? allMeasures[0];
+  // The bars' axis title says what a bar measures.
+  const primaryTitle = primary.key === "count" ? `Number of ${unitTypeLabel}` : primary.label;
+  // Search's order for the units behind the figures: largest first by the variable shown.
+  const searchOrder = primary.key === "count" ? null : unitOrderParam(primary.key, "desc");
+  // A region with no parts is the lowest level: its one bar is the region itself, as the map
+  // shows its one circle (owner 2026-11-28 14:55: the bars were empty there).
+  const isLowestRegion = !!region && !!drillDown && !(drillDown.available.region?.length);
+  const regionBars = useMemo<DrillDownPoint[]>(
+    () =>
+      isLowestRegion && region && drillDown
+        ? [{ ...region, count: drillDown.stats.count, stats_summary: drillDown.stats.stats_summary, has_children: false }]
+        : (drillDown?.available.region ?? []),
+    [isLowestRegion, region, drillDown]
+  );
 
   // Calculate max values only for unfiltered top-level data
   useGuardedEffect(
@@ -140,43 +163,22 @@ export default function ReportsPageClient({}) {
       ) {
         setMaxStatValuesNoFiltering((prevMaxValues) => {
           const newMaxValues = { ...prevMaxValues };
-          statisticalVariables.forEach(({ value }) => {
-            const key = `${selectedUnitType}::${value}`;
+          allMeasures.forEach(({ key }) => {
             const regionMax = Math.max(
               0,
-              ...(drillDown.available.region?.map((point) =>
-                value === "count"
-                  ? point.count
-                  : (() => {
-                      const m = point.stats_summary?.[value];
-                      return m && "sum" in m ? (m.sum as number) : 0;
-                    })()
-              ) || [])
+              ...(drillDown.available.region?.map((point) => valueOf(point, key)) || [])
             );
             const categoryMax = Math.max(
               0,
-              ...(drillDown.available.activity_category?.map((point) =>
-                value === "count"
-                  ? point.count
-                  : (() => {
-                      const m = point.stats_summary?.[value];
-                      return m && "sum" in m ? (m.sum as number) : 0;
-                    })()
-              ) || [])
+              ...(drillDown.available.activity_category?.map((point) => valueOf(point, key)) || [])
             );
-            newMaxValues[key] = { region: regionMax, activity: categoryMax };
+            newMaxValues[`${selectedUnitType}::${key}`] = { region: regionMax, activity: categoryMax };
           });
           return newMaxValues;
         });
       }
     },
-    [
-      drillDown,
-      region,
-      activityCategory,
-      statisticalVariables,
-      selectedUnitType,
-    ],
+    [drillDown, region, activityCategory, allMeasures, selectedUnitType],
     "ReportsPageClient:calculateMaxValues"
   );
 
@@ -187,176 +189,188 @@ export default function ReportsPageClient({}) {
         Gain data insights by drilling through the bar charts below
       </p>
       <div className="w-full space-y-1">
-        <div className="flex flex-col p-2">
-          <UnitTypeTabs
-            value={selectedUnitType}
-            onValueChange={setSelectedUnitType}
-          />
+        {/* The unit type and the measure on one line (owner 2026-11-28 22:38). */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-2">
+          <div>
+            <UnitTypeTabs
+              value={selectedUnitType}
+              onValueChange={setSelectedUnitType}
+            />
+          </div>
+          <MeasureTabs measures={allMeasures} value={primary.key} onValueChange={setPrimaryKey} />
         </div>
-        <Tabs defaultValue="count" className="p-2">
-          <TabsList className="flex gap-1 w-fit rounded-full">
-            {statisticalVariables.map((option) => (
-              <TabsTrigger
-                key={option.value}
-                value={option.value}
-                className="capitalize rounded-full data-[state=active]:bg-zinc-800 data-[state=active]:text-zinc-50 data-[state=active]:shadow-sm hover:text-zinc-800"
+        <div className="space-y-8 p-2">
+          <div className="space-y-6 bg-gray-50 p-4" data-drilldown-region-panel="">
+            {drillDown ? (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <BreadCrumb
+                      topLevelText="All Regions"
+                      points={drillDown.breadcrumb.region}
+                      selected={region}
+                      onSelect={setRegion}
+                    />
+                    <WithinNote kind="activity" point={activityCategory} onClear={() => setActivityCategory(null)} />
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    {hasActiveDrilldownFilter && (
+                      <div className="flex items-center gap-1.5">
+                        <Label
+                          htmlFor="scale-region-to-selection"
+                          className="text-xs text-gray-500"
+                        >
+                          Scale to selection
+                        </Label>
+                        <Switch
+                          id="scale-region-to-selection"
+                          checked={scaleRegionToSelection}
+                          onCheckedChange={setScaleRegionToSelection}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {highchartsModulesLoaded ? (
+                  <>
+                    <DrillDownChart
+                      points={regionBars}
+                      onSelect={setRegion}
+                      variable={primary.key}
+                      title={primaryTitle}
+                      maxTopLevelValue={
+                        scaleRegionToSelection
+                          ? undefined
+                          : maxStatValuesNoFiltering[
+                              `${selectedUnitType}::${primary.key}`
+                            ]?.region
+                      }
+                      categoryHeader="Region"
+                      onChartReady={setRegionChart}
+                    />
+                    {/* Below the chart, at the left, apart from the scale switch above (owner
+                        2026-11-28 14:24). */}
+                    <ChartExportButton
+                      chart={regionChart}
+                      title={primaryTitle}
+                      subtitle={filterSubtitle}
+                      hasActiveFilter={hasActiveDrilldownFilter}
+                      filenameBase={buildChartExportFilenameBase(
+                        "drilldown_by_region",
+                        selectedUnitType,
+                        selectedYear
+                      )}
+                    />
+                  </>
+                ) : (
+                  <Skeleton className="w-full h-[200px]" />
+                )}
+              </>
+            ) : isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="w-full h-[200px]" />
+              </div>
+            ) : null}
+          </div>
+          <div className="bg-gray-50 p-6">
+            {drillDown ? (
+              <>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <BreadCrumb
+                      topLevelText="All Activity Categories"
+                      points={drillDown.breadcrumb.activity_category}
+                      selected={activityCategory}
+                      onSelect={setActivityCategory}
+                    />
+                    <WithinNote kind="region" point={region} onClear={() => setRegion(null)} />
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3">
+                    {hasActiveDrilldownFilter && (
+                      <div className="flex items-center gap-1.5">
+                        <Label
+                          htmlFor="scale-activity-to-selection"
+                          className="text-xs text-gray-500"
+                        >
+                          Scale to selection
+                        </Label>
+                        <Switch
+                          id="scale-activity-to-selection"
+                          checked={scaleActivityToSelection}
+                          onCheckedChange={setScaleActivityToSelection}
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {highchartsModulesLoaded ? (
+                  <>
+                    <DrillDownChart
+                      points={drillDown.available.activity_category}
+                      onSelect={setActivityCategory}
+                      variable={primary.key}
+                      title={primaryTitle}
+                      maxTopLevelValue={
+                        scaleActivityToSelection
+                          ? undefined
+                          : maxStatValuesNoFiltering[
+                              `${selectedUnitType}::${primary.key}`
+                            ]?.activity
+                      }
+                      categoryHeader="Activity Category"
+                      onChartReady={setActivityChart}
+                    />
+                    <ChartExportButton
+                      chart={activityChart}
+                      title={primaryTitle}
+                      subtitle={filterSubtitle}
+                      hasActiveFilter={hasActiveDrilldownFilter}
+                      filenameBase={buildChartExportFilenameBase(
+                        "drilldown_by_activity",
+                        selectedUnitType,
+                        selectedYear
+                      )}
+                    />
+                  </>
+                ) : (
+                  <Skeleton className="w-full h-[200px]" />
+                )}
+              </>
+            ) : isLoading ? (
+              <div className="space-y-3">
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="w-full h-[200px]" />
+              </div>
+            ) : null}
+          </div>
+          {/* Below both drilldowns, the ways from the selection to its units (owner 2026-11-28
+              21:07): Reports → Map shows them by region or as the top units, with the same unit
+              type, region and activity as filters it can widen; Statistical Units lists them all
+              in Search. */}
+          <div className="flex flex-wrap items-center justify-end gap-2 bg-gray-50 p-6" data-drilldown-units-section="">
+            <Button asChild variant="outline">
+              <Link
+                href={mapHref({
+                  unitType: selectedUnitType,
+                  regionPath: region?.path ?? null,
+                  activityPath: activityCategory?.path ?? null,
+                  variable: primary.key,
+                })}
+                data-drilldown-map=""
               >
-                {option.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {statisticalVariables.map((statisticalVariable) => (
-            <TabsContent
-              key={statisticalVariable.value}
-              value={statisticalVariable.value}
-              className="space-y-8"
-            >
-              <div className="space-y-6 bg-gray-50 p-4">
-                {drillDown ? (
-                  <>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <BreadCrumb
-                          topLevelText="All Regions"
-                          points={drillDown.breadcrumb.region}
-                          selected={region}
-                          onSelect={setRegion}
-                        />
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        {hasActiveDrilldownFilter && (
-                          <div className="flex items-center gap-1.5">
-                            <Label
-                              htmlFor="scale-region-to-selection"
-                              className="text-xs text-gray-500"
-                            >
-                              Scale to selection
-                            </Label>
-                            <Switch
-                              id="scale-region-to-selection"
-                              checked={scaleRegionToSelection}
-                              onCheckedChange={setScaleRegionToSelection}
-                            />
-                          </div>
-                        )}
-                        <ChartExportButton
-                          chart={regionChart}
-                          title={statisticalVariable.title}
-                          subtitle={filterSubtitle}
-                          hasActiveFilter={hasActiveDrilldownFilter}
-                          filenameBase={buildChartExportFilenameBase(
-                            "drilldown_by_region",
-                            selectedUnitType,
-                            selectedYear
-                          )}
-                        />
-                      </div>
-                    </div>
-                    {highchartsModulesLoaded ? (
-                      <DrillDownChart
-                        points={drillDown.available.region}
-                        onSelect={setRegion}
-                        variable={statisticalVariable.value}
-                        title={statisticalVariable.title}
-                        maxTopLevelValue={
-                          scaleRegionToSelection
-                            ? undefined
-                            : maxStatValuesNoFiltering[
-                                `${selectedUnitType}::${statisticalVariable.value}`
-                              ]?.region
-                        }
-                        categoryHeader="Region"
-                        onChartReady={setRegionChart}
-                      />
-                    ) : (
-                      <Skeleton className="w-full h-[200px]" />
-                    )}
-                  </>
-                ) : isLoading ? (
-                  <div className="space-y-3">
-                    <Skeleton className="h-5 w-32" />
-                    <Skeleton className="w-full h-[200px]" />
-                  </div>
-                ) : null}
-              </div>
-              <div className="bg-gray-50 p-6">
-                {drillDown ? (
-                  <>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <BreadCrumb
-                          topLevelText="All Activity Categories"
-                          points={drillDown.breadcrumb.activity_category}
-                          selected={activityCategory}
-                          onSelect={setActivityCategory}
-                        />
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        {hasActiveDrilldownFilter && (
-                          <div className="flex items-center gap-1.5">
-                            <Label
-                              htmlFor="scale-activity-to-selection"
-                              className="text-xs text-gray-500"
-                            >
-                              Scale to selection
-                            </Label>
-                            <Switch
-                              id="scale-activity-to-selection"
-                              checked={scaleActivityToSelection}
-                              onCheckedChange={setScaleActivityToSelection}
-                            />
-                          </div>
-                        )}
-                        <ChartExportButton
-                          chart={activityChart}
-                          title={statisticalVariable.title}
-                          subtitle={filterSubtitle}
-                          hasActiveFilter={hasActiveDrilldownFilter}
-                          filenameBase={buildChartExportFilenameBase(
-                            "drilldown_by_activity",
-                            selectedUnitType,
-                            selectedYear
-                          )}
-                        />
-                      </div>
-                    </div>
-                    {highchartsModulesLoaded ? (
-                      <DrillDownChart
-                        points={drillDown.available.activity_category}
-                        onSelect={setActivityCategory}
-                        variable={statisticalVariable.value}
-                        title={statisticalVariable.title}
-                        maxTopLevelValue={
-                          scaleActivityToSelection
-                            ? undefined
-                            : maxStatValuesNoFiltering[
-                                `${selectedUnitType}::${statisticalVariable.value}`
-                              ]?.activity
-                        }
-                        categoryHeader="Activity Category"
-                        onChartReady={setActivityChart}
-                      />
-                    ) : (
-                      <Skeleton className="w-full h-[200px]" />
-                    )}
-                  </>
-                ) : isLoading ? (
-                  <div className="space-y-3">
-                    <Skeleton className="h-5 w-48" />
-                    <Skeleton className="w-full h-[200px]" />
-                  </div>
-                ) : null}
-              </div>
-            </TabsContent>
-          ))}
-          <div className="flex justify-end space-y-6 bg-gray-100 p-6 mt-4">
+                <MapIcon className="mr-1.5 h-4 w-4" />
+                Map
+              </Link>
+            </Button>
             <SearchLink
               region={region}
               activityCategory={activityCategory}
               unitType={selectedUnitType}
+              order={searchOrder}
             />
           </div>
-        </Tabs>
+        </div>
       </div>
     </div>
   );
