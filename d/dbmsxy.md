@@ -82,6 +82,7 @@ check 10: 9dad1ff16, test 426.7-426.9 (plus 426.10 gap status): keep leaves blan
 
 
 Waiting on deer's rebased commit, which addresses the 4 review items; after that, rabbit re-reviews and pushes. The UI (upload-columns.ts, import-job-upload.tsx, uncommitted in statbus) goes in after deer's columns land, once the owner has looked at it in Firefox.
+2026-11-28 20:26 rabbit pushed e9896588e and 275abe0a3 (deer's work, reviewed; migration 20261128183100). Fast suite 147/147 and 426 green on my tree. End to end on local dev (Norway copy) in Firefox: job 19 (establishment_for_lu_source_dates) with file tax_ident,birth_date,valid_from,valid_to and 2 rows. The upload route stated upload_columns={tax_ident,birth_date,valid_from,valid_to} itself, and the job finished with 0 errors and empty_cells_cleared_count 0. 811545082 got birth_date 1999-03-04 from 2026-11-10; name, status and the old birth date kept on 2026-11-07..2026-11-10; edit_comment is the job's. 811545112, with a blank birth_date and empty_cells keep, kept 2013-05-01 (tmp/dbmsxy-e2e-before.log, -after.log). Perf (deer's benchmark, 5000 existing LUs): ordinary updates the same as the parent; rows reaching outside a unit's life +25-35% for the status restore merge, which I accepted. The upload page UI (column chips, empty-cells choice) is still uncommitted, waiting for the owner's review.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
