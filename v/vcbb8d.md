@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzq"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T15:39"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
+waiting_since: "2026-11-28T19:53"
+waiting_asked_by: "rabbit"
+waiting_on: "check 3: seen on a real upgrade"
 ---
 
 ## Goal
@@ -51,3 +54,4 @@ Pushed 03f0767e6 (worker butterfly's 4781ae30c, reviewed by rabbit). Check 3 wai
 landed 03f0767 on master 2026-11-28: upgrade: progress page names each migration and extension update as it runs…
 ## History
 - 2026-11-28T15:39 todo -> doing/active (take)
+- 2026-11-28T19:53 doing/active -> doing/waiting (wait)
