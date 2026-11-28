@@ -1,9 +1,10 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 
 const reportLinks = [
   { href: "/reports", label: "Units Over Time" },
@@ -23,6 +24,16 @@ export default function ReportsLayout({
   readonly children: ReactNode;
 }) {
   const pathname = usePathname();
+  // The folded row scrolls sideways; the current report's link is brought into it, so the reader
+  // sees where they are and that the row scrolls (rabbit's review of 59va8w).
+  const activeFoldedLink = useRef<HTMLAnchorElement>(null);
+  useGuardedEffect(
+    () => {
+      activeFoldedLink.current?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    },
+    [pathname],
+    "ReportsLayout:activeFoldedLinkIntoView"
+  );
 
   return (
     // clip, not hidden: hidden makes main a scroll box of its own, so a sticky map inside a
@@ -41,6 +52,7 @@ export default function ReportsLayout({
             <Link
               key={link.href}
               href={link.href}
+              ref={isActive ? activeFoldedLink : undefined}
               aria-current={isActive ? "page" : undefined}
               className={cn(
                 "shrink-0 whitespace-nowrap rounded-md px-2 py-1.5 text-sm transition",
