@@ -42,7 +42,7 @@ BEGIN
         CREATE TEMP TABLE t_batch_data ON COMMIT DROP AS
         SELECT dt.row_id, dt.operation, dt.name_raw, dt.status_id, dt.legal_unit_id,
                dt.legal_form_code_raw, dt.sector_code_raw, dt.unit_size_code_raw,
-               dt.birth_date_raw, dt.death_date_raw, dt.valid_from, dt.founding_row_id
+               dt.birth_date_raw, dt.death_date_raw, dt.valid_from, dt.valid_until, dt.founding_row_id
         FROM %I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
@@ -100,9 +100,16 @@ BEGIN
     -- 2tsdqp: when each existing legal unit in the batch first exists. A row that starts before it
     -- asks the merge (insert_or_update = MERGE_ENTITY_PATCH) to create that earlier stretch from the
     -- file's columns alone, so the row must carry what a new version needs: a name.
+    -- 2tsdqp: t_unit_first was this table's name in migration 20261128165630.
     IF to_regclass('pg_temp.t_unit_first') IS NOT NULL THEN DROP TABLE t_unit_first; END IF;
-    CREATE TEMP TABLE t_unit_first ON COMMIT DROP AS
-    SELECT stored.id AS legal_unit_id, min(stored.valid_from) AS first_valid_from
+    IF to_regclass('pg_temp.t_unit_life') IS NOT NULL THEN DROP TABLE t_unit_life; END IF;
+    -- 2tsdqp: the stretches each existing legal unit in the batch has a stored version for. Where a row
+    -- reaches outside them (before the first, in a gap, after the last), the merge creates the unit there
+    -- from the file's columns alone, so the row must carry a name.
+    CREATE TEMP TABLE t_unit_life ON COMMIT DROP AS
+    SELECT stored.id AS legal_unit_id,
+           min(stored.valid_from) AS first_valid_from,
+           range_agg(daterange(stored.valid_from, stored.valid_until)) AS life
     FROM public.legal_unit AS stored
     WHERE stored.id IN (SELECT bd.legal_unit_id FROM t_batch_data AS bd WHERE bd.legal_unit_id IS NOT NULL)
     GROUP BY stored.id;
@@ -111,7 +118,7 @@ BEGIN
     v_sql := format($SQL$
         WITH lookups_base AS (
             SELECT
-                bd.row_id as data_row_id, bd.valid_from,
+                bd.row_id as data_row_id, bd.valid_from, bd.valid_until,
                 bd.operation, bd.name_raw as name, bd.status_id, bd.legal_unit_id,
                 bd.legal_form_code_raw as legal_form_code,
                 bd.sector_code_raw as sector_code,
@@ -140,10 +147,15 @@ BEGIN
                     AND date_trunc('year', lb.resolved_typed_birth_date) = date_trunc('year', lb.valid_from)) AS born_before_timeline,
                    -- 2tsdqp: the first date of an existing unit this nameless row would create earlier.
                    CASE WHEN uf.first_valid_from > lb.valid_from AND NULLIF(trim(lb.name), '') IS NULL
-                        THEN uf.first_valid_from END AS needs_name_before
+                        THEN uf.first_valid_from END AS needs_name_before,
+                   -- 2tsdqp: the first stretch from the unit's first date on that this nameless row reaches
+                   -- and the unit has no version for (a gap, or after its last version).
+                   CASE WHEN uf.first_valid_from <= lb.valid_from AND NULLIF(trim(lb.name), '') IS NULL
+                        THEN (SELECT r FROM unnest(datemultirange(daterange(lb.valid_from, lb.valid_until)) - uf.life) AS r
+                              ORDER BY lower(r) LIMIT 1) END AS needs_name_in
             FROM lookups_base AS lb
             LEFT JOIN t_timeline_start AS ts ON ts.row_id = lb.data_row_id
-            LEFT JOIN t_unit_first AS uf ON uf.legal_unit_id = lb.legal_unit_id
+            LEFT JOIN t_unit_life AS uf ON uf.legal_unit_id = lb.legal_unit_id
         )
         UPDATE public.%1$I dt SET
             name = NULLIF(trim(l.name), ''),
@@ -155,12 +167,14 @@ BEGIN
             state = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN l.needs_name_before IS NOT NULL THEN 'error'::public.import_data_state
+                        WHEN l.needs_name_in IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
             action = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.needs_name_before IS NOT NULL THEN 'skip'::public.import_row_action_type
+                        WHEN l.needs_name_in IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
@@ -172,6 +186,13 @@ BEGIN
                                 'This legal unit exists from ' || l.needs_name_before || '. A row starting ' || l.valid_from
                                 || ' would create it earlier and needs a name. Start the row on ' || l.needs_name_before
                                 || ' or later, or give the name.')
+                        WHEN l.needs_name_in IS NOT NULL THEN
+                            dt.errors || jsonb_build_object('name_raw',
+                                'This legal unit has no version from ' || lower(l.needs_name_in)
+                                || CASE WHEN upper_inf(l.needs_name_in) OR upper(l.needs_name_in) = 'infinity'::date THEN ' on'
+                                        ELSE ' to ' || (upper(l.needs_name_in) - 1) END
+                                || '. A row reaching it would create the unit there and needs a name. Give the name,'
+                                || ' or keep the row within the unit''s existing versions.')
                         WHEN l.status_id IS NULL THEN
                             dt.errors || jsonb_build_object('status_code_raw', 'Status code could not be resolved and is required for this operation.')
                         ELSE

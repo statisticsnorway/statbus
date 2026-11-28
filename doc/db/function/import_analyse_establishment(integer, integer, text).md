@@ -28,7 +28,7 @@ BEGIN
         CREATE TEMP TABLE t_batch_data ON COMMIT DROP AS
         SELECT dt.row_id, dt.operation, dt.name_raw, dt.status_id, establishment_id,
                dt.sector_code_raw, dt.unit_size_code_raw, dt.birth_date_raw, dt.death_date_raw,
-               dt.valid_from, dt.founding_row_id, dt.%2$I AS parent_id
+               dt.valid_from, dt.valid_until, dt.founding_row_id, dt.%2$I AS parent_id
         FROM %1$I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
@@ -86,9 +86,16 @@ BEGIN
     -- 2tsdqp: when each existing establishment in the batch first exists. A row that starts before it
     -- asks the merge (insert_or_update = MERGE_ENTITY_PATCH) to create that earlier stretch from the
     -- file's columns alone, so the row must carry what a new version needs: a name and its parent.
+    -- 2tsdqp: t_unit_first was this table's name in migration 20261128165630.
     IF to_regclass('pg_temp.t_unit_first') IS NOT NULL THEN DROP TABLE t_unit_first; END IF;
-    CREATE TEMP TABLE t_unit_first ON COMMIT DROP AS
-    SELECT stored.id AS establishment_id, min(stored.valid_from) AS first_valid_from
+    IF to_regclass('pg_temp.t_unit_life') IS NOT NULL THEN DROP TABLE t_unit_life; END IF;
+    -- 2tsdqp: the stretches each existing establishment in the batch has a stored version for. Where a
+    -- row reaches outside them (before the first, in a gap, after the last), the merge creates it there
+    -- from the file's columns alone, so the row must carry a name and its parent.
+    CREATE TEMP TABLE t_unit_life ON COMMIT DROP AS
+    SELECT stored.id AS establishment_id,
+           min(stored.valid_from) AS first_valid_from,
+           range_agg(daterange(stored.valid_from, stored.valid_until)) AS life
     FROM public.establishment AS stored
     WHERE stored.id IN (SELECT bd.establishment_id FROM t_batch_data AS bd WHERE bd.establishment_id IS NOT NULL)
     GROUP BY stored.id;
@@ -97,7 +104,7 @@ BEGIN
     v_sql := format($SQL$
         WITH lookups_base AS (
             SELECT
-                bd.row_id as data_row_id, bd.valid_from,
+                bd.row_id as data_row_id, bd.valid_from, bd.valid_until,
                 bd.operation, bd.name_raw as name, bd.status_id, bd.establishment_id, bd.parent_id,
                 bd.sector_code_raw as sector_code, bd.unit_size_code_raw as unit_size_code,
                 bd.birth_date_raw as birth_date, bd.death_date_raw as death_date,
@@ -123,10 +130,16 @@ BEGIN
                    -- without what a new version needs.
                    CASE WHEN uf.first_valid_from > lb.valid_from
                              AND (NULLIF(trim(lb.name), '') IS NULL OR lb.parent_id IS NULL)
-                        THEN uf.first_valid_from END AS incomplete_before
+                        THEN uf.first_valid_from END AS incomplete_before,
+                   -- 2tsdqp: the first stretch from the establishment's first date on that this row reaches
+                   -- without what a new version needs, and the establishment has no version for.
+                   CASE WHEN uf.first_valid_from <= lb.valid_from
+                             AND (NULLIF(trim(lb.name), '') IS NULL OR lb.parent_id IS NULL)
+                        THEN (SELECT r FROM unnest(datemultirange(daterange(lb.valid_from, lb.valid_until)) - uf.life) AS r
+                              ORDER BY lower(r) LIMIT 1) END AS incomplete_in
             FROM lookups_base AS lb
             LEFT JOIN t_timeline_start AS ts ON ts.row_id = lb.data_row_id
-            LEFT JOIN t_unit_first AS uf ON uf.establishment_id = lb.establishment_id
+            LEFT JOIN t_unit_life AS uf ON uf.establishment_id = lb.establishment_id
         )
         UPDATE public.%1$I dt SET
             name = NULLIF(trim(l.name), ''),
@@ -137,6 +150,7 @@ BEGIN
             state = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN l.incomplete_before IS NOT NULL THEN 'error'::public.import_data_state
+                        WHEN l.incomplete_in IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
@@ -144,6 +158,7 @@ BEGIN
             action = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.incomplete_before IS NOT NULL THEN 'skip'::public.import_row_action_type
+                        WHEN l.incomplete_in IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
@@ -159,6 +174,16 @@ BEGIN
                                        CASE WHEN NULLIF(trim(l.name), '') IS NULL THEN 'a name' END,
                                        CASE WHEN l.parent_id IS NULL THEN %4$L END)
                                 || '. Start the row on ' || l.incomplete_before || ' or later, or give them.')
+                        WHEN l.incomplete_in IS NOT NULL THEN
+                            dt.errors || jsonb_build_object('establishment',
+                                'This establishment has no version from ' || lower(l.incomplete_in)
+                                || CASE WHEN upper_inf(l.incomplete_in) OR upper(l.incomplete_in) = 'infinity'::date THEN ' on'
+                                        ELSE ' to ' || (upper(l.incomplete_in) - 1) END
+                                || '. A row reaching it would create the establishment there and needs '
+                                || concat_ws(' and ',
+                                       CASE WHEN NULLIF(trim(l.name), '') IS NULL THEN 'a name' END,
+                                       CASE WHEN l.parent_id IS NULL THEN %4$L END)
+                                || '. Give them, or keep the row within its existing versions.')
                         -- 2tsdqp: an establishment of a legal unit takes its sector from its legal unit
                         -- (constraint 'enterprise_id enables sector_id'); one directly under an
                         -- enterprise keeps its own.
