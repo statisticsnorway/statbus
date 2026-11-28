@@ -1,15 +1,20 @@
 ---
 id: w3ypj2
 title: "The app has a Playwright setup that tasks' browser checks run on"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-11-28
 updated: 2026-11-28
+doing_since: "2026-11-28T22:24"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 - [ ] A CI job runs the e2e specs on push and its status is visible on the commit
 
 ## Notes
+
+
+## History
+- 2026-11-28T22:24 todo -> doing/active (take)
