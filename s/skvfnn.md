@@ -1,15 +1,20 @@
 ---
 id: skvfnn
 title: "Migrations and the worker take turns, so a migration triggers one recalculation"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["worker-skvfnn"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-11-28
 updated: 2026-11-28
+doing_since: "2026-11-28T16:12"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -49,3 +54,7 @@ check 3: 423.3: CALL worker.process_tasks() inside a transaction while exclusive
 check 5: cli/internal/migrate/lock_wait_test.go TestUpWithNothingPendingTakesNoLock: red tmp/test-skvfnn-go-red.log (lock taken), green tmp/test-skvfnn-go-green.log
 
 f8e132405 in statbus_a (not pushed). Check 4: Crystal wait_for_migrate_turn blocks on pg_advisory_lock_shared, no timer; type-checked only, not observed live. Check 6: wait message every 30 s unit-tested (TestLockWaitMessage*, TestReportLockWaitRepeatsUntilStopped); Ctrl-C not observed. Fast suite: 148 ok, 002 and 008 fail on sql_saga provenance_columns drift in the slot's db image, unrelated.
+
+
+## History
+- 2026-11-28T16:12 todo -> doing/active (take)
