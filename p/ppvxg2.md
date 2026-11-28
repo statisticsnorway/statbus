@@ -18,7 +18,7 @@ worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
-On Reports → Map a statistician sees each region's circle sized by units or a statistical variable, for one unit type at a time.
+On Reports → Map a statistician sees units of one type, filtered, as region circles sized by a measure or as the top units.
 
 ## Purpose
 Counting units shows where businesses are registered; sizing by employees or turnover shows where activity is. Raised with the owner during the 5nq78t map work.
@@ -27,7 +27,7 @@ Counting units shows where businesses are registered; sizing by employees or tur
 Totals are read as stored (statistical_unit_facet, built from statistical_unit.stats_summary, which follows each variable's lu_es_rollup); the map never recomputes them. One unit type at a time, as the other Reports: establishments are parts of legal units and legal units of enterprises, so adding types counts the same people twice. Only variables that are summed (int, float) are offered.
 
 ## Details
-Owner 2026-11-27 15:08-16:00: not on the search map (it has enough interaction); a focused Reports map beside the Regions map, unit map and search map. Name: Map, at /reports/map, last in the Reports menu. Interaction: one circle per region at the current level (counties first) on the Regions map's look; 'Size by' Units or a summable variable from stat_definition_enabled; unit-type tabs as on the other Reports (one type at a time, rabbit 2026-11-27: no total across types); click goes in, trail above, eye and X as on the Regions map; list beside ranked by the measure with values, a row goes in; the page time frame; each region row links quietly to these units in Search. Reads statistical_unit_facet (count, stats_summary->var->>sum per unit type, region path and valid_on).
+Final design (owner 2026-11-28 21:07-22:50), on branch review/ppvxg2-reports-map (3b3f2969e) for the owner's review before master. Reports → Map (/reports/map, menu 'Map', title 'Map: Statistical variables by region'): filter bar in Search's own parameter names (unit type; region, activity, sector, legal form, status, country), one value per filter (owner 21:24: Reports pages link here and back; everything links to Search, the advanced page; no link from Search here this round; 74hgkb dropped), an AND line of chips each with X, every change pushes history. Map view: circles from statistical_unit_facet_drilldown facets {region} under all filters; measures picked with check boxes (Count, Employees, Turnover; the checked ones are columns of the table, address shown=...); a region click sets the region filter; the eye only rings. Top Units view: tabs pick the measure; 15 largest/smallest units as bars, from Search's own first-page request (topUnitsRestParams via deriveStateFromUrl, searchFilterApiParams, searchOrderApiParam) plus sum not.is.null; a bar opens the unit's statistical variables; Download chart. 'Statistical Units' opens Search with the same filters and order. Drilldown (links here with its unit type, region, activity and measure): old rounded tabs reading Count/Employees/Turnover on the unit-type line (one measure), state in the address (Back steps back), reads /rest directly, Map and Statistical Units buttons. All reports: 'Download chart' below the chart, at the left. Speed: every filter combination benchmarked (tmp/ppvxg2-bench.sql/.log/.csv); test 359 section 627.3 checks Top Units reads an index in order; index work in 1p8smc.
 
 ## Depends on
 
