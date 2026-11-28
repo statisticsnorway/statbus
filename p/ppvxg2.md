@@ -42,7 +42,7 @@ Final design (owner 2026-11-28 21:07-22:50), on branch review/ppvxg2-reports-map
 - [ ] Reports → Map is last in the Reports menu; its Map view draws one circle per region under the filters, and the check boxes add measures as columns of the table, seen in Firefox
 - [x] A region's figures on the Map view equal statistical_unit_facet_drilldown's for the same filters (Oslo enterprises 188,463 / 888,635 employees on the test slot), recorded in Notes
 - [x] Top Units sends the same request as Search's first page for the same filters and order: jest (read-top-units.test.ts) and a live check, recorded in Notes
-- [ ] Every filter combination is timed on the Norway data (tmp/ppvxg2-bench.sql) and test 359 checks Top Units reads an index in order, red without the index and green with it
+- [x] Every filter combination is timed on the Norway data (tmp/ppvxg2-bench.sql) and test 359 checks Top Units reads an index in order, red without the index and green with it
 - [ ] The Drilldown has its rounded tabs Count/Employees/Turnover on the unit-type line, its state in the address (Back steps back), and links to the Map and to Search, seen in Firefox
 
 ## Notes
@@ -101,5 +101,6 @@ Erik's PR #325 variable features (circle by variable, popup values, legend sums)
 2026-11-28 22:54: committed to branch review/ppvxg2-reports-map at 3b3f2969e (not master: owner 22:50 reviews it first). Includes the Map/Drilldown work, searchOrderApiParam, Download chart placement, test 359 section 627.3.
 check 9: Test slot 2026-11-28: the Map view and the Drilldown show Oslo enterprises 188,463 / employees 888,635, the same as statistical_unit_facet_drilldown (tmp/ppvxg2-reports-map-selftest.json, tmp/ppvxg2-map-checkboxes.png)
 check 10: jest read-top-units.test.ts: request equals Search's derivedApiSearchParamsAtom first page (tmp/ppvxg2-topunits-search-jest.log); live: 3 filter sets sameRequest true, no errors (tmp/ppvxg2-topunits-is-search.json)
+check 11: tmp/ppvxg2-bench.log: 432 filter sets x 2 variables x 2 orders, Top Units median 0.2-3.5 ms, max 80 ms warm; map median 72 ms, max 367 ms. Test 359 627.3 red with su_ss_employees_sum_desc_idx dropped (tmp/test-359-topunits-red.log), green (tmp/test-359-topunits.log)
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
