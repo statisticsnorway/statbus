@@ -1,15 +1,21 @@
 ---
 id: 2tsdqp
 title: "Analysis refuses a row that processing would fail"
-state: todo
+state: "doing"
 type: bug
 priority: "high"
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzy"
 created: 2026-11-21
 updated: 2026-11-21
+doing_since: "2026-11-28T16:19"
+doing_with: "7dw69p"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -40,3 +46,7 @@ Cause found for the Norway case (rolled-back prototype 2026-11-21, tmp/slack-tod
 2026-11-22 (Rabbit) dev.statbus.org jobs 5 and 6 inspected read-only (tmp/slack-todos/dev-jobs.log). Both establishment_for_lu_job_provided, the same 7642-row file; analysis refused 7592 (legal unit not found) and passed 48. Job 5's file had a sector column: the 48 rows carried sector 8300, processing failed with 'new row for relation establishment violates check constraint enterprise_id enables sector_id' (an establishment of a legal unit cannot hold a sector, its legal unit does). Their stat_for_unit rows then failed ('One and only one statistical unit id must be set'), and process_contact and process_activity failed as a batch for all 7642 rows; job state failed. Job 6, same file without the sector column: 48 processed, finished. Job 5 also ignored legal_form, legal unit stat/tax ident, stat_ident and tax_ident columns. Owner 2026-11-22: columns an establishment cannot hold must not be offered or silently ignored; the upload refuses them with a message.
 
 2026-11-23 (Rabbit) Norway (rune) evidence for the first check: Erik's jobs 5 and 6 failed in processing (792,183 rows each, all existing establishments from 2026-11-07, job period from 2026-01-01, no name / no legal unit); cause as in this task's details. Dev jobs 5 and 6 are noted above.
+
+
+## History
+- 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)
