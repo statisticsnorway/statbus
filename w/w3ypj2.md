@@ -38,5 +38,6 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 ## Notes
 
 
+landed 295c3e5 on master 2026-11-28: app: one press of Continue creates one import job; the app has a Playwright…
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
