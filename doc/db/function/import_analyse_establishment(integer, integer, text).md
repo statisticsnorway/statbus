@@ -21,16 +21,20 @@ BEGIN
     IF NOT FOUND THEN RAISE EXCEPTION '[Job %] establishment target not found in snapshot', p_job_id; END IF;
 
     -- Step 1: Materialize the batch data into a temp table for performance.
+    -- 2tsdqp: parent_id is the row's link to its parent, which a new version of the establishment
+    -- needs: its legal unit (establishment_formal) or its enterprise (establishment_informal).
     IF to_regclass('pg_temp.t_batch_data') IS NOT NULL THEN DROP TABLE t_batch_data; END IF;
     v_sql := format($$
         CREATE TEMP TABLE t_batch_data ON COMMIT DROP AS
         SELECT dt.row_id, dt.operation, dt.name_raw, dt.status_id, establishment_id,
                dt.sector_code_raw, dt.unit_size_code_raw, dt.birth_date_raw, dt.death_date_raw,
-               dt.valid_from, dt.founding_row_id
-        FROM %I dt
+               dt.valid_from, dt.founding_row_id, dt.%2$I AS parent_id
+        FROM %1$I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
-    $$, v_data_table_name);
+    $$, v_data_table_name,
+        CASE WHEN v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_informal'
+             THEN 'enterprise_id' ELSE 'legal_unit_id' END);
     EXECUTE v_sql USING p_batch_seq;
 
     ANALYZE t_batch_data;
@@ -79,12 +83,22 @@ BEGIN
     $$, v_data_table_name /* %1$I */);
     EXECUTE v_sql;
 
+    -- 2tsdqp: when each existing establishment in the batch first exists. A row that starts before it
+    -- asks the merge (insert_or_update = MERGE_ENTITY_PATCH) to create that earlier stretch from the
+    -- file's columns alone, so the row must carry what a new version needs: a name and its parent.
+    IF to_regclass('pg_temp.t_unit_first') IS NOT NULL THEN DROP TABLE t_unit_first; END IF;
+    CREATE TEMP TABLE t_unit_first ON COMMIT DROP AS
+    SELECT stored.id AS establishment_id, min(stored.valid_from) AS first_valid_from
+    FROM public.establishment AS stored
+    WHERE stored.id IN (SELECT bd.establishment_id FROM t_batch_data AS bd WHERE bd.establishment_id IS NOT NULL)
+    GROUP BY stored.id;
+
     -- Step 3: Perform the main update using the pre-resolved lookup tables.
     v_sql := format($SQL$
         WITH lookups_base AS (
             SELECT
                 bd.row_id as data_row_id, bd.valid_from,
-                bd.operation, bd.name_raw as name, bd.status_id, bd.establishment_id,
+                bd.operation, bd.name_raw as name, bd.status_id, bd.establishment_id, bd.parent_id,
                 bd.sector_code_raw as sector_code, bd.unit_size_code_raw as unit_size_code,
                 bd.birth_date_raw as birth_date, bd.death_date_raw as death_date,
                 s.resolved_id as resolved_sector_id,
@@ -104,9 +118,15 @@ BEGIN
                    -- with, so history counts the unit as added in that month, not as born.
                    (ts.row_id IS NOT NULL
                     AND lb.resolved_typed_birth_date < lb.valid_from
-                    AND date_trunc('year', lb.resolved_typed_birth_date) = date_trunc('year', lb.valid_from)) AS born_before_timeline
+                    AND date_trunc('year', lb.resolved_typed_birth_date) = date_trunc('year', lb.valid_from)) AS born_before_timeline,
+                   -- 2tsdqp: the first date of an existing establishment this row would create earlier
+                   -- without what a new version needs.
+                   CASE WHEN uf.first_valid_from > lb.valid_from
+                             AND (NULLIF(trim(lb.name), '') IS NULL OR lb.parent_id IS NULL)
+                        THEN uf.first_valid_from END AS incomplete_before
             FROM lookups_base AS lb
             LEFT JOIN t_timeline_start AS ts ON ts.row_id = lb.data_row_id
+            LEFT JOIN t_unit_first AS uf ON uf.establishment_id = lb.establishment_id
         )
         UPDATE public.%1$I dt SET
             name = NULLIF(trim(l.name), ''),
@@ -116,17 +136,27 @@ BEGIN
             death_date = l.resolved_typed_death_date,
             state = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
+                        WHEN l.incomplete_before IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
             action = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN l.incomplete_before IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
             errors = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN
                             dt.errors || jsonb_build_object('name_raw', 'Missing required name')
+                        WHEN l.incomplete_before IS NOT NULL THEN
+                            dt.errors || jsonb_build_object('establishment',
+                                'This establishment exists from ' || l.incomplete_before || '. A row starting ' || l.valid_from
+                                || ' would create it earlier and needs '
+                                || concat_ws(' and ',
+                                       CASE WHEN NULLIF(trim(l.name), '') IS NULL THEN 'a name' END,
+                                       CASE WHEN l.parent_id IS NULL THEN %4$L END)
+                                || '. Start the row on ' || l.incomplete_before || ' or later, or give them.')
                         WHEN l.status_id IS NULL THEN
                             dt.errors || jsonb_build_object('status_code_raw', 'Status code could not be resolved and is required for this operation.')
                         ELSE
@@ -157,7 +187,9 @@ BEGIN
     $SQL$,
         v_data_table_name,            -- %1$I
         v_error_keys_to_clear_arr,    -- %2$L
-        v_warning_keys_arr            -- %3$L
+        v_warning_keys_arr,           -- %3$L
+        CASE WHEN v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_informal'
+             THEN 'its enterprise' ELSE 'its legal unit' END  -- %4$L
     );
 
     BEGIN

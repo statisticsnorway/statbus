@@ -97,6 +97,16 @@ BEGIN
     $$, v_data_table_name /* %1$I */);
     EXECUTE v_sql;
 
+    -- 2tsdqp: when each existing legal unit in the batch first exists. A row that starts before it
+    -- asks the merge (insert_or_update = MERGE_ENTITY_PATCH) to create that earlier stretch from the
+    -- file's columns alone, so the row must carry what a new version needs: a name.
+    IF to_regclass('pg_temp.t_unit_first') IS NOT NULL THEN DROP TABLE t_unit_first; END IF;
+    CREATE TEMP TABLE t_unit_first ON COMMIT DROP AS
+    SELECT stored.id AS legal_unit_id, min(stored.valid_from) AS first_valid_from
+    FROM public.legal_unit AS stored
+    WHERE stored.id IN (SELECT bd.legal_unit_id FROM t_batch_data AS bd WHERE bd.legal_unit_id IS NOT NULL)
+    GROUP BY stored.id;
+
     -- Step 3: Perform the main update using the pre-resolved lookup tables.
     v_sql := format($SQL$
         WITH lookups_base AS (
@@ -127,9 +137,13 @@ BEGIN
                    -- with, so history counts the unit as added in that month, not as born.
                    (ts.row_id IS NOT NULL
                     AND lb.resolved_typed_birth_date < lb.valid_from
-                    AND date_trunc('year', lb.resolved_typed_birth_date) = date_trunc('year', lb.valid_from)) AS born_before_timeline
+                    AND date_trunc('year', lb.resolved_typed_birth_date) = date_trunc('year', lb.valid_from)) AS born_before_timeline,
+                   -- 2tsdqp: the first date of an existing unit this nameless row would create earlier.
+                   CASE WHEN uf.first_valid_from > lb.valid_from AND NULLIF(trim(lb.name), '') IS NULL
+                        THEN uf.first_valid_from END AS needs_name_before
             FROM lookups_base AS lb
             LEFT JOIN t_timeline_start AS ts ON ts.row_id = lb.data_row_id
+            LEFT JOIN t_unit_first AS uf ON uf.legal_unit_id = lb.legal_unit_id
         )
         UPDATE public.%1$I dt SET
             name = NULLIF(trim(l.name), ''),
@@ -140,17 +154,24 @@ BEGIN
             death_date = l.resolved_typed_death_date,
             state = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
+                        WHEN l.needs_name_before IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
             action = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN l.needs_name_before IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
             errors = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN
                             dt.errors || jsonb_build_object('name_raw', 'Missing required name for legal unit.')
+                        WHEN l.needs_name_before IS NOT NULL THEN
+                            dt.errors || jsonb_build_object('name_raw',
+                                'This legal unit exists from ' || l.needs_name_before || '. A row starting ' || l.valid_from
+                                || ' would create it earlier and needs a name. Start the row on ' || l.needs_name_before
+                                || ' or later, or give the name.')
                         WHEN l.status_id IS NULL THEN
                             dt.errors || jsonb_build_object('status_code_raw', 'Status code could not be resolved and is required for this operation.')
                         ELSE
