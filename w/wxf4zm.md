@@ -43,5 +43,6 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 
 
 Taken as claude-opus-4-5 by mistake; the model is claude-opus-5-5 (commit trailer claude-opus-5-5/low). Pushed 7951a467b: migrations/20261128151642_drilldown_groups_each_branch_by_its_child_key, test 423.
+landed 7951a46 on master 2026-11-28: db: the drilldown groups each branch by its child key, about 2x faster with the…
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
