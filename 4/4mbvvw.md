@@ -21,7 +21,7 @@ waiting_asked_by: "rabbit"
 ---
 
 ## Goal
-statistical_unit_facet_drilldown takes a facets list and computes only those branches; the Drilldown asks for region and activity.
+statistical_unit_facet_drilldown takes a facets list and computes only those branches; the Drilldown asks for region and activity_category.
 
 ## Purpose
 The Drilldown shows two of six facets, yet the function merges all six: 1.0 s at Norway's top level after wxf4zm, 0.48 s with only region and activity (buffalo, tmp/ppvxg2-read-study.md section 5).
