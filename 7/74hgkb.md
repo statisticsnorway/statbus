@@ -1,7 +1,7 @@
 ---
 id: 74hgkb
 title: "Drilldown function takes several legal forms, statuses and countries, as Search"
-state: todo
+state: "dropped"
 type: feature
 priority: ""
 assignee: []
@@ -10,6 +10,8 @@ group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-11-28
 updated: 2026-11-28
+dropped_reason: "Owner 2026-11-28 21:24: not this round. Reports pages link to Reports Map and back with one value per filter, and every page links to Search, the advanced page; Search gets no link to the Map for now, so nothing sends several values. If a subset from Search is wanted later, it is designed then, a different way."
+dropped_at: "2026-11-28T22:24"
 ---
 
 ## Goal
@@ -32,3 +34,7 @@ Current signature (after 4mbvvw): statistical_unit_facet_drilldown(unit_type, re
 - [ ] CI green on the pushed SHA, database types regenerated
 
 ## Notes
+
+
+## History
+- 2026-11-28T22:24 todo -> dropped (drop)
