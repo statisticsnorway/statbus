@@ -18,6 +18,8 @@ DECLARE
     v_start_time TIMESTAMPTZ;
     v_duration_ms NUMERIC;
     v_merge_mode sql_saga.temporal_merge_mode;
+    v_listed text[];
+    v_payload text;
 BEGIN
     v_start_time := clock_timestamp();
     RAISE DEBUG '[Job %] process_establishment (Batch): Starting operation for batch_seq %', p_job_id, p_batch_seq;
@@ -47,32 +49,44 @@ BEGIN
     -- imports, we only affect legal_unit_id links, and for 'informal' imports, we only affect
     -- enterprise_id links. This prevents temporal_merge from overwriting existing links with NULLs,
     -- which would violate the check constraint on the 'establishment' table.
+    -- Each payload column of an existing establishment carries a value only where the file gives
+    -- one (import.patch_source_column); elsewhere NULL, which the PATCH merge keeps as stored.
+    v_listed := import.listed_raw_columns(v_job);
+    v_payload := concat_ws(', ',
+        import.patch_source_column('name', 'establishment_id', ARRAY['name_raw'], v_listed),
+        import.patch_source_column('birth_date', 'establishment_id', ARRAY['birth_date_raw'], v_listed),
+        import.patch_source_column('death_date', 'establishment_id', ARRAY['death_date_raw'], v_listed),
+        import.patch_source_column('sector_id', 'establishment_id', ARRAY['sector_code_raw'], v_listed),
+        import.patch_source_column('unit_size_id', 'establishment_id', ARRAY['unit_size_code_raw'], v_listed),
+        import.patch_source_column('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed, 'public.establishment'),
+        import.patch_source_column('data_source_id', 'establishment_id', ARRAY['data_source_code_raw'], v_listed));
     IF v_job_mode = 'establishment_formal' THEN
-        v_select_list := $$
-            row_id AS data_row_id, founding_row_id,
-            legal_unit_id,
-            primary_for_legal_unit,
-            name, birth_date, death_date,
-            valid_from, valid_to, valid_until,
-            sector_id, unit_size_id, status_id, data_source_id,
-            establishment_id AS id,
-            edit_by_user_id, edit_at, edit_comment,
-            errors,
-            merge_status
-        $$;
+        v_select_list := format($$
+            dt.row_id AS data_row_id, dt.founding_row_id,
+            %1$s,
+            dt.valid_from, dt.valid_to, dt.valid_until,
+            %2$s,
+            dt.establishment_id AS id,
+            dt.edit_by_user_id, dt.edit_at, dt.edit_comment,
+            dt.errors,
+            dt.merge_status
+        $$,
+            concat_ws(', ',
+                import.patch_source_column('legal_unit_id', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed),
+                import.patch_source_column('primary_for_legal_unit', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed)) /* %1$s */,
+            v_payload /* %2$s */);
     ELSIF v_job_mode = 'establishment_informal' THEN
-        v_select_list := $$
-            row_id AS data_row_id, founding_row_id,
-            enterprise_id,
-            primary_for_enterprise,
-            name, birth_date, death_date,
-            valid_from, valid_to, valid_until,
-            sector_id, unit_size_id, status_id, data_source_id,
-            establishment_id AS id,
-            edit_by_user_id, edit_at, edit_comment,
-            errors,
-            merge_status
-        $$;
+        v_select_list := format($$
+            dt.row_id AS data_row_id, dt.founding_row_id,
+            dt.enterprise_id,
+            dt.primary_for_enterprise,
+            dt.valid_from, dt.valid_to, dt.valid_until,
+            %1$s,
+            dt.establishment_id AS id,
+            dt.edit_by_user_id, dt.edit_at, dt.edit_comment,
+            dt.errors,
+            dt.merge_status
+        $$, v_payload /* %1$s */);
     END IF;
 
     -- Drop the view if it exists from a previous run in the same session, to avoid column name/type conflicts with CREATE OR REPLACE VIEW.
@@ -83,7 +97,7 @@ BEGIN
     v_sql := format($$
         CREATE TEMP VIEW temp_es_source_view AS
         SELECT %1$s
-        FROM public.%2$I dt
+        FROM public.%2$I AS dt
         WHERE dt.batch_seq = %3$L AND dt.action = 'use';
     $$,
         v_select_list,     /* %1$s */
@@ -157,16 +171,17 @@ BEGIN
         END IF;
 
         -- Main data merge operation
-        -- Determine merge mode from job strategy
+        -- Determine merge mode from job strategy, as for legal units (import.process_legal_unit):
+        -- always a PATCH mode, so a NULL in the source keeps the stored value; clearing blanks is
+        -- the job's choice (public.import_job.empty_cells), done by import.clear_empty_cells.
         v_merge_mode := CASE v_definition.strategy
-            WHEN 'insert_or_replace' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
-            WHEN 'replace_only' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
-            WHEN 'insert_or_update' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
-            WHEN 'update_only' THEN 'MERGE_ENTITY_UPSERT'::sql_saga.temporal_merge_mode
-            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- Default to safer patch for other cases
+            WHEN 'replace_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN 'update_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_replace, insert_or_update, insert_only
         END;
         RAISE DEBUG '[Job %] process_establishment: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
 
+        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'capture');
         CALL sql_saga.temporal_merge(
             target_table => 'public.establishment'::regclass,
             source_table => 'temp_es_source_view'::regclass,
@@ -181,6 +196,9 @@ BEGIN
             feedback_error_column => 'errors',
             feedback_error_key => 'establishment'
         );
+
+        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'restore');
+        CALL import.clear_empty_cells(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'establishment');
 
         -- Process feedback
         v_sql := format($$ SELECT count(*) FROM public.%1$I dt WHERE dt.batch_seq = $1 AND dt.errors->'establishment' IS NOT NULL $$, v_data_table_name);

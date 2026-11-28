@@ -117,7 +117,8 @@ BEGIN
                     $$, job.data_table_name) INTO v_error_count, v_warning_count;
 
                     UPDATE public.import_job
-                    SET error_count = v_error_count, warning_count = v_warning_count
+                    SET error_count = v_error_count, warning_count = v_warning_count,
+                        empty_cells_cleared_count = import.count_empty_cells_cleared(job)
                     WHERE id = job.id;
 
                     RAISE DEBUG '[Job %] Analysis complete. error_count=%, warning_count=%', job.id, v_error_count, v_warning_count;

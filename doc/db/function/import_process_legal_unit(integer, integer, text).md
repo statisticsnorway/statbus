@@ -18,6 +18,7 @@ DECLARE
     v_start_time TIMESTAMPTZ;
     v_duration_ms NUMERIC;
     v_merge_mode sql_saga.temporal_merge_mode;
+    v_listed text[];
 BEGIN
     v_start_time := clock_timestamp();
     RAISE DEBUG '[Job %] process_legal_unit (Batch): Starting operation for batch_seq %', p_job_id, p_batch_seq;
@@ -44,33 +45,38 @@ BEGIN
 
     -- Create an updatable view over the batch data. This avoids copying data to a temp table
     -- and allows sql_saga to write feedback and generated IDs directly back to the main data table.
+    -- Each payload column of an existing unit carries a value only where the file gives one
+    -- (import.patch_source_column); elsewhere NULL, which the PATCH merge keeps as stored.
+    v_listed := import.listed_raw_columns(v_job);
     v_sql := format($$
         CREATE OR REPLACE TEMP VIEW temp_lu_source_view AS
         SELECT
-            row_id AS data_row_id,
-            founding_row_id,
-            legal_unit_id AS id,
-            name,
-            birth_date,
-            death_date,
-            valid_from,
-            valid_to,
-            valid_until,
-            sector_id,
-            unit_size_id,
-            status_id,
-            legal_form_id,
-            data_source_id,
-            enterprise_id,
-            primary_for_enterprise,
-            edit_by_user_id,
-            edit_at,
-            edit_comment,
-            errors,
-            merge_status
-        FROM public.%1$I
-        WHERE batch_seq = %2$L AND action = 'use';
-    $$, v_data_table_name /* %1$I */, p_batch_seq /* %2$L */);
+            dt.row_id AS data_row_id,
+            dt.founding_row_id,
+            dt.legal_unit_id AS id,
+            %3$s,
+            dt.valid_from,
+            dt.valid_to,
+            dt.valid_until,
+            dt.enterprise_id,
+            dt.primary_for_enterprise,
+            dt.edit_by_user_id,
+            dt.edit_at,
+            dt.edit_comment,
+            dt.errors,
+            dt.merge_status
+        FROM public.%1$I AS dt
+        WHERE dt.batch_seq = %2$L AND dt.action = 'use';
+    $$, v_data_table_name /* %1$I */, p_batch_seq /* %2$L */,
+        concat_ws(', ',
+            import.patch_source_column('name', 'legal_unit_id', ARRAY['name_raw'], v_listed),
+            import.patch_source_column('birth_date', 'legal_unit_id', ARRAY['birth_date_raw'], v_listed),
+            import.patch_source_column('death_date', 'legal_unit_id', ARRAY['death_date_raw'], v_listed),
+            import.patch_source_column('sector_id', 'legal_unit_id', ARRAY['sector_code_raw'], v_listed),
+            import.patch_source_column('unit_size_id', 'legal_unit_id', ARRAY['unit_size_code_raw'], v_listed),
+            import.patch_source_column('status_id', 'legal_unit_id', ARRAY['status_code_raw'], v_listed, 'public.legal_unit'),
+            import.patch_source_column('legal_form_id', 'legal_unit_id', ARRAY['legal_form_code_raw'], v_listed),
+            import.patch_source_column('data_source_id', 'legal_unit_id', ARRAY['data_source_code_raw'], v_listed)) /* %3$s */);
     RAISE DEBUG '[Job %] process_legal_unit: Creating temp view with SQL: %', p_job_id, v_sql;
     EXECUTE v_sql;
 
@@ -143,17 +149,20 @@ BEGIN
         END IF;
 
         -- Main data merge operation
-        -- Determine merge mode from job strategy
+        -- Determine merge mode from job strategy: always a PATCH mode, so a NULL in the source
+        -- (a column the file does not carry, or a blank cell) keeps the stored value. Clearing
+        -- blanks is the job's choice (public.import_job.empty_cells), done by import.clear_empty_cells.
+        -- Strategies that may insert merge the entity; update_only and replace_only act on the
+        -- portion of time of units that exist.
         v_merge_mode := CASE v_definition.strategy
-            WHEN 'insert_or_replace' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
-            WHEN 'replace_only' THEN 'REPLACE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
-            WHEN 'insert_or_update' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
-            WHEN 'update_only' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
-            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- Default to safer patch for other cases
+            WHEN 'replace_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN 'update_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_replace, insert_or_update, insert_only
         END;
         RAISE DEBUG '[Job %] process_legal_unit: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
 
         RAISE DEBUG '[Job %] process_legal_unit: Calling main sql_saga.temporal_merge operation.', p_job_id;
+        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.legal_unit'::regclass, 'legal_unit_id', 'capture');
         CALL sql_saga.temporal_merge(
             target_table => 'public.legal_unit'::regclass,
             source_table => 'temp_lu_source_view'::regclass,
@@ -168,6 +177,9 @@ BEGIN
             feedback_error_column => 'errors',
             feedback_error_key => 'legal_unit'
         );
+
+        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.legal_unit'::regclass, 'legal_unit_id', 'restore');
+        CALL import.clear_empty_cells(v_job, p_batch_seq, 'public.legal_unit'::regclass, 'legal_unit_id', 'legal_unit');
 
         -- With feedback written directly to the data table, we just need to count successes and errors.
         v_sql := format($$ SELECT count(*) FROM public.%1$I dt WHERE dt.batch_seq = $1 AND dt.errors->'legal_unit' IS NOT NULL $$, v_data_table_name);

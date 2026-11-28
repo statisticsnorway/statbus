@@ -1366,6 +1366,9 @@ export type Database = {
           definition_snapshot: Json | null
           description: string | null
           edit_comment: string | null
+          empty_cells: Database["public"]["Enums"]["import_empty_cells"]
+          empty_cells_clear_columns: string[] | null
+          empty_cells_cleared_count: number | null
           error: string | null
           error_count: number
           expires_at: string
@@ -1390,6 +1393,7 @@ export type Database = {
           truncate_overlong: boolean
           unique_units: boolean | null
           updated_at: string
+          upload_columns: string[] | null
           upload_table_name: string
           user_id: number | null
           warning: Json | null
@@ -1415,6 +1419,9 @@ export type Database = {
           definition_snapshot?: Json | null
           description?: string | null
           edit_comment?: string | null
+          empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
+          empty_cells_clear_columns?: string[] | null
+          empty_cells_cleared_count?: number | null
           error?: string | null
           error_count?: number
           expires_at: string
@@ -1439,6 +1446,7 @@ export type Database = {
           truncate_overlong?: boolean
           unique_units?: boolean | null
           updated_at?: string
+          upload_columns?: string[] | null
           upload_table_name: string
           user_id?: number | null
           warning?: Json | null
@@ -1464,6 +1472,9 @@ export type Database = {
           definition_snapshot?: Json | null
           description?: string | null
           edit_comment?: string | null
+          empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
+          empty_cells_clear_columns?: string[] | null
+          empty_cells_cleared_count?: number | null
           error?: string | null
           error_count?: number
           expires_at?: string
@@ -1488,6 +1499,7 @@ export type Database = {
           truncate_overlong?: boolean
           unique_units?: boolean | null
           updated_at?: string
+          upload_columns?: string[] | null
           upload_table_name?: string
           user_id?: number | null
           warning?: Json | null
@@ -16553,6 +16565,7 @@ export type Database = {
           | "processing"
           | "processed"
           | "error",
+      import_empty_cells: "keep" | "clear" | "per_column",
       import_job_state: 
           | "waiting_for_upload"
           | "upload_completed"
@@ -16815,6 +16828,7 @@ export const Constants = {
         "processed",
         "error"
       ],
+      import_empty_cells: ["keep", "clear", "per_column"],
       import_job_state: [
         "waiting_for_upload",
         "upload_completed",

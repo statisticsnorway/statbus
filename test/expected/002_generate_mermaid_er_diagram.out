@@ -369,6 +369,10 @@ erDiagram
 		boolean unique_units
 		boolean truncate_overlong
 		jsonb warning
+		text[] upload_columns
+		import_empty_cells empty_cells
+		text[] empty_cells_clear_columns
+		integer empty_cells_cleared_count
 	}
 	import_mapping["import_mapping"] {
 		integer id
