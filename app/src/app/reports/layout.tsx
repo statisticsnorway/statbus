@@ -26,9 +26,33 @@ export default function ReportsLayout({
 
   return (
     // clip, not hidden: hidden makes main a scroll box of its own, so a sticky map inside a
-    // report would stick to main instead of staying in the window's view.
-    <main className="flex w-full overflow-x-clip">
-      <aside className="bg-gray-50 border-r border-gray-200 flex flex-col min-w-56">
+    // report would stick to main instead of staying in the window's view. Below md the side menu
+    // folds into a row of links above the report, so the report gets the screen's width (59va8w).
+    // min-w-0: the body is a grid whose column otherwise grows to the widest report content.
+    <main className="flex w-full min-w-0 flex-col overflow-x-clip md:flex-row">
+      <nav
+        className="flex gap-1 overflow-x-auto border-b border-gray-200 bg-gray-50 px-2 py-2 md:hidden"
+        aria-label="Reports"
+        data-reports-menu-folded=""
+      >
+        {reportLinks.map((link) => {
+          const isActive = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "shrink-0 whitespace-nowrap rounded-md px-2 py-1.5 text-sm transition",
+                isActive ? "bg-gray-200 font-semibold text-gray-900" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+              )}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <aside className="hidden min-w-56 flex-col border-r border-gray-200 bg-gray-50 md:flex">
         <div className="p-6 border-b border-gray-200">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500">
             Reports
@@ -58,7 +82,7 @@ export default function ReportsLayout({
       {/* Reports → Map sets its own width: a square map beside its table needs the window's. */}
       <section
         className={cn(
-          "mx-auto p-8 md:py-12 flex-1 min-w-0",
+          "mx-auto w-full flex-1 min-w-0 p-3 md:p-8 md:py-12",
           pathname === "/reports/map" ? "max-w-screen-2xl" : "max-w-5xl"
         )}
       >
