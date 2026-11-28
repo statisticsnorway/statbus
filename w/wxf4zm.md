@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzx"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T15:33"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+waiting_on: "check 3 (Firefox same figures) after hibiscus installs 7951a467b on the slot with the owner; Fast Tests CI for a SHA containing it pending (runs keep being cancelled by newer pushes)"
+waiting_since: "2026-11-28T16:37"
+waiting_asked_by: "buffalo"
 ---
 
 ## Goal
@@ -48,3 +51,4 @@ check 1: test/sql/423 (7951a467b) compares against the old definition kept as pg
 check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_d, rolled back): Norway top, enterprise 2306/1977 ms before -> 1033/1009 ms; local copy 2.0 s -> 1.05 s (EXPLAIN ANALYZE). Slot itself not migrated per owner (hibiscus installs)
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
+- 2026-11-28T16:37 doing/active -> doing/waiting (wait)
