@@ -35,7 +35,7 @@ Final design (owner 2026-11-28 21:07-22:50), on branch review/ppvxg2-reports-map
 - [ ] ~~[Owner] Decides whether circles can be sized by a variable, and which variables; recorded here~~ (not relevant: settled by the owner 2026-11-27 15:08-16:00: Units or any summable variable of stat_definition_enabled (Goal, Details), hibiscus, 2026-11-27)
 - [ ] ~~With a variable chosen, each circle's size follows the variable's sum for the region, equal to a SQL sum with the same filter (jest on the helper, SQL comparison recorded)~~ (not relevant: split into one check per job: items 3 and 4, hibiscus, 2026-11-27)
 - [ ] ~~Reports → Map is last in the Reports menu; it opens on the country's top regions with one circle per region and a list beside it ranked by the measure, seen in Firefox~~ (not relevant: replaced by the final design of 2026-11-28 (Details): checks 8-12 below, hibiscus, 2026-11-28)
-- [ ] A jest test on the helper: each region's value is the sum of its facet rows for the unit type and variable, region paths grouped by the current level
+- [ ] ~~A jest test on the helper: each region's value is the sum of its facet rows for the unit type and variable, region paths grouped by the current level~~ (not relevant: replaced by the final design of 2026-11-28 (Details): checks 8-12 below, hibiscus, 2026-11-28)
 - [ ] On the test slot, the map's value for a region and variable equals a SQL sum over statistical_unit_facet for the same unit type, path and valid_on; query and numbers recorded here
 - [ ] Unit-type tabs and Size by change the circles and the list; a click on a circle or a row goes in, the trail and X go back up; each row links to these units in Search, seen in Firefox
 - [ ] [Owner] approves the page in Firefox
