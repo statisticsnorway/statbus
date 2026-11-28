@@ -130,19 +130,21 @@ BEGIN
         )
         UPDATE public.%1$I dt SET
             name = NULLIF(trim(l.name), ''),
-            sector_id = l.resolved_sector_id,
+            sector_id = CASE WHEN %5$L::boolean THEN NULL ELSE l.resolved_sector_id END,
             unit_size_id = l.resolved_unit_size_id,
             birth_date = l.resolved_typed_birth_date,
             death_date = l.resolved_typed_death_date,
             state = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN l.incomplete_before IS NOT NULL THEN 'error'::public.import_data_state
+                        WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
             action = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.incomplete_before IS NOT NULL THEN 'skip'::public.import_row_action_type
+                        WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
@@ -157,6 +159,13 @@ BEGIN
                                        CASE WHEN NULLIF(trim(l.name), '') IS NULL THEN 'a name' END,
                                        CASE WHEN l.parent_id IS NULL THEN %4$L END)
                                 || '. Start the row on ' || l.incomplete_before || ' or later, or give them.')
+                        -- 2tsdqp: an establishment of a legal unit takes its sector from its legal unit
+                        -- (constraint 'enterprise_id enables sector_id'); one directly under an
+                        -- enterprise keeps its own.
+                        WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN
+                            dt.errors || jsonb_build_object('sector_code_raw',
+                                'An establishment of a legal unit has the sector of its legal unit, so it cannot have its own ('
+                                || l.sector_code || '). Leave the sector out, or set it on the legal unit.')
                         WHEN l.status_id IS NULL THEN
                             dt.errors || jsonb_build_object('status_code_raw', 'Status code could not be resolved and is required for this operation.')
                         ELSE
@@ -166,7 +175,7 @@ BEGIN
                                 WHEN (l.operation = 'update' OR NULLIF(trim(l.name), '') IS NOT NULL) AND l.status_id IS NOT NULL THEN
                                     jsonb_strip_nulls(
                                      (dt.warnings - %3$L::TEXT[]) ||
-                                     jsonb_build_object('sector_code_raw', CASE WHEN NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
+                                     jsonb_build_object('sector_code_raw', CASE WHEN NOT %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
                                      jsonb_build_object('unit_size_code_raw', CASE WHEN NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN l.unit_size_code ELSE NULL END) ||
                                      jsonb_build_object('birth_date_raw', CASE
                                          WHEN NULLIF(l.birth_date, '') IS NOT NULL AND l.birth_date_error_msg IS NOT NULL THEN l.birth_date
@@ -189,7 +198,8 @@ BEGIN
         v_error_keys_to_clear_arr,    -- %2$L
         v_warning_keys_arr,           -- %3$L
         CASE WHEN v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_informal'
-             THEN 'its enterprise' ELSE 'its legal unit' END  -- %4$L
+             THEN 'its enterprise' ELSE 'its legal unit' END,  -- %4$L
+        v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_formal'  -- %5$L: the sector is its legal unit's
     );
 
     BEGIN

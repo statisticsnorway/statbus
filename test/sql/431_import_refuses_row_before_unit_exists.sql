@@ -19,7 +19,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 
 -- A legal unit that exists from 2024-01-01.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_lu', 'Test 425 legal unit', 'Test 425 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_lu', 'Test 431 legal unit', 'Test 431 (2tsdqp)', false
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_lu_upload (valid_from, valid_to, tax_ident, name) VALUES
     ('2024-01-01', 'infinity', '425000001', 'Exists from 2024');
@@ -27,24 +27,24 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- A file of legal unit updates without names: one inside the unit's life, one starting before it.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_lu_update', 'Test 425 legal unit updates without a name', 'Test 425 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_lu_update', 'Test 431 legal unit updates without a name', 'Test 431 (2tsdqp)', false
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_lu_update_upload (valid_from, valid_to, tax_ident, birth_date) VALUES
     ('2025-01-01', 'infinity', '425000001', '2024-01-01'),
     ('2023-01-01', 'infinity', '425000001', '2023-01-01');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "425.1 the legal unit job finishes without a processing error"
+\echo "431.1 the legal unit job finishes without a processing error"
 SELECT slug, state, error IS NOT NULL AS has_job_error
 FROM public.import_job WHERE slug = 'import_2tsdqp_lu_update';
 
-\echo "425.2 the legal unit row starting before the unit is refused, naming the unit's first date; the other is used"
+\echo "431.2 the legal unit row starting before the unit is refused, naming the unit's first date; the other is used"
 SELECT dt.row_id, dt.valid_from, dt.state, dt.action, e.key, e.value
 FROM public.import_2tsdqp_lu_update_data AS dt
 LEFT JOIN LATERAL jsonb_each_text(dt.errors) AS e(key, value) ON TRUE
 ORDER BY dt.row_id, e.key;
 
-\echo "425.3 the legal unit's stored versions: its name kept, nothing stored before 2024-01-01"
+\echo "431.3 the legal unit's stored versions: its name kept, nothing stored before 2024-01-01"
 SELECT lu.name, lu.valid_from, lu.valid_until, lu.birth_date
 FROM public.legal_unit AS lu
 JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id
@@ -54,7 +54,7 @@ ORDER BY lu.valid_from;
 
 -- An establishment of that legal unit, existing from 2024-01-01.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_es', 'Test 425 establishment', 'Test 425 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_es', 'Test 431 establishment', 'Test 431 (2tsdqp)', false
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_es_upload (valid_from, valid_to, tax_ident, legal_unit_tax_ident, name) VALUES
     ('2024-01-01', 'infinity', '425000101', '425000001', 'Establishment from 2024');
@@ -62,24 +62,24 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- A file of establishment updates without a name and without the legal unit link.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_es_update', 'Test 425 establishment updates without a name or legal unit', 'Test 425 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_es_update', 'Test 431 establishment updates without a name or legal unit', 'Test 431 (2tsdqp)', false
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_es_update_upload (valid_from, valid_to, tax_ident, birth_date) VALUES
     ('2025-01-01', 'infinity', '425000101', '2024-01-01'),
     ('2023-01-01', 'infinity', '425000101', '2023-01-01');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "425.4 the establishment job finishes without a processing error"
+\echo "431.4 the establishment job finishes without a processing error"
 SELECT slug, state, error IS NOT NULL AS has_job_error
 FROM public.import_job WHERE slug = 'import_2tsdqp_es_update';
 
-\echo "425.5 the establishment row starting before it is refused for its name and legal unit; the other is used"
+\echo "431.5 the establishment row starting before it is refused for its name and legal unit; the other is used"
 SELECT dt.row_id, dt.valid_from, dt.state, dt.action, e.key, e.value
 FROM public.import_2tsdqp_es_update_data AS dt
 LEFT JOIN LATERAL jsonb_each_text(dt.errors) AS e(key, value) ON TRUE
 ORDER BY dt.row_id, e.key;
 
-\echo "425.6 the establishment's stored versions: name and legal unit kept, nothing stored before 2024-01-01"
+\echo "431.6 the establishment's stored versions: name and legal unit kept, nothing stored before 2024-01-01"
 SELECT es.name, es.valid_from, es.valid_until, es.birth_date, lu_ei.ident AS legal_unit_tax_ident
 FROM public.establishment AS es
 JOIN public.external_ident AS ei ON ei.establishment_id = es.id
