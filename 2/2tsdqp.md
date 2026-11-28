@@ -51,5 +51,6 @@ Cause found for the Norway case (rolled-back prototype 2026-11-21, tmp/slack-tod
 file:import-jobs-dev-demo-2026-11-28.log (5048 bytes, sha256:7f6d14d3)
 file:import-errors-dev.log (1486 bytes, sha256:c4671d2f)
 file:import-errors-demo.log (576 bytes, sha256:7ff03989)
+file:import-errors-no.log (1358 bytes, sha256:a03a17f6)
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)

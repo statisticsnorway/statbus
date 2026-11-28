@@ -1,0 +1,25 @@
+--- job 3
+BEGIN
+unknown_rel_type_code|"Unknown rel_type_code"|4206
+ROLLBACK
+--- job 5
+BEGIN
+unhandled_error_process_est|"null value in column \"name\" of relation \"establishment\" violates not-null constraint"|8000
+ROLLBACK
+--- job 6
+BEGIN
+unhandled_error_process_est|"new row for relation \"establishment\" violates check constraint \"Must have either legal_unit_id or enterpri|8000
+ROLLBACK
+--- job 7
+BEGIN
+tax_ident_raw|"Identifier already used by a Formal Establishment: {\"tax_ident_raw\": \"811545112\"}"|1
+tax_ident_raw|"Identifier already used by a Formal Establishment: {\"tax_ident_raw\": \"811545252\"}"|1
+tax_ident_raw|"Identifier already used by a Formal Establishment: {\"tax_ident_raw\": \"811549932\"}"|1
+tax_ident_raw|"Identifier already used by a Formal Establishment: {\"tax_ident_raw\": \"811550752\"}"|1
+tax_ident_raw|"Identifier already used by a Formal Establishment: {\"tax_ident_raw\": \"811552402\"}"|1
+tax_ident_raw|"Identifier already used by a Formal Establishment: {\"tax_ident_raw\": \"811545082\"}"|1
+ROLLBACK
+BEGIN
+5|{"process_establishment_unhandled_error": "null value in column \"name\" of relation \"establishment\" violates not-null constraint"}
+6|{"process_establishment_unhandled_error": "new row for relation \"establishment\" violates check constraint \"Must have either legal_unit_id or enterprise_id\""}
+ROLLBACK
