@@ -343,7 +343,7 @@ run)
     fi
     box statbus "mkdir -p ~/bench && cat > ~/bench/rounds.sh" < <(round_script)
     box statbus "cat > ~/bench/fingerprint.sql" < "$ROOT/ops/bench-box-fingerprint.sql"
-    git -C "$ROOT" archive HEAD samples/norway/brreg samples/norway/getting-started.sql \
+    git -C "$ROOT" archive HEAD samples/norway/brreg samples/norway/getting-started.sql samples/upload-columns.sh \
         | box statbus "cat > ~/bench/loader.tar"
     echo "Loader: samples/norway/brreg at $(git -C "$ROOT" rev-parse --short HEAD) (this checkout's HEAD) for every round"
     # setsid with every stream redirected: the run holds none of this ssh

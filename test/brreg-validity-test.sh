@@ -7,6 +7,8 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/samples/norway" "$TMP/tmp" "$TMP/bin"
 git -C "$TMP" init -q
 cp -R "$ROOT/samples/norway/brreg" "$TMP/samples/norway/"
+# The loaders source the shared helper that states a job's upload columns (dbmsxy).
+cp "$ROOT/samples/upload-columns.sh" "$TMP/samples/"
 cp "$ROOT/samples/norway/getting-started.sql" "$TMP/samples/norway/"
 cp "$ROOT/cloud.sh" "$TMP/"
 : >"$TMP/tmp/roller_legal_relationships.csv"
