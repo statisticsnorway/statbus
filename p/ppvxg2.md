@@ -41,7 +41,7 @@ Final design (owner 2026-11-28 21:07-22:50), on branch review/ppvxg2-reports-map
 - [ ] [Owner] approves the page in Firefox
 - [ ] Reports → Map is last in the Reports menu; its Map view draws one circle per region under the filters, and the check boxes add measures as columns of the table, seen in Firefox
 - [x] A region's figures on the Map view equal statistical_unit_facet_drilldown's for the same filters (Oslo enterprises 188,463 / 888,635 employees on the test slot), recorded in Notes
-- [ ] Top Units sends the same request as Search's first page for the same filters and order: jest (read-top-units.test.ts) and a live check, recorded in Notes
+- [x] Top Units sends the same request as Search's first page for the same filters and order: jest (read-top-units.test.ts) and a live check, recorded in Notes
 - [ ] Every filter combination is timed on the Norway data (tmp/ppvxg2-bench.sql) and test 359 checks Top Units reads an index in order, red without the index and green with it
 - [ ] The Drilldown has its rounded tabs Count/Employees/Turnover on the unit-type line, its state in the address (Back steps back), and links to the Map and to Search, seen in Firefox
 
@@ -100,5 +100,6 @@ Erik's PR #325 variable features (circle by variable, popup values, legend sums)
 2026-11-28 22:42 owner: the Drilldown goes back to its old rounded tabs (new MeasureTabs), one measure, reading Count/Employees/Turnover, on one line with the unit types; the 'shown' address part is gone from the Drilldown. The check-box picker moved to Reports -> Map's map view (map/measure-picker.tsx, as Erik's map had it), with the extra columns in the address as shown=...; Top Units uses the tabs. jest map-url red then green (tmp/ppvxg2-map-shown-red.log, -green.log); jest 22 suites/165 tests, tsc and eslint clean; headless tmp/ppvxg2-measures-selftest.json: tabs and picker on the unit-type line, check boxes add Turnover and Enterprises columns, Back removes the last, no errors; screenshots tmp/ppvxg2-drilldown-tabs.png, tmp/ppvxg2-map-checkboxes.png.
 2026-11-28 22:54: committed to branch review/ppvxg2-reports-map at 3b3f2969e (not master: owner 22:50 reviews it first). Includes the Map/Drilldown work, searchOrderApiParam, Download chart placement, test 359 section 627.3.
 check 9: Test slot 2026-11-28: the Map view and the Drilldown show Oslo enterprises 188,463 / employees 888,635, the same as statistical_unit_facet_drilldown (tmp/ppvxg2-reports-map-selftest.json, tmp/ppvxg2-map-checkboxes.png)
+check 10: jest read-top-units.test.ts: request equals Search's derivedApiSearchParamsAtom first page (tmp/ppvxg2-topunits-search-jest.log); live: 3 filter sets sameRequest true, no errors (tmp/ppvxg2-topunits-is-search.json)
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
