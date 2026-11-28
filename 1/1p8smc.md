@@ -1,0 +1,34 @@
+---
+id: 1p8smc
+title: "One small index per statistic for Search's value sort"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-11-28
+updated: 2026-11-28
+---
+
+## Goal
+Each statistic's sort uses one index over only the units that report it, replacing today's two full-table indexes, with the same order.
+
+## Purpose
+Today each statistic has two btree indexes on statistical_unit (su_ss_<code>_sum_asc_idx and _desc_idx, 160-177 MB each on Norway), yet only 5% of rows report employees and none report turnover on the test slot; the desc scan walks every blank before the values (204 ms worst seen). Owner 2026-11-28 15:35.
+
+## Principle
+Same order and results as today, blanks last either way. Measure on the Norway copy before choosing; consider any PostgreSQL technique (partial indexes, backward scans, UNION ALL of value and blank parts, incremental sort, a function or view Search reads through). Index comments state which sort they serve. After the release.
+
+## Details
+Indexes are built by admin.generate_statistical_unit_jsonb_indices (migration 20261112154059) for every enabled statistic; Search sorts on stats_summary->code->sum asc or desc.nullslast, then unit_type, unit_id (app/src/app/search). Measurements so far: tmp/ppvxg2-index-worst.sql/.log, tmp/ppvxg2-index-shape.sql/.log (5,230,988 rows; 261,906 with employees; 0 with turnover). Likely shape: one partial index WHERE stats_summary->code->'sum' IS NOT NULL, read forwards or backwards, plus the blanks after it by an existing (unit_type, unit_id) order; Search's query must then read values and blanks as two parts.
+
+## Depends on
+
+## Acceptance
+- [ ] A measured comparison on the Norway copy (index sizes; Search top page by employees and turnover, asc and desc, for Norway, a county and a municipality) before and after, saved in tmp/ and noted here
+- [ ] Search's order is unchanged: a test compares the first pages before and after for a statistic with values and one without
+- [ ] [Owner] The approach is approved before the migration is written
+
+## Notes
