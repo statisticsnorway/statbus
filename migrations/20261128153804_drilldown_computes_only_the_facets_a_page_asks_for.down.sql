@@ -1,5 +1,10 @@
-```sql
-CREATE OR REPLACE FUNCTION public.statistical_unit_facet_drilldown(unit_type statistical_unit_type DEFAULT 'enterprise'::statistical_unit_type, region_path ltree DEFAULT NULL::ltree, activity_category_path ltree DEFAULT NULL::ltree, sector_path ltree DEFAULT NULL::ltree, status_id integer DEFAULT NULL::integer, legal_form_id integer DEFAULT NULL::integer, country_id integer DEFAULT NULL::integer, valid_on date DEFAULT CURRENT_DATE)
+-- Migration 20261128153804: drilldown computes only the facets a page asks for (down: the 8-argument function of 20261128151642)
+BEGIN;
+
+DROP FUNCTION public.statistical_unit_facet_drilldown(statistical_unit_type, ltree, ltree, ltree, integer, integer, integer, date, text[]);
+DROP FUNCTION admin.drilldown_facets_checked(text[]);
+
+CREATE FUNCTION public.statistical_unit_facet_drilldown(unit_type statistical_unit_type DEFAULT 'enterprise'::statistical_unit_type, region_path ltree DEFAULT NULL::ltree, activity_category_path ltree DEFAULT NULL::ltree, sector_path ltree DEFAULT NULL::ltree, status_id integer DEFAULT NULL::integer, legal_form_id integer DEFAULT NULL::integer, country_id integer DEFAULT NULL::integer, valid_on date DEFAULT CURRENT_DATE)
  RETURNS jsonb
  LANGUAGE sql
  SECURITY DEFINER
@@ -354,4 +359,6 @@ AS $function$
         )
     FROM params;
 $function$
-```
+;
+
+END;
