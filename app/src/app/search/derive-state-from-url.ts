@@ -132,7 +132,11 @@ export const deriveStateFromUrl = (
   let initialOrder: SearchSorting = { field: "name", direction: "asc" };
   const orderParam = urlSearchParams.get("order");
   if (orderParam) {
-    const [orderBy, orderDirection] = orderParam.split(".");
+    // The field is everything before the first dot, the direction the rest: "desc.nullslast"
+    // itself holds a dot, so a split on every dot would lose it.
+    const dot = orderParam.indexOf(".");
+    const orderBy = dot < 0 ? orderParam : orderParam.slice(0, dot);
+    const orderDirection = dot < 0 ? "" : orderParam.slice(dot + 1);
     const validOrderDirection =
       orderDirection === "desc.nullslast" ? "desc.nullslast" : "asc";
     initialOrder = {

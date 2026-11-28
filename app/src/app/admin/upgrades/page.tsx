@@ -19,6 +19,7 @@ import {
   upgradeStateLabel,
 } from "./upgrade-schedule";
 import { compareUpgradeCandidates } from "./upgrade-ordering";
+import { UpgradeNowConfirm } from "./upgrade-now-confirm";
 import { currentAppRow, newerThanCurrentApp } from "./current-app";
 import { upgradeLogFetchFailureText } from "./upgrade-log-message";
 import {
@@ -1550,8 +1551,8 @@ function UpgradeCard({
                         : "Release artifacts building... upgrade will be available when release.yaml finishes."}
                 </span>
               ) : (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
+                <UpgradeNowConfirm
+                  trigger={
                     <Button
                       size="sm"
                       variant={variant === "superseded" ? "outline" : "default"}
@@ -1566,31 +1567,12 @@ function UpgradeCard({
                         ? "Install anyway"
                         : "Upgrade Now"}
                     </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Confirm Upgrade</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        {variant === "superseded" && (
-                          <>A newer version is available and recommended. </>
-                        )}
-                        This will schedule an immediate upgrade to{" "}
-                        {u.display_name}.
-                        {u.has_migrations &&
-                          " This version includes database migrations."}
-                        <br />
-                        The system will briefly go into maintenance mode during
-                        the upgrade.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={onScheduleNow}>
-                        Proceed
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                  }
+                  displayName={u.display_name}
+                  hasMigrations={Boolean(u.has_migrations)}
+                  superseded={variant === "superseded"}
+                  onProceed={onScheduleNow}
+                />
               )}
               <Button
                 size="sm"
