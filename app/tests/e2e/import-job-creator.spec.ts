@@ -1,4 +1,4 @@
-import { test, expect, rest } from "./fixtures";
+import { test, expect, rest, openEstablishmentsImport } from "./fixtures";
 
 // x9v924: one press of "Continue to Upload" creates one import job. Two click events dispatched in
 // the same task (the Firefox automation's click did this on 2026-11-28: jobs 16/17 and 18/19, 3 and
@@ -8,17 +8,8 @@ test("two clicks in one task on Continue create one import job and open its uplo
   const before = await rest<{ id: number }[]>(page, "import_job?select=id&order=id.desc&limit=1");
   const lastId = before[0]?.id ?? 0;
 
-  await page.goto("/import/establishments");
   const comment = `x9v924 e2e ${Date.now()}`;
-  const commentField = page.locator("#import-establishments-comment");
-  // The form is live once a typed comment stays (the page has hydrated and holds its state).
-  await expect(async () => {
-    await commentField.fill(comment);
-    await expect(commentField).toHaveValue(comment, { timeout: 1000 });
-  }).toPass();
-  await page.waitForLoadState("networkidle");
-  const button = page.getByRole("button", { name: "Continue to Upload Establishments" });
-  await expect(button).toBeEnabled();
+  const button = await openEstablishmentsImport(page, comment);
   const posts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST" && request.url().includes("/rest/import_job")) posts.push(request.url());

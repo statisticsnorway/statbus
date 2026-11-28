@@ -28,3 +28,38 @@ export async function rest<T>(page: Page, path: string): Promise<T> {
   expect(response.ok(), `GET /rest/${path}: ${response.status()}`).toBeTruthy();
   return (await response.json()) as T;
 }
+
+/**
+ * Opens Import > Establishments with a comment that names the job, once the form is live: the
+ * comment stays when typed (the page has hydrated) and the definition and time frame have loaded,
+ * which the Continue button shows by being enabled.
+ */
+export async function openEstablishmentsImport(page: Page, comment: string) {
+  await page.goto("/import/establishments");
+  const commentField = page.locator("#import-establishments-comment");
+  await expect(async () => {
+    await commentField.fill(comment);
+    await expect(commentField).toHaveValue(comment, { timeout: 1000 });
+  }).toPass();
+  await page.waitForLoadState("networkidle");
+  const button = page.getByRole("button", { name: "Continue to Upload Establishments" });
+  await expect(button).toBeEnabled();
+  return button;
+}
+
+/**
+ * Creates an establishments import job named by its comment through the page and opens its upload
+ * page. A press while the page is still settling may do nothing; the press is repeated until the
+ * job exists, and one press creates one job (x9v924).
+ */
+export async function startEstablishmentsJob(page: Page, comment: string) {
+  const button = await openEstablishmentsImport(page, comment);
+  const named = `import_job?select=id,slug&edit_comment=eq.${encodeURIComponent(comment)}`;
+  await expect(async () => {
+    if ((await rest<unknown[]>(page, named)).length === 0) await button.click();
+    await page.waitForURL(/\/upload\/import_job_\d+/, { timeout: 5000 });
+  }).toPass({ timeout: 60_000 });
+  const jobs = await rest<{ id: number; slug: string }[]>(page, named);
+  expect(jobs).toHaveLength(1);
+  return jobs[0];
+}
