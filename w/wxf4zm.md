@@ -4,7 +4,7 @@ title: "Drilldown read 2× faster: same answer, branches grouped by key"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["buffalo"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
@@ -54,3 +54,4 @@ check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
 - 2026-11-28T16:37 doing/active -> doing/waiting (wait)
+- 2026-11-28T19:00 handed to rabbit: buffalo's session ended (closed 2026-11-28 17:48)

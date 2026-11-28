@@ -4,7 +4,7 @@ title: "Drilldown computes only the facets a page asks for"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["buffalo"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
@@ -50,3 +50,4 @@ check 2: Test slot, read-only prototype in rolled-back txn (same body as 2026112
 008_verify_rls_and_grants fails locally in the slot container only on doc/db-security-report.md (sql_saga.__api_set_era_provenance_columns): the container has sql_saga 1.6 while master pins v1.15. Environment drift, not this change; CI Fast Tests green. Types fix 4b6051307 (Images seed round trip) green.
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
+- 2026-11-28T19:00 handed to rabbit: buffalo's session ended (closed 2026-11-28 17:48)
