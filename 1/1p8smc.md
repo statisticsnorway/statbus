@@ -32,3 +32,5 @@ Indexes are built by admin.generate_statistical_unit_jsonb_indices (migration 20
 - [ ] [Owner] The approach is approved before the migration is written
 
 ## Notes
+
+2026-11-28 21:33 owner: Reports Map's Top Units reads /rest/statistical_unit with Search's filters and order (plus sum not.is.null), so it rides on these indexes; measure its requests too. Today on the test slot: all Norway enterprises by employees desc uses su_ss_employees_sum_desc_idx, 0.66 ms; Gjemnes+C.10+STI uses the region gist index then sorts, 18 ms.
