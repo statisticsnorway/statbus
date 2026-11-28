@@ -78,5 +78,6 @@ check 10: 9dad1ff16, test 426.7-426.9 (plus 426.10 gap status): keep leaves blan
 2026-11-28 18:35 rabbit reviewed 9dad1ff16 (deer, statbus_a). The design matches the contract. Sent back with 4 items: (1) blocker: upload_columns NULL breaks every real job creator (the /api/import/upload route, the demo/brreg/history scripts), hidden by a test-only setup trigger. The route sets it from the header, the scripts state their \copy list, and a test covers the real path. (2) keep_stored_status restore writes the stored edit_* back over stretches the import changed. Restore status only, with the row's edit info. (3) benchmark the status fallback on Norway-sized updates. (4) rebase, renumber the migration after 20261128181340.
 
 
+Waiting on deer's rebased commit, which addresses the 4 review items; after that, rabbit re-reviews and pushes. The UI (upload-columns.ts, import-job-upload.tsx, uncommitted in statbus) goes in after deer's columns land, once the owner has looked at it in Firefox.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
