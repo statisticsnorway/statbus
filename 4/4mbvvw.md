@@ -32,7 +32,7 @@ Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_cat
 ## Depends on
 
 ## Acceptance
-- [ ] A SQL test asserts facets NULL equals the call without it, each single facet and {region,activity_category} return exactly those branches with values equal to the full call, and an unknown name raises 22023; 353 and 423 pass unchanged
+- [x] A SQL test asserts facets NULL equals the call without it, each single facet and {region,activity_category} return exactly those branches with values equal to the full call, and an unknown name raises 22023; 353 and 423 pass unchanged
 - [ ] EXPLAIN ANALYZE on the test slot: Norway top level, enterprise, with {region,activity_category} under 0.6 s
 - [ ] The Drilldown requests facets={region,activity_category} and shows the same figures as before in Firefox
 
@@ -45,5 +45,6 @@ Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_cat
 2026-11-28 15:41 owner chose (a): the test slot keeps 20261128153804 as buffalo ran it at 15:39; the pushed files must match what ran.
 landed 94dd3b1 on master 2026-11-28: db: the drilldown computes only the facets a page asks for (4mbvvw)
 landed 4b60513 on master 2026-11-28: app: database types name the drilldown's facets argument (4mbvvw)
+check 1: test/sql/425 (94dd3b12f): facets NULL equals the call without facets (9/9); each single facet, {region,activity_category} and all six return exactly the asked branches with values equal to the full call, stats/breadcrumb/filter equal, others null (72 rows); '{region,activity}' raises 22023 naming {activity}. 353 and 423 pass unchanged. CI Fast Tests green on 94dd3b12f and 4b6051307
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
