@@ -16,6 +16,10 @@ DECLARE
   v_backoff_base_ms CONSTANT NUMERIC := 100;
 BEGIN
   SELECT pg_current_xact_id_if_assigned() IS NOT NULL INTO v_inside_transaction;
+  -- Session setting worker.yielded_to_migrate: 'true' when this call returned because
+  -- ./sb migrate up holds or awaits its lock (see the claim below). The caller reads it on the same
+  -- connection, waits for the lock with pg_advisory_lock_shared and calls again.
+  PERFORM set_config('worker.yielded_to_migrate', 'false', false);
   RAISE DEBUG 'Running worker.process_tasks inside transaction: %, queue: %, mode: %',
     v_inside_transaction, p_queue, COALESCE(p_mode::text, 'NULL');
 
@@ -162,6 +166,19 @@ BEGIN
     END IF;
 
     IF NOT FOUND THEN
+      EXIT;
+    END IF;
+
+    -- Migrations and the worker take turns on the advisory lock hashtext('migrate_up'):
+    -- ./sb migrate up holds it exclusively for its run (cli/internal/migrate acquireAdvisoryLock), and
+    -- each task holds it shared from its claim to its commit, so a migration waits only for the task
+    -- already running and no task starts while migrations run. Postgres queues a waiting exclusive
+    -- request ahead of new shared ones, so this try returns false as soon as migrate up asks; the
+    -- selected row stays pending and its row lock ends with the call's transaction.
+    -- A call inside a transaction (a migration's inline CALL worker.process_tasks()) runs under
+    -- migrate's own exclusive lock and commits nothing, so it takes no turn.
+    IF NOT v_inside_transaction AND NOT pg_try_advisory_lock_shared(hashtext('migrate_up')) THEN
+      PERFORM set_config('worker.yielded_to_migrate', 'true', false);
       EXIT;
     END IF;
 
@@ -345,6 +362,12 @@ BEGIN
         END IF;
       END IF;
     END;
+
+    -- The task has committed: its turn ends. An error escaping the procedure leaves the shared lock
+    -- to the session, which the worker closes after each call (cli/src/worker.cr process_tasks).
+    IF NOT v_inside_transaction THEN
+      PERFORM pg_advisory_unlock_shared(hashtext('migrate_up'));
+    END IF;
 
     processed_count := processed_count + 1;
     IF p_batch_size IS NOT NULL AND processed_count >= p_batch_size THEN

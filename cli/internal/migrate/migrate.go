@@ -956,18 +956,13 @@ func acquireAdvisoryLock(ctx context.Context, projDir string) (*pgx.Conn, error)
 		return nil, fmt.Errorf("tag advisory lock connection: %w", tagErr)
 	}
 	// advisory lock objid: hashtext('migrate_up') = -1978276407
-	// pg_advisory_lock blocks until acquired. Prints a hint after a short
-	// wait so the operator knows what's going on if another migrate is
-	// running.
-	hintTimer := time.AfterFunc(2*time.Second, func() {
-		fmt.Fprintln(os.Stderr, "Waiting for migrate lock (another ./sb migrate up or upgrade is running)...")
-	})
-	recursionHintTimer := time.AfterFunc(30*time.Second, func() {
-		fmt.Fprintln(os.Stderr, "Still waiting for migrate lock — check for recursive ./sb migrate up calls (e.g. via dev.sh create-test-template).")
-	})
+	// pg_advisory_lock blocks until acquired: until another migrate up ends, or until the task the
+	// worker is running commits (each task holds the lock shared, see worker.process_tasks). Every
+	// 30 s it says what it waits for. Ctrl-C while waiting ends the process before any migration
+	// runs; the abandoned request ends with the connection and the worker continues.
+	stopReporting := reportLockWait(projDir, os.Stderr, lockWaitReportInterval)
 	_, err = conn.Exec(ctx, "SELECT pg_advisory_lock(hashtext('migrate_up'))")
-	hintTimer.Stop()
-	recursionHintTimer.Stop()
+	stopReporting()
 	if err != nil {
 		_ = conn.Close(ctx) // best-effort; already erroring out
 		return nil, fmt.Errorf("acquire advisory lock: %w", err)
@@ -987,17 +982,36 @@ func acquireAdvisoryLock(ctx context.Context, projDir string) (*pgx.Conn, error)
 // `schema "auth" does not exist` at migration 20240102100000. To provision a DB
 // at a specific version, create it via create-db/seed first, then Up --to <v>.
 func Up(projDir string, migrateTo int64, all bool, verbose bool) error {
+	// Count pending migrations before taking the lock: with none pending, migrate up changes no
+	// schema and takes no turn from the worker, so the upgrader's boot migrate on a running box
+	// never waits for a task (skvfnn). With some pending, take the exclusive lock (it waits for the
+	// task the worker is running) and runUp counts again under it.
+	pendingBeforeLock, err := countPending(projDir, migrateTo, all)
+	if err != nil {
+		return err
+	}
+	if pendingBeforeLock == 0 {
+		appliedCount, err := runUpFn(projDir, migrateTo, all, verbose)
+		if err != nil {
+			return err
+		}
+		if appliedCount > 0 {
+			maybeRebuildTestTemplate(projDir)
+		}
+		return nil
+	}
+
 	// Take the migrate advisory lock to prevent concurrent invocations from
 	// racing on the db.migration bookkeeping table. The lock is released
 	// BEFORE spawning the test-template rebuild so that the rebuild's own
 	// `./sb migrate up` call can re-acquire it without self-deadlocking.
 	ctx := context.Background()
-	lockConn, err := acquireAdvisoryLock(ctx, projDir)
+	lockConn, err := acquireLockFn(ctx, projDir)
 	if err != nil {
 		return err
 	}
 
-	appliedCount, err := runUp(projDir, migrateTo, all, verbose)
+	appliedCount, err := runUpFn(projDir, migrateTo, all, verbose)
 	// Explicit close — do NOT defer. The template rebuild spawns
 	// `dev.sh create-test-template` which calls `./sb migrate up`, which
 	// tries to acquire the same lock. Holding it through the spawn causes
@@ -1005,7 +1019,7 @@ func Up(projDir string, migrateTo int64, all bool, verbose bool) error {
 	// Best-effort: a Close failure here doesn't change what's reported below
 	// (the runUp err, if any, is the actionable one) and Postgres releases a
 	// session-scoped advisory lock on connection termination regardless.
-	_ = lockConn.Close(context.Background())
+	_ = lockConn.Close()
 	if err != nil {
 		return err
 	}
@@ -1014,6 +1028,53 @@ func Up(projDir string, migrateTo int64, all bool, verbose bool) error {
 		maybeRebuildTestTemplate(projDir)
 	}
 	return nil
+}
+
+// Seams for Up's unit tests: production uses the real lock, count and apply.
+var (
+	acquireLockFn = func(ctx context.Context, projDir string) (io.Closer, error) {
+		conn, err := acquireAdvisoryLock(ctx, projDir)
+		if err != nil {
+			return nil, err
+		}
+		return pgxCloser{conn}, nil
+	}
+	runUpFn     = runUp
+	countPendFn = countPendingFromDB
+)
+
+type pgxCloser struct{ conn *pgx.Conn }
+
+func (c pgxCloser) Close() error { return c.conn.Close(context.Background()) }
+
+func countPending(projDir string, migrateTo int64, all bool) (int, error) {
+	return countPendFn(projDir, migrateTo, all)
+}
+
+// countPendingFromDB counts the migrations runUp would apply, read-only and without the lock.
+func countPendingFromDB(projDir string, migrateTo int64, all bool) (int, error) {
+	migrations, err := listMigrationFiles(projDir)
+	if err != nil {
+		return 0, err
+	}
+	if len(migrations) == 0 {
+		return 0, nil
+	}
+	applied, err := listAppliedVersions(projDir)
+	if err != nil {
+		return 0, err
+	}
+	pending := 0
+	for _, m := range migrations {
+		if applied[m.Version] || (migrateTo > 0 && m.Version > migrateTo) {
+			continue
+		}
+		pending++
+	}
+	if !all && pending > 1 {
+		pending = 1
+	}
+	return pending, nil
 }
 
 // runUp applies pending migrations and returns the number applied.

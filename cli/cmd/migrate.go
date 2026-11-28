@@ -17,6 +17,7 @@ var (
 	migrateExtension   string
 	migrateTo          int64
 	migrateUpTarget    string
+	migrateUpNow       bool
 	migrateDownTarget  string
 	migrateRedoTarget  string
 	migrateRedoConfirm bool
@@ -78,7 +79,29 @@ func runMigrateUp(migrateTo int64, all bool, targetExplicit bool) error {
 	}
 	defer restore()
 
+	// --now: migrate without waiting for the worker's running task. Stop the worker container
+	// as the upgrade does, end its sessions on the target database (a stopped client's backend
+	// keeps running its SQL), migrate, start it again; the interrupted task reruns at its start.
+	var stoppedForNow []string
+	if migrateUpNow {
+		stoppedForNow, err = migrate.StopWorkerForMigrate(projDir)
+		if err != nil {
+			_ = migrate.StartWorkerAfterMigrate(projDir, stoppedForNow)
+			return err
+		}
+	}
+
 	err = migrate.Up(projDir, migrateTo, all, verbose)
+	// Before the exit-code boundary below, whose os.Exit skips deferred calls: the worker starts
+	// again whether or not the migrations succeeded, as after an upgrade's stop.
+	if migrateUpNow {
+		if startErr := migrate.StartWorkerAfterMigrate(projDir, stoppedForNow); startErr != nil {
+			fmt.Fprintf(os.Stderr, "Error: start the worker again: %v\n", startErr)
+			if err == nil {
+				err = startErr
+			}
+		}
+	}
 
 	// STATBUS-046 slice 2 (architect Q5) — explicit process-exit-code
 	// boundary. Cobra maps a non-nil RunE error to exit 1 by default (see
@@ -249,6 +272,7 @@ identical, without diffing the whole migrations/ directory by hand.`,
 func init() {
 	migrateUpCmd.Flags().Int64Var(&migrateTo, "to", 0, "migrate up to this version (inclusive)")
 	migrateUpCmd.Flags().StringVar(&migrateUpTarget, "target", "dev", "target DB: 'dev' (POSTGRES_APP_DB) or 'seed' (POSTGRES_SEED_DB)")
+	migrateUpCmd.Flags().BoolVar(&migrateUpNow, "now", false, "do not wait for the worker's running task: stop the worker, end its database sessions, migrate, start it again (the task reruns)")
 	migrateUpOneCmd.Flags().StringVar(&migrateUpTarget, "target", "dev", "target DB: 'dev' (POSTGRES_APP_DB) or 'seed' (POSTGRES_SEED_DB)")
 	// STATBUS-327: down gains up's targeting. Registered on BOTH down and
 	// `down all` — a flag on the parent alone would leave `down all` silently
