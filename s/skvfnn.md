@@ -29,7 +29,7 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 ## Acceptance
 - [x] A test: while a task holds the shared lock, an exclusive request waits, no other task is claimed, and the exclusive lock is granted when that task commits
 - [x] A test: two migrations that each request a full recalculation leave exactly one pending collect_changes, and the worker runs one full pass after migrate up ends
-- [ ] A migration's inline CALL worker.process_tasks() still processes its tasks
+- [x] A migration's inline CALL worker.process_tasks() still processes its tasks
 - [ ] A paused worker resumes within a second of migrate up releasing its lock, and after migrate up is killed, with no timer
 - [ ] migrate up with no pending migrations takes no exclusive lock, so the upgrader's boot migrate on a running box does not wait for a task (test)
 - [ ] While it waits, migrate up prints every 30 s the running task and its elapsed time; Ctrl-C applies nothing and the worker continues
@@ -43,3 +43,5 @@ Owner 2026-11-28: think through the bad cases. (1) Upgrade: unchanged, never wai
 check 1: test/sql/423 (dblink worker+migrate sessions): red tmp/test-skvfnn-423-red.out exclusive granted while task ran and 2nd task ran; green f8e132405: granted=f during task, 2nd task pending, granted at commit
 
 check 2: 423.2: two enqueue_derive_statistical_unit_all under held exclusive lock -> one pending collect_changes, worker yields (yielded_to_migrate=true); red: worker started it (waiting). Post-migrate single full pass on a live worker left to check 8
+
+check 3: 423.3: CALL worker.process_tasks() inside a transaction while exclusive held by another session completes its task
