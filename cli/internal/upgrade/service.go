@@ -8837,6 +8837,18 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 			homeRelativePath(maintenanceFlagHostPath()), maintenanceFlagHeadline(claim))
 	}
 	progress.Write("Stopping services:")
+	// tbs0cr: say what the worker's stop interrupts, read while the upgrader is still connected.
+	// The upgrade never waits on the worker; a failed read is reported and the upgrade goes on.
+	if d.queryConn != nil {
+		readCtx, cancelRead := context.WithTimeout(ctx, 5*time.Second)
+		tasks, readErr := readWorkerWork(readCtx, d.queryConn)
+		cancelRead()
+		if readErr != nil {
+			progress.Write("  Reading the worker's running work ... failed (continuing): %v", readErr)
+		} else {
+			progress.Write("  %s", interruptedWorkLine(tasks, time.Now()))
+		}
+	}
 	d.stopListenLoop()
 	var disconnectErr error
 	if d.listenConn != nil {
