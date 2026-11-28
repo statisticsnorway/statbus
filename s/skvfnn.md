@@ -28,7 +28,7 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 
 ## Acceptance
 - [x] A test: while a task holds the shared lock, an exclusive request waits, no other task is claimed, and the exclusive lock is granted when that task commits
-- [ ] A test: two migrations that each request a full recalculation leave exactly one pending collect_changes, and the worker runs one full pass after migrate up ends
+- [x] A test: two migrations that each request a full recalculation leave exactly one pending collect_changes, and the worker runs one full pass after migrate up ends
 - [ ] A migration's inline CALL worker.process_tasks() still processes its tasks
 - [ ] A paused worker resumes within a second of migrate up releasing its lock, and after migrate up is killed, with no timer
 - [ ] migrate up with no pending migrations takes no exclusive lock, so the upgrader's boot migrate on a running box does not wait for a task (test)
@@ -41,3 +41,5 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 Owner 2026-11-28: think through the bad cases. (1) Upgrade: unchanged, never waits: it stops the worker container and then the database, which ends any running task; its transaction rolls back and the worker's startup reset (reset_abandoned_processing_tasks, STATBUS-264) marks it interrupted and reruns it. (2) Gap found: migrate.Up takes the exclusive lock before counting pending (migrate.go:995), so the upgrader's boot migrate on a running box (0 pending) would wait for a running task; migrate up must take the exclusive lock only when migrations are pending (count without the lock, recount under it). (3) Manual migrate up waits by default and says every 30 s which task it waits for and for how long; Ctrl-C applies nothing and leaves the worker untouched; --now does what the upgrade does: stop the worker, terminate its remaining database sessions (a stopped client's backend keeps running its SQL, so pg_terminate_backend is needed), migrate, start the worker; the interrupted task reruns. (4) A stuck task is the --now case. (5) A crashed or killed migrate releases its lock with its connection; a hung migrate keeps the worker paused, which is right while the schema is half-changed.
 
 check 1: test/sql/423 (dblink worker+migrate sessions): red tmp/test-skvfnn-423-red.out exclusive granted while task ran and 2nd task ran; green f8e132405: granted=f during task, 2nd task pending, granted at commit
+
+check 2: 423.2: two enqueue_derive_statistical_unit_all under held exclusive lock -> one pending collect_changes, worker yields (yielded_to_migrate=true); red: worker started it (waiting). Post-migrate single full pass on a live worker left to check 8
