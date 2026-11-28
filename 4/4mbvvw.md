@@ -1,0 +1,34 @@
+---
+id: 4mbvvw
+title: "Drilldown computes only the facets a page asks for"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-11-28
+updated: 2026-11-28
+---
+
+## Goal
+statistical_unit_facet_drilldown takes a facets list and computes only those branches; the Drilldown asks for region and activity.
+
+## Purpose
+The Drilldown shows two of six facets, yet the function merges all six: 1.0 s at Norway's top level after wxf4zm, 0.48 s with only region and activity (buffalo, tmp/ppvxg2-read-study.md section 5).
+
+## Principle
+Skip work, not output fields: a facet left out is not computed. NULL means all six, the same answer as today, so other callers keep working. An unknown facet name is an error, never ignored. Stats and breadcrumbs are always included.
+
+## Details
+Signature: statistical_unit_facet_drilldown(unit_type, region_path, activity_category_path, sector_path, status_id, legal_form_id, country_id, valid_on, facets text[] DEFAULT NULL); the migration replaces the 8-argument function and keeps grants, SECURITY DEFINER and search_path. Unknown name: SQLSTATE 22023 naming the known facets. Built by buffalo after wxf4zm; the app change (use-drill-down-data passes facets={region,activity_category}) by hibiscus under ppvxg2. Owner approved 2026-11-28 15:32.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test asserts facets NULL equals the call without it, each single facet and {region,activity_category} return exactly those branches with values equal to the full call, and an unknown name raises 22023; 353 and 423 pass unchanged
+- [ ] EXPLAIN ANALYZE on the test slot: Norway top level, enterprise, with {region,activity_category} under 0.6 s
+- [ ] The Drilldown requests facets={region,activity_category} and shows the same figures as before in Firefox
+
+## Notes
