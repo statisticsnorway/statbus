@@ -4,7 +4,7 @@ title: "One small index per statistic for Search's value sort"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode-1p8smc"]
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzl"
