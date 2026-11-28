@@ -72,10 +72,11 @@ func reportLockWait(projDir string, out io.Writer, interval time.Duration) (stop
 			case <-ticker.C:
 				rows, err := lockHoldersFn(projDir)
 				if err != nil {
-					fmt.Fprintf(out, "Waiting %s for the migrate lock (could not read its holders: %v)\n", time.Since(start).Round(time.Second), err)
+					// Best-effort progress line: a failed write to the operator's terminal must not stop the wait.
+					_, _ = fmt.Fprintf(out, "Waiting %s for the migrate lock (could not read its holders: %v)\n", time.Since(start).Round(time.Second), err)
 					continue
 				}
-				fmt.Fprintln(out, lockWaitMessage(rows, time.Since(start)))
+				_, _ = fmt.Fprintln(out, lockWaitMessage(rows, time.Since(start)))
 			}
 		}
 	}()
