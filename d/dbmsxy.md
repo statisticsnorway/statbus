@@ -92,6 +92,7 @@ check 3: Same file dated before the unit existed (Norway copy, rolled back, tmp/
 check 2: Commit of 20261128211812 (process_location follows upload_columns). Norway copy, rolled back (tmp/dbmsxy-e2e/latlon-rollback-after.log): file tax_ident, latitude, longitude for 811545252 from 2026-11-07: job finished, 1 row imported; the physical location is Erdvig 4770 HØVÅG with latitude 58.123456 and longitude 8.234567, edit 'dbmsxy e2e A'; the name, status and birth date of the establishment are unchanged. Before the fix the same file stored no coordinates (tmp/dbmsxy-e2e/latlon-rollback.log). SQL test 427: coordinates from the job date, address, region and country kept, earlier version untouched, postal untouched.
 landed 253c2eb on master 2026-11-28: db: an import writes only the location columns its file gives; a coordinates…
 CI green for 253c2ebc2 (location contract), checked on 295c3e524 which contains it: Fast Tests, Go Test, app build & lint, Images, Harness Selftest.
+2026-11-28 21:59 rabbit: the upload-page UI (column chips, empty-cells choice, a send-once guard on Upload) is uncommitted in import-job-upload.tsx and upload-columns.ts, waiting for the owner's review in Firefox tab 165. Committed with 2tsdqp check 6 after approval.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
