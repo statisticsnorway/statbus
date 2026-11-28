@@ -39,6 +39,7 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 - [x] EXPLAIN ANALYZE on the test slot: Norway top level under 1.2 s for enterprise, from 2.0 s
 - [ ] The Drilldown in Firefox shows the same figures before and after
 - [ ] [Owner] Installed on the test slot at a moment the owner picks (worker stopped, migrate, worker started), by hibiscus
+- [ ] [Owner] The test slot runs this migration: applied 15:39 by buffalo's accidental ./sb migrate up, kept by the owner's choice (a) at 15:41, recorded in a note here; had the owner chosen (b), only 20261128153804 would have been migrated down
 
 ## Notes
 
