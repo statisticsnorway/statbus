@@ -1,16 +1,20 @@
 ---
 id: 5necw2
 title: "Regions say whether they are a place, no place, or unknown"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["c-worker"]
 labels: []
 group: ""
 rank: "00000000000n"
 created: 2026-11-23
 updated: 2026-11-23
-stage: "ready"
+stage: "active"
+doing_since: "2026-11-29T00:32"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -59,3 +63,4 @@ shipped in v2026.11.7 (e52d181)
 - 2026-11-27T17:18 hibiscus read the answer: hug task note 5necw2 "2026-11-27 16:18 (hibiscus) UN centre done as the owner answered: e52d18107 puts UN at 40.7489, -73.9680 (seed file + f…"
 - 2026-11-27T17:18 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-27T17:18 outcome 1 acknowledged by rabbit
+- 2026-11-29T00:32 todo/ready -> doing/active (take)
