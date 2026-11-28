@@ -1,17 +1,16 @@
 ---
 id: 1p8smc
 title: "One small index per statistic for Search's value sort"
-state: "doing"
+state: "todo"
 type: feature
 priority: ""
-assignee: ["hibiscus"]
+assignee: []
 labels: []
 group: ""
 rank: "zzzzzzzzzzzl"
 created: 2026-11-28
 updated: 2026-11-28
-doing_since: "2026-11-28T23:56"
-stage: "active"
+stage: "ready"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
@@ -69,3 +68,4 @@ Needed for any migration: the desc partial index must be NULLS LAST or a Sort re
 What would give the gain: Search reads values and blanks as two parts (values from the small index, then blanks by unit_type, unit_id), with paging, from-the-end reversal and the count across the boundary: an app change to Search's paging, for the owner to decide. Checks 1, 2, 4 left open: the comparison exists but the change it compares is not the one to ship.
 ## History
 - 2026-11-28T23:56 todo -> doing/active (take)
+- 2026-11-29T00:29 doing/active -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-11-28T23:56
