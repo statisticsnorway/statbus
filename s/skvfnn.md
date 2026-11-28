@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzv"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T16:12"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
+waiting_asked_by: "rabbit"
+waiting_on: "checks 7, 8: observed on a slot with a live worker"
+waiting_since: "2026-11-28T19:53"
 ---
 
 ## Goal
@@ -61,3 +64,4 @@ landed 7418512 on master 2026-11-28: worker: migrations and the worker take turn
 landed 2cdea5a on master 2026-11-28: migrate: the lock-wait progress lines ignore a failed terminal write explicitly…
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
+- 2026-11-28T19:53 doing/active -> doing/waiting (wait)
