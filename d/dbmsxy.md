@@ -91,6 +91,7 @@ landed e693876 on master 2026-11-28: test, ops: the BRREG selftest and the bench
 check 3: Same file dated before the unit existed (Norway copy, rolled back, tmp/dbmsxy-e2e/latlon-rollback-after.log, job B from 2026-01-01 for 811545112): refused in analysis ('This establishment exists from 2026-11-07...'), job finished, no job error, nothing stored before 2026-11-07 (establishment and location both start 2026-11-07). SQL tests: 431 (before the first version) and 432 (gap and after the last) assert job state and stored rows.
 check 2: Commit of 20261128211812 (process_location follows upload_columns). Norway copy, rolled back (tmp/dbmsxy-e2e/latlon-rollback-after.log): file tax_ident, latitude, longitude for 811545252 from 2026-11-07: job finished, 1 row imported; the physical location is Erdvig 4770 HØVÅG with latitude 58.123456 and longitude 8.234567, edit 'dbmsxy e2e A'; the name, status and birth date of the establishment are unchanged. Before the fix the same file stored no coordinates (tmp/dbmsxy-e2e/latlon-rollback.log). SQL test 427: coordinates from the job date, address, region and country kept, earlier version untouched, postal untouched.
 landed 253c2eb on master 2026-11-28: db: an import writes only the location columns its file gives; a coordinates…
+CI green for 253c2ebc2 (location contract), checked on 295c3e524 which contains it: Fast Tests, Go Test, app build & lint, Images, Harness Selftest.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
