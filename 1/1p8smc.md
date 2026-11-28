@@ -61,5 +61,11 @@ FINDINGS: (1) The DESC partial index must be NULLS LAST, or a Sort comes back. (
 TO GET THE GAIN: Search must read values and blanks as two requests. Values come from the partial index. Blanks are read by (unit_type, unit_id) with a filter sum IS NULL, i.e. statistical_unit_unit_idx. Offsets, the tail-page reversal and the count have to span the boundary between the two (app/src/atoms/search.ts performSearchAtom). That is an app paging change, so it is for the owner to decide. No migration written. The slot is restored: prototype indexes dropped, turnover disabled again.
 
 
+2026-11-28 23:29 result of worker duck (statbus_a, Norway copy, 5,230,988 rows; 261,906 with employees). NOT landed: the partial indexes alone make Search much slower. Evidence copied to statbus_test tmp/1p8smc/ (from statbus_a/tmp/1p8smc-*).
+Index size: employees today 162+162 MB, partial (WHERE sum IS NOT NULL) 12+12 MB; turnover (no values, enabled for the runs) 157+157 MB -> ~0.
+Search first page and from-the-end, Norway/46/46.01, asc and desc.nullslast: today 0.2-3 ms (index scan in order); partial only 1.4-3.0 s / 300-350 ms / 180-210 ms, because Search's order includes the blanks, which a WHERE sum IS NOT NULL index cannot return, so the planner sorts every matching unit (tmp/1p8smc/1p8smc-proto-search-partial-only.log; hibiscus read it).
+Top Units (sum IS NOT NULL, LIMIT 15), employees, 432 filter combinations: median/p95/max today 2.6/35/240 ms, partial 5.7/27/46 ms; 192 faster, 130 slower (tmp/1p8smc/1p8smc-bench-*.csv).
+Needed for any migration: the desc partial index must be NULLS LAST or a Sort returns; dropping the full indexes loses the planner's estimate for the sum (2.18 M estimated vs 72 k actual, plans 97 ms-12 s), so each statistic needs CREATE STATISTICS on its sum expression.
+What would give the gain: Search reads values and blanks as two parts (values from the small index, then blanks by unit_type, unit_id), with paging, from-the-end reversal and the count across the boundary: an app change to Search's paging, for the owner to decide. Checks 1, 2, 4 left open: the comparison exists but the change it compares is not the one to ship.
 ## History
 - 2026-11-28T23:56 todo -> doing/active (take)
