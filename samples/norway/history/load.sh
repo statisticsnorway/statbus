@@ -4,6 +4,7 @@ set -e # Exit on any failure for any command
 set -u # Treat unset variables as an error
 
 # Initialize variables with defaults
+source "$(dirname "${BASH_SOURCE[0]}")/../../upload-columns.sh"
 CLI_EXTRA_ARGS=""
 DEBUG=${DEBUG:-}
 
@@ -78,10 +79,12 @@ for YEAR in $YEARS; do
 
     # Load hovedenhet (legal units) data
     echo "Loading hovedenhet data for $YEAR"
+    state_upload_columns_of_table "import_hovedenhet_${YEAR}_history"
     $WORKSPACE/sb psql -c "\copy public.import_hovedenhet_${YEAR}_history_upload FROM 'samples/norway/history/${YEAR}-enheter.csv' WITH CSV HEADER;"
 
     # Load underenhet (establishments) data
     echo "Loading underenhet data for $YEAR"
+    state_upload_columns_of_table "import_underenhet_${YEAR}_history"
     $WORKSPACE/sb psql -c "\copy public.import_underenhet_${YEAR}_history_upload FROM 'samples/norway/history/${YEAR}-underenheter.csv' WITH CSV HEADER;"
 done
 

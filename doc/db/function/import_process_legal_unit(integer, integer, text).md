@@ -48,8 +48,9 @@ BEGIN
     -- Each payload column of an existing unit carries a value only where the file gives one
     -- (import.patch_source_column); elsewhere NULL, which the PATCH merge keeps as stored.
     v_listed := import.listed_raw_columns(v_job);
+    CALL import.keep_stored_status(v_job, p_batch_seq, 'public.legal_unit'::regclass, 'legal_unit_id', 'capture');
     v_sql := format($$
-        CREATE OR REPLACE TEMP VIEW temp_lu_source_view AS
+        CREATE TEMP VIEW temp_lu_source_view AS
         SELECT
             dt.row_id AS data_row_id,
             dt.founding_row_id,
@@ -74,7 +75,7 @@ BEGIN
             import.patch_source_column('death_date', 'legal_unit_id', ARRAY['death_date_raw'], v_listed),
             import.patch_source_column('sector_id', 'legal_unit_id', ARRAY['sector_code_raw'], v_listed),
             import.patch_source_column('unit_size_id', 'legal_unit_id', ARRAY['unit_size_code_raw'], v_listed),
-            import.patch_source_column('status_id', 'legal_unit_id', ARRAY['status_code_raw'], v_listed, 'public.legal_unit'),
+            import.patch_source_column('status_id', 'legal_unit_id', ARRAY['status_code_raw'], v_listed, '(SELECT sf.status_id FROM temp_status_fallback AS sf WHERE sf.data_row_id = dt.row_id)'),
             import.patch_source_column('legal_form_id', 'legal_unit_id', ARRAY['legal_form_code_raw'], v_listed),
             import.patch_source_column('data_source_id', 'legal_unit_id', ARRAY['data_source_code_raw'], v_listed)) /* %3$s */);
     RAISE DEBUG '[Job %] process_legal_unit: Creating temp view with SQL: %', p_job_id, v_sql;
@@ -162,7 +163,6 @@ BEGIN
         RAISE DEBUG '[Job %] process_legal_unit: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
 
         RAISE DEBUG '[Job %] process_legal_unit: Calling main sql_saga.temporal_merge operation.', p_job_id;
-        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.legal_unit'::regclass, 'legal_unit_id', 'capture');
         CALL sql_saga.temporal_merge(
             target_table => 'public.legal_unit'::regclass,
             source_table => 'temp_lu_source_view'::regclass,

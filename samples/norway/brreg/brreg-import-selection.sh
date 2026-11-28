@@ -4,6 +4,7 @@ set -e # Exit on any failure for any command
 set -u # Treat unset variables as an error
 
 # Initialize variables with defaults
+source "$(dirname "${BASH_SOURCE[0]}")/../../upload-columns.sh"
 DEBUG=${DEBUG:-}
 
 # Validate before database contact.
@@ -93,10 +94,12 @@ echo "Loading data into import tables"
 # (Docker psql runs with -w /statbus, so relative paths resolve correctly)
 # Load hovedenhet (legal units) data
 echo "Loading hovedenhet selection data"
+state_upload_columns_of_table "import_hovedenhet_${YEAR}_selection"
 sb_psql -c "\copy public.import_hovedenhet_${YEAR}_selection_upload FROM 'samples/norway/legal_unit/enheter-selection.csv' WITH CSV HEADER;"
 
 # Load underenhet (establishments) data
 echo "Loading underenhet selection data"
+state_upload_columns_of_table "import_underenhet_${YEAR}_selection"
 sb_psql -c "\copy public.import_underenhet_${YEAR}_selection_upload FROM 'samples/norway/establishment/underenheter-selection.csv' WITH CSV HEADER;"
 
 # Import roller (legal relationships) selection
@@ -122,6 +125,7 @@ FROM def
 ON CONFLICT (slug) DO NOTHING;"
 
 echo "Loading roller selection data"
+state_upload_columns_of_table "import_roller_${YEAR}_selection"
 sb_psql -c "\copy public.import_roller_${YEAR}_selection_upload FROM 'samples/norway/legal_relationship/roller-selection.csv' WITH CSV HEADER;"
 
 echo "Checking import job states"

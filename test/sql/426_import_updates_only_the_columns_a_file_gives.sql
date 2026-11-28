@@ -279,7 +279,7 @@ SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_jo
 -- A row that reaches before the unit's first date and gives no status: the stretch the merge
 -- adds takes the unit's stored status, not the default; the stored stretch keeps its values.
 SELECT pg_temp.new_job('import_426_lu_before', 'legal_unit_job_provided', 'insert_or_update', '2023-06-01');
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name', 'unit_size_code'] WHERE slug = 'import_426_lu_before';
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name', 'unit_size_code'], edit_comment = 'Test 426 before the unit existed' WHERE slug = 'import_426_lu_before';
 INSERT INTO public.import_426_lu_before_upload (tax_ident, name, unit_size_code) VALUES ('426100010', 'LU 426100010 renamed', 'lrg');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
@@ -289,5 +289,29 @@ CALL worker.process_tasks(p_queue => 'import');
 \echo "       (passive, not the default active); from 2024-01-01 only the name and unit_size it gives change"
 SELECT * FROM pg_temp.lu_timeline('426100010');
 SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_426_lu_before';
+\echo "426.11 every stretch the job wrote, the one whose status was put back included, names this job's edit"
+SELECT lu.valid_from, lu.valid_until, lu.edit_comment
+  FROM public.legal_unit AS lu
+  JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = '426100010'
+ ORDER BY lu.valid_from;
+
+-- The real path, without test/setup.sql's default: the trigger that lists every column is off
+-- for this job, as production has no default; its rows are refused until it states its columns.
+SET LOCAL test.upload_columns_default = 'off';
+INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
+SELECT id, 'import_426_real_path', '2025-01-01', 'infinity', 'Test 426 (dbmsxy)', false
+  FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+RESET test.upload_columns_default;
+\echo "426.12 a job created without the test default states no columns and its rows are refused"
+SELECT slug, upload_columns FROM public.import_job WHERE slug = 'import_426_real_path';
+SAVEPOINT real_path;
+\set ON_ERROR_STOP off
+INSERT INTO public.import_426_real_path_upload (tax_ident, name) VALUES ('426000099', 'Real path');
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT real_path;
+\echo "426.13 once stated, the rows are accepted"
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name'] WHERE slug = 'import_426_real_path';
+INSERT INTO public.import_426_real_path_upload (tax_ident, name) VALUES ('426000099', 'Real path');
+SELECT slug, state, total_rows FROM public.import_job WHERE slug = 'import_426_real_path';
 
 ROLLBACK;

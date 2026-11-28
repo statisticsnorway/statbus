@@ -378,6 +378,24 @@ export async function POST(request: NextRequest) {
         logger.info({ jobId: job.id, addedColumns }, `Kept columns the import definition does not map`);
       }
 
+      // The job states its file's columns before the rows arrive (public.import_job.upload_columns):
+      // processing writes only what these columns give. The upload page states them first; for a
+      // client that did not (curl, API), the header states them here. A stated list that differs
+      // from the header is refused, so the job never processes columns other than the file's.
+      const stated = await pgClient.query(
+        `UPDATE public.import_job
+            SET upload_columns = COALESCE(upload_columns, $2::text[])
+          WHERE id = $1
+         RETURNING upload_columns, (upload_columns @> $2::text[] AND upload_columns <@ $2::text[]) AS same`,
+        [job.id, headerNames]
+      );
+      const statedRow = stated.rows[0] as { upload_columns: string[]; same: boolean } | undefined;
+      if (statedRow && !statedRow.same) {
+        throw new Error(
+          `The file's columns (${headerNames.join(', ')}) differ from the columns stated for this job (${statedRow.upload_columns.join(', ')}).`
+        );
+      }
+
       const columns = headers.join(', ');
       const copyCommand = `COPY ${job.upload_table_name} (${columns}) FROM STDIN WITH (FORMAT csv, HEADER true, DELIMITER ',')`;
       logger.info({ jobId: job.id, jobSlug: job.slug, command: copyCommand }, `Executing COPY command`);

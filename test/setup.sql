@@ -172,6 +172,10 @@ $remove_pg_temp_for_tx_user_switch$;
 CREATE OR REPLACE FUNCTION test.import_job_upload_columns_default() RETURNS trigger
 LANGUAGE plpgsql AS $test_import_job_upload_columns_default$
 BEGIN
+    -- A test of the production path sets test.upload_columns_default = 'off' for its job.
+    IF current_setting('test.upload_columns_default', true) IS NOT DISTINCT FROM 'off' THEN
+        RETURN NEW;
+    END IF;
     IF NEW.upload_columns IS NULL THEN
         NEW.upload_columns := ARRAY(
             SELECT sc->>'column_name'

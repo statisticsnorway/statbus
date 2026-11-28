@@ -3195,7 +3195,6 @@ SAVEPOINT before_reset;
 "Checking that reset works"
 SELECT jsonb_pretty(public.reset(confirmed := true, scope := 'units'::public.reset_scope)) AS reset_units;
 NOTICE:  drop cascades to view temp_stat_source_view_employees
-NOTICE:  drop cascades to view temp_lu_source_view
 NOTICE:  drop cascades to 7 other objects
 DETAIL:  drop cascades to view temp_loc_source_view_physical_location
 drop cascades to view temp_loc_source_view_postal_location
@@ -3262,7 +3261,6 @@ reset_units
 ROLLBACK TO SAVEPOINT before_reset;
 SELECT jsonb_pretty(public.reset(confirmed := true, scope := 'getting-started'::public.reset_scope)) AS reset_getting_started;
 NOTICE:  drop cascades to view temp_stat_source_view_employees
-NOTICE:  drop cascades to view temp_lu_source_view
 NOTICE:  drop cascades to 7 other objects
 DETAIL:  drop cascades to view temp_loc_source_view_physical_location
 drop cascades to view temp_loc_source_view_postal_location
@@ -3360,7 +3358,6 @@ reset_getting_started
 ROLLBACK TO SAVEPOINT before_reset;
 SELECT jsonb_pretty(public.reset(confirmed := true, scope := 'customisation'::public.reset_scope)) AS reset_customisation;
 NOTICE:  drop cascades to view temp_stat_source_view_employees
-NOTICE:  drop cascades to view temp_lu_source_view
 NOTICE:  drop cascades to 7 other objects
 DETAIL:  drop cascades to view temp_loc_source_view_physical_location
 drop cascades to view temp_loc_source_view_postal_location

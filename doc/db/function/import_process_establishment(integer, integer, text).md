@@ -52,13 +52,14 @@ BEGIN
     -- Each payload column of an existing establishment carries a value only where the file gives
     -- one (import.patch_source_column); elsewhere NULL, which the PATCH merge keeps as stored.
     v_listed := import.listed_raw_columns(v_job);
+    CALL import.keep_stored_status(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'capture');
     v_payload := concat_ws(', ',
         import.patch_source_column('name', 'establishment_id', ARRAY['name_raw'], v_listed),
         import.patch_source_column('birth_date', 'establishment_id', ARRAY['birth_date_raw'], v_listed),
         import.patch_source_column('death_date', 'establishment_id', ARRAY['death_date_raw'], v_listed),
         import.patch_source_column('sector_id', 'establishment_id', ARRAY['sector_code_raw'], v_listed),
         import.patch_source_column('unit_size_id', 'establishment_id', ARRAY['unit_size_code_raw'], v_listed),
-        import.patch_source_column('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed, 'public.establishment'),
+        import.patch_source_column('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed, '(SELECT sf.status_id FROM temp_status_fallback AS sf WHERE sf.data_row_id = dt.row_id)'),
         import.patch_source_column('data_source_id', 'establishment_id', ARRAY['data_source_code_raw'], v_listed));
     IF v_job_mode = 'establishment_formal' THEN
         v_select_list := format($$
@@ -181,7 +182,6 @@ BEGIN
         END;
         RAISE DEBUG '[Job %] process_establishment: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
 
-        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'capture');
         CALL sql_saga.temporal_merge(
             target_table => 'public.establishment'::regclass,
             source_table => 'temp_es_source_view'::regclass,

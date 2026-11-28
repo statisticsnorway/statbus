@@ -9,6 +9,7 @@ set -e # Exit on any failure for any command
 set -u # Treat unset variables as an error
 
 # Initialize variables with defaults
+source "$(dirname "${BASH_SOURCE[0]}")/../../upload-columns.sh"
 DEBUG=${DEBUG:-}
 
 # Check for required USER_EMAIL environment variable
@@ -45,10 +46,12 @@ echo "Loading data into import tables"
 # - Uganda units: census_ident (4-level)
 # - Morocco units: judicial_ident (2-level)
 echo "Loading legal units with hierarchical identifiers"
+state_upload_columns "import_hierarchical_demo_lu_current" "tax_ident,stat_ident,name,birth_date,physical_region_code,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code,census_ident_census,census_ident_region,census_ident_surveyor,census_ident_unit_no,judicial_ident_court,judicial_ident_unit_no"
 $WORKSPACE/sb psql -c "\copy public.import_hierarchical_demo_lu_current_upload(tax_ident,stat_ident,name,birth_date,physical_region_code,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code,census_ident_census,census_ident_region,census_ident_surveyor,census_ident_unit_no,judicial_ident_court,judicial_ident_unit_no) FROM 'samples/demo/hierarchical/legal_units_hierarchical_demo.csv' WITH CSV HEADER;"
 
 # Load formal establishments with hierarchical identifiers
 echo "Loading formal establishments with hierarchical identifiers"
+state_upload_columns "import_hierarchical_demo_es_for_lu_current" "tax_ident,stat_ident,name,physical_region_code,physical_country_iso_2,primary_activity_category_code,employees,turnover,legal_unit_tax_ident,data_source_code,census_ident_census,census_ident_region,census_ident_surveyor,census_ident_unit_no,judicial_ident_court,judicial_ident_unit_no"
 $WORKSPACE/sb psql -c "\copy public.import_hierarchical_demo_es_for_lu_current_upload(tax_ident,stat_ident,name,physical_region_code,physical_country_iso_2,primary_activity_category_code,employees,turnover,legal_unit_tax_ident,data_source_code,census_ident_census,census_ident_region,census_ident_surveyor,census_ident_unit_no,judicial_ident_court,judicial_ident_unit_no) FROM 'samples/demo/hierarchical/formal_establishments_hierarchical_demo.csv' WITH CSV HEADER;"
 
 echo "Checking import job states"

@@ -47,6 +47,7 @@
 #   checkout this script is in, so the scripts can live in their own clone),
 #   BRREG_MONTHLY_STATE (state directory; default tmp/brreg-monthly in STATBUS_DIR).
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../../upload-columns.sh"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORKSPACE="$(cd "${STATBUS_DIR:-$SCRIPT_DIR/../../..}" && pwd)"
@@ -242,6 +243,13 @@ slugs=""
 add_job() { # slug definition valid_from file columns description
     [ "$(wc -l < "$4")" -gt 1 ] || { echo "no rows for $1"; return 0; }
     create_job "$1" "$2" "$3" "$6"
+    # The job states its file's columns before the rows (public.import_job.upload_columns):
+    # the \copy column list, or every column of the upload table when it names none.
+    if [ -n "$5" ]; then
+        state_upload_columns "$1" "$(echo "$5" | tr -d '() ')"
+    else
+        state_upload_columns_of_table "$1"
+    fi
     sb_psql -c "\\copy public.$1_upload $5 FROM '$4' WITH CSV HEADER"
     slugs="${slugs:+$slugs,}'$1'"
 }
