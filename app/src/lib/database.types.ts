@@ -16056,6 +16056,7 @@ export type Database = {
           legal_form_id?: number
           country_id?: number
           valid_on?: string
+          facets?: string[]
         }
         Returns: Json
       },
