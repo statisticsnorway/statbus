@@ -38,7 +38,8 @@ export function UnitTypeTabs({
         onValueChange={(value) => onValueChange(value as UnitType)}
         className="w-full"
       >
-        <TabsList className=" gap-1 bg-background">
+        <TabsList className="h-auto flex-wrap justify-start gap-1 bg-background">
+          {/* flex-wrap and h-auto: on a phone the three tabs wrap rather than run off the screen (59va8w). */}
           {unitTypeOptions.map((unitType) => (
             <TabsTrigger
               key={unitType.value}
