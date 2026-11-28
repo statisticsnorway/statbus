@@ -33,7 +33,7 @@ Dialog: app/src/app/admin/upgrades/page.tsx, the AlertDialog 'Confirm Upgrade' (
 ## Depends on
 
 ## Acceptance
-- [ ] With the worker recalculating, the dialog says what runs and since when (e.g. 'The worker is recalculating statistical units, started 13:51'), and Proceed stays disabled until 'Upgrade anyway, the work restarts afterwards' is ticked; jest
+- [x] With the worker recalculating, the dialog says what runs and since when (e.g. 'The worker is recalculating statistical units, started 13:51'), and Proceed stays disabled until 'Upgrade anyway, the work restarts afterwards' is ticked; jest
 - [ ] With the worker idle, the dialog is as today, with no tick
 - [ ] The upgrade log has a main line naming the task it interrupts and how long it had run, or that the worker was idle
 - [ ] Observed on a slot: start a recalculation, Upgrade Now shows the notice, ticking and proceeding upgrades, and the recalculation reruns and completes after
@@ -41,5 +41,6 @@ Dialog: app/src/app/admin/upgrades/page.tsx, the AlertDialog 'Confirm Upgrade' (
 ## Notes
 
 
+check 1: e38bb5d47; owner saw it in Firefox 2026-11-28 15:06 on local with a real recalculation running: notice 'The worker is recalculating statistical units and reports, started 15:50...', Proceed enabled only after the tick; jest interrupted-work.test.ts; Playwright tmp/tbs0cr-busy.png.
 ## History
 - 2026-11-28T15:41 todo -> doing/active (take with 7dw69p)
