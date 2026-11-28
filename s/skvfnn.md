@@ -56,5 +56,6 @@ check 5: cli/internal/migrate/lock_wait_test.go TestUpWithNothingPendingTakesNoL
 f8e132405 in statbus_a (not pushed). Check 4: Crystal wait_for_migrate_turn blocks on pg_advisory_lock_shared, no timer; type-checked only, not observed live. Check 6: wait message every 30 s unit-tested (TestLockWaitMessage*, TestReportLockWaitRepeatsUntilStopped); Ctrl-C not observed. Fast suite: 148 ok, 002 and 008 fail on sql_saga provenance_columns drift in the slot's db image, unrelated.
 
 
+Landed dca356b0a-rebased as 7418512a2 on master (worker badger's f8e132405, reviewed by rabbit): migration re-timed 20261128152703 after wxf4zm's 20261128151642; test renumbered 424. Fast suite 147/147 in statbus before the rebase; after it 423 and 424 pass. Checks 7 (--now observed on a slot) and 8 (one pass with a live worker, observed) remain for rabbit.
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
