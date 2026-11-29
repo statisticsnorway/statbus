@@ -1,0 +1,35 @@
+---
+id: 4tab5b
+title: "An About page that explains this installation, its use and its operation"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-11-29
+updated: 2026-11-29
+---
+
+## Goal
+An About page shows this installation's live facts, the guides for users and operators of its version, then statbus.org and the source.
+
+## Purpose
+Owner 2026-11-29 14:32-14:42: information about StatBus is spread over statbus.org and doc/, while a user or operator needs what is true of their own installation, at its version. The footer's GitHub and globe icons say little; one About page reached from StatBus's logo can hold them with words.
+
+## Principle
+Installation first: facts read live from the database (country, installation name, version and its release notes, activity standard, statistical variables, data sources, time frames), so the page is never out of date. Guides ship with the version, chosen from doc/ for their reader (users, operators), not the developer material. statbus.org at the top of 'More', the source code at the bottom. The framework page lands first with the owner (visual work); filling it with categorised guides can be delegated.
+
+## Details
+doc/ has 61 entries, much of it developer and agent material (development-reference, migration procedure, agentic-methodology), alongside user-facing guides (METHODOLOGICAL_GUIDELINE.md, import-system.md, primary-units.md, power-groups.md) and operator guides (install-statbus.md, DEPLOYMENT.md, CLOUD.md, recovery/). The footer's StatBus logo will lead here (p9xte6 prototype, proto/p9xte6-logo-flag). Step 1, delegated: categorise every file in doc/ as user, operator, developer or archive, with a one-line summary and whether it is current, in tmp/about-doc-inventory.md and a note here. Step 2, with the owner: the /about framework with its four sections. Step 3: fill the sections from the inventory.
+
+## Depends on
+
+## Acceptance
+- [ ] Every file in doc/ is categorised (user, operator, developer, archive) with a one-line summary and a currency verdict, recorded in Notes
+- [ ] /about shows this installation's country, name, version, activity standard, variables, data sources and time frames read live, seen in Firefox on the test slot
+- [ ] /about lists the user and operator guides for this version, then statbus.org and the source code, each link opening; seen in Firefox
+- [ ] [Owner] Approves the page in Firefox
+
+## Notes
