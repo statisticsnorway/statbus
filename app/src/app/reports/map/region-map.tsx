@@ -20,6 +20,7 @@ import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-state
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { reportingOf, valueOf, type Figures, type Measure } from "@/app/reports/drilldown/measures";
 import type { TopOrder } from "./map-url";
+import { spiderPoints } from "./spider-points";
 
 interface MapRegion {
   path: string;
@@ -325,20 +326,16 @@ export function RegionMap({
         {readyMap && measures.length > 1 && (
           <SpiderLegs
             map={readyMap}
-            points={features.features.flatMap((f) => {
-              // At the lowest level the one circle is the selection itself, so its legs carry the
-              // selection's own figures (owner 2026-11-29 10:31, Kongsvinger).
-              const part: Figures | undefined = isLeaf ? (selection ?? undefined) : parts.find((p) => p.path === f.properties?.path);
-              if (!part) return [];
-              return [
-                {
-                  path: String(f.properties?.path ?? at),
-                  name: String(f.properties?.name ?? nameOf(at)),
-                  total: isLeaf ? 1 : valueOf(part, primary.key),
-                  coordinates: f.geometry.coordinates as [number, number],
-                  values: Object.fromEntries(measures.map((m) => [m.key, valueOf(part, m.key)])),
-                },
-              ];
+            points={spiderPoints({
+              placed: features.features.map((f) => ({
+                path: String(f.properties?.path ?? at),
+                name: String(f.properties?.name ?? nameOf(at)),
+                coordinates: f.geometry.coordinates as [number, number],
+              })),
+              parts,
+              selection,
+              isLeaf,
+              measures,
             })}
             legs={measures.map((m, i) => ({
               key: m.key,
