@@ -36,7 +36,7 @@ Owner 2026-11-23: in the footer, more subtle than the navbar. Footer: app/src/co
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Approves the look (flag and name, size and placement) from a screenshot on the test slot; recorded here
+- [x] [Owner] Approves the look (flag and name, size and placement) from a screenshot on the test slot; recorded here
 - [x] On an installation configured for Mozambique, the footer shows the Mozambique flag and the installation name; a Playwright test asserts both
 - [x] With no country configured, the footer shows the name only and no empty flag; a test asserts it
 
@@ -69,6 +69,7 @@ landed 0ac63ec on master 2026-11-29: app: About is StatBus itself, Documentation
 landed 719f35d on master 2026-11-29: app: About names both canonical works and the country in bold; the menu teaches…
 landed b2f8767 on master 2026-11-29: app: the menu's keys follow the computer, and leave the menu itself; About reads…
 landed ed772dd on master 2026-11-29: ci, app: the app tests see the repository's doc/; the footer's version opens in…
+check 1: jhf approved the look live on master ed772dda3 (flag as a stamp at the logo's width, superscript logo, name in menu type; footer logo to /about): 'works well' during the walkthrough, and at 21:33 'Nice, let's clean up' in answer to closing p9xte6 and 4tab5b
 ## History
 - 2026-11-27T15:05 todo -> doing/active (take with j2g6wd)
 - 2026-11-27T15:09 doing/active -> doing/asked (ask)
