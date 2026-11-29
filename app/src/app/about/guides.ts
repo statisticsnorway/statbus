@@ -28,7 +28,7 @@ export const OPERATOR_GUIDES: readonly Guide[] = [
   { title: "Running an installation", summary: "Configuration, backup and restore, logs, users and uninstalling.", path: "doc/DEPLOYMENT.md" },
   // Operations an operator returns to often get their own entry (owner 2026-11-29 17:10).
   { title: "Certificates", summary: "Installing and renewing the site's TLS certificate with ./sb cert install, and checking it.", path: "doc/DEPLOYMENT.md#custom-tls-certificates" },
-  { title: "Health and monitoring", summary: "./sb monitor: one health reading (services, site and certificate, disk, backups, upgrader, worker) for Nagios, Icinga, Zabbix and Uptime Kuma.", path: "doc/DEPLOYMENT.md#health-and-monitoring" },
-  { title: "Upgrading", summary: "Finding, scheduling and running upgrades, and rolling one back.", path: "doc/upgrades.md" },
+  { title: "Health and monitoring", summary: "./sb monitor: one health reading (services, site and certificate, disk, backups, upgrader, worker), what each answer asks of you, and connecting Nagios, Icinga, Zabbix or Uptime Kuma.", path: "doc/monitoring.md" },
+  { title: "Upgrading", summary: "Upgrade from the web interface with the footer's Upgrade button; if an upgrade fails, run ./sb install again to recover.", path: "doc/upgrades.md#how-to-upgrade" },
   { title: "Security", summary: "The security model for IT decision makers: signed releases verified on the server.", path: "doc/SECURITY.md" },
 ];

@@ -52,7 +52,7 @@ cd ~/statbus
 - **Failed row with a retained snapshot** — replays the restore (the human-gated restore re-attempt, STATBUS-111).
 - **Pre-1.0 database** (no `public.upgrade` table) — refuses and points at the manual upgrade path in `doc/CLOUD.md`.
 
-For operator-triggered upgrades on an existing install, the canonical workflow is: `./sb upgrade schedule <version>` to queue, then either wait for the systemd service's next tick, or run `./sb install` to dispatch immediately.
+To upgrade an existing install, use the web interface: the footer's **Upgrade** button opens `/admin/upgrades`; if an upgrade fails, run `./sb install` again to recover (see [How to upgrade](upgrades.md#how-to-upgrade)). From the command line, `./sb upgrade schedule <version>` queues an upgrade, then either wait for the systemd service's next tick, or run `./sb install` to dispatch immediately.
 
 See `doc/upgrade-timeline.md` for the full dispatch reference and concurrency contract.
 
