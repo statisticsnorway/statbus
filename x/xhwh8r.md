@@ -13,7 +13,7 @@ updated: 2026-11-29
 doing_since: "2026-11-29T09:16"
 stage: "active"
 model: "claude-opus-4-5"
-branch: "fix/0jx3vj"
+branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
