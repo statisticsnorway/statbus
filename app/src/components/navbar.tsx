@@ -18,6 +18,9 @@ import { usePathname } from "next/navigation";
 import { useAtomValue } from "jotai";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
+import { statbusConfig } from "@/lib/statbus-config";
+import { installationCountryAtom } from "@/atoms/getting-started";
+import { flagEmoji } from "@/lib/flag-emoji";
 
 export function NavbarSkeleton() {
   return (
@@ -297,10 +300,34 @@ function UpgradeButton({ status }: { status: UpgradeStatus }) {
 }
 
 function LogoWithUpgradeButton({ upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
+  // Which installation this is, on the logo itself (owner 2026-11-29 14:03, p9xte6): the configured
+  // country's flag sits as a small badge in the logo's lower right quadrant, a mark of this
+  // StatBus rather than a control of its own (alone it would read as a language picker), and the
+  // installation's name follows the logo in small type.
+  const country = useAtomValue(installationCountryAtom);
+  const flag = flagEmoji(country?.iso_2);
+  const installationName = statbusConfig.deploymentSlotName;
   return (
     <div className="flex items-center gap-2">
-      <Link href="/" title="StatBus Home">
-        <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
+      <Link href="/" title={installationName ? `StatBus ${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
+        <span className="relative inline-block">
+          <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
+          {flag && (
+            <span
+              className="absolute -bottom-1.5 -right-2 text-lg leading-none drop-shadow-[0_0_1px_rgba(0,0,0,0.8)]"
+              role="img"
+              aria-label={country?.name ?? undefined}
+              data-installation-flag=""
+            >
+              {flag}
+            </span>
+          )}
+        </span>
+        {installationName && (
+          <span className="text-xs font-medium text-gray-300" data-installation-name="">
+            {installationName}
+          </span>
+        )}
       </Link>
       {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
     </div>
