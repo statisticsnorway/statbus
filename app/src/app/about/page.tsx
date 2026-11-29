@@ -1,9 +1,10 @@
 "use client";
 
-// About (4tab5b, owner 2026-11-29 16:49): one short page. A sentence of what StatBus is, with
-// statbus.org and the source code linked in it, then the guides for the version running here,
-// for using StatBus and for operating an installation. The version itself is in the footer; the
-// footer's StatBus logo leads here.
+// About (4tab5b, owner 2026-11-29 16:49-16:51): one short page. What StatBus is, with "statistical
+// business register" linked to the UN Guidelines on Statistical Business Registers (the reference
+// doc/METHODOLOGICAL_GUIDELINE.md cites), what this installation keeps, and statbus.org and the
+// source code linked in the text; then the guides for the version running here. The version itself
+// is in the footer; the footer's StatBus logo leads here.
 import Image from "next/image";
 import { useAtomValue } from "jotai";
 import { BookOpen, ExternalLink, Wrench } from "lucide-react";
@@ -45,9 +46,20 @@ export default function AboutPage() {
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold text-gray-900">About StatBus</h1>
           <p className="text-gray-700">
-            StatBus is a statistical business register: it keeps {country?.name ? `${country.name}'s` : "a country's"}{" "}
-            enterprises, legal units and establishments, how they belong together and how they change over time.
-            Statistics Norway makes it, and it is open source: read more at{" "}
+            StatBus is a{" "}
+            <a
+              href="https://unstats.un.org/unsd/business-stat/SBR/Documents/UN_Guidelines_on_SBR.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className={outward}
+              data-about-link="sbr-guidelines"
+              title="United Nations, Guidelines on Statistical Business Registers"
+            >
+              statistical business register
+            </a>
+            . This installation keeps {country?.name ? `${country.name}'s` : "the country's"} enterprises, legal units and
+            establishments, how they belong together and how they change over time. Statistics Norway makes it, and it
+            is open source: read more at{" "}
             <a href="https://www.statbus.org" target="_blank" rel="noreferrer" className={outward} data-about-link="statbus.org">
               statbus.org
             </a>{" "}
