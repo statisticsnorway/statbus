@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+  <!-- Flag of the Turkish Republic of Northern Cyprus, for the country table's made-up code KK
+       (dbseed/country/country_codes.csv), which ISO does not assign, so the flag set this folder
+       comes from (flag-icons, 4:3) has none (p9xte6, owner 2026-11-29 14:15): a white field, a red
+       stripe near the top and the bottom, and a red crescent and star towards the hoist. -->
+  <rect width="640" height="480" fill="#fff"/>
+  <rect y="48" width="640" height="56" fill="#e30a17"/>
+  <rect y="376" width="640" height="56" fill="#e30a17"/>
+  <circle cx="276" cy="240" r="96" fill="#e30a17"/>
+  <circle cx="300" cy="240" r="77" fill="#fff"/>
+  <polygon fill="#e30a17" points="318.0,240.0 347.4,229.8 347.9,198.8 366.6,223.6 396.3,214.5 378.6,240.0 396.3,265.5 366.6,256.4 347.9,281.2 347.4,250.2"/>
+</svg>

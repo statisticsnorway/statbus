@@ -1,15 +1,12 @@
 /**
- * The flag emoji of a country, from its ISO 3166-1 alpha-2 code (p9xte6): each letter becomes
- * its Unicode regional-indicator symbol, and a pair of them is drawn as the flag. Null for
- * anything that is not two letters, so a missing or invented code shows no flag rather than
- * stray letters. Systems without flag glyphs (Windows) draw the two letters instead.
+ * A country's flag image (p9xte6, owner 2026-11-29 14:16): one SVG per code of the country table
+ * in public/flags, 4:3, from flag-icons (MIT, public/flags/LICENSE-flag-icons.txt), so every
+ * system draws the same flag (emoji flags fall back to two letters on Windows). KK, the code the
+ * country table made up for the Turkish Republic of Northern Cyprus (Kuzey Kıbrıs Türk
+ * Cumhuriyeti, dbseed/country/country_codes.csv) for an installation there, is not in that set and
+ * is drawn by hand in public/flags/kk.svg. Null without a two-letter code.
  */
-export function flagEmoji(iso2: string | null | undefined): string | null {
+export function flagImage(iso2: string | null | undefined): string | null {
   if (!iso2 || !/^[A-Za-z]{2}$/.test(iso2)) return null;
-  const REGIONAL_INDICATOR_A = 0x1f1e6;
-  return [...iso2.toUpperCase()]
-    .map((letter) =>
-      String.fromCodePoint(REGIONAL_INDICATOR_A + letter.charCodeAt(0) - 65)
-    )
-    .join("");
+  return `/flags/${iso2.toLowerCase()}.svg`;
 }

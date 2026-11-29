@@ -20,7 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Progress } from "@/components/ui/progress";
 import { statbusConfig } from "@/lib/statbus-config";
 import { installationCountryAtom } from "@/atoms/getting-started";
-import { flagEmoji } from "@/lib/flag-emoji";
+import { CountryFlag } from "@/components/country-flag";
 
 export function NavbarSkeleton() {
   return (
@@ -300,34 +300,22 @@ function UpgradeButton({ status }: { status: UpgradeStatus }) {
 }
 
 function LogoWithUpgradeButton({ upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
-  // Which installation this is, on the logo itself (owner 2026-11-29 14:03-14:06, p9xte6): the
-  // installation's name stands before the logo in small type, and the configured country's flag
-  // sits as a small badge in the logo's upper left quadrant, a mark of this StatBus rather than a
-  // control of its own (alone it would read as a language picker).
+  // Which installation this is, as a stamp beside the logo (owner 2026-11-29 14:03-14:16, p9xte6):
+  // the configured country's flag at the logo's own height, then the installation's name, then
+  // the logo. A small flag reads as a language picker; one as large as the logo reads as a mark of
+  // this StatBus.
   const country = useAtomValue(installationCountryAtom);
-  const flag = flagEmoji(country?.iso_2);
   const installationName = statbusConfig.deploymentSlotName;
   return (
     <div className="flex items-center gap-2">
       <Link href="/" title={installationName ? `StatBus ${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
+        <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-9" />
         {installationName && (
-          <span className="text-xs font-medium text-gray-300" data-installation-name="">
+          <span className="text-sm font-medium text-gray-200" data-installation-name="">
             {installationName}
           </span>
         )}
-        <span className="relative inline-block">
-          <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
-          {flag && (
-            <span
-              className="absolute -left-2 -top-1.5 text-lg leading-none drop-shadow-[0_0_1px_rgba(0,0,0,0.8)]"
-              role="img"
-              aria-label={country?.name ?? undefined}
-              data-installation-flag=""
-            >
-              {flag}
-            </span>
-          )}
-        </span>
+        <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
       </Link>
       {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
     </div>

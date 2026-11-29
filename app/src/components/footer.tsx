@@ -17,7 +17,7 @@ import {
 } from "@/lib/running-identity";
 import { statbusConfig } from "@/lib/statbus-config";
 import { installationCountryAtom } from "@/atoms/getting-started";
-import { flagEmoji } from "@/lib/flag-emoji";
+import { CountryFlag } from "@/components/country-flag";
 
 export function FooterSkeleton() {
   return (
@@ -41,7 +41,6 @@ export default function Footer() {
   // Which installation this is, at a glance among many open tabs (p9xte6, owner 2026-11-23): the
   // configured country's flag and the deployment slot's name, quietly in the footer.
   const country = useAtomValue(installationCountryAtom);
-  const flag = flagEmoji(country?.iso_2);
   const installationName = statbusConfig.deploymentSlotName;
 
   useGuardedEffect(
@@ -94,21 +93,13 @@ export default function Footer() {
       <div className="mx-auto max-w-(--breakpoint-xl) p-6 lg:py-12 lg:px-24">
         <div className={`flex items-center space-x-2 ${justificationClass}`}>
           <div className="flex items-center justify-between space-x-3">
-            {(flag || installationName) && (
+            {(country?.iso_2 || installationName) && (
               <span
                 className="flex items-center gap-1.5 text-xs text-gray-300"
                 title={country?.name ?? undefined}
                 data-installation=""
               >
-                {flag && (
-                  <span
-                    className="text-base leading-none"
-                    aria-label={country?.name ?? undefined}
-                    role="img"
-                  >
-                    {flag}
-                  </span>
-                )}
+                <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-3" />
                 {installationName && <span>{installationName}</span>}
               </span>
             )}
