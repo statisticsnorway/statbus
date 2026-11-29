@@ -33,3 +33,9 @@ Mechanism: the job stores its choice in import_job.default_data_source_code, but
 - [ ] On no.statbus.org (rune) after the release, a clone of job 13 stores data source nlr on its rows and on the legal units it writes; the result is recorded here
 
 ## Notes
+
+2026-11-29 00:35 rabbit, prototype on the Norway copy, rolled back (tmp/bsxvn7-prototype-run*.sql, .log, journal 00:29).
+(1) nlr is disabled on the Norway copy (data_source id 2, enabled false); the enabled ones are annet, brreg, mi, nav, skatt, spør. So the job's chosen nlr could never resolve there, whatever the mapping.
+(2) With brreg as the job's data source, a patched import.analyse_data_source (row code = COALESCE(file cell, job default_data_source_code)) gives all 5 rows data_source_id brreg (unpatched: 0 of 5).
+(3) The legal units still keep their stored data source (0 of 5): since dbmsxy (e9896588e), process_legal_unit writes data_source_id to an existing unit only when the file's data_source_code cell is filled (import.patch_source_column). Job 13's units exist already. So the fix also needs a rule for existing units: does the job's chosen data source replace an existing unit's stored one when the file gives none? This joins check 1's question.
+Also found: public.import_job_clone fails on master since e9896588e (not released): the clone never states upload_columns. Fix in progress as its own commit (dbmsxy).
