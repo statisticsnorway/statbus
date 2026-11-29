@@ -17,7 +17,7 @@ done_at: "2026-11-29T22:34"
 ---
 
 ## Goal
-An About page shows this installation's live facts, the guides for users and operators of its version, then statbus.org and the source.
+An About page says what StatBus is, names this installation's country, and lists this version's user and operator guides.
 
 ## Purpose
 Owner 2026-11-29 14:32-14:42: information about StatBus is spread over statbus.org and doc/, while a user or operator needs what is true of their own installation, at its version. The footer's GitHub and globe icons say little; one About page reached from StatBus's logo can hold them with words.
