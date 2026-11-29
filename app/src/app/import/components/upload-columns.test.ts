@@ -1,13 +1,19 @@
 // dbmsxy: the upload names the file's columns before anything is sent; the job's source columns
 // decide which are imported and which are ignored.
 import {
-  emptyCellColumns,
+  chooseColumnUse,
+  choicesAreAdvanced,
+  choicesFromJob,
+  columnAnswer,
+  columnUse,
+  columnUseOptions,
+  ignoredValidityColumns,
   importedColumnNames,
   jobMode,
   jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
-  toggleClearColumn,
+  unacknowledgedColumns,
   uploadColumns,
 } from "./upload-columns";
 
@@ -105,24 +111,85 @@ describe("refused columns (2tsdqp)", () => {
   });
 });
 
-describe("empty cells per column (dbmsxy)", () => {
-  const clearable = ["birth_date", "latitude", "longitude", "altitude", "physical_postcode"];
+describe("ignored validity columns", () => {
+  it("names the file's date columns a job-dated import drops, in file order", () => {
+    const columns = uploadColumns(
+      ["tax_ident", "latitude", "valid_from", "valid_to", "my_notes"],
+      ["tax_ident", "latitude"]
+    );
+    expect(ignoredValidityColumns(columns)).toEqual(["valid_from", "valid_to"]);
+  });
 
-  it("splits the imported columns into those that may be cleared and those always kept", () => {
-    expect(emptyCellColumns(["tax_ident", "name", "latitude", "longitude", "birth_date"], clearable)).toEqual({
-      clearable: ["latitude", "longitude", "birth_date"],
-      alwaysKept: ["tax_ident", "name"],
+  it("a source-dates import reads them, so none is named", () => {
+    const columns = uploadColumns(["tax_ident", "valid_from", "valid_to"], ["tax_ident", "valid_from", "valid_to"]);
+    expect(ignoredValidityColumns(columns)).toEqual([]);
+  });
+});
+
+describe("what the import does with each column (dbmsxy, owner 2026-11-29)", () => {
+  const columns = uploadColumns(
+    ["tax_ident", "latitude", "longitude", "altitude", "physical_postcode", "valid_from", "my_notes"],
+    ["tax_ident", "latitude", "longitude", "altitude", "physical_postcode"]
+  );
+  const clearable = ["latitude", "longitude", "altitude", "physical_postcode"];
+  const inFile = columns.map((c) => c.name);
+
+  it("a known column is used, one the import does not know is ignored", () => {
+    expect(columns.map((c) => columnUse(c, {}))).toEqual(["use", "use", "use", "use", "use", "ignore", "ignore"]);
+  });
+
+  it("a clearable column offers use, empty-clears and ignore; an identifier is always used", () => {
+    expect(columnUseOptions("physical_postcode", clearable)).toEqual(["use", "use_clears", "ignore"]);
+    expect(columnUseOptions("tax_ident", clearable)).toEqual(["use"]);
+  });
+
+  it("upload waits until each column the import does not know is set to ignore", () => {
+    expect(unacknowledgedColumns(columns, {})).toEqual(["valid_from", "my_notes"]);
+    expect(unacknowledgedColumns(columns, { valid_from: "ignore", my_notes: "ignore" })).toEqual([]);
+  });
+
+  it("the coordinates change together", () => {
+    expect(chooseColumnUse({}, "latitude", "ignore", inFile)).toEqual({
+      latitude: "ignore",
+      longitude: "ignore",
+      altitude: "ignore",
+    });
+    expect(chooseColumnUse({}, "physical_postcode", "use_clears", inFile)).toEqual({ physical_postcode: "use_clears" });
+  });
+
+  it("plain use stores keep and no ignored columns", () => {
+    expect(columnAnswer(columns, { valid_from: "ignore", my_notes: "ignore" })).toEqual({
+      ignored_columns: null,
+      empty_cells: "keep",
+      empty_cells_clear_columns: null,
     });
   });
 
-  it("ticking latitude ticks the file's other coordinates with it, unticking removes them together", () => {
-    const inFile = ["tax_ident", "latitude", "longitude", "birth_date"];
-    const ticked = toggleClearColumn(["birth_date"], "latitude", true, inFile);
-    expect(ticked).toEqual(["birth_date", "latitude", "longitude"]);
-    expect(toggleClearColumn(ticked, "longitude", false, inFile)).toEqual(["birth_date"]);
+  it("a cleared postcode and ignored coordinates store per_column and the known ignored columns", () => {
+    const choices = chooseColumnUse({ physical_postcode: "use_clears", my_notes: "ignore" }, "latitude", "ignore", inFile);
+    expect(columnAnswer(columns, choices)).toEqual({
+      ignored_columns: ["latitude", "longitude", "altitude"],
+      empty_cells: "per_column",
+      empty_cells_clear_columns: ["physical_postcode"],
+    });
   });
 
-  it("a column outside a group is ticked alone", () => {
-    expect(toggleClearColumn([], "birth_date", true, ["birth_date", "latitude"])).toEqual(["birth_date"]);
+  it("a job's stored answer becomes the columns' behaviours, and opens Advanced", () => {
+    const choices = choicesFromJob(
+      { empty_cells: "clear", empty_cells_clear_columns: null, ignored_columns: ["tax_ident"] },
+      columns,
+      clearable
+    );
+    expect(choices).toEqual({
+      tax_ident: "ignore",
+      latitude: "use_clears",
+      longitude: "use_clears",
+      altitude: "use_clears",
+      physical_postcode: "use_clears",
+    });
+    expect(choicesAreAdvanced(choices)).toBe(true);
+    expect(
+      choicesAreAdvanced(choicesFromJob({ empty_cells: "keep", empty_cells_clear_columns: null, ignored_columns: null }, columns, clearable))
+    ).toBe(false);
   });
 });

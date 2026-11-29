@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { FileSpreadsheet, Upload, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { Enums, Tables } from "@/lib/database.types";
+import { Tables } from "@/lib/database.types";
 import {
   inspectFile,
   convertExcelToCsvBlob,
@@ -17,15 +17,18 @@ import { statbusConfig } from "@/lib/statbus-config";
 import { describeError } from "@/lib/error-format";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import {
-  emptyCellColumns,
-  importedColumnNames,
+  choicesAreAdvanced,
+  choicesFromJob,
+  columnAnswer,
   jobMode,
   jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
-  toggleClearColumn,
+  unacknowledgedColumns,
   uploadColumns,
+  type ColumnChoices,
 } from "./upload-columns";
+import { UploadFilePreview } from "./upload-file-preview";
 
 type ImportJob = Tables<"import_job">;
 
@@ -56,19 +59,17 @@ export function ImportJobUpload({
   const [phase, setPhase] = useState<UploadPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
-  // dbmsxy: what an empty cell in an imported column does to the stored value: keep it (default),
-  // clear it in every column, or clear it only in the columns ticked below.
-  // The job's own choice (set when it was created, e.g. from the command palette) is the start.
-  const [emptyCells, setEmptyCells] = useState<Enums<"import_empty_cells">>(
-    job?.empty_cells ?? "keep"
-  );
-  const [clearColumns, setClearColumns] = useState<string[]>(
-    job?.empty_cells_clear_columns ?? []
-  );
-  // Simple (default) imports as today: an empty cell keeps the stored value and no choice is shown.
-  // Advanced shows what an empty cell does, down to each column (dbmsxy); it opens by itself for a
+  // dbmsxy (owner 2026-11-29): what the import does with each column of the file: use, use with
+  // empty cells clearing, or ignore (upload-columns.ts columnUse). The job's own answer (set when it
+  // was created, e.g. from the command palette, or copied by a clone) is the start.
+  const [choices, setChoices] = useState<ColumnChoices>({});
+  // Simple (default) imports as today: each known column is used and an empty cell keeps the
+  // stored value. Advanced lets the clearable columns clear or be ignored; it opens by itself for a
   // job that already answers otherwise.
-  const [advanced, setAdvanced] = useState((job?.empty_cells ?? "keep") !== "keep");
+  const [advanced, setAdvanced] = useState(
+    (job?.empty_cells ?? "keep") !== "keep" ||
+      (job?.ignored_columns?.length ?? 0) > 0
+  );
   // The job's columns whose empty cell may clear a stored value (public.clearable_columns).
   const [clearable, setClearable] = useState<string[]>([]);
   const router = useRouter();
@@ -93,30 +94,46 @@ export function ImportJobUpload({
     "ImportJobUpload:handleFinishedJob"
   );
 
-  const handleFileSelect = useCallback(async (selectedFile: File) => {
-    if (job) {
-      const client = await getBrowserRestClient();
-      const { data } = await client
-        .from("import_job")
-        .select("clearable_columns")
-        .eq("id", job.id)
-        .single();
-      setClearable((data as { clearable_columns?: string[] } | null)?.clearable_columns ?? []);
-    }
-    setFile(selectedFile);
-    setError(null);
-    setPhase("inspecting");
+  const handleFileSelect = useCallback(
+    async (selectedFile: File) => {
+      setFile(selectedFile);
+      setError(null);
+      setPhase("inspecting");
 
-    try {
-      const filePreview = await inspectFile(selectedFile);
-      setPreview(filePreview);
-      setPhase("previewing");
-    } catch (err) {
-      setError(`Error reading file: ${describeError(err)}`);
-      setPhase("idle");
-      setFile(null);
-    }
-  }, [job]);
+      try {
+        const filePreview = await inspectFile(selectedFile);
+        if (job) {
+          const client = await getBrowserRestClient();
+          const { data } = await client
+            .from("import_job")
+            .select("clearable_columns")
+            .eq("id", job.id)
+            .single();
+          const canClear =
+            (data as { clearable_columns?: string[] } | null)
+              ?.clearable_columns ?? [];
+          setClearable(canClear);
+          const fromJob = choicesFromJob(
+            job,
+            uploadColumns(
+              filePreview.columnNames,
+              jobSourceColumns(job.definition_snapshot)
+            ),
+            canClear
+          );
+          setChoices(fromJob);
+          if (choicesAreAdvanced(fromJob)) setAdvanced(true);
+        }
+        setPreview(filePreview);
+        setPhase("previewing");
+      } catch (err) {
+        setError(`Error reading file: ${describeError(err)}`);
+        setPhase("idle");
+        setFile(null);
+      }
+    },
+    [job]
+  );
 
   // x9v924: one press sends the file once. The phase change disables the button only from the next
   // render, so a second click event in the same tick sent the file again; the ref is set at once.
@@ -124,8 +141,11 @@ export function ImportJobUpload({
 
   const handleConfirmUpload = useCallback(async () => {
     if (!file || !job || !preview) return;
-    if (refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0) return;
-    if (advanced && emptyCells === "per_column" && clearColumns.length === 0) return;
+    if (
+      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot))
+        .length > 0
+    )
+      return;
     if (sendingRef.current) return;
     sendingRef.current = true;
 
@@ -139,6 +159,10 @@ export function ImportJobUpload({
         preview.columnNames,
         jobSourceColumns(job.definition_snapshot)
       );
+      // The job's answer for its columns: which it ignores, and what an empty cell does. Simple
+      // uses every known column and keeps stored values; a column the import does not know is
+      // never imported either way.
+      const answer = columnAnswer(columns, advanced ? choices : {});
       const { error: columnsError } = await client
         .from("import_job")
         .update({
@@ -146,9 +170,7 @@ export function ImportJobUpload({
           // kept in the upload table and never written (import.listed_raw_columns maps only the
           // definition's source columns).
           upload_columns: columns.map((c) => c.name),
-          empty_cells: advanced ? emptyCells : "keep",
-          empty_cells_clear_columns:
-            advanced && emptyCells === "per_column" ? clearColumns : null,
+          ...answer,
         })
         .eq("id", job.id);
       if (columnsError) {
@@ -217,16 +239,7 @@ export function ImportJobUpload({
     } finally {
       sendingRef.current = false;
     }
-  }, [
-    file,
-    job,
-    preview,
-    jobSlug,
-    refreshRelevantCounts,
-    emptyCells,
-    clearColumns,
-    advanced,
-  ]);
+  }, [file, job, preview, jobSlug, refreshRelevantCounts, choices, advanced]);
 
   const handleCancel = useCallback(() => {
     setFile(null);
@@ -261,15 +274,11 @@ export function ImportJobUpload({
     rejected: "Import failed",
   };
 
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
-
   return (
     <div className="space-y-4">
-      <div className="border rounded-md p-4">
+      {/* No frame around the upload (owner 2026-11-29): the file's preview is the only box, and it
+          can widen past the page column. */}
+      <div>
         <h3 className="font-medium mb-2">
           Status:{" "}
           <span
@@ -317,203 +326,23 @@ export function ImportJobUpload({
 
             {phase === "previewing" && preview && (
               <div className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileSpreadsheet className="h-5 w-5 text-blue-600" />
-                    <div>
-                      <p className="font-medium text-sm">{preview.fileName}</p>
-                      <p className="text-xs text-gray-500">
-                        {formatSize(preview.fileSize)}
-                        {preview.isExcel ? " (Excel)" : " (CSV)"}
-                        {" \u00b7 "}~{preview.rowCount.toLocaleString()} rows
-                        {" \u00b7 "}
-                        {preview.columnNames.length} columns
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={handleCancel}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* dbmsxy: the file's columns, each imported or ignored by this import. A column the
-                    import refuses (2tsdqp, below) is named only in the refusal. */}
-                {(() => {
-                  const refused = refusedColumns(
-                    preview.columnNames,
-                    jobMode(job.definition_snapshot)
-                  );
-                  const columns = uploadColumns(
+                <UploadFilePreview
+                  preview={preview}
+                  columns={uploadColumns(
                     preview.columnNames,
                     jobSourceColumns(job.definition_snapshot)
-                  ).filter((c) => !refused.includes(c.name));
-                  const ignored = columns.filter((c) => !c.imported);
-                  return (
-                    <div
-                      className="text-xs text-gray-700 space-y-1"
-                      data-upload-columns=""
-                    >
-                      <p className="font-medium">
-                        This file changes these columns, and no others:
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {columns
-                          .filter((c) => c.imported)
-                          .map((c) => (
-                            <span
-                              key={c.name}
-                              className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-900"
-                            >
-                              {c.name}
-                            </span>
-                          ))}
-                      </div>
-                      {ignored.length > 0 && (
-                        <p className="text-gray-500">
-                          Ignored, not columns of this import:{" "}
-                          {ignored.map((c) => c.name).join(", ")}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* dbmsxy: Simple imports as today (an empty cell keeps the stored value). Advanced
-                    shows what an empty cell does, for all imported columns or column by column. */}
-                <div className="text-xs text-gray-700 space-y-1">
-                  <button
-                    type="button"
-                    className="text-blue-700 underline-offset-2 hover:underline"
-                    aria-pressed={advanced}
-                    data-upload-advanced=""
-                    onClick={() => setAdvanced((on) => !on)}
-                  >
-                    {advanced ? "Hide advanced choices" : "Advanced: what an empty cell does"}
-                  </button>
-                  {!advanced && (
-                    <p className="text-gray-500" data-empty-cells-simple="">
-                      An empty cell keeps the value already stored.
-                    </p>
                   )}
-                </div>
-
-                {advanced && (() => {
-                  const imported = importedColumnNames(
-                    uploadColumns(
-                      preview.columnNames,
-                      jobSourceColumns(job.definition_snapshot)
-                    )
-                  );
-                  const { clearable: canClear, alwaysKept } = emptyCellColumns(imported, clearable);
-                  return (
-                    <fieldset
-                      className="text-xs text-gray-700 space-y-1"
-                      data-empty-cells=""
-                    >
-                      <legend className="font-medium">
-                        An empty cell in these columns
-                      </legend>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="empty-cells"
-                          checked={emptyCells === "keep"}
-                          onChange={() => setEmptyCells("keep")}
-                        />
-                        keeps the value already stored
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="empty-cells"
-                          checked={emptyCells === "clear"}
-                          onChange={() => setEmptyCells("clear")}
-                        />
-                        clears the value already stored
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="empty-cells"
-                          checked={emptyCells === "per_column"}
-                          onChange={() => setEmptyCells("per_column")}
-                        />
-                        clears the value only in the columns ticked here
-                      </label>
-                      {emptyCells === "per_column" && (
-                        <div className="ml-6 space-y-1">
-                          <div
-                            className="flex flex-wrap gap-x-3 gap-y-1"
-                            data-clear-columns=""
-                          >
-                            {canClear.map((name) => (
-                              <label key={name} className="flex items-center gap-1">
-                                <input
-                                  type="checkbox"
-                                  data-clear-column={name}
-                                  checked={clearColumns.includes(name)}
-                                  onChange={(e) =>
-                                    setClearColumns((current) =>
-                                      toggleClearColumn(current, name, e.target.checked, imported)
-                                    )
-                                  }
-                                />
-                                {name}
-                              </label>
-                            ))}
-                          </div>
-                          {alwaysKept.length > 0 && (
-                            <p className="text-gray-500" data-always-kept="">
-                              Always kept: {alwaysKept.join(", ")}
-                            </p>
-                          )}
-                          {clearColumns.length === 0 && (
-                            <p className="text-amber-700" data-clear-columns-needed="">
-                              Tick at least one column, or choose another answer above.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </fieldset>
-                  );
-                })()}
-
-                {/* Sample data table */}
-                {preview.sampleRows.length > 0 && (
-                  <div className="overflow-x-auto max-h-40 border rounded text-xs">
-                    <table className="min-w-full">
-                      <thead className="bg-gray-50 sticky top-0">
-                        <tr>
-                          {preview.columnNames.map((col, i) => (
-                            <th
-                              key={i}
-                              className="px-2 py-1 text-left font-medium text-gray-500 whitespace-nowrap"
-                            >
-                              {col}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {preview.sampleRows.map((row, ri) => (
-                          <tr key={ri} className="border-t">
-                            {row.map((cell, ci) => (
-                              <td
-                                key={ci}
-                                className="px-2 py-1 text-gray-700 whitespace-nowrap max-w-[200px] truncate"
-                              >
-                                {cell}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                  refused={refusedColumns(
+                    preview.columnNames,
+                    jobMode(job.definition_snapshot)
+                  )}
+                  clearable={clearable}
+                  advanced={advanced}
+                  onAdvancedChange={setAdvanced}
+                  choices={choices}
+                  onChoicesChange={setChoices}
+                  onCancel={handleCancel}
+                />
 
                 {preview.isExcel && (
                   <p className="text-xs text-blue-600">
@@ -522,33 +351,72 @@ export function ImportJobUpload({
                 )}
 
                 {/* 2tsdqp: columns an establishment of a legal unit cannot hold refuse the upload. */}
-                {refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0 && (
+                {refusedColumns(
+                  preview.columnNames,
+                  jobMode(job.definition_snapshot)
+                ).length > 0 && (
                   <div
                     className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded text-sm"
-                    data-refused-columns={refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).join(",")}
+                    data-refused-columns={refusedColumns(
+                      preview.columnNames,
+                      jobMode(job.definition_snapshot)
+                    ).join(",")}
                   >
                     {refusedColumnsMessage(
-                      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot))
+                      refusedColumns(
+                        preview.columnNames,
+                        jobMode(job.definition_snapshot)
+                      )
                     )}
                   </div>
                 )}
 
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handleConfirmUpload}
-                    className="flex-1"
-                    disabled={
-                      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0 ||
-                      (advanced && emptyCells === "per_column" && clearColumns.length === 0)
-                    }
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload {preview.isExcel ? "(Convert & Upload)" : ""}
-                  </Button>
-                  <Button variant="outline" onClick={handleCancel}>
-                    Cancel
-                  </Button>
-                </div>
+                {(() => {
+                  // Upload waits until each column the import does not know is approved to be
+                  // ignored; the button and the line under it say so, naming the columns.
+                  const waiting = unacknowledgedColumns(
+                    uploadColumns(
+                      preview.columnNames,
+                      jobSourceColumns(job.definition_snapshot)
+                    ),
+                    choices
+                  );
+                  const refused =
+                    refusedColumns(
+                      preview.columnNames,
+                      jobMode(job.definition_snapshot)
+                    ).length > 0;
+                  return (
+                    <div className="space-y-1">
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handleConfirmUpload}
+                          className="flex-1"
+                          disabled={refused || waiting.length > 0}
+                        >
+                          <Upload className="mr-2 h-4 w-4" />
+                          {waiting.length > 0
+                            ? `Approve ${waiting.length} ignored ${waiting.length === 1 ? "column" : "columns"} to upload`
+                            : `Upload${preview.isExcel ? " (Convert & Upload)" : ""}`}
+                        </Button>
+                        <Button variant="outline" onClick={handleCancel}>
+                          Cancel
+                        </Button>
+                      </div>
+                      {waiting.length > 0 && (
+                        <p
+                          className="text-sm text-amber-800"
+                          data-ignore-approval-needed={waiting.join(",")}
+                        >
+                          This import does not know {waiting.join(", ")}. Tick
+                          &quot;OK to ignore&quot; under{" "}
+                          {waiting.length === 1 ? "it" : "each"} in the table,
+                          or choose another definition.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

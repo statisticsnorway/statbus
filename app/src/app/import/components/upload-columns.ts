@@ -91,35 +91,112 @@ export function refusedColumnsMessage(columns: string[]): string {
  */
 const CLEARED_TOGETHER: string[][] = [["latitude", "longitude", "altitude"]];
 
-/** How the file's imported columns answer an empty cell when the job clears per column. */
-export interface EmptyCellColumns {
-  /** Imported columns whose empty cell may clear the stored value (public.clearable_columns). */
-  clearable: string[];
-  /** Imported columns that always keep their stored value (name, status, identifiers, links, ...). */
-  alwaysKept: string[];
+/** The columns that give a row's validity period (the source-dates definitions take them). */
+const VALIDITY_COLUMNS = ["valid_from", "valid_to", "valid_until"];
+
+/**
+ * Validity columns the file has but this import does not know, in file order: the job takes its
+ * period from its time frame or dates, so the file's own dates are not used. Worth a warning,
+ * since a person who put dates in the file meant them (a source-dates definition would read them).
+ */
+export function ignoredValidityColumns(columns: UploadColumn[]): string[] {
+  return columns
+    .filter((c) => !c.imported && VALIDITY_COLUMNS.includes(c.name))
+    .map((c) => c.name);
 }
 
-/** The imported columns split into those a per-column choice may clear and those always kept. */
-export function emptyCellColumns(imported: string[], clearable: string[]): EmptyCellColumns {
-  const canClear = new Set(clearable);
+/**
+ * What the import does with one column of the file (owner 2026-11-29), shown under its name:
+ * use: a filled cell sets the value, an empty cell keeps the stored value;
+ * use_clears: a filled cell sets the value, an empty cell clears the stored value;
+ * ignore: the column is not imported, as if the file did not have it.
+ */
+export type ColumnUse = "use" | "use_clears" | "ignore";
+
+/** The person's choice per column; a column not in it uses the default for its kind (columnUse). */
+export type ColumnChoices = Record<string, ColumnUse>;
+
+/**
+ * What the import does with a column. A column the import does not know is ignored: it cannot be
+ * used, and Upload waits until the person has set it to ignore (unacknowledgedColumns), so nothing
+ * is dropped silently. A known column is used unless the person chose otherwise.
+ */
+export function columnUse(column: UploadColumn, choices: ColumnChoices): ColumnUse {
+  if (!column.imported) return "ignore";
+  return choices[column.name] ?? "use";
+}
+
+/**
+ * The behaviours a person may choose for a known column. A column whose empty cell may clear a
+ * stored value is offered use, use_clears and ignore; any other (an identifier, a name, a link) is
+ * always used, since the import needs it.
+ */
+export function columnUseOptions(name: string, clearable: string[]): ColumnUse[] {
+  return clearable.includes(name) ? ["use", "use_clears", "ignore"] : ["use"];
+}
+
+/** Columns the import does not know that the person has not yet set to ignore, in file order. */
+export function unacknowledgedColumns(columns: UploadColumn[], choices: ColumnChoices): string[] {
+  return columns.filter((c) => !c.imported && choices[c.name] !== "ignore").map((c) => c.name);
+}
+
+/**
+ * Sets one column's behaviour, with the file's columns that go with it (the coordinates are used,
+ * cleared or ignored together, as the database requires).
+ */
+export function chooseColumnUse(
+  choices: ColumnChoices,
+  column: string,
+  use: ColumnUse,
+  inFile: string[]
+): ColumnChoices {
+  const together = CLEARED_TOGETHER.find((group) => group.includes(column)) ?? [column];
+  const affected = together.filter((name) => name === column || inFile.includes(name));
+  return { ...choices, ...Object.fromEntries(affected.map((name) => [name, use])) };
+}
+
+/** What the job stores for its columns (import_job): which it ignores, and what an empty cell does. */
+export interface ColumnAnswer {
+  ignored_columns: string[] | null;
+  empty_cells: "keep" | "clear" | "per_column";
+  empty_cells_clear_columns: string[] | null;
+}
+
+/**
+ * The job's answer from the columns' behaviours. Only known columns are stored as ignored (a
+ * column the import does not know is never imported). Empty cells: none clearing keeps every
+ * stored value, some clearing clear only those (per_column).
+ */
+export function columnAnswer(columns: UploadColumn[], choices: ColumnChoices): ColumnAnswer {
+  const known = columns.filter((c) => c.imported);
+  const ignored = known.filter((c) => columnUse(c, choices) === "ignore").map((c) => c.name);
+  const clears = known.filter((c) => columnUse(c, choices) === "use_clears").map((c) => c.name);
   return {
-    clearable: imported.filter((name) => canClear.has(name)),
-    alwaysKept: imported.filter((name) => !canClear.has(name)),
+    ignored_columns: ignored.length > 0 ? ignored : null,
+    empty_cells: clears.length > 0 ? "per_column" : "keep",
+    empty_cells_clear_columns: clears.length > 0 ? clears : null,
   };
 }
 
 /**
- * Ticks or unticks a column for clearing, with the columns of the file cleared together with it
- * (the coordinates), so a choice the database refuses cannot be made.
+ * The behaviours of a job's stored answer, for the file's known columns (a job made from the
+ * command palette or a clone may already answer): clear makes every clearable column clear.
  */
-export function toggleClearColumn(
-  ticked: string[],
-  column: string,
-  on: boolean,
-  inFile: string[]
-): string[] {
-  const together = CLEARED_TOGETHER.find((group) => group.includes(column)) ?? [column];
-  const affected = together.filter((name) => name === column || inFile.includes(name));
-  const rest = ticked.filter((name) => !affected.includes(name));
-  return on ? [...rest, ...affected] : rest;
+export function choicesFromJob(
+  job: { empty_cells: string; empty_cells_clear_columns: string[] | null; ignored_columns: string[] | null },
+  columns: UploadColumn[],
+  clearable: string[]
+): ColumnChoices {
+  const choices: ColumnChoices = {};
+  for (const c of columns.filter((col) => col.imported)) {
+    if (job.ignored_columns?.includes(c.name)) choices[c.name] = "ignore";
+    else if (job.empty_cells === "clear" && clearable.includes(c.name)) choices[c.name] = "use_clears";
+    else if (job.empty_cells === "per_column" && job.empty_cells_clear_columns?.includes(c.name)) choices[c.name] = "use_clears";
+  }
+  return choices;
+}
+
+/** True when the job's stored answer differs from plain use, so the page opens in Advanced. */
+export function choicesAreAdvanced(choices: ColumnChoices): boolean {
+  return Object.values(choices).some((use) => use !== "use");
 }

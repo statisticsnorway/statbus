@@ -1373,6 +1373,7 @@ export type Database = {
           error_count: number
           expires_at: string
           id: number
+          ignored_columns: string[] | null
           import_completed_pct: number | null
           import_rows_per_sec: number | null
           imported_rows: number | null
@@ -1426,6 +1427,7 @@ export type Database = {
           error_count?: number
           expires_at: string
           id?: never
+          ignored_columns?: string[] | null
           import_completed_pct?: number | null
           import_rows_per_sec?: number | null
           imported_rows?: number | null
@@ -1479,6 +1481,7 @@ export type Database = {
           error_count?: number
           expires_at?: string
           id?: never
+          ignored_columns?: string[] | null
           import_completed_pct?: number | null
           import_rows_per_sec?: number | null
           imported_rows?: number | null
