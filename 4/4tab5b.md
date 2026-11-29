@@ -4,7 +4,7 @@ title: "An About page that explains this installation, its use and its operation
 state: "doing"
 type: feature
 priority: ""
-assignee: ["worker-inventory"]
+assignee: ["penguin"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
