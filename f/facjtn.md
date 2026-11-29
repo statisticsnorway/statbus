@@ -32,6 +32,7 @@ Seen 2026-11-29 on slot c with a template at master's schema (tmp/test-5necw2-40
 
 ## Acceptance
 - [x] ./dev.sh test 404_regression_albania_import 406_regular_user_edits_part_of_another_users_record passes, each hunk explained in a note
+- [ ] import_318_lu imports about 304 valid rows and import_318_es about 8292 again in test 404, with a few rows still refused for a later-year birth (the 418 rule); README and the generator say how birth dates were capped
 
 ## Notes
 
