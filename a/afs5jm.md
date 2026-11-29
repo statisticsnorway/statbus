@@ -51,6 +51,7 @@ Decided with jhf (2026-11-23 design B; 2026-11-29 23:21 presets and behaviour). 
 
 file:afs5jm-sketch.md (2279 bytes, sha256:3c7fe841) design sketch for (B): presets and a Customize columns dialog
 check 1: jhf 23:21 agreed the sketch: presets as listed, a preset downloads at once; recorded on question 1
+2026-11-29 23:22 rabbit, acting on jhf's answer to question 1 (relayed by hibiscus): the five presets are right (Identification, Address, Contact, Classification, Statistics, each with the identifiers), with All columns first as the default; a preset downloads at once (then CSV or Excel); 'Customize columns…' opens the dialog, starting from the last choice. The sketch (attached afs5jm-sketch.md) holds otherwise. Next step: a prototype on a review branch shown in Firefox (check 1's 'Agreed' path). Not started tonight: rabbit is on dbmsxy; the task is free for whoever takes it.
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
