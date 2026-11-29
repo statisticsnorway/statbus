@@ -32,7 +32,7 @@ Seen 2026-11-29 on slot c with a template at master's schema (tmp/test-5necw2-40
 
 ## Acceptance
 - [x] ./dev.sh test 404_regression_albania_import 406_regular_user_edits_part_of_another_users_record passes, each hunk explained in a note
-- [ ] import_318_lu imports about 304 valid rows and import_318_es about 8292 again in test 404, with a few rows still refused for a later-year birth (the 418 rule); README and the generator say how birth dates were capped
+- [x] import_318_lu imports about 304 valid rows and import_318_es about 8292 again in test 404, with a few rows still refused for a later-year birth (the 418 rule); README and the generator say how birth dates were capped
 
 ## Notes
 
@@ -47,6 +47,7 @@ Reflection (open, 2026-11-29, wolf): The brief suggested 406 might be a real his
 2026-11-29 01:40 hibiscus verified 19efb847e (horse): only birth_date changed, on 284 of 333 legal unit rows (establishments file untouched; checked by a cell diff against 19efb847e^). Script test/data/318_albania_cap_birth_dates.py names the 4 kept later-year units (R131999, Q338911, S422445, T430286), idempotent. 404 expected: import_318_lu 300 of 333 (was 304 before the 418 rule, 21 after 37a3432db), import_318_es 8290 of 8439 (was 8292, 5); the 4 kept rows refused with the 418 message; the 2 fewer establishments belong to them.
 landed 19efb84 on master 2026-11-29: test: cap Albania birth dates at the unit's first valid_from year, 404 back to…
 Capped via test/data/318_albania_cap_birth_dates.py (284 LU rows, only birth_date changed, 01.01.YYYY of the unit's first valid_from year). Kept later-year on purpose: R131999, Q338911, S422445, T430286 (rows 23-26, refused with the 418 error). 404 now: import_318_lu 300/333 imported (was 21 after 37a3432db, 304 before the rule), 289 LUs; import_318_es 8290/8439 (was 5, 8292 before; the 2 missing are establishments of R131999 and T430286, 'Legal unit not found'). Other diff hunks are only the stats aggregates following these counts and analytics task count 45. 404, 406 ok; fast suite 147 passed. Commit 19efb847e.
+check 2: 19efb847e: 404 imports 300 LU / 8290 ES, 4 named rows refused by the 418 rule; README and generator docstring describe the cap
 ## History
 - 2026-11-29T01:53 todo -> doing/active (take)
 - 2026-11-29T02:16 handed to rabbit: wolf's session went silent (last seen 2026-11-17 19:41)
