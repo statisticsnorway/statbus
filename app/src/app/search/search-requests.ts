@@ -2,7 +2,7 @@ import { PostgrestClient } from '@supabase/postgrest-js';
 import { Database } from '@/lib/database.types';
 import { SearchResult } from './search';
 import { fetchWithAuth, fetchWithAuthRefresh, getServerRestClient } from '@/context/RestClientStore';
-import { parseQualityCheckParam } from '@/lib/quality-checks';
+import { parseQualityCheckParam, type QualityCheckRef, type QualityRule } from '@/lib/quality-checks';
 import { EXISTENCE_FROM, EXISTENCE_UNTIL } from '@/lib/unit-existence';
 import { QUALITY_CHECK_PARAM, qualitySearchResource, type QualitySearchResource } from './quality-search';
 import type { QualityCheckCount } from '@/app/dashboard/quality-checks-data';
@@ -27,6 +27,28 @@ export async function resolveSearchResource(
     throw new Error('A quality search needs the time frame');
   }
   const abort = signal ?? new AbortController().signal;
+  const check = await readQualityCheck(client, parsed, abort);
+  const { data: counts, error } = await client
+    .rpc('quality_check_count', { valid_on: validOn })
+    .eq('check_id', check.id)
+    .abortSignal(abort);
+  if (error || !counts) {
+    throw new Error(`Counting the check ${parsed.rule} failed: ${error?.message ?? 'no count'}`);
+  }
+  // A check not in use (public.in_use, bxt67q) is absent from the counts: it lists no units.
+  const units = (counts as unknown as QualityCheckCount[])[0]?.units ?? 0;
+  return qualitySearchResource(params, check, units);
+}
+
+/**
+ * The check a search's quality_check=<rule>[:<stat code>] names, read from public.quality_check by
+ * rule and stat_definition_id: its id and kind, which say where its findings are.
+ */
+export async function readQualityCheck(
+  client: PostgrestClient<Database>,
+  parsed: { rule: QualityRule; statCode: string | null },
+  abort: AbortSignal = new AbortController().signal
+): Promise<QualityCheckRef> {
   let statDefinitionId: number | null = null;
   if (parsed.statCode) {
     const { data, error } = await client
@@ -46,16 +68,7 @@ export async function resolveSearchResource(
   const { data: check, error: checkError } = await checkQuery.abortSignal(abort).maybeSingle();
   if (checkError) throw new Error(`Reading the check ${parsed.rule} failed: ${checkError.message}`);
   if (!check) throw new Error(`No quality check ${parsed.rule}${parsed.statCode ? `:${parsed.statCode}` : ''}`);
-  const { data: counts, error } = await client
-    .rpc('quality_check_count', { valid_on: validOn })
-    .eq('check_id', check.id)
-    .abortSignal(abort);
-  if (error || !counts) {
-    throw new Error(`Counting the check ${parsed.rule} failed: ${error?.message ?? 'no count'}`);
-  }
-  // A check not in use (public.in_use, bxt67q) is absent from the counts: it lists no units.
-  const units = (counts as unknown as QualityCheckCount[])[0]?.units ?? 0;
-  return qualitySearchResource(params, { id: check.id, rule: parsed.rule, kind: check.kind }, units);
+  return { id: check.id, rule: parsed.rule, kind: check.kind };
 }
 
 function parseContentRangeCount(response: Response): number | null {

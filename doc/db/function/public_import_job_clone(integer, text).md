@@ -31,7 +31,9 @@ BEGIN
         processing_batch_size,
         review,
         edit_comment,
-        definition_id
+        definition_id,
+        empty_cells,
+        empty_cells_clear_columns
     ) VALUES (
         p_slug,
         'Clone of job #' || v_source_job.id || ': ' || COALESCE(v_source_job.description, ''),
@@ -44,7 +46,9 @@ BEGIN
         v_source_job.processing_batch_size,
         v_source_job.review,
         v_source_job.edit_comment,
-        v_source_job.definition_id
+        v_source_job.definition_id,
+        v_source_job.empty_cells,
+        v_source_job.empty_cells_clear_columns
     ) RETURNING * INTO v_new_job;
 
     -- 3. Check if the source upload table exists.
@@ -62,6 +66,11 @@ BEGIN
         FROM information_schema.columns AS c
         WHERE c.table_schema = 'public' AND c.table_name = v_source_job.upload_table_name;
         PERFORM admin.import_job_keep_ignored_columns(v_new_job.id, v_source_columns);
+        -- The clone states the source's file columns before its rows (import_job.upload_columns), so it
+        -- writes what the source wrote. A source from before jobs stated them carried its whole upload table.
+        UPDATE public.import_job
+           SET upload_columns = COALESCE(v_source_job.upload_columns, v_source_columns)
+         WHERE id = v_new_job.id;
         SELECT string_agg(format('%I', col), ', ') INTO v_column_list FROM unnest(v_source_columns) AS col;
         EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I',
                        v_new_job.upload_table_name, v_column_list, v_column_list, v_source_job.upload_table_name);

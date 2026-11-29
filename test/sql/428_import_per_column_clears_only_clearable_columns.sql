@@ -46,6 +46,14 @@ UPDATE public.import_job SET empty_cells = 'per_column', empty_cells_clear_colum
 \set VERBOSITY terse
 ROLLBACK TO SAVEPOINT refused;
 
+\echo "428.2b a job created with its per-column choice keeps it (the check reads the definition the job is created with)"
+INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review,
+                               upload_columns, empty_cells, empty_cells_clear_columns)
+SELECT id, 'import_428_insert_percol', '2024-01-01', 'infinity', 'Test 428 (dbmsxy)', false,
+       ARRAY['tax_ident', 'unit_size_code', 'latitude', 'longitude'], 'per_column', ARRAY['unit_size_code', 'latitude', 'longitude']
+  FROM public.import_definition WHERE slug = 'establishment_for_lu_job_provided';
+SELECT slug, empty_cells, empty_cells_clear_columns FROM public.import_job WHERE slug = 'import_428_insert_percol';
+
 -- A legal unit and an establishment of it from 2024-01-01 with a physical location and coordinates.
 SELECT pg_temp.new_job('import_428_base_lu', 'legal_unit_job_provided', '2024-01-01', ARRAY['tax_ident', 'name']);
 INSERT INTO public.import_428_base_lu_upload (tax_ident, name) VALUES ('428000001', 'Legal unit 428');

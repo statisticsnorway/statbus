@@ -66,6 +66,19 @@ ERROR:  Tick longitude as well: coordinates are cleared together.
 \set ON_ERROR_STOP on
 \set VERBOSITY terse
 ROLLBACK TO SAVEPOINT refused;
+\echo "428.2b a job created with its per-column choice keeps it (the check reads the definition the job is created with)"
+"428.2b a job created with its per-column choice keeps it (the check reads the definition the job is created with)"
+INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review,
+                               upload_columns, empty_cells, empty_cells_clear_columns)
+SELECT id, 'import_428_insert_percol', '2024-01-01', 'infinity', 'Test 428 (dbmsxy)', false,
+       ARRAY['tax_ident', 'unit_size_code', 'latitude', 'longitude'], 'per_column', ARRAY['unit_size_code', 'latitude', 'longitude']
+  FROM public.import_definition WHERE slug = 'establishment_for_lu_job_provided';
+SELECT slug, empty_cells, empty_cells_clear_columns FROM public.import_job WHERE slug = 'import_428_insert_percol';
+           slug           | empty_cells |      empty_cells_clear_columns      
+--------------------------+-------------+-------------------------------------
+ import_428_insert_percol | per_column  | {unit_size_code,latitude,longitude}
+(1 row)
+
 -- A legal unit and an establishment of it from 2024-01-01 with a physical location and coordinates.
 SELECT pg_temp.new_job('import_428_base_lu', 'legal_unit_job_provided', '2024-01-01', ARRAY['tax_ident', 'name']);
  new_job 

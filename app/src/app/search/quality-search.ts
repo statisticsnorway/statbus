@@ -57,13 +57,23 @@ export function qualitySearchResource(
     next.set("valid_on", validOn);
     return { path: "rpc/statistical_unit_quality", params: next };
   }
+  return { path: "statistical_unit", params: qualityCheckFilter(next, check) };
+}
+
+/**
+ * statistical_unit's parameters narrowed to the units of one check, as its list reads them from
+ * many units and as a count reads them (resolveQualityForCount, map-data.ts): a row check by
+ * quality_check_ids=cs.{id} (GIN, gin__int_ops), a relation check with its table as an inner embed.
+ */
+export function qualityCheckFilter(params: URLSearchParams, check: QualityCheckRef): URLSearchParams {
+  const next = new URLSearchParams(params);
   if (check.kind === "row") {
     next.set("quality_check_ids", `cs.{${check.id}}`);
-    return { path: "statistical_unit", params: next };
+    return next;
   }
   const table = RELATION_TABLE[check.rule];
   if (!table) throw new Error(`No relation table for the check ${check.rule}`);
   next.set("select", `*,${table}!inner()`);
   next.set(`${table}.check_id`, `eq.${check.id}`);
-  return { path: "statistical_unit", params: next };
+  return next;
 }

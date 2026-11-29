@@ -3,6 +3,8 @@
  * environment and the map components only hand these results to MapLibre.
  */
 import type { Enums } from "@/lib/database.types";
+import type { QualityCheckRef } from "@/lib/quality-checks";
+import { qualityCheckFilter } from "@/app/search/quality-search";
 
 export type UnitType = Enums<"statistical_unit_type">;
 
@@ -484,27 +486,16 @@ export function liveCountSelect(api: URLSearchParams): string {
 /**
  * A search's API parameters with its quality check resolved for a count by region (05pe0x): the
  * search carries `quality_check=<rule>[:<stat code>]` (QUALITY_CHECK_PARAM), which is no column of
- * statistical_unit. The count joins the check's findings instead, as the list does for a large
- * check (quality-search.ts): `quality_finding!inner()` with its rule and variable. `statIds` maps
- * a variable's code to its stat_definition id; an unknown code fails clearly rather than
- * counting the wrong check.
+ * statistical_unit. The count narrows to the check's units as its list does for many units
+ * (qualityCheckFilter, quality-search.ts). `check` is the one the parameter names
+ * (readQualityCheck, search-requests.ts), or null when the search has none.
  */
-export function resolveQualityForCount(api: URLSearchParams, statIds: ReadonlyMap<string, number>): URLSearchParams {
-  const value = api.get("quality_check");
-  if (value === null) return api;
-  const [rule, statCode] = value.split(":");
+export function resolveQualityForCount(api: URLSearchParams, check: QualityCheckRef | null): URLSearchParams {
+  if (api.get("quality_check") === null) return api;
+  if (!check) throw new Error(`No quality check read for ${api.get("quality_check")}`);
   const out = new URLSearchParams(api);
   out.delete("quality_check");
-  let statId: number | null = null;
-  if (statCode) {
-    const id = statIds.get(statCode);
-    if (id === undefined) throw new Error(`No statistical variable ${statCode} for the quality check ${rule}`);
-    statId = id;
-  }
-  out.set("select", "*,quality_finding!inner()");
-  out.set("quality_finding.rule", `eq.${rule}`);
-  out.set("quality_finding.stat_definition_id", statId === null ? "is.null" : `eq.${statId}`);
-  return out;
+  return qualityCheckFilter(out, check);
 }
 
 /** A unit of the hierarchy as the Links map needs it: its kind, name, link and physical locations. */
