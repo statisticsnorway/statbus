@@ -1,15 +1,20 @@
 ---
 id: 0jx3vj
 title: "Map's 'without a region' count asks /rest for quality_finding, which is gone"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["worker-0jx3vj"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-11-29
 updated: 2026-11-29
+doing_since: "2026-11-29T01:53"
+stage: "active"
+model: "claude-opus-4"
+branch: "review/5necw2-region-kinds"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Seen on slot c 2026-11-29 while checking 5necw2: HEAD /rest/statistical_unit?dom
 - [ ] The map at the country shows the missing_region count (a Playwright check reads the number)
 
 ## Notes
+
+
+## History
+- 2026-11-29T01:53 todo -> doing/active (take)
