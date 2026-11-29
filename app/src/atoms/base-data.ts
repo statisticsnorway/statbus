@@ -17,6 +17,7 @@ import { useCallback } from "react";
 
 import type { Database, Tables } from "@/lib/database.types";
 import { describeError } from "@/lib/error-format";
+import { createTabTimeFrameAtoms } from "@/lib/time-frame-selection";
 import { restClientAtom } from "./rest-client";
 import { authStatusUnstableDetailsAtom } from "./auth";
 
@@ -327,6 +328,20 @@ export const timeFramesAtom = atom((get) => get(baseDataAtom).timeFrames);
 export const defaultTimeFrameAtom = atom(
   (get) => get(baseDataAtom).defaultTimeFrame
 );
+// The time frame this tab shows (lib/time-frame-selection.ts): only its ident
+// is stored, in this tab's sessionStorage under 'timeFrameIdent', so each tab
+// keeps its own frame and a new tab opens on the live frame. The frame read is
+// always the entry with that ident in this tab's own timeFramesAtom, else the
+// default (live) frame, so its period and valid_on move with the tab's list
+// and nothing is written when they do. Setting it takes a frame and stores its
+// ident; RESET returns to the live frame.
+const tabTimeFrame = createTabTimeFrameAtoms(
+  () => sessionStorage,
+  timeFramesAtom,
+  defaultTimeFrameAtom
+);
+export const selectedTimeFrameIdentAtom = tabTimeFrame.identAtom;
+export const selectedTimeFrameAtom = tabTimeFrame.selectedAtom;
 export const hasStatisticalUnitsAtom = atom(
   (get) => get(baseDataAtom).hasStatisticalUnits
 );

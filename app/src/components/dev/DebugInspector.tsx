@@ -17,10 +17,10 @@ import {
   clearAndMarkJournalAtom,
   addEventJournalEntryAtom,
   requiredSetupRedirectAtom,
-  selectedTimeFrameAtom,
   initialAuthCheckCompletedAtom,
   MachineID,
 } from '@/atoms/app';
+import { selectedTimeFrameAtom } from '@/atoms/base-data';
 
 // Auth state atoms
 import {

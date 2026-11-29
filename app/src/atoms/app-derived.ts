@@ -25,9 +25,10 @@ import {
   baseDataAtom,
   refreshBaseDataAtom,
   timeFramesAtom,
+  defaultTimeFrameAtom,
+  selectedTimeFrameAtom,
   useBaseData,
 } from './base-data';
-import { reconcileSelectedTimeFrame } from '@/lib/time-frame';
 import { numberOfRegionsAtomAsync, settingsAtomAsync } from "./getting-started";
 import { restClientAtom } from './rest-client';
 import { useWorkerStatus } from './worker_status';
@@ -35,37 +36,12 @@ import { selectedUnitsAtom, queryAtom, filtersAtom } from './search';
 
 // Imports from the main app atom file
 import {
-  selectedTimeFrameAtom,
   initialAuthCheckCompletedAtom,
 } from './app';
 
 // ============================================================================
 // TIME FRAME ATOMS & HOOKS - DEPENDENT ON BASE DATA
 // ============================================================================
-
-export const defaultTimeFrameAtom = selectAtom(baseDataAtom, (data) => data.defaultTimeFrame, isEqual);
-
-/**
- * Keeps a valid time frame selected (public.time_frame, lib/time-frame.ts).
- *
- * The selection is remembered by ident. live and prev keep their ident as the
- * calendar moves while their period and valid_on change (valid_on of the live
- * frame is today), so the stored row is replaced by the current row with the
- * same ident. A selection whose ident no longer exists (a retired frame from an
- * older version) falls back to the default frame, the live frame.
- */
-export const timeFrameAutoSelectEffectAtom = atomEffect((get, set) => {
-  const answer = reconcileSelectedTimeFrame(
-    get(selectedTimeFrameAtom),
-    get(timeFramesAtom),
-    get(defaultTimeFrameAtom)
-  );
-  if (!answer) return;
-  if ("select" in answer) set(selectedTimeFrameAtom, answer.select);
-  // This tab's frames are behind the stored selection (another tab moved past midnight): fetch
-  // them again rather than write an older day back (reconcileSelectedTimeFrame).
-  else set(refreshBaseDataAtom);
-});
 
 export const useTimeFrame = () => {
   const [selectedTimeFrame, setSelectedTimeFrame] = useAtom(selectedTimeFrameAtom);

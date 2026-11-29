@@ -52,8 +52,7 @@ import { useGuardedEffect } from '@/hooks/use-guarded-effect'
 
 import type { Database, Enums, Tables, TablesInsert } from '@/lib/database.types'
 import { restClientAtom } from './rest-client'
-import { useBaseData } from './base-data'
-import { selectedTimeFrameAtom } from './app'
+import { selectedTimeFrameAtom, useBaseData } from './base-data'
 import { isAuthenticatedStrictAtom, authStateForDataFetchingAtom } from './auth'
 
 // ============================================================================

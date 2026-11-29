@@ -54,9 +54,9 @@ import {
   QUALITY,
 } from "../app/search/filters/url-search-params";
 
-import { selectedTimeFrameAtom, searchStateInitializedAtom } from './app'
+import { searchStateInitializedAtom } from './app'
 import { restClientAtom } from './rest-client'
-import { externalIdentTypesAtom, statDefinitionsAtom, useBaseData } from './base-data'
+import { externalIdentTypesAtom, selectedTimeFrameAtom, statDefinitionsAtom, useBaseData } from './base-data'
 
 // ============================================================================
 // SEARCH ATOMS - Replace SearchContext
