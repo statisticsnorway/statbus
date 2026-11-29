@@ -93,3 +93,4 @@ check 6: jhf 2026-11-29 23:18 'land it' after the focus rule and per-tab frame o
 - 2026-11-29T23:53 answer 2 acknowledged by rabbit
 - 2026-11-29T23:53 answer 3 acknowledged by rabbit
 - 2026-11-30T00:19 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-11-30T00:19 review 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
