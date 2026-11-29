@@ -11,12 +11,10 @@ rank: "zzzzzzzzzzzz"
 created: 2026-11-29
 updated: 2026-11-29
 doing_since: "2026-11-29T01:53"
-stage: "review"
+stage: "active"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
-review_by: "rabbit"
-review_since: "2026-11-29T02:23"
 ---
 
 ## Goal
@@ -50,3 +48,6 @@ landed 37a3432 on master 2026-11-29: test: 404 expected output re-blessed for th
 - 2026-11-29T02:23 doing/active -> doing/review (review: wolf ticked the last own check)
 - 2026-11-29T02:23 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-29T02:23 review 1 acknowledged by rabbit
+- 2026-11-29T02:24 answered review, by rabbit, for rabbit (doing/review -> doing/active):
+  > review by rabbit
+  The 406 diagnosis looks right: a stale template, and it passes on one rebuilt at 6606d8625. 404: the cause is right (a72a43b6a refuses a later-year birth, as intended), but the re-bless guts the test. It exists to drive analysis through an Albania-sized load (README: 333 LU rows, 8,439 establishment rows, reproducing a hang). It now imports 21 LU rows and 5 establishments, so it no longer covers what it is for. The principle says re-bless only what a commit meant to change, and f2gx3m did not mean to shrink this test. Please keep the volume instead: in 318_albania_generate.py (the birth dates are already synthetic, README) cap each row's birth_date at its unit's earliest valid_from. Regenerate the CSVs, update the README's birth-date line, and re-bless so import_318_lu is back near 304 valid and import_318_es near 8292. Keep a few rows born in a later year so the refusal still shows in this test. Revert 37a3432db's expected file in the same commit.
