@@ -46,6 +46,7 @@ check 2: test 'opens a new tab with nothing stored on the live frame'; Firefox t
 check 3: test 'follows the tab's list when valid_on moves, without writing'; reconcileSelectedTimeFrame removed
 check 4: tmp/xhwh8r-two-tabs.json: 0 requests/10s each, A live, B prev
 Firefox rerun tmp/xhwh8r-two-tabs.json (script records each tab's /rest/statistical_unit requests): tab A list filters existence_from=lte.2026-11-29&existence_until=gt.2026-11-29 (live, 10 rows); tab B after choosing prev: lte.2025-12-31/gt.2025-12-31 (0 rows, but the query is B's own frame); 0 list requests in 10 s in each; new tab C ident null, shows live. assert all true.
+check 4: tmp/xhwh8r-two-tabs.json: A requests valid_on 2026-11-29, B 2025-12-31, 0 repeats/10s each, C live
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
