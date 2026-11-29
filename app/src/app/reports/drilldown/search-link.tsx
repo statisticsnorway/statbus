@@ -49,7 +49,9 @@ export const SearchLink = ({
   readonly unitType: UnitType;
   readonly order?: string | null;
 }) => (
-  <Button asChild>
+  // Outline, as Map and Download chart beside it: dark fill marks what is picked on these pages
+  // (the unit type's tab, the measure, the view), so a way out is not dark (owner 2026-11-29 09:01).
+  <Button asChild variant="outline">
     <Link
       href={drilldownSearchHref({
         regionPath: region?.path ?? null,

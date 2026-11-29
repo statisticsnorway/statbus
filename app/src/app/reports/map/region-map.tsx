@@ -7,7 +7,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import useSWR from "swr";
-import { Eye, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, X } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { restClientAtom } from "@/atoms/rest-client";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
@@ -18,6 +18,7 @@ import { ViewControl } from "@/components/map/view-control";
 import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-states";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { reportingOf, valueOf, type Figures, type Measure } from "@/app/reports/drilldown/measures";
+import type { TopOrder } from "./map-url";
 
 interface MapRegion {
   path: string;
@@ -28,6 +29,8 @@ interface MapRegion {
 }
 
 const parentOf = (p: string) => p.split(".").slice(0, -1).join(".");
+/** The country ("") and every region from the top down to `p`: 46.01 gives "", 46, 46.01. */
+const pathsUpTo = (p: string) => ["", ...p.split(".").filter(Boolean).map((_, i, parts) => parts.slice(0, i + 1).join("."))];
 const whole = (x: number) => Math.round(x).toLocaleString("en");
 const oneDecimal = (x: number) => x.toLocaleString("en", { maximumFractionDigits: 1 });
 
@@ -41,6 +44,8 @@ export function RegionMap({
   unitType,
   frameName,
   isLoading,
+  order,
+  onOrderChange,
 }: {
   /** The selection's parts with their figures, the bars' own points. */
   readonly points: DrillDownPoint[] | null | undefined;
@@ -55,6 +60,9 @@ export function RegionMap({
   readonly unitType: UnitType;
   readonly frameName: string | null;
   readonly isLoading: boolean;
+  /** Which end of the primary the rows start from, the same choice as the top units' (map-url). */
+  readonly order: TopOrder;
+  readonly onOrderChange: (order: TopOrder) => void;
 }) {
   const client = useAtomValue(restClientAtom);
   const at = region?.path ?? "";
@@ -90,8 +98,8 @@ export function RegionMap({
         ? []
         : [...(points ?? [])]
             .filter((p) => parentOf(p.path) === at)
-            .sort((a, b) => valueOf(b, primary.key) - valueOf(a, primary.key)),
-    [points, isLeaf, at, primary]
+            .sort((a, b) => (order === "desc" ? 1 : -1) * (valueOf(b, primary.key) - valueOf(a, primary.key))),
+    [points, isLeaf, at, primary, order]
   );
   const go = useCallback(
     (p: DrillDownPoint | null) => {
@@ -298,6 +306,36 @@ export function RegionMap({
         <UnitMap onReady={onReady} className="absolute inset-0" />
       </div>
       <div className="min-w-0 flex-1 space-y-3 self-stretch overflow-x-auto border-t p-3 text-sm md:min-w-[24rem] md:border-l md:border-t-0">
+        {/* The way up (owner 2026-11-29 08:38): every level above the selection is a link, as on
+            the search's map, so any level is one click away; the X clears the region filter. */}
+        <nav aria-label="Region trail" className="flex flex-wrap items-center gap-1" data-reports-map-trail="">
+          {pathsUpTo(at).map((p, i, all) => (
+            <span key={p || "country"} className="flex items-center gap-1">
+              {i > 0 && <span className="text-gray-400">›</span>}
+              {i === all.length - 1 ? (
+                <span className="font-medium" aria-current="location">
+                  {nameOf(p)}
+                </span>
+              ) : (
+                <button type="button" className="underline-offset-2 hover:underline" onClick={() => goPath(p)}>
+                  {nameOf(p)}
+                </button>
+              )}
+            </span>
+          ))}
+          {at && (
+            <button
+              type="button"
+              className="ml-1 rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
+              title={`Show all of ${nameOf("")}`}
+              aria-label="Clear the region"
+              onClick={() => goPath("")}
+              data-reports-map-trail-clear=""
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </nav>
         {selection && selection.count === 0 && !isLeaf && <MapEmptyNote frameName={frameName} />}
         {/* One table: the selection's own row on top, framed, then its parts, largest first by
             the primary. Comparing regions is reading down a column. */}
@@ -346,8 +384,20 @@ export function RegionMap({
             </tr>
             {!isLeaf && parts.length > 0 && (
               <tr>
-                <td colSpan={measures.length + 2} className="pt-3 text-xs font-medium uppercase tracking-wide text-gray-500">
-                  {parts.length} {at ? "subregions" : "regions"}, largest {primary.key === "count" ? "count" : primary.label.toLowerCase()} first
+                <td colSpan={measures.length + 2} className="pt-3 pb-1">
+                  {/* Says what the rows are and turns their order, as the top units' heading does
+                      (owner 2026-11-29 09:28): one look for "sorted by, click to turn". */}
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 rounded text-sm font-medium text-gray-900 hover:text-gray-600"
+                    title={order === "desc" ? "Show the smallest first" : "Show the largest first"}
+                    onClick={() => onOrderChange(order === "desc" ? "asc" : "desc")}
+                    data-reports-map-region-order={order}
+                  >
+                    The {parts.length} {at ? (parts.length === 1 ? "subregion" : "subregions") : parts.length === 1 ? "region" : "regions"} by{" "}
+                    {primary.label.toLowerCase()}, {order === "desc" ? "largest" : "smallest"} first
+                    {order === "desc" ? <ArrowDown className="h-4 w-4" /> : <ArrowUp className="h-4 w-4" />}
+                  </button>
                 </td>
               </tr>
             )}

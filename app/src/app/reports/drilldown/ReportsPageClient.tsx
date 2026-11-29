@@ -23,7 +23,6 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
-import { WithinNote } from "@/app/reports/drilldown/within-note";
 import { unitOrderParam } from "@/app/reports/drilldown/region-units";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -189,15 +188,19 @@ export default function ReportsPageClient({}) {
         Gain data insights by drilling through the bar charts below
       </p>
       <div className="w-full space-y-1">
-        {/* The unit type and the measure on one line (owner 2026-11-28 22:38). */}
+        {/* The unit type and the measure on one line (owner 2026-11-28 22:38), two groups set
+            apart quietly by a thin line (owner 2026-11-29 09:01, no labels 09:05). */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 p-2">
-          <div>
+          <div data-drilldown-group="unit-type">
             <UnitTypeTabs
               value={selectedUnitType}
               onValueChange={setSelectedUnitType}
             />
           </div>
-          <MeasureTabs measures={allMeasures} value={primary.key} onValueChange={setPrimaryKey} />
+          <div className="hidden h-9 w-px bg-gray-200 sm:block" aria-hidden />
+          <div data-drilldown-group="measure">
+            <MeasureTabs measures={allMeasures} value={primary.key} onValueChange={setPrimaryKey} />
+          </div>
         </div>
         <div className="space-y-8 p-2">
           <div className="space-y-6 bg-gray-50 p-4" data-drilldown-region-panel="">
@@ -210,8 +213,8 @@ export default function ReportsPageClient({}) {
                       points={drillDown.breadcrumb.region}
                       selected={region}
                       onSelect={setRegion}
+                      within={{ kind: "activity", point: activityCategory, onClear: () => setActivityCategory(null) }}
                     />
-                    <WithinNote kind="activity" point={activityCategory} onClear={() => setActivityCategory(null)} />
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     {hasActiveDrilldownFilter && (
@@ -283,8 +286,8 @@ export default function ReportsPageClient({}) {
                       points={drillDown.breadcrumb.activity_category}
                       selected={activityCategory}
                       onSelect={setActivityCategory}
+                      within={{ kind: "region", point: region, onClear: () => setRegion(null) }}
                     />
-                    <WithinNote kind="region" point={region} onClear={() => setRegion(null)} />
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     {hasActiveDrilldownFilter && (
@@ -344,11 +347,12 @@ export default function ReportsPageClient({}) {
               </div>
             ) : null}
           </div>
-          {/* Below both drilldowns, the ways from the selection to its units (owner 2026-11-28
+          {/* Below both drilldowns, the ways from their joint selection to its units (owner 2026-11-28
               21:07): Reports → Map shows them by region or as the top units, with the same unit
               type, region and activity as filters it can widen; Statistical Units lists them all
-              in Search. */}
-          <div className="flex flex-wrap items-center justify-end gap-2 bg-gray-50 p-6" data-drilldown-units-section="">
+              in Search. They belong to the two panels, so they sit right under them, not in a
+              card of their own (owner 2026-11-29 08:24). */}
+          <div className="-mt-6 flex flex-wrap items-center justify-end gap-2" data-drilldown-units-section="">
             <Button asChild variant="outline">
               <Link
                 href={mapHref({

@@ -20,6 +20,7 @@ import { fetchSearchPageDataAtom, searchPageDataAtom, searchPageDataReadyAtom } 
 import { fetchWithAuthRefresh } from "@/context/RestClientStore";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { OptionsFilter } from "@/app/search/components/options-filter";
+import { ACTIVE_FILTER_LOOK } from "@/app/search/components/table-toolbar";
 import type { SearchFilterOption } from "@/app/search/search";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -141,7 +142,7 @@ export default function ReportsMapPage() {
   // One picker per filter, Search's own popover; picking sets it, picking it again lifts it.
   const picker = (title: string, options: SearchFilterOption[], key: FilterKey) => (
     <OptionsFilter
-      className="h-9 p-2"
+      className="p-2"
       title={title}
       options={options}
       selectedValues={state[key] ? [state[key]] : []}
@@ -169,16 +170,41 @@ export default function ReportsMapPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-2" data-reports-map="">
-      <header>
-        <h1 className="mb-3 text-2xl">Map: Statistical variables by region</h1>
-        <p className="text-gray-600">
-          Where the units are and which carry the totals, within the filters you choose. Search lists all of them.
-        </p>
-      </header>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      {/* The two views of the same units, at the title's right as Search's view switch (owner
+          2026-11-29 08:36); a toggle that marks the view shown, so it reads as where you are. */}
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <h1 className="mb-3 text-2xl">Map: Statistical variables by region</h1>
+          <p className="text-gray-600">
+            Where the units are and which carry the totals, within the filters you choose. Search lists all of them.
+          </p>
+        </div>
+        <div className="flex rounded-md border bg-white p-0.5" role="group" aria-label="Show the units as" data-reports-map-view="">
+          {views.map(({ view, label, Icon }) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={state.view === view}
+              className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium ${
+                state.view === view ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
+              }`}
+              onClick={() => go({ view })}
+              data-reports-map-view-option={view}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </header>
+      {/* Two groups of choices, set apart quietly (owner 2026-11-29 09:01, no labels 09:05): what
+          is counted (the unit type) and what it is measured by, a thin line between. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div data-reports-map-group="unit-type">
           <UnitTypeTabs value={state.unitType} onValueChange={(unitType) => go({ unitType })} />
         </div>
+        <div className="hidden h-9 w-px bg-gray-200 sm:block" aria-hidden />
+        <div data-reports-map-group="measures">
         {/* The map's table holds several measures side by side, so the map picks one to draw and
             checks others to show beside it (MeasurePicker); the top units are bars of one. */}
         {state.view === "map" && measures.length > 0 && state.variable && (
@@ -193,64 +219,42 @@ export default function ReportsMapPage() {
         {state.view === "top" && measures.length > 0 && state.variable && (
           <MeasureTabs measures={measures} value={state.variable} onValueChange={(key) => go({ variable: key })} />
         )}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2" data-reports-map-filters="">
+      <div className={`flex flex-wrap items-center gap-2 ${ACTIVE_FILTER_LOOK}`} data-reports-map-filters="">
         {picker("Region", regionOptions, "regionPath")}
         {picker("Activity", activityOptions, "activityPath")}
         {picker("Sector", sectorOptions, "sectorPath")}
         {picker("Legal form", legalFormOptions, "legalFormCode")}
         {picker("Status", statusOptions, "statusCode")}
         {picker("Country", countryOptions, "countryId")}
+        {/* As Search's Clear filters (reset-filter-button.tsx): a quiet text button, shown only
+            while a filter narrows the units. */}
+        {chips.length > 0 && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-9 px-2 text-gray-600 hover:text-gray-900"
+            onClick={() => go(Object.assign({}, ...chips.map((c) => c.clear)))}
+            data-reports-map-clear-filters=""
+          >
+            <X className="h-4 w-4" />
+            Clear filters
+          </Button>
+        )}
       </div>
       <div className="space-y-3 rounded bg-gray-50 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm" data-reports-map-scope="">
-            <span className="text-gray-500">{unitsLabel}</span>
-            {chips.length === 0 && <span className="text-gray-500">everywhere</span>}
-            {chips.map((c, i) => (
-              <span key={c.key} className="flex items-center gap-1.5">
-                <span className="text-gray-400">{i === 0 ? "in" : "and"}</span>
-                <span className="flex items-center gap-1 rounded border border-gray-300 bg-white py-0.5 pl-1.5 pr-0.5 font-medium" data-reports-map-chip={c.key}>
-                  {c.label}
-                  <button
-                    type="button"
-                    className="rounded p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-900"
-                    title={`Lift ${c.label}`}
-                    aria-label={`Lift ${c.label}`}
-                    onClick={() => go(c.clear)}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-              </span>
-            ))}
-          </p>
-          {/* Two views of the same units, as Search's list and map. */}
-          <div className="flex rounded-md border bg-white p-0.5" role="group" aria-label="Show the units as" data-reports-map-view="">
-            {views.map(({ view, label, Icon }) => (
-              <button
-                key={view}
-                type="button"
-                aria-pressed={state.view === view}
-                className={`flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${
-                  state.view === view ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
-                }`}
-                onClick={() => go({ view })}
-                data-reports-map-view-option={view}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
+        {/* The filters say what the units are, in their own buttons (owner 2026-11-29 08:36), so
+            no sentence of chips repeats them here. */}
         {state.view === "map" ? (
           <MapView state={state} measures={measures} validOn={validOn} frameName={selectedTimeFrame?.name ?? null} lookups={lookups} go={go} />
         ) : (
           <TopUnitsView state={state} variable={variable} unitsLabel={unitsLabel} validOn={validOn} chips={chips} go={go} />
         )}
         <div className="flex justify-end">
-          <Button asChild>
+          {/* Outline, as Download chart: dark fill marks what is picked (owner 2026-11-29 09:01). */}
+          <Button asChild variant="outline">
             <Link href={mapSearchHref(state)} data-reports-map-search="">
               <Search className="mr-1.5 h-4 w-4" />
               Statistical Units
@@ -321,6 +325,8 @@ function MapView({
       unitType={state.unitType}
       frameName={frameName}
       isLoading={isLoading}
+      order={state.order}
+      onOrderChange={(order) => go({ order })}
     />
   );
 }

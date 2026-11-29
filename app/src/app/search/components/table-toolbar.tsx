@@ -37,10 +37,10 @@ import {
  * tried): a solid dark border and a bold title on its button, and its value badges dark with white
  * medium-weight text, heavy enough to read on the dark fill. Every filter button marks itself with
  * data-filter-active while it has a value (OptionsFilter, ConditionalFilter, ExternalIdentFilter);
- * this toolbar styles what the marker names, so the look is defined once. Quality's orange badge
- * keeps its colour, which marks a quality finding.
+ * this toolbar styles what the marker names, so the look is defined once (Reports → Map's filter bar
+ * uses it too). Quality's orange badge keeps its colour, which marks a quality finding.
  */
-const ACTIVE_FILTER_LOOK = [
+export const ACTIVE_FILTER_LOOK = [
   "[&_[data-filter-active]]:border-solid",
   "[&_[data-filter-active]]:border-gray-700",
   "[&_[data-filter-active]]:font-semibold",
