@@ -1,99 +1,80 @@
 "use client";
 
-// About (4tab5b, owner 2026-11-29 15:02): StatBus itself, the system this installation runs: what
-// it is, the version running here, where to read more (the guides, statbus.org), its source and
-// licence. Facts of the installation's own data (activity standard, variables, data sources) live
-// on the dashboard and in getting started; the guides on the Documentation page. The footer's
-// StatBus logo leads here.
-import Link from "next/link";
+// About (4tab5b, owner 2026-11-29 16:49): one short page. A sentence of what StatBus is, with
+// statbus.org and the source code linked in it, then the guides for the version running here,
+// for using StatBus and for operating an installation. The version itself is in the footer; the
+// footer's StatBus logo leads here.
 import Image from "next/image";
 import { useAtomValue } from "jotai";
-import { BookOpen, Code2, ExternalLink, Scale } from "lucide-react";
+import { BookOpen, ExternalLink, Wrench } from "lucide-react";
 import logo from "@/../public/statbus-logo.png";
+import { installationCountryAtom } from "@/atoms/getting-started";
 import { artifactSHAAtom, runningIdentityAtom } from "@/atoms/running-identity";
-import { runningVersionDisplay, runningVersionLabel } from "@/lib/running-identity";
+import { docAtVersion, runningDocsRef } from "@/lib/running-identity";
 import { statbusConfig } from "@/lib/statbus-config";
+import { OPERATOR_GUIDES, USER_GUIDES, type Guide } from "./guides";
 
-/** One place to read more: a title that opens it, and a line saying what is there. */
-function Place({ icon, title, summary, href, external }: { icon: React.ReactNode; title: string; summary: string; href: string; external?: boolean }) {
+const outward = "font-medium text-gray-900 underline underline-offset-2 hover:text-gray-600";
+
+function GuideList({ guides, docsRef }: { guides: readonly Guide[]; docsRef: string }) {
   return (
-    <li className="flex items-start gap-3" data-about-link={href}>
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <div>
-        {external ? (
-          <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-gray-900 underline-offset-2 hover:underline">
-            {title}
+    <ol className="space-y-3">
+      {guides.map((g) => (
+        <li key={g.path} data-guide={g.path}>
+          <a href={docAtVersion(docsRef, g.path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-gray-900 underline-offset-2 hover:underline">
+            {g.title}
             <ExternalLink className="h-3.5 w-3.5 text-gray-400" />
           </a>
-        ) : (
-          <Link href={href} className="font-medium text-gray-900 underline-offset-2 hover:underline">
-            {title}
-          </Link>
-        )}
-        <p className="text-sm text-gray-600">{summary}</p>
-      </div>
-    </li>
+          <p className="text-sm text-gray-600">{g.summary}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
 export default function AboutPage() {
+  const country = useAtomValue(installationCountryAtom);
   const runningIdentity = useAtomValue(runningIdentityAtom);
   const artifactSHA = useAtomValue(artifactSHAAtom);
-  const version = runningVersionDisplay(runningIdentity, artifactSHA, statbusConfig.fallbackVersion, statbusConfig.fallbackCommit);
+  const docsRef = runningDocsRef(runningIdentity, artifactSHA, statbusConfig.fallbackVersion, statbusConfig.fallbackCommit);
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-10 px-4 py-10" data-about-page="">
-      <header className="flex items-center gap-4">
-        <Image src={logo} alt="" className="h-14 w-14" />
-        <div>
+      <header className="flex items-start gap-4">
+        <Image src={logo} alt="" className="h-14 w-14 shrink-0" />
+        <div className="space-y-2">
           <h1 className="text-2xl font-semibold text-gray-900">About StatBus</h1>
-          <p className="text-gray-600">
-            A statistical business register for national statistics offices, made by Statistics Norway and open
-            source.
+          <p className="text-gray-700">
+            StatBus is a statistical business register: it keeps {country?.name ? `${country.name}'s` : "a country's"}{" "}
+            enterprises, legal units and establishments, how they belong together and how they change over time.
+            Statistics Norway makes it, and it is open source: read more at{" "}
+            <a href="https://www.statbus.org" target="_blank" rel="noreferrer" className={outward} data-about-link="statbus.org">
+              statbus.org
+            </a>{" "}
+            or see{" "}
+            <a href="https://github.com/statisticsnorway/statbus" target="_blank" rel="noreferrer" className={outward} data-about-link="source">
+              its source code
+            </a>
+            .
           </p>
         </div>
       </header>
 
-      <dl className="rounded border bg-white px-4 py-2 text-sm">
-        <div className="grid grid-cols-[12rem_1fr] gap-3 py-1.5" data-about-fact="version">
-          <dt className="text-gray-500">Version running here</dt>
-          <dd className="text-gray-900">
-            <a href={version.href} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
-              {runningVersionLabel(version)}
-            </a>
-          </dd>
-        </div>
-      </dl>
+      <section className="space-y-3" data-documentation-section="using">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+          <BookOpen className="h-5 w-5 text-gray-500" />
+          Using StatBus
+        </h2>
+        <GuideList guides={USER_GUIDES} docsRef={docsRef} />
+      </section>
 
-      <ul className="space-y-4">
-        <Place
-          icon={<BookOpen className="h-5 w-5 text-gray-500" />}
-          title="Documentation"
-          summary="Guides for using StatBus and for operating an installation, for the version running here."
-          href="/documentation"
-        />
-        <Place
-          icon={<Image src={logo} alt="" className="h-5 w-5" />}
-          title="statbus.org"
-          summary="What StatBus is, who uses it, and news of the project."
-          href="https://www.statbus.org"
-          external
-        />
-        <Place
-          icon={<Scale className="h-5 w-5 text-gray-500" />}
-          title="Licence: Apache 2.0"
-          summary="Free to use, change and share, under the Apache License, Version 2.0. Copyright Statistics Norway."
-          href="https://github.com/statisticsnorway/statbus/blob/master/LICENSE"
-          external
-        />
-        <Place
-          icon={<Code2 className="h-5 w-5 text-gray-500" />}
-          title="Source code on GitHub"
-          summary="Its code, its releases and its issue tracker."
-          href="https://github.com/statisticsnorway/statbus"
-          external
-        />
-      </ul>
+      <section className="space-y-3" data-documentation-section="operating">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+          <Wrench className="h-5 w-5 text-gray-500" />
+          Operating an installation
+        </h2>
+        <GuideList guides={OPERATOR_GUIDES} docsRef={docsRef} />
+      </section>
     </main>
   );
 }

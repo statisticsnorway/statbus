@@ -51,7 +51,7 @@ export function CommandPaletteTriggerMobileMenuButton({
       onClick={showCommandPalette}
       data-menu-button=""
     >
-      <Menu className="h-7 w-7" />
+      <Menu className="h-7 w-7" strokeWidth={2.75} />
     </Button>
   );
 }

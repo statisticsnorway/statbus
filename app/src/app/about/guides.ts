@@ -1,5 +1,5 @@
 /**
- * The guides on the Documentation page (4tab5b), chosen from doc/ for their reader from the
+ * The guides on the About page (4tab5b), chosen from doc/ for their reader from the
  * inventory of 2026-11-29 (tmp/about-doc-inventory.md, task 4tab5b Notes), in reading order: users
  * go from task to concept to specifics; operators follow an installation's life. Developer and
  * SSB-hosting documents are left out. Each links to the document at the running version.
@@ -12,7 +12,7 @@ export interface Guide {
 }
 
 export const USER_GUIDES: readonly Guide[] = [
-  { title: "Using StatBus", summary: "Access levels, the web interface, the order to load data in, demo data, users and API keys.", path: "doc/USAGE.md" },
+  { title: "User guide", summary: "Access levels, the web interface, the order to load data in, demo data, users and API keys.", path: "doc/USAGE.md" },
   { title: "Methodological guideline", summary: "Statistical units (establishment, legal unit, enterprise, groups), their attributes and how they are maintained.", path: "doc/METHODOLOGICAL_GUIDELINE.md" },
   { title: "Domain models", summary: "What is observed (legal, physical) and what StatBus derives from it (statistical units, power groups).", path: "doc/DOMAIN-MODELS.md" },
   { title: "Primary units", summary: "What an enterprise takes from its primary legal unit or establishment.", path: "doc/primary-units.md" },
