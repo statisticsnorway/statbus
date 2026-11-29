@@ -17,7 +17,7 @@ import { useCallback } from "react";
 
 import type { Database, Tables } from "@/lib/database.types";
 import { describeError } from "@/lib/error-format";
-import { createTabTimeFrameAtoms } from "@/lib/time-frame-selection";
+import { createTabTimeFrameAtoms, framesAreStale, localDay } from "@/lib/time-frame-selection";
 import { restClientAtom } from "./rest-client";
 import { authStatusUnstableDetailsAtom } from "./auth";
 
@@ -81,6 +81,11 @@ export interface BaseData {
   statbusUsers: Tables<"user">[];
   timeFrames: Tables<"time_frame">[];
   defaultTimeFrame: Tables<"time_frame"> | null;
+  /**
+   * The browser's day (localDay) when timeFrames was read; null before it was. A frame that moves
+   * with the day is out of date once this is an earlier day (framesAreStale).
+   */
+  timeFramesReadOn: string | null;
   hasStatisticalUnits: boolean;
 }
 
@@ -92,6 +97,7 @@ const getInitialBaseData = (): BaseData => ({
   statbusUsers: [],
   timeFrames: [],
   defaultTimeFrame: null,
+  timeFramesReadOn: null,
   hasStatisticalUnits: getCachedHasStatisticalUnits() ?? false,
 });
 
@@ -101,6 +107,7 @@ const initialBaseData: BaseData = {
   statbusUsers: [],
   timeFrames: [],
   defaultTimeFrame: null,
+  timeFramesReadOn: null,
   hasStatisticalUnits: false,
 };
 
@@ -201,6 +208,7 @@ export const baseDataPromiseAtom = atomWithRefresh<Promise<BaseData>>(
         statbusUsers: statbusUsersResult.data || [],
         timeFrames: timeFramesResult.data || [],
         defaultTimeFrame,
+        timeFramesReadOn: timeFramesResult.error ? null : localDay(),
         hasStatisticalUnits,
       };
     } catch (error) {
@@ -241,6 +249,9 @@ function isBaseDataEqual(a: BaseData, b: BaseData): boolean {
   const frameKey = (frames: ReadonlyArray<Tables<"time_frame">>) =>
     frames.map((f) => `${f.ident}:${f.name}:${f.valid_from}:${f.valid_to}:${f.valid_on}`).join(",");
   if (frameKey(a.timeFrames) !== frameKey(b.timeFrames)) return false;
+  // The day the frames were read: a new read on a later day is news even when the frames are the
+  // same, or framesAreStale would ask again on every focus.
+  if (a.timeFramesReadOn !== b.timeFramesReadOn) return false;
 
   return true;
 }
@@ -350,6 +361,18 @@ export const hasStatisticalUnitsAtom = atom(
 export const refreshBaseDataAtom = atom(null, (_get, set) => {
   // get is not used
   set(baseDataPromiseAtom);
+});
+
+/**
+ * Reads the base data again when the tab's frames are out of date for the frame it shows
+ * (framesAreStale: a later day, a live or relative frame), so a tab on the live frame comes back
+ * on today after a night away (owner 2026-11-29 22:49). Called when the tab gets focus; on the
+ * same day, or on a fixed frame, it reads nothing.
+ */
+export const refreshStaleTimeFramesAtom = atom(null, (get, set) => {
+  if (framesAreStale(get(selectedTimeFrameAtom), get(baseDataAtom).timeFramesReadOn, localDay())) {
+    set(baseDataPromiseAtom);
+  }
 });
 
 // ============================================================================

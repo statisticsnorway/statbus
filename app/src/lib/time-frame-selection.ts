@@ -5,6 +5,23 @@ import type { TimeFrame } from "./time-frame";
 /** The sessionStorage key holding the ident of the time frame this tab shows. */
 export const TIME_FRAME_IDENT_KEY = "timeFrameIdent";
 
+/** A day in the browser's own calendar, as "YYYY-MM-DD". */
+export function localDay(date: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * Whether a tab's list of frames is out of date for the frame it shows (owner 2026-11-29 22:49):
+ * the list was read on an earlier day than today, and the frame moves with the day, the live frame
+ * (valid_on is today) and the relative ones (the previous year moves on 1 January). A fixed frame
+ * never moves, so its tab never needs the list again. The days compare as "YYYY-MM-DD" text.
+ */
+export function framesAreStale(shown: TimeFrame | null, readOn: string | null, today: string): boolean {
+  if (!shown || !readOn) return false;
+  return shown.kind !== "fixed" && readOn < today;
+}
+
 type SetFrame = TimeFrame | null | typeof RESET;
 
 /**
