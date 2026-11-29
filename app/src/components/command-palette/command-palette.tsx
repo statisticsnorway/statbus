@@ -19,7 +19,7 @@ import { getBrowserRestClient } from "@/context/RestClientStore";
 import { toast } from "@/hooks/use-toast";
 import { useProgressDownload } from "@/hooks/use-progress-download";
 import { getUploadPath } from "@/lib/import-mode-paths";
-import type { Tables } from "@/lib/database.types";
+import type { Enums, Tables } from "@/lib/database.types";
 import { groupTimeFrames } from "@/lib/time-frame";
 import { TimeFrameGroupHeading } from "@/components/time-frame-group-heading";
 import {
@@ -80,6 +80,8 @@ export function CommandPalette() {
   const [allDefinitions, setAllDefinitions] = useState<Tables<'import_definition'>[]>([]);
   const [selectedDefinition, setSelectedDefinition] = useState<Tables<'import_definition'> | null>(null);
   const [selectedTimeFrameIdent, setSelectedTimeFrameIdent] = useState<string | null>(null);
+  // The review mode chosen, held while the next page asks what an empty cell does (dbmsxy).
+  const [selectedReview, setSelectedReview] = useState<boolean | null>(null);
 
   // Clone-job flow state
   const [cloneSourceJob, setCloneSourceJob] = useState<ImportJobWithDefinition | null>(null);
@@ -212,7 +214,7 @@ export function CommandPalette() {
     }
   };
 
-  const handleCreateJob = async (review: boolean | null) => {
+  const handleCreateJob = async (emptyCells: Enums<"import_empty_cells">) => {
     if (!selectedDefinition) return;
     setOpen(false);
     resetPages();
@@ -223,7 +225,9 @@ export function CommandPalette() {
         timeFrameIdent: selectedTimeFrameIdent,
         defaultValidFrom: null,
         defaultValidTo: null,
-        review,
+        review: selectedReview,
+        emptyCells,
+        emptyCellsClearColumns: null,
       });
       router.push(getUploadPath(selectedDefinition.mode, job.slug));
       toast({ title: `Created job ${job.id}` });
@@ -264,6 +268,9 @@ export function CommandPalette() {
         defaultValidFrom: cloneSourceJob.default_valid_from,
         defaultValidTo: cloneSourceJob.default_valid_to,
         review,
+        // A clone answers empty cells as its source did, column by column too.
+        emptyCells: cloneSourceJob.empty_cells,
+        emptyCellsClearColumns: cloneSourceJob.empty_cells_clear_columns,
       });
       router.push(getUploadPath(def.mode, job.slug));
       toast({ title: `Cloned as job ${job.id}` });
@@ -278,6 +285,7 @@ export function CommandPalette() {
     'create-job-definition': 'Search definitions...',
     'create-job-time': 'Select time frame...',
     'create-job-review': 'Select review mode...',
+    'create-job-empty-cells': 'What does an empty cell do?',
     'clone-job-review': 'Select review mode...',
   };
 
@@ -733,14 +741,34 @@ export function CommandPalette() {
               { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
               { label: 'Review mode' },
             )}>
-              <CommandItem onSelect={() => handleCreateJob(null)} value="Review if errors (auto)">
+              <CommandItem onSelect={() => { setSelectedReview(null); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Review if errors (auto)">
                 Review if errors (auto)
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob(true)} value="Always review">
+              <CommandItem onSelect={() => { setSelectedReview(true); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Always review">
                 Always review
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob(false)} value="Never review" keywords={["skip"]}>
+              <CommandItem onSelect={() => { setSelectedReview(false); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Never review" keywords={["skip"]}>
                 Never review
+              </CommandItem>
+            </CommandGroup>
+          )}
+
+          {/* ===== CREATE JOB: WHAT AN EMPTY CELL DOES (dbmsxy) ===== */}
+          {page === 'create-job-empty-cells' && (
+            <CommandGroup heading={crumbHeading(
+              { label: 'Create job', goToDepth: 0 },
+              { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
+              { label: 'Empty cells' },
+            )}>
+              <CommandItem onSelect={() => handleCreateJob('keep')} value="Empty cells keep the stored value" keywords={["keep"]}>
+                An empty cell keeps the stored value
+              </CommandItem>
+              <CommandItem onSelect={() => handleCreateJob('clear')} value="Empty cells clear the stored value" keywords={["clear", "blank"]}>
+                An empty cell clears the stored value
+              </CommandItem>
+              <CommandItem onSelect={() => handleCreateJob('keep')} value="Choose per column on the upload page" keywords={["per column", "advanced"]}>
+                <span>Choose column by column</span>
+                <span className="ml-auto text-xs text-muted-foreground">on the upload page, under Advanced</span>
               </CommandItem>
             </CommandGroup>
           )}

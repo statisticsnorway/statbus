@@ -58,13 +58,17 @@ export function ImportJobUpload({
   const [uploadProgress, setUploadProgress] = useState(0);
   // dbmsxy: what an empty cell in an imported column does to the stored value: keep it (default),
   // clear it in every column, or clear it only in the columns ticked below.
+  // The job's own choice (set when it was created, e.g. from the command palette) is the start.
   const [emptyCells, setEmptyCells] = useState<Enums<"import_empty_cells">>(
-    "keep"
+    job?.empty_cells ?? "keep"
   );
-  const [clearColumns, setClearColumns] = useState<string[]>([]);
+  const [clearColumns, setClearColumns] = useState<string[]>(
+    job?.empty_cells_clear_columns ?? []
+  );
   // Simple (default) imports as today: an empty cell keeps the stored value and no choice is shown.
-  // Advanced shows what an empty cell does, down to each column (dbmsxy).
-  const [advanced, setAdvanced] = useState(false);
+  // Advanced shows what an empty cell does, down to each column (dbmsxy); it opens by itself for a
+  // job that already answers otherwise.
+  const [advanced, setAdvanced] = useState((job?.empty_cells ?? "keep") !== "keep");
   // The job's columns whose empty cell may clear a stored value (public.clearable_columns).
   const [clearable, setClearable] = useState<string[]>([]);
   const router = useRouter();

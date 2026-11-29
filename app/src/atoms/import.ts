@@ -580,6 +580,9 @@ export const createImportJobFromDefinitionAtom = atom(
     defaultValidFrom: string | null;
     defaultValidTo: string | null;
     review: boolean | null;
+    // What an empty cell does (public.import_job.empty_cells); per_column lists its columns.
+    emptyCells: Enums<'import_empty_cells'>;
+    emptyCellsClearColumns: string[] | null;
   }): Promise<Tables<'import_job'>> => {
     const client = get(restClientAtom);
     if (!client) throw new Error("Client not initialized");
@@ -591,6 +594,8 @@ export const createImportJobFromDefinitionAtom = atom(
         default_valid_from: params.defaultValidFrom,
         default_valid_to: params.defaultValidTo,
         review: params.review,
+        empty_cells: params.emptyCells,
+        empty_cells_clear_columns: params.emptyCellsClearColumns,
         // These NOT NULL columns are populated by the BEFORE INSERT trigger (import_job_derive)
         data_table_name: null!, slug: null!, upload_table_name: null!, expires_at: null!,
       }).select("*").single();
