@@ -1,15 +1,20 @@
 ---
 id: facjtn
 title: "Tests 404 and 406 fail at master 94dd3b12f"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["facjtn-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-11-29
 updated: 2026-11-29
+doing_since: "2026-11-29T01:53"
+stage: "active"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_b"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Seen 2026-11-29 on slot c with a template at master's schema (tmp/test-5necw2-40
 - [ ] ./dev.sh test 404_regression_albania_import 406_regular_user_edits_part_of_another_users_record passes, each hunk explained in a note
 
 ## Notes
+
+
+## History
+- 2026-11-29T01:53 todo -> doing/active (take)
