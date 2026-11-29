@@ -3,13 +3,11 @@
 import { useDrillDownData } from "@/app/reports/drilldown/use-drill-down-data";
 import { useMemo, useState } from "react";
 import type { Chart } from "highcharts";
-import { Map as MapIcon } from "lucide-react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { BreadCrumb } from "@/app/reports/drilldown/bread-crumb";
 import { DrillDownChart } from "@/app/reports/drilldown/drill-down-chart";
 import { SearchLink } from "@/app/reports/drilldown/search-link";
 import { MeasureTabs } from "@/app/reports/drilldown/measure-tabs";
-import { mapHref } from "@/app/reports/map/map-url";
 import { valueOf, type Measure } from "@/app/reports/drilldown/measures";
 import { useBaseData } from "@/atoms/base-data";
 import { useTimeFrame } from "@/atoms/app-derived";
@@ -24,8 +22,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { unitOrderParam } from "@/app/reports/drilldown/region-units";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { UnderMenu } from "@/components/under-menu";
+import { filtersOf } from "@/app/reports/reports-filters";
+import { filterChips, ReportsFilterBar, ReportsViewToggle, useReportsFilterOptions } from "@/app/reports/reports-filter-bar";
 
 export default function ReportsPageClient({}) {
   const [highchartsModulesLoaded, setHighchartsModulesLoaded] = useState(false);
@@ -39,6 +38,7 @@ export default function ReportsPageClient({}) {
     useState(false);
   const {
     drillDown,
+    isCurrent,
     isLoading,
     selectedUnitType,
     setSelectedUnitType,
@@ -53,6 +53,13 @@ export default function ReportsPageClient({}) {
   // the rest of the state; it redraws the same selection, so it replaces the history entry rather
   // than add one.
   const setPrimaryKey = (measure: string) => navigate({ measure }, "replace");
+  // The Insight reports' shared filters (c71es0): a filter picked is a step, as a drill is.
+  const { options: filterOptions } = useReportsFilterOptions();
+  const filters = filtersOf(urlState);
+  // The filters the panels do not drill, which narrow both: the top level the bars scale to is
+  // theirs, and a downloaded chart names them.
+  const otherFilterChips = filterChips({ ...filters, regionPath: null, activityPath: null }, filterOptions);
+  const topLevelKey = JSON.stringify({ ...filters, regionPath: null, activityPath: null });
 
   const { statDefinitions } = useBaseData();
   const { selectedTimeFrame } = useTimeFrame();
@@ -103,6 +110,7 @@ export default function ReportsPageClient({}) {
   const baseSubtitleLine = joinSubtitleParts([
     unitTypeLabel,
     selectedYear !== null ? `Year: ${selectedYear}` : null,
+    ...otherFilterChips.map((c) => c.label),
   ]);
 
   // Region/activity each get their own line once either is active — a long
@@ -151,15 +159,13 @@ export default function ReportsPageClient({}) {
     [isLowestRegion, region, drillDown]
   );
 
-  // Calculate max values only for unfiltered top-level data
+  // The bars' scale at the top level of the drill, the whole country and every activity under
+  // the other filters, kept per those filters and measure, so drilling in shows a part against the
+  // whole. Only the answer for the address as it is now counts: a kept answer of other filters
+  // would set another top level's scale.
   useGuardedEffect(
     () => {
-      if (
-        drillDown &&
-        drillDown.unit_type === selectedUnitType &&
-        !region &&
-        !activityCategory
-      ) {
+      if (drillDown && isCurrent && !region && !activityCategory) {
         setMaxStatValuesNoFiltering((prevMaxValues) => {
           const newMaxValues = { ...prevMaxValues };
           allMeasures.forEach(({ key }) => {
@@ -171,22 +177,26 @@ export default function ReportsPageClient({}) {
               0,
               ...(drillDown.available.activity_category?.map((point) => valueOf(point, key)) || [])
             );
-            newMaxValues[`${selectedUnitType}::${key}`] = { region: regionMax, activity: categoryMax };
+            newMaxValues[`${topLevelKey}::${key}`] = { region: regionMax, activity: categoryMax };
           });
           return newMaxValues;
         });
       }
     },
-    [drillDown, region, activityCategory, allMeasures, selectedUnitType],
+    [drillDown, isCurrent, region, activityCategory, allMeasures, topLevelKey],
     "ReportsPageClient:calculateMaxValues"
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col px-2">
-      <h1 className="mb-3 text-center text-2xl">Statbus Data Drilldown</h1>
-      <p className="mb-4 text-center text-gray-600">
-        Gain data insights by drilling through the bar charts below
-      </p>
+    <div className="mx-auto flex w-full max-w-5xl flex-col px-2" data-reports-drilldown="">
+      {/* The title centred and the view toggle under the menu (☰), as on the Map and Top Units
+          (em68v2, c71es0); no subtitle, as the other pages have none (owner 2026-11-29 19:10). */}
+      <header className="relative mb-3 flex items-center justify-center py-2" data-reports-drilldown-header="">
+        <h1 className="text-center text-xl lg:text-2xl">Drilldown</h1>
+        <UnderMenu>
+          <ReportsViewToggle view="drilldown" filters={filters} variable={primary.key} />
+        </UnderMenu>
+      </header>
       <div className="w-full space-y-1">
         {/* The unit type and the measure on one line (owner 2026-11-28 22:38), two groups set
             apart quietly by a thin line (owner 2026-11-29 09:01, no labels 09:05). */}
@@ -201,6 +211,11 @@ export default function ReportsPageClient({}) {
           <div data-drilldown-group="measure">
             <MeasureTabs measures={allMeasures} value={primary.key} onValueChange={setPrimaryKey} />
           </div>
+        </div>
+        {/* The Insight reports' one filter bar (c71es0): the panels below drill the region and
+            activity it holds, so a bar clicked and a filter picked are the same choice. */}
+        <div className="px-2">
+          <ReportsFilterBar filters={filters} options={filterOptions} onChange={(patch) => navigate(patch, "push")} />
         </div>
         <div className="space-y-8 p-2">
           <div className="space-y-6 bg-gray-50 p-4" data-drilldown-region-panel="">
@@ -245,7 +260,7 @@ export default function ReportsPageClient({}) {
                         scaleRegionToSelection
                           ? undefined
                           : maxStatValuesNoFiltering[
-                              `${selectedUnitType}::${primary.key}`
+                              `${topLevelKey}::${primary.key}`
                             ]?.region
                       }
                       categoryHeader="Region"
@@ -318,7 +333,7 @@ export default function ReportsPageClient({}) {
                         scaleActivityToSelection
                           ? undefined
                           : maxStatValuesNoFiltering[
-                              `${selectedUnitType}::${primary.key}`
+                              `${topLevelKey}::${primary.key}`
                             ]?.activity
                       }
                       categoryHeader="Activity Category"
@@ -347,32 +362,12 @@ export default function ReportsPageClient({}) {
               </div>
             ) : null}
           </div>
-          {/* Below both drilldowns, the ways from their joint selection to its units (owner 2026-11-28
-              21:07): Reports → Map shows them by region or as the top units, with the same unit
-              type, region and activity as filters it can widen; Statistical Units lists them all
-              in Search. They belong to the two panels, so they sit right under them, not in a
-              card of their own (owner 2026-11-29 08:24). */}
+          {/* Below both drilldowns, the way from their joint selection to its units in Search,
+              right under the panels it belongs to, not in a card of its own (owner 2026-11-28
+              21:07, 2026-11-29 08:24). The Map and Top Units of the same units are in the view
+              toggle (c71es0). */}
           <div className="-mt-6 flex flex-wrap items-center justify-end gap-2" data-drilldown-units-section="">
-            <Button asChild variant="outline">
-              <Link
-                href={mapHref({
-                  unitType: selectedUnitType,
-                  regionPath: region?.path ?? null,
-                  activityPath: activityCategory?.path ?? null,
-                  variable: primary.key,
-                })}
-                data-drilldown-map=""
-              >
-                <MapIcon className="mr-1.5 h-4 w-4" />
-                Map
-              </Link>
-            </Button>
-            <SearchLink
-              region={region}
-              activityCategory={activityCategory}
-              unitType={selectedUnitType}
-              order={searchOrder}
-            />
+            <SearchLink filters={filters} order={searchOrder} />
           </div>
         </div>
       </div>

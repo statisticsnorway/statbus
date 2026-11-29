@@ -13,23 +13,21 @@ import { useAtomValue, useSetAtom } from "jotai";
 import useSWR from "swr";
 import type { Chart } from "highcharts";
 import { chart } from "highcharts";
-import { ArrowDown, ArrowUp, ChartBarBig, Map as MapIcon, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { useBaseData } from "@/atoms/base-data";
 import { useTimeFrame } from "@/atoms/app-derived";
-import { fetchSearchPageDataAtom, searchPageDataAtom, searchPageDataReadyAtom } from "@/atoms/search";
+import { searchPageDataAtom } from "@/atoms/search";
 import { fetchWithAuthRefresh } from "@/context/RestClientStore";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { OptionsFilter } from "@/app/search/components/options-filter";
-import { ACTIVE_FILTER_LOOK } from "@/app/search/components/table-toolbar";
-import type { SearchFilterOption } from "@/app/search/search";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartExportButton } from "@/components/chart-export-button";
 import { buildChartExportFilenameBase } from "@/lib/chart-export";
 import { UNIT_PATH, type MapUnitType } from "@/components/map/map-data";
-import { ViewToggle, type ViewOption } from "@/components/view-toggle";
 import { UnderMenu } from "@/components/under-menu";
 import { getUnitTypeLabel, UnitTypeTabs } from "@/app/reports/unit-type-tabs";
+import { filterIds } from "@/app/reports/reports-filters";
+import { filterChips, ReportsFilterBar, ReportsViewToggle, useReportsFilterOptions } from "@/app/reports/reports-filter-bar";
 import { valueOf, type Measure } from "@/app/reports/drilldown/measures";
 import { MeasureTabs } from "@/app/reports/drilldown/measure-tabs";
 import { MeasurePicker } from "./measure-picker";
@@ -40,12 +38,9 @@ import { readTopUnits, TOP_UNITS, topUnitsRestParams, type TopUnit } from "./rea
 import {
   mapSearchHref,
   mapUrl,
-  pickFilter,
   readMapUrl,
   regionFacetParams,
-  type FilterKey,
   type MapState,
-  type MapView,
 } from "./map-url";
 
 const ROW_HEIGHT = 32;
@@ -101,94 +96,21 @@ export default function ReportsMapPage() {
     [router]
   );
 
-  // The filters' choices: Search's own lookup lists, read once and shared with Search.
-  const lookups = useAtomValue(searchPageDataAtom);
-  const lookupsReady = useAtomValue(searchPageDataReadyAtom);
-  const fetchLookups = useSetAtom(fetchSearchPageDataAtom);
-  useGuardedEffect(
-    () => {
-      if (!lookupsReady) void fetchLookups();
-    },
-    [lookupsReady, fetchLookups],
-    "ReportsMap:fetchLookups"
-  );
-
-  const regionOptions = useMemo<SearchFilterOption[]>(
-    () => lookups.allRegions.map((r) => ({ label: `${r.code ?? ""} ${r.name}`.trim(), value: r.path as string, humanReadableValue: `${r.code ?? ""} ${r.name}`.trim() })),
-    [lookups.allRegions]
-  );
-  // An activity section (C, L) has no code of its own in the lookup; its path names it.
-  const activityOptions = useMemo<SearchFilterOption[]>(
-    () =>
-      lookups.allActivityCategories.map((a) => {
-        const label = `${a.code || a.path} ${a.name}`;
-        return { label, value: a.path as string, humanReadableValue: label };
-      }),
-    [lookups.allActivityCategories]
-  );
-  const sectorOptions = useMemo<SearchFilterOption[]>(
-    () => lookups.allSectors.map((s) => ({ label: `${s.code ?? ""} ${s.name}`.trim(), value: s.path as string, humanReadableValue: `${s.code ?? ""} ${s.name}`.trim() })),
-    [lookups.allSectors]
-  );
-  const legalFormOptions = useMemo<SearchFilterOption[]>(
-    () => lookups.allLegalForms.map((l) => ({ label: `${l.code} ${l.name}`, value: l.code, humanReadableValue: `${l.code} ${l.name}` })),
-    [lookups.allLegalForms]
-  );
-  const statusOptions = useMemo<SearchFilterOption[]>(
-    () => lookups.allStatuses.map((s) => ({ label: s.name!, value: s.code!, humanReadableValue: s.name! })),
-    [lookups.allStatuses]
-  );
-  const countryOptions = useMemo<SearchFilterOption[]>(
-    () => lookups.allCountries.filter((c) => c.id != null).map((c) => ({ label: `${c.name} (${c.iso_2})`, value: String(c.id), humanReadableValue: c.name ?? String(c.id) })),
-    [lookups.allCountries]
-  );
-
-  // One picker per filter, Search's own popover; picking sets it, picking it again lifts it.
-  const picker = (title: string, options: SearchFilterOption[], key: FilterKey) => (
-    <OptionsFilter
-      className="p-2"
-      title={title}
-      options={options}
-      selectedValues={state[key] ? [state[key]] : []}
-      onToggle={({ value }) => go(pickFilter(latest.current, key, value))}
-      onReset={() => go({ [key]: null })}
-    />
-  );
-
-  // The filters in force, read as one sentence: every one narrows the units (AND), and each can
-  // be lifted on its own (owner 2026-11-28 16:38).
-  const labelOf = (options: SearchFilterOption[], v: string) => options.find((o) => o.value === v)?.humanReadableValue ?? v;
-  const chips: { key: string; label: string; clear: Partial<MapState> }[] = [
-    ...(state.regionPath ? [{ key: "region", label: `Region ${labelOf(regionOptions, state.regionPath)}`, clear: { regionPath: null } }] : []),
-    ...(state.activityPath ? [{ key: "activity", label: `Activity ${labelOf(activityOptions, state.activityPath)}`, clear: { activityPath: null } }] : []),
-    ...(state.sectorPath ? [{ key: "sector", label: `Sector ${labelOf(sectorOptions, state.sectorPath)}`, clear: { sectorPath: null } }] : []),
-    ...(state.legalFormCode ? [{ key: "legal", label: `Legal form ${labelOf(legalFormOptions, state.legalFormCode)}`, clear: { legalFormCode: null } }] : []),
-    ...(state.statusCode ? [{ key: "status", label: `Status ${labelOf(statusOptions, state.statusCode)}`, clear: { statusCode: null } }] : []),
-    ...(state.countryId ? [{ key: "country", label: `Country ${labelOf(countryOptions, state.countryId)}`, clear: { countryId: null } }] : []),
-  ];
-
-  const views: ViewOption<MapView>[] = [
-    { view: "map", label: "Map", Icon: MapIcon },
-    { view: "top", label: "Top Units", Icon: ChartBarBig },
-  ];
+  // The Insight reports' shared filters (c71es0), their choices from Search's own lookups.
+  const { lookups, options } = useReportsFilterOptions();
+  const chips = filterChips(state, options);
 
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-2" data-reports-map="">
-      {/* The title centred and the Map | Top Units toggle under the menu (☰), as on Search and
-          Regions (em68v2, owner 2026-11-29 18:49); no subtitle, as the other pages have none
-          (owner 19:10). */}
+      {/* The title centred and the view toggle under the menu (☰), as on Search and Regions
+          (em68v2, owner 2026-11-29 18:49); no subtitle, as the other pages have none (owner
+          19:10). */}
       <header className="relative flex items-center justify-center py-2" data-reports-map-header="">
         <h1 className="text-center text-xl lg:text-2xl">
           {state.view === "top" ? "Top Units" : "Map: Statistical variables by region"}
         </h1>
         <UnderMenu>
-          <ViewToggle
-            options={views}
-            current={state.view}
-            onSelect={(view) => go({ view })}
-            label="Show the units as"
-            dataName="reports-map-view"
-          />
+          <ReportsViewToggle view={state.view} filters={state} variable={state.variable} keep={{ shown: state.shown, order: state.order }} />
         </UnderMenu>
       </header>
       {/* Two groups of choices, set apart quietly (owner 2026-11-29 09:01, no labels 09:05): what
@@ -215,29 +137,7 @@ export default function ReportsMapPage() {
         )}
         </div>
       </div>
-      <div className={`flex flex-wrap items-center gap-2 ${ACTIVE_FILTER_LOOK}`} data-reports-map-filters="">
-        {picker("Region", regionOptions, "regionPath")}
-        {picker("Activity", activityOptions, "activityPath")}
-        {picker("Sector", sectorOptions, "sectorPath")}
-        {picker("Legal form", legalFormOptions, "legalFormCode")}
-        {picker("Status", statusOptions, "statusCode")}
-        {picker("Country", countryOptions, "countryId")}
-        {/* As Search's Clear filters (reset-filter-button.tsx): a quiet text button, shown only
-            while a filter narrows the units. */}
-        {chips.length > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-9 px-2 text-gray-600 hover:text-gray-900"
-            onClick={() => go(Object.assign({}, ...chips.map((c) => c.clear)))}
-            data-reports-map-clear-filters=""
-          >
-            <X className="h-4 w-4" />
-            Clear filters
-          </Button>
-        )}
-      </div>
+      <ReportsFilterBar filters={state} options={options} onChange={go} />
       <div className="space-y-3 rounded bg-gray-50 p-4">
         {/* The filters say what the units are, in their own buttons (owner 2026-11-29 08:36), so
             no sentence of chips repeats them here. */}
@@ -282,13 +182,9 @@ function MapView({
   readonly unitsLabel: string;
   readonly go: (patch: Partial<MapState>) => void;
 }) {
-  // The function takes the legal form and status by id.
-  const ids = {
-    legalFormId: state.legalFormCode ? (lookups.allLegalForms.find((l) => l.code === state.legalFormCode)?.id ?? null) : null,
-    statusId: state.statusCode ? (lookups.allStatuses.find((s) => s.code === state.statusCode)?.id ?? null) : null,
-  };
-  const waitingForIds = (state.legalFormCode && ids.legalFormId == null) || (state.statusCode && ids.statusId == null);
-  const params = validOn && !waitingForIds ? regionFacetParams(state, validOn, ids).toString() : null;
+  // The function takes the legal form and status by id; null while their codes are looked up.
+  const ids = filterIds(state, lookups);
+  const params = validOn && ids ? regionFacetParams(state, validOn, ids).toString() : null;
   const { data: answer, error, isLoading } = useSWR(
     params ? ["reports-map:regions", params] : null,
     async () => {

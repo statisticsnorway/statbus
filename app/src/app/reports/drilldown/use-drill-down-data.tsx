@@ -7,11 +7,16 @@ import { fetchWithAuthRefresh } from "@/context/RestClientStore";
 import { useSWRWithAuthRefresh, JwtExpiredError } from "@/hooks/use-swr-with-auth-refresh";
 import { drilldownUrl, readDrilldownUrl, type DrilldownUrlState } from "./drilldown-url";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
+import { useAtomValue } from "jotai";
+import { searchPageDataAtom } from "@/atoms/search";
+import { facetFilterParams, filterIds } from "@/app/reports/reports-filters";
 
 /**
  * The Drilldown's state and its answer. The state lives in the address (owner 2026-11-28 16:55):
- * a step of the drill (unit type, region, activity) is a new history entry, so Back steps back;
- * what the bars measure replaces the current entry, so Back does not walk through every toggle.
+ * a step of the drill (unit type, region, activity) or a filter is a new history entry, so Back
+ * steps back; what the bars measure replaces the current entry, so Back does not walk through
+ * every toggle. The figures are for the units under every one of the Insight reports' shared
+ * filters (c71es0).
  */
 export const useDrillDownData = () => {
   const { selectedTimeFrame } = useTimeFrame();
@@ -19,6 +24,8 @@ export const useDrillDownData = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const state = useMemo(() => readDrilldownUrl(new URLSearchParams(searchParams.toString())), [searchParams]);
+  // Search's lookups, which ReportsFilterBar reads once for the page: the codes' ids.
+  const lookups = useAtomValue(searchPageDataAtom);
 
   // The state the next change builds on: the address's, or the one a change earlier in the same
   // moment asked for: two changes in one moment, each built from the address, would undo each
@@ -44,25 +51,24 @@ export const useDrillDownData = () => {
     [pathname, router]
   );
 
-  const urlSearchParams = new URLSearchParams();
-  if (state.regionPath) urlSearchParams.set("region_path", state.regionPath);
-  if (state.activityPath) urlSearchParams.set("activity_category_path", state.activityPath);
-  if (selectedTimeFrame?.valid_on) {
-    urlSearchParams.set("valid_on", selectedTimeFrame.valid_on);
-  }
-  // The page shows the region and activity branches, so only those are computed (4mbvvw): at
-  // Norway's top level about half the time of all six.
-  urlSearchParams.set("facets", "{region,activity_category}");
-  urlSearchParams.set("unit_type", state.unitType);
+  const validOn = selectedTimeFrame?.valid_on ?? null;
+  const urlSearchParams = useMemo(() => {
+    // The function takes the legal form and status by id; null while their codes are looked up,
+    // since a request without them would be for more units than the address names.
+    const ids = filterIds(state, lookups);
+    if (!validOn || !ids) return null;
+    // The page shows the region and activity branches, so only those are computed (4mbvvw): at
+    // Norway's top level about half the time of all six.
+    return facetFilterParams(state, validOn, ids, "{region,activity_category}");
+  }, [state, lookups, validOn]);
 
-  // Don't fetch until time frame is ready — avoids a wasted ~5s request
-  // with no valid_on that gets thrown away when selectedTimeFrame arrives.
-  // Read straight from /rest: the function needs no server-side work.
-  const swrKey = selectedTimeFrame?.valid_on
+  // Don't fetch until the time frame (and any code's id) is known: a request without them is
+  // thrown away when they arrive. Read straight from /rest: the function needs no server-side work.
+  const swrKey = urlSearchParams
     ? `/rest/rpc/statistical_unit_facet_drilldown?${urlSearchParams.toString()}`
     : null;
 
-  const fetcher = async (url: string) => {
+  const fetcher = async (url: string): Promise<{ url: string; answer: DrillDown }> => {
     const response = await fetchWithAuthRefresh(url);
 
     if (response.status === 401) {
@@ -77,10 +83,10 @@ export const useDrillDownData = () => {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    return response.json();
+    return { url, answer: (await response.json()) as DrillDown };
   };
 
-  const swrResponse = useSWRWithAuthRefresh<DrillDown>(
+  const swrResponse = useSWRWithAuthRefresh<{ url: string; answer: DrillDown }>(
     swrKey,
     fetcher,
     {
@@ -90,7 +96,10 @@ export const useDrillDownData = () => {
     "useDrillDownData"
   );
 
-  const drillDown = swrResponse.data;
+  // The answer shown, kept while the next is read (keepPreviousData), and whether it is the answer
+  // for the address as it is now: only that one can stand for the filters' top level.
+  const drillDown = swrResponse.data?.answer;
+  const isCurrent = !!swrKey && swrResponse.data?.url === swrKey;
   const isLoading = !swrResponse.data && !swrResponse.error;
 
   // The address holds only paths; the answer's trail names them. While the next answer is read,
@@ -119,14 +128,16 @@ export const useDrillDownData = () => {
     (p: DrillDownPoint | null) => navigate({ activityPath: p?.path ?? null }, "push"),
     [navigate]
   );
-  // Another unit type starts the drill over: its regions and activities are counted afresh.
+  // Another unit type keeps every filter, as on the Map: the filters are shared by the Insight
+  // views (c71es0), so the same choice cannot mean "keep" on one and "lift" on another.
   const setSelectedUnitType = useCallback(
-    (unitType: UnitType) => navigate({ unitType, regionPath: null, activityPath: null }, "push"),
+    (unitType: UnitType) => navigate({ unitType }, "push"),
     [navigate]
   );
 
   return {
     drillDown,
+    isCurrent,
     isLoading,
     selectedUnitType: state.unitType,
     setSelectedUnitType,
