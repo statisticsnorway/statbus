@@ -7,6 +7,7 @@ import { useAtomValue } from "jotai";
 import { useBaseData } from "@/atoms/base-data";
 import { searchPageDataAtom } from "@/atoms/search";
 import { UNIT_PATH, type MapUnitType } from "@/components/map/map-data";
+import { StatisticalUnitIcon } from "@/components/statistical-unit-icon";
 import type { Measure } from "@/app/reports/drilldown/measures";
 import { readTopUnits, TOP_UNITS, topUnitsRestParams } from "./read-top-units";
 import type { MapState, TopOrder } from "./map-url";
@@ -95,13 +96,19 @@ export function RegionUnitRows({
       ) : units && units.length > 0 ? (
         units.map((u) => (
           <tr key={`${u.unit_type}-${u.unit_id}`} className="hover:bg-gray-50" data-reports-map-region-unit={u.unit_id}>
-            <td className="max-w-[16rem] truncate py-1 pl-2">
+            <td className="py-1 pl-2">
+              {/* The unit type's icon, as in Search's list (owner 2026-11-29 10:32): a row here opens a
+                  unit rather than going into a region, and the icon says so before the click. The
+                  name is cut at 10rem, so three columns of figures stay within the panel at its narrowest
+                  (440 px inside, Kongsvinger 2026-11-29); the full
+                  name is in the title. */}
               <Link
                 href={`/${UNIT_PATH[u.unit_type as MapUnitType]}/${u.unit_id}/statistical-variables`}
-                className="underline-offset-2 hover:underline"
+                className="inline-flex max-w-[10rem] items-center gap-1.5 underline-offset-2 hover:underline"
                 title={`Open ${u.name}`}
               >
-                {u.name}
+                <StatisticalUnitIcon type={u.unit_type as MapUnitType} className="h-4 w-4 shrink-0" />
+                <span className="truncate">{u.name}</span>
               </Link>
             </td>
             {columns.map((m) => {
