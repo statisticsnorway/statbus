@@ -1,7 +1,7 @@
 ---
 id: 1p8smc
 title: "One small index per statistic for Search's value sort"
-state: "todo"
+state: "dropped"
 type: feature
 priority: ""
 assignee: []
@@ -10,10 +10,11 @@ group: ""
 rank: "zzzzzzzzzzzi"
 created: 2026-11-28
 updated: 2026-11-28
-stage: "ready"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
+dropped_reason: "owner 2026-11-29 11:38: the disk saving costs Search's speed or a paging rework; keep today's indexes, revisit only if disk or write cost becomes a measured problem (numbers in Notes, tmp/1p8smc/)"
+dropped_at: "2026-11-29T12:38"
 ---
 
 ## Goal
@@ -71,3 +72,4 @@ Owner decision 2026-11-29 11:38: dropped. Reasoning: smaller per-statistic parti
 ## History
 - 2026-11-28T23:56 todo -> doing/active (take)
 - 2026-11-29T00:29 doing/active -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-11-28T23:56
+- 2026-11-29T12:38 todo/ready -> dropped (drop)
