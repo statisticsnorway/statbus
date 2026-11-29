@@ -381,9 +381,6 @@ export default function Navbar() {
         <div className="flex flex-1 justify-center space-x-3">
           {isAuthenticated && (
             <>
-              {/* Mobile Menu Trigger (Hamburger) */}
-              <CommandPaletteTriggerMobileMenuButton className="lg:hidden" />
-
               {/* Import Link */}
               <NavLink
                 href={isImporting ? "/import/jobs" : "/import"}
@@ -452,6 +449,7 @@ export default function Navbar() {
                 <ProfileAvatar className="w-8 h-8 text-ssb-dark hidden lg:flex" />
               </>
             )}
+          {isAuthenticated && <CommandPaletteTriggerMobileMenuButton />}
         </div>
       </div>
     </header>

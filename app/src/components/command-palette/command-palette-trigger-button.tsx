@@ -38,13 +38,18 @@ export function CommandPaletteTriggerMobileMenuButton({
 }: {
   readonly className?: string;
 }) {
+  // The one menu (owner 2026-11-29 14:38-14:42): the command palette, which adapts to the screen
+  // (on a phone it also holds the navigation), opened from the same ☰ at the top right on every
+  // size, so its place says it is the menu; ⌘⇧K opens it too.
   return (
     <Button
-      title="Open command palette"
+      title="Menu (⌘ ⇧ K)"
+      aria-label="Menu"
       variant="ghost"
       type="button"
-      className={cn("h-auto px-0 py-0", className)}
+      className={cn("h-auto px-0 py-0 hover:bg-white/10", className)}
       onClick={showCommandPalette}
+      data-menu-button=""
     >
       <Menu className="h-7 w-7" />
     </Button>

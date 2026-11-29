@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Github, Globe } from "lucide-react";
-import { CommandPaletteTriggerButton } from "@/components/command-palette/command-palette-trigger-button";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { isAuthenticatedStrictAtom } from "@/atoms/auth";
@@ -138,10 +137,7 @@ export default function Footer() {
               <Globe size={22} className="stroke-ssb-neon" />
             </Link>
           </div>
-          {/* Only render CommandPaletteTriggerButton if mounted, not loading, and authenticated */}
-          {showAuthenticatedLayout && (
-            <CommandPaletteTriggerButton className="text-white bg-transparent max-lg:hidden" />
-          )}
+          {/* The command palette opens from the ☰ at the top right (navbar) on every screen size. */}
         </div>
       </div>
     </footer>
