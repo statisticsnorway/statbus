@@ -322,17 +322,19 @@ export function RegionMap({
         {/* Each shown measure as a leg to a pill, as Search's map shows each unit type (owner
             2026-11-29 09:34): the primary sizes the circle and is its first pill, in the circle's
             colour; the others are grey, matched by the dot on their column's heading. */}
-        {readyMap && !isLeaf && measures.length > 1 && (
+        {readyMap && measures.length > 1 && (
           <SpiderLegs
             map={readyMap}
             points={features.features.flatMap((f) => {
-              const part = parts.find((p) => p.path === f.properties?.path);
+              // At the lowest level the one circle is the selection itself, so its legs carry the
+              // selection's own figures (owner 2026-11-29 10:31, Kongsvinger).
+              const part: Figures | undefined = isLeaf ? (selection ?? undefined) : parts.find((p) => p.path === f.properties?.path);
               if (!part) return [];
               return [
                 {
-                  path: part.path,
-                  name: String(f.properties?.name ?? part.name),
-                  total: valueOf(part, primary.key),
+                  path: String(f.properties?.path ?? at),
+                  name: String(f.properties?.name ?? nameOf(at)),
+                  total: isLeaf ? 1 : valueOf(part, primary.key),
                   coordinates: f.geometry.coordinates as [number, number],
                   values: Object.fromEntries(measures.map((m) => [m.key, valueOf(part, m.key)])),
                 },
@@ -393,8 +395,8 @@ export function RegionMap({
                 {at ? "Selected region" : "Selected country"}
               </th>
               {measures.map((m, i) => (
-                <th key={m.key} className={`pb-1 pl-3 text-right font-medium ${m.key === primary.key ? "text-gray-900" : ""}`}>
-                  {!isLeaf && measures.length > 1 && (
+                <th key={m.key} className={`whitespace-nowrap pb-1 pl-3 text-right font-medium ${m.key === primary.key ? "text-gray-900" : ""}`}>
+                  {measures.length > 1 && (
                     <span
                       className="mr-1 inline-block h-2 w-2 rounded-full align-middle"
                       style={{ backgroundColor: legColour(i, unitType, (v) => `var(${v})`) }}
