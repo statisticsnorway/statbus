@@ -1,7 +1,7 @@
 ---
 id: 4tab5b
 title: "An About page that explains this installation, its use and its operation"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-11-29
 updated: 2026-11-29
-doing_since: "2026-11-29T15:43"
-stage: "active"
 model: "claude-opus"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-11-29T22:34"
 ---
 
 ## Goal
@@ -56,3 +55,4 @@ check 4: jhf approved the page during the walkthrough (wording settled with him:
 ## History
 - 2026-11-29T15:43 todo -> doing/active (take)
 - 2026-11-29T19:11 handed to rabbit: penguin's session went silent (last seen 2026-11-21 10:15)
+- 2026-11-29T22:34 doing/active -> done (done); was doing_since: 2026-11-29T15:43
