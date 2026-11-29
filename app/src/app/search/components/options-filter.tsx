@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Check, PlusCircle } from "lucide-react";
+import { Check, PlusCircle, X } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -45,7 +45,7 @@ export function OptionsFilter({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={cn("space-x-2 border-dashed", className)}
+          className={cn("h-auto min-h-9 space-x-2 border-dashed", className)}
           data-filter-active={selectedValues.length ? "" : undefined}
         >
           <PlusCircle className="mr-2 h-4 w-4" />
@@ -61,12 +61,41 @@ export function OptionsFilter({
                     key={option.value}
                     title={option.humanReadableValue ?? option.value ?? ""}
                     className={cn(
-                      "rounded-sm px-2 font-normal max-w-32 overflow-auto scrollbar-hide",
+                      // The whole value shows (owner 2026-11-29 08:36): a long name wraps inside
+                      // its badge rather than being cut, so the filter itself says what it holds.
+                      "rounded-sm px-2 py-0.5 text-left font-normal whitespace-normal",
                       option.className
                     )}
                   >
                     {option.icon && <span className="mr-1">{option.icon}</span>}
                     {option.humanReadableValue ?? option.value}
+                    {/* Each tag carries the ✕ that lifts its own value (owner 2026-11-29 09:01,
+                        attached to the tag 09:24), so what it removes is plain; with several
+                        values each goes on its own. A span, as a button cannot hold a button;
+                        it keeps the click from opening the popover. */}
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      className="-mr-1 ml-1 inline-flex shrink-0 rounded-sm p-0.5 opacity-70 hover:bg-black/10 hover:opacity-100"
+                      title={`Remove ${option.humanReadableValue ?? option.value ?? ""}`}
+                      aria-label={`Remove ${title} ${option.humanReadableValue ?? option.value ?? ""}`}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        onToggle(option);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          onToggle(option);
+                        }
+                      }}
+                      data-filter-clear=""
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </span>
                   </Badge>
                 ))}
             </>
