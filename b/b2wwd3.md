@@ -1,15 +1,20 @@
 ---
 id: b2wwd3
 title: "Search map gets more height on an ordinary laptop screen"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-11-30
 updated: 2026-11-30
+doing_since: "2026-11-30T00:58"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Today main is calc(100vh - 56px) with the title and two rows of filters inside i
 - [ ] [Owner] jhf reviews the map on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
 
 ## Notes
+
+
+## History
+- 2026-11-30T00:58 todo -> doing/active (take)
