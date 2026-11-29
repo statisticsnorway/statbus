@@ -86,3 +86,4 @@ hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec w
 - 2026-11-29T23:52 answer 3 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-29T23:53 doing/active -> todo/ready (give back; was assignee: jcode-c); was doing_since: 2026-11-29T09:16
 - 2026-11-29T23:53 todo/ready -> doing/active (take)
+- 2026-11-29T23:53 answer 2 acknowledged by rabbit
