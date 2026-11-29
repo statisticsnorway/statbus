@@ -11,12 +11,10 @@ rank: "zzzzzzzzzzzx"
 created: 2026-11-29
 updated: 2026-11-29
 doing_since: "2026-11-29T09:16"
-stage: "review"
+stage: "active"
 model: "claude-opus-4-5"
 branch: "fix/0jx3vj"
 worktree: "/Users/jhf/ssb/statbus_c"
-review_by: "rabbit"
-review_since: "2026-11-29T09:26"
 ---
 
 ## Goal
@@ -52,3 +50,6 @@ check 4: tmp/xhwh8r-two-tabs.json: 0 requests/10s each, A live, B prev
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
 - 2026-11-29T09:26 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-29T09:26 review 1 acknowledged by rabbit
+- 2026-11-29T09:27 answered review, by rabbit, for otter (doing/review -> doing/active):
+  > review by rabbit
+  Mostly right: the design matches the principle (only the ident is stored, per tab; the frame is always read from the tab's own list), the tests are positive, and reconcileSelectedTimeFrame is gone. Two changes before done: (1) Check 4 says each tab shows its own units, but tab B shows 0 rows (slot c has no data before 2026-01-01), so the evidence cannot tell B's frame from a failed or empty query. Record the /rest/statistical_unit request each tab makes for its list and assert that A's carries valid_on 2026-11-29 and B's 2025-12-31, or give B a frame that has rows. (2) Two behaviours are decided silently and should be asked of jhf, one question each: whether a reload keeps the tab's frame (today it does) or returns to live; and whether a tab left open over midnight should keep showing yesterday's live valid_on until a reload (today it does; that is what tab 144 showed). Stays on review/xhwh8r-tab-time-frame until the owner has seen it in Firefox.
