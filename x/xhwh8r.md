@@ -27,7 +27,7 @@ Owner 2026-11-29 08:05-08:16: one stored frame shared by every tab made tabs ove
 A tab stores only the frame's ident, in its own sessionStorage; the frame's period and valid_on always come from the tab's own list of frames (public.time_frame). Nothing about the frame is shared between tabs, so no tab can overwrite another. No reconciling between tabs.
 
 ## Details
-Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStorage holds the whole row (app/src/atoms/app.ts); timeFrameAutoSelectEffectAtom + reconcileSelectedTimeFrame (app/src/atoms/app-derived.ts, app/src/lib/time-frame.ts) were the 2026-11-27 workaround for the midnight fight. Users: search.ts (validOn), import.ts, reset-confirmation-dialog.tsx, DebugInspector.tsx, JotaiAppProvider.tsx. Reload keeps the tab's frame (sessionStorage); ask the owner if reload should return to live. Observed 2026-11-29 08:05 in the owner's Firefox: tab 144 (loaded 2026-11-27 19:35, old code) wrote valid_on 2026-11-28 68 times in 2 s while tabs 145/160/161 wrote 2026-11-29.
+Each tab stores only the frame's ident in sessionStorage 'timeFrameIdent' (lib/time-frame-selection.ts, atoms in atoms/base-data.ts beside timeFramesAtom); the frame's period and valid_on come from the tab's own list (public.time_frame). A reload keeps the tab's frame (owner 21:37: 'You just want to refresh the screen'). A tab on the live or previous frame that gets focus on a later day than its frames were read reads them again (owner 22:49; framesAreStale, refreshStaleTimeFramesAtom, called by the time frame button on focus). The 2026-11-27 workaround reconcileSelectedTimeFrame is removed.
 
 ## Depends on
 
