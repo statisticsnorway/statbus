@@ -51,5 +51,6 @@ Export: app/src/app/search/export (export-sql.ts exportColumns composes the COPY
 2026-11-29 00:26 rabbit, the design sketch for (B) is in tmp/afs5jm-sketch.md: presets in the Download menu, plus a Customize columns dialog with groups, a columns= request parameter, and exportColumns filtering its ordered list (so order and rows stay those of the full download). Nothing is built; it waits for the owner's corrections.
 
 
+file:afs5jm-sketch.md (2279 bytes, sha256:3c7fe841) design sketch for (B): presets and a Customize columns dialog
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
