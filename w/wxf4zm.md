@@ -1,7 +1,7 @@
 ---
 id: wxf4zm
 title: "Drilldown read 2× faster: same answer, branches grouped by key"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzz8"
 created: 2026-11-28
 updated: 2026-11-28
-doing_since: "2026-11-28T15:33"
-stage: "waiting"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-waiting_on: "check 3 (Firefox same figures) after hibiscus installs 7951a467b on the slot with the owner; Fast Tests CI for a SHA containing it pending (runs keep being cancelled by newer pushes)"
-waiting_since: "2026-11-28T16:37"
-waiting_asked_by: "buffalo"
+done_at: "2026-11-29T12:11"
 ---
 
 ## Goal
@@ -55,7 +51,9 @@ check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_
 check 5: Owner chose (a) keep at 2026-11-28 15:41; the slot has run 20261128151642 since, and the Drilldown answers from it (the owner's Firefox pass 2026-11-29 08:32)
 check 3: Owner's Firefox pass on the Drilldown 2026-11-29 08:32 (ppvxg2 check 12) on the slot running 20261128151642: Oslo enterprises 188,463 / 888,635 employees, the same as statistical_unit_facet_drilldown's figures recorded on ppvxg2 check 9
 Case counts (hug review 11:11): 15/15 was buffalo's prototype comparison of Shape D (Details: 3 unit types x 5 selections); the test that shipped, test/sql/423 at 7951a467b, widens it to 90 (9 selections x 3 unit types x 3 dates), 90/90 identical, which is check 1's evidence. Check 4 is struck and check 5 holds the owner's keep-or-migrate-down decision (kept, choice (a), 2026-11-28 15:41).
+Reflection (open, 2026-11-29, hibiscus): The rule 'Two tasks that ship together... take the second with the first' left a gap for a task already taken by another agent (rabbit owns wxf4zm, I closed it as the Drilldown's reviewer); and the acceptance wording '15 cases' was written before the test widened to 90, so check text and evidence drifted. Writing checks as the observable outcome ('old and new jsonb equal for every case of test 423') instead of a count would have avoided it.
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
 - 2026-11-28T16:37 doing/active -> doing/waiting (wait)
 - 2026-11-28T19:00 handed to rabbit: buffalo's session ended (closed 2026-11-28 17:48)
+- 2026-11-29T12:11 doing/waiting -> done (done); was doing_since: 2026-11-28T15:33; waiting_asked_by: buffalo; waiting_on: check 3 (Firefox same figures) after hibiscus installs 7951a467b on the slot with the owner; Fast Tests CI for a SHA containing it pending (runs keep being cancelled by newer pushes); waiting_since: 2026-11-28T16:37
