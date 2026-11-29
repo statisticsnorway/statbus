@@ -32,7 +32,7 @@ doc/ has 61 entries, much of it developer and agent material (development-refere
 ## Depends on
 
 ## Acceptance
-- [ ] Every file in doc/ is categorised (user, operator, developer, archive) with a one-line summary and a currency verdict, recorded in Notes
+- [x] Every file in doc/ is categorised (user, operator, developer, archive) with a one-line summary and a currency verdict, recorded in Notes
 - [ ] /about shows this installation's country, name, version, activity standard, variables, data sources and time frames read live, seen in Firefox on the test slot
 - [ ] /about lists the user and operator guides for this version, then statbus.org and the source code, each link opening; seen in Firefox
 - [ ] [Owner] Approves the page in Firefox
@@ -41,5 +41,6 @@ doc/ has 61 entries, much of it developer and agent material (development-refere
 
 
 Step 1 inventory in tmp/about-doc-inventory.md: 61 entries = user 11, operator 17, developer 28, archive 5. Users (order): USAGE, METHODOLOGICAL_GUIDELINE, DOMAIN-MODELS, primary-units, power-groups, import-system (+INTEGRATE optional). Operators: system-requirements, install-statbus, DEPLOYMENT, upgrades, SECURITY, setup-ubuntu-lts. Unsure: USAGE.md GraphQL/cloud-testing/FAQ sections unverified; import-system half internals; CLOUD/hetzner/host-firewall SSB-only; analysis/ holds an empty file.
+check 1: All 61 doc/ entries categorised with summary and currency in tmp/about-doc-inventory.md; sb commands named in operator guides verified in cli/cmd
 ## History
 - 2026-11-29T15:43 todo -> doing/active (take)
