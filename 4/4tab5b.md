@@ -34,7 +34,7 @@ doc/ has 61 entries, much of it developer and agent material (development-refere
 ## Acceptance
 - [x] Every file in doc/ is categorised (user, operator, developer, archive) with a one-line summary and a currency verdict, recorded in Notes
 - [ ] ~~/about shows this installation's country, name, version, activity standard, variables, data sources and time frames read live, seen in Firefox on the test slot~~ (not relevant: owner 2026-11-29: About is one page of what StatBus is and its guides, without installation facts (country stays, in bold, in the opening sentence); the live facts are not wanted there, hibiscus, 2026-11-29)
-- [ ] /about lists the user and operator guides for this version, then statbus.org and the source code, each link opening; seen in Firefox
+- [x] /about lists the user and operator guides for this version, then statbus.org and the source code, each link opening; seen in Firefox
 - [ ] [Owner] Approves the page in Firefox
 
 ## Notes
@@ -51,6 +51,7 @@ landed b2f8767 on master 2026-11-29: app: the menu's keys follow the computer, a
 landed bf48cf6 on master 2026-11-29: app, doc: About lists Certificates and Health and monitoring as operations of…
 landed 15fdf1b on master 2026-11-29: doc, app: monitoring gets its own guide, upgrades lead with the web interface…
 landed ed772dd on master 2026-11-29: ci, app: the app tests see the repository's doc/; the footer's version opens in…
+check 3: master ed772dda3: /about lists 7 user and 6 operator guides at the running version's tag (runningDocsRef/docAtVersion), then statbus.org and GitHub; guides.test.ts asserts every link names an existing file and heading; seen in Firefox on :3031 21:33
 ## History
 - 2026-11-29T15:43 todo -> doing/active (take)
 - 2026-11-29T19:11 handed to rabbit: penguin's session went silent (last seen 2026-11-21 10:15)
