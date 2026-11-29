@@ -17,7 +17,7 @@ done_at: "2026-11-29T22:34"
 ---
 
 ## Goal
-The footer, beside the GitHub and website icons and the version, shows the configured country's flag emoji and the installation's name.
+The header shows the country's flag, a small StatBus mark and the installation's name, so tabs of several installations tell apart.
 
 ## Purpose
 Owner 2026-11-23: with many country installations open in tabs (dev, demo, no, mz, ...), the header shows only the logo, so a user cannot see at a glance which country's register they are in.
