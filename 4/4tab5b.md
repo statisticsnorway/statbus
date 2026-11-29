@@ -4,7 +4,7 @@ title: "An About page that explains this installation, its use and its operation
 state: "doing"
 type: feature
 priority: ""
-assignee: ["penguin"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
@@ -44,3 +44,4 @@ Step 1 inventory in tmp/about-doc-inventory.md: 61 entries = user 11, operator 1
 check 1: All 61 doc/ entries categorised with summary and currency in tmp/about-doc-inventory.md; sb commands named in operator guides verified in cli/cmd
 ## History
 - 2026-11-29T15:43 todo -> doing/active (take)
+- 2026-11-29T19:11 handed to rabbit: penguin's session went silent (last seen 2026-11-21 10:15)
