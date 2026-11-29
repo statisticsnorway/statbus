@@ -45,7 +45,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Settles the behaviours and their names: use_patch, use_upsert, ignore, unknown per column, defaults on the definition, adaptation only on a mismatch; recorded in this task's notes (2026-11-29 design), and the tests in checks 11-13 assert it
+- [x] [Owner] Settles the behaviours and their names: use_patch, use_upsert, ignore, unknown per column, defaults on the definition, adaptation only on a mismatch; recorded in this task's notes (2026-11-29 design), and the tests in checks 11-13 assert it
 - [x] A file with only tax_ident, physical_latitude and physical_longitude, imported with the update strategy from 2026-11-07 on units that exist from that date, sets the coordinates from 2026-11-07 on; name and every other value, and every value before 2026-11-07, stay as they were; a SQL test asserts the stored rows
 - [x] The same file dated before a unit existed finishes with no processing error and stores no row before the unit's first date; a SQL test asserts the job state and the unit's rows
 - [ ] The upload page shows each file column's behaviour under its name (Simple: use or ignore; Advanced: use|ignore and, where clearable, empty keeps|clears), and Upload waits, saying why, until every unknown column is set to ignore; a Playwright test sets the behaviours and the job's import_job_column rows have them
@@ -109,6 +109,7 @@ landed 27a1a48 on master 2026-11-29: db: an import job names the columns its emp
 2026-11-29 00:52 rabbit, 6606d8625 (migration 20261129003626, test 433, 428.2b): two unreleased defects fixed. (1) import_job_clone failed for every job because it never stated upload_columns; the clone now states the source's columns (or its whole upload table for an older job) and keeps empty_cells and the clear columns. (2) A job inserted with per_column was refused because the check ran before the definition snapshot existed (BEFORE triggers fire in name order). The trigger is renamed import_job_validate_clear_columns. Red, then green, as recorded in the commit message; fast suite 147/147; 426-433 pass. The command palette's Clone on the review branch depends on (1).
 landed 6606d86 on master 2026-11-29: db: an import job's clone states its source's columns, and a job can be created…
 2026-11-29 01:16 rabbit, CI: everything passed for 7cd70d641, which contains 6606d8625 (that commit's own Fast Tests run was cancelled by the next push). Fast Tests, app build & lint, Images, Go Test, Harness Selftest. On review/upload-page (81e694212, master merged in), a palette Clone spec shows the clone keeps per_column [latitude, longitude]; all 7 specs pass on :3018.
+check 1: Owner 2026-11-29 18:10: 'this matches' (playback of use_patch / use_upsert / ignore / unknown per column, defaults on the definition via import_mapping.use, resolved per job in import_job_column, adaptation only on a mismatch); recorded in Relevant details
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
