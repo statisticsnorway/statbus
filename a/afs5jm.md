@@ -31,6 +31,8 @@ Decided with jhf (2026-11-23 design B; 2026-11-29 23:21 presets and behaviour). 
 - [x] [Owner] Agrees the presets and what choosing one does, after the sketch (attached afs5jm-sketch.md; owner chose (B), a Customize columns dialog with presets, on 2026-11-23); the answer is recorded on question 1. Agreed: a local prototype on a review branch shows the presets and dialog in Firefox before anything goes to master. Changed: the sketch is revised and shown again first
 - [ ] For each agreed preset and for a custom choice, a CSV and an Excel download contain exactly those columns in export order and the same rows as the full download of the same filter; a test asserts header and row count for both formats
 - [ ] The full download is unchanged; the existing export tests pass
+- [ ] A preset in the Download menu downloads at once in the format picked (CSV or Excel), with no dialog; Customize columns… opens the dialog starting from the last choice; seen in Firefox on a review branch
+- [ ] [Owner] jhf reviews the menu and dialog on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
 
 ## Questions
 - 2026-11-29T01:25 question 1 by rabbit to jhf:
