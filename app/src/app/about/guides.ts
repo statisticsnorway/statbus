@@ -7,7 +7,7 @@
 export interface Guide {
   title: string;
   summary: string;
-  /** The document's path in the repository. */
+  /** The document's path in the repository, with a #section when the guide is one part of it. */
   path: string;
 }
 
@@ -25,7 +25,10 @@ export const OPERATOR_GUIDES: readonly Guide[] = [
   { title: "System requirements", summary: "What a server needs to run StatBus.", path: "doc/system-requirements.md" },
   { title: "Preparing the host", summary: "Hardening Ubuntu LTS and creating the accounts, once per server.", path: "doc/setup-ubuntu-lts.md" },
   { title: "Installing StatBus", summary: "Installing on Ubuntu 24.04 or 26.04 LTS with ./sb install.", path: "doc/install-statbus.md" },
-  { title: "Running an installation", summary: "Configuration, certificates, backup and restore, logs, users, monitoring and uninstalling.", path: "doc/DEPLOYMENT.md" },
+  { title: "Running an installation", summary: "Configuration, backup and restore, logs, users and uninstalling.", path: "doc/DEPLOYMENT.md" },
+  // Operations an operator returns to often get their own entry (owner 2026-11-29 17:10).
+  { title: "Certificates", summary: "Installing and renewing the site's TLS certificate with ./sb cert install, and checking it.", path: "doc/DEPLOYMENT.md#custom-tls-certificates" },
+  { title: "Health and monitoring", summary: "./sb monitor: one health reading (services, site and certificate, disk, backups, upgrader, worker) for Nagios, Icinga, Zabbix and Uptime Kuma.", path: "doc/DEPLOYMENT.md#health-and-monitoring" },
   { title: "Upgrading", summary: "Finding, scheduling and running upgrades, and rolling one back.", path: "doc/upgrades.md" },
   { title: "Security", summary: "The security model for IT decision makers: signed releases verified on the server.", path: "doc/SECURITY.md" },
 ];

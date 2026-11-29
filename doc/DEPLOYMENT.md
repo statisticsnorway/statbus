@@ -65,6 +65,7 @@ This guide is for **system administrators** deploying StatBus for a single count
 
 - [Deployment Modes](#deployment-modes)
 - [Single Instance Deployment](#single-instance-deployment)
+  - [Health and monitoring](#health-and-monitoring)
 - [Configuration](#configuration)
 - [PostgreSQL Access Architecture](#postgresql-access-architecture)
 - [Custom TLS Certificates](#custom-tls-certificates)
@@ -581,7 +582,9 @@ After editing, regenerate:
 ./sb logs rest    # PostgREST logs
 ```
 
-**Health and monitoring**: `./sb monitor` reports one health reading for the
+### Health and monitoring
+
+`./sb monitor` reports one health reading for the
 box (services, API, site and certificate, disk, backups, upgrader, worker
 tasks). Run `./sb monitor` for the full explanation, `./sb monitor status` for
 the upgrader's cached reading (refreshed every 60 seconds), or `./sb monitor

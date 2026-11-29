@@ -98,7 +98,7 @@ export default function AboutPage() {
       <section className="space-y-3" data-documentation-section="operating">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
           <Wrench className="h-5 w-5 text-gray-500" />
-          Operating an installation
+          Operating StatBus
         </h2>
         <GuideList guides={OPERATOR_GUIDES} docsRef={docsRef} />
       </section>
