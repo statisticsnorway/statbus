@@ -33,7 +33,7 @@ Owner 2026-11-23 (review of z2qt08/5yxn4w): the official file is kept as publish
 - 5yxn4w
 ## Acceptance
 - [x] The region upload accepts a kind per region and stores it; a SQL test asserts place, no_place and unknown rows
-- [ ] /regions shows 'No place' for a no_place region and offers Place on map only for a place without a centre; a Playwright test asserts both
+- [x] /regions shows 'No place' for a no_place region and offers Place on map only for a place without a centre; a Playwright test asserts both
 - [ ] A unit on an unknown region counts in Units Missing Region and in the Regions map's units without a region; a test asserts the count
 
 ## Questions
@@ -55,6 +55,7 @@ shipped in v2026.11.7 (e52d181)
 2026-11-28 23:04: lint says shipped-not-done because v2026.11.7 contains e52d181. That commit was only the UN centre side job noted above; checks 1-3 (region kind in the upload, /regions 'No place', unknown counts as missing region) are this task's work and are not started.
 Branch review/5necw2-region-kinds at 2bcd44ba8 (not master). public.region_kind + region.kind default place; region_upload takes optional kind; timeline_{legal_unit,establishment}_def_for give a location on an unknown region no physical region, so missing_region (quality_check_ids 1), the card and the map count it; log_region_change re-derives on a kind change. /regions: 'No place' / 'Not stated', Place on map only for a place without a centre. Red/green: tmp/test-5necw2-sql-{red,green}.log, tmp/test-5necw2-jest-{red,green}.log, tmp/test-5necw2-e2e-{red,green}.log (red against the old app container). Fast suite 147/147 green (tmp/test-5necw2-fast.log); region 4xx tests green except 404/406, which fail identically at master (filed facjtn). Live slot c: tmp/5necw2-regions-with-kind.csv via the upload page, missing_region 0 -> 1, screenshots tmp/5necw2-*.png. CI on branch: app build & lint success. Map's without-a-region number shows '…' because its HEAD asks for quality_finding (400), pre-existing, filed 0jx3vj.
 check 1: test/sql/433 (green tmp/test-5necw2-sql-green.log, red before): a file without kind stores place; place, no_place, unknown stored from a kind column; empty keeps; 'sea' refused. Live upload on slot c stored 8 no_place, 9 unknown.
+check 2: app/tests/e2e/regions-kind.spec.ts: 82 shows 'No place' and no buttons, 83 'Not stated', 81 (place, no centre) has Place on map; red against old app (tmp/test-5necw2-e2e-red.log), green tmp/test-5necw2-e2e-green.log; screenshot tmp/5necw2-regions-no-place.png
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
