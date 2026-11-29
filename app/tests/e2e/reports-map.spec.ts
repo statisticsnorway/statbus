@@ -1,0 +1,76 @@
+import { test, expect, rest } from "./fixtures";
+
+// ppvxg2 (Reports → Map, landed 2026-11-29) and 59va8w (Reports on a phone). Each test asserts what
+// the page is defined to show, against the figures the database gives for the same filters.
+
+type Facet = { stats: { count: number; stats_summary: Record<string, { sum?: number }> } };
+
+/** The Map's own source for a region's figures, read as the same user. */
+async function drilldownFigures(page: Parameters<typeof rest>[0], query: string): Promise<Facet["stats"]> {
+  const answer = await rest<Facet>(page, `rpc/statistical_unit_facet_drilldown?${query}`);
+  return answer.stats;
+}
+
+test("the selected region's row shows the drilldown's figures for the same filters", async ({ signedIn: page }) => {
+  const drilldown = page.waitForRequest((r) => r.url().includes("/rest/rpc/statistical_unit_facet_drilldown"));
+  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=03&variable=count&shown=count,employees");
+  const row = page.locator("[data-drilldown-map-selection]");
+  await expect(row).toContainText("Oslo");
+  const cells = await row.locator("td").allInnerTexts();
+  const shown = { count: Number(cells[1].replace(/,/g, "")), employees: Number(cells[2].replace(/,/g, "")) };
+  const query = new URL((await drilldown).url()).search.slice(1);
+  const stats = await drilldownFigures(page, query);
+  expect(shown).toEqual({ count: stats.count, employees: Number(stats.stats_summary.employees?.sum ?? 0) });
+});
+
+test("with several measures shown each region's circle has a leg per measure", async ({ signedIn: page }) => {
+  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=32&variable=count&shown=count,employees,turnover");
+  const baerum = page.locator('[data-region-spider="32.01"] [data-region-spider-node]');
+  await expect(baerum).toHaveCount(3);
+  const row = page.locator('[data-drilldown-map-row="32.01"] td');
+  const [count, employees] = (await row.allInnerTexts()).slice(1, 3);
+  await expect(baerum.nth(0)).toHaveAttribute("aria-label", `Bærum: ${count} units`);
+  await expect(baerum.nth(1)).toHaveAttribute("aria-label", `Bærum: ${employees} employees`);
+});
+
+test("a region with no regions below lists Top Units' units, and its one circle has the legs", async ({ signedIn: page }) => {
+  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=34.01&variable=count&shown=count,employees,turnover");
+  await expect(page.locator('[data-region-spider="34.01"] [data-region-spider-node]')).toHaveCount(3);
+  const mapRows = page.locator("[data-reports-map-region-unit]");
+  await expect(mapRows.first()).toBeVisible();
+  const mapIds = await mapRows.evaluateAll((rows) => rows.map((r) => Number(r.getAttribute("data-reports-map-region-unit"))));
+
+  // Top Units for the same filters and variable: its bars are the units of its own request.
+  const topUnits = page.waitForResponse((r) => r.url().includes("/rest/statistical_unit?") && r.url().includes("limit=15"));
+  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=34.01&variable=employees&view=top");
+  const bars = (await (await topUnits).json()) as { unit_id: number }[];
+  expect(mapIds).toEqual(bars.map((u) => u.unit_id));
+});
+
+test("Statistical Units opens Search with the Map's filters, and Back returns to the Map", async ({ signedIn: page }) => {
+  const mapUrl = "/reports/map?unit_type=enterprise&physical_region_path=46&variable=employees&order=asc";
+  await page.goto(mapUrl);
+  await page.locator("[data-reports-map-search]").click();
+  await page.waitForURL(/\/search\?/);
+  const search = new URL(page.url()).searchParams;
+  expect({ unit_type: search.get("unit_type"), region: search.get("physical_region_path"), order: search.get("order") }).toEqual({
+    unit_type: "enterprise",
+    region: "46",
+    order: "employees.asc",
+  });
+  await page.goBack();
+  await page.waitForURL(/\/reports\/map\?/);
+  expect(new URL(page.url()).search).toBe(new URL(mapUrl, page.url()).search);
+});
+
+test("on a phone the Reports menu folds into a row of links and the report uses the width", async ({ signedIn: page }) => {
+  await page.setViewportSize({ width: 400, height: 850 });
+  await page.goto("/reports/map?unit_type=enterprise&variable=employees");
+  const folded = page.locator("[data-reports-menu-folded]");
+  await expect(folded).toBeVisible();
+  await expect(folded.locator("a[aria-current=page]")).toBeInViewport();
+  const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: innerWidth }));
+  expect(widths.scroll).toBe(widths.view);
+  await folded.locator("a", { hasText: "Drilldown" }).click();
+  await page.waitForURL(/\/reports\/drilldown/);
+});
