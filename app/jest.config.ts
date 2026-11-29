@@ -8,6 +8,7 @@ import type {Config} from 'jest';
 const config: Config = {
 
   moduleNameMapper: {
+    '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/test/static-image-stub.ts',
     '^@/(.*)$': '<rootDir>/src/$1'
   },
   // All imported modules in your tests should be mocked automatically

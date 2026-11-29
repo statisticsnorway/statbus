@@ -85,38 +85,15 @@ test.each(["", "local"])(
   }
 );
 
-// p9xte6: which installation this is, at a glance: the configured country's flag and the slot's
-// name, before the version.
-function installationHtml(
-  country: { name: string; iso_2: string } | null,
-  name: string
-): string {
-  mockCountry.current = country;
-  mockConfig.deploymentSlotName = name;
+// p9xte6, 4tab5b (owner 2026-11-29 14:42): StatBus's own logo at the foot leads to the About page,
+// which holds statbus.org, the guides and the source code; the installation's flag and name are in
+// the header (navbar.test.tsx).
+test("the StatBus logo at the foot leads to About", () => {
   const html = renderToStaticMarkup(
     <Provider store={createStore()}>
       <Footer />
     </Provider>
   );
-  // The installation part: from its marker's tag up to the GitHub link that follows it.
-  const start = html.indexOf("data-installation");
-  if (start < 0) return "";
-  const end = html.lastIndexOf("<a", html.indexOf("Github Repository", start));
-  return html.slice(html.indexOf(">", start) + 1, end);
-}
-
-test("an installation in Mozambique shows its flag and its name", () => {
-  const html = installationHtml(
-    { name: "Mozambique", iso_2: "MZ" },
-    "Mozambique"
-  );
-  expect(html).toContain('aria-label="Mozambique"');
-  expect(html).toContain("🇲🇿");
-  expect(html.replace(/<[^>]+>/g, "")).toBe("🇲🇿Mozambique");
-});
-
-test("with no country the footer shows the name only, with no empty flag", () => {
-  const html = installationHtml(null, "Development");
-  expect(html).not.toContain('role="img"');
-  expect(html.replace(/<[^>]+>/g, "")).toBe("Development");
+  const link = html.match(/<a [^>]*data-footer-about=""[^>]*>/)?.[0] ?? "";
+  expect(link).toContain('href="/about"');
 });
