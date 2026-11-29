@@ -6,7 +6,7 @@ import type { Tables } from "@/lib/database.types";
 const statDefinitions = [{ code: "employees", name: "Employees", type: "int" }] as Tables<"stat_definition_enabled">[];
 jest.mock("@/atoms/app", () => {
   const { atom: makeAtom } = jest.requireActual("jotai");
-  return { selectedTimeFrameAtom: makeAtom({ valid_on: "2026-11-28" }), searchStateInitializedAtom: makeAtom(true) };
+  return { searchStateInitializedAtom: makeAtom(true) };
 });
 jest.mock("@/atoms/rest-client", () => {
   const { atom: makeAtom } = jest.requireActual("jotai");
@@ -16,6 +16,7 @@ jest.mock("@/atoms/base-data", () => {
   const { atom: makeAtom } = jest.requireActual("jotai");
   return {
     externalIdentTypesAtom: makeAtom([]),
+    selectedTimeFrameAtom: makeAtom({ valid_on: "2026-11-28" }),
     statDefinitionsAtom: makeAtom([{ code: "employees", name: "Employees", type: "int" }]),
     useBaseData: () => ({}),
     baseDataAtom: makeAtom({}),
