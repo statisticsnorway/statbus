@@ -38,7 +38,7 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 - [x] A SQL test compares the new function's jsonb with the old one's for the 15 cases and they are equal (red first: the test runs against the old definition kept as a fixture)
 - [x] EXPLAIN ANALYZE on the test slot: Norway top level under 1.2 s for enterprise, from 2.0 s
 - [ ] The Drilldown in Firefox shows the same figures before and after
-- [ ] [Owner] Installed on the test slot at a moment the owner picks (worker stopped, migrate, worker started), by hibiscus
+- [ ] ~~[Owner] Installed on the test slot at a moment the owner picks (worker stopped, migrate, worker started), by hibiscus~~ (not relevant: overtaken: the migration reached the test slot at 15:39 by buffalo's accidental migrate up, before an owner-timed install; check 5 records the owner's keep decision instead, hibiscus, 2026-11-29)
 - [ ] [Owner] The test slot runs this migration: applied 15:39 by buffalo's accidental ./sb migrate up, kept by the owner's choice (a) at 15:41, recorded in a note here; had the owner chosen (b), only 20261128153804 would have been migrated down
 
 ## Notes
