@@ -59,6 +59,7 @@ Firefox rerun tmp/xhwh8r-two-tabs.json (script records each tab's /rest/statisti
 check 4: tmp/xhwh8r-two-tabs.json: A requests valid_on 2026-11-29, B 2025-12-31, 0 repeats/10s each, C live
 Rebased on origin/master; master's new read-top-units.test.ts mocked selectedTimeFrameAtom from @/atoms/app, moved to the base-data mock. lint 0 errors, tsc ok, jest 669/669 tmp/test-xhwh8r-rebased.log. Asked jhf q1 (reload) and q2 (midnight).
 jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive. You just want to refresh the screen.' On question 2 (22:49): when a tab gets focus and the day has passed since its frames were read, read them again, and only when the tab is on a frame that moves with the day (live or previous); keep it simple.
+hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec was rebased onto master as 56b1c34e1) to add the owner's focus rule from question 2.
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
