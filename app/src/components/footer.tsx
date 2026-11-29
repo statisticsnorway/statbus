@@ -99,7 +99,7 @@ export default function Footer() {
                 title={country?.name ?? undefined}
                 data-installation=""
               >
-                <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-3" />
+                <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-3 w-auto" />
                 {installationName && <span>{installationName}</span>}
               </span>
             )}

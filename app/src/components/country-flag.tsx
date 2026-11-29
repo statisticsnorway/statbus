@@ -22,7 +22,7 @@ export function CountryFlag({
       src={image}
       alt={name ?? ""}
       title={name ?? undefined}
-      className={cn("inline-block w-auto rounded-[2px] shadow-[0_0_0_1px_rgba(255,255,255,0.25)]", className)}
+      className={cn("inline-block rounded-[2px] shadow-[0_0_0_1px_rgba(255,255,255,0.25)]", className)}
       data-installation-flag={iso2 ?? ""}
     />
   );

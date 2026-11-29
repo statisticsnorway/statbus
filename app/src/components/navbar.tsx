@@ -300,16 +300,16 @@ function UpgradeButton({ status }: { status: UpgradeStatus }) {
 }
 
 function LogoWithUpgradeButton({ upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
-  // Which installation this is, as a stamp beside the logo (owner 2026-11-29 14:03-14:16, p9xte6):
-  // the configured country's flag at the logo's own height, then the installation's name, then
-  // the logo. A small flag reads as a language picker; one as large as the logo reads as a mark of
-  // this StatBus.
+  // Which installation this is, as a stamp beside the logo (owner 2026-11-29 14:03-14:19, p9xte6):
+  // the configured country's flag as wide as the logo (its height follows the flag's own
+  // proportion), then the installation's name, then the logo. A small flag reads as a language
+  // picker; one the logo's size reads as a mark of this StatBus.
   const country = useAtomValue(installationCountryAtom);
   const installationName = statbusConfig.deploymentSlotName;
   return (
     <div className="flex items-center gap-2">
       <Link href="/" title={installationName ? `StatBus ${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
-        <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-9" />
+        <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-auto w-9" />
         {installationName && (
           <span className="text-sm font-medium text-gray-200" data-installation-name="">
             {installationName}
