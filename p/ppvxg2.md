@@ -119,3 +119,4 @@ check 7: Owner approved in Firefox: 10:43 'I think this works well', 11:00 Back 
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
 - 2026-11-29T12:38 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-11-29T12:38 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
