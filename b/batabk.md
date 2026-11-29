@@ -31,3 +31,5 @@ Seen by the owner on BERGEN KOMMUNE, enterprise 775172 (2026 frame). Links page 
 - [ ] The owner has approved the design (layout, which unit types, many contributors, blank own value) before it is built
 
 ## Notes
+
+file:paste-1023.png (131548 bytes, sha256:a16858b4) pasted from the clipboard in hug tui
