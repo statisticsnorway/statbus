@@ -1,15 +1,20 @@
 ---
 id: xhwh8r
 title: "Each tab keeps its own time frame; a new tab opens on the live frame"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["worker-xhwh8r"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-11-29
 updated: 2026-11-29
+doing_since: "2026-11-29T09:16"
+stage: "active"
+model: "claude-opus-4-5"
+branch: "fix/0jx3vj"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 - [ ] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
 
 ## Notes
+
+
+## History
+- 2026-11-29T09:16 todo -> doing/active (take)
