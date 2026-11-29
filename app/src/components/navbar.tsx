@@ -300,15 +300,26 @@ export function UpgradeButton({ status }: { status: UpgradeStatus }) {
 }
 
 function LogoWithUpgradeButton({ upgradeStatus: _upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
-  // Which installation this is, alone at the top left (owner 2026-11-29 14:25, p9xte6, playing):
-  // the configured country's flag as a stamp and the installation's name. StatBus's own logo, its
-  // version and the Upgrade notice go to the footer, so the top names the register, not the tool.
+  // Which installation this is, alone at the top left (owner 2026-11-29 14:25-14:38, p9xte6,
+  // playing): the configured country's flag as a stamp, with StatBus's logo small in its upper
+  // right sextant like a superscript (this country's StatBus), and the installation's name.
+  // StatBus's own logo at full size, its version and the Upgrade notice are in the footer.
   const country = useAtomValue(installationCountryAtom);
   const installationName = statbusConfig.deploymentSlotName;
   return (
     <div className="flex items-center gap-2">
       <Link href="/" title={installationName ? `${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
-        <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-auto w-9" />
+        <span className="relative inline-block">
+          <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-auto w-9" />
+          {country?.iso_2 && (
+            <Image
+              src={logo}
+              alt=""
+              className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-[2px] shadow-[0_0_0_1px_rgba(0,0,0,0.35)]"
+              data-installation-superscript=""
+            />
+          )}
+        </span>
         {installationName && (
           <span className="text-sm font-medium text-white" data-installation-name="">
             {installationName}
