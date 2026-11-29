@@ -33,6 +33,7 @@ import { MeasureTabs } from "@/app/reports/drilldown/measure-tabs";
 import { MeasurePicker } from "./measure-picker";
 import type { DrillDown, DrillDownPoint } from "@/app/reports/types/drill-down";
 import { RegionMap } from "./region-map";
+import { RegionUnitRows } from "./region-units";
 import { readTopUnits, TOP_UNITS, topUnitsRestParams, type TopUnit } from "./read-top-units";
 import {
   mapSearchHref,
@@ -248,7 +249,7 @@ export default function ReportsMapPage() {
         {/* The filters say what the units are, in their own buttons (owner 2026-11-29 08:36), so
             no sentence of chips repeats them here. */}
         {state.view === "map" ? (
-          <MapView state={state} measures={measures} validOn={validOn} frameName={selectedTimeFrame?.name ?? null} lookups={lookups} go={go} />
+          <MapView state={state} measures={measures} validOn={validOn} frameName={selectedTimeFrame?.name ?? null} lookups={lookups} unitsLabel={unitsLabel} go={go} />
         ) : (
           <TopUnitsView state={state} variable={variable} unitsLabel={unitsLabel} validOn={validOn} chips={chips} go={go} />
         )}
@@ -277,6 +278,7 @@ function MapView({
   validOn,
   frameName,
   lookups,
+  unitsLabel,
   go,
 }: {
   readonly state: MapState;
@@ -284,6 +286,7 @@ function MapView({
   readonly validOn: string | null;
   readonly frameName: string | null;
   readonly lookups: { allLegalForms: { code: string | null; id: number | null }[]; allStatuses: { code: string; id: number }[] };
+  readonly unitsLabel: string;
   readonly go: (patch: Partial<MapState>) => void;
 }) {
   // The function takes the legal form and status by id.
@@ -327,6 +330,17 @@ function MapView({
       isLoading={isLoading}
       order={state.order}
       onOrderChange={(order) => go({ order })}
+      leaf={
+        <RegionUnitRows
+          state={state}
+          measures={shown}
+          firstVariable={measures.find((m) => m.key !== "count") ?? null}
+          unitsLabel={unitsLabel}
+          validOn={validOn}
+          order={state.order}
+          onOrderChange={(order) => go({ order })}
+        />
+      }
     />
   );
 }
@@ -363,8 +377,10 @@ function TopUnitsView({
   );
   const [unitsChart, setUnitsChart] = useState<Chart | null>(null);
   const Arrow = state.order === "desc" ? ArrowDown : ArrowUp;
+  // "The 15 largest", or as many as report the variable when fewer do (Frogn's M has 10).
+  const shownCount = units && units.length < TOP_UNITS ? units.length : TOP_UNITS;
   const title = variable
-    ? `The ${TOP_UNITS} ${state.order === "desc" ? "largest" : "smallest"} ${unitsLabel.toLowerCase()} by ${variable.label.toLowerCase()}`
+    ? `The ${shownCount} ${state.order === "desc" ? "largest" : "smallest"} ${unitsLabel.toLowerCase()} by ${variable.label.toLowerCase()}`
     : "";
   if (!variable) return <p className="text-sm text-gray-500">No statistical variable adds up over units in this installation.</p>;
   return (

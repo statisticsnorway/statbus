@@ -4,7 +4,7 @@
 // circles at each region's coordinates sized by the variable, beside a table of the figures. It
 // reads nothing of its own for the figures: they come from statistical_unit_facet_drilldown under
 // the page's filters, the one canonical sum. Only the region coordinates are read here.
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "jotai";
 import useSWR from "swr";
 import { ArrowDown, ArrowUp, Eye, X } from "lucide-react";
@@ -46,6 +46,7 @@ export function RegionMap({
   isLoading,
   order,
   onOrderChange,
+  leaf,
 }: {
   /** The selection's parts with their figures, the bars' own points. */
   readonly points: DrillDownPoint[] | null | undefined;
@@ -63,6 +64,8 @@ export function RegionMap({
   /** Which end of the primary the rows start from, the same choice as the top units' (map-url). */
   readonly order: TopOrder;
   readonly onOrderChange: (order: TopOrder) => void;
+  /** Rows the table shows under a region with no regions below it: its units (region-units). */
+  readonly leaf?: ReactNode;
 }) {
   const client = useAtomValue(restClientAtom);
   const at = region?.path ?? "";
@@ -430,6 +433,7 @@ export function RegionMap({
                 </td>
               </tr>
             ))}
+            {isLeaf && leaf}
           </tbody>
         </table>
         {!isLeaf && parts.length === 0 && isLoading && <MapPanelSkeleton rows={8} />}
