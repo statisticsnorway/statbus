@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzxl"
 created: 2026-11-27
 updated: 2026-11-27
 doing_since: "2026-11-27T17:05"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-11-29T12:38"
 ---
 
 ## Goal
@@ -38,7 +40,7 @@ Final design (owner 2026-11-28 21:07-22:50), on branch review/ppvxg2-reports-map
 - [ ] ~~A jest test on the helper: each region's value is the sum of its facet rows for the unit type and variable, region paths grouped by the current level~~ (not relevant: replaced by the final design of 2026-11-28 (Details): checks 8-12 below, hibiscus, 2026-11-28)
 - [ ] ~~On the test slot, the map's value for a region and variable equals a SQL sum over statistical_unit_facet for the same unit type, path and valid_on; query and numbers recorded here~~ (not relevant: replaced by the final design of 2026-11-28 (Details): checks 8-12 below, hibiscus, 2026-11-28)
 - [ ] ~~Unit-type tabs and Size by change the circles and the list; a click on a circle or a row goes in, the trail and X go back up; each row links to these units in Search, seen in Firefox~~ (not relevant: replaced by the final design of 2026-11-28 (Details): checks 8-12 below, hibiscus, 2026-11-28)
-- [ ] [Owner] approves the page in Firefox
+- [x] [Owner] approves the page in Firefox
 - [x] Reports → Map is last in the Reports menu; its Map view draws one circle per region under the filters, and the check boxes add measures as columns of the table, seen in Firefox
 - [x] A region's figures on the Map view equal statistical_unit_facet_drilldown's for the same filters (Oslo enterprises 188,463 / 888,635 employees on the test slot), recorded in Notes
 - [x] Top Units sends the same request as Search's first page for the same filters and order: jest (read-top-units.test.ts) and a live check, recorded in Notes
@@ -113,5 +115,7 @@ landed ff5bd95 on master 2026-11-29: app: Reports → Map draws a leg per shown 
 landed 93c9493 on master 2026-11-29: app: the lowest level's circle carries the legs, unit rows carry their type's…
 landed 1d4a50f on master 2026-11-29: test: the spider's figures and the unit rows' order on Reports → Map (ppvxg2)
 check 8: On master dcac4af58 (all CI green incl. Fast Tests): Reports → Map is last in the Reports menu; owner in Firefox 2026-11-29 09:01-10:43 used the Map view (one circle per region under the filters) and the check boxes adding Employees/Turnover columns (his screenshots of Akershus with Count, Employees, Turnover)
+check 7: Owner approved in Firefox: 10:43 'I think this works well', 11:00 Back from Statistical Units preserves the Map and the phone displays nicely; landed on master dcac4af58 11:14, CI all green
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
+- 2026-11-29T12:38 doing/active -> doing/review (review: hibiscus ticked the last own check)
