@@ -14,6 +14,7 @@ import {
   runningVersionLabel,
 } from "@/lib/running-identity";
 import { statbusConfig } from "@/lib/statbus-config";
+import ProfileAvatar from "@/components/profile-avatar";
 import Image from "next/image";
 import logo from "@/../public/statbus-logo.png";
 import { pendingUpgradeStatusAtom, type UpgradeStatus } from "@/atoms/upgrade-status";
@@ -144,7 +145,10 @@ export default function Footer() {
             </span>
             {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
           </div>
-          {/* The command palette opens from the ☰ at the top right (navbar) on every screen size. */}
+          {/* The signed-in user, at the bottom right (owner 2026-11-29 15:02, p9xte6): the menu (☰)
+              keeps the top right on every screen size; the profile is a rare destination, also
+              reached from the menu. Its initial names who is signed in, its title the e-mail. */}
+          {showAuthenticatedLayout && <ProfileAvatar className="h-9 w-9 text-ssb-dark" />}
         </div>
       </div>
     </footer>

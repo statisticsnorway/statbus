@@ -1,5 +1,4 @@
 "use client";
-import ProfileAvatar from "@/components/profile-avatar";
 import Image from "next/image";
 import logo from "@/../public/statbus-logo.png";
 import Link from "next/link";
@@ -9,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { CommandPaletteTriggerMobileMenuButton } from "@/components/command-palette/command-palette-trigger-button";
 import TimeFrameSelector from "@/components/time-frame-selector";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { useAuth, isAuthenticatedStrictAtom, currentUserAtom } from "@/atoms/auth";
+import { useAuth, isAuthenticatedStrictAtom } from "@/atoms/auth";
 import { useBaseData } from "@/atoms/base-data";
 import { useWorkerStatus, usePipelineStepWeights, COMMAND_LABELS, type ImportStatus, type ImportJobProgress, type PhaseStatus, type PipelineStepWeight } from "@/atoms/worker_status";
 import { useMemo, useState } from "react";
@@ -315,7 +314,6 @@ export function InstallationMark() {
 
 export default function Navbar() {
   const isAuthenticated = useAtomValue(isAuthenticatedStrictAtom);
-  const currentUser = useAtomValue(currentUserAtom);
   const { hasStatisticalUnits } = useBaseData();
   const workerStatus = useWorkerStatus();
   const { isImporting, isDerivingUnits, isDerivingReports, importing, derivingUnits, derivingReports } = workerStatus;
@@ -423,12 +421,6 @@ export default function Navbar() {
           {isAuthenticated &&
             hasStatisticalUnits && (
               <TimeFrameSelector />
-            )}
-          {isAuthenticated &&
-            currentUser && (
-              <>
-                <ProfileAvatar className="w-8 h-8 text-ssb-dark hidden lg:flex" />
-              </>
             )}
           {isAuthenticated && <CommandPaletteTriggerMobileMenuButton />}
         </div>
