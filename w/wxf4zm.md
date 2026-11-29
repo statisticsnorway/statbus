@@ -39,7 +39,7 @@ Measured by buffalo (tmp/ppvxg2-read-study.md, 2026-11-28): the facet read is ab
 - [x] EXPLAIN ANALYZE on the test slot: Norway top level under 1.2 s for enterprise, from 2.0 s
 - [ ] The Drilldown in Firefox shows the same figures before and after
 - [ ] ~~[Owner] Installed on the test slot at a moment the owner picks (worker stopped, migrate, worker started), by hibiscus~~ (not relevant: overtaken: the migration reached the test slot at 15:39 by buffalo's accidental migrate up, before an owner-timed install; check 5 records the owner's keep decision instead, hibiscus, 2026-11-29)
-- [ ] [Owner] The test slot runs this migration: applied 15:39 by buffalo's accidental ./sb migrate up, kept by the owner's choice (a) at 15:41, recorded in a note here; had the owner chosen (b), only 20261128153804 would have been migrated down
+- [x] [Owner] The test slot runs this migration: applied 15:39 by buffalo's accidental ./sb migrate up, kept by the owner's choice (a) at 15:41, recorded in a note here; had the owner chosen (b), only 20261128153804 would have been migrated down
 
 ## Notes
 
@@ -52,6 +52,7 @@ check 1: test/sql/423 (7951a467b) compares against the old definition kept as pg
 check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_d, rolled back): Norway top, enterprise 2306/1977 ms before -> 1033/1009 ms; local copy 2.0 s -> 1.05 s (EXPLAIN ANALYZE). Slot itself not migrated per owner (hibiscus installs)
 2026-11-28 15:39 buffalo ran ./sb migrate up in ~/ssb/statbus_test by mistake, without stopping the worker: the test slot now has 20261128151642 (this task), 20261128152703 (skvfnn) and 20261128153804 (4mbvvw, not yet on master). Checked 15:40: the 9-argument function is in place, /rest drilldown answers 200, no worker tasks queued in 30 min. Check 4 (owner-timed install) was overtaken by this; the owner decides whether to keep it.
 2026-11-29 08:32 owner approved the Drilldown in Firefox (figures as before).
+check 5: Owner chose (a) keep at 2026-11-28 15:41; the slot has run 20261128151642 since, and the Drilldown answers from it (the owner's Firefox pass 2026-11-29 08:32)
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
 - 2026-11-28T16:37 doing/active -> doing/waiting (wait)
