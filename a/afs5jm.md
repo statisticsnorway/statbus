@@ -32,8 +32,8 @@ Export: app/src/app/search/export (export-sql.ts exportColumns composes the COPY
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Chooses (A) or (B); recorded here. (A) leads to reusing the table's Columns menu (tableColumnsAtom): an info icon on Download says the file holds the columns shown, and the menu offers Columns shown (default) and All columns. (B) leads to a new Customize columns picker inside Download, starting from all columns, separate from the table
-- [ ] With the subset chosen, a CSV and an Excel download contain exactly the subset chosen in check 1 in export order and the same rows as the full download; a test asserts header and row count for both formats
+- [ ] [Owner] Agrees the presets and what choosing one does, after the sketch (attached afs5jm-sketch.md; owner chose (B), a Customize columns dialog with presets, on 2026-11-23); the answer is recorded on question 1. Agreed: a local prototype on a review branch shows the presets and dialog in Firefox before anything goes to master. Changed: the sketch is revised and shown again first
+- [ ] For each agreed preset and for a custom choice, a CSV and an Excel download contain exactly those columns in export order and the same rows as the full download of the same filter; a test asserts header and row count for both formats
 - [ ] The full download is unchanged; the existing export tests pass
 
 ## Questions
