@@ -85,8 +85,9 @@ These tables link to any of the four core statistical units:
   - Enums: `type` (`public.location_type`).
 - `contact(id, email_address, establishment_id, legal_unit_id, data_source_id, edit_by_user_id, valid_range, valid_from, valid_to, valid_until, edit_at, web_address, phone_number, landline, mobile_number, fax_number, edit_comment)` (temporal) — **base data**
   - Key FKs: data_source_id, edit_by_user_id, establishment_id, legal_unit_id, valid_range, valid_range.
-- `region(id, path, label, code, name, parent_id, version_id, level, latitude, longitude, altitude)` — **reference**
+- `region(id, path, label, code, name, parent_id, version_id, level, latitude, longitude, altitude, kind)` — **reference**
   - Key FKs: parent_id, version_id.
+  - Enums: `kind` (`public.region_kind`).
 - `region_version(id, code, name, created_at, updated_at, enabled, description, lasts_to, custom)` — **reference**
 - `country(id, name, created_at, updated_at, enabled, iso_2, iso_3, iso_num, custom, latitude, longitude)` — **reference**
 - `country_view(id, name, enabled, iso_2, iso_3, iso_num, custom)`
@@ -151,6 +152,7 @@ Enumerated types used across the schema, with their possible values.
 - **`public.power_group_root_status`**: `single`, `cycle`, `multi`
 - **`public.quality_check_kind`**: `row`, `relation`
 - **`public.quality_rule`**: `missing_region`, `missing_activity_category`, `missing_physical_location`, `establishment_activity_differs`, `establishments_above_legal_unit`, `legal_unit_above_establishments`, `secondary_activity_equals_primary`
+- **`public.region_kind`**: `place`, `no_place`, `unknown`
 - **`public.release_builds_status_type`**: `building`, `ready`, `failed`
 - **`public.release_status_type`**: `commit`, `prerelease`, `release`
 - **`public.reset_scope`**: `units`, `getting-started`, `customisation`

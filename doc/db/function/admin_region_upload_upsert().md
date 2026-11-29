@@ -14,6 +14,7 @@ DECLARE
     v_existing public.region%ROWTYPE;
     v_name text := NULLIF(btrim(NEW.name), '');
     v_moves_centre boolean;
+    v_kind public.region_kind;
 BEGIN
   -- Get the current region version: prefer settings, fall back to the current enabled version
   SELECT region_version_id INTO v_version_id FROM public.settings;
@@ -73,6 +74,15 @@ BEGIN
             format('A new region needs a name (path %s is not in the region list yet)', new_typed.path));
     END IF;
     v_moves_centre := new_typed.latitude IS NOT NULL OR new_typed.longitude IS NOT NULL;
+    -- The kind the row gives (public.region_kind); an empty cell keeps the stored one.
+    IF NULLIF(btrim(new_jsonb->>'kind'), '') IS NOT NULL THEN
+        IF btrim(new_jsonb->>'kind') = ANY (enum_range(NULL::public.region_kind)::text[]) THEN
+            v_kind := btrim(new_jsonb->>'kind')::public.region_kind;
+        ELSE
+            fields_with_error := fields_with_error || jsonb_build_object('kind',
+                format('Kind %s is not one of place, no_place, unknown', btrim(new_jsonb->>'kind')));
+        END IF;
+    END IF;
 
     -- If we found any validation errors, raise them
     IF fields_with_error <> '{}'::jsonb THEN
@@ -85,7 +95,7 @@ BEGIN
     END IF;
 
     BEGIN
-        INSERT INTO public.region (path, parent_id, name, latitude, longitude, altitude, version_id)
+        INSERT INTO public.region (path, parent_id, name, latitude, longitude, altitude, kind, version_id)
         VALUES (
             new_typed.path,
             maybe_parent_id,
@@ -97,6 +107,7 @@ BEGIN
                 WHEN v_moves_centre THEN NULL
                 ELSE v_existing.altitude
             END,
+            COALESCE(v_kind, v_existing.kind, 'place'),
             v_version_id
         )
         ON CONFLICT (version_id, path)
@@ -105,10 +116,11 @@ BEGIN
             name = EXCLUDED.name,
             latitude = EXCLUDED.latitude,
             longitude = EXCLUDED.longitude,
-            altitude = EXCLUDED.altitude
+            altitude = EXCLUDED.altitude,
+            kind = EXCLUDED.kind
         -- A row as stored writes nothing, so no change is logged for it.
-        WHERE (region.parent_id, region.name, region.latitude, region.longitude, region.altitude)
-              IS DISTINCT FROM (maybe_parent_id, EXCLUDED.name, EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.altitude)
+        WHERE (region.parent_id, region.name, region.latitude, region.longitude, region.altitude, region.kind)
+              IS DISTINCT FROM (maybe_parent_id, EXCLUDED.name, EXCLUDED.latitude, EXCLUDED.longitude, EXCLUDED.altitude, EXCLUDED.kind)
         RETURNING * INTO row;
       EXCEPTION WHEN OTHERS THEN
           RAISE EXCEPTION 'Failed to insert/update region: %', jsonb_pretty(

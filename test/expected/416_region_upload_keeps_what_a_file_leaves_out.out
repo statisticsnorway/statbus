@@ -89,6 +89,7 @@ SAVEPOINT new_without_name;
 \copy public.region_upload(path,latitude,longitude) FROM stdin WITH (FORMAT csv, DELIMITER ',');
 ERROR:  Invalid data: {
     "row": {
+        "kind": null,
         "name": null,
         "path": "11.98",
         "altitude": null,
@@ -99,7 +100,7 @@ ERROR:  Invalid data: {
         "name": "A new region needs a name (path 11.98 is not in the region list yet)"
     }
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 74 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 84 at RAISE
 COPY region_upload, line 1: "11.98,58.0,6.0"
 ROLLBACK TO new_without_name;
 SELECT count(*) AS regions_at_11_98 FROM public.region WHERE path = '11.98';

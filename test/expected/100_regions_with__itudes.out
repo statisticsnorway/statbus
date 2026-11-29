@@ -14,6 +14,7 @@ SAVEPOINT bad_latitude;
 \copy public.region_upload(path,name,latitude,longitude,altitude) FROM stdin WITH (FORMAT csv, DELIMITER ',');
 ERROR:  Failed to insert/update region: {
     "row": {
+        "kind": null,
         "name": "Invalid",
         "path": "91",
         "altitude": "10",
@@ -22,7 +23,7 @@ ERROR:  Failed to insert/update region: {
     },
     "error": "new row for relation \"region\" violates check constraint \"latitude_must_be_from_minus_90_to_90_degrees\""
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 109 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 121 at RAISE
 COPY region_upload, line 1: "91,Invalid,91.0,10.0,10"
 ROLLBACK TO bad_latitude;
 -- Test invalid longitude (>180)
@@ -32,6 +33,7 @@ SAVEPOINT bad_longitude;
 \copy public.region_upload(path,name,latitude,longitude,altitude) FROM stdin WITH (FORMAT csv, DELIMITER ',');
 ERROR:  Failed to insert/update region: {
     "row": {
+        "kind": null,
         "name": "Invalid",
         "path": "92",
         "altitude": "10",
@@ -40,7 +42,7 @@ ERROR:  Failed to insert/update region: {
     },
     "error": "new row for relation \"region\" violates check constraint \"longitude_must_be_from_minus_180_to_180_degrees\""
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 109 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 121 at RAISE
 COPY region_upload, line 1: "92,Invalid,60.0,181.0,10"
 ROLLBACK TO bad_longitude;
 -- Test negative altitude
@@ -50,6 +52,7 @@ SAVEPOINT negative_altitude;
 \copy public.region_upload(path,name,latitude,longitude,altitude) FROM stdin WITH (FORMAT csv, DELIMITER ',');
 ERROR:  Failed to insert/update region: {
     "row": {
+        "kind": null,
         "name": "Invalid",
         "path": "93",
         "altitude": "-1",
@@ -58,7 +61,7 @@ ERROR:  Failed to insert/update region: {
     },
     "error": "new row for relation \"region\" violates check constraint \"altitude_must_be_positive\""
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 109 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 121 at RAISE
 COPY region_upload, line 1: "93,Invalid,60.0,10.0,-1"
 ROLLBACK TO negative_altitude;
 -- Test invalid coordinate syntax
@@ -66,9 +69,10 @@ SAVEPOINT bad_syntax;
 \echo "Testing invalid coordinate syntax"
 "Testing invalid coordinate syntax"
 \copy public.region_upload(path,name,latitude,longitude,altitude) FROM stdin WITH (FORMAT csv, DELIMITER ',');
-NOTICE:  Invalid latitude for row {"name": "Invalid", "path": "94", "altitude": "10", "latitude": "60.0.1", "longitude": "10.0"} because of invalid input syntax for type numeric: "60.0.1"
+NOTICE:  Invalid latitude for row {"kind": null, "name": "Invalid", "path": "94", "altitude": "10", "latitude": "60.0.1", "longitude": "10.0"} because of invalid input syntax for type numeric: "60.0.1"
 ERROR:  Invalid data: {
     "row": {
+        "kind": null,
         "name": "Invalid",
         "path": "94",
         "altitude": "10",
@@ -79,7 +83,7 @@ ERROR:  Invalid data: {
         "latitude": "60.0.1"
     }
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 74 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 84 at RAISE
 COPY region_upload, line 1: "94,Invalid,60.0.1,10.0,10"
 ROLLBACK TO bad_syntax;
 -- Test invalid path syntax
@@ -87,9 +91,10 @@ SAVEPOINT bad_path;
 \echo "Testing invalid path syntax"
 "Testing invalid path syntax"
 \copy public.region_upload(path,name,latitude,longitude,altitude) FROM stdin WITH (FORMAT csv, DELIMITER ',');
-NOTICE:  Invalid path for row {"name": "Invalid", "path": "01:1", "altitude": "10", "latitude": "60.0", "longitude": "10.0"} because of ltree syntax error at character 3
+NOTICE:  Invalid path for row {"kind": null, "name": "Invalid", "path": "01:1", "altitude": "10", "latitude": "60.0", "longitude": "10.0"} because of ltree syntax error at character 3
 ERROR:  Invalid data: {
     "row": {
+        "kind": null,
         "name": "Invalid",
         "path": "01:1",
         "altitude": "10",
@@ -100,7 +105,7 @@ ERROR:  Invalid data: {
         "path": "01:1"
     }
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 74 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 84 at RAISE
 COPY region_upload, line 1: "01:1,Invalid,60.0,10.0,10"
 ROLLBACK TO bad_path;
 \echo "Loading regions with latitude, longitude and altitude"

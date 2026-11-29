@@ -44,7 +44,7 @@ AS $function$
     phl.address_part3 AS physical_address_part3,
     phl.postcode AS physical_postcode,
     phl.postplace AS physical_postplace,
-    phl.region_id AS physical_region_id,
+    phr.id AS physical_region_id, -- none on an unknown region (public.region_kind), see the join
     phr.path AS physical_region_path,
     phr.code AS physical_region_code,
     phl.country_id AS physical_country_id,
@@ -193,7 +193,7 @@ AS $function$
           WHERE l.establishment_id = es.id AND l.type = 'physical'::public.location_type AND public.from_until_overlaps(t.valid_from, t.valid_until, l.valid_from, l.valid_until)
           ORDER BY l.id DESC
          LIMIT 1) phl ON true
-     LEFT JOIN public.region phr ON phl.region_id = phr.id
+     LEFT JOIN public.region phr ON phl.region_id = phr.id AND phr.kind <> 'unknown'::public.region_kind
      LEFT JOIN public.country phc ON phl.country_id = phc.id
      LEFT JOIN LATERAL ( SELECT l.id,
             l.valid_range,

@@ -12,6 +12,8 @@ export interface StoredRegion {
   latitude: string | number | null;
   longitude: string | number | null;
   altitude: string | number | null;
+  /** public.region_kind; absent in a stored region read before the kind existed. */
+  kind?: string | null;
 }
 
 export interface RegionChange {
@@ -21,6 +23,8 @@ export interface RegionChange {
   name: string;
   /** For a changed name, the stored one. */
   oldName?: string;
+  /** For a region whose kind the file sets, the kind (public.region_kind). */
+  kind?: string;
 }
 
 export interface RegionUploadError {
@@ -34,13 +38,18 @@ export interface RegionUploadPreview {
   renamed: RegionChange[];
   coordinatesSet: RegionChange[];
   coordinatesMoved: RegionChange[];
+  /** Regions the file gives a kind other than a place (new) or than the stored one. */
+  kindChanged: RegionChange[];
   unchanged: number;
   /** Stored regions the file does not name: they stay as they are. */
   notInFile: number;
   errors: RegionUploadError[];
 }
 
-const COLUMNS = ["path", "name", "latitude", "longitude", "altitude"] as const;
+const COLUMNS = ["path", "name", "latitude", "longitude", "altitude", "kind"] as const;
+
+/** public.region_kind: what a region code stands for. */
+const KINDS = ["place", "no_place", "unknown"];
 
 const PATH = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 
@@ -70,6 +79,7 @@ export function previewRegionUpload(
     renamed: [],
     coordinatesSet: [],
     coordinatesMoved: [],
+    kindChanged: [],
     unchanged: 0,
     notInFile: 0,
     errors: [],
@@ -145,6 +155,11 @@ export function previewRegionUpload(
       fail(`altitude ${altitude} is below zero`);
       continue;
     }
+    const kind = at(fields, "kind");
+    if (kind && !KINDS.includes(kind)) {
+      fail(`kind ${kind} is not one of ${KINDS.join(", ")}`);
+      continue;
+    }
 
     const current = byPath.get(path);
     if (!current) {
@@ -159,6 +174,7 @@ export function previewRegionUpload(
       known.add(path);
       preview.added.push({ line, path, name });
       if (latitude !== null) preview.coordinatesSet.push({ line, path, name });
+      if (kind && kind !== "place") preview.kindChanged.push({ line, path, name, kind });
       continue;
     }
 
@@ -184,6 +200,10 @@ export function previewRegionUpload(
       }
     } else if (altitude !== null && !same(altitude, current.altitude)) {
       preview.coordinatesMoved.push({ line, path, name: shown });
+      changed = true;
+    }
+    if (kind && kind !== (current.kind ?? "place")) {
+      preview.kindChanged.push({ line, path, name: shown, kind });
       changed = true;
     }
     if (!changed) preview.unchanged++;

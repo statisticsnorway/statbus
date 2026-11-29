@@ -1,0 +1,131 @@
+BEGIN;
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+-- 5necw2: each region says what its code is (public.region_kind): a place, a code with no place
+-- (airspace, continental shelf, abroad), or 'not stated' (99 Uoppgitt). The region upload takes it
+-- from an optional kind column; a file without it keeps today's meaning, place. A unit on an
+-- unknown region has no region in its statistical_unit row, so the missing_region check (id 1)
+-- lists it, as the Units Missing Region card and the Regions map's 'without a region' count it.
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+"User selected the Activity Category Standard"
+"User uploads the demo activity categories"
+"User uploads the demo regions"
+"User uploads the demo sectors"
+"User uploads the demo legal forms"
+SET client_min_messages TO warning;
+\echo "433.1 A file without a kind column stores places"
+"433.1 A file without a kind column stores places"
+\copy public.region_upload(path,name) FROM stdin WITH (FORMAT csv, DELIMITER ',');
+SELECT path, name, kind FROM public.region WHERE path = '90';
+ path |      name       | kind  
+------+-----------------+-------
+ 90   | Kind test place | place
+(1 row)
+
+\echo "433.2 A file with a kind column stores place, no_place and unknown"
+"433.2 A file with a kind column stores place, no_place and unknown"
+\copy public.region_upload(path,name,kind) FROM stdin WITH (FORMAT csv, DELIMITER ',');
+SELECT path, name, kind FROM public.region WHERE path IN ('90', '91', '92', '99') ORDER BY path;
+ path |         name          |   kind   
+------+-----------------------+----------
+ 90   | Kind test place       | place
+ 91   | Kind test place given | place
+ 92   | Continental shelf     | no_place
+ 99   | Not stated            | unknown
+(4 rows)
+
+\echo "433.3 An empty kind keeps the stored one; the view returns the kind"
+"433.3 An empty kind keeps the stored one; the view returns the kind"
+\copy public.region_upload(path,name,kind) FROM stdin WITH (FORMAT csv, DELIMITER ',');
+SELECT path, name, kind FROM public.region_upload WHERE path IN ('92', '99') ORDER BY path;
+ path |       name        |   kind   
+------+-------------------+----------
+ 92   | Continental shelf | no_place
+ 99   | Not stated        | unknown
+(2 rows)
+
+\echo "433.4 A kind that is not one of the three is refused"
+"433.4 A kind that is not one of the three is refused"
+SAVEPOINT bad_kind;
+\copy public.region_upload(path,name,kind) FROM stdin WITH (FORMAT csv, DELIMITER ',');
+ERROR:  Invalid data: {
+    "row": {
+        "kind": "sea",
+        "name": "Bad kind",
+        "path": "93",
+        "altitude": null,
+        "latitude": null,
+        "longitude": null
+    },
+    "errors": {
+        "kind": "Kind sea is not one of place, no_place, unknown"
+    }
+}
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 84 at RAISE
+COPY region_upload, line 1: "93,Bad kind,sea"
+ROLLBACK TO bad_kind;
+SELECT count(*) AS regions_at_93 FROM public.region WHERE path = '93';
+ regions_at_93 
+---------------
+             0
+(1 row)
+
+RESET client_min_messages;
+-- Two legal units in the installation's country: one on a place, one on the 'not stated' region.
+SELECT id AS user_id FROM auth.user LIMIT 1 \gset
+SELECT id AS active_id FROM public.status WHERE code = 'active' LIMIT 1 \gset
+SELECT country_id AS home_id FROM public.settings \gset
+SELECT id AS place_id FROM public.region WHERE path = '90' \gset
+SELECT id AS unknown_id FROM public.region WHERE path = '99' \gset
+INSERT INTO public.enterprise (short_name, edit_by_user_id, edit_comment)
+VALUES ('EN-ON-PLACE', :user_id, '5necw2'), ('EN-ON-UNKNOWN', :user_id, '5necw2');
+INSERT INTO public.legal_unit (valid_from, name, enterprise_id, primary_for_enterprise, status_id, edit_by_user_id, edit_comment)
+SELECT '2020-01-01'::date, substr(en.short_name, 4), en.id, true, :active_id, :user_id, '5necw2'
+FROM public.enterprise AS en WHERE en.short_name IN ('EN-ON-PLACE', 'EN-ON-UNKNOWN');
+INSERT INTO public.location (valid_from, valid_to, type, address_part1, region_id, country_id, legal_unit_id, edit_by_user_id, edit_comment)
+SELECT '2020-01-01'::date, 'infinity'::date, 'physical', 'Street 1',
+       CASE lu.name WHEN 'ON-PLACE' THEN :place_id ELSE :unknown_id END, :home_id, lu.id, :user_id, '5necw2'
+FROM public.legal_unit AS lu WHERE lu.name IN ('ON-PLACE', 'ON-UNKNOWN');
+CALL worker.process_tasks(p_queue => 'analytics');
+\echo "433.5 The unit on the unknown region has no region and is listed by missing_region (1)"
+"433.5 The unit on the unknown region has no region and is listed by missing_region (1)"
+SELECT su.name, su.physical_region_path, 1 = ANY (su.quality_check_ids) AS missing_region
+FROM public.statistical_unit AS su
+WHERE su.unit_type = 'legal_unit' AND su.name IN ('ON-PLACE', 'ON-UNKNOWN')
+ORDER BY su.name;
+    name    | physical_region_path | missing_region 
+------------+----------------------+----------------
+ ON-PLACE   | 90                   | f
+ ON-UNKNOWN |                      | t
+(2 rows)
+
+\echo "433.6 A region that becomes unknown re-derives its units, which then count as missing"
+"433.6 A region that becomes unknown re-derives its units, which then count as missing"
+CREATE TEMP TABLE missing_before AS
+SELECT units FROM public.quality_check_count(current_date) WHERE check_id = 1;
+\copy public.region_upload(path,kind) FROM stdin WITH (FORMAT csv, DELIMITER ',');
+CALL worker.process_tasks(p_queue => 'analytics');
+SELECT su.name, su.physical_region_path, 1 = ANY (su.quality_check_ids) AS missing_region
+FROM public.statistical_unit AS su
+WHERE su.unit_type = 'legal_unit' AND su.name IN ('ON-PLACE', 'ON-UNKNOWN')
+ORDER BY su.name;
+    name    | physical_region_path | missing_region 
+------------+----------------------+----------------
+ ON-PLACE   |                      | t
+ ON-UNKNOWN |                      | t
+(2 rows)
+
+SELECT c.units - b.units AS missing_region_count_change
+FROM public.quality_check_count(current_date) AS c, missing_before AS b WHERE c.check_id = 1;
+ missing_region_count_change 
+-----------------------------
+                           1
+(1 row)
+
+ROLLBACK;

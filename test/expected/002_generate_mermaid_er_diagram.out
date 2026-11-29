@@ -651,6 +651,7 @@ erDiagram
 		numeric(9_6) longitude
 		numeric(6_1) altitude
 		integer version_id
+		region_kind kind
 	}
 	region_access["region_access"] {
 		integer id

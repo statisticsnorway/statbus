@@ -82,7 +82,8 @@ const checkRegionFile: UploadPreview = async (csv) => {
     preview.added.length +
     preview.renamed.length +
     preview.coordinatesSet.length +
-    preview.coordinatesMoved.length;
+    preview.coordinatesMoved.length +
+    preview.kindChanged.length;
   const canStore = preview.errors.length === 0 && changes > 0;
   const summary = (
     <div className="space-y-2" data-region-upload-check="">
@@ -112,6 +113,11 @@ const checkRegionFile: UploadPreview = async (csv) => {
           title="coordinates moved"
           rows={preview.coordinatesMoved}
           show={(r) => `${r.path} ${r.name}`}
+        />
+        <ChangeList
+          title="kinds set"
+          rows={preview.kindChanged}
+          show={(r) => `${r.path} ${r.name} (${r.kind})`}
         />
         {preview.unchanged > 0 && (
           <li>
@@ -289,6 +295,15 @@ export default function UploadRegionsPage() {
                 <li>
                   <code>altitude</code>: metres above sea level, zero or
                   more, one decimal. Optional.
+                </li>
+                {/* public.region_kind (5necw2). */}
+                <li>
+                  <code>kind</code>: what the code is. <code>place</code>{" "}
+                  for an area on the map, <code>no_place</code> for a code
+                  that is not one (airspace, continental shelf, abroad), and{" "}
+                  <code>unknown</code> for a &apos;not stated&apos; code; a
+                  unit on it counts as missing a region. Optional; a region
+                  without one is a place.
                 </li>
               </>
             )}

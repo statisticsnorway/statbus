@@ -7,12 +7,14 @@
  latitude  | text |           |          |         | extended | 
  longitude | text |           |          |         | extended | 
  altitude  | text |           |          |         | extended | 
+ kind      | text |           |          |         | extended | 
 View definition:
  SELECT path::text AS path,
     name,
     latitude::text AS latitude,
     longitude::text AS longitude,
-    altitude::text AS altitude
+    altitude::text AS altitude,
+    kind::text AS kind
    FROM region
   ORDER BY (path::text);
 Triggers:
@@ -21,4 +23,4 @@ Options: security_invoker=on
 
 ```
 
-**Comment:** Upload of regions by path, with name, and optionally latitude, longitude and altitude. Each row adds or changes one region; columns a row leaves out or empty keep what is stored, so a file of path and coordinate columns adds points to the regions already listed (admin.region_upload_upsert).
+**Comment:** Upload of regions by path, with name, and optionally latitude, longitude, altitude and kind (public.region_kind: place, no_place, unknown). Each row adds or changes one region; columns a row leaves out or empty keep what is stored, so a file of path and coordinate columns adds points to the regions already listed, and a new region without a kind is a place (admin.region_upload_upsert).

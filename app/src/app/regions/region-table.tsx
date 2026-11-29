@@ -37,8 +37,11 @@ const RegionTable = ({
         </TableHeader>
         <TableBody>
           {regions.map((region) => {
-            const { id, code, path, name, level, latitude, longitude, altitude } = region;
+            const { id, code, path, name, level, latitude, longitude, altitude, kind } = region;
             const placed = latitude != null && longitude != null;
+            // Only a place has a centre to show or set (public.region_kind): a code with no place,
+            // or the list's 'not stated' code, says so instead.
+            const isPlace = kind === "place";
             return (
               <TableRow key={id} data-region-row={String(path)}>
                 <TableCell className="py-3 lg:w-36">{code}</TableCell>
@@ -47,7 +50,10 @@ const RegionTable = ({
                 </TableCell>
                 <TableCell className="py-3 text-right tabular-nums">{level}</TableCell>
                 {showCoordinates && (
-                  <TableCell className="py-1.5 text-right" data-region-coordinates="">
+                  <TableCell className="py-1.5 text-right" data-region-coordinates="" data-region-kind={kind}>
+                    {!isPlace ? (
+                      <span className="text-gray-500">{kind === "no_place" ? "No place" : "Not stated"}</span>
+                    ) : (
                     <span className="inline-flex items-center gap-1">
                       {placed ? (
                         // All three always, in the header's order; a missing altitude is a grey dot,
@@ -75,14 +81,16 @@ const RegionTable = ({
                           type="button"
                           className="rounded p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                           onClick={() => setOpened({ region, editing: true })}
-                          title="Edit the centre"
-                          aria-label={`Edit the centre of ${name}`}
+                          title={placed ? "Edit the centre" : "Place on map"}
+                          aria-label={placed ? `Edit the centre of ${name}` : `Place ${name} on the map`}
                           data-region-edit=""
+                          data-region-place={placed ? undefined : ""}
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
                       )}
                     </span>
+                    )}
                   </TableCell>
                 )}
               </TableRow>

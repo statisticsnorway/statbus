@@ -10,14 +10,15 @@ DECLARE
     v_source TEXT;
 BEGIN
     -- Build source query based on operation. An UPDATE reaches the units only through a region
-    -- whose path changed: units carry the region's path and code (code is generated from path),
-    -- not its name or centre. A changed name is set in region_used here.
+    -- whose path or kind changed: units carry the region's path and code (code is generated from
+    -- path), and none of it on an unknown region (public.region_kind), not its name or centre.
+    -- A changed name is set in region_used here.
     CASE TG_OP
         WHEN 'INSERT' THEN v_source := 'SELECT * FROM new_rows';
         WHEN 'DELETE' THEN v_source := 'SELECT * FROM old_rows';
         WHEN 'UPDATE' THEN
             v_source := 'SELECT o.* FROM old_rows AS o JOIN new_rows AS n ON n.id = o.id'
-                     || ' WHERE n.path OPERATOR(public.<>) o.path';
+                     || ' WHERE n.path OPERATOR(public.<>) o.path OR n.kind <> o.kind';
             -- A renamed region's name in region_used, in place: only the renamed rows.
             UPDATE public.region_used AS ru
                SET name = n.name
