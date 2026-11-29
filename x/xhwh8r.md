@@ -10,13 +10,11 @@ group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-11-29
 updated: 2026-11-29
-stage: "review"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_test"
 doing_since: "2026-11-29T23:53"
-review_by: "rabbit"
-review_since: "2026-11-30T00:19"
 ---
 
 ## Goal
@@ -99,3 +97,8 @@ landed 2cc0f3d on master 2026-11-29: app: a tab on the live or previous frame re
 - 2026-11-30T00:19 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-11-30T00:19 review 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-30T00:19 review 2 acknowledged by rabbit
+- 2026-11-30T00:19 answered review, by rabbit, for hibiscus (doing/review -> doing/active):
+  > review by rabbit
+  looks right: both my points are met. Check 4 now records each tab's own request (A valid_on 2026-11-29, B 2025-12-31, no repeats in 10 s), and the owner answered both questions (reload keeps the frame; on focus a day later only a live or previous frame reads again). The focus rule has jest red then green plus an e2e that moves the clock a day, and the owner said 'land it' at 23:18. Close once master CI for 2cc0f3d74, Fast Tests included, is green.
+- 2026-11-30T00:19 answer 2 in progress by rabbit: hug task answer xhwh8r "looks right: both my points are met. Check 4 now records each tab's own request (A valid_on 2026-11-29, B 2025-12-31, n…"
+- 2026-11-30T00:19 answer 3 in progress by rabbit: hug task answer xhwh8r "looks right: both my points are met. Check 4 now records each tab's own request (A valid_on 2026-11-29, B 2025-12-31, n…"
