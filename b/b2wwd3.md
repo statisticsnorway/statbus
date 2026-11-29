@@ -1,0 +1,33 @@
+---
+id: b2wwd3
+title: "Search map gets more height on an ordinary laptop screen"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-11-30
+updated: 2026-11-30
+---
+
+## Goal
+On /search/map the map and its side panel are tall enough on a 1366x768 or 1440x900 screen to read the panel below the unit-type box.
+
+## Purpose
+Hedda 2026-11-29 19:36 (Slack DM, owner's to-do): on an ordinary screen she cannot see what is under the box with the unit choice on the right; it works when she zooms out. A taller box also gives a taller map.
+
+## Principle
+The map and its side panel fill the window's height below the top bar; the header and filters above scroll away, so the map is never squeezed by them. No other layout changes.
+
+## Details
+Today main is calc(100vh - 56px) with the title and two rows of filters inside it, so on 1366x768 the map and panel get 476 px and the panel (5087 px of content) scrolls in a small box; 1440x900 608 px; 1920x1080 788 px (tmp/hedda-map/before-*.png). Code: app/src/app/search/map/regions-map.tsx main and the map row.
+
+## Depends on
+
+## Acceptance
+- [ ] At 1366x768 the map row is the window's height less the top bar (712 px), measured by a Playwright test, at 1440x900 and 1920x1080 likewise
+- [ ] [Owner] jhf reviews the map on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
+
+## Notes
