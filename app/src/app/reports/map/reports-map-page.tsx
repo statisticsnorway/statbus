@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ChartExportButton } from "@/components/chart-export-button";
 import { buildChartExportFilenameBase } from "@/lib/chart-export";
 import { UNIT_PATH, type MapUnitType } from "@/components/map/map-data";
+import { ViewToggle, type ViewOption } from "@/components/view-toggle";
 import { getUnitTypeLabel, UnitTypeTabs } from "@/app/reports/unit-type-tabs";
 import { valueOf, type Measure } from "@/app/reports/drilldown/measures";
 import { MeasureTabs } from "@/app/reports/drilldown/measure-tabs";
@@ -164,7 +165,7 @@ export default function ReportsMapPage() {
     ...(state.countryId ? [{ key: "country", label: `Country ${labelOf(countryOptions, state.countryId)}`, clear: { countryId: null } }] : []),
   ];
 
-  const views: { view: MapView; label: string; Icon: typeof MapIcon }[] = [
+  const views: ViewOption<MapView>[] = [
     { view: "map", label: "Map", Icon: MapIcon },
     { view: "top", label: "Top Units", Icon: ChartBarBig },
   ];
@@ -180,23 +181,13 @@ export default function ReportsMapPage() {
             Where the units are and which carry the totals, within the filters you choose. Search lists all of them.
           </p>
         </div>
-        <div className="flex rounded-md border bg-white p-0.5" role="group" aria-label="Show the units as" data-reports-map-view="">
-          {views.map(({ view, label, Icon }) => (
-            <button
-              key={view}
-              type="button"
-              aria-pressed={state.view === view}
-              className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium ${
-                state.view === view ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
-              }`}
-              onClick={() => go({ view })}
-              data-reports-map-view-option={view}
-            >
-              <Icon className="h-4 w-4" />
-              {label}
-            </button>
-          ))}
-        </div>
+        <ViewToggle
+          options={views}
+          current={state.view}
+          onSelect={(view) => go({ view })}
+          label="Show the units as"
+          dataName="reports-map-view"
+        />
       </header>
       {/* Two groups of choices, set apart quietly (owner 2026-11-29 09:01, no labels 09:05): what
           is counted (the unit type) and what it is measured by, a thin line between. */}
