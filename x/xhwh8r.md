@@ -1,17 +1,16 @@
 ---
 id: xhwh8r
 title: "Each tab keeps its own time frame; a new tab opens on the live frame"
-state: "doing"
+state: "todo"
 type: feature
 priority: ""
-assignee: ["jcode-c"]
+assignee: []
 labels: []
 group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-11-29
 updated: 2026-11-29
-doing_since: "2026-11-29T09:16"
-stage: "active"
+stage: "ready"
 model: "claude-opus-4-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_c"
@@ -82,3 +81,4 @@ hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec w
   jhf 22:49: when a tab gets focus and the day has passed since its frames were read, read them again, only if the tab shows a frame that moves with the day (live or previous). Keep it simple. (relayed by hibiscus)
 - 2026-11-29T23:52 answer 3 not delivered to jcode-c: no jcode session named jcode-c on this machine
 - 2026-11-29T23:52 answer 3 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-11-29T23:53 doing/active -> todo/ready (give back; was assignee: jcode-c); was doing_since: 2026-11-29T09:16
