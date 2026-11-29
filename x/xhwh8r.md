@@ -36,6 +36,8 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 - [x] A new tab with nothing stored opens on the live frame; a test asserts it
 - [x] A tab whose list of frames changes (the day moves) shows the live frame's new valid_on without writing anything another tab reads; reconcileSelectedTimeFrame and its back-off are removed
 - [x] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
+- [ ] When a tab on the live or previous frame gets focus on a later day than its frames were read, it reads them again and shows today's valid_on; a tab on a fixed frame, or one focused the same day, reads nothing; jest asserts both, red before green
+- [ ] [Owner] jhf reviews the per-tab frame on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
 
 ## Questions
 - 2026-11-29T12:14 question 1 by peacock to jhf:
