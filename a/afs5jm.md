@@ -55,3 +55,4 @@ file:afs5jm-sketch.md (2279 bytes, sha256:3c7fe841) design sketch for (B): prese
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
   > Are the presets in tmp/afs5jm-sketch.md right (All, Identification, Address, Contact, Classification, Statistics), and should choosing a preset download at once or open the Customize dialog with its columns ticked?
   jhf 2026-11-29 23:21: the five presets are right (Identification, Address, Contact, Classification, Statistics, each with the identifiers, plus All columns first as the default), and a preset downloads at once (then CSV or Excel); Customize columns… opens the dialog, starting from the last choice. (relayed by hibiscus)
+- 2026-11-30T00:21 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
