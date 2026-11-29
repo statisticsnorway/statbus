@@ -42,10 +42,14 @@ export default function AboutPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-10 px-4 py-10" data-about-page="">
-      <header className="flex items-start gap-4">
-        <Image src={logo} alt="" className="h-14 w-14 shrink-0" />
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold text-gray-900">About StatBus</h1>
+      {/* Formatted as the sections below (owner 2026-11-29 23:23): the logo beside the heading as
+          their icons are, and the text at the page's one left margin. */}
+      <header className="space-y-3">
+        <h1 className="flex items-center gap-3 text-2xl font-semibold text-gray-900">
+          <Image src={logo} alt="" className="h-9 w-9 shrink-0" />
+          About StatBus
+        </h1>
+        <div>
           <p className="text-gray-700">
             StatBus is a statistical business register, as described by the{" "}
             <a
