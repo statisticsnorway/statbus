@@ -43,17 +43,23 @@ export const VARIABLE = "variable";
 export const SHOWN = "shown";
 export const ORDER = "order";
 export const MAP_PATH = "/reports/map";
+/** Top Units' own address (c71es0, owner 2026-11-29 19:20): its own entry in the Reports menu. */
+export const TOP_UNITS_PATH = "/reports/top-units";
 
 const UNIT_TYPES: readonly UnitType[] = ["enterprise", "legal_unit", "establishment", "power_group"];
 /** Search's list filters hold several values; this page takes the first. */
 const first = (value: string | null) => (value ?? "").split(",").find((v) => v !== "") ?? null;
 
-export function readMapUrl(params: URLSearchParams): MapState {
+/**
+ * The view's address: each view is its own page (/reports/map, /reports/top-units), so the Reports
+ * menu can name both. An old ?view=top on /reports/map still reads as Top Units.
+ */
+export function readMapUrl(params: URLSearchParams, pathname: string = MAP_PATH): MapState {
   const unitType = params.get(UNIT_TYPE);
   const country = first(params.get(PHYSICAL_COUNTRY));
   return {
     unitType: UNIT_TYPES.includes(unitType as UnitType) ? (unitType as UnitType) : "enterprise",
-    view: params.get(VIEW) === "top" ? "top" : "map",
+    view: pathname === TOP_UNITS_PATH || params.get(VIEW) === "top" ? "top" : "map",
     variable: params.get(VARIABLE) || null,
     shown: (params.get(SHOWN) ?? "").split(",").filter((k) => k !== ""),
     order: params.get(ORDER) === "asc" ? "asc" : "desc",
@@ -81,11 +87,10 @@ function filterParams(state: MapState): URLSearchParams {
 
 export function mapUrl(state: MapState): string {
   const params = filterParams(state);
-  if (state.view !== "map") params.set(VIEW, state.view);
   if (state.variable) params.set(VARIABLE, state.variable);
   if (state.shown.length > 0) params.set(SHOWN, state.shown.join(","));
   if (state.order !== "desc") params.set(ORDER, state.order);
-  return `${MAP_PATH}?${params}`;
+  return `${state.view === "top" ? TOP_UNITS_PATH : MAP_PATH}?${params}`;
 }
 
 /** The same units in Search's list, in the order the page draws the top units. */

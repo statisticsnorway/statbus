@@ -8,7 +8,7 @@
 // "Statistical Units" hands the same units to Search for the full list.
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAtomValue, useSetAtom } from "jotai";
 import useSWR from "swr";
 import type { Chart } from "highcharts";
@@ -53,8 +53,9 @@ const BASE_HEIGHT = 50;
 
 export default function ReportsMapPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const urlState = useMemo(() => readMapUrl(new URLSearchParams(searchParams.toString())), [searchParams]);
+  const urlState = useMemo(() => readMapUrl(new URLSearchParams(searchParams.toString()), pathname), [searchParams, pathname]);
   const { statDefinitions } = useBaseData();
   const { selectedTimeFrame } = useTimeFrame();
   const validOn = selectedTimeFrame?.valid_on ?? null;
@@ -177,7 +178,9 @@ export default function ReportsMapPage() {
           Regions (em68v2, owner 2026-11-29 18:49); no subtitle, as the other pages have none
           (owner 19:10). */}
       <header className="relative flex items-center justify-center py-2" data-reports-map-header="">
-        <h1 className="text-center text-xl lg:text-2xl">Map: Statistical variables by region</h1>
+        <h1 className="text-center text-xl lg:text-2xl">
+          {state.view === "top" ? "Top Units" : "Map: Statistical variables by region"}
+        </h1>
         <UnderMenu>
           <ViewToggle
             options={views}

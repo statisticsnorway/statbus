@@ -16,6 +16,8 @@ test("the selected region's row shows the drilldown's figures for the same filte
   await page.goto("/reports/map?unit_type=enterprise&physical_region_path=03&variable=count&shown=count,employees");
   const row = page.locator("[data-drilldown-map-selection]");
   await expect(row).toContainText("Oslo");
+  // The row shows its name before its figures arrive ("…"); wait for the count to be a number.
+  await expect(row.locator("td").nth(1)).toHaveText(/^[\d,]+$/);
   const cells = await row.locator("td").allInnerTexts();
   const shown = { count: Number(cells[1].replace(/,/g, "")), employees: Number(cells[2].replace(/,/g, "")) };
   const query = new URL((await drilldown).url()).search.slice(1);
@@ -42,7 +44,7 @@ test("a region with no regions below lists Top Units' units, and its one circle 
 
   // Top Units for the same filters and variable: its bars are the units of its own request.
   const topUnits = page.waitForResponse((r) => r.url().includes("/rest/statistical_unit?") && r.url().includes("limit=15"));
-  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=34.01&variable=employees&view=top");
+  await page.goto("/reports/top-units?unit_type=enterprise&physical_region_path=34.01&variable=employees");
   const bars = (await (await topUnits).json()) as { unit_id: number }[];
   expect(mapIds).toEqual(bars.map((u) => u.unit_id));
 });
@@ -61,6 +63,24 @@ test("Statistical Units opens Search with the Map's filters, and Back returns to
   await page.goBack();
   await page.waitForURL(/\/reports\/map\?/);
   expect(new URL(page.url()).search).toBe(new URL(mapUrl, page.url()).search);
+});
+
+test("the Reports menu groups the reports, and Top Units is its own page under the Map's filters", async ({ signedIn: page }) => {
+  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=46&variable=employees");
+  const groups = page.locator("[data-reports-menu-group]");
+  await expect(groups).toHaveCount(2);
+  const menu = await groups.evaluateAll((gs) =>
+    gs.map((g) => [g.getAttribute("data-reports-menu-group"), [...g.querySelectorAll("a")].map((a) => a.textContent)])
+  );
+  expect(menu).toEqual([
+    ["Overview", ["Units", "Changes", "Variables"]],
+    ["Insight", ["Drilldown", "Map", "Top Units"]],
+  ]);
+  // The toggle carries the filters to Top Units' own address, which the menu marks as the page shown.
+  await page.locator('[data-reports-map-view-option="top"]').click();
+  await page.waitForURL(/\/reports\/top-units\?/);
+  expect(new URL(page.url()).searchParams.get("physical_region_path")).toBe("46");
+  await expect(page.locator('[data-reports-menu] a[aria-current="page"]')).toHaveText("Top Units");
 });
 
 test("on a phone the Reports menu folds into a row of links and the report uses the width", async ({ signedIn: page }) => {

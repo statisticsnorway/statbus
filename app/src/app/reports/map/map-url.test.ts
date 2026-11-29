@@ -45,8 +45,16 @@ describe("Reports Map address", () => {
       countryId: "215",
     };
     const href = mapUrl(state);
-    expect(href.split("?")[0]).toBe("/reports/map");
-    expect(at(href.split("?")[1])).toEqual(state);
+    // Top Units is its own page (c71es0, owner 2026-11-29 19:20); the path carries the view.
+    expect(href.split("?")[0]).toBe("/reports/top-units");
+    expect(readMapUrl(new URLSearchParams(href.split("?")[1]), href.split("?")[0])).toEqual(state);
+    const asMap = mapUrl({ ...state, view: "map" });
+    expect(asMap.split("?")[0]).toBe("/reports/map");
+    expect(readMapUrl(new URLSearchParams(asMap.split("?")[1]), asMap.split("?")[0])).toEqual({ ...state, view: "map" });
+  });
+
+  it("still reads an old ?view=top address on the Map as Top Units", () => {
+    expect(at("view=top&unit_type=enterprise").view).toBe("top");
   });
 
   it("takes the first value of a list filter from a Search address", () => {
