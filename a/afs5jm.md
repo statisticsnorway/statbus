@@ -10,6 +10,11 @@ group: ""
 rank: "00000000000k"
 created: 2026-11-23
 updated: 2026-11-23
+design_asked_by: "rabbit"
+design_question: "Are the presets in tmp/afs5jm-sketch.md right (All, Identification, Address, Contact, Classification, Statistics), and should choosing a preset download at once or open the Customize dialog with its columns ticked?"
+design_for: "jhf"
+design_since: "2026-11-29T01:25"
+stage: "design"
 ---
 
 ## Goal
@@ -31,6 +36,10 @@ Export: app/src/app/search/export (export-sql.ts exportColumns composes the COPY
 - [ ] With the subset chosen, a CSV and an Excel download contain exactly the subset chosen in check 1 in export order and the same rows as the full download; a test asserts header and row count for both formats
 - [ ] The full download is unchanged; the existing export tests pass
 
+## Questions
+- 2026-11-29T01:25 question 1 by rabbit to jhf:
+  Are the presets in tmp/afs5jm-sketch.md right (All, Identification, Address, Contact, Classification, Statistics), and should choosing a preset download at once or open the Customize dialog with its columns ticked?
+
 ## Notes
 
 2026-11-23 (Rabbit) Checked the code: the download never follows the table (exportColumns always writes the same ~45 columns). Options are in check 1; Rabbit proposed (A).
@@ -40,3 +49,7 @@ Export: app/src/app/search/export (export-sql.ts exportColumns composes the COPY
 2026-11-23 owner: (B) a Customize columns dialog, made easy rather than ticking every column: presets such as All, a minimal subset, or Custom. How it works is to be discussed, likely with a local prototype first.
 
 2026-11-29 00:26 rabbit, the design sketch for (B) is in tmp/afs5jm-sketch.md: presets in the Download menu, plus a Customize columns dialog with groups, a columns= request parameter, and exportColumns filtering its ordered list (so order and rows stay those of the full download). Nothing is built; it waits for the owner's corrections.
+
+
+## History
+- 2026-11-29T01:25 todo -> todo/design (ask)
