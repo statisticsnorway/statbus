@@ -18,6 +18,10 @@ import {
 import { statbusConfig } from "@/lib/statbus-config";
 import { installationCountryAtom } from "@/atoms/getting-started";
 import { CountryFlag } from "@/components/country-flag";
+import Image from "next/image";
+import logo from "@/../public/statbus-logo.png";
+import { pendingUpgradeStatusAtom } from "@/atoms/upgrade-status";
+import { UpgradeButton } from "@/components/navbar";
 
 export function FooterSkeleton() {
   return (
@@ -42,6 +46,9 @@ export default function Footer() {
   // configured country's flag and the deployment slot's name, quietly in the footer.
   const country = useAtomValue(installationCountryAtom);
   const installationName = statbusConfig.deploymentSlotName;
+  const upgradeStatus = useAtomValue(pendingUpgradeStatusAtom);
+  void country;
+  void installationName;
 
   useGuardedEffect(
     () => {
@@ -93,24 +100,10 @@ export default function Footer() {
       <div className="mx-auto max-w-(--breakpoint-xl) p-6 lg:py-12 lg:px-24">
         <div className={`flex items-center space-x-2 ${justificationClass}`}>
           <div className="flex items-center justify-between space-x-3">
-            {(country?.iso_2 || installationName) && (
-              <span
-                className="flex items-center gap-1.5 text-xs text-gray-300"
-                title={country?.name ?? undefined}
-                data-installation=""
-              >
-                <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-3 w-auto" />
-                {installationName && <span>{installationName}</span>}
-              </span>
-            )}
-            <Link
-              href="https://github.com/statisticsnorway/statbus/"
-              aria-label="Github Repository"
-            >
-              <Github size={22} className="stroke-ssb-neon" />
-            </Link>
-            <Link href="https://www.statbus.org" aria-label="Statbus homepage">
-              <Globe size={22} className="stroke-ssb-neon" />
+            {/* StatBus itself, at the foot (owner 2026-11-29 14:25, p9xte6, playing): its logo, its
+                version and an Upgrade notice beside the version it would replace, then the links. */}
+            <Link href="https://www.statbus.org" aria-label="Statbus homepage" className="shrink-0">
+              <Image src={logo} alt="Statbus Logo" className="h-7 w-7" />
             </Link>
             <span className="text-xs text-gray-300" title={buildDetails}>
               Statbus version{" "}
@@ -133,6 +126,16 @@ export default function Footer() {
                 </>
               )}
             </span>
+            {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
+            <Link
+              href="https://github.com/statisticsnorway/statbus/"
+              aria-label="Github Repository"
+            >
+              <Github size={22} className="stroke-ssb-neon" />
+            </Link>
+            <Link href="https://www.statbus.org" aria-label="Statbus homepage">
+              <Globe size={22} className="stroke-ssb-neon" />
+            </Link>
           </div>
           {/* Only render CommandPaletteTriggerButton if mounted, not loading, and authenticated */}
           {showAuthenticatedLayout && (

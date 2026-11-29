@@ -279,7 +279,7 @@ function NavLink({
   );
 }
 
-function UpgradeButton({ status }: { status: UpgradeStatus }) {
+export function UpgradeButton({ status }: { status: UpgradeStatus }) {
   return (
     <Link
       href="/admin/upgrades"
@@ -299,25 +299,23 @@ function UpgradeButton({ status }: { status: UpgradeStatus }) {
   );
 }
 
-function LogoWithUpgradeButton({ upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
-  // Which installation this is, as a stamp beside the logo (owner 2026-11-29 14:03-14:19, p9xte6):
-  // the configured country's flag as wide as the logo (its height follows the flag's own
-  // proportion), then the installation's name, then the logo. A small flag reads as a language
-  // picker; one the logo's size reads as a mark of this StatBus.
+function LogoWithUpgradeButton({ upgradeStatus: _upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
+  // Which installation this is, alone at the top left (owner 2026-11-29 14:25, p9xte6, playing):
+  // the configured country's flag as a stamp and the installation's name. StatBus's own logo, its
+  // version and the Upgrade notice go to the footer, so the top names the register, not the tool.
   const country = useAtomValue(installationCountryAtom);
   const installationName = statbusConfig.deploymentSlotName;
   return (
     <div className="flex items-center gap-2">
-      <Link href="/" title={installationName ? `StatBus ${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
+      <Link href="/" title={installationName ? `${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
         <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-auto w-9" />
         {installationName && (
           <span className="text-sm font-medium text-gray-200" data-installation-name="">
             {installationName}
           </span>
         )}
-        <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
+        {!country?.iso_2 && !installationName && <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />}
       </Link>
-      {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
     </div>
   );
 }
