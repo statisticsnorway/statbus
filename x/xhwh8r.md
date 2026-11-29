@@ -34,7 +34,7 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 ## Acceptance
 - [x] A jest test: two tabs (two stores with separate session storage) select different frames and each keeps its own; nothing written by one is read by the other
 - [x] A new tab with nothing stored opens on the live frame; a test asserts it
-- [ ] A tab whose list of frames changes (the day moves) shows the live frame's new valid_on without writing anything another tab reads; reconcileSelectedTimeFrame and its back-off are removed
+- [x] A tab whose list of frames changes (the day moves) shows the live frame's new valid_on without writing anything another tab reads; reconcileSelectedTimeFrame and its back-off are removed
 - [ ] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
 
 ## Notes
@@ -43,5 +43,6 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 Branch review/xhwh8r-tab-time-frame @ ba4272ddd (CI app build & lint: success). Ident in sessionStorage 'timeFrameIdent' (lib/time-frame-selection.ts, atoms defined in base-data.ts beside timeFramesAtom to avoid an inspector TDZ cycle via app.ts). Red: tmp/test-xhwh8r-red.log (module missing); green: tmp/test-xhwh8r-green.log 6/6; full jest 639/639 tmp/test-xhwh8r-full.log; lint 0 errors; tsc ok. Firefox tmp/xhwh8r-two-tabs.json: A live 2026-11-29 rows shown, B prev 2025-12-31 (0 rows: slot c data all starts 2026-01-01), 0 list requests over 10 s in each, B keeps prev after reload, new tab C opens on live with ident null. Midnight: base data is not refetched on a timer or focus; a tab's live valid_on stays as loaded until base data is fetched again (reload/login/reset). Not added.
 check 1: time-frame-selection.test.ts two stores+two storages, green log
 check 2: test 'opens a new tab with nothing stored on the live frame'; Firefox tab C live
+check 3: test 'follows the tab's list when valid_on moves, without writing'; reconcileSelectedTimeFrame removed
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
