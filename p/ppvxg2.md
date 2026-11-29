@@ -104,5 +104,6 @@ check 10: jest read-top-units.test.ts: request equals Search's derivedApiSearchP
 check 11: tmp/ppvxg2-bench.log: 432 filter sets x 2 variables x 2 orders, Top Units median 0.2-3.5 ms, max 80 ms warm; map median 72 ms, max 367 ms. Test 359 627.3 red with su_ss_employees_sum_desc_idx dropped (tmp/test-359-topunits-red.log), green (tmp/test-359-topunits.log)
 2026-11-28 22:57: CI on review/ppvxg2-reports-map 3b3f2969e: 'app build & lint' status completed, conclusion success (the only workflow that runs on branches).
 check 12: Owner 2026-11-29 08:32 in Firefox: Drilldown approved: rounded tabs Count/Employees/Turnover on the unit-type line, other panel's choice as the root crumb (08:19), Map/Statistical Units buttons under the panels without a card (08:24), Statistical Units loads quickly, Back steps through the drill.
+Owner 2026-11-29 11:00 in Firefox: Back from Statistical Units restores the Map with its filters and order; on a phone it displays nicely. Owner OK'd the prototype (proto/ppvxg2-map-units: units at the lowest level with type icons, spider legs per measure, legs on the leaf circle) at 10:43: 'I think this works well'.
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
