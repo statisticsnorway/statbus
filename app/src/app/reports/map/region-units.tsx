@@ -15,6 +15,20 @@ import type { MapState, TopOrder } from "./map-url";
 const whole = (x: number) => Math.round(x).toLocaleString("en");
 
 /**
+ * What the unit rows order by and which columns they fill: the first shown variable, or
+ * `firstVariable` when only the count is shown, as a single unit has no count. A variable the
+ * table has no column for gets its own, so the order is always seen.
+ */
+export function regionUnitColumns(
+  measures: readonly Measure[],
+  firstVariable: Measure | null
+): { by: Measure; columns: readonly Measure[] } | null {
+  const by = measures.find((m) => m.key !== "count") ?? firstVariable;
+  if (!by) return null;
+  return { by, columns: measures.some((m) => m.key === by.key) ? measures : [...measures, by] };
+}
+
+/**
  * The largest units of a region with no regions below it, as rows of the map's own table (owner
  * 2026-11-29 09:36): at the lowest level the next step is the units, so they stand where the
  * subregions would, under the same columns, and the map stays in view. The rows are Top Units'
@@ -43,7 +57,8 @@ export function RegionUnitRows({
 }) {
   const { statDefinitions, externalIdentTypes } = useBaseData();
   const { allDataSources } = useAtomValue(searchPageDataAtom);
-  const by = measures.find((m) => m.key !== "count") ?? firstVariable;
+  const chosen = regionUnitColumns(measures, firstVariable);
+  const by = chosen?.by ?? null;
   const params =
     validOn && by
       ? topUnitsRestParams({ ...state, order, variable: by.key }, validOn, { externalIdentTypes, statDefinitions, allDataSources }).toString()
@@ -52,11 +67,11 @@ export function RegionUnitRows({
     revalidateOnFocus: false,
     keepPreviousData: true,
   });
-  if (!by) return null;
+  if (!chosen || !by) return null;
   const Arrow = order === "desc" ? ArrowDown : ArrowUp;
   // "The 15 largest", or as many as report the variable when fewer do.
   const shownCount = units && units.length < TOP_UNITS ? units.length : TOP_UNITS;
-  const columns = measures.some((m) => m.key === by.key) ? measures : [...measures, by];
+  const columns = chosen.columns;
   const span = columns.length + 2;
   return (
     <>
