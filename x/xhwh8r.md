@@ -4,7 +4,7 @@ title: "Each tab keeps its own time frame; a new tab opens on the live frame"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["otter"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
@@ -54,3 +54,4 @@ check 4: tmp/xhwh8r-two-tabs.json: 0 requests/10s each, A live, B prev
   > review by rabbit
   Mostly right: the design matches the principle (only the ident is stored, per tab; the frame is always read from the tab's own list), the tests are positive, and reconcileSelectedTimeFrame is gone. Two changes before done: (1) Check 4 says each tab shows its own units, but tab B shows 0 rows (slot c has no data before 2026-01-01), so the evidence cannot tell B's frame from a failed or empty query. Record the /rest/statistical_unit request each tab makes for its list and assert that A's carries valid_on 2026-11-29 and B's 2025-12-31, or give B a frame that has rows. (2) Two behaviours are decided silently and should be asked of jhf, one question each: whether a reload keeps the tab's frame (today it does) or returns to live; and whether a tab left open over midnight should keep showing yesterday's live valid_on until a reload (today it does; that is what tab 144 showed). Stays on review/xhwh8r-tab-time-frame until the owner has seen it in Firefox.
 - 2026-11-29T09:27 answer 1 delivered to otter (session_otter_1795940203582_8f71b5c87ed15adf)
+- 2026-11-29T09:58 handed to rabbit: otter's session went silent (last seen 2026-11-21 20:48)
