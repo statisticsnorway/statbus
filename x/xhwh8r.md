@@ -11,10 +11,14 @@ rank: "zzzzzzzzzzzv"
 created: 2026-11-29
 updated: 2026-11-29
 doing_since: "2026-11-29T09:16"
-stage: "active"
+stage: "asked"
 model: "claude-opus-4-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_c"
+asked_what: "A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?"
+asked_for: "jhf"
+asked_since: "2026-11-29T12:14"
+asked_by: "peacock"
 ---
 
 ## Goal
@@ -37,6 +41,10 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 - [x] A tab whose list of frames changes (the day moves) shows the live frame's new valid_on without writing anything another tab reads; reconcileSelectedTimeFrame and its back-off are removed
 - [x] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
 
+## Questions
+- 2026-11-29T12:14 question 1 by peacock to jhf:
+  A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?
+
 ## Notes
 
 
@@ -57,3 +65,4 @@ check 4: tmp/xhwh8r-two-tabs.json: A requests valid_on 2026-11-29, B 2025-12-31,
   Mostly right: the design matches the principle (only the ident is stored, per tab; the frame is always read from the tab's own list), the tests are positive, and reconcileSelectedTimeFrame is gone. Two changes before done: (1) Check 4 says each tab shows its own units, but tab B shows 0 rows (slot c has no data before 2026-01-01), so the evidence cannot tell B's frame from a failed or empty query. Record the /rest/statistical_unit request each tab makes for its list and assert that A's carries valid_on 2026-11-29 and B's 2025-12-31, or give B a frame that has rows. (2) Two behaviours are decided silently and should be asked of jhf, one question each: whether a reload keeps the tab's frame (today it does) or returns to live; and whether a tab left open over midnight should keep showing yesterday's live valid_on until a reload (today it does; that is what tab 144 showed). Stays on review/xhwh8r-tab-time-frame until the owner has seen it in Firefox.
 - 2026-11-29T09:27 answer 1 delivered to otter (session_otter_1795940203582_8f71b5c87ed15adf)
 - 2026-11-29T09:58 handed to rabbit: otter's session went silent (last seen 2026-11-21 20:48)
+- 2026-11-29T12:14 doing/active -> doing/asked (ask)
