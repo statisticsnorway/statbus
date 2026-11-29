@@ -33,7 +33,7 @@ doc/ has 61 entries, much of it developer and agent material (development-refere
 
 ## Acceptance
 - [x] Every file in doc/ is categorised (user, operator, developer, archive) with a one-line summary and a currency verdict, recorded in Notes
-- [ ] /about shows this installation's country, name, version, activity standard, variables, data sources and time frames read live, seen in Firefox on the test slot
+- [ ] ~~/about shows this installation's country, name, version, activity standard, variables, data sources and time frames read live, seen in Firefox on the test slot~~ (not relevant: owner 2026-11-29: About is one page of what StatBus is and its guides, without installation facts (country stays, in bold, in the opening sentence); the live facts are not wanted there, hibiscus, 2026-11-29)
 - [ ] /about lists the user and operator guides for this version, then statbus.org and the source code, each link opening; seen in Firefox
 - [ ] [Owner] Approves the page in Firefox
 
