@@ -14,6 +14,7 @@ import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { UnitMap, cssColour } from "@/components/map/unit-map";
 import { BASEMAP_FONT, BASEMAP_FONT_BOLD } from "@/components/map/basemap";
 import { featureBounds } from "@/components/map/map-data";
+import { SpiderLegs } from "@/components/map/spider-legs";
 import { ViewControl } from "@/components/map/view-control";
 import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-states";
 import type { DrillDownPoint } from "@/app/reports/types/drill-down";
@@ -32,6 +33,14 @@ const parentOf = (p: string) => p.split(".").slice(0, -1).join(".");
 /** The country ("") and every region from the top down to `p`: 46.01 gives "", 46, 46.01. */
 const pathsUpTo = (p: string) => ["", ...p.split(".").filter(Boolean).map((_, i, parts) => parts.slice(0, i + 1).join("."))];
 const whole = (x: number) => Math.round(x).toLocaleString("en");
+/**
+ * The pills' colours after the primary's, which is the unit type's own (as its circle): two greys
+ * dark enough for white text, told apart by the dot each column heading carries.
+ */
+const OTHER_LEG_COLOURS = ["#334155", "#64748b"] as const;
+/** A measure's pill colour: the primary in the unit type's colour, the others in OTHER_LEG_COLOURS. */
+const legColour = (i: number, unitType: UnitType, read: (cssVariable: string) => string = cssColour) =>
+  i === 0 ? read(`--color-${unitType}-500`) : (OTHER_LEG_COLOURS[i - 1] ?? OTHER_LEG_COLOURS[1]);
 const oneDecimal = (x: number) => x.toLocaleString("en", { maximumFractionDigits: 1 });
 
 export function RegionMap({
@@ -75,6 +84,8 @@ export function RegionMap({
   const [ringed, setRinged] = useState<string | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  // The map as state for what draws over it (SpiderLegs); the ref serves effects and handlers.
+  const [readyMap, setReadyMap] = useState<MapLibreMap | null>(null);
 
   const { data: countryName } = useSWR(client ? ["drilldown-map:country"] : null, async () => {
     const { data, error } = await client!.from("settings").select("country(name)").limit(1).single();
@@ -206,6 +217,7 @@ export function RegionMap({
       "top-left"
     );
     setMapReady(true);
+    setReadyMap(map);
   }, []);
 
   // The map follows its box, not only the window: the page widens when the map is flipped in
@@ -307,6 +319,38 @@ export function RegionMap({
         className="relative h-[50vh] min-w-0 md:sticky md:top-0 md:aspect-square md:h-auto md:w-[min(75vh,60%)] md:shrink-0"
       >
         <UnitMap onReady={onReady} className="absolute inset-0" />
+        {/* Each shown measure as a leg to a pill, as Search's map shows each unit type (owner
+            2026-11-29 09:34): the primary sizes the circle and is its first pill, in the circle's
+            colour; the others are grey, matched by the dot on their column's heading. */}
+        {readyMap && !isLeaf && measures.length > 1 && (
+          <SpiderLegs
+            map={readyMap}
+            points={features.features.flatMap((f) => {
+              const part = parts.find((p) => p.path === f.properties?.path);
+              if (!part) return [];
+              return [
+                {
+                  path: part.path,
+                  name: String(f.properties?.name ?? part.name),
+                  total: valueOf(part, primary.key),
+                  coordinates: f.geometry.coordinates as [number, number],
+                  values: Object.fromEntries(measures.map((m) => [m.key, valueOf(part, m.key)])),
+                },
+              ];
+            })}
+            legs={measures.map((m, i) => ({
+              key: m.key,
+              colour: legColour(i, unitType),
+              name: m.key === "count" ? "units" : m.label.toLowerCase(),
+            }))}
+            focus={ringed}
+            radius={(total) => {
+              const max = Math.max(1, ...parts.map((p) => valueOf(p, primary.key)));
+              return 4 + (Math.sqrt(Math.max(0, total)) / Math.sqrt(max)) * 24;
+            }}
+            onPick={(p) => setRinged(p.path)}
+          />
+        )}
       </div>
       <div className="min-w-0 flex-1 space-y-3 self-stretch overflow-x-auto border-t p-3 text-sm md:min-w-[24rem] md:border-l md:border-t-0">
         {/* The way up (owner 2026-11-29 08:38): every level above the selection is a link, as on
@@ -348,8 +392,16 @@ export function RegionMap({
               <th className="pb-1 text-left font-medium uppercase tracking-wide">
                 {at ? "Selected region" : "Selected country"}
               </th>
-              {measures.map((m) => (
+              {measures.map((m, i) => (
                 <th key={m.key} className={`pb-1 pl-3 text-right font-medium ${m.key === primary.key ? "text-gray-900" : ""}`}>
+                  {!isLeaf && measures.length > 1 && (
+                    <span
+                      className="mr-1 inline-block h-2 w-2 rounded-full align-middle"
+                      style={{ backgroundColor: legColour(i, unitType, (v) => `var(${v})`) }}
+                      aria-hidden
+                      data-measure-dot={m.key}
+                    />
+                  )}
                   {m.label}
                 </th>
               ))}
