@@ -68,6 +68,7 @@ Landed on master 2cc0f3d74 (ff of review/xhwh8r-tab-time-frame, branch deleted).
 landed f06b103 on master 2026-11-29: app: each tab keeps its own time frame, a new tab opens on live (xhwh8r)
 landed 56b1c34 on master 2026-11-29: test: Top Units mock gives the tab's frame from base-data where it now lives…
 landed 2cc0f3d on master 2026-11-29: app: a tab on the live or previous frame reads its frames again on focus after…
+Master CI: every run for 2cc0f3d74 green except Fast Tests, which was cancelled when 97b1a56fe (About header, containing 2cc0f3d74) was pushed; Fast Tests for 97b1a56fe completed success, with Go Test, Images, Harness Selftest, app build & lint. Rabbit's condition met.
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
@@ -104,3 +105,4 @@ landed 2cc0f3d on master 2026-11-29: app: a tab on the live or previous frame re
 - 2026-11-30T00:19 answer 3 in progress by rabbit: hug task answer xhwh8r "looks right: both my points are met. Check 4 now records each tab's own request (A valid_on 2026-11-29, B 2025-12-31, n…"
 - 2026-11-30T00:19 answer 4 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1)
 - 2026-11-30T00:19 answer 4 acknowledged by hibiscus
+- 2026-11-30T00:54 hibiscus read the answer: hug task note xhwh8r "Master CI: every run for 2cc0f3d74 green except Fast Tests, which was cancelled when 97b1a56fe (About header, containin…"
