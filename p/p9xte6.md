@@ -1,7 +1,7 @@
 ---
 id: p9xte6
 title: "The footer shows the installation's country flag and name"
-state: "doing"
+state: "done"
 type: feature
 priority: "low"
 assignee: ["hibiscus"]
@@ -10,15 +10,10 @@ group: ""
 rank: "00000000000g"
 created: 2026-11-23
 updated: 2026-11-23
-doing_since: "2026-11-27T15:05"
-doing_with: "j2g6wd"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_asked_by: "hibiscus"
-waiting_on: "owner's placement feedback (flag and name below the version line) is next after the Reports Map in today's walkthrough"
-waiting_since: "2026-11-27T17:04"
+done_at: "2026-11-29T22:34"
 ---
 
 ## Goal
@@ -82,3 +77,4 @@ check 1: jhf approved the look live on master ed772dda3 (flag as a stamp at the 
 - 2026-11-27T17:04 hibiscus read the answer: hug task wait p9xte6 "owner's placement feedback (flag and name below the version line) is next after the Reports Map in today's walkthrough"
 - 2026-11-27T17:04 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-27T17:04 outcome 1 acknowledged by rabbit
+- 2026-11-29T22:34 doing/waiting -> done (done); was doing_since: 2026-11-27T15:05; doing_with: j2g6wd; waiting_asked_by: hibiscus; waiting_on: owner's placement feedback (flag and name below the version line) is next after the Reports Map in today's walkthrough; waiting_since: 2026-11-27T17:04
