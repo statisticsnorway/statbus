@@ -42,6 +42,7 @@ check 1: tmp/test-facjtn-after.log: both ok at 37a3432db; fast suite green
 
 landed 37a3432 on master 2026-11-29: test: 404 expected output re-blessed for the later-year birth refusal (facjtn)
 Reflection (open, 2026-11-29, wolf): The brief suggested 406 might be a real history-losing bug, but it passed on a freshly rebuilt template. The slot-c failure came from a stale template. The guide could say to rebuild the template (migrate-and-test) before diagnosing a 4xx diff.
+2026-11-29 01:25 hibiscus: reopened on rabbit's review. 37a3432db re-blessed 404 down to 21 LU / 5 ES rows, so 404 no longer drives an Albania-sized load (its purpose: the analysis-hang regression). Rabbit: cap each row's birth_date at the unit's earliest valid_from in the Albania data (birth dates are synthetic), keep a few later-year rows so the 418 refusal still shows, update test/data/README.md, re-bless so import_318_lu is near 304 valid and import_318_es near 8292. The source extract is not in the repo, so the cap is a documented step over the committed CSVs (318_albania_generate.py can't be rerun). 406: fine, stale template.
 ## History
 - 2026-11-29T01:53 todo -> doing/active (take)
 - 2026-11-29T02:16 handed to rabbit: wolf's session went silent (last seen 2026-11-17 19:41)
