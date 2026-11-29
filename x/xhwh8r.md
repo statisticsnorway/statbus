@@ -4,7 +4,7 @@ title: "Each tab keeps its own time frame; a new tab opens on the live frame"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["worker-xhwh8r"]
+assignee: ["otter"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
