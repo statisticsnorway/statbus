@@ -76,3 +76,5 @@ jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive.
 - 2026-11-29T23:52 answered asked (question 1), by hibiscus, for peacock (doing/asked -> doing/asked):
   > A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?
   Yes, a reload keeps the tab's frame: 'You just want to refresh the screen.' (jhf 21:37, relayed by hibiscus)
+- 2026-11-29T23:52 answer 2 not delivered to jcode-c: no jcode session named jcode-c on this machine
+- 2026-11-29T23:52 answer 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
