@@ -35,3 +35,36 @@ test("the palette creates a job whose empty cells clear, and the upload page sho
     await page.request.delete(`/rest/import_job?id=eq.${job.id}`);
   }
 });
+
+// "Clone job for re-upload", from a job's data page, gives the new job its source's answer for empty
+// cells, column by column too. The fixture deletes both jobs: a clone keeps its source's edit comment.
+test("the palette's clone keeps its source's per-column choice", async ({ signedIn: page, e2eMarker }) => {
+  type Job = { id: number; slug: string; empty_cells: string; empty_cells_clear_columns: string[] | null };
+  const [definition] = await rest<{ id: number }[]>(
+    page,
+    "import_definition?select=id&slug=eq.establishment_for_lu_source_dates"
+  );
+  const created = await page.request.post("/rest/import_job?select=id,slug", {
+    headers: { Prefer: "return=representation" },
+    data: {
+      definition_id: definition.id,
+      edit_comment: e2eMarker,
+      upload_columns: ["tax_ident", "latitude", "longitude", "valid_from", "valid_to"],
+      empty_cells: "per_column",
+      empty_cells_clear_columns: ["latitude", "longitude"],
+    },
+  });
+  expect(created.status()).toBe(201);
+  const [source] = (await created.json()) as Job[];
+
+  await page.goto(`/import/jobs/${source.slug}/data`);
+  await page.getByRole("button", { name: /Command Palette/ }).click();
+  await page.getByRole("option", { name: /Clone job for re-upload/ }).click();
+  await page.getByRole("option", { name: "Always review" }).click();
+
+  await page.waitForURL(/\/upload\/import_job_\d+/);
+  const slug = page.url().split("/").pop()!;
+  const [clone] = await rest<Job[]>(page, `import_job?select=id,slug,empty_cells,empty_cells_clear_columns&slug=eq.${slug}`);
+  expect(clone.id).not.toBe(source.id);
+  expect(clone).toMatchObject({ empty_cells: "per_column", empty_cells_clear_columns: ["latitude", "longitude"] });
+});
