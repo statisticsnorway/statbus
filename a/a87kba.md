@@ -29,5 +29,6 @@ Waiting on the owner's list of reports. Depends on c71es0 (shared filter bar and
 - c71es0
 ## Acceptance
 - [ ] ~~The owner has listed the reports, and each is a child task of this epic with its own acceptance~~ (not relevant: reworded as an owner check that names where the list is recorded (hug review 11:26), hibiscus, 2026-11-29)
+- [ ] [Owner] Records each specialised report in Notes; each listed report becomes a child task of this epic with its own acceptance
 
 ## Notes
