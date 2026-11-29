@@ -460,12 +460,8 @@ function SearchMap() {
       basePath="/search/map"
       source={source}
       control={control}
-      header={(trail) => (
-        <div className="space-y-3">
-          <SearchViewHeader view="map" breadcrumb={trail} />
-          <TableToolbar />
-        </div>
-      )}
+      header={(trail) => <SearchViewHeader view="map" breadcrumb={trail} />}
+      toolbar={<TableToolbar />}
     />
   );
 }

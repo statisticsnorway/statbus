@@ -28,6 +28,7 @@ import { ChartExportButton } from "@/components/chart-export-button";
 import { buildChartExportFilenameBase } from "@/lib/chart-export";
 import { UNIT_PATH, type MapUnitType } from "@/components/map/map-data";
 import { ViewToggle, type ViewOption } from "@/components/view-toggle";
+import { UnderMenu } from "@/components/under-menu";
 import { getUnitTypeLabel, UnitTypeTabs } from "@/app/reports/unit-type-tabs";
 import { valueOf, type Measure } from "@/app/reports/drilldown/measures";
 import { MeasureTabs } from "@/app/reports/drilldown/measure-tabs";
@@ -172,22 +173,20 @@ export default function ReportsMapPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-2" data-reports-map="">
-      {/* The two views of the same units, at the title's right as Search's view switch (owner
-          2026-11-29 08:36); a toggle that marks the view shown, so it reads as where you are. */}
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="mb-3 text-2xl">Map: Statistical variables by region</h1>
-          <p className="text-gray-600">
-            Where the units are and which carry the totals, within the filters you choose. Search lists all of them.
-          </p>
-        </div>
-        <ViewToggle
-          options={views}
-          current={state.view}
-          onSelect={(view) => go({ view })}
-          label="Show the units as"
-          dataName="reports-map-view"
-        />
+      {/* The title centred and the Map | Top Units toggle under the menu (☰), as on Search and
+          Regions (em68v2, owner 2026-11-29 18:49); no subtitle, as the other pages have none
+          (owner 19:10). */}
+      <header className="relative flex items-center justify-center py-2" data-reports-map-header="">
+        <h1 className="text-center text-xl lg:text-2xl">Map: Statistical variables by region</h1>
+        <UnderMenu>
+          <ViewToggle
+            options={views}
+            current={state.view}
+            onSelect={(view) => go({ view })}
+            label="Show the units as"
+            dataName="reports-map-view"
+          />
+        </UnderMenu>
       </header>
       {/* Two groups of choices, set apart quietly (owner 2026-11-29 09:01, no labels 09:05): what
           is counted (the unit type) and what it is measured by, a thin line between. */}

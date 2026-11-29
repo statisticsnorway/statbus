@@ -10,6 +10,7 @@ import RegionTable from "./region-table";
 import useRegion from "./use-region";
 import TableFilters from "./region-table-filters";
 import { RegionsDownloadMenu } from "./regions-download-menu";
+import { TopBarWidth } from "@/components/top-bar-width";
 
 export default function RegionPage() {
   const client = useAtomValue(restClientAtom);
@@ -32,9 +33,13 @@ export default function RegionPage() {
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col py-8 md:py-12">
-      <RegionsHeader view="list" mapOffered={showCoordinates && anyCentre === true} />
-      <section className="space-y-3">
+    <main className="flex w-full flex-col py-8 md:py-12">
+      {/* The title row is as wide as the top bar, so the List | Map toggle stands under the menu
+          (em68v2, owner 2026-11-29 18:49); the table below keeps its narrow column. */}
+      <TopBarWidth>
+        <RegionsHeader view="list" mapOffered={showCoordinates && anyCentre === true} />
+      </TopBarWidth>
+      <section className="mx-auto w-full max-w-5xl space-y-3">
         <TableFilters
           setQueries={setQueries}
           setPagination={setPagination}

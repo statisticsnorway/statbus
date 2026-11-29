@@ -12,6 +12,7 @@ import type { Tables } from "@/lib/database.types";
 import { useBaseData } from "@/atoms/base-data";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
+import { TopBarWidth } from "@/components/top-bar-width";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 
 interface SearchPageClientProps {
@@ -101,8 +102,12 @@ export default function SearchPageClient({
       initialUrlSearchParamsString={initialUrlSearchParamsString}
     >
       <main className="overflow-x-hidden">
-        <div className="mx-auto flex flex-col w-full max-w-fit py-8 md:py-12 px-2 lg:px-8">
+        {/* The title row is as wide as the top bar, so the List | Map toggle stands under the menu
+            (em68v2, owner 2026-11-29 18:49); the list below keeps its own width. */}
+        <TopBarWidth className="pt-8 md:pt-12">
           <SearchViewHeader view="list" />
+        </TopBarWidth>
+        <div className="mx-auto flex flex-col w-full max-w-fit pb-8 md:pb-12 px-2 lg:px-8">
           <section className="space-y-3">
             <TableToolbar />
             <div className="rounded-md border min-w-[300px] overflow-auto">
