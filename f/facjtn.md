@@ -47,3 +47,4 @@ check 1: tmp/test-facjtn-after.log: both ok at 37a3432db; fast suite green
 - 2026-11-29T01:53 todo -> doing/active (take)
 - 2026-11-29T02:16 handed to rabbit: wolf's session went silent (last seen 2026-11-17 19:41)
 - 2026-11-29T02:23 doing/active -> doing/review (review: wolf ticked the last own check)
+- 2026-11-29T02:23 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
