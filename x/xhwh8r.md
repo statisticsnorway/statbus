@@ -66,6 +66,7 @@ jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive.
 hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec was rebased onto master as 56b1c34e1) to add the owner's focus rule from question 2.
 check 5: lib/time-frame-stale.test.ts red (tmp/test-xhwh8r-focus-red.log: framesAreStale missing) then green, jest 701/701 (tmp/test-xhwh8r-focus-green.log); e2e tests/e2e/time-frame.spec.ts moves the browser clock a day: live 1 read of /rest/time_frame, prev 1, Frame 2025 0, and 0 on the same day (tmp/test-xhwh8r-focus-e2e.log). Commit 2cc0f3d74 on review/xhwh8r-tab-time-frame.
 check 6: jhf 2026-11-29 23:18 'land it' after the focus rule and per-tab frame on :3031; fast-forwarded to master 2cc0f3d74
+Landed on master 2cc0f3d74 (ff of review/xhwh8r-tab-time-frame, branch deleted). Branch CI app build & lint success; master CI in tmp/xhwh8r-master-ci.log.
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
