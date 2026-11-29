@@ -310,7 +310,7 @@ function LogoWithUpgradeButton({ upgradeStatus: _upgradeStatus }: { upgradeStatu
       <Link href="/" title={installationName ? `${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
         <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-auto w-9" />
         {installationName && (
-          <span className="text-sm font-medium text-gray-200" data-installation-name="">
+          <span className="text-sm font-medium text-white" data-installation-name="">
             {installationName}
           </span>
         )}

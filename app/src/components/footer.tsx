@@ -100,10 +100,11 @@ export default function Footer() {
       <div className="mx-auto max-w-(--breakpoint-xl) p-6 lg:py-12 lg:px-24">
         <div className={`flex items-center space-x-2 ${justificationClass}`}>
           <div className="flex items-center justify-between space-x-3">
-            {/* StatBus itself, at the foot (owner 2026-11-29 14:25, p9xte6, playing): its logo, its
-                version and an Upgrade notice beside the version it would replace, then the links. */}
-            <Link href="https://www.statbus.org" aria-label="Statbus homepage" className="shrink-0">
-              <Image src={logo} alt="Statbus Logo" className="h-7 w-7" />
+            {/* StatBus itself, at the foot (owner 2026-11-29 14:25-14:32, p9xte6, playing): its logo at
+                its own size, back to the start page as the flag at the top is, then its version and
+                an Upgrade notice beside the version it would replace, then the links. */}
+            <Link href="/" title="StatBus Home" className="shrink-0">
+              <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
             </Link>
             <span className="text-xs text-gray-300" title={buildDetails}>
               Statbus version{" "}
