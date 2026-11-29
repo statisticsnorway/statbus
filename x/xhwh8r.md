@@ -40,5 +40,6 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 ## Notes
 
 
+Branch review/xhwh8r-tab-time-frame @ ba4272ddd (CI app build & lint: success). Ident in sessionStorage 'timeFrameIdent' (lib/time-frame-selection.ts, atoms defined in base-data.ts beside timeFramesAtom to avoid an inspector TDZ cycle via app.ts). Red: tmp/test-xhwh8r-red.log (module missing); green: tmp/test-xhwh8r-green.log 6/6; full jest 639/639 tmp/test-xhwh8r-full.log; lint 0 errors; tsc ok. Firefox tmp/xhwh8r-two-tabs.json: A live 2026-11-29 rows shown, B prev 2025-12-31 (0 rows: slot c data all starts 2026-01-01), 0 list requests over 10 s in each, B keeps prev after reload, new tab C opens on live with ident null. Midnight: base data is not refetched on a timer or focus; a tab's live valid_on stays as loaded until base data is fetched again (reload/login/reset). Not added.
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
