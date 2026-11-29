@@ -47,7 +47,7 @@ export default function AboutPage() {
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold text-gray-900">About StatBus</h1>
           <p className="text-gray-700">
-            StatBus is a statistical business register, as the{" "}
+            StatBus is a statistical business register, as described by the{" "}
             <a
               href="https://unstats.un.org/unsd/business-stat/SBR/Documents/UN_Guidelines_on_SBR.pdf"
               target="_blank"
@@ -68,8 +68,8 @@ export default function AboutPage() {
               title="Eurostat, Business Registers Recommendations Manual"
             >
               Eurostat&rsquo;s recommendations
-            </a>{" "}
-            describe one. This installation keeps{" "}
+            </a>
+            . This installation keeps{" "}
             <strong className="font-semibold text-gray-900" data-about-country="">
               {country?.name ? `${country.name}’s` : "the country’s"}
             </strong>{" "}
