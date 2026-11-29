@@ -51,3 +51,4 @@ check 4: tmp/xhwh8r-two-tabs.json: 0 requests/10s each, A live, B prev
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
 - 2026-11-29T09:26 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-11-29T09:26 review 1 acknowledged by rabbit
