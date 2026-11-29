@@ -40,6 +40,8 @@ Mechanism: the job stores its choice in import_job.default_data_source_code, but
 ## Questions
 - 2026-11-29T01:35 question 1 by rabbit to jhf:
   When a file gives no data source, should the job's chosen data source also replace the data source stored on an existing unit, or only be given to new units and new versions? (Prototype: tmp/bsxvn7-prototype-brreg.log)
+- 2026-11-29T01:36 question 2 by rabbit to jhf:
+  When the file has a data source column and a data source is also chosen for the job, which wins per row: the file's value (the job's choice fills only empty cells) or the job's choice (the file column is ignored)?
 
 ## Notes
 
@@ -52,3 +54,4 @@ Also found: public.import_job_clone fails on master since e9896588e (not release
 
 ## History
 - 2026-11-29T01:35 todo -> todo/design (ask)
+- 2026-11-29T01:36 asked question 2 of jhf, 2 open (todo/design -> todo/design)
