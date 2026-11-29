@@ -52,6 +52,7 @@ landed 15fdf1b on master 2026-11-29: doc, app: monitoring gets its own guide, up
 landed ed772dd on master 2026-11-29: ci, app: the app tests see the repository's doc/; the footer's version opens in…
 check 3: master ed772dda3: /about lists 7 user and 6 operator guides at the running version's tag (runningDocsRef/docAtVersion), then statbus.org and GitHub; guides.test.ts asserts every link names an existing file and heading; seen in Firefox on :3031 21:33
 check 4: jhf approved the page during the walkthrough (wording settled with him: 'as described by', Norway's in bold, 'read more at statbus.org'), and at 21:33 'Nice, let's clean up' in answer to closing 4tab5b
+Follow-up 97b1a56fe on master: About's header formatted as its sections (logo beside the heading, one left margin), owner asked 23:23, OK 23:24 on :3031.
 ## History
 - 2026-11-29T15:43 todo -> doing/active (take)
 - 2026-11-29T19:11 handed to rabbit: penguin's session went silent (last seen 2026-11-21 10:15)
