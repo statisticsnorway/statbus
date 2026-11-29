@@ -44,6 +44,8 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 ## Questions
 - 2026-11-29T12:14 question 1 by peacock to jhf:
   A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?
+- 2026-11-29T12:14 question 2 by peacock to jhf:
+  A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?
 
 ## Notes
 
@@ -66,3 +68,4 @@ check 4: tmp/xhwh8r-two-tabs.json: A requests valid_on 2026-11-29, B 2025-12-31,
 - 2026-11-29T09:27 answer 1 delivered to otter (session_otter_1795940203582_8f71b5c87ed15adf)
 - 2026-11-29T09:58 handed to rabbit: otter's session went silent (last seen 2026-11-21 20:48)
 - 2026-11-29T12:14 doing/active -> doing/asked (ask)
+- 2026-11-29T12:14 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
