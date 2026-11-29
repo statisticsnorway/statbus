@@ -1,7 +1,7 @@
 ---
 id: xhwh8r
 title: "Each tab keeps its own time frame; a new tab opens on the live frame"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-11-29
 updated: 2026-11-29
-stage: "active"
 model: "claude-opus-5-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_test"
-doing_since: "2026-11-29T23:53"
+done_at: "2026-11-30T00:54"
 ---
 
 ## Goal
@@ -107,3 +106,4 @@ Master CI: every run for 2cc0f3d74 green except Fast Tests, which was cancelled 
 - 2026-11-30T00:19 answer 4 acknowledged by hibiscus
 - 2026-11-30T00:54 hibiscus read the answer: hug task note xhwh8r "Master CI: every run for 2cc0f3d74 green except Fast Tests, which was cancelled when 97b1a56fe (About header, containin…"
 - 2026-11-30T00:54 outcome 4 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-11-30T00:54 doing/active -> done (done); was doing_since: 2026-11-29T23:53
