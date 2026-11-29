@@ -54,6 +54,7 @@ check 2: Read-only copy of the migration body on the test slot (ppvxg2_proto_dd_
 2026-11-29 08:32 owner approved the Drilldown in Firefox (figures as before).
 check 5: Owner chose (a) keep at 2026-11-28 15:41; the slot has run 20261128151642 since, and the Drilldown answers from it (the owner's Firefox pass 2026-11-29 08:32)
 check 3: Owner's Firefox pass on the Drilldown 2026-11-29 08:32 (ppvxg2 check 12) on the slot running 20261128151642: Oslo enterprises 188,463 / 888,635 employees, the same as statistical_unit_facet_drilldown's figures recorded on ppvxg2 check 9
+Case counts (hug review 11:11): 15/15 was buffalo's prototype comparison of Shape D (Details: 3 unit types x 5 selections); the test that shipped, test/sql/423 at 7951a467b, widens it to 90 (9 selections x 3 unit types x 3 dates), 90/90 identical, which is check 1's evidence. Check 4 is struck and check 5 holds the owner's keep-or-migrate-down decision (kept, choice (a), 2026-11-28 15:41).
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
 - 2026-11-28T16:37 doing/active -> doing/waiting (wait)
