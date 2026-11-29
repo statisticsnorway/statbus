@@ -73,7 +73,7 @@ test("the Reports menu groups the reports, and Top Units is its own page under t
     gs.map((g) => [g.getAttribute("data-reports-menu-group"), [...g.querySelectorAll("a")].map((a) => a.textContent)])
   );
   expect(menu).toEqual([
-    ["Overview", ["Units", "Changes", "Variables"]],
+    ["Over time", ["Units", "Changes", "Variables"]],
     ["Insight", ["Drilldown", "Map", "Top Units"]],
   ]);
   // The toggle carries the filters to Top Units' own address, which the menu marks as the page shown.

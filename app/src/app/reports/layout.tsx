@@ -7,14 +7,15 @@ import { cn } from "@/lib/utils";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 
 /**
- * The reports, in groups that say what each is for (c71es0, owner 2026-11-29 19:20-19:37): Overview
- * is the whole register and how it changed over time, Insight is where and who; a Specialised group
- * follows when those reports come (a87kba). Overview comes first, so the menu's first report,
- * Units, is the one /reports opens. Each report's own title says it runs over time.
+ * The reports, in groups that say what each is for (c71es0, owner 2026-11-29 19:20-19:38): Over
+ * time is how the register changed, Insight is where and who now; a Specialised group follows when
+ * those reports come (a87kba). Over time comes first, so the menu's first report, Units, is the one
+ * /reports opens. ("Overview" was tried and dropped: it says little yet demands to be first.) The
+ * group's name carries "over time", so its reports need not repeat it.
  */
 const reportGroups = [
   {
-    title: "Overview",
+    title: "Over time",
     links: [
       { href: "/reports", label: "Units" },
       { href: "/reports/history-changes", label: "Changes" },
