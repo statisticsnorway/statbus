@@ -79,3 +79,5 @@ jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive.
 - 2026-11-29T23:52 answered asked (question 2), by hibiscus, for peacock (doing/asked -> doing/active):
   > A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?
   jhf 22:49: when a tab gets focus and the day has passed since its frames were read, read them again, only if the tab shows a frame that moves with the day (live or previous). Keep it simple. (relayed by hibiscus)
+- 2026-11-29T23:52 answer 3 not delivered to jcode-c: no jcode session named jcode-c on this machine
+- 2026-11-29T23:52 answer 3 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
