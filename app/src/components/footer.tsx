@@ -123,10 +123,15 @@ export default function Footer() {
               <Image src={logo} alt="About StatBus" className="h-9 w-9" />
             </Link>
             <span className="text-xs text-gray-300" title={buildDetails}>
+              {/* The version and commit open on GitHub in a new tab, so StatBus stays open (owner
+                  2026-11-29 18:26); so do all links that leave StatBus. */}
               Statbus version{" "}
               <Link
                 href={version.href}
+                target="_blank"
+                rel="noreferrer"
                 className="hover:text-ssb-neon underline"
+                data-footer-version=""
               >
                 {runningVersionLabel(version)}
               </Link>
@@ -135,6 +140,8 @@ export default function Footer() {
                   {" ("}
                   <Link
                     href={`https://github.com/statisticsnorway/statbus/commit/${artifactSHA}`}
+                    target="_blank"
+                    rel="noreferrer"
                     className="hover:text-ssb-neon underline"
                   >
                     {version.commit}

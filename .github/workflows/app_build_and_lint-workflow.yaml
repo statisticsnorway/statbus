@@ -46,5 +46,8 @@ jobs:
           docker build --target test -t statbus-app-test -f app/Dockerfile app
 
       - name: Run App Tests
+        # The repository's doc/ is mounted beside app/ because the About page's guide links are
+        # tested against it (app/src/app/about/guides.test.ts, 4tab5b): every guide names a file
+        # and heading that exist in the version under test.
         run: |
-          docker run --rm statbus-app-test
+          docker run --rm -v "$PWD/doc:/doc:ro" statbus-app-test

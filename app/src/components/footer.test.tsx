@@ -74,6 +74,9 @@ test("ledger identity still names the artifact", () => {
   );
   expect(html).toContain("/releases/tag/v2026.10.0");
   expect(html.replace(/<[^>]+>/g, "")).toContain("v2026.10.0");
+  // The version opens on GitHub in a new tab, so StatBus stays open (owner 2026-11-29 18:26).
+  const versionLink = html.match(/<a [^>]*data-footer-version=""[^>]*>/)?.[0] ?? "";
+  expect(versionLink).toContain('target="_blank"');
 });
 
 test.each(["", "local"])(
