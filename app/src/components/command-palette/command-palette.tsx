@@ -62,6 +62,7 @@ import { DialogDescription, DialogTitle } from "@radix-ui/react-dialog";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { ApiKeyDialog } from "./api-key-dialog";
 import { paletteFilter } from "./palette-filter";
+import { shortcutLabel } from "./command-palette-trigger-button";
 
 type ImportJobWithDefinition = Tables<'import_job'> & {
   import_definition: Tables<'import_definition'>;
@@ -326,6 +327,12 @@ export function CommandPalette() {
           }}
         />
         <CommandList>
+          {/* The keys that open this menu, so a click on ☰ teaches them (owner 2026-11-29 17:03). */}
+          {!page && !search && (
+            <p className="px-3 pt-2 text-xs text-gray-500" data-palette-shortcut-hint="">
+              Open this menu from anywhere with <kbd className="rounded border bg-gray-50 px-1 font-sans">{shortcutLabel()}</kbd>
+            </p>
+          )}
           <CommandEmpty>No results found.</CommandEmpty>
 
           {/* ===== ROOT PAGE ===== */}

@@ -1,10 +1,11 @@
 "use client";
 
-// About (4tab5b, owner 2026-11-29 16:49-16:51): one short page. What StatBus is, with "statistical
-// business register" linked to the UN Guidelines on Statistical Business Registers (the reference
-// doc/METHODOLOGICAL_GUIDELINE.md cites), what this installation keeps, and statbus.org and the
-// source code linked in the text; then the guides for the version running here. The version itself
-// is in the footer; the footer's StatBus logo leads here.
+// About (4tab5b, owner 2026-11-29 16:49-16:53): one short page. What StatBus is, a statistical
+// business register as the canonical works describe one, the UN Guidelines on Statistical Business
+// Registers and Eurostat's Business Registers Recommendations Manual (both cited by
+// doc/METHODOLOGICAL_GUIDELINE.md), what this installation keeps, and statbus.org and the source
+// code linked in the text; then the guides for the version running here. The version itself is in
+// the footer; the footer's StatBus logo leads here.
 import Image from "next/image";
 import { useAtomValue } from "jotai";
 import { BookOpen, ExternalLink, Wrench } from "lucide-react";
@@ -46,26 +47,40 @@ export default function AboutPage() {
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold text-gray-900">About StatBus</h1>
           <p className="text-gray-700">
-            StatBus is a{" "}
+            StatBus is a statistical business register, as the{" "}
             <a
               href="https://unstats.un.org/unsd/business-stat/SBR/Documents/UN_Guidelines_on_SBR.pdf"
               target="_blank"
               rel="noreferrer"
               className={outward}
-              data-about-link="sbr-guidelines"
+              data-about-link="un-sbr-guidelines"
               title="United Nations, Guidelines on Statistical Business Registers"
             >
-              statistical business register
-            </a>
-            . This installation keeps {country?.name ? `${country.name}'s` : "the country's"} enterprises, legal units and
-            establishments, how they belong together and how they change over time. Statistics Norway makes it, and it
-            is open source: read more at{" "}
+              United Nations&rsquo; guidelines
+            </a>{" "}
+            and{" "}
+            <a
+              href="https://ec.europa.eu/eurostat/web/products-manuals-and-guidelines/-/ks-32-10-216"
+              target="_blank"
+              rel="noreferrer"
+              className={outward}
+              data-about-link="eurostat-br-manual"
+              title="Eurostat, Business Registers Recommendations Manual"
+            >
+              Eurostat&rsquo;s recommendations
+            </a>{" "}
+            describe one. This installation keeps{" "}
+            <strong className="font-semibold text-gray-900" data-about-country="">
+              {country?.name ? `${country.name}’s` : "the country’s"}
+            </strong>{" "}
+            enterprises, legal units and establishments, how they belong together and how they change over time.
+            StatBus is made by Statistics Norway and is open source: read more at{" "}
             <a href="https://www.statbus.org" target="_blank" rel="noreferrer" className={outward} data-about-link="statbus.org">
               statbus.org
-            </a>{" "}
-            or see{" "}
+            </a>
+            ; the source code is available from{" "}
             <a href="https://github.com/statisticsnorway/statbus" target="_blank" rel="noreferrer" className={outward} data-about-link="source">
-              its source code
+              GitHub
             </a>
             .
           </p>
