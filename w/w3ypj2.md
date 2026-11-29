@@ -11,10 +11,14 @@ rank: "zzzzzzzzzzzx"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T22:24"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+asked_what: "Which slot should CI run the browser specs (app/tests/e2e) against: a fresh database started inside the CI job, or a standing test slot such as statbus_test? The specs need a running app, PostgREST and the e2e admin account."
+asked_for: "jhf"
+asked_since: "2026-11-29T01:20"
+asked_by: "rabbit"
 ---
 
 ## Goal
@@ -35,6 +39,10 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 - [x] pnpm run test:e2e runs a committed spec that signs in and opens Import against local dev
 - [ ] A CI job runs the e2e specs on push and its status is visible on the commit
 
+## Questions
+- 2026-11-29T01:20 question 1 by rabbit to jhf:
+  Which slot should CI run the browser specs (app/tests/e2e) against: a fresh database started inside the CI job, or a standing test slot such as statbus_test? The specs need a running app, PostgREST and the e2e admin account.
+
 ## Notes
 
 
@@ -44,3 +52,4 @@ landed 040f051 on master 2026-11-28: test(e2e): fixtures open the Establishments
 landed 5655032 on master 2026-11-29: test(e2e): specs delete their import jobs whether they pass or fail, and no…
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
+- 2026-11-29T01:20 doing/active -> doing/asked (ask)
