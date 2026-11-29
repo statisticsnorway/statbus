@@ -67,6 +67,9 @@ hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec w
 check 5: lib/time-frame-stale.test.ts red (tmp/test-xhwh8r-focus-red.log: framesAreStale missing) then green, jest 701/701 (tmp/test-xhwh8r-focus-green.log); e2e tests/e2e/time-frame.spec.ts moves the browser clock a day: live 1 read of /rest/time_frame, prev 1, Frame 2025 0, and 0 on the same day (tmp/test-xhwh8r-focus-e2e.log). Commit 2cc0f3d74 on review/xhwh8r-tab-time-frame.
 check 6: jhf 2026-11-29 23:18 'land it' after the focus rule and per-tab frame on :3031; fast-forwarded to master 2cc0f3d74
 Landed on master 2cc0f3d74 (ff of review/xhwh8r-tab-time-frame, branch deleted). Branch CI app build & lint success; master CI in tmp/xhwh8r-master-ci.log.
+landed f06b103 on master 2026-11-29: app: each tab keeps its own time frame, a new tab opens on live (xhwh8r)
+landed 56b1c34 on master 2026-11-29: test: Top Units mock gives the tab's frame from base-data where it now lives…
+landed 2cc0f3d on master 2026-11-29: app: a tab on the live or previous frame reads its frames again on focus after…
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
