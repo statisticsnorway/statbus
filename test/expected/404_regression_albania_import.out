@@ -212,7 +212,7 @@ SELECT slug, state, time_frame_ident, total_rows, imported_rows, error IS NOT NU
 FROM public.import_job WHERE slug = 'import_318_lu';
      slug      |  state   | time_frame_ident | total_rows | imported_rows | has_error 
 ---------------+----------+------------------+------------+---------------+-----------
- import_318_lu | finished |                  |        333 |           304 | f
+ import_318_lu | finished |                  |        333 |            21 | f
 (1 row)
 
 \echo "Checking for any errors in legal unit import data"
@@ -222,28 +222,28 @@ FROM public.import_318_lu_data
 WHERE state = 'error' OR errors::text != '{}'
 ORDER BY row_id
 LIMIT 20;
- row_id | tax_ident_raw | name_raw | state | action |                                           errors                                            
---------+---------------+----------+-------+--------+---------------------------------------------------------------------------------------------
+ row_id | tax_ident_raw | name_raw | state | action |                                                                                                                                                                                                                                               errors                                                                                                                                                                                                                                               
+--------+---------------+----------+-------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
      18 |               | VSBB     | error | skip   | {"tax_ident_raw": "No identifier specified", "person_ident_raw": "No identifier specified"}
-    172 | I267678       | nwkk     | error | skip   | {"latitude_raw": "Value '8520' is out of range for type NUMERIC(9,6). SQLSTATE: 22003"}
-    307 | H684147       | Aahb     | error | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}
-    308 | C150551       | Tmku     | error | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}
-    309 | R606845       | jqkj     | error | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}
-    310 | O655164       | Gihw     | error | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}
-    311 | I585502       | Kbc      | error | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}
-    312 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    313 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    314 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    315 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    316 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    317 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    318 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    319 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    320 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    321 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    322 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    323 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
-    324 |               |          | error | skip   | {"valid_from_raw": "Missing mandatory value"}
+     23 | R131999       | XQCR     | error | skip   | {"birth_date_raw": "Row 23: Legal unit 'XQCR' (tax_ident R131999) was born 2026-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 23: Legal unit 'XQCR' (tax_ident R131999) was born 2026-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     24 | Q338911       | HWGG     | error | skip   | {"birth_date_raw": "Row 24: Legal unit 'HWGG' (tax_ident Q338911) was born 2027-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 24: Legal unit 'HWGG' (tax_ident Q338911) was born 2027-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     25 | S422445       | CU Z     | error | skip   | {"birth_date_raw": "Row 25: Legal unit 'CU Z' (tax_ident S422445) was born 2028-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 25: Legal unit 'CU Z' (tax_ident S422445) was born 2028-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     26 | T430286       | YRMT     | error | skip   | {"birth_date_raw": "Row 26: Legal unit 'YRMT' (tax_ident T430286) was born 2029-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 26: Legal unit 'YRMT' (tax_ident T430286) was born 2029-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     27 | E474756       | YLZN     | error | skip   | {"birth_date_raw": "Row 27: Legal unit 'YLZN' (tax_ident E474756) was born 2030-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 27: Legal unit 'YLZN' (tax_ident E474756) was born 2030-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     28 | Q296008       | XMVV     | error | skip   | {"birth_date_raw": "Row 28: Legal unit 'XMVV' (tax_ident Q296008) was born 2031-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 28: Legal unit 'XMVV' (tax_ident Q296008) was born 2031-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     29 | F128995       | NBHW     | error | skip   | {"birth_date_raw": "Row 29: Legal unit 'NBHW' (tax_ident F128995) was born 2032-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 29: Legal unit 'NBHW' (tax_ident F128995) was born 2032-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     30 | R995596       | HNK      | error | skip   | {"birth_date_raw": "Row 30: Legal unit 'HNK' (tax_ident R995596) was born 2033-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 30: Legal unit 'HNK' (tax_ident R995596) was born 2033-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     31 | C407653       | EZUO     | error | skip   | {"birth_date_raw": "Row 31: Legal unit 'EZUO' (tax_ident C407653) was born 2034-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 31: Legal unit 'EZUO' (tax_ident C407653) was born 2034-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     32 | O291769       | EIAH     | error | skip   | {"birth_date_raw": "Row 32: Legal unit 'EIAH' (tax_ident O291769) was born 2035-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 32: Legal unit 'EIAH' (tax_ident O291769) was born 2035-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     33 | M559383       | RY Z     | error | skip   | {"birth_date_raw": "Row 33: Legal unit 'RY Z' (tax_ident M559383) was born 2036-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 33: Legal unit 'RY Z' (tax_ident M559383) was born 2036-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     34 | I713003       | NC       | error | skip   | {"birth_date_raw": "Row 34: Legal unit 'NC' (tax_ident I713003) was born 2037-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 34: Legal unit 'NC' (tax_ident I713003) was born 2037-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     35 | K653072       | VILT     | error | skip   | {"birth_date_raw": "Row 35: Legal unit 'VILT' (tax_ident K653072) was born 2038-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 35: Legal unit 'VILT' (tax_ident K653072) was born 2038-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     36 | H520591       | MQHR     | error | skip   | {"birth_date_raw": "Row 36: Legal unit 'MQHR' (tax_ident H520591) was born 2039-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 36: Legal unit 'MQHR' (tax_ident H520591) was born 2039-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     37 | A338707       | THLI     | error | skip   | {"birth_date_raw": "Row 37: Legal unit 'THLI' (tax_ident A338707) was born 2040-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 37: Legal unit 'THLI' (tax_ident A338707) was born 2040-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     38 | G342707       | UEIY     | error | skip   | {"birth_date_raw": "Row 38: Legal unit 'UEIY' (tax_ident G342707) was born 2041-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 38: Legal unit 'UEIY' (tax_ident G342707) was born 2041-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     39 | J289040       | LGR1     | error | skip   | {"birth_date_raw": "Row 39: Legal unit 'LGR1' (tax_ident J289040) was born 2042-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 39: Legal unit 'LGR1' (tax_ident J289040) was born 2042-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     40 | B144488       | LGR1     | error | skip   | {"birth_date_raw": "Row 40: Legal unit 'LGR1' (tax_ident B144488) was born 2043-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 40: Legal unit 'LGR1' (tax_ident B144488) was born 2043-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
+     41 | J450334       | ZE W     | error | skip   | {"birth_date_raw": "Row 41: Legal unit 'ZE W' (tax_ident J450334) was born 2044-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from.", "valid_from_raw": "Row 41: Legal unit 'ZE W' (tax_ident J450334) was born 2044-01-01, in a later year than this row's valid_from 2025-01-01. A unit valid from a year is born in that year or before it. Correct the birth date or valid_from."}
 (20 rows)
 
 \echo "Legal unit counts after import"
@@ -254,7 +254,7 @@ SELECT
     (SELECT COUNT(DISTINCT id) AS distinct_unit_count FROM public.enterprise) AS enterprise_count;
  establishment_count | legal_unit_count | enterprise_count 
 ---------------------+------------------+------------------
-                   0 |              293 |              293
+                   0 |               13 |               13
 (1 row)
 
 \echo "=== Creating import job for Establishments (job provided time) ==="
@@ -289,7 +289,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | pending   |     1
- import    | completed |   109
+ import    | completed |   108
 (2 rows)
 
 \echo "Checking establishment import job status"
@@ -298,7 +298,7 @@ SELECT slug, state, time_frame_ident, total_rows, imported_rows, error IS NOT NU
 FROM public.import_job WHERE slug = 'import_318_es';
      slug      |  state   | time_frame_ident | total_rows | imported_rows | has_error 
 ---------------+----------+------------------+------------+---------------+-----------
- import_318_es | finished | live             |       8439 |          8292 | f
+ import_318_es | finished | live             |       8439 |             5 | f
 (1 row)
 
 \echo "Checking for any errors in establishment import data"
@@ -311,25 +311,25 @@ LIMIT 20;
  row_id | tax_ident_raw | name_raw | legal_unit_tax_ident_raw | state | action |                                     errors                                      
 --------+---------------+----------+--------------------------+-------+--------+---------------------------------------------------------------------------------
       1 | 694319        | M813530N | M813530N                 | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   2361 | 5087          | E508743  | E508743                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4034 | 826784        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4035 | 093483        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4036 | 728715        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4037 | 539843        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4038 | 232416        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4039 | 005417        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4040 | 441129        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4041 | 606139        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4042 | 257994        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4043 | 050567        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4044 | 146542        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4045 | 730596        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4046 | 440826        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4047 | 985149        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4048 | 507944        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4049 | 707130        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4050 | 704431        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
-   4051 | 927430        | I267678  | I267678                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      2 | 825892        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      3 | 559579        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      4 | 451590        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      5 | 924067        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      6 | 516182        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      7 | 322350        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      8 | 582516        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+      9 | 493432        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     10 | 692563        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     11 | 461864        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     12 | 186789        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     13 | 521141        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     14 | 572738        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     15 | 676342        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     16 | 799815        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     17 | 422750        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     18 | 630194        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     19 | 842929        | A721354  | A721354                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
+     20 | 4370747       | J289040  | J289040                  | error | skip   | {"legal_unit_tax_ident_raw": "Legal unit not found with provided identifiers."}
 (20 rows)
 
 \echo "Final unit counts"
@@ -340,7 +340,7 @@ SELECT
     (SELECT COUNT(DISTINCT id) AS distinct_unit_count FROM public.enterprise) AS enterprise_count;
  establishment_count | legal_unit_count | enterprise_count 
 ---------------------+------------------+------------------
-                8292 |              293 |              293
+                   5 |               13 |               13
 (1 row)
 
 \echo "=== Running analytics worker ==="
@@ -351,8 +351,8 @@ CALL worker.process_tasks(p_queue => 'analytics');
 SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registry AS c ON t.command = c.command WHERE c.queue != 'maintenance' GROUP BY queue,state ORDER BY queue,state;
    queue   |   state   | count 
 -----------+-----------+-------
- analytics | completed |    41
- import    | completed |   109
+ analytics | completed |    24
+ import    | completed |   108
 (2 rows)
 
 \echo "Checking statistics summary"
@@ -366,189 +366,189 @@ SELECT unit_type
  GROUP BY unit_type;
 -[ RECORD 1 ]-+-----------------------------------------------
 unit_type     | establishment
-count         | 8292
+count         | 5
 stats_summary | {                                             +
               |     "type": "stats_agg",                      +
               |     "employees": {                            +
-              |         "max": 8638,                          +
-              |         "min": 0,                             +
-              |         "sum": 334371,                        +
-              |         "mean": 40.32,                        +
+              |         "max": 777,                           +
+              |         "min": 2,                             +
+              |         "sum": 831,                           +
+              |         "mean": 166.20,                       +
               |         "type": "int_agg",                    +
-              |         "count": 8292,                        +
-              |         "stddev": 251.48,                     +
-              |         "sum_sq": 537807055,                  +
-              |         "variance": 63240.10,                 +
-              |         "sum_sq_diff": 524323701.69,          +
-              |         "coefficient_of_variation_pct": 623.63+
+              |         "count": 5,                           +
+              |         "stddev": 341.93,                     +
+              |         "sum_sq": 605783,                     +
+              |         "variance": 116917.70,                +
+              |         "sum_sq_diff": 467670.80,             +
+              |         "coefficient_of_variation_pct": 205.74+
               |     }                                         +
               | }
 -[ RECORD 2 ]-+-----------------------------------------------
 unit_type     | legal_unit
-count         | 293
+count         | 13
 stats_summary | {                                             +
               |     "male": {                                 +
-              |         "max": 8268,                          +
-              |         "min": -583,                          +
-              |         "sum": 90481,                         +
-              |         "mean": 308.81,                       +
+              |         "max": 855,                           +
+              |         "min": 0,                             +
+              |         "sum": 1171,                          +
+              |         "mean": 90.08,                        +
               |         "type": "int_agg",                    +
-              |         "count": 293,                         +
-              |         "stddev": 655.60,                     +
-              |         "sum_sq": 153447933,                  +
-              |         "variance": 429817.11,                +
-              |         "sum_sq_diff": 125506597.30,          +
-              |         "coefficient_of_variation_pct": 212.30+
+              |         "count": 13,                          +
+              |         "stddev": 231.79,                     +
+              |         "sum_sq": 750193,                     +
+              |         "variance": 53726.08,                 +
+              |         "sum_sq_diff": 644712.92,             +
+              |         "coefficient_of_variation_pct": 257.32+
               |     },                                        +
               |     "type": "stats_agg",                      +
               |     "female": {                               +
-              |         "max": 9290,                          +
-              |         "min": 0,                             +
-              |         "sum": 146022,                        +
-              |         "mean": 621.37,                       +
+              |         "max": 57,                            +
+              |         "min": 57,                            +
+              |         "sum": 228,                           +
+              |         "mean": 57.00,                        +
               |         "type": "int_agg",                    +
-              |         "count": 235,                         +
-              |         "stddev": 1323.40,                    +
-              |         "sum_sq": 500557308,                  +
-              |         "variance": 1751382.85,               +
-              |         "sum_sq_diff": 409823586.79,          +
-              |         "coefficient_of_variation_pct": 212.98+
+              |         "count": 4,                           +
+              |         "stddev": 0.00,                       +
+              |         "sum_sq": 12996,                      +
+              |         "variance": 0.00,                     +
+              |         "sum_sq_diff": 0.00,                  +
+              |         "coefficient_of_variation_pct": 0.00  +
               |     },                                        +
               |     "punpag": {                               +
-              |         "max": 9922,                          +
-              |         "min": 0,                             +
-              |         "sum": 221650,                        +
-              |         "mean": 935.23,                       +
+              |         "max": 42,                            +
+              |         "min": 5,                             +
+              |         "sum": 173,                           +
+              |         "mean": 34.60,                        +
               |         "type": "int_agg",                    +
-              |         "count": 237,                         +
-              |         "stddev": 1722.63,                    +
-              |         "sum_sq": 907610322,                  +
-              |         "variance": 2967441.25,               +
-              |         "sum_sq_diff": 700316134.24,          +
-              |         "coefficient_of_variation_pct": 184.19+
+              |         "count": 5,                           +
+              |         "stddev": 16.55,                      +
+              |         "sum_sq": 7081,                       +
+              |         "variance": 273.80,                   +
+              |         "sum_sq_diff": 1095.20,               +
+              |         "coefficient_of_variation_pct": 47.82 +
               |     },                                        +
               |     "selfemp": {                              +
               |         "max": 7,                             +
-              |         "min": 5,                             +
-              |         "sum": 1637,                          +
-              |         "mean": 6.97,                         +
+              |         "min": 7,                             +
+              |         "sum": 28,                            +
+              |         "mean": 7.00,                         +
               |         "type": "int_agg",                    +
-              |         "count": 235,                         +
-              |         "stddev": 0.24,                       +
-              |         "sum_sq": 11417,                      +
-              |         "variance": 0.06,                     +
-              |         "sum_sq_diff": 13.73,                 +
-              |         "coefficient_of_variation_pct": 3.48  +
+              |         "count": 4,                           +
+              |         "stddev": 0.00,                       +
+              |         "sum_sq": 196,                        +
+              |         "variance": 0.00,                     +
+              |         "sum_sq_diff": 0.00,                  +
+              |         "coefficient_of_variation_pct": 0.00  +
               |     },                                        +
               |     "turnover": {                             +
               |         "max": 13112,                         +
               |         "min": 944,                           +
-              |         "sum": 288760,                        +
-              |         "mean": 985.53,                       +
+              |         "sum": 24440,                         +
+              |         "mean": 1880.00,                      +
               |         "type": "float_agg",                  +
-              |         "count": 293,                         +
-              |         "stddev": 710.86,                     +
-              |         "sum_sq": 432136256,                  +
-              |         "variance": 505325.00,                +
-              |         "sum_sq_diff": 147554899.00,          +
-              |         "coefficient_of_variation_pct": 72.13 +
+              |         "count": 13,                          +
+              |         "stddev": 3374.80,                    +
+              |         "sum_sq": 182618176,                  +
+              |         "variance": 11389248.00,              +
+              |         "sum_sq_diff": 136670976.00,          +
+              |         "coefficient_of_variation_pct": 179.51+
               |     },                                        +
               |     "employees": {                            +
-              |         "max": 9868,                          +
-              |         "min": 0,                             +
-              |         "sum": 590893,                        +
-              |         "mean": 68.84,                        +
+              |         "max": 777,                           +
+              |         "min": 2,                             +
+              |         "sum": 1362,                          +
+              |         "mean": 80.12,                        +
               |         "type": "int_agg",                    +
-              |         "count": 8583,                        +
-              |         "stddev": 460.28,                     +
-              |         "sum_sq": 1858803305,                 +
-              |         "variance": 211853.13,                +
-              |         "sum_sq_diff": 1818123526.67,         +
-              |         "coefficient_of_variation_pct": 668.57+
+              |         "count": 17,                          +
+              |         "stddev": 184.08,                     +
+              |         "sum_sq": 651270,                     +
+              |         "variance": 33884.36,                 +
+              |         "sum_sq_diff": 542149.76,             +
+              |         "coefficient_of_variation_pct": 229.76+
               |     }                                         +
               | }
 -[ RECORD 3 ]-+-----------------------------------------------
 unit_type     | enterprise
-count         | 293
+count         | 13
 stats_summary | {                                             +
               |     "male": {                                 +
-              |         "max": 8268,                          +
-              |         "min": -583,                          +
-              |         "sum": 90481,                         +
-              |         "mean": 308.81,                       +
+              |         "max": 855,                           +
+              |         "min": 0,                             +
+              |         "sum": 1171,                          +
+              |         "mean": 90.08,                        +
               |         "type": "int_agg",                    +
-              |         "count": 293,                         +
-              |         "stddev": 655.60,                     +
-              |         "sum_sq": 153447933,                  +
-              |         "variance": 429817.11,                +
-              |         "sum_sq_diff": 125506597.30,          +
-              |         "coefficient_of_variation_pct": 212.30+
+              |         "count": 13,                          +
+              |         "stddev": 231.79,                     +
+              |         "sum_sq": 750193,                     +
+              |         "variance": 53726.08,                 +
+              |         "sum_sq_diff": 644712.92,             +
+              |         "coefficient_of_variation_pct": 257.32+
               |     },                                        +
               |     "type": "stats_agg",                      +
               |     "female": {                               +
-              |         "max": 9290,                          +
-              |         "min": 0,                             +
-              |         "sum": 146022,                        +
-              |         "mean": 621.37,                       +
+              |         "max": 57,                            +
+              |         "min": 57,                            +
+              |         "sum": 228,                           +
+              |         "mean": 57.00,                        +
               |         "type": "int_agg",                    +
-              |         "count": 235,                         +
-              |         "stddev": 1323.40,                    +
-              |         "sum_sq": 500557308,                  +
-              |         "variance": 1751382.85,               +
-              |         "sum_sq_diff": 409823586.79,          +
-              |         "coefficient_of_variation_pct": 212.98+
+              |         "count": 4,                           +
+              |         "stddev": 0.00,                       +
+              |         "sum_sq": 12996,                      +
+              |         "variance": 0.00,                     +
+              |         "sum_sq_diff": 0.00,                  +
+              |         "coefficient_of_variation_pct": 0.00  +
               |     },                                        +
               |     "punpag": {                               +
-              |         "max": 9922,                          +
-              |         "min": 0,                             +
-              |         "sum": 221650,                        +
-              |         "mean": 935.23,                       +
+              |         "max": 42,                            +
+              |         "min": 5,                             +
+              |         "sum": 173,                           +
+              |         "mean": 34.60,                        +
               |         "type": "int_agg",                    +
-              |         "count": 237,                         +
-              |         "stddev": 1722.63,                    +
-              |         "sum_sq": 907610322,                  +
-              |         "variance": 2967441.25,               +
-              |         "sum_sq_diff": 700316134.24,          +
-              |         "coefficient_of_variation_pct": 184.19+
+              |         "count": 5,                           +
+              |         "stddev": 16.55,                      +
+              |         "sum_sq": 7081,                       +
+              |         "variance": 273.80,                   +
+              |         "sum_sq_diff": 1095.20,               +
+              |         "coefficient_of_variation_pct": 47.82 +
               |     },                                        +
               |     "selfemp": {                              +
               |         "max": 7,                             +
-              |         "min": 5,                             +
-              |         "sum": 1637,                          +
-              |         "mean": 6.97,                         +
+              |         "min": 7,                             +
+              |         "sum": 28,                            +
+              |         "mean": 7.00,                         +
               |         "type": "int_agg",                    +
-              |         "count": 235,                         +
-              |         "stddev": 0.24,                       +
-              |         "sum_sq": 11417,                      +
-              |         "variance": 0.06,                     +
-              |         "sum_sq_diff": 13.73,                 +
-              |         "coefficient_of_variation_pct": 3.48  +
+              |         "count": 4,                           +
+              |         "stddev": 0.00,                       +
+              |         "sum_sq": 196,                        +
+              |         "variance": 0.00,                     +
+              |         "sum_sq_diff": 0.00,                  +
+              |         "coefficient_of_variation_pct": 0.00  +
               |     },                                        +
               |     "turnover": {                             +
               |         "max": 13112,                         +
               |         "min": 944,                           +
-              |         "sum": 288760,                        +
-              |         "mean": 985.53,                       +
+              |         "sum": 24440,                         +
+              |         "mean": 1880.00,                      +
               |         "type": "float_agg",                  +
-              |         "count": 293,                         +
-              |         "stddev": 710.86,                     +
-              |         "sum_sq": 432136256,                  +
-              |         "variance": 505325.00,                +
-              |         "sum_sq_diff": 147554899.00,          +
-              |         "coefficient_of_variation_pct": 72.13 +
+              |         "count": 13,                          +
+              |         "stddev": 3374.80,                    +
+              |         "sum_sq": 182618176,                  +
+              |         "variance": 11389248.00,              +
+              |         "sum_sq_diff": 136670976.00,          +
+              |         "coefficient_of_variation_pct": 179.51+
               |     },                                        +
               |     "employees": {                            +
-              |         "max": 9868,                          +
-              |         "min": 0,                             +
-              |         "sum": 590893,                        +
-              |         "mean": 68.84,                        +
+              |         "max": 777,                           +
+              |         "min": 2,                             +
+              |         "sum": 1362,                          +
+              |         "mean": 80.12,                        +
               |         "type": "int_agg",                    +
-              |         "count": 8583,                        +
-              |         "stddev": 460.28,                     +
-              |         "sum_sq": 1858803305,                 +
-              |         "variance": 211853.13,                +
-              |         "sum_sq_diff": 1818123526.67,         +
-              |         "coefficient_of_variation_pct": 668.57+
+              |         "count": 17,                          +
+              |         "stddev": 184.08,                     +
+              |         "sum_sq": 651270,                     +
+              |         "variance": 33884.36,                 +
+              |         "sum_sq_diff": 542149.76,             +
+              |         "coefficient_of_variation_pct": 229.76+
               |     }                                         +
               | }
 
