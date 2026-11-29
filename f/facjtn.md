@@ -4,7 +4,7 @@ title: "Tests 404 and 406 fail at master 94dd3b12f"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["wolf"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
@@ -39,3 +39,4 @@ Seen 2026-11-29 on slot c with a template at master's schema (tmp/test-5necw2-40
 
 ## History
 - 2026-11-29T01:53 todo -> doing/active (take)
+- 2026-11-29T02:16 handed to rabbit: wolf's session went silent (last seen 2026-11-17 19:41)
