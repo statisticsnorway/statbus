@@ -43,6 +43,7 @@ Seen 2026-11-29 on slot c with a template at master's schema (tmp/test-5necw2-40
 check 1: tmp/test-facjtn-after.log: both ok at 37a3432db; fast suite green
 
 
+landed 37a3432 on master 2026-11-29: test: 404 expected output re-blessed for the later-year birth refusal (facjtn)
 ## History
 - 2026-11-29T01:53 todo -> doing/active (take)
 - 2026-11-29T02:16 handed to rabbit: wolf's session went silent (last seen 2026-11-17 19:41)
