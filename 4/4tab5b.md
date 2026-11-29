@@ -1,15 +1,20 @@
 ---
 id: 4tab5b
 title: "An About page that explains this installation, its use and its operation"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["worker-inventory"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-11-29
 updated: 2026-11-29
+doing_since: "2026-11-29T15:43"
+stage: "active"
+model: "claude-opus"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ doc/ has 61 entries, much of it developer and agent material (development-refere
 - [ ] [Owner] Approves the page in Firefox
 
 ## Notes
+
+
+## History
+- 2026-11-29T15:43 todo -> doing/active (take)
