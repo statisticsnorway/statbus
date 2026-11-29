@@ -15,7 +15,7 @@ stage: "asked"
 model: "claude-opus-4-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_c"
-asked_what: "A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?"
+asked_what: "A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?"
 asked_for: "jhf"
 asked_since: "2026-11-29T12:14"
 asked_by: "peacock"
@@ -44,6 +44,8 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 ## Questions
 - 2026-11-29T12:14 question 1 by peacock to jhf:
   A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?
+  answered 2026-11-29T23:52 by hibiscus:
+    Yes, a reload keeps the tab's frame: 'You just want to refresh the screen.' (jhf 21:37, relayed by hibiscus)
 - 2026-11-29T12:14 question 2 by peacock to jhf:
   A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?
 
@@ -71,3 +73,6 @@ jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive.
 - 2026-11-29T09:58 handed to rabbit: otter's session went silent (last seen 2026-11-21 20:48)
 - 2026-11-29T12:14 doing/active -> doing/asked (ask)
 - 2026-11-29T12:14 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-11-29T23:52 answered asked (question 1), by hibiscus, for peacock (doing/asked -> doing/asked):
+  > A reload keeps the tab's frame (sessionStorage survives a reload). Keep that, or should a reload return to the live frame?
+  Yes, a reload keeps the tab's frame: 'You just want to refresh the screen.' (jhf 21:37, relayed by hibiscus)
