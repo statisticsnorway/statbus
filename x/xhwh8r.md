@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzx"
 created: 2026-11-29
 updated: 2026-11-29
 doing_since: "2026-11-29T09:16"
-stage: "active"
+stage: "review"
 model: "claude-opus-4-5"
 branch: "fix/0jx3vj"
 worktree: "/Users/jhf/ssb/statbus_c"
+review_by: "rabbit"
+review_since: "2026-11-29T09:26"
 ---
 
 ## Goal
@@ -35,7 +37,7 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 - [x] A jest test: two tabs (two stores with separate session storage) select different frames and each keeps its own; nothing written by one is read by the other
 - [x] A new tab with nothing stored opens on the live frame; a test asserts it
 - [x] A tab whose list of frames changes (the day moves) shows the live frame's new valid_on without writing anything another tab reads; reconcileSelectedTimeFrame and its back-off are removed
-- [ ] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
+- [x] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
 
 ## Notes
 
@@ -44,5 +46,7 @@ Branch review/xhwh8r-tab-time-frame @ ba4272ddd (CI app build & lint: success). 
 check 1: time-frame-selection.test.ts two stores+two storages, green log
 check 2: test 'opens a new tab with nothing stored on the live frame'; Firefox tab C live
 check 3: test 'follows the tab's list when valid_on moves, without writing'; reconcileSelectedTimeFrame removed
+check 4: tmp/xhwh8r-two-tabs.json: 0 requests/10s each, A live, B prev
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
+- 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
