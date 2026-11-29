@@ -36,7 +36,7 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
 - [x] A new tab with nothing stored opens on the live frame; a test asserts it
 - [x] A tab whose list of frames changes (the day moves) shows the live frame's new valid_on without writing anything another tab reads; reconcileSelectedTimeFrame and its back-off are removed
 - [x] Headless Firefox with two tabs on /search, one on live and one on another frame, shows each its own units and no repeated /rest/statistical_unit requests over 10 s
-- [ ] When a tab on the live or previous frame gets focus on a later day than its frames were read, it reads them again and shows today's valid_on; a tab on a fixed frame, or one focused the same day, reads nothing; jest asserts both, red before green
+- [x] When a tab on the live or previous frame gets focus on a later day than its frames were read, it reads them again and shows today's valid_on; a tab on a fixed frame, or one focused the same day, reads nothing; jest asserts both, red before green
 - [ ] [Owner] jhf reviews the per-tab frame on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
 
 ## Questions
@@ -62,6 +62,7 @@ check 4: tmp/xhwh8r-two-tabs.json: A requests valid_on 2026-11-29, B 2025-12-31,
 Rebased on origin/master; master's new read-top-units.test.ts mocked selectedTimeFrameAtom from @/atoms/app, moved to the base-data mock. lint 0 errors, tsc ok, jest 669/669 tmp/test-xhwh8r-rebased.log. Asked jhf q1 (reload) and q2 (midnight).
 jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive. You just want to refresh the screen.' On question 2 (22:49): when a tab gets focus and the day has passed since its frames were read, read them again, and only when the tab is on a frame that moves with the day (live or previous); keep it simple.
 hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec was rebased onto master as 56b1c34e1) to add the owner's focus rule from question 2.
+check 5: lib/time-frame-stale.test.ts red (tmp/test-xhwh8r-focus-red.log: framesAreStale missing) then green, jest 701/701 (tmp/test-xhwh8r-focus-green.log); e2e tests/e2e/time-frame.spec.ts moves the browser clock a day: live 1 read of /rest/time_frame, prev 1, Frame 2025 0, and 0 on the same day (tmp/test-xhwh8r-focus-e2e.log). Commit 2cc0f3d74 on review/xhwh8r-tab-time-frame.
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)
