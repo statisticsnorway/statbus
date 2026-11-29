@@ -1,19 +1,20 @@
 ---
 id: xhwh8r
 title: "Each tab keeps its own time frame; a new tab opens on the live frame"
-state: "todo"
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-11-29
 updated: 2026-11-29
-stage: "ready"
-model: "claude-opus-4-5"
+stage: "active"
+model: "claude-opus-5-5"
 branch: "review/xhwh8r-tab-time-frame"
-worktree: "/Users/jhf/ssb/statbus_c"
+worktree: "/Users/jhf/ssb/statbus_test"
+doing_since: "2026-11-29T23:53"
 ---
 
 ## Goal
@@ -82,3 +83,4 @@ hibiscus takes over from jcode-c (peacock, session ended; its branch 704312aec w
 - 2026-11-29T23:52 answer 3 not delivered to jcode-c: no jcode session named jcode-c on this machine
 - 2026-11-29T23:52 answer 3 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-29T23:53 doing/active -> todo/ready (give back; was assignee: jcode-c); was doing_since: 2026-11-29T09:16
+- 2026-11-29T23:53 todo/ready -> doing/active (take)
