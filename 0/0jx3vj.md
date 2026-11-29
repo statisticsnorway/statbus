@@ -32,7 +32,7 @@ Seen on slot c 2026-11-29 while checking 5necw2: HEAD /rest/statistical_unit?dom
 ## Depends on
 
 ## Acceptance
-- [ ] The map at the country shows the missing_region count (a Playwright check reads the number)
+- [x] The map at the country shows the missing_region count (a Playwright check reads the number)
 
 ## Notes
 
@@ -41,5 +41,6 @@ landed 7cd70d6 on master 2026-11-29: app: map counts read a quality check by its
 
 
 Fixed in 7cd70d641 (master, CI all green: Fast Tests, app build & lint, Go Test, Images, Harness). Counts use qualityCheckFilter (shared with the list, quality-search.ts) and readQualityCheck (shared with resolveSearchResource). Jest red tmp/test-0jx3vj-red.log, green tmp/test-0jx3vj-green.log, full suite 639 pass tmp/test-0jx3vj-all.log.
+check 1: Playwright tmp/0jx3vj-map.spec.ts on slot c: row reads 'without a region 1', HEAD ...quality_check_ids=cs.{1}&select=unit_id&limit=0 -> 206 */1 (tmp/test-0jx3vj-live.log, tmp/0jx3vj-map.png)
 ## History
 - 2026-11-29T01:53 todo -> doing/active (take)
