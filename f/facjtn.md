@@ -4,7 +4,7 @@ title: "Tests 404 and 406 fail at master 94dd3b12f"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["facjtn-worker"]
+assignee: ["wolf"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
