@@ -11,14 +11,10 @@ rank: "zzzzzzzzzzzq"
 created: 2026-11-29
 updated: 2026-11-29
 doing_since: "2026-11-29T09:16"
-stage: "asked"
+stage: "active"
 model: "claude-opus-4-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_c"
-asked_what: "A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?"
-asked_for: "jhf"
-asked_since: "2026-11-29T12:14"
-asked_by: "peacock"
 ---
 
 ## Goal
@@ -48,6 +44,8 @@ Today: selectedTimeFrameAtom = atomWithStorage('selectedTimeFrame') in localStor
     Yes, a reload keeps the tab's frame: 'You just want to refresh the screen.' (jhf 21:37, relayed by hibiscus)
 - 2026-11-29T12:14 question 2 by peacock to jhf:
   A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?
+  answered 2026-11-29T23:52 by hibiscus:
+    jhf 22:49: when a tab gets focus and the day has passed since its frames were read, read them again, only if the tab shows a frame that moves with the day (live or previous). Keep it simple. (relayed by hibiscus)
 
 ## Notes
 
@@ -78,3 +76,6 @@ jhf 2026-11-29 21:37 on question 1: 'yes, a reload shall make the frame survive.
   Yes, a reload keeps the tab's frame: 'You just want to refresh the screen.' (jhf 21:37, relayed by hibiscus)
 - 2026-11-29T23:52 answer 2 not delivered to jcode-c: no jcode session named jcode-c on this machine
 - 2026-11-29T23:52 answer 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-11-29T23:52 answered asked (question 2), by hibiscus, for peacock (doing/asked -> doing/active):
+  > A tab left open over midnight keeps showing yesterday's live date until its frames are fetched again (a reload). Is that acceptable, or should the live frame follow the day by itself?
+  jhf 22:49: when a tab gets focus and the day has passed since its frames were read, read them again, only if the tab shows a frame that moves with the day (live or previous). Keep it simple. (relayed by hibiscus)
