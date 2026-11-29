@@ -170,26 +170,15 @@ describe("facetParams and liveCountSelect (5nq78t)", () => {
       "unit_type,physical_region_path,physical_country_id,count(),quality_x!inner(unit_type)",
     ]);
   });
-  it("counts a quality check by joining its findings, with the variable's id for a per-variable rule", () => {
-    const statIds = new Map([["employees", 7]]);
-    const plain = resolveQualityForCount(new URLSearchParams("quality_check=missing_physical_location&unit_type=in.(enterprise)"), statIds);
-    const perStat = resolveQualityForCount(new URLSearchParams("quality_check=establishments_above_legal_unit:employees"), statIds);
-    expect([
-      plain.get("quality_check"),
-      liveCountSelect(plain),
-      plain.get("quality_finding.rule"),
-      plain.get("quality_finding.stat_definition_id"),
-      plain.get("unit_type"),
-      perStat.get("quality_finding.stat_definition_id"),
-    ]).toEqual([
-      null,
-      "unit_type,physical_region_path,physical_country_id,count(),quality_finding!inner(unit_type)",
-      "eq.missing_physical_location",
-      "is.null",
-      "in.(enterprise)",
-      "eq.7",
+  it("counts a quality check by the finding its list reads", () => {
+    const row = resolveQualityForCount(new URLSearchParams("quality_check=missing_region&unit_type=in.(enterprise)"), { id: 12, rule: "missing_region", kind: "row" });
+    const relation = resolveQualityForCount(new URLSearchParams("quality_check=establishments_above_legal_unit:employees"), { id: 30, rule: "establishments_above_legal_unit", kind: "relation" });
+    expect([row.toString(), liveCountSelect(row), relation.toString(), liveCountSelect(relation)]).toEqual([
+      "unit_type=in.%28enterprise%29&quality_check_ids=cs.%7B12%7D",
+      "unit_type,physical_region_path,physical_country_id,count()",
+      "select=*%2Cquality_legal_unit_establishment_stat%21inner%28%29&quality_legal_unit_establishment_stat.check_id=eq.30",
+      "unit_type,physical_region_path,physical_country_id,count(),quality_legal_unit_establishment_stat!inner(unit_type)",
     ]);
-    expect(() => resolveQualityForCount(new URLSearchParams("quality_check=x:nope"), statIds)).toThrow("No statistical variable nope");
   });
 });
 

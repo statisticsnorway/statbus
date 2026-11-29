@@ -27,7 +27,11 @@ import {
   REGION,
   UNIT_TYPE,
 } from "@/app/search/filters/url-search-params";
-import { qualityCheckParam } from "@/lib/quality-checks";
+import {
+  parseQualityCheckParam,
+  qualityCheckParam,
+} from "@/lib/quality-checks";
+import { readQualityCheck } from "@/app/search/search-requests";
 import {
   MAP_UNIT_TYPES,
   facetParams,
@@ -108,15 +112,15 @@ function SearchMap() {
     useAtomValue(searchPageDataAtom);
   const searchPageDataReady = useAtomValue(searchPageDataReadyAtom);
   const lookupsReady = !baseDataLoading && searchPageDataReady;
-  // A quality check names its variable by code; the findings hold its id (resolveQualityForCount).
-  const statIds = useMemo(
-    () =>
-      new Map(
-        (statDefinitions ?? []).flatMap((d) =>
-          d.code && d.id != null ? [[d.code, d.id] as const] : []
-        )
-      ),
-    [statDefinitions]
+  // A count by quality check narrows to the check's units as its list does: the check named by
+  // quality_check=<rule>[:<code>] is read for its id and kind (readQualityCheck).
+  const resolveQuality = useCallback(
+    async (api: URLSearchParams): Promise<URLSearchParams> => {
+      const parsed = parseQualityCheckParam(api.get("quality_check"));
+      const check = parsed ? await readQualityCheck(client!, parsed) : null;
+      return resolveQualityForCount(api, check);
+    },
+    [client]
   );
 
   const { data: homeId } = useSWR(
@@ -227,7 +231,7 @@ function SearchMap() {
       ready: homeId !== undefined && lookupsReady,
       rowFilter: placeKept ? rowFilter : undefined,
       fetchRows: async (validOn: string): Promise<RegionCountRow[]> => {
-        const api = resolveQualityForCount(filterOnly(validOn), statIds);
+        const api = await resolveQuality(filterOnly(validOn));
         const facet = facetParams(api, homeId ?? null, codeIds);
         const base = client!.url.endsWith("/")
           ? client!.url
@@ -271,7 +275,7 @@ function SearchMap() {
       homeId,
       codeIds,
       lookupsReady,
-      statIds,
+      resolveQuality,
       placeKept,
       rowFilter,
     ]
@@ -407,7 +411,7 @@ function SearchMap() {
     async () => {
       // The list's own filter for this part (listHrefFor): the search's filters but the place,
       // Domestic Yes and the check, translated as the list translates them.
-      const api = resolveQualityForCount(
+      const api = await resolveQuality(
         searchFilterApiParams({
           query,
           filters: {
@@ -419,10 +423,13 @@ function SearchMap() {
           externalIdentTypes,
           statDefinitions,
           allDataSources,
-        }),
-        statIds
+        })
       );
-      api.set("select", "unit_id,quality_finding!inner()");
+      // A relation check's embed (qualityCheckFilter) stays beside the unit's id.
+      api.set(
+        "select",
+        (api.get("select") ?? "*").replace(/^\*/, "unit_id")
+      );
       api.set("limit", "0");
       const base = client!.url.endsWith("/") ? client!.url : `${client!.url}/`;
       const response = await fetchWithAuthRefresh(
