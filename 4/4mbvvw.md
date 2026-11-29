@@ -54,6 +54,7 @@ landed 971aac7 on master 2026-11-28: app: the Drilldown asks only for the region
 2026-11-28 19:17 CI all green for 971aac7d3: Fast Tests, Go Test, app build & lint, Images, Harness Selftest, Push on master. Check 3 is rabbit's to tick.
 check 3: 971aac7d3 on master (Hibiscus; CI green: Fast Tests, Go Test, app build & lint, Images, Harness Selftest). On local dev with the tree at 971aac7d3, Firefox Reports > Drilldown sends GET /api/reports?valid_on=2026-11-28&facets=%7Bregion%2Cactivity_category%7D&unit_type=enterprise, 200 in 1084 ms. It shows Oslo 188 463, Rogaland 83 990, Møre og Romsdal 48 312, Nordland 42 786, Akershus 129 614; activity A 89 194, C 29 769. Those are the figures of the full call. The region and activity branches and the breadcrumb hash the same as the full call (tmp/4mbvvw-compare.log); the function takes 497 ms against 1352 ms.
 Reflection (open, 2026-11-28, rabbit): The AGENTS.md line 'another agent's work is never your todo' left a gap: the task's Details named Hibiscus as author of the app change, but I only noticed after writing the same line myself. 'hug task show' before touching a check's code would have caught it.
+2026-11-29 08:32 owner approved the Drilldown in Firefox.
 ## History
 - 2026-11-28T16:37 todo -> doing/active (take)
 - 2026-11-28T19:00 handed to rabbit: buffalo's session ended (closed 2026-11-28 17:48)
