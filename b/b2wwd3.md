@@ -51,6 +51,7 @@ check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls 
 05:41 jhf: another agent stopped all Docker to save CPU; restarted; run only what an agent uses now. hibiscus stopped slots a, b, c (./sb stop all in each) and their idle dev servers (b :3057, c :3067); running: test (this work) and local (jhf's :3011/:3017).
 05:52 rabbit, correcting my review answer: rebase review/b2wwd3-scroll-zoom onto origin/master before landing (not merge master in), so its five commits sit on top of master and nothing of master's (dbmsxy 4785013e3, afs5jm c76823a39/c4e2e4b28, dc5693 916c8e02f, z06znz 9c8116746) is reverted.
 Acted on rabbit's answer 2: rebased review/b2wwd3-scroll-zoom onto master c4e2e4b28 (afs5jm), diff vs master is only the 7 map files. Found and fixed a race (Expand before MapLibre loads kept shared gestures): e2e red then green; whole search-map spec 7/7 twice. Branch head 461cbaf24.
+jhf 18:17: 'pan to the eye', take it all the way. Landed on master d83eeb8ac (ff of review/b2wwd3-scroll-zoom rebased on 7759d1fc6; branch deleted): cooperative gestures, '⌘ + scroll / Pinch / Select, then + or −' hint, + and − pan the selection to the middle of the map in view, an empty-map click keeps the selection, Norway (path '') pickable, expand-while-loading fix. Branch CI app build & lint success; master CI in tmp/b2wwd3-master-ci2.log.
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
@@ -72,3 +73,4 @@ Acted on rabbit's answer 2: rebased review/b2wwd3-scroll-zoom onto master c4e2e4
   looks right: cooperative gestures on every map in a scrolling page, off for the expanded unit map; the hint names Ctrl or ⌘ and lists each way to zoom; + and − zoom about the picked region or unit, else the last click, else the centre, through a capture-phase handler on MapLibre's own buttons. e2e covers the wheel (red scrollY 0), the expanded map, and the zoom-about drift (red 56 px). One thing before landing: the branch is behind master, and against origin/master it shows the dbmsxy and download files as removed, so merge master in first so they are not reverted.
 - 2026-11-30T06:45 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1)
 - 2026-11-30T06:45 answer 2 acknowledged by hibiscus
+- 2026-11-30T18:25 hibiscus read the answer: hug task note b2wwd3 "jhf 18:17: 'pan to the eye', take it all the way. Landed on master d83eeb8ac (ff of review/b2wwd3-scroll-zoom rebased o…"
