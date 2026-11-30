@@ -44,7 +44,7 @@ SAVEPOINT before_invalid;
 INSERT INTO public.stat_definition (code, type, frequency, name, priority, enabled)
 VALUES ('Demo Variable', 'int', 'yearly', 'Demo Variable', 91, false);
 ERROR:  new row for relation "stat_definition" violates check constraint "stat_definition_code_is_csv_column_name"
-DETAIL:  Failing row contains (4, Demo Variable, int, yearly, Demo Variable, null, 91, f).
+DETAIL:  Failing row contains (4, Demo Variable, int, yearly, Demo Variable, null, 91, f, sum).
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT before_invalid;
 \set ON_ERROR_STOP off
@@ -57,7 +57,7 @@ ROLLBACK TO SAVEPOINT before_invalid;
 \set ON_ERROR_STOP off
 UPDATE public.stat_definition SET code = 'Demo-Variable' WHERE code = 'demo_variable_2';
 ERROR:  new row for relation "stat_definition" violates check constraint "stat_definition_code_is_csv_column_name"
-DETAIL:  Failing row contains (3, Demo-Variable, int, yearly, Demo Variable, null, 90, f).
+DETAIL:  Failing row contains (3, Demo-Variable, int, yearly, Demo Variable, null, 90, f, sum).
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT before_invalid;
 SELECT count(*) AS stored_invalid_codes
