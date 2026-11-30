@@ -79,6 +79,13 @@ export function UnitMap({
               renderWorldCopies: false,
               minZoom: 1,
               cooperativeGestures: cooperativeRef.current,
+              // The hint over a map in a scrolling page names both ways to zoom (owner 2026-11-30
+              // 05:21): the wheel with the key, at the mouse, and the + and − buttons.
+              locale: {
+                "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + scroll zooms where the mouse is, or use + and −",
+                "CooperativeGesturesHandler.MacHelpText": "⌘ + scroll zooms where the mouse is, or use + and −",
+                "CooperativeGesturesHandler.MobileHelpText": "Use two fingers to move the map",
+              },
             });
             mapRef.current = map;
             map.addControl(
