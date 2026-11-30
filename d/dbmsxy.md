@@ -81,7 +81,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [x] A file with only tax_ident, physical_latitude and physical_longitude, imported with the update strategy from 2026-11-07 on units that exist from that date, sets the coordinates from 2026-11-07 on; name and every other value, and every value before 2026-11-07, stay as they were; a SQL test asserts the stored rows
 - [x] The same file dated before a unit existed finishes with no processing error and stores no row before the unit's first date; a SQL test asserts the job state and the unit's rows
 - [ ] The upload page has Simple | Advanced: Advanced chooses "Empty keeps" or "Empty clears" for the job, and the preview shows what happens to each column; a file with a column the mapping does not know, or missing a role the strategy requires, is refused naming it; a Playwright test asserts the job's behaviour and both refusals
-- [ ] Analysis runs only the steps whose columns the file carries; a test with a 3-column file asserts which steps ran
+- [x] Analysis runs only the steps whose columns the file carries; a test with a 3-column file asserts which steps ran
 - [ ] The job records which analysis steps ran and why the others were skipped (no column in the file); the job page shows it and a test asserts the record for a 3-column file
 - [ ] The job's data view shows only the columns of steps that ran for that job; a Playwright test on a 3-column job asserts the shown columns
 - [x] An upload into a job whose upload_columns is not set is refused with a message naming how to set it; a SQL test asserts the refusal and that rows go in once the columns are set
@@ -172,6 +172,7 @@ Phase 1 committed 66f565131 on review/import-columns (check 15). Next phase 2: A
 Phase 2 A design (shark, approved by rabbit 19:44): enum import_step_runs (always | when_file_carries_its_columns) as import_step.runs; attribute steps (locations, activities, contact, statistical_variables, tags) run only when a used file column belongs to them; table import_job_step(job, step, runs, reason) filled when the header is stated; reasons in plain words declared on the step; existing jobs backfilled as all steps run.
 B: e6d281769 upload page reads public.import_job_preview_columns once the header is read; unknown columns in one amber box (with reasons) + 'Upload without them' gating Upload; filled_by_job phrased from the reason; ignored 'Not imported, as this import is set up'. jest 723/723, tsc clean, lint 0 errors, Playwright import-upload + command-palette-empty-cells 7/7 (asserts texts and import_job_column rows with reasons). Check 4 left for owner.
 B (sheep) e6d281769: upload page reads import_job_preview_columns; unknown box with reasons + 'Upload without them', filled_by_job line from the reason, ignored calmly; jest 723, tsc, e2e 7/7. Reason wording to name the time frame and dates: folded into A's migration.
+check 5: 5f9525a3e: import.job_steps_that_run drives analysis/processing/batch; test 439 shows Erik's 3-column file runs physical_location and skips postal_location, activities, contact, statistical_variables, tags; row processed (red tmp/dbmsxy-A/red.log, green)
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
