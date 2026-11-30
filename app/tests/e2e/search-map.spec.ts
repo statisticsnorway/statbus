@@ -57,6 +57,42 @@ test("over the map a plain wheel scrolls the page and Ctrl with the wheel zooms 
   expect(await page.evaluate(() => scrollY)).toBe(scrolled);
 });
 
+// b2wwd3 (owner 2026-11-30 05:29-05:31): the + and − buttons zoom about the highlighted region, so
+// it stays where it is on the screen while the map grows around it.
+test("the + button zooms about the picked region, which stays where it is on the screen", async ({ signedIn: page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/search/map");
+  await expect(page.locator("[data-top-bar] [data-time-frame-ident]")).toBeVisible();
+  type M = { loaded(): boolean; isMoving(): boolean; getZoom(): number; project(p: [number, number]): { x: number; y: number } };
+  const settled = () =>
+    page.evaluate(() => {
+      const m = (window as unknown as { __statbusMap?: M }).__statbusMap;
+      return !!m && m.loaded() && !m.isMoving();
+    });
+  await expect.poll(settled, { timeout: 30_000 }).toBe(true);
+  await page.waitForTimeout(1000);
+  // Pick a region in the list (Sweden, away from the map's centre) with its eye, as a reader would.
+  const row = page.locator("[data-child-row]").filter({ hasText: "Sweden" }).first();
+  await row.locator("[data-child-show]").click();
+  await expect(row).toHaveClass(/bg-gray-100/);
+  await expect.poll(settled).toBe(true);
+  const [lng, lat] = await page.evaluate(() => {
+    const m = (window as unknown as { __statbusMap?: { querySourceFeatures(id: string): { geometry: { coordinates: number[] } }[] } }).__statbusMap!;
+    const f = m.querySourceFeatures("picked-region")[0];
+    return f ? f.geometry.coordinates : [NaN, NaN];
+  });
+  expect(Number.isFinite(lng)).toBe(true);
+  const at = () => page.evaluate(([x, y]) => (window as unknown as { __statbusMap?: M }).__statbusMap!.project([x, y]), [lng, lat]);
+  const before = await at();
+  const zoomBefore = await page.evaluate(() => (window as unknown as { __statbusMap?: M }).__statbusMap!.getZoom());
+  await page.locator(".maplibregl-ctrl-zoom-in").click();
+  await expect.poll(settled).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __statbusMap?: M }).__statbusMap!.getZoom())).toBeCloseTo(zoomBefore + 1, 1);
+  const after = await at();
+  expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+});
+
 // b2wwd3: a unit's map expanded to the full screen has nothing else to scroll, so there the plain
 // wheel zooms the map.
 test("the unit map expanded to the full screen zooms with a plain wheel", async ({ signedIn: page }) => {

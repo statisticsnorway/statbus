@@ -15,7 +15,7 @@ import type {
 import { restClientAtom } from "@/atoms/rest-client";
 import { useTimeFrame } from "@/atoms/app-derived";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { UnitMap, cssColour } from "@/components/map/unit-map";
+import { UnitMap, cssColour, pointOf } from "@/components/map/unit-map";
 import { UnitTypeLegend } from "@/components/map/unit-type-legend";
 import { BASEMAP_FONT, BASEMAP_FONT_BOLD } from "@/components/map/basemap";
 import { ViewControl } from "@/components/map/view-control";
@@ -775,7 +775,11 @@ export function RegionsMap({
         data-regions-map-row=""
       >
         <div className="relative min-w-0 flex-1">
-          <UnitMap onReady={onReady} className="absolute inset-0" />
+          <UnitMap
+            onReady={onReady}
+            className="absolute inset-0"
+            zoomAround={pointOf(features.features, (f) => f.properties.path === picked)}
+          />
           {readyMap && (
             <RegionSpiders
               map={readyMap}

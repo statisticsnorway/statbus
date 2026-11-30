@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { useStatisticalUnitHierarchy } from "@/components/statistical-unit-details/use-unit-details";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { UnitMap, cssColour } from "./unit-map";
+import { UnitMap, cssColour, pointOf } from "./unit-map";
 import { BASEMAP_FONT, BASEMAP_FONT_BOLD } from "./basemap";
 import { ViewControl } from "./view-control";
 import { featureBounds, linksUnitPoints, type LinksHierarchy, type MapUnitType, type UnitPointProperties } from "./map-data";
@@ -477,7 +477,12 @@ export function UnitsMap({ unitId, unitType }: { unitId: string; unitType: "ente
         <div className="relative min-w-0 flex-1">
           {/* Expanded, the map fills the screen and nothing else scrolls, so the plain wheel
               zooms it; in the page it shares the wheel with the page (UnitMap's cooperative). */}
-          <UnitMap onReady={onReady} className="absolute inset-0" cooperative={!expanded} />
+          <UnitMap
+            onReady={onReady}
+            className="absolute inset-0"
+            cooperative={!expanded}
+            zoomAround={pointOf(shown.features, (f) => `${f.properties.unit_type}:${f.properties.id}` === focused)}
+          />
           {spider && readyMap && (
             <UnitsSpider
               key={spider.coordinates.join(",")}

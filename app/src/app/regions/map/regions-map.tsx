@@ -14,7 +14,7 @@ import type {
 import { restClientAtom } from "@/atoms/rest-client";
 import { usePermission } from "@/atoms/auth";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { UnitMap } from "@/components/map/unit-map";
+import { UnitMap, pointOf } from "@/components/map/unit-map";
 import { BASEMAP_FONT } from "@/components/map/basemap";
 import { ViewControl } from "@/components/map/view-control";
 import { featureBounds } from "@/components/map/map-data";
@@ -445,7 +445,11 @@ export function RegionsMap() {
       </TopBarWidth>
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          <UnitMap onReady={onReady} className="absolute inset-0" />
+          <UnitMap
+            onReady={onReady}
+            className="absolute inset-0"
+            zoomAround={pointOf(features.features, (f) => f.properties.path === picked)}
+          />
           {readError && (
             <p
               className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-red-50 px-3 py-2 text-sm text-red-700 shadow"

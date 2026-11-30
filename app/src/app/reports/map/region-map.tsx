@@ -11,7 +11,7 @@ import { ArrowDown, ArrowUp, Eye, X } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, MapLayerMouseEvent } from "maplibre-gl";
 import { restClientAtom } from "@/atoms/rest-client";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { UnitMap, cssColour } from "@/components/map/unit-map";
+import { UnitMap, cssColour, pointOf } from "@/components/map/unit-map";
 import { BASEMAP_FONT, BASEMAP_FONT_BOLD } from "@/components/map/basemap";
 import { featureBounds } from "@/components/map/map-data";
 import { SpiderLegs } from "@/components/map/spider-legs";
@@ -319,7 +319,11 @@ export function RegionMap({
         ref={boxRef}
         className="relative h-[50vh] min-w-0 md:sticky md:top-0 md:aspect-square md:h-auto md:w-[min(75vh,60%)] md:shrink-0"
       >
-        <UnitMap onReady={onReady} className="absolute inset-0" />
+        <UnitMap
+          onReady={onReady}
+          className="absolute inset-0"
+          zoomAround={pointOf(features.features, (f) => f.properties?.path === ringed)}
+        />
         {/* Each shown measure as a leg to a pill, as Search's map shows each unit type (owner
             2026-11-29 09:34): the primary sizes the circle and is its first pill, in the circle's
             colour; the others are grey, matched by the dot on their column's heading. */}

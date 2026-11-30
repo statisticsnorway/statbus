@@ -17,6 +17,7 @@ export function UnitMap({
   className,
   initialBounds,
   cooperative = true,
+  zoomAround = null,
 }: {
   onReady: (map: MapLibreMap) => void;
   className?: string;
@@ -29,6 +30,12 @@ export function UnitMap({
    * unit map), where the plain wheel zooms.
    */
   cooperative?: boolean;
+  /**
+   * Where the + and − buttons zoom about (owner 2026-11-30 05:31, b2wwd3): the page's highlighted
+   * region or unit, as [longitude, latitude]; without one, the last place clicked on the map; before
+   * any click, the map's centre.
+   */
+  zoomAround?: [number, number] | null;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +45,16 @@ export function UnitMap({
   // Read at mount; a later change is applied to the map below.
   const cooperativeRef = useRef(cooperative);
   const mapRef = useRef<MapLibreMap | null>(null);
+  // The + and − buttons read these when pressed: the page's highlight, else the last click.
+  const zoomAroundRef = useRef(zoomAround);
+  useGuardedEffect(
+    () => {
+      zoomAroundRef.current = zoomAround;
+    },
+    [zoomAround],
+    "UnitMap:zoomAround"
+  );
+  const lastClickRef = useRef<[number, number] | null>(null);
   useGuardedEffect(
     () => {
       const gestures = mapRef.current?.cooperativeGestures;
@@ -79,10 +96,11 @@ export function UnitMap({
               renderWorldCopies: false,
               minZoom: 1,
               cooperativeGestures: cooperativeRef.current,
-              // The hint over a map in a scrolling page, short (owner 2026-11-30 05:25).
+              // The hint over a map in a scrolling page: every way to zoom, one per line (owner
+              // 2026-11-30 05:29); the + and − buttons zoom about what is selected.
               locale: {
-                "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + scroll to zoom",
-                "CooperativeGesturesHandler.MacHelpText": "⌘ + scroll to zoom",
+                "CooperativeGesturesHandler.WindowsHelpText": ZOOM_HINT("Ctrl"),
+                "CooperativeGesturesHandler.MacHelpText": ZOOM_HINT("⌘"),
                 "CooperativeGesturesHandler.MobileHelpText": "Use two fingers to move the map",
               },
             });
@@ -91,6 +109,30 @@ export function UnitMap({
               new NavigationControl({ showCompass: false }),
               "top-left"
             );
+            // The + and − buttons zoom about the selection, else the last place clicked, else
+            // the centre (zoomAround). They are MapLibre's own buttons, so they look as before;
+            // their click is taken here, before MapLibre's own handler would zoom about the centre.
+            const zoomButtons = containerRef.current.querySelectorAll<HTMLButtonElement>(
+              ".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out"
+            );
+            for (const button of zoomButtons) {
+              const zoomIn = button.classList.contains("maplibregl-ctrl-zoom-in");
+              button.addEventListener(
+                "click",
+                (e) => {
+                  if (!map) return;
+                  e.stopImmediatePropagation();
+                  const around = zoomAroundRef.current ?? lastClickRef.current;
+                  const zoom = map.getZoom() + (zoomIn ? 1 : -1);
+                  // As MapLibre's own buttons, one step a press, eased; about the point when there is one.
+                  map.easeTo(around ? { zoom, around } : { zoom }, { originalEvent: e });
+                },
+                { capture: true }
+              );
+            }
+            map.on("click", (e) => {
+              lastClickRef.current = [e.lngLat.lng, e.lngLat.lat];
+            });
             map.addControl(
               new AttributionControl({ compact: true }),
               "bottom-right"
@@ -150,6 +192,24 @@ export function UnitMap({
       )}
     </div>
   );
+}
+
+/**
+ * The hint over a map in a scrolling page (owner 2026-11-30 05:29): every way to zoom, one per
+ * line, with the platform's key (Ctrl, or ⌘ on a Mac).
+ */
+const ZOOM_HINT = (key: string) => `To zoom:\n    ${key} + scroll\n    Pinch\n    Select, then + or −`;
+
+/**
+ * The point of the feature a page highlights, for UnitMap's zoomAround: the first feature that
+ * `isHighlighted` picks, else null.
+ */
+export function pointOf<F extends GeoJSON.Feature<GeoJSON.Point>>(
+  features: readonly F[],
+  isHighlighted: (f: F) => boolean
+): [number, number] | null {
+  const f = features.find(isHighlighted);
+  return f ? (f.geometry.coordinates.slice(0, 2) as [number, number]) : null;
 }
 
 /** A CSS variable's colour on this page (the unit-type colours of globals.css), for MapLibre paint. */
