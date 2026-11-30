@@ -183,12 +183,16 @@ export const EXPORT_FILE_TYPES: Record<
  */
 export function exportRequestUrl(
   searchParams: URLSearchParams,
-  format: ExportFormat
+  format: ExportFormat,
+  // afs5jm: the chosen columns (export-columns.ts columnsParam); null is every column.
+  columns: string | null = null
 ): string {
   const params = new URLSearchParams(searchParams);
   params.delete("limit");
   params.delete("offset");
   params.delete("max_rows");
+  params.delete("columns");
+  if (columns !== null) params.set("columns", columns);
   if (format === "xlsx") params.set("max_rows", String(EXCEL_MAX_DATA_ROWS));
   return `/api/search/export?${params}`;
 }

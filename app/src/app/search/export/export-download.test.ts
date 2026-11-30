@@ -362,6 +362,13 @@ describe("exportRequestUrl", () => {
     );
     expect(url.searchParams.has("max_rows")).toBe(false);
   });
+
+  it("carries the chosen columns (afs5jm), and none for every column", () => {
+    const chosen = new URL(exportRequestUrl(new URLSearchParams("columns=stale"), "csv", "tax_ident,name"), "http://x");
+    expect(chosen.searchParams.getAll("columns")).toEqual(["tax_ident,name"]);
+    const every = new URL(exportRequestUrl(new URLSearchParams("columns=stale"), "csv"), "http://x");
+    expect(every.searchParams.has("columns")).toBe(false);
+  });
 });
 
 describe("requestFailureMessage", () => {

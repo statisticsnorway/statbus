@@ -201,6 +201,48 @@ describe("exportColumns: explicit column order", () => {
   });
 });
 
+// afs5jm: a download of a chosen subset of columns keeps the export's one order.
+describe("exportColumns: a chosen subset (columns=)", () => {
+  const names = (params: Record<string, string>) =>
+    exportColumns(config, new URLSearchParams(params)).map((c) => c.name);
+
+  it("gives exactly the asked columns, in export order whatever the order asked", () => {
+    expect(names({ columns: "turnover,name,tax_ident,physical_postcode" })).toEqual([
+      "tax_ident",
+      "name",
+      "physical_postcode",
+      "turnover",
+    ]);
+  });
+
+  it("gives every column without columns=", () => {
+    expect(names({})).toEqual(names({ columns: names({}).join(",") }));
+  });
+
+  it("refuses an unknown column, naming it", () => {
+    expect(() => names({ columns: "name,colour" })).toThrow("Unknown export column: colour");
+  });
+
+  it("leaves out a column this unit type has not, as the full download does, so a preset fits every type", () => {
+    expect(names({ unit_type: "in.(establishment)", columns: "name,sector_code,unit_type" })).toEqual(["name"]);
+  });
+
+  it("refuses a choice of only columns this unit type has not", () => {
+    expect(() => names({ unit_type: "in.(establishment)", columns: "sector_code" })).toThrow(ExportQueryError);
+  });
+
+  it("refuses an empty choice", () => {
+    expect(() => names({ columns: "" })).toThrow(ExportQueryError);
+  });
+
+  it("is not a filter: the rows are those of the full download", () => {
+    const params = new URLSearchParams({ physical_region_path: "cd.03", columns: "name" });
+    const full = new URLSearchParams({ physical_region_path: "cd.03" });
+    expect(composeExportSql(params, config).countSql).toBe(composeExportSql(full, config).countSql);
+    expect(composeExportSql(params, config).fieldNames).toEqual(["name"]);
+  });
+});
+
 describe("composeExportSql", () => {
   const sql = composeExportSql(
     new URLSearchParams({

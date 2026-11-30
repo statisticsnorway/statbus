@@ -82,6 +82,8 @@ export interface StartExportOptions {
   filenameBase: string;
   /** The search page's total, for progress until the server announces. */
   expectedTotal: number | null;
+  /** afs5jm: the chosen columns (export-columns.ts columnsParam); null or absent is every column. */
+  columns?: string | null;
 }
 
 const IDLE: SearchExportProgress = {
@@ -164,7 +166,7 @@ export function useStatisticalUnitExport() {
   }, []);
 
   const startExport = useCallback(async (options: StartExportOptions) => {
-    const { format, searchParams, filenameBase, expectedTotal } = options;
+    const { format, searchParams, filenameBase, expectedTotal, columns = null } = options;
     const fileType = EXPORT_FILE_TYPES[format];
     const filename = `${filenameBase}${fileType.extension}`;
 
@@ -174,8 +176,8 @@ export function useStatisticalUnitExport() {
     const startTime = Date.now();
 
     // The one URL whose failure/success is reported to the server log; it
-    // identifies the export completely (filters + order + format).
-    const requestUrl = exportRequestUrl(searchParams, format);
+    // identifies the export completely (filters + order + columns + format).
+    const requestUrl = exportRequestUrl(searchParams, format, columns);
     // Local tallies so the catch below never reads stale React state.
     let latestRows = 0;
     let latestBytes = 0;

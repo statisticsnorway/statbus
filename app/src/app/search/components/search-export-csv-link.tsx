@@ -8,8 +8,17 @@ import { useAtomValue } from "jotai";
 import { searchResultAtom, derivedApiSearchParamsAtom } from "@/atoms/search";
 import {
   DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { externalIdentTypesAtom, statDefinitionsAtom } from "@/atoms/base-data";
+import { EXPORT_PRESETS, columnsParam, type ExportColumnCodes } from "@/app/search/export/export-columns";
+import { ExportColumnsDialog } from "./export-columns-dialog";
 import { DownloadMenuContent } from "@/components/download-menu";
 import { excelUnavailableReason, formatRowCount } from "@/components/download-menu-text";
 import {
@@ -42,8 +51,12 @@ import {
 export function ExportCSVLink() {
   const searchResult = useAtomValue(searchResultAtom);
   const searchParams = useAtomValue(derivedApiSearchParamsAtom);
+  const externalIdentTypes = useAtomValue(externalIdentTypesAtom);
+  const statDefinitions = useAtomValue(statDefinitionsAtom);
   const { progress, startExport, cancelExport } = useStatisticalUnitExport();
-  const [confirmLargeXlsx, setConfirmLargeXlsx] = useState(false);
+  // afs5jm: the columns the Excel download waiting for confirmation asks for (null is every column).
+  const [confirmLargeXlsx, setConfirmLargeXlsx] = useState<{ columns: string | null } | null>(null);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
 
   if (!searchResult?.total) {
     return null;
@@ -52,20 +65,26 @@ export function ExportCSVLink() {
   const total = searchResult.total;
   const filenameBase = exportBaseName(searchParams.get("unit_type"));
 
-  const begin = (format: "csv" | "xlsx") =>
+  // The installation's identifier and statistic columns, in the export's order (afs5jm).
+  const codes: ExportColumnCodes = {
+    externalIdentCodes: externalIdentTypes.map((type) => type.code).filter((code): code is string => code != null),
+    statCodes: statDefinitions.map((stat) => stat.code).filter((code): code is string => code != null),
+  };
+
+  const begin = (format: "csv" | "xlsx", columns: string | null = null) =>
     startExport({
       format,
       searchParams,
       filenameBase,
       expectedTotal: total,
+      columns,
     });
 
-  const onCsvClick = () => void begin("csv");
-  const onXlsxClick = () => {
-    if (total > EXCEL_CONFIRM_ROWS) {
-      setConfirmLargeXlsx(true);
+  const download = (format: "csv" | "xlsx", columns: string | null) => {
+    if (format === "xlsx" && total > EXCEL_CONFIRM_ROWS) {
+      setConfirmLargeXlsx({ columns });
     } else {
-      void begin("xlsx");
+      void begin(format, columns);
     }
   };
 
@@ -131,12 +150,50 @@ export function ExportCSVLink() {
         </DropdownMenuTrigger>
         <DownloadMenuContent
           rows={total}
-          onCsv={onCsvClick}
-          onExcel={excelUnavailable ? () => {} : onXlsxClick}
+          onCsv={() => download("csv", null)}
+          onExcel={excelUnavailable ? () => {} : () => download("xlsx", null)}
+          extra={
+            <>
+              {/* afs5jm: presets download at once, in the format picked; All columns is above. */}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="font-normal text-zinc-500">Only some columns</DropdownMenuLabel>
+              {EXPORT_PRESETS.filter((preset) => preset.columns !== null).map((preset) => {
+                const columns = columnsParam(preset.columns!(codes));
+                return (
+                  <DropdownMenuSub key={preset.key}>
+                    <DropdownMenuSubTrigger data-export-preset={preset.key}>{preset.label}</DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuItem onClick={() => download("csv", columns)}>CSV</DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={excelUnavailable}
+                        onClick={() => download("xlsx", columns)}
+                      >
+                        Excel (.xlsx)
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+                );
+              })}
+              <DropdownMenuItem data-export-customize="" onClick={() => setCustomizeOpen(true)}>
+                Customize columns…
+              </DropdownMenuItem>
+            </>
+          }
         />
       </DropdownMenu>
 
-      <AlertDialog open={confirmLargeXlsx} onOpenChange={setConfirmLargeXlsx}>
+      <ExportColumnsDialog
+        open={customizeOpen}
+        onOpenChange={setCustomizeOpen}
+        codes={codes}
+        excelUnavailable={excelUnavailableReason(total)}
+        onDownload={(columns, format) => download(format, columnsParam(columns))}
+      />
+
+      <AlertDialog
+        open={confirmLargeXlsx !== null}
+        onOpenChange={(open) => !open && setConfirmLargeXlsx(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Large Excel export</AlertDialogTitle>
@@ -151,8 +208,9 @@ export function ExportCSVLink() {
             <AlertDialogCancel>Use CSV instead</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                setConfirmLargeXlsx(false);
-                void begin("xlsx");
+                const columns = confirmLargeXlsx?.columns ?? null;
+                setConfirmLargeXlsx(null);
+                void begin("xlsx", columns);
               }}
             >
               Build Excel anyway

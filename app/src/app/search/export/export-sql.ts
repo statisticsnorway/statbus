@@ -71,6 +71,13 @@ export interface ExportSql {
 const IGNORED_PARAMS = new Set(["limit", "offset", "format"]);
 
 /**
+ * The download's chosen columns (afs5jm): a comma-separated list of export column names. It chooses
+ * columns, not rows, so whereConditions skips it; exportColumns keeps its one order and refuses a
+ * name it does not give.
+ */
+const COLUMNS_PARAM = "columns";
+
+/**
  * The search page sends no select (PostgREST's `*`); any other select is refused, so an export never
  * ignores a filter the list used.
  */
@@ -453,7 +460,7 @@ export function orderByClause(order: string | null): string {
 export function whereConditions(params: URLSearchParams): string[] {
   const conditions: string[] = [];
   for (const [key, value] of params.entries()) {
-    if (key === "order" || IGNORED_PARAMS.has(key)) continue;
+    if (key === "order" || key === COLUMNS_PARAM || IGNORED_PARAMS.has(key)) continue;
     if (key === "select") {
       const condition = selectFilter(value);
       if (condition) conditions.push(condition);
@@ -482,8 +489,38 @@ interface SelectColumn {
   sql: string;
 }
 
-/** The export columns in their explicit, historical order. */
+/**
+ * The export columns in their explicit, historical order; with columns=, only those, in this order.
+ */
 export function exportColumns(
+  config: ExportColumnConfig,
+  params: URLSearchParams
+): SelectColumn[] {
+  const all = allExportColumns(config, params);
+  const asked = params.get(COLUMNS_PARAM);
+  if (asked === null) return all;
+  const names = asked.split(",").map((name) => name.trim()).filter((name) => name !== "");
+  if (names.length === 0) {
+    throw new ExportQueryError("Choose at least one column to download.");
+  }
+  // A name no download gives is refused; one this download's unit type has not (unit_type for a
+  // single type; sector and legal form for establishments) is left out, as the full download leaves
+  // it out, so a preset fits every unit type.
+  const known = new Set(allExportColumns(config, new URLSearchParams()).map((column) => column.name));
+  const unknown = names.find((name) => !known.has(name));
+  if (unknown !== undefined) {
+    throw new ExportQueryError(`Unknown export column: ${unknown}`);
+  }
+  const chosen = new Set(names);
+  const columns = all.filter((column) => chosen.has(column.name));
+  if (columns.length === 0) {
+    throw new ExportQueryError("None of the chosen columns is in this download.");
+  }
+  return columns;
+}
+
+/** Every export column, in the one order every download keeps. */
+function allExportColumns(
   config: ExportColumnConfig,
   params: URLSearchParams
 ): SelectColumn[] {
