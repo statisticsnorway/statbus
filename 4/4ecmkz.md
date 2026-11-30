@@ -1,15 +1,20 @@
 ---
 id: 4ecmkz
 title: "Upload fails when a file's valid_from meets a job dated by its time frame"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-11-30
 updated: 2026-11-30
+doing_since: "2026-11-30T07:39"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ admin.import_job_keep_ignored_columns adds <col>_raw to the data table for each 
 - [ ] The dbmsxy e2e uploads such a file after 'Upload without them' (200)
 
 ## Notes
+
+
+## History
+- 2026-11-30T07:39 todo -> doing/active (take)
