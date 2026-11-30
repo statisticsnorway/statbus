@@ -43,6 +43,7 @@ Today main is calc(100vh - 56px) with the title and two rows of filters inside i
 check 1: e2e app/tests/e2e/search-map.spec.ts red before (476/608/832 vs 716/848/1032, tmp/test-b2wwd3-red.log), green on 8e86ab3a0 at 1366x768, 1440x900, 1920x1080 (tmp/test-b2wwd3-green.log); screenshots tmp/hedda-map/after-1366x768-*.png
 On review/b2wwd3-search-map-height 8e86ab3a0, served by :3031 for the owner's review.
 check 2: jhf 2026-11-30 00:04 'yes' after reproducing at laptop size in Firefox and seeing the fix on :3031; branch CI app build & lint success; fast-forwarded 8e86ab3a0 to master
+landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the window's height below the top bar…
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
