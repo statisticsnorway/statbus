@@ -12,10 +12,14 @@ created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T03:54"
 doing_with: "afs5jm"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "review/afs5jm-download-columns"
 worktree: "/Users/jhf/ssb/statbus"
+asked_for: "jhf"
+asked_since: "2026-11-30T04:15"
+asked_by: "rabbit"
+asked_what: "The Norway history sample (test 402) has birth dates later than its history years, so since the later-year rule about half its rows are refused. Should I bless the test with those refusals, or change the sample's birth dates to fit the years (as was done for the demo rows)? I recommend changing the sample."
 ---
 
 ## Goal
@@ -36,6 +40,10 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 - [ ] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
 - [ ] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
 
+## Questions
+- 2026-11-30T04:15 question 1 by rabbit to jhf:
+  The Norway history sample (test 402) has birth dates later than its history years, so since the later-year rule about half its rows are refused. Should I bless the test with those refusals, or change the sample's birth dates to fit the years (as was done for the demo rows)? I recommend changing the sample.
+
 ## Notes
 
 
@@ -46,3 +54,4 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 402: the BRREG history sample has birth dates later than its history years. Since f2gx3m (later-year birth date refused, owner 2026-11-26 23:58) 288 of 1000 LU 2015 rows are refused, the jobs stopped at waiting_for_review (review NULL with errors), and the rest of the test ran on unprocessed jobs. With review=false (as 401) they finish, but about half the ES rows go (later-year birth, or their LU refused). Asked the owner: bless the refusals, or align the sample's birth dates.
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
+- 2026-11-30T04:15 doing/active -> doing/asked (ask)
