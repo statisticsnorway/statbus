@@ -22,7 +22,7 @@ import { CountryFlag } from "@/components/country-flag";
 
 export function NavbarSkeleton() {
   return (
-    <header className="bg-ssb-dark text-white">
+    <header className="bg-ssb-dark text-white" data-top-bar="">
       <div className="mx-auto flex max-w-(--breakpoint-xl) items-center justify-between gap-4 p-2 lg:px-4">
         <Image src={logo} alt="Statbus Logo" className="h-10 w-10" />
       </div>
@@ -331,7 +331,7 @@ export default function Navbar() {
   if (!isClient || !isAuthenticated) {
     if (!isAuthenticated && isClient) {
       return (
-        <header className="bg-ssb-dark text-white">
+        <header className="bg-ssb-dark text-white" data-top-bar="">
           <div className="mx-auto flex max-w-(--breakpoint-xl) items-center justify-between gap-4 p-2 lg:px-4">
             <InstallationMark />
             <div className="flex-1"></div>
@@ -352,7 +352,7 @@ export default function Navbar() {
   const reportsPct = derivingReports ? computeWeightedPhaseProgress(derivingReports, phase2Weights) : null;
 
   return (
-    <header className="bg-ssb-dark text-white">
+    <header className="bg-ssb-dark text-white" data-top-bar="">
       <div className="mx-auto grid grid-cols-3 max-w-(--breakpoint-xl) items-center justify-between gap-4 p-2 lg:px-4">
         <InstallationMark />
 
