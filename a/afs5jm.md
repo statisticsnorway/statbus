@@ -65,6 +65,7 @@ check 4: Tab 165 on review/afs5jm-download-columns: Download shows 114 rows, CSV
 check 5: Owner 2026-11-30 05:12-05:19 in Firefox: asked for the row count line to open the column choice so the first menu stays simple, and for the menu to reopen after Customize closes; both done (c76823a39); owner: 'I approve, the interaction works, and the simplicity is preserved for the regular case.' Landed on master c76823a39 (fast-forward).
 landed ca9b8d9 on master 2026-11-30: app: Search Download gives all columns, a preset, or Customize columns… (afs5jm…
 landed c76823a on master 2026-11-30: app: the Download menu's row count line chooses the columns; CSV or Excel…
+landed c4e2e4b on master 2026-11-30: test(e2e): search-download-menu imports Page from Playwright (afs5jm)
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
