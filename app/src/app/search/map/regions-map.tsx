@@ -622,7 +622,9 @@ export function RegionsMap({
         })[0] as unknown as
           | GeoJSON.Feature<GeoJSON.Point, RegionFeatureProperties>
           | undefined;
-        if (!feature) return pickChild(null);
+        // A click on empty map keeps the picked region (owner 2026-11-30 06:58): it is unpicked
+        // with its eye, or by picking another; the click marks where + and − zoom when none is.
+        if (!feature) return;
         pickChild(feature.properties.path);
       });
       setReadyMap(map);

@@ -81,11 +81,11 @@ test("over the map a plain wheel scrolls the page and Ctrl with the wheel zooms 
   expect(await page.evaluate(() => scrollY)).toBe(scrolled);
 });
 
-// b2wwd3 (owner 2026-11-30 05:29-05:31): the + and − buttons zoom about the highlighted region, so
-// it stays where it is on the screen while the map grows around it. Norway, the installation's own
+// b2wwd3 (owner 2026-11-30 05:29-06:58): a region picked with its eye stays picked through a click
+// on empty map, and + and − bring it to the centre as they zoom. Norway, the installation's own
 // country, has the empty path, and is picked as any other (owner 06:36).
 for (const country of ["Sweden", "Norway"]) {
-  test(`the + button zooms about the picked region, ${country}, which stays where it is on the screen`, async ({
+  test(`a click on empty map keeps the picked region, ${country}, and + brings it to the centre`, async ({
     signedIn: page,
   }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -137,10 +137,16 @@ for (const country of ["Sweden", "Norway"]) {
           ]),
         [lng, lat]
       );
-    const before = await at();
     const zoomBefore = await page.evaluate(() =>
       (window as unknown as { __statbusMap?: M }).__statbusMap!.getZoom()
     );
+    // A click on empty map (the sea west of Africa) keeps the pick (owner 2026-11-30 06:58).
+    const canvas = (await page
+      .locator("[data-regions-map-row] canvas")
+      .boundingBox())!;
+    await page.mouse.click(canvas.x + 150, canvas.y + canvas.height - 150);
+    await expect(row).toHaveClass(/bg-gray-100/);
+    // + zooms one step and brings the picked country to the map's centre (owner 06:58).
     await page.locator(".maplibregl-ctrl-zoom-in").click();
     await expect.poll(settled).toBe(true);
     await expect
@@ -151,8 +157,8 @@ for (const country of ["Sweden", "Norway"]) {
       )
       .toBeCloseTo(zoomBefore + 1, 1);
     const after = await at();
-    expect(Math.abs(after.x - before.x)).toBeLessThan(2);
-    expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+    expect(Math.abs(after.x - canvas.width / 2)).toBeLessThan(2);
+    expect(Math.abs(after.y - canvas.height / 2)).toBeLessThan(2);
   });
 }
 

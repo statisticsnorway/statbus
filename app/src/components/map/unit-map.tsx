@@ -31,9 +31,9 @@ export function UnitMap({
    */
   cooperative?: boolean;
   /**
-   * Where the + and − buttons zoom about (owner 2026-11-30 05:31, b2wwd3): the page's highlighted
-   * region or unit, as [longitude, latitude]; without one, the last place clicked on the map; before
-   * any click, the map's centre.
+   * What the + and − buttons zoom to (owner 2026-11-30 05:31, 06:58, b2wwd3): the page's selected
+   * region or unit, as [longitude, latitude], brought to the centre as the map zooms; without one,
+   * the map zooms about the last place clicked on it; before any click, about its centre.
    */
   zoomAround?: [number, number] | null;
 }) {
@@ -130,10 +130,14 @@ export function UnitMap({
                 (e) => {
                   if (!map) return;
                   e.stopImmediatePropagation();
-                  const around = zoomAroundRef.current ?? lastClickRef.current;
+                  const selected = zoomAroundRef.current;
                   const zoom = map.getZoom() + (zoomIn ? 1 : -1);
-                  // As MapLibre's own buttons, one step a press, eased; about the point when there is one.
-                  map.easeTo(around ? { zoom, around } : { zoom }, { originalEvent: e });
+                  // As MapLibre's own buttons, one step a press, eased. A selection is brought to
+                  // the centre as the map zooms (owner 2026-11-30 06:58), so + plainly follows it;
+                  // without one, the map zooms about the last place clicked, which stays put.
+                  if (selected) map.easeTo({ zoom, center: selected }, { originalEvent: e });
+                  else if (lastClickRef.current) map.easeTo({ zoom, around: lastClickRef.current }, { originalEvent: e });
+                  else map.easeTo({ zoom }, { originalEvent: e });
                 },
                 { capture: true }
               );

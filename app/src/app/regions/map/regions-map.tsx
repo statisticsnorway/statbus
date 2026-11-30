@@ -261,12 +261,14 @@ export function RegionsMap() {
         "region-dots",
         () => (map.getCanvas().style.cursor = "")
       );
-      // A click picks a region; a double click goes into it, as a row click does.
+      // A click picks a region; a double click goes into it, as a row click does. A click on empty
+      // map keeps the picked region (owner 2026-11-30 06:58); its eye unpicks it.
       map.on("click", (e) => {
         const f = map.queryRenderedFeatures(e.point, {
           layers: ["region-dots"],
         })[0];
-        pickRef.current((f?.properties?.path as string | undefined) ?? null);
+        const path = f?.properties?.path as string | undefined;
+        if (path !== undefined) pickRef.current(path);
       });
       map.on("dblclick", "region-dots", (e: MapLayerMouseEvent) => {
         const path = e.features?.[0]?.properties?.path as string | undefined;

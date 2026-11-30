@@ -251,7 +251,9 @@ export function RegionMap({
       if (!map || !mapReady) return;
       const onClick = (e: MapLayerMouseEvent) => {
         const f = map.queryRenderedFeatures(e.point, { layers: ["region-circles"] })[0];
-        handlers.current.ring((f?.properties?.path as string | undefined) ?? null);
+        // A click on empty map keeps the ringed region (owner 2026-11-30 06:58); its eye unrings it.
+        const path = f?.properties?.path as string | undefined;
+        if (path !== undefined) handlers.current.ring(path);
       };
       const onDouble = (e: MapLayerMouseEvent) => {
         const path = e.features?.[0]?.properties?.path as string | undefined;

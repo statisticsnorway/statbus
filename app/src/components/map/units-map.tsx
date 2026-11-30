@@ -317,17 +317,16 @@ export function UnitsMap({ unitId, unitType }: { unitId: string; unitType: "ente
         setSpiderKey(null);
         setSpider({ coordinates: (leaves[0].geometry as GeoJSON.Point).coordinates as [number, number], units });
       });
-      // A click on the map away from every unit closes the spider and clears the picked unit's halo.
+      // A click on the map away from every unit closes the spider; the unit picked in the list
+      // keeps its halo (owner 2026-11-30 06:58), so + and − still zoom to it.
       map.on("click", (e) => {
         const hit = map.queryRenderedFeatures(e.point, { layers: ["unit-groups", "unit-points", "current-unit-point"] });
         if (hit.length > 0) return;
         setSpider(null);
-        setFocused(null);
-        (map.getSource("focused-unit") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: [] });
       });
       setReadyMap(map);
     },
-    [resetView, setPicked, setSpider, setSpiderKey, setReadyMap, setFocused]
+    [resetView, setPicked, setSpider, setSpiderKey, setReadyMap]
   );
 
   useGuardedEffect(
