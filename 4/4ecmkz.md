@@ -1,0 +1,33 @@
+---
+id: 4ecmkz
+title: "Upload fails when a file's valid_from meets a job dated by its time frame"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-11-30
+updated: 2026-11-30
+---
+
+## Goal
+A file carrying valid_from or valid_to uploads into a job whose dates come from its time frame; those columns are kept and not read.
+
+## Purpose
+Erik's file (owner 2026-11-30) has valid_from/valid_to; on a job_provided definition the upload fails with 500 'column "valid_from_raw" of relation ..._data already exists'. Found by the dbmsxy e2e at 06:38.
+
+## Principle
+A column the definition does not read is kept in the upload table and never written; keeping it must not collide with a data column the job already has.
+
+## Details
+admin.import_job_keep_ignored_columns adds <col>_raw to the data table for each header column the definition's source columns do not name. A job_provided definition fills valid_from_raw/valid_to_raw from the job (source_expression default), so the data table has them and ADD COLUMN fails. Reproduced rolled back: tmp/keep-ignored-repro.sql. Fix: add the data column only when it is missing (ADD COLUMN IF NOT EXISTS), so the kept upload column stays unread; the snapshot's ignored entry for it is added only when the column was added.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test: a job_provided job accepts a header with valid_from, valid_to and an unknown column; upload and data tables have them; red before the fix
+- [ ] The dbmsxy e2e uploads such a file after 'Upload without them' (200)
+
+## Notes
