@@ -53,6 +53,7 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 401: timing class ES processing OK to SLOW, and 100 analytics tasks instead of 114. Both are machine and derive-batching dependent; noted, not a product change.
 402: the BRREG history sample has birth dates later than its history years. Since f2gx3m (later-year birth date refused, owner 2026-11-26 23:58) 288 of 1000 LU 2015 rows are refused, the jobs stopped at waiting_for_review (review NULL with errors), and the rest of the test ran on unprocessed jobs. With review=false (as 401) they finish, but about half the ES rows go (later-year birth, or their LU refused). Asked the owner: bless the refusals, or align the sample's birth dates.
 check 2: 406 decided as written, not refused: a regular user's partial edit of the admin's activity splits into 2024 admin / 2025 regular / 2026- admin, asserted by 406 (green, 91b...); the earlier 1-row output was a test defect (both category picks id 1, duplicate path A across two standards).
+landed 9c81167 on master 2026-11-30: test: 406 changes the activity between two categories of the installation's…
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
