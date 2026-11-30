@@ -11,12 +11,10 @@ rank: "zzzzzzzzzzzs"
 created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T00:58"
-stage: "review"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-11-30T06:44"
 ---
 
 ## Goal
@@ -67,3 +65,6 @@ check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls 
 - 2026-11-30T06:44 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-11-30T06:44 review 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-30T06:44 review 2 acknowledged by rabbit
+- 2026-11-30T06:45 answered review, by rabbit, for hibiscus (doing/review -> doing/active):
+  > review by rabbit
+  looks right: cooperative gestures on every map in a scrolling page, off for the expanded unit map; the hint names Ctrl or ⌘ and lists each way to zoom; + and − zoom about the picked region or unit, else the last click, else the centre, through a capture-phase handler on MapLibre's own buttons. e2e covers the wheel (red scrollY 0), the expanded map, and the zoom-about drift (red 56 px). One thing before landing: the branch is behind master, and against origin/master it shows the dbmsxy and download files as removed, so merge master in first so they are not reverted.
