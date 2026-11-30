@@ -18,16 +18,16 @@ worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
-A file carrying valid_from or valid_to uploads into a job whose dates come from its time frame; those columns are kept and not read.
+A file with its own valid_from or valid_to uploads into a job dated by its time frame, and the job's dates are used.
 
 ## Purpose
-Erik's file (owner 2026-11-30) has valid_from/valid_to; on a job_provided definition the upload fails with 500 'column "valid_from_raw" of relation ..._data already exists'. Found by the dbmsxy e2e at 06:38.
+A person must be able to upload their file as it is and see which of its columns the job uses, and an upload must never fail on a column the job does not read.
 
 ## Principle
 A column the definition does not read is kept in the upload table and never written; keeping it must not collide with a data column the job already has.
 
 ## Details
-admin.import_job_keep_ignored_columns adds <col>_raw to the data table for each header column the definition's source columns do not name. A job_provided definition fills valid_from_raw/valid_to_raw from the job (source_expression default), so the data table has them and ADD COLUMN fails. Reproduced rolled back: tmp/keep-ignored-repro.sql. Fix: add the data column only when it is missing (ADD COLUMN IF NOT EXISTS), so the kept upload column stays unread; the snapshot's ignored entry for it is added only when the column was added.
+Cause: admin.import_job_keep_ignored_columns added <col>_raw to the data table for every header column the definition does not name. A job_provided definition already has valid_from_raw/valid_to_raw (filled from the job), so ADD COLUMN failed with 500. Repro: tmp/keep-ignored-repro.sql. Stopgap on master 7759d1fc6 (migration 20261130064034): add the data column only when missing. Owner 2026-11-30 07:00 settled the lasting design under dbmsxy: the file's date columns, like any unused file column, stay in the upload table only and are recorded once in the job's column list (import_job_column). The e2e check runs on review/import-columns.
 
 ## Depends on
 
