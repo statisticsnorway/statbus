@@ -66,6 +66,7 @@ check 5: Owner 2026-11-30 05:12-05:19 in Firefox: asked for the row count line t
 landed ca9b8d9 on master 2026-11-30: app: Search Download gives all columns, a preset, or Customize columns… (afs5jm…
 landed c76823a on master 2026-11-30: app: the Download menu's row count line chooses the columns; CSV or Excel…
 landed c4e2e4b on master 2026-11-30: test(e2e): search-download-menu imports Page from Playwright (afs5jm)
+05:56 rabbit: on master as c76823a39 (owner-approved menu) plus c4e2e4b28 (e2e type fix: c76823a39's app build & lint and Images failed on TS2459 in search-download-menu.spec.ts). CI for c4e2e4b28 all green: Fast Tests @ exercised-sha=c4e2e4b28, app build & lint, Images, Go Test, Harness Selftest. Follow-up for the command palette filed as cb03d4.
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
