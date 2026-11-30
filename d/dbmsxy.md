@@ -168,6 +168,7 @@ Owner 2026-11-30 07:00, design settled: the upload table is the file as it is (e
 Plan 2026-11-30 14:18 (owner OK): all dbmsxy work on branch review/import-columns (from review/upload-page rebased on master), landed linear after owner review in Firefox. Phase 1 (rabbit): import_job_column + prepare copies only used columns (check 15). Phase 2 workers: A SQL steps run by file columns + recorded (checks 5-6), B upload page reads import_job_column (check 4), C data view shows only used columns (check 7). SQL changes serialised on the one local DB; B and C are app-only. Phase 3: rabbit reviews diffs, full suite + e2e, owner review in tab 165.
 Owner 2026-11-30 18:16: import_job_column replaces import_job.upload_columns now (phase 1), not at the end; design written as item 9 under Relevant details.
 check 15: 66f565131 on review/import-columns (migration 20261130185635): test 438 asserts the list (used/ignored/unknown with reason/filled_by_job), upload table has every file column, data table has no column for an unused one, processed row holds the job's dates with no warning; fast suite 147/147, upload e2e 7/7
+Phase 1 committed 66f565131 on review/import-columns (check 15). Next phase 2: A analysis runs only steps whose columns are used + records it (5,6), B upload page reads import_job_preview_columns (4), C data view shows only used/ran columns (7).
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
