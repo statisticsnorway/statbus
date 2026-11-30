@@ -1,15 +1,21 @@
 ---
 id: z06znz
 title: "Tests 401, 402, 406, 412 have stale expected output on master"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-11-30
 updated: 2026-11-30
+doing_since: "2026-11-30T03:54"
+doing_with: "afs5jm"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "review/afs5jm-download-columns"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 - [ ] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
 
 ## Notes
+
+
+## History
+- 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
