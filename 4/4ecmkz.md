@@ -32,11 +32,12 @@ admin.import_job_keep_ignored_columns adds <col>_raw to the data table for each 
 ## Depends on
 
 ## Acceptance
-- [ ] A SQL test: a job_provided job accepts a header with valid_from, valid_to and an unknown column; upload and data tables have them; red before the fix
+- [x] A SQL test: a job_provided job accepts a header with valid_from, valid_to and an unknown column; upload and data tables have them; red before the fix
 - [ ] The dbmsxy e2e uploads such a file after 'Upload without them' (200)
 
 ## Notes
 
 
+check 1: test/sql/437 red before (tmp/4ecmkz-437-red.out: valid_from_raw already exists), green after; job stores its own dates 2026-01-01..infinity, file's 2020 dates kept in upload table only
 ## History
 - 2026-11-30T07:39 todo -> doing/active (take)
