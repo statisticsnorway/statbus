@@ -16,16 +16,38 @@ export function UnitMap({
   onReady,
   className,
   initialBounds,
+  cooperative = true,
 }: {
   onReady: (map: MapLibreMap) => void;
   className?: string;
   initialBounds?: [number, number, number, number] | null;
+  /**
+   * Whether the map shares its gestures with a page that scrolls (owner 2026-11-30 01:22, b2wwd3):
+   * a plain wheel or one finger scrolls the page, and the map zooms with Ctrl (⌘ on a Mac) and
+   * the wheel and pans with two fingers, saying so the first time (MapLibre's cooperative
+   * gestures). Off for a map that fills the screen with nothing else to scroll (the expanded
+   * unit map), where the plain wheel zooms.
+   */
+  cooperative?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   // Read once at mount: the page's later changes go through the map it got in onReady.
   const onReadyRef = useRef(onReady);
   const boundsRef = useRef(initialBounds);
+  // Read at mount; a later change is applied to the map below.
+  const cooperativeRef = useRef(cooperative);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  useGuardedEffect(
+    () => {
+      const gestures = mapRef.current?.cooperativeGestures;
+      if (!gestures) return;
+      if (cooperative) gestures.enable();
+      else gestures.disable();
+    },
+    [cooperative],
+    "UnitMap:cooperative"
+  );
 
   useGuardedEffect(
     () => {
@@ -56,7 +78,9 @@ export function UnitMap({
               // and no zooming out past the whole of it.
               renderWorldCopies: false,
               minZoom: 1,
+              cooperativeGestures: cooperativeRef.current,
             });
+            mapRef.current = map;
             map.addControl(
               new NavigationControl({ showCompass: false }),
               "top-left"

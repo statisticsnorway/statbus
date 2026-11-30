@@ -475,7 +475,9 @@ export function UnitsMap({ unitId, unitType }: { unitId: string; unitType: "ente
         style={expanded ? undefined : { height: "min(70vh, 40rem)" }}
       >
         <div className="relative min-w-0 flex-1">
-          <UnitMap onReady={onReady} className="absolute inset-0" />
+          {/* Expanded, the map fills the screen and nothing else scrolls, so the plain wheel
+              zooms it; in the page it shares the wheel with the page (UnitMap's cooperative). */}
+          <UnitMap onReady={onReady} className="absolute inset-0" cooperative={!expanded} />
           {spider && readyMap && (
             <UnitsSpider
               key={spider.coordinates.join(",")}
