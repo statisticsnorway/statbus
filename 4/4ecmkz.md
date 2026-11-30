@@ -42,5 +42,6 @@ Owner 2026-11-30 06:53-07:00: 7759d1fc6 fixes the 500 but hides the file's valid
 check 1 reset 14:20: it was ticked for the stopgap (red before in tmp/4ecmkz-437-red.out, green on 7759d1fc6). It now states the settled design and is ticked when 437 passes on review/import-columns.
 check 1: test/sql/438 (66f565131, review/import-columns): a job dated by its time frame accepts valid_from, valid_to and unknown columns; they stay in the upload table only, listed filled_by_job with reason 'The job takes its dates from its time frame live'; stored dates 2026-01-01..infinity. 437 folded into 438.
 check 2: import-upload-states-file-columns.spec.ts (66f565131): uploads a file with valid_from, valid_to and my_notes into a job dated by its time frame after ticking 'Upload without them', gets 200, and import_job_column lists valid_from/valid_to filled_by_job and my_notes unknown
+Both checks hold on review/import-columns (66f565131). Done when that branch lands on master after owner review.
 ## History
 - 2026-11-30T07:39 todo -> doing/active (take)
