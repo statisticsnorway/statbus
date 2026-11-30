@@ -64,3 +64,4 @@ check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls 
 - 2026-11-30T02:30 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-30T02:35 outcome 1 acknowledged by rabbit
 - 2026-11-30T06:44 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-11-30T06:44 review 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
