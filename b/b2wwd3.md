@@ -29,7 +29,7 @@ Hedda 2026-11-29 19:36 (Slack DM, owner's to-do): on an ordinary screen she cann
 The map and its side panel fill the window's height below the top bar; the header and filters above scroll away, so the map is never squeezed by them. No other layout changes.
 
 ## Details
-Today main is calc(100vh - 56px) with the title and two rows of filters inside it, so on 1366x768 the map and panel get 476 px and the panel (5087 px of content) scrolls in a small box; 1440x900 608 px; 1920x1080 788 px (tmp/hedda-map/before-*.png). Code: app/src/app/search/map/regions-map.tsx main and the map row.
+Before: main was calc(100vh - 56px) with the title and two rows of filters inside it, so the map and panel got 476 px at 1366x768, 608 at 1440x900 and 832 at 1920x1080 (tmp/test-b2wwd3-red.log; the panel holds about 5,000 px). After: the map row is the window's height less the measured top bar (useHeightBelowTopBar, data-top-bar), 716 / 848 / 1032 px, and the title and filters scroll away above it. Code: app/src/app/search/map/regions-map.tsx.
 
 ## Depends on
 
