@@ -63,8 +63,10 @@ CALL worker.process_tasks(p_queue => 'import');
 \echo "427.1 the stored locations before Erik's file"
 SELECT * FROM pg_temp.locations('4270001');
 
--- Erik's file: tax_ident, latitude and longitude only, from 2025-01-01. 427000102 has a blank
--- latitude and longitude, kept by default.
+-- Erik's file: tax_ident, latitude and longitude only, from 2025-01-01, on establishments that
+-- exist; a file without names or legal units only updates (dbmsxy rule 3), so its definition is
+-- update_only from here on. 427000102 has a blank latitude and longitude, kept by default.
+UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
 SELECT pg_temp.new_job('import_427_coords', 'establishment_for_lu_job_provided', '2025-01-01',
        ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 427 coordinates');
 INSERT INTO public.import_427_coords_upload (tax_ident, latitude, longitude) VALUES

@@ -296,6 +296,7 @@ erDiagram
 		timestamp_with_time_zone created_at
 		timestamp_with_time_zone updated_at
 		text target_pg_type
+		import_file_requires file_requires
 	}
 	import_definition["import_definition"] {
 		integer id

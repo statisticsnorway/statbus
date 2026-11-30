@@ -109,17 +109,19 @@ CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error_count FROM public.import_job WHERE slug LIKE 'import_426_%' ORDER BY slug;
 
 -- One update per strategy, from 2025-01-01: the file carries tax_ident, unit_size_code (filled)
--- and sector_code (blank). The job keeps blanks (the default). Only unit_size changes; sector,
--- and every column the file does not carry (name, birth_date, legal_form, status, data_source), stay.
+-- and sector_code (blank); a strategy that may insert also carries the name (dbmsxy rule 3,
+-- admin.import_job_check_file_requires), here as stored. The job keeps blanks (the default).
+-- Only unit_size changes; sector, and every column the file does not carry (birth_date,
+-- legal_form, status, data_source), stay.
 SELECT pg_temp.new_job('import_426_lu_ioupd', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'unit_size_code', 'sector_code'] WHERE slug = 'import_426_lu_ioupd';
-INSERT INTO public.import_426_lu_ioupd_upload (tax_ident, unit_size_code, sector_code) VALUES ('426100001', 'lrg', '');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name', 'unit_size_code', 'sector_code'] WHERE slug = 'import_426_lu_ioupd';
+INSERT INTO public.import_426_lu_ioupd_upload (tax_ident, name, unit_size_code, sector_code) VALUES ('426100001', 'LU 426100001', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
 SELECT pg_temp.new_job('import_426_lu_iorep', 'legal_unit_job_provided', 'insert_or_replace', '2025-01-01');
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'unit_size_code', 'sector_code'] WHERE slug = 'import_426_lu_iorep';
-INSERT INTO public.import_426_lu_iorep_upload (tax_ident, unit_size_code, sector_code) VALUES ('426100002', 'lrg', '');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name', 'unit_size_code', 'sector_code'] WHERE slug = 'import_426_lu_iorep';
+INSERT INTO public.import_426_lu_iorep_upload (tax_ident, name, unit_size_code, sector_code) VALUES ('426100002', 'LU 426100002', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
@@ -155,14 +157,14 @@ SELECT dt.tax_ident_raw, dt.action, dt.errors FROM public.import_426_lu_insonly_
 -- Establishments: the same, the file also carries the legal unit it belongs to; a formal
 -- establishment has no sector (its enterprise does), so the blank cell is birth_date.
 SELECT pg_temp.new_job('import_426_es_ioupd', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date'] WHERE slug = 'import_426_es_ioupd';
-INSERT INTO public.import_426_es_ioupd_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200001', '426100001', 'lrg', '');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'unit_size_code', 'birth_date'] WHERE slug = 'import_426_es_ioupd';
+INSERT INTO public.import_426_es_ioupd_upload (tax_ident, legal_unit_tax_ident, name, unit_size_code, birth_date) VALUES ('426200001', '426100001', 'ES 426200001', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
 SELECT pg_temp.new_job('import_426_es_iorep', 'establishment_for_lu_job_provided', 'insert_or_replace', '2025-01-01');
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date'] WHERE slug = 'import_426_es_iorep';
-INSERT INTO public.import_426_es_iorep_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200002', '426100001', 'lrg', '');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'unit_size_code', 'birth_date'] WHERE slug = 'import_426_es_iorep';
+INSERT INTO public.import_426_es_iorep_upload (tax_ident, legal_unit_tax_ident, name, unit_size_code, birth_date) VALUES ('426200002', '426100001', 'ES 426200002', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
@@ -194,7 +196,7 @@ SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_jo
 
 -- Blank cells: patch (status blank and listed), upsert, upsert without a column; legal units 426100006-9.
 -- 426100006 patch: a blank status_code and sector_code keep the stored passive and 1110.
-SELECT pg_temp.new_job('import_426_lu_patch', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_lu_patch', 'legal_unit_job_provided', 'update_only', '2025-01-01');
 UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'status_code', 'sector_code', 'unit_size_code'] WHERE slug = 'import_426_lu_patch';
 INSERT INTO public.import_426_lu_patch_upload (tax_ident, status_code, sector_code, unit_size_code) VALUES ('426100006', '', '', 'lrg');
 \o /dev/null
@@ -212,7 +214,7 @@ $$;
 
 -- 426100007 upsert: blank sector_code, birth_date and status_code; sector and birth_date are
 -- cleared, status is required and stays; legal_form (unlisted) stays.
-SELECT pg_temp.new_job('import_426_lu_upsert', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_lu_upsert', 'legal_unit_job_provided', 'update_only', '2025-01-01');
 UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'status_code', 'sector_code', 'birth_date', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_lu_upsert';
 INSERT INTO public.import_426_lu_upsert_upload (tax_ident, status_code, sector_code, birth_date, unit_size_code) VALUES ('426100007', '', '', '', 'lrg');
 \o /dev/null
@@ -226,7 +228,7 @@ INSERT INTO public.import_426_lu_upsert_part_upload (tax_ident, sector_code, uni
 CALL pg_temp.review_then_process('import_426_lu_upsert_part');
 \o
 -- 426100009 upsert, every listed cell filled: nothing to clear.
-SELECT pg_temp.new_job('import_426_lu_upsert_filled', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_lu_upsert_filled', 'legal_unit_job_provided', 'update_only', '2025-01-01');
 UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'sector_code', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_lu_upsert_filled';
 INSERT INTO public.import_426_lu_upsert_filled_upload (tax_ident, sector_code, unit_size_code) VALUES ('426100009', '1120', 'lrg');
 \o /dev/null
@@ -252,13 +254,13 @@ INSERT INTO public.import_426_es_upsert_upload (tax_ident, legal_unit_tax_ident,
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
-SELECT pg_temp.new_job('import_426_es_upsert_part', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_es_upsert_part', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
 UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_es_upsert_part';
 INSERT INTO public.import_426_es_upsert_part_upload (tax_ident, legal_unit_tax_ident, unit_size_code) VALUES ('426200007', '426100001', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
-SELECT pg_temp.new_job('import_426_es_patch', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_es_patch', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
 UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'status_code', 'unit_size_code'] WHERE slug = 'import_426_es_patch';
 INSERT INTO public.import_426_es_patch_upload (tax_ident, legal_unit_tax_ident, status_code, unit_size_code) VALUES ('426200008', '426100001', '', 'lrg');
 \o /dev/null
