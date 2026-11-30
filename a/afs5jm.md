@@ -33,7 +33,7 @@ Decided with jhf (2026-11-23 design B; 2026-11-29 23:21 presets and behaviour). 
 
 ## Acceptance
 - [x] [Owner] Agrees the presets and what choosing one does, after the sketch (attached afs5jm-sketch.md; owner chose (B), a Customize columns dialog with presets, on 2026-11-23); the answer is recorded on question 1. Agreed: a local prototype on a review branch shows the presets and dialog in Firefox before anything goes to master. Changed: the sketch is revised and shown again first
-- [ ] For each agreed preset and for a custom choice, a CSV and an Excel download contain exactly those columns in export order and the same rows as the full download of the same filter; a test asserts header and row count for both formats
+- [x] For each agreed preset and for a custom choice, a CSV and an Excel download contain exactly those columns in export order and the same rows as the full download of the same filter; a test asserts header and row count for both formats
 - [ ] The full download is unchanged; the existing export tests pass
 - [ ] A preset in the Download menu downloads at once in the format picked (CSV or Excel), with no dialog; Customize columns… opens the dialog starting from the last choice; seen in Firefox on a review branch
 - [ ] [Owner] jhf reviews the menu and dialog on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
@@ -58,6 +58,7 @@ Decided with jhf (2026-11-23 design B; 2026-11-29 23:21 presets and behaviour). 
 file:afs5jm-sketch.md (2279 bytes, sha256:3c7fe841) design sketch for (B): presets and a Customize columns dialog
 check 1: jhf 23:21 agreed the sketch: presets as listed, a preset downloads at once; recorded on question 1
 2026-11-29 23:22 rabbit, acting on jhf's answer to question 1 (relayed by hibiscus): the five presets are right (Identification, Address, Contact, Classification, Statistics, each with the identifiers), with All columns first as the default; a preset downloads at once (then CSV or Excel); 'Customize columns…' opens the dialog, starting from the last choice. The sketch (attached afs5jm-sketch.md) holds otherwise. Next step: a prototype on a review branch shown in Firefox (check 1's 'Agreed' path). Not started tonight: rabbit is on dbmsxy; the task is free for whoever takes it.
+check 2: ca9b8d90e on review/afs5jm-download-columns: e2e search-download-columns downloads each of the five presets and a custom choice in CSV and Excel (the workbook written by the app's own createCsvToXlsxConverter) through the real /api/search/export. Header in export order, data rows equal to the full download of the same filter (legal units of region 46.29). Red on master's route (400 'Unsupported export filter or order column: columns', tmp/afs5jm-e2e-red.log), green on the change (tmp/afs5jm-e2e-green.log).
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
