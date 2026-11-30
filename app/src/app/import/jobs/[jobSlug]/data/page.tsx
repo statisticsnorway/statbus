@@ -54,6 +54,12 @@ import {
 } from "@/hooks/use-swr-with-auth-refresh";
 import { statbusConfig } from "@/lib/statbus-config";
 import { ImportJobDetails } from "@/app/import/components/import-job-details";
+import {
+  jobColumnPlanFetcher,
+  hiddenDataColumns,
+  skippedStepsLine,
+  type JobColumnPlan,
+} from "@/app/import/jobs/[jobSlug]/data/job-columns";
 
 const formatNumber = (num: number | null | undefined): string => {
   if (num === null || num === undefined) return "0";
@@ -208,6 +214,23 @@ export default function ImportJobDataPage() {
     jobFetcher,
     undefined,
     "ImportJobDataPage:job"
+  );
+
+  // The job's steps and file columns decide which data columns this view shows
+  // (see job-columns.ts).
+  const { data: columnPlan } = useSWRWithAuthRefresh<JobColumnPlan, Error>(
+    job?.id ? `import-job-column-plan/${job.id}` : null,
+    jobColumnPlanFetcher,
+    { revalidateOnFocus: false },
+    "ImportJobDataPage:columnPlan"
+  );
+  const hiddenColumns = React.useMemo(
+    () => hiddenDataColumns(columnPlan),
+    [columnPlan]
+  );
+  const notRunLine = React.useMemo(
+    () => skippedStepsLine(columnPlan),
+    [columnPlan]
   );
 
   const tableName = job?.data_table_name;
@@ -391,7 +414,9 @@ export default function ImportJobDataPage() {
 
     if (tableData?.data) {
       tableData.data.forEach((row) => {
-        Object.keys(row).forEach((key) => allKeys.add(key));
+        Object.keys(row).forEach((key) => {
+          if (!hiddenColumns.has(key)) allKeys.add(key);
+        });
       });
     }
 
@@ -706,7 +731,7 @@ export default function ImportJobDataPage() {
     });
 
     return finalColumns;
-  }, [tableData?.data, externalIdentTypes, jobColumnWarnings]);
+  }, [tableData?.data, externalIdentTypes, jobColumnWarnings, hiddenColumns]);
 
   const table = useReactTable({
     data: tableData?.data ?? [],
@@ -957,6 +982,12 @@ export default function ImportJobDataPage() {
         <div className="p-4 bg-red-50 border border-red-200 rounded-md text-red-700">
           Failed to load table data: {tableError.message}
         </div>
+      )}
+
+      {notRunLine && (
+        <p className="text-sm text-gray-500" data-import-steps-not-run>
+          {notRunLine}
+        </p>
       )}
 
       {columns.length > 0 && (
