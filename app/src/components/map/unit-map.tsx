@@ -31,9 +31,10 @@ export function UnitMap({
    */
   cooperative?: boolean;
   /**
-   * What the + and − buttons zoom to (owner 2026-11-30 05:31, 06:58, b2wwd3): the page's selected
-   * region or unit, as [longitude, latitude], brought to the centre as the map zooms; without one,
-   * the map zooms about the last place clicked on it; before any click, about its centre.
+   * What the + and − buttons zoom to (owner 2026-11-30 05:31, 06:58, 18:17, b2wwd3): the page's
+   * selected region or unit, as [longitude, latitude], panned to the middle of the part of the map in
+   * the window as it zooms; without one, the map zooms about the last place clicked on it; before
+   * any click, about its centre.
    */
   zoomAround?: [number, number] | null;
 }) {
@@ -132,10 +133,11 @@ export function UnitMap({
                   e.stopImmediatePropagation();
                   const selected = zoomAroundRef.current;
                   const zoom = map.getZoom() + (zoomIn ? 1 : -1);
-                  // As MapLibre's own buttons, one step a press, eased. A selection is brought to
-                  // the centre as the map zooms (owner 2026-11-30 06:58), so + plainly follows it;
-                  // without one, the map zooms about the last place clicked, which stays put.
-                  if (selected) map.easeTo({ zoom, center: selected }, { originalEvent: e });
+                  // As MapLibre's own buttons, one step a press, eased. A selection is panned to the
+                  // middle of the part of the map in the window (owner 2026-11-30 18:17): a map taller
+                  // than the window has its own centre out of sight. Without one, the map zooms about
+                  // the last place clicked, which stays put.
+                  if (selected) map.easeTo({ zoom, center: selected, offset: visibleCentreOffset(map.getCanvas()) }, { originalEvent: e });
                   else if (lastClickRef.current) map.easeTo({ zoom, around: lastClickRef.current }, { originalEvent: e });
                   else map.easeTo({ zoom }, { originalEvent: e });
                 },
@@ -211,6 +213,20 @@ export function UnitMap({
  * line, with the platform's key (Ctrl, or ⌘ on a Mac).
  */
 const ZOOM_HINT = (key: string) => `To zoom:\n    ${key} + scroll\n    Pinch\n    Select, then + or −`;
+
+/**
+ * The offset from the map's own centre to the middle of the part of it in the window, in pixels:
+ * a map taller or wider than the window, or partly scrolled away, is centred where it is seen.
+ */
+export function visibleCentreOffset(canvas: HTMLElement): [number, number] {
+  const box = canvas.getBoundingClientRect();
+  const left = Math.max(box.left, 0);
+  const right = Math.min(box.right, window.innerWidth);
+  const top = Math.max(box.top, 0);
+  const bottom = Math.min(box.bottom, window.innerHeight);
+  if (right <= left || bottom <= top) return [0, 0];
+  return [Math.round((left + right) / 2 - (box.left + box.right) / 2), Math.round((top + bottom) / 2 - (box.top + box.bottom) / 2)];
+}
 
 /**
  * The point of the feature a page highlights, for UnitMap's zoomAround: the first feature that

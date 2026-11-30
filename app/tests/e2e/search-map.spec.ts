@@ -85,10 +85,11 @@ test("over the map a plain wheel scrolls the page and Ctrl with the wheel zooms 
 // on empty map, and + and − bring it to the centre as they zoom. Norway, the installation's own
 // country, has the empty path, and is picked as any other (owner 06:36).
 for (const country of ["Sweden", "Norway"]) {
-  test(`a click on empty map keeps the picked region, ${country}, and + brings it to the centre`, async ({
+  test(`a click on empty map keeps the picked region, ${country}, and + pans it to the middle of the map in view`, async ({
     signedIn: page,
   }) => {
-    await page.setViewportSize({ width: 1366, height: 768 });
+    // The owner's window (2026-11-30 18:17), the page at its top.
+    await page.setViewportSize({ width: 1445, height: 897 });
     await page.goto("/search/map");
     await expect(
       page.locator("[data-top-bar] [data-time-frame-ident]")
@@ -157,8 +158,23 @@ for (const country of ["Sweden", "Norway"]) {
       )
       .toBeCloseTo(zoomBefore + 1, 1);
     const after = await at();
-    expect(Math.abs(after.x - canvas.width / 2)).toBeLessThan(2);
-    expect(Math.abs(after.y - canvas.height / 2)).toBeLessThan(2);
+    // The middle of the part of the map in the window (owner 2026-11-30 18:17): the page is at the
+    // top, so the map runs past the window's bottom and its own centre is lower than that middle.
+    const seen = await page
+      .locator("[data-regions-map-row] canvas")
+      .evaluate((c) => {
+        const b = c.getBoundingClientRect();
+        const top = Math.max(b.top, 0);
+        const bottom = Math.min(b.bottom, innerHeight);
+        return {
+          x: b.width / 2,
+          y: (top + bottom) / 2 - b.top,
+          clipped: b.bottom > innerHeight,
+        };
+      });
+    expect(seen.clipped).toBe(true);
+    expect(Math.abs(after.x - seen.x)).toBeLessThan(2);
+    expect(Math.abs(after.y - seen.y)).toBeLessThan(2);
   });
 }
 
