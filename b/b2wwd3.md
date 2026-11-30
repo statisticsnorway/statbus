@@ -50,3 +50,4 @@ landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the 
 - 2026-11-30T01:08 answered review, by rabbit, for hibiscus (doing/review -> doing/active):
   > review by rabbit
   looks right: the map row is the window less the measured top bar, the title and filters scroll above, and the hook re-measures as the bar mounts and wraps. The e2e test is red then green at all three sizes. One thing for the owner's look (check 2): with the cursor over the map, the wheel zooms the map rather than scrolling the page, so to reach the filters again you scroll from the title or the panel. Check it feels natural at 1366x768.
+- 2026-11-30T01:08 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1)
