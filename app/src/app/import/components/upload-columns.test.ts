@@ -1,11 +1,13 @@
 // dbmsxy: the upload names the file's columns before anything is sent; the job's source columns
 // decide which are imported and which are ignored.
 import {
+  columnStatuses,
   importedColumnNames,
   jobMode,
   jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
+  unreadValidityColumns,
   uploadColumns,
 } from "./upload-columns";
 
@@ -56,6 +58,37 @@ describe("upload columns", () => {
       { name: "tax_ident", imported: true },
       { name: "Name", imported: false },
     ]);
+  });
+});
+
+// dbmsxy (owner 2026-11-30 06:33): a column the definition ignores on purpose is told apart from one
+// it does not know; only the unknown ones need the person's confirmation before Upload.
+describe("column status", () => {
+  const withIgnored = {
+    import_source_column_list: [
+      { id: 1, column_name: "tax_ident" },
+      { id: 2, column_name: "name" },
+      { id: 3, column_name: "hjemmeside" },
+    ],
+    // The snapshot lists the mappings to a data column; an ignored source column has none
+    // (admin.import_job_derive), as in a BRREG definition.
+    import_mapping_list: [{ source_column: { id: 1 } }, { source_column: { id: 2 } }],
+  };
+
+  it("marks each column imported, ignored by the definition, or unknown", () => {
+    expect(
+      columnStatuses(["tax_ident", "hjemmeside", "my_notes", "name"], withIgnored).map((c) => [c.name, c.status])
+    ).toEqual([
+      ["tax_ident", "imported"],
+      ["hjemmeside", "ignored_by_definition"],
+      ["my_notes", "unknown"],
+      ["name", "imported"],
+    ]);
+  });
+
+  it("names the file's validity columns the job does not read, so their dates are not used", () => {
+    const statuses = columnStatuses(["tax_ident", "valid_from", "valid_to", "my_notes"], withIgnored);
+    expect(unreadValidityColumns(statuses)).toEqual(["valid_from", "valid_to"]);
   });
 });
 

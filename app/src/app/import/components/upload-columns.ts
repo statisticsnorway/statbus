@@ -46,6 +46,70 @@ export function importedColumnNames(columns: UploadColumn[]): string[] {
 }
 
 /**
+ * What the import does with one column of the file (dbmsxy, owner 2026-11-30 06:33):
+ * imported: a column of this import, written;
+ * ignored_by_definition: a column the definition names and skips on purpose (import_mapping.is_ignored),
+ *   shown as such, no confirmation needed;
+ * unknown: a column the definition does not know; the person confirms uploading without it.
+ */
+export type ColumnStatus = "imported" | "ignored_by_definition" | "unknown";
+
+/** One header column of the file and what the import does with it. */
+export interface FileColumn {
+  name: string;
+  status: ColumnStatus;
+}
+
+interface SnapshotSourceColumn {
+  id: number;
+  column_name: string;
+}
+interface SnapshotMappingItem {
+  source_column?: { id?: number } | null;
+}
+
+/**
+ * The file's header (trimmed, blank cells dropped), each column with what the import does with it.
+ * A source column the definition ignores (import_mapping.is_ignored) is in the snapshot's source
+ * columns but has no entry in its mapping list, which holds the mappings to a data column
+ * (admin.import_job_derive).
+ */
+export function columnStatuses(header: string[], definitionSnapshot: unknown): FileColumn[] {
+  const snapshot = definitionSnapshot as {
+    import_source_column_list?: SnapshotSourceColumn[];
+    import_mapping_list?: SnapshotMappingItem[];
+  } | null;
+  const sources = Array.isArray(snapshot?.import_source_column_list) ? snapshot.import_source_column_list : [];
+  const mappings = Array.isArray(snapshot?.import_mapping_list) ? snapshot.import_mapping_list : [];
+  const mappedIds = new Set(mappings.map((m) => m.source_column?.id).filter((id) => id != null));
+  const byName = new Map(sources.map((s) => [s.column_name, s]));
+  return header
+    .map((name) => name.trim())
+    .filter((name) => name !== "")
+    .map((name) => {
+      const source = byName.get(name);
+      const status: ColumnStatus = !source
+        ? "unknown"
+        : mappedIds.has(source.id)
+          ? "imported"
+          : "ignored_by_definition";
+      return { name, status };
+    });
+}
+
+/** The validity columns a file may carry; a job that takes its period elsewhere does not read them. */
+const VALIDITY_COLUMNS = ["valid_from", "valid_to", "valid_until"];
+
+/**
+ * The file's validity columns this import does not read, in file order: the job takes its period
+ * from its time frame, so the file's own dates are not used. A person who put dates in the file meant
+ * them, so the upload page says so beside the confirmation.
+ */
+export function unreadValidityColumns(columns: FileColumn[]): string[] {
+  return columns.filter((c) => c.status === "unknown" && VALIDITY_COLUMNS.includes(c.name)).map((c) => c.name);
+}
+
+/**
  * Columns that belong to the legal unit, not to an establishment of it (2tsdqp): an
  * establishment_formal row takes its sector from its legal unit (the establishment table allows
  * sector_id only with enterprise_id), and legal form is a legal unit's column only. An

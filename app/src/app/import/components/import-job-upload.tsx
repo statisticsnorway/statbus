@@ -5,7 +5,7 @@ import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { FileSpreadsheet, Upload, X } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet, Upload, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Enums, Tables } from "@/lib/database.types";
 import {
@@ -18,10 +18,12 @@ import { describeError } from "@/lib/error-format";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { cn } from "@/lib/utils";
 import {
+  columnStatuses,
   jobMode,
   jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
+  unreadValidityColumns,
   uploadColumns,
 } from "./upload-columns";
 
@@ -67,6 +69,9 @@ export function ImportJobUpload({
   const [advanced, setAdvanced] = useState(
     job != null && definition != null && job.empty_cells !== definition.empty_cells
   );
+  // dbmsxy (owner 2026-11-30 06:33): columns the definition does not know are confirmed, never dropped
+  // silently; Upload waits until the person ticks "Upload without them".
+  const [unknownConfirmed, setUnknownConfirmed] = useState(false);
   const router = useRouter();
 
   useGuardedEffect(
@@ -92,6 +97,7 @@ export function ImportJobUpload({
   const handleFileSelect = useCallback(async (selectedFile: File) => {
     setFile(selectedFile);
     setError(null);
+    setUnknownConfirmed(false);
     setPhase("inspecting");
 
     try {
@@ -112,6 +118,8 @@ export function ImportJobUpload({
   const handleConfirmUpload = useCallback(async () => {
     if (!file || !job || !preview) return;
     if (refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0) return;
+    const hasUnknown = columnStatuses(preview.columnNames, job.definition_snapshot).some((c) => c.status === "unknown");
+    if (hasUnknown && !unknownConfirmed) return;
     if (sendingRef.current) return;
     sendingRef.current = true;
     // Simple takes the definition's answer for empty cells; Advanced this job's.
@@ -212,6 +220,7 @@ export function ImportJobUpload({
     emptyCells,
     advanced,
     definitionEmptyCells,
+    unknownConfirmed,
   ]);
 
   const handleCancel = useCallback(() => {
@@ -256,20 +265,58 @@ export function ImportJobUpload({
   return (
     <div className="space-y-4">
       <div className="border rounded-md p-4">
-        <h3 className="font-medium mb-2">
-          Status:{" "}
-          <span
-            className={
-              state === "finished"
-                ? "text-green-600"
-                : state === "rejected"
-                  ? "text-red-600"
-                  : ""
-            }
-          >
-            {statusText[state ?? ""] || state}
-          </span>
-        </h3>
+        {/* dbmsxy (owner 2026-11-30 06:29): Simple | Advanced stands on the title line, so the ✕ beside
+            the file below reads as choosing another file. */}
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 className="font-medium">
+            Status:{" "}
+            <span
+              className={
+                state === "finished"
+                  ? "text-green-600"
+                  : state === "rejected"
+                    ? "text-red-600"
+                    : ""
+              }
+            >
+              {statusText[state ?? ""] || state}
+            </span>
+          </h3>
+          {phase === "previewing" && preview && (
+            <div
+              role="radiogroup"
+              aria-label="Simple or advanced"
+              className="inline-flex rounded-md border border-zinc-200 bg-zinc-100 p-0.5 text-xs"
+              data-upload-mode=""
+            >
+              {(
+                [
+                  [false, "Simple"],
+                  [true, "Advanced"],
+                ] as const
+              ).map(([value, label]) => {
+                const on = value === advanced;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    data-upload-mode-option={label.toLowerCase()}
+                    onClick={() => !on && setAdvanced(value)}
+                    className={cn(
+                      "rounded px-2 py-0.5 text-zinc-600 transition-colors",
+                      on && "bg-white font-medium text-zinc-900 shadow-sm",
+                      !on && "hover:text-zinc-900"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {state === "waiting_for_upload" && (
           <div className="mt-4">
@@ -303,101 +350,88 @@ export function ImportJobUpload({
 
             {phase === "previewing" && preview && (
               <div className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <FileSpreadsheet className="h-5 w-5 text-blue-600" />
-                    <div>
-                      <p className="font-medium text-sm">{preview.fileName}</p>
-                      <p className="text-xs text-gray-500">
-                        {formatSize(preview.fileSize)}
-                        {preview.isExcel ? " (Excel)" : " (CSV)"}
-                        {" \u00b7 "}~{preview.rowCount.toLocaleString()} rows
-                        {" \u00b7 "}
-                        {preview.columnNames.length} columns
-                      </p>
-                    </div>
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="h-5 w-5 text-blue-600" />
+                  <div>
+                    <p className="font-medium text-sm">{preview.fileName}</p>
+                    <p className="text-xs text-gray-500">
+                      {formatSize(preview.fileSize)}
+                      {preview.isExcel ? " (Excel)" : " (CSV)"}
+                      {" \u00b7 "}~{preview.rowCount.toLocaleString()} rows
+                      {" \u00b7 "}
+                      {preview.columnNames.length} columns
+                    </p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {/* dbmsxy: the same switch as Change | Remove in the edit forms. */}
-                    <div
-                      role="radiogroup"
-                      aria-label="Simple or advanced"
-                      className="inline-flex rounded-md border border-zinc-200 bg-zinc-100 p-0.5 text-xs"
-                      data-upload-mode=""
-                    >
-                      {(
-                        [
-                          [false, "Simple"],
-                          [true, "Advanced"],
-                        ] as const
-                      ).map(([value, label]) => {
-                        const on = value === advanced;
-                        return (
-                          <button
-                            key={label}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            data-upload-mode-option={label.toLowerCase()}
-                            onClick={() => !on && setAdvanced(value)}
-                            className={cn(
-                              "rounded px-2 py-0.5 text-zinc-600 transition-colors",
-                              on && "bg-white font-medium text-zinc-900 shadow-sm",
-                              !on && "hover:text-zinc-900"
-                            )}
-                          >
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      onClick={handleCancel}
-                      className="text-gray-400 hover:text-gray-600"
-                      aria-label="Choose another file"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={handleCancel}
+                    className="ml-1 self-start text-gray-400 hover:text-gray-600"
+                    aria-label="Choose another file"
+                    title="Choose another file"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
-                {/* dbmsxy: the file's columns, each imported or ignored by this import. A column the
-                    import refuses (2tsdqp, below) is named only in the refusal. */}
+                {/* dbmsxy: the file's columns: those this import writes; those its definition skips on
+                    purpose (import_mapping.is_ignored), shown calmly; and those it does not know, one
+                    warning the person confirms (owner 2026-11-30 06:33). A column the import refuses
+                    (2tsdqp, below) is named only in the refusal. */}
                 {(() => {
-                  const refused = refusedColumns(
-                    preview.columnNames,
-                    jobMode(job.definition_snapshot)
+                  const refused = refusedColumns(preview.columnNames, jobMode(job.definition_snapshot));
+                  const columns = columnStatuses(preview.columnNames, job.definition_snapshot).filter(
+                    (c) => !refused.includes(c.name)
                   );
-                  const columns = uploadColumns(
-                    preview.columnNames,
-                    jobSourceColumns(job.definition_snapshot)
-                  ).filter((c) => !refused.includes(c.name));
-                  const ignored = columns.filter((c) => !c.imported);
+                  const imported = columns.filter((c) => c.status === "imported");
+                  const skipped = columns.filter((c) => c.status === "ignored_by_definition");
+                  const unknown = columns.filter((c) => c.status === "unknown");
+                  const unreadDates = unreadValidityColumns(columns);
                   return (
-                    <div
-                      className="text-xs text-gray-700 space-y-1"
-                      data-upload-columns=""
-                    >
-                      <p className="font-medium">
-                        This file changes these columns, and no others:
-                      </p>
-                      <div className="flex flex-wrap gap-1">
-                        {columns
-                          .filter((c) => c.imported)
-                          .map((c) => (
-                            <span
-                              key={c.name}
-                              className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-900"
-                            >
+                    <div className="text-xs text-gray-700 space-y-2" data-upload-columns="">
+                      <div className="space-y-1">
+                        <p className="font-medium">This file changes these columns, and no others:</p>
+                        <div className="flex flex-wrap gap-1">
+                          {imported.map((c) => (
+                            <span key={c.name} className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-900">
                               {c.name}
                             </span>
                           ))}
+                        </div>
                       </div>
-                      {ignored.length > 0 && (
-                        <p className="text-gray-500">
-                          Ignored, not columns of this import:{" "}
-                          {ignored.map((c) => c.name).join(", ")}
+                      {skipped.length > 0 && (
+                        <p className="text-gray-500" data-upload-columns-skipped="">
+                          Not imported, as this import is set up: {skipped.map((c) => c.name).join(", ")}
                         </p>
+                      )}
+                      {unknown.length > 0 && (
+                        <div
+                          className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 space-y-1"
+                          data-upload-columns-unknown={unknown.map((c) => c.name).join(",")}
+                        >
+                          <p className="flex items-start gap-1.5 font-medium">
+                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              {unknown.length === 1
+                                ? "1 column is not part of this import"
+                                : `${unknown.length} columns are not part of this import`}
+                              : {unknown.map((c) => c.name).join(", ")}. Their values will not be imported.
+                            </span>
+                          </p>
+                          {unreadDates.length > 0 && (
+                            <p className="pl-5" data-upload-columns-unread-dates="">
+                              The job takes its dates from its time frame, so the file&apos;s{" "}
+                              {unreadDates.join(" and ")} {unreadDates.length === 1 ? "is" : "are"} not used.
+                            </p>
+                          )}
+                          <label className="flex items-center gap-2 pl-5">
+                            <input
+                              type="checkbox"
+                              checked={unknownConfirmed}
+                              onChange={(e) => setUnknownConfirmed(e.target.checked)}
+                              data-upload-without-unknown=""
+                            />
+                            Upload without them
+                          </label>
+                        </div>
                       )}
                     </div>
                   );
@@ -503,7 +537,9 @@ export function ImportJobUpload({
                     onClick={handleConfirmUpload}
                     className="flex-1"
                     disabled={
-                      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0
+                      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0 ||
+                      (!unknownConfirmed &&
+                        columnStatuses(preview.columnNames, job.definition_snapshot).some((c) => c.status === "unknown"))
                     }
                   >
                     <Upload className="mr-2 h-4 w-4" />
