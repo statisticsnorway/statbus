@@ -72,6 +72,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [ ] Required roles are declared per import step and checked on the header from the strategy: a SQL test asserts an update_only file with one identifier column uploads, an insert-capable file without a name (or, for establishments of a legal unit, without a link column) is refused naming the role, and the rule holds for a second identifier type and a hierarchical one
 - [ ] Custom: a job's column mapping is a copy of its definition's, in the same shape and editable through the same REST calls as the definition editor (e334k3); a SQL test asserts that editing the definition afterwards does not change the job, and that a file mapped in Custom (an extra column ignored) uploads
 - [ ] The replaced fields, type, functions, pass and per-column UI are gone, and replace is folded into update (strategy insert_only, update_only, insert_or_update; operation insert, update); grep finds no reader of the removed names and the fast suite passes
+- [ ] The job's column list (import_job_column) has one row per file column with its use and, when not used, the reason (unknown to the definition, ignored by it, or filled by the job such as dates from the time frame); prepare copies only used columns, so the data table has no column for an unused file column; a SQL test asserts the list and the data table's columns for a file with a used, an unknown, an ignored and a job-filled date column
 
 ## Questions
 - 2026-11-30T01:15 question 1 by rabbit to jhf:
