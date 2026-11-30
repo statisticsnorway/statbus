@@ -69,7 +69,8 @@ BEGIN
     -- Two-stage pattern: discovery then execution (same as analysis phase).
 
     -- Stage 1: Discovery — find next holistic process step that has work
-    v_targets := job.definition_snapshot->'import_step_list';
+    -- Only the steps this job runs (public.import_job_step.runs).
+    v_targets := import.job_steps_that_run(job);
 
     -- Check if we have a current holistic step in progress (via current_step_code)
     IF job.current_step_code IS NOT NULL THEN

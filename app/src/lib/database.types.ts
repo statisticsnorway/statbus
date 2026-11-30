@@ -1557,6 +1557,42 @@ export type Database = {
           }
         ]
       },
+      import_job_step: {
+        Row: {
+          job_id: number
+          reason: string
+          runs: boolean
+          step_id: number
+        },
+        Insert: {
+          job_id: number
+          reason: string
+          runs: boolean
+          step_id: number
+        },
+        Update: {
+          job_id?: number
+          reason?: string
+          runs?: boolean
+          step_id?: number
+        },
+        Relationships: [
+          {
+            foreignKeyName: "import_job_step_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "import_job"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_job_step_step_id_fkey"
+            columns: ["step_id"]
+            isOneToOne: false
+            referencedRelation: "import_step"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
       import_mapping: {
         Row: {
           created_at: string
@@ -1670,6 +1706,8 @@ export type Database = {
           name: string
           priority: number
           process_procedure: string | null
+          runs: Database["public"]["Enums"]["import_step_runs"]
+          runs_reason: string | null
           updated_at: string
         },
         Insert: {
@@ -1681,6 +1719,8 @@ export type Database = {
           name: string
           priority: number
           process_procedure?: string | null
+          runs?: Database["public"]["Enums"]["import_step_runs"]
+          runs_reason?: string | null
           updated_at?: string
         },
         Update: {
@@ -1692,6 +1732,8 @@ export type Database = {
           name?: string
           priority?: number
           process_procedure?: string | null
+          runs?: Database["public"]["Enums"]["import_step_runs"]
+          runs_reason?: string | null
           updated_at?: string
         },
         Relationships: []
@@ -16639,6 +16681,7 @@ export type Database = {
       import_row_operation_type: "insert" | "replace" | "update",
       import_source_expression: "now" | "default",
       import_step_phase: "analyse" | "process",
+      import_step_runs: "always" | "when_file_has_its_columns",
       import_strategy: 
           | "insert_or_replace"
           | "insert_only"
@@ -16916,6 +16959,7 @@ export const Constants = {
       import_row_operation_type: ["insert", "replace", "update"],
       import_source_expression: ["now", "default"],
       import_step_phase: ["analyse", "process"],
+      import_step_runs: ["always", "when_file_has_its_columns"],
       import_strategy: [
         "insert_or_replace",
         "insert_only",

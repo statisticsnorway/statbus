@@ -67,14 +67,14 @@ SELECT ordinal, column_name, use, data_column, reason
            p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_438'),
            p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'remarks', 'valid_from',
                                    'valid_to', 'employees', 'my_notes']);
- ordinal |     column_name      |      use      |       data_column        |                      reason                      
----------+----------------------+---------------+--------------------------+--------------------------------------------------
+ ordinal |     column_name      |      use      |       data_column        |                                        reason                                         
+---------+----------------------+---------------+--------------------------+---------------------------------------------------------------------------------------
        1 | tax_ident            | used          | tax_ident_raw            | 
        2 | legal_unit_tax_ident | used          | legal_unit_tax_ident_raw | 
        3 | name                 | used          | name_raw                 | 
        4 | remarks              | ignored       |                          | 
-       5 | valid_from           | filled_by_job |                          | The job takes its dates from its time frame live
-       6 | valid_to             | filled_by_job |                          | The job takes its dates from its time frame live
+       5 | valid_from           | filled_by_job |                          | The job takes its dates from its time frame Live frame (2026), 2026-01-01 to infinity
+       6 | valid_to             | filled_by_job |                          | The job takes its dates from its time frame Live frame (2026), 2026-01-01 to infinity
        7 | employees            | unknown       |                          | Statistical variable employees is disabled
        8 | my_notes             | unknown       |                          | 
 (8 rows)

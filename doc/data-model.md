@@ -146,6 +146,7 @@ Enumerated types used across the schema, with their possible values.
 - **`public.import_row_operation_type`**: `insert`, `replace`, `update`
 - **`public.import_source_expression`**: `now`, `default`
 - **`public.import_step_phase`**: `analyse`, `process`
+- **`public.import_step_runs`**: `always`, `when_file_has_its_columns`
 - **`public.import_strategy`**: `insert_or_replace`, `insert_only`, `replace_only`, `insert_or_update`, `update_only`
 - **`public.import_valid_time_from`**: `job_provided`, `source_columns`
 - **`public.location_type`**: `physical`, `postal`
@@ -245,7 +246,8 @@ Handles the ingestion of data from external files.
 - `import_definition(id, slug, name, data_source_id, user_id, valid_time_from, created_at, updated_at, enabled, note, strategy, mode, custom, valid, validation_error, default_retention_period, import_as_null, unique_units, empty_cells)` — **transient**
   - Key FKs: data_source_id, user_id.
   - Enums: `empty_cells` (`public.import_empty_cells`), `mode` (`public.import_mode`), `strategy` (`public.import_strategy`), `valid_time_from` (`public.import_valid_time_from`).
-- `import_step(id, code, name, created_at, updated_at, priority, analyse_procedure, process_procedure, is_holistic)` — **transient**
+- `import_step(id, code, name, created_at, updated_at, priority, analyse_procedure, process_procedure, is_holistic, runs, runs_reason)` — **transient**
+  - Enums: `runs` (`public.import_step_runs`).
 - `import_definition_step(definition_id, step_id)` — **transient**
   - Key FKs: definition_id, step_id.
 - `import_source_column(id, column_name, definition_id, created_at, updated_at, priority)` — **transient**

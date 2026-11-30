@@ -382,6 +382,12 @@ erDiagram
 		text data_column
 		text reason
 	}
+	import_job_step["import_job_step"] {
+		integer job_id
+		integer step_id
+		boolean runs
+		text reason
+	}
 	import_mapping["import_mapping"] {
 		integer id
 		integer definition_id
@@ -412,6 +418,8 @@ erDiagram
 		boolean is_holistic
 		timestamp_with_time_zone created_at
 		timestamp_with_time_zone updated_at
+		import_step_runs runs
+		text runs_reason
 	}
 	legal_form["legal_form"] {
 		integer id
@@ -1754,6 +1762,8 @@ erDiagram
 	import_job }o--o| auth_user : import_job_user_id_fkey
 	import_job }o--|| import_definition : import_job_definition_id_fkey
 	import_job_column }|--|| import_job : import_job_column_job_id_fkey
+	import_job_step }|--|| import_job : import_job_step_job_id_fkey
+	import_job_step }|--|| import_step : import_job_step_step_id_fkey
 	import_mapping }o--o| import_data_column : import_mapping_target_data_column_id_fkey
 	import_mapping }o--o| import_data_column : import_mapping_target_data_column_id_target_data_column_pu_fkey
 	import_mapping }o--o| import_data_column : import_mapping_target_data_column_id_target_data_column_pu_fkey

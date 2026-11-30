@@ -73,6 +73,8 @@ each role can see and modify.
   - Policies: `import_job_admin_user_manage` (ALL → admin_user), `import_job_authenticated_select_all` (SELECT → authenticated), `import_job_notify_reader_select_all` (SELECT → notify_reader), `import_job_regular_user_delete_own` (DELETE → regular_user), `import_job_regular_user_insert_own` (INSERT → regular_user), `import_job_regular_user_update_own` (UPDATE → regular_user)
 - **`import_job_column`** — RLS ON
   - Policies: `import_job_column_authenticated_select_all` (SELECT → authenticated)
+- **`import_job_step`** — RLS ON
+  - Policies: `import_job_step_authenticated_select_all` (SELECT → authenticated)
 - **`import_mapping`** — RLS ON
   - Policies: `import_mapping_admin_user_manage` (ALL → admin_user), `import_mapping_authenticated_read` (SELECT → authenticated), `import_mapping_regular_user_read` (SELECT → regular_user)
 - **`import_source_column`** — RLS ON

@@ -321,128 +321,160 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
          {                                                                        +
              "code": "valid_time",                                                +
              "name": "Validity Period",                                           +
+             "runs": "always",                                                    +
              "priority": 10,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": "Dates each row",                                     +
              "analyse_procedure": "import.analyse_valid_time",                    +
              "process_procedure": null                                            +
          },                                                                       +
          {                                                                        +
              "code": "date_consistency",                                          +
              "name": "Unit Life Overlaps Record Period",                          +
+             "runs": "always",                                                    +
              "priority": 12,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": "Checks each row's dates against the unit's life",    +
              "analyse_procedure": "import.analyse_date_consistency",              +
              "process_procedure": null                                            +
          },                                                                       +
          {                                                                        +
              "code": "external_idents",                                           +
              "name": "External Identifiers",                                      +
+             "runs": "always",                                                    +
              "priority": 15,                                                      +
              "is_holistic": true,                                                 +
+             "runs_reason": "Identifies the unit",                                +
              "analyse_procedure": "import.analyse_external_idents",               +
              "process_procedure": null                                            +
          },                                                                       +
          {                                                                        +
              "code": "data_source",                                               +
              "name": "Data Source Resolution",                                    +
+             "runs": "always",                                                    +
              "priority": 16,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": "Records where the data comes from",                  +
              "analyse_procedure": "import.analyse_data_source",                   +
              "process_procedure": null                                            +
          },                                                                       +
          {                                                                        +
              "code": "status",                                                    +
              "name": "Status Resolution",                                         +
+             "runs": "always",                                                    +
              "priority": 17,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": "Gives the unit its status",                          +
              "analyse_procedure": "import.analyse_status",                        +
              "process_procedure": null                                            +
          },                                                                       +
          {                                                                        +
              "code": "enterprise_link_for_legal_unit",                            +
              "name": "Link LU to Enterprise",                                     +
+             "runs": "always",                                                    +
              "priority": 18,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": "Links the unit to its enterprise",                   +
              "analyse_procedure": "import.analyse_enterprise_link_for_legal_unit",+
              "process_procedure": "import.process_enterprise_link_for_legal_unit" +
          },                                                                       +
          {                                                                        +
              "code": "legal_unit",                                                +
              "name": "Legal Unit Core",                                           +
+             "runs": "always",                                                    +
              "priority": 20,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": "Writes the unit",                                    +
              "analyse_procedure": "import.analyse_legal_unit",                    +
              "process_procedure": "import.process_legal_unit"                     +
          },                                                                       +
          {                                                                        +
              "code": "physical_location",                                         +
              "name": "Physical Location",                                         +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 30,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_location",                      +
              "process_procedure": "import.process_location"                       +
          },                                                                       +
          {                                                                        +
              "code": "postal_location",                                           +
              "name": "Postal Location",                                           +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 40,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_location",                      +
              "process_procedure": "import.process_location"                       +
          },                                                                       +
          {                                                                        +
              "code": "primary_activity",                                          +
              "name": "Primary Activity",                                          +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 50,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_activity",                      +
              "process_procedure": "import.process_activity"                       +
          },                                                                       +
          {                                                                        +
              "code": "secondary_activity",                                        +
              "name": "Secondary Activity",                                        +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 60,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_activity",                      +
              "process_procedure": "import.process_activity"                       +
          },                                                                       +
          {                                                                        +
              "code": "contact",                                                   +
              "name": "Contact Info",                                              +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 70,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_contact",                       +
              "process_procedure": "import.process_contact"                        +
          },                                                                       +
          {                                                                        +
              "code": "statistical_variables",                                     +
              "name": "Statistical Variables",                                     +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 80,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_statistical_variables",         +
              "process_procedure": "import.process_statistical_variables"          +
          },                                                                       +
          {                                                                        +
              "code": "tags",                                                      +
              "name": "Tags",                                                      +
+             "runs": "when_file_has_its_columns",                                 +
              "priority": 90,                                                      +
              "is_holistic": false,                                                +
+             "runs_reason": null,                                                 +
              "analyse_procedure": "import.analyse_tags",                          +
              "process_procedure": "import.process_tags"                           +
          },                                                                       +
          {                                                                        +
              "code": "edit_info",                                                 +
              "name": "Edit Info",                                                 +
+             "runs": "always",                                                    +
              "priority": 100,                                                     +
              "is_holistic": false,                                                +
+             "runs_reason": "Stamps the edit",                                    +
              "analyse_procedure": "import.analyse_edit_info",                     +
              "process_procedure": null                                            +
          },                                                                       +
          {                                                                        +
              "code": "metadata",                                                  +
              "name": "Job Row Metadata",                                          +
+             "runs": "always",                                                    +
              "priority": 110,                                                     +
              "is_holistic": false,                                                +
+             "runs_reason": "Keeps each row's state",                             +
              "analyse_procedure": null,                                           +
              "process_procedure": null                                            +
          }                                                                        +
@@ -2527,128 +2559,160 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
          {                                                                          +
              "code": "valid_time",                                                  +
              "name": "Validity Period",                                             +
+             "runs": "always",                                                      +
              "priority": 10,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": "Dates each row",                                       +
              "analyse_procedure": "import.analyse_valid_time",                      +
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "date_consistency",                                            +
              "name": "Unit Life Overlaps Record Period",                            +
+             "runs": "always",                                                      +
              "priority": 12,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": "Checks each row's dates against the unit's life",      +
              "analyse_procedure": "import.analyse_date_consistency",                +
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "external_idents",                                             +
              "name": "External Identifiers",                                        +
+             "runs": "always",                                                      +
              "priority": 15,                                                        +
              "is_holistic": true,                                                   +
+             "runs_reason": "Identifies the unit",                                  +
              "analyse_procedure": "import.analyse_external_idents",                 +
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "data_source",                                                 +
              "name": "Data Source Resolution",                                      +
+             "runs": "always",                                                      +
              "priority": 16,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": "Records where the data comes from",                    +
              "analyse_procedure": "import.analyse_data_source",                     +
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "status",                                                      +
              "name": "Status Resolution",                                           +
+             "runs": "always",                                                      +
              "priority": 17,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": "Gives the unit its status",                            +
              "analyse_procedure": "import.analyse_status",                          +
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "link_establishment_to_legal_unit",                            +
              "name": "Link EST to LU",                                              +
+             "runs": "always",                                                      +
              "priority": 19,                                                        +
              "is_holistic": true,                                                   +
+             "runs_reason": "Links the establishment to its legal unit",            +
              "analyse_procedure": "import.analyse_link_establishment_to_legal_unit",+
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "establishment",                                               +
              "name": "Establishment Core",                                          +
+             "runs": "always",                                                      +
              "priority": 20,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": "Writes the unit",                                      +
              "analyse_procedure": "import.analyse_establishment",                   +
              "process_procedure": "import.process_establishment"                    +
          },                                                                         +
          {                                                                          +
              "code": "physical_location",                                           +
              "name": "Physical Location",                                           +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 30,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_location",                        +
              "process_procedure": "import.process_location"                         +
          },                                                                         +
          {                                                                          +
              "code": "postal_location",                                             +
              "name": "Postal Location",                                             +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 40,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_location",                        +
              "process_procedure": "import.process_location"                         +
          },                                                                         +
          {                                                                          +
              "code": "primary_activity",                                            +
              "name": "Primary Activity",                                            +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 50,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_activity",                        +
              "process_procedure": "import.process_activity"                         +
          },                                                                         +
          {                                                                          +
              "code": "secondary_activity",                                          +
              "name": "Secondary Activity",                                          +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 60,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_activity",                        +
              "process_procedure": "import.process_activity"                         +
          },                                                                         +
          {                                                                          +
              "code": "contact",                                                     +
              "name": "Contact Info",                                                +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 70,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_contact",                         +
              "process_procedure": "import.process_contact"                          +
          },                                                                         +
          {                                                                          +
              "code": "statistical_variables",                                       +
              "name": "Statistical Variables",                                       +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 80,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_statistical_variables",           +
              "process_procedure": "import.process_statistical_variables"            +
          },                                                                         +
          {                                                                          +
              "code": "tags",                                                        +
              "name": "Tags",                                                        +
+             "runs": "when_file_has_its_columns",                                   +
              "priority": 90,                                                        +
              "is_holistic": false,                                                  +
+             "runs_reason": null,                                                   +
              "analyse_procedure": "import.analyse_tags",                            +
              "process_procedure": "import.process_tags"                             +
          },                                                                         +
          {                                                                          +
              "code": "edit_info",                                                   +
              "name": "Edit Info",                                                   +
+             "runs": "always",                                                      +
              "priority": 100,                                                       +
              "is_holistic": false,                                                  +
+             "runs_reason": "Stamps the edit",                                      +
              "analyse_procedure": "import.analyse_edit_info",                       +
              "process_procedure": null                                              +
          },                                                                         +
          {                                                                          +
              "code": "metadata",                                                    +
              "name": "Job Row Metadata",                                            +
+             "runs": "always",                                                      +
              "priority": 110,                                                       +
              "is_holistic": false,                                                  +
+             "runs_reason": "Keeps each row's state",                               +
              "analyse_procedure": null,                                             +
              "process_procedure": null                                              +
          }                                                                          +
@@ -4923,31 +4987,7 @@ select queue,t.command,state,error from worker.tasks as t join worker.command_re
  import | import_job_process | completed | 
  import | import_job_process | completed | 
  import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
-(400 rows)
+(376 rows)
 
 select slug, state, error is not null as failed,total_rows,imported_rows, import_completed_pct from public.import_job ORDER BY slug;
         slug        |  state   | failed | total_rows | imported_rows | import_completed_pct 
@@ -5201,7 +5241,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | pending   |     1
- import    | completed |   408
+ import    | completed |   384
 (2 rows)
 
 -- Once the Imports are finished, then all the analytics can be processed, but only once.
@@ -5212,7 +5252,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | completed |    24
- import    | completed |   408
+ import    | completed |   384
 (2 rows)
 
 \echo Run any remaining tasks, there should be none.
@@ -5224,7 +5264,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | completed |    24
- import    | completed |   408
+ import    | completed |   384
 (2 rows)
 
 \echo Overview of statistical units, but not details, there are too many units.

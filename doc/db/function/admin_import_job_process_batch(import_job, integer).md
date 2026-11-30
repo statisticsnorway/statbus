@@ -10,7 +10,8 @@ DECLARE
     v_should_disable_triggers BOOLEAN;
 BEGIN
     RAISE DEBUG '[Job %] Processing batch_seq % through all process steps.', job.id, p_batch_seq;
-    targets := job.definition_snapshot->'import_step_list';
+    -- Only the steps this job runs (public.import_job_step.runs).
+    targets := import.job_steps_that_run(job);
 
     -- Check if the batch contains any operations that are not simple inserts.
     EXECUTE format(

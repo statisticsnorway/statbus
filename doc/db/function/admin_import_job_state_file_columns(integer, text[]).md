@@ -87,6 +87,11 @@ BEGIN
     SELECT p_job_id, u.ordinal, u.column_name, u.use, u.data_column, u.reason
       FROM import.file_column_uses(job => v_job, column_names => p_column_names) AS u;
 
+    -- Which steps run for this file, and why (public.import_job_step).
+    DELETE FROM public.import_job_step WHERE job_id = p_job_id;
+    INSERT INTO public.import_job_step (job_id, step_id, runs, reason)
+    SELECT p_job_id, s.step_id, s.runs, s.reason FROM import.job_step_runs(p_job_id) AS s;
+
     -- The upload table is the file as it is: it has the definition's source columns, and a column for
     -- each other column of the header. One added for a header stated before, and not in this one, goes.
     FOR v_col IN

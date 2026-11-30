@@ -37,8 +37,17 @@ AS $function$
            CASE WHEN m.data_column IS NOT NULL OR s.id IS NOT NULL THEN NULL
                 -- A data column is named <column>_raw after the file column that fills it.
                 WHEN jf.data_column IS NOT NULL THEN
+                    -- The frame as the job froze it (definition_snapshot->'time_frame'); an older job's
+                    -- snapshot holds the relative_period shape, named by name_when_input.
                     CASE WHEN jf.step_code = 'valid_time' AND job.time_frame_ident IS NOT NULL
-                             THEN format('The job takes its dates from its time frame %s', job.time_frame_ident)
+                             THEN format('The job takes its dates from its time frame %s, %s to %s',
+                                         COALESCE(job.definition_snapshot->'time_frame'->>'name',
+                                                  job.definition_snapshot->'time_frame'->>'name_when_input',
+                                                  job.time_frame_ident),
+                                         COALESCE(job.default_valid_from::text, job.definition_snapshot->'time_frame'->>'valid_from'),
+                                         COALESCE(job.default_valid_to::text, job.definition_snapshot->'time_frame'->>'valid_to'))
+                         WHEN jf.step_code = 'valid_time' AND job.default_valid_from IS NOT NULL
+                             THEN format('The job gives its dates itself, %s to %s', job.default_valid_from, job.default_valid_to)
                          WHEN jf.step_code = 'valid_time'
                              THEN 'The job gives its dates itself'
                          ELSE 'The job gives this value itself'

@@ -87,6 +87,7 @@ Foreign-key constraints:
     "import_job_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
 Referenced by:
     TABLE "import_job_column" CONSTRAINT "import_job_column_job_id_fkey" FOREIGN KEY (job_id) REFERENCES import_job(id) ON DELETE CASCADE
+    TABLE "import_job_step" CONSTRAINT "import_job_step_job_id_fkey" FOREIGN KEY (job_id) REFERENCES import_job(id) ON DELETE CASCADE
 Policies:
     POLICY "import_job_admin_user_manage"
       TO admin_user

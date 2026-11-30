@@ -28,10 +28,16 @@ test("a file with unknown columns uploads only after the person confirms; the jo
   await expect(warning).toContainText(
     "1 column is not part of this import: my_notes. Their values will not be imported."
   );
+  // The live frame's name and dates move with the year, so the expected reason reads them.
+  const [live] = await rest<{ name: string; valid_from: string; valid_to: string }[]>(
+    page,
+    "time_frame?select=name,valid_from,valid_to&ident=eq.live"
+  );
+  const timeFrame = `The job takes its dates from its time frame ${live.name}, ${live.valid_from} to ${live.valid_to}`;
   const filled = page.locator("[data-upload-columns-filled-by-job]");
   await expect(filled).toHaveAttribute("data-upload-columns-filled-by-job", "valid_from,valid_to");
   await expect(filled).toHaveText(
-    "The job takes its dates from its time frame live, so the file's valid_from and valid_to are not used."
+    `${timeFrame}, so the file's valid_from and valid_to are not used.`
   );
   const uploadButton = page.getByRole("button", { name: /^Upload/ });
   await expect(uploadButton).toBeDisabled();
@@ -46,7 +52,6 @@ test("a file with unknown columns uploads only after the person confirms; the jo
     page,
     `import_job_column?select=column_name,use,reason&job_id=eq.${job.id}&order=ordinal`
   );
-  const timeFrame = "The job takes its dates from its time frame live";
   expect(stated).toEqual([
     { column_name: "tax_ident", use: "used", reason: null },
     { column_name: "legal_unit_tax_ident", use: "used", reason: null },

@@ -42,7 +42,8 @@ DECLARE
 BEGIN
     RAISE DEBUG '[Job %] ----- import_job_analysis_phase START (current step: %) -----', job.id, COALESCE(job.current_step_code, 'none');
 
-    v_steps := job.definition_snapshot->'import_step_list';
+    -- Only the steps this job runs (public.import_job_step.runs, set from the file's used columns).
+    v_steps := import.job_steps_that_run(job);
     IF v_steps IS NULL OR jsonb_typeof(v_steps) != 'array' THEN
         RAISE EXCEPTION '[Job %] Failed to load valid import_step_list array from definition_snapshot', job.id;
     END IF;
