@@ -482,6 +482,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "DATE",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -501,6 +502,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "DATE",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -523,6 +525,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "one_of_step",                                  +
                  "target_pg_type": "character varying(50)",                       +
                  "is_uniquely_identifying": true                                  +
              }                                                                    +
@@ -545,6 +548,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "one_of_step_when_inserting",                   +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -567,6 +571,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "DATE",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -589,6 +594,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -611,6 +617,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -633,6 +640,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -655,6 +663,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -677,6 +686,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -699,6 +709,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -721,6 +732,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -743,6 +755,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -765,6 +778,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -787,6 +801,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -809,6 +824,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -831,6 +847,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -853,6 +870,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -875,6 +893,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -897,6 +916,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "TEXT",                                        +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -919,6 +939,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                           +
                  "is_nullable": true,                                             +
                  "default_value": null,                                           +
+                 "file_requires": "nothing",                                      +
                  "target_pg_type": "INTEGER",                                     +
                  "is_uniquely_identifying": false                                 +
              }                                                                    +
@@ -932,6 +953,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -942,6 +964,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -952,6 +975,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -962,6 +986,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -972,6 +997,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -982,6 +1008,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.import_row_operation_type",                   +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "public.import_row_operation_type",                +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -992,6 +1019,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.import_row_action_type",                      +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "public.import_row_action_type",                   +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1002,6 +1030,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1012,6 +1041,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1022,6 +1052,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "one_of_step",                                      +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": true                                      +
          },                                                                       +
@@ -1032,6 +1063,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "one_of_step",                                      +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": true                                      +
          },                                                                       +
@@ -1042,6 +1074,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "one_of_step",                                      +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": true                                      +
          },                                                                       +
@@ -1052,6 +1085,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1062,6 +1096,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1072,6 +1107,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1082,6 +1118,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1092,6 +1129,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1102,6 +1140,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "BOOLEAN",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "BOOLEAN",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1112,6 +1151,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "one_of_step_when_inserting",                       +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1122,6 +1162,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(256)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1132,6 +1173,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1142,6 +1184,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "DATE",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1152,6 +1195,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1162,6 +1206,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1172,6 +1217,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1182,6 +1228,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1192,6 +1239,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1202,6 +1250,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1212,6 +1261,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "date",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1222,6 +1272,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "date",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1232,6 +1283,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1242,6 +1294,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1252,6 +1305,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1262,6 +1316,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1272,6 +1327,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1282,6 +1338,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1292,6 +1349,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1302,6 +1360,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1312,6 +1371,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1322,6 +1382,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1332,6 +1393,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "numeric(9,6)",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1342,6 +1404,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "numeric(9,6)",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1352,6 +1415,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "numeric(6,1)",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1362,6 +1426,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1372,6 +1437,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1382,6 +1448,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1392,6 +1459,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1402,6 +1470,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1412,6 +1481,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "numeric(9,6)",                                       +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "numeric(9,6)",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1422,6 +1492,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "numeric(9,6)",                                       +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "numeric(9,6)",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1432,6 +1503,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "numeric(6,1)",                                       +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "numeric(6,1)",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1442,6 +1514,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1452,6 +1525,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1462,6 +1536,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1472,6 +1547,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1482,6 +1558,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1492,6 +1569,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1502,6 +1580,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1512,6 +1591,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1522,6 +1602,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1532,6 +1613,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(200)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1542,6 +1624,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1552,6 +1635,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1562,6 +1646,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1572,6 +1657,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1582,6 +1668,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1592,6 +1679,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1602,6 +1690,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1612,6 +1701,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1622,6 +1712,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1632,6 +1723,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1642,6 +1734,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1652,6 +1745,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1662,6 +1756,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(256)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1672,6 +1767,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1682,6 +1778,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1692,6 +1789,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1702,6 +1800,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1712,6 +1811,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1722,6 +1822,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1732,6 +1833,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1742,6 +1844,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1752,6 +1855,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1762,6 +1866,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(50)",                           +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1772,6 +1877,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1782,6 +1888,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1792,6 +1899,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1802,6 +1910,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1812,6 +1921,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "NUMERIC",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1822,6 +1932,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "NUMERIC",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "NUMERIC",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1832,6 +1943,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1842,6 +1954,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "public.LTREE",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1852,6 +1965,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.LTREE",                                       +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "public.LTREE",                                    +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1862,6 +1976,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1872,6 +1987,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1882,6 +1998,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "TEXT",                                            +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1892,6 +2009,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": "auth.uid()",                                       +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "integer",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1902,6 +2020,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TIMESTAMPTZ",                                        +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "timestamp with time zone",                        +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1912,6 +2031,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                               +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "character varying(512)",                          +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1922,6 +2042,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": true,                                                 +
              "default_value": null,                                               +
+             "file_requires": "nothing",                                          +
              "target_pg_type": "INTEGER",                                         +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1932,6 +2053,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.import_data_state",                           +
              "is_nullable": false,                                                +
              "default_value": "'pending'",                                        +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1942,6 +2064,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                            +
              "is_nullable": false,                                                +
              "default_value": "0",                                                +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1952,6 +2075,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "JSONB",                                              +
              "is_nullable": false,                                                +
              "default_value": "'{}'::jsonb",                                      +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1962,6 +2086,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "JSONB",                                              +
              "is_nullable": false,                                                +
              "default_value": "'{}'::jsonb",                                      +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          },                                                                       +
@@ -1972,6 +2097,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "JSONB",                                              +
              "is_nullable": false,                                                +
              "default_value": "'{}'::jsonb",                                      +
+             "file_requires": "nothing",                                          +
              "target_pg_type": null,                                              +
              "is_uniquely_identifying": false                                     +
          }                                                                        +
@@ -2559,6 +2685,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "DATE",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2578,6 +2705,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "DATE",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2600,6 +2728,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "one_of_step",                                    +
                  "target_pg_type": "character varying(50)",                         +
                  "is_uniquely_identifying": true                                    +
              }                                                                      +
@@ -2622,6 +2751,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "one_of_step_when_inserting",                     +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2644,6 +2774,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "one_of_step_when_inserting",                     +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2666,6 +2797,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "DATE",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2688,6 +2820,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "DATE",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2710,6 +2843,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2732,6 +2866,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2754,6 +2889,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2776,6 +2912,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2798,6 +2935,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2820,6 +2958,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2842,6 +2981,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2864,6 +3004,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2886,6 +3027,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2908,6 +3050,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2930,6 +3073,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2952,6 +3096,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2974,6 +3119,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "TEXT",                                          +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -2996,6 +3142,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
                  "column_type": "TEXT",                                             +
                  "is_nullable": true,                                               +
                  "default_value": null,                                             +
+                 "file_requires": "nothing",                                        +
                  "target_pg_type": "INTEGER",                                       +
                  "is_uniquely_identifying": false                                   +
              }                                                                      +
@@ -3009,6 +3156,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3019,6 +3167,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3029,6 +3178,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3039,6 +3189,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3049,6 +3200,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3059,6 +3211,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.import_row_operation_type",                     +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "public.import_row_operation_type",                  +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3069,6 +3222,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.import_row_action_type",                        +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "public.import_row_action_type",                     +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3079,6 +3233,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3089,6 +3244,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3099,6 +3255,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step",                                        +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": true                                        +
          },                                                                         +
@@ -3109,6 +3266,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step",                                        +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": true                                        +
          },                                                                         +
@@ -3119,6 +3277,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step",                                        +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": true                                        +
          },                                                                         +
@@ -3129,6 +3288,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3139,6 +3299,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3149,6 +3310,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3159,6 +3321,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3169,6 +3332,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "BOOLEAN",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "BOOLEAN",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3179,6 +3343,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step_when_inserting",                         +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3189,6 +3354,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step_when_inserting",                         +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3199,6 +3365,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step_when_inserting",                         +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3209,6 +3376,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "one_of_step_when_inserting",                         +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3219,6 +3387,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(256)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3229,6 +3398,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3239,6 +3409,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "DATE",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3249,6 +3420,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3259,6 +3431,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3269,6 +3442,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3279,6 +3453,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3289,6 +3464,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "date",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3299,6 +3475,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "DATE",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "date",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3309,6 +3486,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3319,6 +3497,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3329,6 +3508,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3339,6 +3519,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3349,6 +3530,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3359,6 +3541,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3369,6 +3552,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3379,6 +3563,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3389,6 +3574,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3399,6 +3585,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3409,6 +3596,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "numeric(9,6)",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3419,6 +3607,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "numeric(9,6)",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3429,6 +3618,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "numeric(6,1)",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3439,6 +3629,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3449,6 +3640,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3459,6 +3651,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3469,6 +3662,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3479,6 +3673,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3489,6 +3684,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "numeric(9,6)",                                         +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "numeric(9,6)",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3499,6 +3695,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "numeric(9,6)",                                         +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "numeric(9,6)",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3509,6 +3706,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "numeric(6,1)",                                         +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "numeric(6,1)",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3519,6 +3717,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3529,6 +3728,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3539,6 +3739,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3549,6 +3750,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3559,6 +3761,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3569,6 +3772,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3579,6 +3783,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3589,6 +3794,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3599,6 +3805,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3609,6 +3816,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(200)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3619,6 +3827,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3629,6 +3838,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3639,6 +3849,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3649,6 +3860,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3659,6 +3871,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3669,6 +3882,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3679,6 +3893,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3689,6 +3904,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3699,6 +3915,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3709,6 +3926,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3719,6 +3937,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3729,6 +3948,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3739,6 +3959,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(256)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3749,6 +3970,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3759,6 +3981,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3769,6 +3992,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3779,6 +4003,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3789,6 +4014,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3799,6 +4025,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3809,6 +4036,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3819,6 +4047,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3829,6 +4058,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3839,6 +4069,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(50)",                             +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3849,6 +4080,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3859,6 +4091,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3869,6 +4102,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3879,6 +4113,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3889,6 +4124,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "NUMERIC",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3899,6 +4135,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "NUMERIC",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "NUMERIC",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3909,6 +4146,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3919,6 +4157,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "public.LTREE",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3929,6 +4168,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.LTREE",                                         +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "public.LTREE",                                      +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3939,6 +4179,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3949,6 +4190,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3959,6 +4201,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "TEXT",                                              +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3969,6 +4212,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": "auth.uid()",                                         +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "integer",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3979,6 +4223,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TIMESTAMPTZ",                                          +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "timestamp with time zone",                          +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3989,6 +4234,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "TEXT",                                                 +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "character varying(512)",                            +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -3999,6 +4245,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": true,                                                   +
              "default_value": null,                                                 +
+             "file_requires": "nothing",                                            +
              "target_pg_type": "INTEGER",                                           +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -4009,6 +4256,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "public.import_data_state",                             +
              "is_nullable": false,                                                  +
              "default_value": "'pending'",                                          +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -4019,6 +4267,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "INTEGER",                                              +
              "is_nullable": false,                                                  +
              "default_value": "0",                                                  +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -4029,6 +4278,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "JSONB",                                                +
              "is_nullable": false,                                                  +
              "default_value": "'{}'::jsonb",                                        +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -4039,6 +4289,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "JSONB",                                                +
              "is_nullable": false,                                                  +
              "default_value": "'{}'::jsonb",                                        +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          },                                                                         +
@@ -4049,6 +4300,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
              "column_type": "JSONB",                                                +
              "is_nullable": false,                                                  +
              "default_value": "'{}'::jsonb",                                        +
+             "file_requires": "nothing",                                            +
              "target_pg_type": null,                                                +
              "is_uniquely_identifying": false                                       +
          }                                                                          +

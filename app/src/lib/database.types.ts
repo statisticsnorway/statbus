@@ -1169,6 +1169,7 @@ export type Database = {
           column_type: string
           created_at: string
           default_value: string | null
+          file_requires: Database["public"]["Enums"]["import_file_requires"]
           id: number
           is_nullable: boolean
           is_uniquely_identifying: boolean
@@ -1183,6 +1184,7 @@ export type Database = {
           column_type: string
           created_at?: string
           default_value?: string | null
+          file_requires?: Database["public"]["Enums"]["import_file_requires"]
           id?: never
           is_nullable?: boolean
           is_uniquely_identifying?: boolean
@@ -1197,6 +1199,7 @@ export type Database = {
           column_type?: string
           created_at?: string
           default_value?: string | null
+          file_requires?: Database["public"]["Enums"]["import_file_requires"]
           id?: never
           is_nullable?: boolean
           is_uniquely_identifying?: boolean
@@ -16566,6 +16569,10 @@ export type Database = {
           | "processed"
           | "error",
       import_empty_cells: "patch" | "upsert",
+      import_file_requires: 
+          | "nothing"
+          | "one_of_step"
+          | "one_of_step_when_inserting",
       import_job_state: 
           | "waiting_for_upload"
           | "upload_completed"
@@ -16829,6 +16836,11 @@ export const Constants = {
         "error"
       ],
       import_empty_cells: ["patch", "upsert"],
+      import_file_requires: [
+        "nothing",
+        "one_of_step",
+        "one_of_step_when_inserting"
+      ],
       import_job_state: [
         "waiting_for_upload",
         "upload_completed",

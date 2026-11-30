@@ -38,18 +38,21 @@ BEGIN
             -- Regular: source_input maps to external_ident.ident (varchar(50))
             v_calculated_priority := v_base_priority + 2 + v_ident_type.priority;
 
-            INSERT INTO public.import_data_column (step_id, column_name, column_type, purpose, is_nullable, is_uniquely_identifying, priority, target_pg_type)
-            VALUES (v_step_id, v_ident_type.code || '_raw', 'TEXT', 'source_input', true, true, v_calculated_priority, 'character varying(50)')
+            -- dbmsxy: every file names its units with at least one identifier column (file_requires).
+            INSERT INTO public.import_data_column (step_id, column_name, column_type, purpose, is_nullable, is_uniquely_identifying, priority, target_pg_type, file_requires)
+            VALUES (v_step_id, v_ident_type.code || '_raw', 'TEXT', 'source_input', true, true, v_calculated_priority, 'character varying(50)', 'one_of_step')
             ON CONFLICT (step_id, column_name) DO UPDATE SET
                 priority = EXCLUDED.priority,
                 is_uniquely_identifying = EXCLUDED.is_uniquely_identifying,
                 column_type = EXCLUDED.column_type,
                 purpose = EXCLUDED.purpose,
-                target_pg_type = EXCLUDED.target_pg_type
+                target_pg_type = EXCLUDED.target_pg_type,
+                file_requires = EXCLUDED.file_requires
             WHERE public.import_data_column.priority != EXCLUDED.priority
                OR public.import_data_column.column_type != EXCLUDED.column_type
                OR public.import_data_column.purpose != EXCLUDED.purpose
-               OR public.import_data_column.target_pg_type IS DISTINCT FROM EXCLUDED.target_pg_type;
+               OR public.import_data_column.target_pg_type IS DISTINCT FROM EXCLUDED.target_pg_type
+               OR public.import_data_column.file_requires != EXCLUDED.file_requires;
 
             RAISE DEBUG '[import.generate_external_ident_data_columns] Regular type "%": created/updated column "%_raw" with priority %',
                 v_ident_type.code, v_ident_type.code, v_calculated_priority;
@@ -75,18 +78,22 @@ BEGIN
             LOOP
                 v_calculated_priority := v_slot_base + v_label_index;
 
-                INSERT INTO public.import_data_column (step_id, column_name, column_type, purpose, is_nullable, is_uniquely_identifying, priority, target_pg_type)
-                VALUES (v_step_id, v_ident_type.code || '_' || v_label || '_raw', 'TEXT', 'source_input', true, true, v_calculated_priority, 'ltree')
+                -- dbmsxy: a label column is an identifier column of the file (file_requires); analysis
+                -- checks a row gives all labels of the type or none.
+                INSERT INTO public.import_data_column (step_id, column_name, column_type, purpose, is_nullable, is_uniquely_identifying, priority, target_pg_type, file_requires)
+                VALUES (v_step_id, v_ident_type.code || '_' || v_label || '_raw', 'TEXT', 'source_input', true, true, v_calculated_priority, 'ltree', 'one_of_step')
                 ON CONFLICT (step_id, column_name) DO UPDATE SET
                     priority = EXCLUDED.priority,
                     is_uniquely_identifying = EXCLUDED.is_uniquely_identifying,
                     column_type = EXCLUDED.column_type,
                     purpose = EXCLUDED.purpose,
-                    target_pg_type = EXCLUDED.target_pg_type
+                    target_pg_type = EXCLUDED.target_pg_type,
+                    file_requires = EXCLUDED.file_requires
                 WHERE public.import_data_column.priority != EXCLUDED.priority
                    OR public.import_data_column.column_type != EXCLUDED.column_type
                    OR public.import_data_column.purpose != EXCLUDED.purpose
-                   OR public.import_data_column.target_pg_type IS DISTINCT FROM EXCLUDED.target_pg_type;
+                   OR public.import_data_column.target_pg_type IS DISTINCT FROM EXCLUDED.target_pg_type
+                   OR public.import_data_column.file_requires != EXCLUDED.file_requires;
 
                 RAISE DEBUG '[import.generate_external_ident_data_columns] Hierarchical type "%": created/updated column "%_%_raw" with priority % (target_pg_type=ltree)',
                     v_ident_type.code, v_ident_type.code, v_label, v_calculated_priority;

@@ -76,6 +76,9 @@ SELECT d.slug, d.empty_cells AS definition_default
 SELECT slug, empty_cells FROM public.import_job WHERE slug IN ('import_435_lu', 'import_435_es') ORDER BY slug;
 
 \echo "435.2 a file of identifier, unit size and a blank sector, from 2025-01-01; no birth date, name or status column"
+-- Files that only change units that exist use update-only definitions from here on (a file without
+-- a name, or an establishment's legal unit, cannot create units: dbmsxy rule 3).
+UPDATE public.import_definition SET strategy = 'update_only' WHERE slug IN ('legal_unit_job_provided', 'establishment_for_lu_job_provided');
 SELECT pg_temp.new_job('import_435_lu_patch', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'patch');
 INSERT INTO public.import_435_lu_patch_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000001', '', 'lrg');
 SELECT pg_temp.new_job('import_435_lu_upsert', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'upsert');
