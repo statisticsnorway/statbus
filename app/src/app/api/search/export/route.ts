@@ -125,6 +125,13 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  // The client may leave while the export opens (connect, snapshot, count): its abort event has
+  // then fired already and is not fired again for a listener added now (dc5693), so the export is
+  // released here; otherwise its transaction stays open with nothing left to read the body.
+  if (request.signal.aborted) {
+    result.abort();
+    return new Response(null, { status: 499 });
+  }
   request.signal.addEventListener("abort", () => result.abort(), {
     once: true,
   });
