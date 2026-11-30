@@ -4,12 +4,13 @@ import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Download, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { searchResultAtom, derivedApiSearchParamsAtom } from "@/atoms/search";
 import {
   DropdownMenu,
   DropdownMenuItem,
-  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -17,8 +18,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { externalIdentTypesAtom, statDefinitionsAtom } from "@/atoms/base-data";
-import { EXPORT_PRESETS, columnsParam, type ExportColumnCodes } from "@/app/search/export/export-columns";
-import { ExportColumnsDialog } from "./export-columns-dialog";
+import {
+  EXPORT_PRESETS,
+  columnsOfGroups,
+  columnsParam,
+  type ExportColumnCodes,
+} from "@/app/search/export/export-columns";
+import { ExportColumnsDialog, customExportGroupsAtom, exportColumnChoiceAtom } from "./export-columns-dialog";
 import { DownloadMenuContent } from "@/components/download-menu";
 import { excelUnavailableReason, formatRowCount } from "@/components/download-menu-text";
 import {
@@ -57,6 +63,11 @@ export function ExportCSVLink() {
   // afs5jm: the columns the Excel download waiting for confirmation asks for (null is every column).
   const [confirmLargeXlsx, setConfirmLargeXlsx] = useState<{ columns: string | null } | null>(null);
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  // The Download menu opens again when Customize columns closes, showing the choice it made.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // afs5jm: which columns Download gives, chosen from the row count line's submenu and remembered.
+  const [columnChoice, setColumnChoice] = useAtom(exportColumnChoiceAtom);
+  const customGroups = useAtomValue(customExportGroupsAtom);
 
   if (!searchResult?.total) {
     return null;
@@ -70,6 +81,14 @@ export function ExportCSVLink() {
     externalIdentCodes: externalIdentTypes.map((type) => type.code).filter((code): code is string => code != null),
     statCodes: statDefinitions.map((stat) => stat.code).filter((code): code is string => code != null),
   };
+
+  // The chosen columns: a preset's, the custom groups', or every column (null).
+  const preset = EXPORT_PRESETS.find((p) => p.key === columnChoice);
+  const choiceLabel = columnChoice === "custom" ? "Custom columns" : (preset ?? EXPORT_PRESETS[0]).label;
+  const chosenColumns: string | null =
+    columnChoice === "custom"
+      ? columnsParam(columnsOfGroups(new Set(customGroups), codes))
+      : columnsParam(preset?.columns ? preset.columns(codes) : null);
 
   const begin = (format: "csv" | "xlsx", columns: string | null = null) =>
     startExport({
@@ -138,7 +157,7 @@ export function ExportCSVLink() {
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger
           className={cn(
             buttonVariants({ variant: "outline", size: "sm" }),
@@ -150,44 +169,51 @@ export function ExportCSVLink() {
         </DropdownMenuTrigger>
         <DownloadMenuContent
           rows={total}
-          onCsv={() => download("csv", null)}
-          onExcel={excelUnavailable ? () => {} : () => download("xlsx", null)}
-          extra={
-            <>
-              {/* afs5jm: presets download at once, in the format picked; All columns is above. */}
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="font-normal text-zinc-500">Only some columns</DropdownMenuLabel>
-              {EXPORT_PRESETS.filter((preset) => preset.columns !== null).map((preset) => {
-                const columns = columnsParam(preset.columns!(codes));
-                return (
-                  <DropdownMenuSub key={preset.key}>
-                    <DropdownMenuSubTrigger data-export-preset={preset.key}>{preset.label}</DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuItem onClick={() => download("csv", columns)}>CSV</DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={excelUnavailable}
-                        onClick={() => download("xlsx", columns)}
-                      >
-                        Excel (.xlsx)
-                      </DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
-                );
-              })}
-              <DropdownMenuItem data-export-customize="" onClick={() => setCustomizeOpen(true)}>
-                Customize columns…
-              </DropdownMenuItem>
-            </>
-          }
+          onCsv={() => download("csv", chosenColumns)}
+          onExcel={excelUnavailable ? () => {} : () => download("xlsx", chosenColumns)}
+          rowsMenu={(heading) => (
+            // afs5jm: the row count line says which columns the file has and opens the choice of
+            // them; picking one sets the columns, then CSV or Excel below downloads.
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="font-semibold" data-download-rows="" data-export-columns-choice={columnChoice}>
+                {heading} · {choiceLabel}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={columnChoice} onValueChange={setColumnChoice}>
+                  {EXPORT_PRESETS.map((p) => (
+                    <DropdownMenuRadioItem
+                      key={p.key}
+                      value={p.key}
+                      data-export-preset={p.key}
+                      onSelect={(event) => event.preventDefault()}
+                    >
+                      {p.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                  {columnChoice === "custom" && (
+                    <DropdownMenuRadioItem value="custom" onSelect={(event) => event.preventDefault()}>
+                      Custom columns
+                    </DropdownMenuRadioItem>
+                  )}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem data-export-customize="" onClick={() => setCustomizeOpen(true)}>
+                  Customize columns…
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
         />
       </DropdownMenu>
 
       <ExportColumnsDialog
         open={customizeOpen}
-        onOpenChange={setCustomizeOpen}
+        onOpenChange={(open) => {
+          setCustomizeOpen(open);
+          if (!open) setMenuOpen(true);
+        }}
         codes={codes}
-        excelUnavailable={excelUnavailableReason(total)}
-        onDownload={(columns, format) => download(format, columnsParam(columns))}
+        onApply={() => setColumnChoice("custom")}
       />
 
       <AlertDialog

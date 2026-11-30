@@ -19,12 +19,18 @@ export function DownloadMenuContent({
   onCsv,
   onExcel,
   extra,
+  rowsMenu,
 }: {
   readonly rows?: number | null;
   readonly onCsv: () => void;
   readonly onExcel: () => void;
   /** Further choices after the formats, e.g. a chart's PNG. */
   readonly extra?: ReactNode;
+  /**
+   * What the row count line opens, when a menu lets the person adapt the download (the search's
+   * columns, afs5jm): given the heading text, it renders the line as a submenu in its place.
+   */
+  readonly rowsMenu?: (heading: string) => ReactNode;
 }) {
   const heading = downloadMenuHeading(rows);
   const excelReason = excelUnavailableReason(rows);
@@ -32,9 +38,13 @@ export function DownloadMenuContent({
     <DropdownMenuContent align="end" data-download-menu>
       {heading && (
         <>
-          <DropdownMenuLabel className="font-normal text-zinc-500" data-download-rows>
-            {heading}
-          </DropdownMenuLabel>
+          {rowsMenu ? (
+            rowsMenu(heading)
+          ) : (
+            <DropdownMenuLabel className="font-semibold text-zinc-900" data-download-rows>
+              {heading}
+            </DropdownMenuLabel>
+          )}
           <DropdownMenuSeparator />
         </>
       )}

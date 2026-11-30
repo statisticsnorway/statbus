@@ -30,6 +30,13 @@ export const customExportGroupsAtom = atomWithStorage<ExportColumnGroupKey[]>(
 );
 
 /**
+ * Which columns the search's Download gives (afs5jm): a preset's key (export-columns.ts
+ * EXPORT_PRESETS; "all" is every column, the default) or "custom", the groups of
+ * customExportGroupsAtom. Kept in this browser's local storage, so the next download starts from it.
+ */
+export const exportColumnChoiceAtom = atomWithStorage<string>("searchExportColumnChoice", "all");
+
+/**
  * Customize columns (afs5jm): the export's column groups, each with its columns named, All and None
  * at the top, starting from the last choice. The file keeps the export's order whatever is ticked.
  */
@@ -37,16 +44,13 @@ export function ExportColumnsDialog({
   open,
   onOpenChange,
   codes,
-  onDownload,
-  excelUnavailable,
+  onApply,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly codes: ExportColumnCodes;
-  /** Downloads the chosen columns in the chosen format. */
-  readonly onDownload: (columns: string[], format: "csv" | "xlsx") => void;
-  /** Why Excel cannot hold this download, or null. */
-  readonly excelUnavailable: string | null;
+  /** The groups are chosen: the Download menu downloads their columns, in the format picked there. */
+  readonly onApply: () => void;
 }) {
   const [savedGroups, setSavedGroups] = useAtom(customExportGroupsAtom);
   // The groups ticked while the dialog is open; each opening starts from the last choice (savedGroups).
@@ -64,9 +68,9 @@ export function ExportColumnsDialog({
       else next.delete(key);
       return next;
     });
-  const download = (format: "csv" | "xlsx") => {
+  const apply = () => {
     setSavedGroups(EXPORT_COLUMN_GROUPS.map((group) => group.key).filter((key) => groups.has(key)));
-    onDownload(columnsOfGroups(groups, codes), format);
+    onApply();
     onOpenChange(false);
   };
   const empty = columnsOfGroups(groups, codes).length === 0;
@@ -77,7 +81,8 @@ export function ExportColumnsDialog({
         <DialogHeader>
           <DialogTitle>Customize columns</DialogTitle>
           <DialogDescription>
-            Choose the columns to download. The file keeps the usual column order.
+            Choose the columns to download, then CSV or Excel in the Download menu. The file keeps
+            the usual column order.
           </DialogDescription>
         </DialogHeader>
         <div className="flex gap-2 text-xs">
@@ -121,17 +126,11 @@ export function ExportColumnsDialog({
           </p>
         )}
         <DialogFooter className="gap-2">
-          <Button variant="outline" disabled={empty} onClick={() => download("csv")} data-export-columns-csv="">
-            Download CSV
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
           </Button>
-          <Button
-            variant="outline"
-            disabled={empty || excelUnavailable !== null}
-            title={excelUnavailable ?? undefined}
-            onClick={() => download("xlsx")}
-            data-export-columns-xlsx=""
-          >
-            Download Excel (.xlsx)
+          <Button disabled={empty} onClick={apply} data-export-columns-apply="">
+            Use these columns
           </Button>
         </DialogFooter>
       </DialogContent>
