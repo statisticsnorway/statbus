@@ -50,6 +50,7 @@ Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3
 check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls the page and Ctrl+wheel zooms (red: scrollY 0, tmp/test-b2wwd3-wheel-red.log); the expanded unit map zooms with a plain wheel; + zooms about the picked region (red: 56 px drift, tmp/test-b2wwd3-zoomabout-red.log; green within 2 px); 6/6 tmp/test-b2wwd3-zoomabout-green.log on db28bb54c
 05:41 jhf: another agent stopped all Docker to save CPU; restarted; run only what an agent uses now. hibiscus stopped slots a, b, c (./sb stop all in each) and their idle dev servers (b :3057, c :3067); running: test (this work) and local (jhf's :3011/:3017).
 05:52 rabbit, correcting my review answer: rebase review/b2wwd3-scroll-zoom onto origin/master before landing (not merge master in), so its five commits sit on top of master and nothing of master's (dbmsxy 4785013e3, afs5jm c76823a39/c4e2e4b28, dc5693 916c8e02f, z06znz 9c8116746) is reverted.
+Acted on rabbit's answer 2: rebased review/b2wwd3-scroll-zoom onto master c4e2e4b28 (afs5jm), diff vs master is only the 7 map files. Found and fixed a race (Expand before MapLibre loads kept shared gestures): e2e red then green; whole search-map spec 7/7 twice. Branch head 461cbaf24.
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
