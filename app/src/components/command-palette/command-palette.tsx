@@ -80,6 +80,8 @@ export function CommandPalette() {
   const [allDefinitions, setAllDefinitions] = useState<Tables<'import_definition'>[]>([]);
   const [selectedDefinition, setSelectedDefinition] = useState<Tables<'import_definition'> | null>(null);
   const [selectedTimeFrameIdent, setSelectedTimeFrameIdent] = useState<string | null>(null);
+  // The review mode chosen, held while the next page asks what an empty cell does (dbmsxy).
+  const [selectedReview, setSelectedReview] = useState<Enums<'import_review_mode'>>('if_warnings_or_errors');
 
   // Clone-job flow state
   const [cloneSourceJob, setCloneSourceJob] = useState<ImportJobWithDefinition | null>(null);
@@ -212,7 +214,7 @@ export function CommandPalette() {
     }
   };
 
-  const handleCreateJob = async (review: Enums<'import_review_mode'>) => {
+  const handleCreateJob = async (emptyCells: Enums<"import_empty_cells"> | null) => {
     if (!selectedDefinition) return;
     setOpen(false);
     resetPages();
@@ -223,7 +225,8 @@ export function CommandPalette() {
         timeFrameIdent: selectedTimeFrameIdent,
         defaultValidFrom: null,
         defaultValidTo: null,
-        review,
+        review: selectedReview,
+        emptyCells,
       });
       router.push(getUploadPath(selectedDefinition.mode, job.slug));
       toast({ title: `Created job ${job.id}` });
@@ -264,6 +267,8 @@ export function CommandPalette() {
         defaultValidFrom: cloneSourceJob.default_valid_from,
         defaultValidTo: cloneSourceJob.default_valid_to,
         review,
+        // A clone answers empty cells as its source did.
+        emptyCells: cloneSourceJob.empty_cells,
       });
       router.push(getUploadPath(def.mode, job.slug));
       toast({ title: `Cloned as job ${job.id}` });
@@ -278,6 +283,7 @@ export function CommandPalette() {
     'create-job-definition': 'Search definitions...',
     'create-job-time': 'Select time frame...',
     'create-job-review': 'Select review mode...',
+    'create-job-empty-cells': 'What does an empty cell do?',
     'clone-job-review': 'Select review mode...',
   };
 
@@ -733,17 +739,39 @@ export function CommandPalette() {
               { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
               { label: 'Review mode' },
             )}>
-              <CommandItem onSelect={() => handleCreateJob('if_warnings_or_errors')} value="Review if warnings or errors">
+              <CommandItem onSelect={() => { setSelectedReview('if_warnings_or_errors'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Review if warnings or errors">
                 Review if warnings or errors
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob('if_errors')} value="Review if errors">
+              <CommandItem onSelect={() => { setSelectedReview('if_errors'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Review if errors">
                 Review if errors
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob('always')} value="Always review">
+              <CommandItem onSelect={() => { setSelectedReview('always'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Always review">
                 Always review
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob('never')} value="Never review" keywords={["skip"]}>
+              <CommandItem onSelect={() => { setSelectedReview('never'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Never review" keywords={["skip"]}>
                 Never review
+              </CommandItem>
+            </CommandGroup>
+          )}
+
+          {/* ===== CREATE JOB: WHAT AN EMPTY CELL DOES (dbmsxy) ===== */}
+          {page === 'create-job-empty-cells' && (
+            <CommandGroup heading={crumbHeading(
+              { label: 'Create job', goToDepth: 0 },
+              { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
+              { label: 'Empty cells' },
+            )}>
+              <CommandItem onSelect={() => handleCreateJob(null)} value="Empty cells as the definition says" keywords={["default", "definition"]}>
+                <span>As the definition says</span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {selectedDefinition?.empty_cells === 'upsert' ? 'Empty clears' : 'Empty keeps'}
+                </span>
+              </CommandItem>
+              <CommandItem onSelect={() => handleCreateJob('patch')} value="Empty keeps the stored value" keywords={["keep", "patch"]}>
+                Empty keeps: an empty cell keeps the stored value
+              </CommandItem>
+              <CommandItem onSelect={() => handleCreateJob('upsert')} value="Empty clears the stored value" keywords={["clear", "blank", "upsert"]}>
+                Empty clears: an empty cell clears the stored value
               </CommandItem>
             </CommandGroup>
           )}
