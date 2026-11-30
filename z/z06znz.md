@@ -38,7 +38,7 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 
 ## Acceptance
 - [ ] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
-- [ ] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
+- [x] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
 
 ## Questions
 - 2026-11-30T04:15 question 1 by rabbit to jhf:
@@ -52,6 +52,7 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 412: stat_definition gained lu_es_rollup (default sum); the refusal's 'Failing row contains (...)' lists the new column. Same refusal.
 401: timing class ES processing OK to SLOW, and 100 analytics tasks instead of 114. Both are machine and derive-batching dependent; noted, not a product change.
 402: the BRREG history sample has birth dates later than its history years. Since f2gx3m (later-year birth date refused, owner 2026-11-26 23:58) 288 of 1000 LU 2015 rows are refused, the jobs stopped at waiting_for_review (review NULL with errors), and the rest of the test ran on unprocessed jobs. With review=false (as 401) they finish, but about half the ES rows go (later-year birth, or their LU refused). Asked the owner: bless the refusals, or align the sample's birth dates.
+check 2: 406 decided as written, not refused: a regular user's partial edit of the admin's activity splits into 2024 admin / 2025 regular / 2026- admin, asserted by 406 (green, 91b...); the earlier 1-row output was a test defect (both category picks id 1, duplicate path A across two standards).
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
