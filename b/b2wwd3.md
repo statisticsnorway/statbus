@@ -52,6 +52,15 @@ check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls 
 05:52 rabbit, correcting my review answer: rebase review/b2wwd3-scroll-zoom onto origin/master before landing (not merge master in), so its five commits sit on top of master and nothing of master's (dbmsxy 4785013e3, afs5jm c76823a39/c4e2e4b28, dc5693 916c8e02f, z06znz 9c8116746) is reverted.
 Acted on rabbit's answer 2: rebased review/b2wwd3-scroll-zoom onto master c4e2e4b28 (afs5jm), diff vs master is only the 7 map files. Found and fixed a race (Expand before MapLibre loads kept shared gestures): e2e red then green; whole search-map spec 7/7 twice. Branch head 461cbaf24.
 jhf 18:17: 'pan to the eye', take it all the way. Landed on master d83eeb8ac (ff of review/b2wwd3-scroll-zoom rebased on 7759d1fc6; branch deleted): cooperative gestures, '⌘ + scroll / Pinch / Select, then + or −' hint, + and − pan the selection to the middle of the map in view, an empty-map click keeps the selection, Norway (path '') pickable, expand-while-loading fix. Branch CI app build & lint success; master CI in tmp/b2wwd3-master-ci2.log.
+landed 2c3881e on master 2026-11-30: app: a map in a scrolling page shares the wheel with the page (b2wwd3)
+landed 9836ee5 on master 2026-11-30: app: the map's scroll hint names both ways to zoom (b2wwd3)
+landed d9ddf6f on master 2026-11-30: app: the map's scroll hint says only that the key with the wheel zooms where the…
+landed 0373a06 on master 2026-11-30: app: the map's scroll hint reads '⌘ + scroll to zoom' (b2wwd3)
+landed 6b551c1 on master 2026-11-30: app: the map's + and − zoom about the selected region or unit, and the hint…
+landed d59582d on master 2026-11-30: app: a unit map expanded while MapLibre still loads zooms with a plain wheel…
+landed e540ca0 on master 2026-11-30: app: Norway picked with its eye is ringed and + zooms about it (b2wwd3)
+landed 441fb5c on master 2026-11-30: app: the map's selection holds through a click on empty map, and + and − bring…
+landed d83eeb8 on master 2026-11-30: app: + and − pan the selection to the middle of the map in view (b2wwd3)
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
