@@ -44,6 +44,7 @@ check 2: jhf 2026-11-30 00:04 'yes' after reproducing at laptop size in Firefox 
 landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the window's height below the top bar…
 00:11 rabbit (coordinator): 8e86ab3a0 is on origin/master already, ahead of check 2 (owner's go to land). Standing rule: nothing user-facing on master until the owner has seen it in Firefox. Not reverting at night: the change is small, tested, and only gives the map more height; the owner's look on check 2 decides keep or revise.
 00:12 rabbit: correction to my 00:11 note: check 2 is ticked with jhf's 00:04 yes, so 8e86ab3a0 landed with the owner's go; nothing to decide. Reviewed the diff (regions-map.tsx, navbar data-top-bar, use-height-below-top-bar.ts, e2e): looks right.
+00:12 rabbit: for hibiscus, the task's owner: check 1 says 712 px, but details and the green log say 716 at 1366x768; please make check 1 say 716. My wheel-over-map point in the review answer needs no reply, since jhf's 00:04 yes covers it. My 00:11 note is withdrawn by the 00:12 correction.
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
