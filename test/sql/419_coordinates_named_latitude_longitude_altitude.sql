@@ -42,10 +42,12 @@ SELECT count(*) AS regions_stored_from_old_headers FROM public.region WHERE path
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
 SELECT (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_source_dates'),
        'import_415_lu', 'Legal unit with a point (415)', 'Test 415', 'never';
-SELECT public.import_job_accept_upload_columns(
-           (SELECT id FROM public.import_job WHERE slug = 'import_415_lu'),
-           ARRAY['valid_from', 'valid_to', 'tax_ident', 'name', 'physical_region_code', 'latitude', 'longitude', 'altitude']
-       ) AS kept_as_ignored;
+SELECT column_name, use FROM public.import_job_accept_upload_columns(
+           p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_415_lu'),
+           p_column_names => ARRAY['valid_from', 'valid_to', 'tax_ident', 'name', 'physical_region_code', 'physical_country_iso_2',
+                                   'primary_activity_category_code', 'sector_code', 'legal_form_code', 'data_source_code',
+                                   'latitude', 'longitude', 'altitude'])
+ WHERE column_name IN ('latitude', 'longitude', 'altitude');
 INSERT INTO public.import_415_lu_upload(valid_from, valid_to, tax_ident, name, physical_region_code, physical_country_iso_2, primary_activity_category_code, sector_code, legal_form_code, data_source_code, latitude, longitude, altitude) VALUES
 ('2024-01-01', 'infinity', '415000001', 'Point Legal Unit', '225602', 'UN', '1410', '4500', '1', 'nlr', '59.913868', '10.752245', '23');
 CALL worker.process_tasks(p_queue => 'import');
@@ -64,19 +66,19 @@ SELECT su.unit_type, su.name, su.latitude, su.longitude, su.altitude
  WHERE su.name = 'Point Legal Unit'
  ORDER BY su.unit_type;
 
-\echo "An import with the old physical_* headers keeps them as ignored columns: no point is stored from them"
+\echo "An import with the old physical_* headers lists them as unknown columns: the data table has no column for them"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
 SELECT (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_source_dates'),
        'import_415_old', 'Legal unit with old headers (415)', 'Test 415', 'never';
-SELECT public.import_job_accept_upload_columns(
-           (SELECT id FROM public.import_job WHERE slug = 'import_415_old'),
-           ARRAY['valid_from', 'valid_to', 'tax_ident', 'name', 'physical_latitude', 'physical_longitude', 'physical_altitude']
-       ) AS kept_as_ignored;
-SELECT dc->>'column_name' AS column_name, dc->>'purpose' AS purpose
-  FROM public.import_job AS j,
-       jsonb_array_elements(j.definition_snapshot->'import_data_column_list') AS dc
+SELECT column_name, use FROM public.import_job_accept_upload_columns(
+           p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_415_old'),
+           p_column_names => ARRAY['valid_from', 'valid_to', 'tax_ident', 'name', 'physical_latitude', 'physical_longitude', 'physical_altitude'])
+ WHERE column_name ~ 'latitude|longitude|altitude';
+SELECT c.column_name::text
+  FROM public.import_job AS j
+  JOIN information_schema.columns AS c ON c.table_schema = 'public' AND c.table_name = j.data_table_name
  WHERE j.slug = 'import_415_old'
-   AND dc->>'column_name' ~ 'latitude|longitude|altitude'
+   AND c.column_name ~ '^physical_(latitude|longitude|altitude)'
  ORDER BY 1;
 
 \echo "The postal location step takes no coordinates; the physical step takes the plain names"

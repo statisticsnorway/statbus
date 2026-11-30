@@ -169,10 +169,10 @@ SELECT id AS lu_job_id FROM public.import_job WHERE slug = 'import_lu_web_exampl
 SELECT slug, description, note, time_frame_ident, default_valid_from, default_valid_to, default_data_source_code, upload_table_name, data_table_name, priority, analysis_batch_size, processing_batch_size   , analysis_completed_pct , analysis_rows_per_sec , current_step_code , current_step_priority , max_analysis_priority , total_analysis_steps_weighted , completed_analysis_steps_weighted     , total_rows , imported_rows , import_completed_pct , import_rows_per_sec , last_progress_update , state        , error , review, edit_comment FROM public.import_job_clone(:lu_job_id, 'import_lu_clone');
 
 -- Clone establishment job. STATBUS-545: the statistical variable employees is
--- disabled after the original job ran, so the current definition no longer maps
--- the file's employees column. The clone keeps it: in the upload table as is,
--- in the data table as the display-only column employees_raw with purpose
--- ignored, with a warning on every row that has a value and one on the column.
+-- disabled after the original job ran, so the current definition no longer knows
+-- the file's employees column. The clone keeps it in the upload table as is and
+-- lists it as unknown, naming the cause (public.import_job_column); the data
+-- table holds only what the clone uses, so it has no employees column.
 UPDATE public.stat_definition SET enabled = false WHERE code = 'employees';
 SELECT id AS es_job_id FROM public.import_job WHERE slug = 'import_es_web_example_current' \gset
 SELECT slug, description, note, time_frame_ident, default_valid_from, default_valid_to, default_data_source_code, upload_table_name, data_table_name, priority, analysis_batch_size, processing_batch_size   , analysis_completed_pct , analysis_rows_per_sec , current_step_code , current_step_priority , max_analysis_priority , total_analysis_steps_weighted , completed_analysis_steps_weighted     , total_rows , imported_rows , import_completed_pct , import_rows_per_sec , last_progress_update , state        , error , review, edit_comment FROM public.import_job_clone(:es_job_id, 'import_es_clone');
@@ -209,7 +209,7 @@ SELECT COUNT(*) FROM (
     SELECT to_jsonb(c) FROM public.:"cloned_es_upload_table" AS c
 ) AS t;
 
-\echo "STATBUS-545: the cloned establishment job keeps the employees column it no longer maps"
+\echo "STATBUS-545: the cloned establishment job keeps the employees column it no longer knows, lists it, and does not read it"
 SELECT
     EXISTS (SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public'
@@ -218,22 +218,12 @@ SELECT
     EXISTS (SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public'
               AND table_name = (SELECT data_table_name FROM public.import_job WHERE slug = 'import_es_clone')
-              AND column_name = 'employees_raw') AS data_has_employees_raw,
-    (SELECT dc->>'purpose' FROM public.import_job AS j,
-            jsonb_array_elements(j.definition_snapshot->'import_data_column_list') AS dc
-      WHERE j.slug = 'import_es_clone' AND dc->>'column_name' = 'employees_raw') AS employees_raw_purpose,
-    NOT EXISTS (SELECT 1 FROM public.import_job AS j,
-                jsonb_array_elements(j.definition_snapshot->'import_mapping_list') AS m
-                WHERE j.slug = 'import_es_clone' AND m->'target_data_column'->>'column_name' = 'employees_raw') AS employees_raw_has_no_mapping,
-    (SELECT warning ? 'employees_raw' FROM public.import_job WHERE slug = 'import_es_clone') AS job_column_warning;
-SELECT
-    (SELECT count(*) FROM public.import_es_clone_data WHERE NULLIF(trim(employees_raw), '') IS NOT NULL) AS rows_with_employees,
-    (SELECT count(*) FROM public.import_es_clone_data WHERE warnings ? 'employees_raw') AS rows_warned_employees_raw;
--- The warning names the lifecycle cause: employees is a disabled statistical variable.
-SELECT DISTINCT warnings->>'employees_raw' AS row_warning
-FROM public.import_es_clone_data WHERE warnings ? 'employees_raw';
-SELECT warning->>'employees_raw' AS job_column_warning_text
-FROM public.import_job WHERE slug = 'import_es_clone';
+              AND column_name ~ '^employees') AS data_has_employees;
+SELECT jc.column_name, jc.use, jc.reason
+  FROM public.import_job_column AS jc
+  JOIN public.import_job AS j ON j.id = jc.job_id
+ WHERE j.slug = 'import_es_clone' AND jc.use <> 'used'
+ ORDER BY jc.ordinal;
 
 \echo "Checking import job statuses for cloned jobs"
 SELECT ij.slug,

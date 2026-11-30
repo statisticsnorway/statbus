@@ -47,12 +47,18 @@ test("the palette's clone keeps its source's answer for empty cells", async ({ s
     data: {
       definition_id: definition.id,
       edit_comment: e2eMarker,
-      upload_columns: ["tax_ident", "legal_unit_tax_ident", "name", "latitude", "longitude", "valid_from", "valid_to"],
       empty_cells: "upsert",
     },
   });
   expect(created.status()).toBe(201);
   const [source] = (await created.json()) as Job[];
+  const stated = await page.request.post("/rest/rpc/import_job_accept_upload_columns", {
+    data: {
+      p_job_id: source.id,
+      p_column_names: ["tax_ident", "legal_unit_tax_ident", "name", "latitude", "longitude", "valid_from", "valid_to"],
+    },
+  });
+  expect(stated.status()).toBe(200);
 
   await page.goto(`/import/jobs/${source.slug}/data`);
   await page.getByRole("button", { name: "Menu" }).click();

@@ -3,7 +3,7 @@ BEGIN;
 \i test/setup.sql
 
 -- dbmsxy: locations follow the same contract as the units (test 426). A job's file changes only the
--- location columns it carries (import_job.upload_columns): Erik's file of tax_ident, latitude and
+-- location columns it carries (public.import_job_column): Erik's file of tax_ident, latitude and
 -- longitude sets the coordinates of each establishment's stored physical location from the job's
 -- date, and its address, region and country stay. A blank cell keeps the stored value unless the
 -- job clears it (import_job.empty_cells). A unit without a stored location gets one whose country
@@ -37,9 +37,11 @@ $$;
 -- A job on a job-provided definition, valid from p_from, stating its file's columns.
 CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_columns text[], p_comment text)
 RETURNS void LANGUAGE sql AS $$
-    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
-    SELECT id, p_slug, p_from, 'infinity', p_comment, 'never', p_columns
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
+    SELECT id, p_slug, p_from, 'infinity', p_comment, false
       FROM public.import_definition WHERE slug = p_definition;
+    SELECT count(*) FROM public.import_job_accept_upload_columns(
+        p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug), p_column_names => p_columns);
 $$;
 
 -- A legal unit and three establishments of it from 2024-01-01: 427000101 and 427000102 with a

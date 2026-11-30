@@ -3,9 +3,9 @@ BEGIN;
 \i test/setup.sql
 
 -- dbmsxy: a clone of an import job (public.import_job_clone) states the columns its source's file
--- carried (import_job.upload_columns) before it copies the source's rows, and keeps the source's
--- choice for empty cells, so the clone writes what the source wrote. A source from before jobs
--- stated their columns carried its whole upload table, and the clone states all of it.
+-- carried (public.import_job_column) before it copies the source's rows, and keeps the source's
+-- choice for empty cells, so the clone writes what the source wrote. The clone reads those columns
+-- against the definition as it is now: a column it no longer knows is listed as unknown.
 -- Every job here is created without test/setup.sql's column default, as in production.
 
 CALL test.set_user_from_email('test.admin@statbus.org');
@@ -33,10 +33,12 @@ LANGUAGE sql AS $$
 $$;
 
 \echo "433.1 a base load: two legal units with a sector and a size"
-INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
-SELECT id, 'import_433_base', '2025-01-01', 'infinity', 'Test 433 base', 'never',
-       ARRAY['tax_ident', 'name', 'sector_code', 'unit_size_code']
+INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
+SELECT id, 'import_433_base', '2025-01-01', 'infinity', 'Test 433 base', false
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_433_base'),
+    p_column_names => ARRAY['tax_ident', 'name', 'sector_code', 'unit_size_code']);
 INSERT INTO public.import_433_base_upload (tax_ident, name, sector_code, unit_size_code) VALUES
     ('433000001', 'Clone One', '1110', 'sml'),
     ('433000002', 'Clone Two', '1110', 'sml');
@@ -45,11 +47,12 @@ SELECT slug, state, imported_rows FROM public.import_job WHERE slug = 'import_43
 SELECT * FROM pg_temp.lu_values('433');
 
 \echo "433.2 a job whose file has tax_ident, name and unit_size_code, whose empty cells clear (upsert)"
-INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review,
-                               upload_columns, empty_cells)
-SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', 'never',
-       ARRAY['tax_ident', 'name', 'unit_size_code'], 'upsert'
+INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, empty_cells)
+SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', false, 'upsert'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_433_source'),
+    p_column_names => ARRAY['tax_ident', 'name', 'unit_size_code']);
 INSERT INTO public.import_433_source_upload (tax_ident, name, unit_size_code) VALUES
     ('433000001', 'Clone One renamed', 'lrg'),
     ('433000002', 'Clone Two renamed', '');
@@ -58,8 +61,11 @@ SELECT slug, state, imported_rows, empty_cells_cleared_count FROM public.import_
 
 \echo "433.3 its clone states the same columns and empty-cell choice, and has the source's rows"
 SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_source'), 'import_433_clone')).slug;
-SELECT slug, state, upload_columns, empty_cells, total_rows
+SELECT slug, state, empty_cells, total_rows
   FROM public.import_job WHERE slug = 'import_433_clone';
+SELECT jc.ordinal, jc.column_name, jc.use
+  FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
+ WHERE j.slug = 'import_433_clone' ORDER BY jc.ordinal;
 
 \echo "433.4 processed, the clone writes what the source wrote (its edit comment shows it): names and sizes, the sector kept, size 2 cleared"
 UPDATE public.import_job SET edit_comment = 'Test 433 clone' WHERE slug = 'import_433_clone';
@@ -67,15 +73,14 @@ CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, imported_rows, empty_cells_cleared_count FROM public.import_job WHERE slug = 'import_433_clone';
 SELECT * FROM pg_temp.lu_values('433');
 
-\echo "433.5 a source from before jobs stated their columns: its clone states every column of the source's upload table"
-UPDATE public.import_job SET upload_columns = NULL WHERE slug = 'import_433_base';
-SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_base'), 'import_433_old_clone')).slug;
-SELECT slug, state, empty_cells, total_rows FROM public.import_job WHERE slug = 'import_433_old_clone';
-SELECT upload_columns @> ARRAY['tax_ident', 'name', 'sector_code', 'unit_size_code'] AS states_the_file_columns,
-       upload_columns = (SELECT array_agg(c.column_name::text ORDER BY c.ordinal_position)
-                           FROM information_schema.columns AS c
-                          WHERE c.table_schema = 'public' AND c.table_name = 'import_433_base_upload'
-                            AND c.column_name <> 'row_id') AS states_the_whole_upload_table
-  FROM public.import_job WHERE slug = 'import_433_old_clone';
+\echo "433.5 a clone made after the definition dropped a column lists it as unknown, and does not read it"
+DELETE FROM public.import_source_column AS sc
+ USING public.import_definition AS d
+ WHERE d.id = sc.definition_id AND d.slug = 'legal_unit_job_provided' AND sc.column_name = 'sector_code';
+SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_base'), 'import_433_late_clone')).slug;
+SELECT jc.ordinal, jc.column_name, jc.use
+  FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
+ WHERE j.slug = 'import_433_late_clone' ORDER BY jc.ordinal;
+SELECT slug, state, total_rows FROM public.import_job WHERE slug = 'import_433_late_clone';
 
 ROLLBACK;

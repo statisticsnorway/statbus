@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
 
-// dbmsxy: the upload page states the file's columns on the job (import_job.upload_columns) and the
+// dbmsxy: the upload page states the file's columns on the job (public.import_job_column) and the
 // upload route checks the file against them. A column the import does not know is never dropped
 // silently (owner 2026-11-30 06:33): one warning names it, and Upload waits until the person ticks
 // "Upload without them"; the file's own dates, which the job does not read, are named as such. The
@@ -38,19 +38,19 @@ test("a file with unknown columns uploads only after the person confirms; the jo
   await uploadButton.click();
   expect((await upload).status()).toBe(200);
 
-  const [stored] = await rest<{ upload_columns: string[] | null }[]>(
+  const stated = await rest<{ column_name: string; use: string }[]>(
     page,
-    `import_job?select=upload_columns&id=eq.${job.id}`
+    `import_job_column?select=column_name,use&job_id=eq.${job.id}&order=ordinal`
   );
-  expect(stored.upload_columns).toEqual([
-    "tax_ident",
-    "legal_unit_tax_ident",
-    "name",
-    "latitude",
-    "longitude",
-    "valid_from",
-    "valid_to",
-    "my_notes",
+  expect(stated).toEqual([
+    { column_name: "tax_ident", use: "used" },
+    { column_name: "legal_unit_tax_ident", use: "used" },
+    { column_name: "name", use: "used" },
+    { column_name: "latitude", use: "used" },
+    { column_name: "longitude", use: "used" },
+    { column_name: "valid_from", use: "filled_by_job" },
+    { column_name: "valid_to", use: "filled_by_job" },
+    { column_name: "my_notes", use: "unknown" },
   ]);
 
   const removed = await page.request.delete(`/rest/import_job?id=eq.${job.id}`);

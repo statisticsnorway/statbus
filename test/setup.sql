@@ -164,29 +164,29 @@ BEGIN
 END;
 $remove_pg_temp_for_tx_user_switch$;
 
--- Tests only: a job created in a test states that its file carries every column of its upload
--- table (public.import_job.upload_columns), as the browser does for a file with every column.
--- Production has no such default: a job states its file's columns before its rows. A test of
--- a smaller file sets upload_columns itself. The trigger name sorts after
--- import_job_derive_trigger, which builds the definition snapshot it reads.
+-- Tests only: a job created in a test states that its file carries every source column of its
+-- definition (public.import_job_accept_upload_columns), as the browser does for a file with every
+-- column. Production has no such default: a job states its file's columns before its rows. A test
+-- of a smaller file states its own header, which replaces this one while no row has arrived. The
+-- trigger runs after import_job_generate (AFTER triggers fire by name), which makes the upload table.
 CREATE OR REPLACE FUNCTION test.import_job_upload_columns_default() RETURNS trigger
 LANGUAGE plpgsql AS $test_import_job_upload_columns_default$
 BEGIN
     -- A test of the production path sets test.upload_columns_default = 'off' for its job.
     IF current_setting('test.upload_columns_default', true) IS NOT DISTINCT FROM 'off' THEN
-        RETURN NEW;
+        RETURN NULL;
     END IF;
-    IF NEW.upload_columns IS NULL THEN
-        NEW.upload_columns := ARRAY(
+    PERFORM public.import_job_accept_upload_columns(
+        p_job_id => NEW.id,
+        p_column_names => ARRAY(
             SELECT sc->>'column_name'
               FROM jsonb_array_elements(NEW.definition_snapshot->'import_source_column_list') AS sc
-             ORDER BY (sc->>'priority')::integer);
-    END IF;
-    RETURN NEW;
+             ORDER BY (sc->>'priority')::integer));
+    RETURN NULL;
 END;
 $test_import_job_upload_columns_default$;
 CREATE OR REPLACE TRIGGER test_import_job_upload_columns_default
-    BEFORE INSERT ON public.import_job
+    AFTER INSERT ON public.import_job
     FOR EACH ROW EXECUTE FUNCTION test.import_job_upload_columns_default();
 \o
 \set ECHO all

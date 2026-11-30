@@ -466,8 +466,9 @@ export default function ImportJobDataPage() {
         .replace(/\b\w/g, (c) => c.toUpperCase());
 
       // import_job.warning is keyed by data column, like the row warnings. A
-      // column the definition does not map (purpose 'ignored', STATBUS-545)
-      // carries its warning here; the header shows it and greys the column.
+      // job uploaded before its file's columns were listed (public.import_job_column)
+      // can carry a warning for a column its definition did not map; the header
+      // shows it and greys the column.
       const columnWarning =
         jobColumnWarnings[rawKey] ?? jobColumnWarnings[baseKey];
 

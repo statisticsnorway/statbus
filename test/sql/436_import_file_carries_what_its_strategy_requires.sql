@@ -3,7 +3,7 @@ BEGIN;
 \i test/setup.sql
 
 -- dbmsxy rule 3: what a file must carry is declared per import step (import_data_column.file_requires)
--- and checked on its header (import_job.upload_columns) when the job states it, before any row is
+-- and checked on its header (public.import_job_accept_upload_columns) when the job states it, before any row is
 -- read, from the definition's strategy. Every file names its unit: at least one column of the
 -- identifier step. A file whose strategy may create units (insert_only, insert_or_update) also
 -- carries what a new unit cannot get any other way: its name, and, for an establishment of a legal
@@ -42,7 +42,8 @@ $$;
 -- States a header and shows whether the job takes it, or the refusal.
 CREATE FUNCTION pg_temp.state_header(p_slug text, p_columns text[]) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
-    UPDATE public.import_job SET upload_columns = p_columns WHERE slug = p_slug;
+    PERFORM public.import_job_accept_upload_columns(
+        p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug), p_column_names => p_columns);
     RETURN 'taken';
 EXCEPTION WHEN check_violation THEN
     RETURN SQLERRM;
@@ -51,7 +52,8 @@ END $$;
 CREATE FUNCTION pg_temp.state_header_hint(p_slug text, p_columns text[]) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE v_hint text;
 BEGIN
-    UPDATE public.import_job SET upload_columns = p_columns WHERE slug = p_slug;
+    PERFORM public.import_job_accept_upload_columns(
+        p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug), p_column_names => p_columns);
     RETURN 'taken';
 EXCEPTION WHEN check_violation THEN
     GET STACKED DIAGNOSTICS v_hint = PG_EXCEPTION_HINT;

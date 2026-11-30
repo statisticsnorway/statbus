@@ -3030,10 +3030,10 @@ SELECT slug, description, note, time_frame_ident, default_valid_from, default_va
 (1 row)
 
 -- Clone establishment job. STATBUS-545: the statistical variable employees is
--- disabled after the original job ran, so the current definition no longer maps
--- the file's employees column. The clone keeps it: in the upload table as is,
--- in the data table as the display-only column employees_raw with purpose
--- ignored, with a warning on every row that has a value and one on the column.
+-- disabled after the original job ran, so the current definition no longer knows
+-- the file's employees column. The clone keeps it in the upload table as is and
+-- lists it as unknown, naming the cause (public.import_job_column); the data
+-- table holds only what the clone uses, so it has no employees column.
 UPDATE public.stat_definition SET enabled = false WHERE code = 'employees';
 NOTICE:  Dropped index su_ei_person_ident_idx
 NOTICE:  Dropped index su_ei_stat_ident_idx
@@ -3104,8 +3104,8 @@ SELECT COUNT(*) FROM (
      0
 (1 row)
 
-\echo "STATBUS-545: the cloned establishment job keeps the employees column it no longer maps"
-"STATBUS-545: the cloned establishment job keeps the employees column it no longer maps"
+\echo "STATBUS-545: the cloned establishment job keeps the employees column it no longer knows, lists it, and does not read it"
+"STATBUS-545: the cloned establishment job keeps the employees column it no longer knows, lists it, and does not read it"
 SELECT
     EXISTS (SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public'
@@ -3114,40 +3114,20 @@ SELECT
     EXISTS (SELECT 1 FROM information_schema.columns
             WHERE table_schema = 'public'
               AND table_name = (SELECT data_table_name FROM public.import_job WHERE slug = 'import_es_clone')
-              AND column_name = 'employees_raw') AS data_has_employees_raw,
-    (SELECT dc->>'purpose' FROM public.import_job AS j,
-            jsonb_array_elements(j.definition_snapshot->'import_data_column_list') AS dc
-      WHERE j.slug = 'import_es_clone' AND dc->>'column_name' = 'employees_raw') AS employees_raw_purpose,
-    NOT EXISTS (SELECT 1 FROM public.import_job AS j,
-                jsonb_array_elements(j.definition_snapshot->'import_mapping_list') AS m
-                WHERE j.slug = 'import_es_clone' AND m->'target_data_column'->>'column_name' = 'employees_raw') AS employees_raw_has_no_mapping,
-    (SELECT warning ? 'employees_raw' FROM public.import_job WHERE slug = 'import_es_clone') AS job_column_warning;
- upload_has_employees | data_has_employees_raw | employees_raw_purpose | employees_raw_has_no_mapping | job_column_warning 
-----------------------+------------------------+-----------------------+------------------------------+--------------------
- t                    | t                      | ignored               | t                            | t
+              AND column_name ~ '^employees') AS data_has_employees;
+ upload_has_employees | data_has_employees 
+----------------------+--------------------
+ t                    | f
 (1 row)
 
-SELECT
-    (SELECT count(*) FROM public.import_es_clone_data WHERE NULLIF(trim(employees_raw), '') IS NOT NULL) AS rows_with_employees,
-    (SELECT count(*) FROM public.import_es_clone_data WHERE warnings ? 'employees_raw') AS rows_warned_employees_raw;
- rows_with_employees | rows_warned_employees_raw 
----------------------+---------------------------
-                 351 |                       351
-(1 row)
-
--- The warning names the lifecycle cause: employees is a disabled statistical variable.
-SELECT DISTINCT warnings->>'employees_raw' AS row_warning
-FROM public.import_es_clone_data WHERE warnings ? 'employees_raw';
-                     row_warning                     
------------------------------------------------------
- Ignored: statistical variable employees is disabled
-(1 row)
-
-SELECT warning->>'employees_raw' AS job_column_warning_text
-FROM public.import_job WHERE slug = 'import_es_clone';
-                     job_column_warning_text                      
-------------------------------------------------------------------
- Ignored: statistical variable employees is disabled (351 values)
+SELECT jc.column_name, jc.use, jc.reason
+  FROM public.import_job_column AS jc
+  JOIN public.import_job AS j ON j.id = jc.job_id
+ WHERE j.slug = 'import_es_clone' AND jc.use <> 'used'
+ ORDER BY jc.ordinal;
+ column_name |   use   |                   reason                   
+-------------+---------+--------------------------------------------
+ employees   | unknown | Statistical variable employees is disabled
 (1 row)
 
 \echo "Checking import job statuses for cloned jobs"

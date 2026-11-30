@@ -29,12 +29,13 @@ test("the upload page refuses a sector and a legal form column for establishment
   );
   await expect(page.getByRole("button", { name: /^Upload/ })).toBeDisabled();
 
-  const [stored] = await rest<{ state: string; upload_columns: string[] | null }[]>(
-    page,
-    `import_job?select=state,upload_columns&id=eq.${job.id}`
-  );
+  const [stored] = await rest<{ state: string }[]>(page, `import_job?select=state&id=eq.${job.id}`);
   expect(stored.state).toBe("waiting_for_upload");
-  expect(stored.upload_columns).toBeNull();
+  const statedColumns = await rest<{ column_name: string }[]>(
+    page,
+    `import_job_column?select=column_name&job_id=eq.${job.id}`
+  );
+  expect(statedColumns).toEqual([]);
 
   const removed = await page.request.delete(`/rest/import_job?id=eq.${job.id}`);
   expect(removed.ok()).toBeTruthy();

@@ -157,7 +157,8 @@ DECLARE
             '{"schema": "public", "name": "import_source_column_type", "type": "VIEW"}'::jsonb,
             '{"schema": "public", "name": "import_data_column", "class": "transient"}'::jsonb,
             '{"schema": "public", "name": "import_mapping", "class": "transient"}'::jsonb,
-            '{"schema": "public", "name": "import_job", "class": "transient"}'::jsonb
+            '{"schema": "public", "name": "import_job", "class": "transient"}'::jsonb,
+            '{"schema": "public", "name": "import_job_column", "class": "transient"}'::jsonb
         )),
         (6, 1, 1, 'Worker System', 'Handles background processing. A long-running worker process calls `worker.process_tasks()` to process tasks synchronously.', jsonb_build_array(
             '{"schema": "worker", "name": "tasks", "class": "infrastructure"}'::jsonb,

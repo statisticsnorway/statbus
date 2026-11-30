@@ -361,36 +361,20 @@ export async function POST(request: NextRequest) {
         throw new Error("CSV header row contains only system columns.");
       }
 
-      // A file downloaded from an earlier job can carry columns this job's
-      // definition no longer maps (e.g. a disabled statistical variable). They
-      // are kept as ignored columns (STATBUS-545) so the COPY below succeeds;
-      // see public.import_job_accept_upload_columns.
+      // The job states its file's columns before the rows arrive (public.import_job_column, through
+      // public.import_job_accept_upload_columns): each column with what the job does with it. The
+      // upload table gets a column for each one the definition does not name, so the COPY below
+      // takes the file as it is; the data table gets only the columns the job uses. The upload page
+      // states the same header first; stating it again here, before any row, gives the same list.
+      // rawHeaders are already unquoted and trimmed (csvHeaderNames).
       const headerNames = rawHeaders.filter(h => !isDownloadSystemColumn(h));
-      const accepted = await pgClient.query(
-        'SELECT public.import_job_accept_upload_columns($1, $2::text[]) AS added',
-        [job.id, headerNames]
-      );
-      const addedColumns: string[] = accepted.rows[0]?.added ?? [];
-      if (addedColumns.length > 0) {
-        logger.info({ jobId: job.id, addedColumns }, `Kept columns the import definition does not map`);
-      }
-
-      // The job states its file's columns before the rows arrive (public.import_job.upload_columns):
-      // processing writes only what these columns give. The upload page states them first; for a
-      // client that did not (curl, API), the header states them here. A stated list that differs
-      // from the header is refused, so the job never processes columns other than the file's.
       const stated = await pgClient.query(
-        `UPDATE public.import_job
-            SET upload_columns = COALESCE(upload_columns, $2::text[])
-          WHERE id = $1
-         RETURNING upload_columns, (upload_columns @> $2::text[] AND upload_columns <@ $2::text[]) AS same`,
+        'SELECT column_name, use FROM public.import_job_accept_upload_columns($1, $2::text[])',
         [job.id, headerNames]
       );
-      const statedRow = stated.rows[0] as { upload_columns: string[]; same: boolean } | undefined;
-      if (statedRow && !statedRow.same) {
-        throw new Error(
-          `The file's columns (${headerNames.join(', ')}) differ from the columns stated for this job (${statedRow.upload_columns.join(', ')}).`
-        );
+      const notUsed = (stated.rows as { column_name: string; use: string }[]).filter(r => r.use !== 'used');
+      if (notUsed.length > 0) {
+        logger.info({ jobId: job.id, notUsed }, `File columns the job does not use`);
       }
 
       const columns = headers.join(', ');

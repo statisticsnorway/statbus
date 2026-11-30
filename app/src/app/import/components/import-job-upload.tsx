@@ -128,23 +128,30 @@ export function ImportJobUpload({
     setError(null);
 
     try {
-      // dbmsxy: the job records which columns this file carries, and what its empty cells do,
-      // before any row is sent; the import writes those columns and no others.
+      // dbmsxy: the job records what its empty cells do and which columns this file carries, each
+      // with what the job does with it (public.import_job_column), before any row is sent; the
+      // import writes the used columns and no others.
       const client = await getBrowserRestClient();
       const columns = uploadColumns(
         preview.columnNames,
         jobSourceColumns(job.definition_snapshot)
       );
-      const { error: columnsError } = await client
+      const { error: emptyCellsError } = await client
         .from("import_job")
-        .update({
-          // The file's header, as the upload route compares it (route.ts): an ignored column is
-          // kept in the upload table and never written (import.listed_raw_columns maps only the
-          // definition's source columns).
-          upload_columns: columns.map((c) => c.name),
-          empty_cells: jobEmptyCells,
-        })
+        .update({ empty_cells: jobEmptyCells })
         .eq("id", job.id);
+      if (emptyCellsError) {
+        throw new Error(
+          `Could not record what empty cells do: ${emptyCellsError.message}`
+        );
+      }
+      const { error: columnsError } = await client.rpc(
+        "import_job_accept_upload_columns",
+        {
+          p_job_id: job.id,
+          p_column_names: columns.map((c) => c.name),
+        }
+      );
       if (columnsError) {
         throw new Error(
           `Could not record the file's columns: ${columnsError.message}`

@@ -1398,7 +1398,6 @@ export type Database = {
           truncate_overlong: boolean
           unique_units: boolean | null
           updated_at: string
-          upload_columns: string[] | null
           upload_table_name: string
           user_id: number | null
           warning: Json | null
@@ -1450,7 +1449,6 @@ export type Database = {
           truncate_overlong?: boolean
           unique_units?: boolean | null
           updated_at?: string
-          upload_columns?: string[] | null
           upload_table_name: string
           user_id?: number | null
           warning?: Json | null
@@ -1502,7 +1500,6 @@ export type Database = {
           truncate_overlong?: boolean
           unique_units?: boolean | null
           updated_at?: string
-          upload_columns?: string[] | null
           upload_table_name?: string
           user_id?: number | null
           warning?: Json | null
@@ -1521,6 +1518,41 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "user"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
+      import_job_column: {
+        Row: {
+          column_name: string
+          data_column: string | null
+          job_id: number
+          ordinal: number
+          reason: string | null
+          use: Database["public"]["Enums"]["import_job_column_use"]
+        },
+        Insert: {
+          column_name: string
+          data_column?: string | null
+          job_id: number
+          ordinal: number
+          reason?: string | null
+          use: Database["public"]["Enums"]["import_job_column_use"]
+        },
+        Update: {
+          column_name?: string
+          data_column?: string | null
+          job_id?: number
+          ordinal?: number
+          reason?: string | null
+          use?: Database["public"]["Enums"]["import_job_column_use"]
+        },
+        Relationships: [
+          {
+            foreignKeyName: "import_job_column_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "import_job"
             referencedColumns: ["id"]
           }
         ]
@@ -14841,7 +14873,7 @@ export type Database = {
           p_job_id?: number
           p_column_names?: string[]
         }
-        Returns: string[]
+        Returns: Database["public"]["Tables"]["import_job_column"]["Row"][]
       },
       import_job_clone: {
         Args: {
@@ -14849,6 +14881,13 @@ export type Database = {
           p_slug?: string
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
+      import_job_preview_columns: {
+        Args: {
+          p_job_id?: number
+          p_column_names?: string[]
+        }
+        Returns: Record<string, unknown>[]
       },
       in_use: {
         Args: {
@@ -16573,6 +16612,7 @@ export type Database = {
           | "nothing"
           | "one_of_step"
           | "one_of_step_when_inserting",
+      import_job_column_use: "used" | "ignored" | "unknown" | "filled_by_job",
       import_job_state: 
           | "waiting_for_upload"
           | "upload_completed"
@@ -16846,6 +16886,7 @@ export const Constants = {
         "one_of_step",
         "one_of_step_when_inserting"
       ],
+      import_job_column_use: ["used", "ignored", "unknown", "filled_by_job"],
       import_job_state: [
         "waiting_for_upload",
         "upload_completed",

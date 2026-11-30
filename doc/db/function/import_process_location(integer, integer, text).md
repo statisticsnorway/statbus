@@ -58,7 +58,7 @@ BEGIN
         RAISE EXCEPTION '[Job %] process_location: Unhandled job mode % for unit ID selection.', p_job_id, v_job_mode;
     END IF;
 
-    -- dbmsxy: the source view writes only what the job's file gives (public.import_job.upload_columns),
+    -- dbmsxy: the source view writes only what the job's file gives (its used columns, public.import_job_column),
     -- as for units (import.process_legal_unit). A location the unit already has (found by its natural
     -- key: the unit and the location type) takes a value only where a listed raw column of it has a
     -- value in the row; elsewhere NULL, which the PATCH merge keeps as stored. A row whose listed

@@ -10,6 +10,8 @@ AS $function$
     WHERE item.target_data_column->>'purpose' = 'source_input'
       AND (item.mapping->>'source_value' IS NOT NULL
            OR item.mapping->>'source_expression' IS NOT NULL
-           OR (item.source_column->>'column_name') = ANY (job.upload_columns));
+           OR EXISTS (SELECT 1 FROM public.import_job_column AS jc
+                       WHERE jc.job_id = job.id AND jc.use = 'used'
+                         AND jc.column_name = item.source_column->>'column_name'));
 $function$
 ```

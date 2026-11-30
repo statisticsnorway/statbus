@@ -2,8 +2,9 @@
  * The columns an upload carries (dbmsxy). The file's header is matched against the import job's
  * source columns (definition_snapshot.import_source_column_list) before anything is sent: a
  * column the job knows is imported, one it does not know is ignored and named so. The job records
- * the whole header as upload_columns (the upload route checks the file against it); the import
- * writes only the imported columns, so a column absent from the file never changes a stored value.
+ * the whole header in its column list (public.import_job_column, through
+ * import_job_accept_upload_columns); the import writes only the used columns, so a column absent
+ * from the file never changes a stored value.
  */
 
 /** One header column of the chosen file, and whether this import takes it. */
