@@ -1,113 +1,95 @@
 /**
- * The columns an upload carries (dbmsxy). The file's header is matched against the import job's
- * source columns (definition_snapshot.import_source_column_list) before anything is sent: a
- * column the job knows is imported, one it does not know is ignored and named so. The job records
- * the whole header in its column list (public.import_job_column, through
- * import_job_accept_upload_columns); the import writes only the used columns, so a column absent
- * from the file never changes a stored value.
+ * The columns an upload carries (dbmsxy). The database answers what the job does with each column
+ * of the file's header (public.import_job_preview_columns, without saving); these helpers turn that
+ * answer into what the upload page shows. The upload states the header on the job
+ * (public.import_job_accept_upload_columns), which records the same answer in public.import_job_column.
  */
+import type { Enums } from "@/lib/database.types";
 
-/** One header column of the chosen file, and whether this import takes it. */
-export interface UploadColumn {
-  name: string;
-  imported: boolean;
-}
+export type ColumnUse = Enums<"import_job_column_use">;
 
-/** A job's source column as its definition snapshot lists it. */
-interface SourceColumn {
+/** One row of public.import_job_preview_columns: a header column and what the job does with it. */
+export interface PreviewColumn {
+  ordinal: number;
   column_name: string;
+  use: ColumnUse;
+  data_column: string | null;
+  reason: string | null;
 }
 
-/** The source column names of a job, from its definition snapshot. */
-export function jobSourceColumns(definitionSnapshot: unknown): string[] {
-  const list = (
-    definitionSnapshot as { import_source_column_list?: SourceColumn[] } | null
-  )?.import_source_column_list;
-  return Array.isArray(list) ? list.map((c) => c.column_name) : [];
-}
-
-/**
- * The file's header, each column marked imported or ignored. Header names are compared as the
- * upload route sends them: trimmed, case-sensitive.
- */
-export function uploadColumns(
-  header: string[],
-  sourceColumns: string[]
-): UploadColumn[] {
-  const known = new Set(sourceColumns);
-  return header
-    .map((name) => name.trim())
-    .filter((name) => name !== "")
-    .map((name) => ({ name, imported: known.has(name) }));
-}
-
-/** The imported columns, in file order: those the import writes, and those a blank cell may clear. */
-export function importedColumnNames(columns: UploadColumn[]): string[] {
-  return columns.filter((c) => c.imported).map((c) => c.name);
-}
-
-/**
- * What the import does with one column of the file (dbmsxy, owner 2026-11-30 06:33):
- * imported: a column of this import, written;
- * ignored_by_definition: a column the definition names and skips on purpose (import_mapping.is_ignored),
- *   shown as such, no confirmation needed;
- * unknown: a column the definition does not know; the person confirms uploading without it.
- */
-export type ColumnStatus = "imported" | "ignored_by_definition" | "unknown";
-
-/** One header column of the file and what the import does with it. */
-export interface FileColumn {
+/** A column the definition does not know, with the known cause when there is one. */
+export interface UnknownColumn {
   name: string;
-  status: ColumnStatus;
+  reason: string | null;
 }
 
-interface SnapshotSourceColumn {
-  id: number;
-  column_name: string;
-}
-interface SnapshotMappingItem {
-  source_column?: { id?: number } | null;
+/** Columns the job fills itself for one reason, e.g. its dates from its time frame. */
+export interface FilledByJobGroup {
+  reason: string;
+  names: string[];
 }
 
-/**
- * The file's header (trimmed, blank cells dropped), each column with what the import does with it.
- * A source column the definition ignores (import_mapping.is_ignored) is in the snapshot's source
- * columns but has no entry in its mapping list, which holds the mappings to a data column
- * (admin.import_job_derive).
- */
-export function columnStatuses(header: string[], definitionSnapshot: unknown): FileColumn[] {
-  const snapshot = definitionSnapshot as {
-    import_source_column_list?: SnapshotSourceColumn[];
-    import_mapping_list?: SnapshotMappingItem[];
-  } | null;
-  const sources = Array.isArray(snapshot?.import_source_column_list) ? snapshot.import_source_column_list : [];
-  const mappings = Array.isArray(snapshot?.import_mapping_list) ? snapshot.import_mapping_list : [];
-  const mappedIds = new Set(mappings.map((m) => m.source_column?.id).filter((id) => id != null));
-  const byName = new Map(sources.map((s) => [s.column_name, s]));
-  return header
-    .map((name) => name.trim())
-    .filter((name) => name !== "")
-    .map((name) => {
-      const source = byName.get(name);
-      const status: ColumnStatus = !source
-        ? "unknown"
-        : mappedIds.has(source.id)
-          ? "imported"
-          : "ignored_by_definition";
-      return { name, status };
-    });
+/** What the upload page shows about the file's columns. */
+export interface UploadColumnsView {
+  used: string[];
+  ignored: string[];
+  unknown: UnknownColumn[];
+  filledByJob: FilledByJobGroup[];
 }
 
-/** The validity columns a file may carry; a job that takes its period elsewhere does not read them. */
-const VALIDITY_COLUMNS = ["valid_from", "valid_to", "valid_until"];
+/** The file's header as the upload sends it: trimmed, blank header cells dropped. */
+export function headerNames(header: string[]): string[] {
+  return header.map((name) => name.trim()).filter((name) => name !== "");
+}
 
-/**
- * The file's validity columns this import does not read, in file order: the job takes its period
- * from its time frame, so the file's own dates are not used. A person who put dates in the file meant
- * them, so the upload page says so beside the confirmation.
- */
-export function unreadValidityColumns(columns: FileColumn[]): string[] {
-  return columns.filter((c) => c.status === "unknown" && VALIDITY_COLUMNS.includes(c.name)).map((c) => c.name);
+/** The database's answer, in file order, turned into the view; `hidden` columns are named elsewhere. */
+export function uploadColumnsView(
+  rows: PreviewColumn[],
+  hidden: string[] = []
+): UploadColumnsView {
+  const shown = [...rows]
+    .sort((a, b) => a.ordinal - b.ordinal)
+    .filter((r) => !hidden.includes(r.column_name));
+  const filledByJob: FilledByJobGroup[] = [];
+  for (const r of shown.filter((r) => r.use === "filled_by_job")) {
+    const reason = r.reason ?? "The job fills these values itself";
+    const group = filledByJob.find((g) => g.reason === reason);
+    if (group) group.names.push(r.column_name);
+    else filledByJob.push({ reason, names: [r.column_name] });
+  }
+  return {
+    used: shown.filter((r) => r.use === "used").map((r) => r.column_name),
+    ignored: shown.filter((r) => r.use === "ignored").map((r) => r.column_name),
+    unknown: shown
+      .filter((r) => r.use === "unknown")
+      .map((r) => ({ name: r.column_name, reason: r.reason })),
+    filledByJob,
+  };
+}
+
+/** "a", "a and b", "a, b and c". */
+function listNames(names: string[]): string {
+  return names.length <= 1
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** The line for columns the job fills itself, phrased from the database's reason. */
+export function filledByJobMessage(group: FilledByJobGroup): string {
+  const verb = group.names.length === 1 ? "is" : "are";
+  return `${group.reason}, so the file's ${listNames(group.names)} ${verb} not used.`;
+}
+
+/** The amber warning's text for columns the definition does not know. */
+export function unknownColumnsMessage(unknown: UnknownColumn[]): string {
+  const count =
+    unknown.length === 1
+      ? "1 column is not part of this import"
+      : `${unknown.length} columns are not part of this import`;
+  const named = unknown
+    .map((c) => (c.reason ? `${c.name} (${c.reason})` : c.name))
+    .join(", ");
+  return `${count}: ${named}. Their values will not be imported.`;
 }
 
 /**
@@ -135,9 +117,7 @@ export function refusedColumns(
   mode: string | null
 ): string[] {
   if (mode !== "establishment_formal") return [];
-  return header
-    .map((name) => name.trim())
-    .filter((name) => LEGAL_UNIT_COLUMNS.includes(name));
+  return headerNames(header).filter((name) => LEGAL_UNIT_COLUMNS.includes(name));
 }
 
 /** Why the upload is refused, naming the columns and what to do. */

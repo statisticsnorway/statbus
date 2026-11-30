@@ -18,13 +18,14 @@ import { describeError } from "@/lib/error-format";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { cn } from "@/lib/utils";
 import {
-  columnStatuses,
+  filledByJobMessage,
+  headerNames,
   jobMode,
-  jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
-  unreadValidityColumns,
-  uploadColumns,
+  unknownColumnsMessage,
+  uploadColumnsView,
+  type PreviewColumn,
 } from "./upload-columns";
 
 type ImportJob = Tables<"import_job">;
@@ -72,7 +73,37 @@ export function ImportJobUpload({
   // dbmsxy (owner 2026-11-30 06:33): columns the definition does not know are confirmed, never dropped
   // silently; Upload waits until the person ticks "Upload without them".
   const [unknownConfirmed, setUnknownConfirmed] = useState(false);
+  // dbmsxy: the database's answer for each column of the file (public.import_job_preview_columns).
+  const [previewColumns, setPreviewColumns] = useState<PreviewColumn[] | null>(null);
   const router = useRouter();
+  const jobId = job?.id ?? null;
+  const headerKey = preview ? JSON.stringify(headerNames(preview.columnNames)) : null;
+
+  useGuardedEffect(
+    () => {
+      setPreviewColumns(null);
+      if (jobId == null || headerKey == null) return;
+      let cancelled = false;
+      (async () => {
+        const client = await getBrowserRestClient();
+        const { data, error: previewError } = await client.rpc("import_job_preview_columns", {
+          p_job_id: jobId,
+          p_column_names: JSON.parse(headerKey) as string[],
+        });
+        if (cancelled) return;
+        if (previewError) {
+          setError(`Could not read what this import does with the file's columns: ${previewError.message}`);
+          return;
+        }
+        setPreviewColumns(data as unknown as PreviewColumn[]);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    },
+    [jobId, headerKey],
+    "ImportJobUpload:previewColumns"
+  );
 
   useGuardedEffect(
     () => {
@@ -118,7 +149,8 @@ export function ImportJobUpload({
   const handleConfirmUpload = useCallback(async () => {
     if (!file || !job || !preview) return;
     if (refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0) return;
-    const hasUnknown = columnStatuses(preview.columnNames, job.definition_snapshot).some((c) => c.status === "unknown");
+    if (!previewColumns) return;
+    const hasUnknown = previewColumns.some((c) => c.use === "unknown");
     if (hasUnknown && !unknownConfirmed) return;
     if (sendingRef.current) return;
     sendingRef.current = true;
@@ -132,10 +164,6 @@ export function ImportJobUpload({
       // with what the job does with it (public.import_job_column), before any row is sent; the
       // import writes the used columns and no others.
       const client = await getBrowserRestClient();
-      const columns = uploadColumns(
-        preview.columnNames,
-        jobSourceColumns(job.definition_snapshot)
-      );
       const { error: emptyCellsError } = await client
         .from("import_job")
         .update({ empty_cells: jobEmptyCells })
@@ -149,7 +177,7 @@ export function ImportJobUpload({
         "import_job_accept_upload_columns",
         {
           p_job_id: job.id,
-          p_column_names: columns.map((c) => c.name),
+          p_column_names: headerNames(preview.columnNames),
         }
       );
       if (columnsError) {
@@ -222,6 +250,7 @@ export function ImportJobUpload({
     file,
     job,
     preview,
+    previewColumns,
     jobSlug,
     refreshRelevantCounts,
     emptyCells,
@@ -383,52 +412,44 @@ export function ImportJobUpload({
                     purpose (import_mapping.is_ignored), shown calmly; and those it does not know, one
                     warning the person confirms (owner 2026-11-30 06:33). A column the import refuses
                     (2tsdqp, below) is named only in the refusal. */}
-                {(() => {
+                {previewColumns ? (() => {
                   const refused = refusedColumns(preview.columnNames, jobMode(job.definition_snapshot));
-                  const columns = columnStatuses(preview.columnNames, job.definition_snapshot).filter(
-                    (c) => !refused.includes(c.name)
-                  );
-                  const imported = columns.filter((c) => c.status === "imported");
-                  const skipped = columns.filter((c) => c.status === "ignored_by_definition");
-                  const unknown = columns.filter((c) => c.status === "unknown");
-                  const unreadDates = unreadValidityColumns(columns);
+                  const view = uploadColumnsView(previewColumns, refused);
                   return (
                     <div className="text-xs text-gray-700 space-y-2" data-upload-columns="">
                       <div className="space-y-1">
                         <p className="font-medium">This file changes these columns, and no others:</p>
                         <div className="flex flex-wrap gap-1">
-                          {imported.map((c) => (
-                            <span key={c.name} className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-900">
-                              {c.name}
+                          {view.used.map((name) => (
+                            <span key={name} className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-900">
+                              {name}
                             </span>
                           ))}
                         </div>
                       </div>
-                      {skipped.length > 0 && (
+                      {view.filledByJob.map((group) => (
+                        <p
+                          key={group.reason}
+                          className="text-gray-500"
+                          data-upload-columns-filled-by-job={group.names.join(",")}
+                        >
+                          {filledByJobMessage(group)}
+                        </p>
+                      ))}
+                      {view.ignored.length > 0 && (
                         <p className="text-gray-500" data-upload-columns-skipped="">
-                          Not imported, as this import is set up: {skipped.map((c) => c.name).join(", ")}
+                          Not imported, as this import is set up: {view.ignored.join(", ")}
                         </p>
                       )}
-                      {unknown.length > 0 && (
+                      {view.unknown.length > 0 && (
                         <div
                           className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 space-y-1"
-                          data-upload-columns-unknown={unknown.map((c) => c.name).join(",")}
+                          data-upload-columns-unknown={view.unknown.map((c) => c.name).join(",")}
                         >
                           <p className="flex items-start gap-1.5 font-medium">
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span>
-                              {unknown.length === 1
-                                ? "1 column is not part of this import"
-                                : `${unknown.length} columns are not part of this import`}
-                              : {unknown.map((c) => c.name).join(", ")}. Their values will not be imported.
-                            </span>
+                            <span>{unknownColumnsMessage(view.unknown)}</span>
                           </p>
-                          {unreadDates.length > 0 && (
-                            <p className="pl-5" data-upload-columns-unread-dates="">
-                              The job takes its dates from its time frame, so the file&apos;s{" "}
-                              {unreadDates.join(" and ")} {unreadDates.length === 1 ? "is" : "are"} not used.
-                            </p>
-                          )}
                           <label className="flex items-center gap-2 pl-5">
                             <input
                               type="checkbox"
@@ -442,7 +463,12 @@ export function ImportJobUpload({
                       )}
                     </div>
                   );
-                })()}
+                })() : (
+                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                    <Spinner />
+                    <span>Reading what this import does with the file&apos;s columns...</span>
+                  </div>
+                )}
 
                 {/* dbmsxy: what an empty cell does, for the whole job. Simple says the definition's
                     answer; Advanced lets this job answer otherwise (patch "Empty keeps", upsert
@@ -545,8 +571,8 @@ export function ImportJobUpload({
                     className="flex-1"
                     disabled={
                       refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0 ||
-                      (!unknownConfirmed &&
-                        columnStatuses(preview.columnNames, job.definition_snapshot).some((c) => c.status === "unknown"))
+                      !previewColumns ||
+                      (!unknownConfirmed && previewColumns.some((c) => c.use === "unknown"))
                     }
                   >
                     <Upload className="mr-2 h-4 w-4" />

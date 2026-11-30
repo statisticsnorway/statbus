@@ -1,94 +1,77 @@
-// dbmsxy: the upload names the file's columns before anything is sent; the job's source columns
-// decide which are imported and which are ignored.
+// dbmsxy: the upload page shows what the database answers for each column of the file
+// (public.import_job_preview_columns); these helpers only turn its rows into the view.
 import {
-  columnStatuses,
-  importedColumnNames,
+  filledByJobMessage,
+  headerNames,
   jobMode,
-  jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
-  unreadValidityColumns,
-  uploadColumns,
+  unknownColumnsMessage,
+  uploadColumnsView,
+  type PreviewColumn,
 } from "./upload-columns";
 
-const snapshot = {
-  import_source_column_list: [
-    { column_name: "tax_ident" },
-    { column_name: "name" },
-    { column_name: "latitude" },
-    { column_name: "longitude" },
-  ],
-};
-
-describe("upload columns", () => {
-  it("reads the job's source columns from its definition snapshot", () => {
-    expect(jobSourceColumns(snapshot)).toEqual([
-      "tax_ident",
-      "name",
-      "latitude",
-      "longitude",
-    ]);
-    expect(jobSourceColumns(null)).toEqual([]);
-  });
-
-  it("a coordinates file imports its known columns and names the unknown one as ignored", () => {
-    const columns = uploadColumns(
-      ["tax_ident", "latitude", "longitude", "comment"],
-      jobSourceColumns(snapshot)
-    );
-    expect(columns).toEqual([
-      { name: "tax_ident", imported: true },
-      { name: "latitude", imported: true },
-      { name: "longitude", imported: true },
-      { name: "comment", imported: false },
-    ]);
-    expect(importedColumnNames(columns)).toEqual([
-      "tax_ident",
-      "latitude",
-      "longitude",
-    ]);
-  });
-
-  it("names are compared as sent: trimmed, case-sensitive, blank header cells dropped", () => {
-    const columns = uploadColumns(
-      [" tax_ident ", "Name", ""],
-      jobSourceColumns(snapshot)
-    );
-    expect(columns).toEqual([
-      { name: "tax_ident", imported: true },
-      { name: "Name", imported: false },
-    ]);
-  });
+const row = (
+  ordinal: number,
+  column_name: string,
+  use: PreviewColumn["use"],
+  reason: string | null = null
+): PreviewColumn => ({
+  ordinal,
+  column_name,
+  use,
+  data_column: use === "used" ? `${column_name}_raw` : null,
+  reason,
 });
 
-// dbmsxy (owner 2026-11-30 06:33): a column the definition ignores on purpose is told apart from one
-// it does not know; only the unknown ones need the person's confirmation before Upload.
-describe("column status", () => {
-  const withIgnored = {
-    import_source_column_list: [
-      { id: 1, column_name: "tax_ident" },
-      { id: 2, column_name: "name" },
-      { id: 3, column_name: "hjemmeside" },
-    ],
-    // The snapshot lists the mappings to a data column; an ignored source column has none
-    // (admin.import_job_derive), as in a BRREG definition.
-    import_mapping_list: [{ source_column: { id: 1 } }, { source_column: { id: 2 } }],
-  };
+const timeFrame = "The job takes its dates from its time frame live";
 
-  it("marks each column imported, ignored by the definition, or unknown", () => {
-    expect(
-      columnStatuses(["tax_ident", "hjemmeside", "my_notes", "name"], withIgnored).map((c) => [c.name, c.status])
-    ).toEqual([
-      ["tax_ident", "imported"],
-      ["hjemmeside", "ignored_by_definition"],
-      ["my_notes", "unknown"],
-      ["name", "imported"],
-    ]);
+const answer: PreviewColumn[] = [
+  row(1, "tax_ident", "used"),
+  row(2, "hjemmeside", "ignored"),
+  row(3, "valid_from", "filled_by_job", timeFrame),
+  row(4, "valid_to", "filled_by_job", timeFrame),
+  row(5, "employees", "unknown", "Statistical variable employees is disabled"),
+  row(6, "my_notes", "unknown"),
+  row(7, "sector_code", "used"),
+];
+
+describe("upload columns view", () => {
+  it("sorts the database's answer into used, ignored, unknown and filled by the job, in file order", () => {
+    expect(uploadColumnsView([...answer].reverse())).toEqual({
+      used: ["tax_ident", "sector_code"],
+      ignored: ["hjemmeside"],
+      unknown: [
+        { name: "employees", reason: "Statistical variable employees is disabled" },
+        { name: "my_notes", reason: null },
+      ],
+      filledByJob: [{ reason: timeFrame, names: ["valid_from", "valid_to"] }],
+    });
   });
 
-  it("names the file's validity columns the job does not read, so their dates are not used", () => {
-    const statuses = columnStatuses(["tax_ident", "valid_from", "valid_to", "my_notes"], withIgnored);
-    expect(unreadValidityColumns(statuses)).toEqual(["valid_from", "valid_to"]);
+  it("leaves out columns named elsewhere, such as a refused one", () => {
+    expect(uploadColumnsView(answer, ["sector_code"]).used).toEqual(["tax_ident"]);
+  });
+
+  it("phrases the job-filled line from the reason", () => {
+    const [group] = uploadColumnsView(answer).filledByJob;
+    expect(filledByJobMessage(group)).toBe(
+      "The job takes its dates from its time frame live, so the file's valid_from and valid_to are not used."
+    );
+    expect(filledByJobMessage({ reason: timeFrame, names: ["valid_from"] })).toBe(
+      "The job takes its dates from its time frame live, so the file's valid_from is not used."
+    );
+  });
+
+  it("names unknown columns in one warning, with the reason when there is one", () => {
+    expect(unknownColumnsMessage(uploadColumnsView(answer).unknown)).toBe(
+      "2 columns are not part of this import: employees (Statistical variable employees is disabled), my_notes. " +
+        "Their values will not be imported."
+    );
+  });
+
+  it("sends the header trimmed, blank header cells dropped", () => {
+    expect(headerNames([" tax_ident ", "Name", ""])).toEqual(["tax_ident", "Name"]);
   });
 });
 
