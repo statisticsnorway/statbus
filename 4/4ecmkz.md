@@ -40,5 +40,6 @@ admin.import_job_keep_ignored_columns adds <col>_raw to the data table for each 
 
 check 1: test/sql/437 red before (tmp/4ecmkz-437-red.out: valid_from_raw already exists), green after; job stores its own dates 2026-01-01..infinity, file's 2020 dates kept in upload table only
 landed 7759d1f on master 2026-11-30: fix(import): an upload keeps a file column the job already fills, such as…
+Owner 2026-11-30 06:53-07:00: 7759d1fc6 fixes the 500 but hides the file's valid_from (kept in the upload table, shown nowhere), unlike my_notes which shows as my_notes_raw with a warning. Inconsistent with the declarative data table principle. Superseded by the dbmsxy design note of 07:00 (unused file columns stay in the upload table only, recorded once in the job's column list).
 ## History
 - 2026-11-30T07:39 todo -> doing/active (take)
