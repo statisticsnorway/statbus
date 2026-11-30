@@ -56,6 +56,7 @@ Seen 2026-11-30 00:05 by rabbit (tmp/dbmsxy-one-merge/test-4xx.log), diagnosed 0
 check 2: 406 decided as written, not refused: a regular user's partial edit of the admin's activity splits into 2024 admin / 2025 regular / 2026- admin, asserted by 406 (green, 91b...); the earlier 1-row output was a test defect (both category picks id 1, duplicate path A across two standards).
 landed 9c81167 on master 2026-11-30: test: 406 changes the activity between two categories of the installation's…
 Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 and 412 green on master's template. Remaining for check 1: 402 waits on the owner's answer (question 1); 401's two differences (timing class, analytics task count) are bless-only and go with 402.
+03:35 CI green for 9c8116746 (Fast Tests @ exercised-sha=9c8116746 success; app build & lint, Go Test, Images, Harness Selftest success). 406 and 412 done. 402 and 401 wait on the owner's check.
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
