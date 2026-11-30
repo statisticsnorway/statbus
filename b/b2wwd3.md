@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzz"
 created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T00:58"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-11-30T01:07"
 ---
 
 ## Goal
@@ -33,12 +35,14 @@ Today main is calc(100vh - 56px) with the title and two rows of filters inside i
 
 ## Acceptance
 - [x] At 1366x768 the map row is the window's height less the top bar (712 px), measured by a Playwright test, at 1440x900 and 1920x1080 likewise
-- [ ] [Owner] jhf reviews the map on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
+- [x] [Owner] jhf reviews the map on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
 
 ## Notes
 
 
 check 1: e2e app/tests/e2e/search-map.spec.ts red before (476/608/832 vs 716/848/1032, tmp/test-b2wwd3-red.log), green on 8e86ab3a0 at 1366x768, 1440x900, 1920x1080 (tmp/test-b2wwd3-green.log); screenshots tmp/hedda-map/after-1366x768-*.png
 On review/b2wwd3-search-map-height 8e86ab3a0, served by :3031 for the owner's review.
+check 2: jhf 2026-11-30 00:04 'yes' after reproducing at laptop size in Firefox and seeing the fix on :3031; branch CI app build & lint success; fast-forwarded 8e86ab3a0 to master
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
+- 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
