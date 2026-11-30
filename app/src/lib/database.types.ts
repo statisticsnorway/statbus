@@ -1222,6 +1222,7 @@ export type Database = {
           custom: boolean
           data_source_id: number | null
           default_retention_period: string
+          empty_cells: Database["public"]["Enums"]["import_empty_cells"]
           enabled: boolean
           id: number
           import_as_null: string[]
@@ -1242,6 +1243,7 @@ export type Database = {
           custom?: boolean
           data_source_id?: number | null
           default_retention_period?: string
+          empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
           enabled?: boolean
           id?: never
           import_as_null?: string[]
@@ -1262,6 +1264,7 @@ export type Database = {
           custom?: boolean
           data_source_id?: number | null
           default_retention_period?: string
+          empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
           enabled?: boolean
           id?: never
           import_as_null?: string[]
@@ -1367,7 +1370,6 @@ export type Database = {
           description: string | null
           edit_comment: string | null
           empty_cells: Database["public"]["Enums"]["import_empty_cells"]
-          empty_cells_clear_columns: string[] | null
           empty_cells_cleared_count: number | null
           error: string | null
           error_count: number
@@ -1419,8 +1421,7 @@ export type Database = {
           definition_snapshot?: Json | null
           description?: string | null
           edit_comment?: string | null
-          empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
-          empty_cells_clear_columns?: string[] | null
+          empty_cells: Database["public"]["Enums"]["import_empty_cells"]
           empty_cells_cleared_count?: number | null
           error?: string | null
           error_count?: number
@@ -1473,7 +1474,6 @@ export type Database = {
           description?: string | null
           edit_comment?: string | null
           empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
-          empty_cells_clear_columns?: string[] | null
           empty_cells_cleared_count?: number | null
           error?: string | null
           error_count?: number
@@ -12415,12 +12415,6 @@ export type Database = {
         }
         Returns: string
       },
-      clearable_columns: {
-        Args: {
-          job?: Database["public"]["Tables"]["import_job"]["Row"]
-        }
-        Returns: string[]
-      },
       connect_legal_unit_to_enterprise: {
         Args: {
           legal_unit_id?: number
@@ -16571,7 +16565,7 @@ export type Database = {
           | "processing"
           | "processed"
           | "error",
-      import_empty_cells: "keep" | "clear" | "per_column",
+      import_empty_cells: "patch" | "upsert",
       import_job_state: 
           | "waiting_for_upload"
           | "upload_completed"
@@ -16834,7 +16828,7 @@ export const Constants = {
         "processed",
         "error"
       ],
-      import_empty_cells: ["keep", "clear", "per_column"],
+      import_empty_cells: ["patch", "upsert"],
       import_job_state: [
         "waiting_for_upload",
         "upload_completed",

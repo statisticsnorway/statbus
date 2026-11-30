@@ -149,6 +149,7 @@ BEGIN
             death_date = l.resolved_typed_death_date,
             state = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
+                        WHEN %6$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN l.incomplete_before IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.incomplete_in IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'error'::public.import_data_state
@@ -157,6 +158,7 @@ BEGIN
                     END,
             action = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN %6$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.incomplete_before IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.incomplete_in IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'skip'::public.import_row_action_type
@@ -166,6 +168,10 @@ BEGIN
             errors = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN
                             dt.errors || jsonb_build_object('name_raw', 'Missing required name')
+                        WHEN %6$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN
+                            dt.errors || jsonb_build_object('name_raw',
+                                'The name is empty. In this job an empty cell clears the stored value ("Empty clears"), and an establishment'
+                                || ' cannot be without a name. Give the name, or import with "Empty keeps".')
                         WHEN l.incomplete_before IS NOT NULL THEN
                             dt.errors || jsonb_build_object('establishment',
                                 'This establishment exists from ' || l.incomplete_before || '. A row starting ' || l.valid_from
@@ -224,7 +230,9 @@ BEGIN
         v_warning_keys_arr,           -- %3$L
         CASE WHEN v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_informal'
              THEN 'its enterprise' ELSE 'its legal unit' END,  -- %4$L
-        v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_formal'  -- %5$L: the sector is its legal unit's
+        v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_formal',  -- %5$L: the sector is its legal unit's
+        -- dbmsxy: under upsert an empty name cell would empty the stored name, which a unit needs.
+        'name_raw' = ANY (import.empty_cell_clear_columns(v_job))  -- %6$L
     );
 
     BEGIN

@@ -119,6 +119,9 @@ BEGIN
         WHERE ds.id = definition.data_source_id;
     END IF;
 
+    -- dbmsxy: what an empty cell does is the definition's answer unless the job states its own.
+    NEW.empty_cells := COALESCE(NEW.empty_cells, definition.empty_cells);
+
     -- Set the user_id from the current authenticated user
     IF NEW.user_id IS NULL THEN
         NEW.user_id := auth.uid();

@@ -32,8 +32,7 @@ BEGIN
         review,
         edit_comment,
         definition_id,
-        empty_cells,
-        empty_cells_clear_columns
+        empty_cells
     ) VALUES (
         p_slug,
         'Clone of job #' || v_source_job.id || ': ' || COALESCE(v_source_job.description, ''),
@@ -47,8 +46,7 @@ BEGIN
         v_source_job.review,
         v_source_job.edit_comment,
         v_source_job.definition_id,
-        v_source_job.empty_cells,
-        v_source_job.empty_cells_clear_columns
+        v_source_job.empty_cells
     ) RETURNING * INTO v_new_job;
 
     -- 3. Check if the source upload table exists.

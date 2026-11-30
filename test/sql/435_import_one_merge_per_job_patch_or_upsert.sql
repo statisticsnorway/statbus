@@ -1,0 +1,128 @@
+BEGIN;
+
+\i test/setup.sql
+
+-- dbmsxy check 11: one merge per job. A job answers what an empty cell does in one word, for the
+-- whole job (import_job.empty_cells): patch, the default ("Empty keeps"), keeps the stored value;
+-- upsert ("Empty clears") clears it. The merge source carries only the file's columns, plus what
+-- analysis supplies, so a column the file does not have is untouched in both. Status is derived by
+-- analysis: the file's code, else the unit's stored status, else the default, so a file without a
+-- status column keeps every unit's status. A required value (a name) cannot be emptied: under
+-- upsert a blank one is refused by analysis, so processing never fails.
+
+CALL test.set_user_from_email('test.admin@statbus.org');
+
+\o /dev/null
+\set ECHO none
+\i samples/norway/getting-started.sql
+\o
+\set ECHO all
+
+CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_columns text[], p_empty_cells text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
+    SELECT id, p_slug, p_from, 'infinity', 'Test 435 ' || p_slug, false, p_columns
+      FROM public.import_definition WHERE slug = p_definition;
+    EXECUTE format('UPDATE public.import_job SET empty_cells = %L WHERE slug = %L', p_empty_cells, p_slug);
+END $$;
+
+-- A legal unit's values from 2025-01-01 on.
+CREATE FUNCTION pg_temp.lu(p_tax_ident text)
+RETURNS TABLE (valid_from date, name text, birth_date date, sector text, unit_size text, status text)
+LANGUAGE sql AS $$
+    SELECT lu.valid_from, lu.name, lu.birth_date, s.code, us.code, st.code
+      FROM public.legal_unit AS lu
+      JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = p_tax_ident
+      LEFT JOIN public.sector AS s ON s.id = lu.sector_id
+      LEFT JOIN public.unit_size AS us ON us.id = lu.unit_size_id
+      LEFT JOIN public.status AS st ON st.id = lu.status_id
+     WHERE lu.valid_until > '2025-01-01'
+     ORDER BY lu.valid_from;
+$$;
+
+-- An establishment's values and its physical location from 2025-01-01 on.
+CREATE FUNCTION pg_temp.es(p_tax_ident text)
+RETURNS TABLE (valid_from date, name text, unit_size text, status text, postcode text, latitude numeric, longitude numeric)
+LANGUAGE sql AS $$
+    SELECT es.valid_from, es.name, us.code, st.code, l.postcode::text, l.latitude, l.longitude
+      FROM public.establishment AS es
+      JOIN public.external_ident AS ei ON ei.establishment_id = es.id AND ei.ident = p_tax_ident
+      LEFT JOIN public.unit_size AS us ON us.id = es.unit_size_id
+      LEFT JOIN public.status AS st ON st.id = es.status_id
+      LEFT JOIN public.location AS l ON l.establishment_id = es.id AND l.type = 'physical'
+       AND l.valid_from <= es.valid_from AND es.valid_from < l.valid_until
+     WHERE es.valid_until > '2025-01-01'
+     ORDER BY es.valid_from;
+$$;
+
+-- Two legal units and an establishment of each, from 2024-01-01, every value filled; status passive.
+SELECT pg_temp.new_job('import_435_lu', 'legal_unit_job_provided', '2024-01-01',
+       ARRAY['tax_ident', 'name', 'birth_date', 'sector_code', 'unit_size_code', 'status_code'], 'patch');
+INSERT INTO public.import_435_lu_upload (tax_ident, name, birth_date, sector_code, unit_size_code, status_code) VALUES
+    ('435000001', 'Patch unit', '2000-01-01', '1110', 'sml', 'passive'),
+    ('435000002', 'Upsert unit', '2000-01-01', '1110', 'sml', 'passive');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT pg_temp.new_job('import_435_es', 'establishment_for_lu_job_provided', '2024-01-01',
+       ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'unit_size_code', 'status_code', 'physical_postcode', 'physical_region_code', 'latitude', 'longitude'], 'patch');
+INSERT INTO public.import_435_es_upload (tax_ident, legal_unit_tax_ident, name, unit_size_code, status_code, physical_postcode, physical_region_code, latitude, longitude) VALUES
+    ('435000101', '435000001', 'Patch place', 'sml', 'passive', '4770', '42', '58.100000', '8.200000'),
+    ('435000102', '435000002', 'Upsert place', 'sml', 'passive', '4770', '42', '58.100000', '8.200000');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "435.1 the job's answer is one word for the whole job, patch by default; its definition holds the default"
+SELECT d.slug, d.empty_cells AS definition_default
+  FROM public.import_definition AS d WHERE d.slug IN ('legal_unit_job_provided', 'establishment_for_lu_job_provided') ORDER BY d.slug;
+SELECT slug, empty_cells FROM public.import_job WHERE slug IN ('import_435_lu', 'import_435_es') ORDER BY slug;
+
+\echo "435.2 a file of identifier, unit size and a blank sector, from 2025-01-01; no birth date, name or status column"
+SELECT pg_temp.new_job('import_435_lu_patch', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'patch');
+INSERT INTO public.import_435_lu_patch_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000001', '', 'lrg');
+SELECT pg_temp.new_job('import_435_lu_upsert', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'upsert');
+INSERT INTO public.import_435_lu_upsert_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000002', '', 'lrg');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_435_lu_patch', 'import_435_lu_upsert') ORDER BY slug;
+\echo "      patch: size lrg, the blank sector keeps 1110; name, birth date and status (absent) keep"
+SELECT * FROM pg_temp.lu('435000001');
+\echo "      upsert: size lrg, the blank sector cleared; name, birth date and status (absent) keep"
+SELECT * FROM pg_temp.lu('435000002');
+
+\echo "435.3 an establishment and its location: unit size and a blank postcode and latitude/longitude"
+SELECT pg_temp.new_job('import_435_es_patch', 'establishment_for_lu_job_provided', '2025-01-01', ARRAY['tax_ident', 'unit_size_code', 'physical_postcode', 'latitude', 'longitude'], 'patch');
+INSERT INTO public.import_435_es_patch_upload (tax_ident, unit_size_code, physical_postcode, latitude, longitude) VALUES ('435000101', 'lrg', '', '', '');
+SELECT pg_temp.new_job('import_435_es_upsert', 'establishment_for_lu_job_provided', '2025-01-01', ARRAY['tax_ident', 'unit_size_code', 'physical_postcode', 'latitude', 'longitude'], 'upsert');
+INSERT INTO public.import_435_es_upsert_upload (tax_ident, unit_size_code, physical_postcode, latitude, longitude) VALUES ('435000102', 'lrg', '', '', '');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_435_es_patch', 'import_435_es_upsert') ORDER BY slug;
+\echo "      patch: size lrg; postcode and coordinates keep; name and status (absent) keep"
+SELECT * FROM pg_temp.es('435000101');
+\echo "      upsert: size lrg; postcode and coordinates cleared; name and status (absent) keep"
+SELECT * FROM pg_temp.es('435000102');
+
+\echo "435.4 under upsert a blank name cannot empty a unit's name: analysis refuses the row; under patch it keeps"
+SELECT pg_temp.new_job('import_435_name_upsert', 'legal_unit_job_provided', '2025-06-01', ARRAY['tax_ident', 'name', 'unit_size_code'], 'upsert');
+INSERT INTO public.import_435_name_upsert_upload (tax_ident, name, unit_size_code) VALUES ('435000002', '', 'med');
+SELECT pg_temp.new_job('import_435_name_patch', 'legal_unit_job_provided', '2025-06-01', ARRAY['tax_ident', 'name', 'unit_size_code'], 'patch');
+INSERT INTO public.import_435_name_patch_upload (tax_ident, name, unit_size_code) VALUES ('435000001', '', 'med');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_name_upsert', 'import_435_name_patch') ORDER BY slug;
+SELECT errors FROM public.import_435_name_upsert_data;
+SELECT * FROM pg_temp.lu('435000001');
+SELECT * FROM pg_temp.lu('435000002');
+
+\echo "435.5 the same for an establishment: under upsert its blank name is refused, the stored name stays"
+SELECT pg_temp.new_job('import_435_es_name_upsert', 'establishment_for_lu_job_provided', '2025-06-01', ARRAY['tax_ident', 'name', 'unit_size_code'], 'upsert');
+INSERT INTO public.import_435_es_name_upsert_upload (tax_ident, name, unit_size_code) VALUES ('435000102', '', 'med');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_435_es_name_upsert';
+SELECT errors FROM public.import_435_es_name_upsert_data;
+SELECT valid_from, name, unit_size FROM pg_temp.es('435000102');
+
+\echo "435.6 a job created without an answer takes its definition's: here upsert"
+UPDATE public.import_definition SET empty_cells = 'upsert' WHERE slug = 'legal_unit_job_provided';
+INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
+SELECT id, 'import_435_from_definition', '2026-01-01', 'infinity', 'Test 435 from definition', false, ARRAY['tax_ident', 'unit_size_code']
+  FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+SELECT slug, empty_cells FROM public.import_job WHERE slug = 'import_435_from_definition';
+
+ROLLBACK;

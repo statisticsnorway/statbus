@@ -83,11 +83,11 @@ SELECT * FROM pg_temp.locations('4270001');
 -- The same blank cells, with the job choosing to clear them.
 SELECT pg_temp.new_job('import_427_clear', 'establishment_for_lu_job_provided', '2026-01-01',
        ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 427 clear');
-UPDATE public.import_job SET empty_cells = 'clear' WHERE slug = 'import_427_clear';
+UPDATE public.import_job SET empty_cells = 'upsert' WHERE slug = 'import_427_clear';
 INSERT INTO public.import_427_clear_upload (tax_ident, latitude, longitude) VALUES ('427000102', '', '');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "427.4 with empty_cells clear, the blank coordinates clear the stored ones from 2026-01-01, the address stays"
+\echo "427.4 with empty_cells upsert, the blank coordinates clear the stored ones from 2026-01-01, the address stays"
 SELECT state, error IS NOT NULL AS has_job_error, empty_cells_cleared_count FROM public.import_job WHERE slug = 'import_427_clear';
 SELECT * FROM pg_temp.locations('427000102');
 

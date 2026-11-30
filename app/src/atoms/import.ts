@@ -403,6 +403,8 @@ export const createImportJobAtom = atom<null, [], Promise<Tables<'import_job'> |
       expires_at: null!,
       slug: null!,
       upload_table_name: null!,
+      // admin.import_job_derive takes the definition's answer (import_definition.empty_cells).
+      empty_cells: null!,
       review: importState.review,
       default_data_source_code: importState.dataSourceCode,
       edit_comment: importState.editComment || null,
@@ -591,7 +593,7 @@ export const createImportJobFromDefinitionAtom = atom(
         default_valid_to: params.defaultValidTo,
         review: params.review,
         // These NOT NULL columns are populated by the BEFORE INSERT trigger (import_job_derive)
-        data_table_name: null!, slug: null!, upload_table_name: null!, expires_at: null!,
+        data_table_name: null!, slug: null!, upload_table_name: null!, expires_at: null!, empty_cells: null!,
       }).select("*").single();
     if (error) throw error;
     if (!data) throw new Error("No data returned");
