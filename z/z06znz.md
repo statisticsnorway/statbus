@@ -39,5 +39,10 @@ Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merg
 ## Notes
 
 
+03:15 rabbit, diagnosed all four on master (template from master, branch migrations rolled back).
+406: test defect, not product. cat_a/cat_b were the first two enabled categories by path across both installed standards, and both have a path 'A' (ids 1 and 1814), so the partial 'change' set category 1 to 1 and sql_saga merged the rows (tmp/z06znz-406-probe-testdb.out). On the Norway copy, a regular user's partial edit splits as expected (tmp/z06znz-406-probe.log). Fixed: pick from public.activity_category_enabled (the installation's standard, as the edit form offers); the data output matches the expected again.
+412: stat_definition gained lu_es_rollup (default sum); the refusal's 'Failing row contains (...)' lists the new column. Same refusal.
+401: timing class ES processing OK to SLOW, and 100 analytics tasks instead of 114. Both are machine and derive-batching dependent; noted, not a product change.
+402: the BRREG history sample has birth dates later than its history years. Since f2gx3m (later-year birth date refused, owner 2026-11-26 23:58) 288 of 1000 LU 2015 rows are refused, the jobs stopped at waiting_for_review (review NULL with errors), and the rest of the test ran on unprocessed jobs. With review=false (as 401) they finish, but about half the ES rows go (later-year birth, or their LU refused). Asked the owner: bless the refusals, or align the sample's birth dates.
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
