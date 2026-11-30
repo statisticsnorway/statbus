@@ -137,6 +137,7 @@ Enumerated types used across the schema, with their possible values.
 - **`public.import_data_column_purpose`**: `source_input`, `internal`, `pk_id`, `metadata`, `ignored`
 - **`public.import_data_state`**: `pending`, `analysing`, `analysed`, `processing`, `processed`, `error`
 - **`public.import_empty_cells`**: `patch`, `upsert`
+- **`public.import_file_requires`**: `nothing`, `one_of_step`, `one_of_step_when_inserting`
 - **`public.import_job_state`**: `waiting_for_upload`, `upload_completed`, `preparing_data`, `analysing_data`, `waiting_for_review`, `approved`, `rejected`, `processing_data`, `failed`, `finished`
 - **`public.import_mode`**: `legal_unit`, `establishment_formal`, `establishment_informal`, `generic_unit`, `legal_relationship`
 - **`public.import_row_action_type`**: `use`, `skip`
@@ -248,9 +249,9 @@ Handles the ingestion of data from external files.
 - `import_source_column(id, column_name, definition_id, created_at, updated_at, priority)` — **transient**
   - Key FKs: definition_id.
 - `import_source_column_type(column_name, target_pg_type, definition_id, priority)`
-- `import_data_column(id, column_name, column_type, default_value, is_uniquely_identifying, target_pg_type, step_id, created_at, updated_at, priority, purpose, is_nullable)` — **transient**
+- `import_data_column(id, column_name, column_type, default_value, is_uniquely_identifying, target_pg_type, step_id, created_at, updated_at, priority, purpose, is_nullable, file_requires)` — **transient**
   - Key FKs: step_id.
-  - Enums: `purpose` (`public.import_data_column_purpose`).
+  - Enums: `file_requires` (`public.import_file_requires`), `purpose` (`public.import_data_column_purpose`).
 - `import_mapping(id, source_value, definition_id, source_column_id, target_data_column_id, created_at, updated_at, source_expression, is_ignored, target_data_column_purpose)` — **transient**
   - Key FKs: definition_id, source_column_id, target_data_column_id, target_data_column_id, target_data_column_purpose.
   - Enums: `source_expression` (`public.import_source_expression`), `target_data_column_purpose` (`public.import_data_column_purpose`).

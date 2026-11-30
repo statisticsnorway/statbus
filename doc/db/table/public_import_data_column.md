@@ -1,24 +1,26 @@
 ```sql
-                                                                                                                                        Table "public.import_data_column"
-         Column          |            Type            | Collation | Nullable |           Default            | Storage  | Compression | Stats target |                                                                        Description                                                                         
--------------------------+----------------------------+-----------+----------+------------------------------+----------+-------------+--------------+------------------------------------------------------------------------------------------------------------------------------------------------------------
- id                      | integer                    |           | not null | generated always as identity | plain    |             |              | 
- step_id                 | integer                    |           | not null |                              | plain    |             |              | The import step this column is associated with (NULL for global metadata columns like state, error).
- priority                | integer                    |           |          |                              | plain    |             |              | 
- column_name             | text                       |           | not null |                              | extended |             |              | 
- column_type             | text                       |           | not null |                              | extended |             |              | 
- purpose                 | import_data_column_purpose |           | not null |                              | plain    |             |              | Role of the column in the _data table (source_input, internal, pk_id, metadata).
- is_nullable             | boolean                    |           | not null | true                         | plain    |             |              | Whether the column in the _data table can be NULL.
- default_value           | text                       |           |          |                              | extended |             |              | SQL default value expression for the column in the _data table.
- is_uniquely_identifying | boolean                    |           | not null | false                        | plain    |             |              | Indicates if this data column (must have purpose=source_input) contributes to the unique identification of a row for UPSERT logic during the prepare step.
- created_at              | timestamp with time zone   |           | not null | now()                        | plain    |             |              | 
- updated_at              | timestamp with time zone   |           | not null | now()                        | plain    |             |              | 
- target_pg_type          | text                       |           |          |                              | extended |             |              | 
+                                                                                                                                          Table "public.import_data_column"
+         Column          |            Type            | Collation | Nullable |             Default             | Storage  | Compression | Stats target |                                                                         Description                                                                          
+-------------------------+----------------------------+-----------+----------+---------------------------------+----------+-------------+--------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ id                      | integer                    |           | not null | generated always as identity    | plain    |             |              | 
+ step_id                 | integer                    |           | not null |                                 | plain    |             |              | The import step this column is associated with (NULL for global metadata columns like state, error).
+ priority                | integer                    |           |          |                                 | plain    |             |              | 
+ column_name             | text                       |           | not null |                                 | extended |             |              | 
+ column_type             | text                       |           | not null |                                 | extended |             |              | 
+ purpose                 | import_data_column_purpose |           | not null |                                 | plain    |             |              | Role of the column in the _data table (source_input, internal, pk_id, metadata).
+ is_nullable             | boolean                    |           | not null | true                            | plain    |             |              | Whether the column in the _data table can be NULL.
+ default_value           | text                       |           |          |                                 | extended |             |              | SQL default value expression for the column in the _data table.
+ is_uniquely_identifying | boolean                    |           | not null | false                           | plain    |             |              | Indicates if this data column (must have purpose=source_input) contributes to the unique identification of a row for UPSERT logic during the prepare step.
+ created_at              | timestamp with time zone   |           | not null | now()                           | plain    |             |              | 
+ updated_at              | timestamp with time zone   |           | not null | now()                           | plain    |             |              | 
+ target_pg_type          | text                       |           |          |                                 | extended |             |              | 
+ file_requires           | import_file_requires       |           | not null | 'nothing'::import_file_requires | plain    |             |              | What a file must carry of this column's step; see the type public.import_file_requires. Checked on the job's header by admin.import_job_check_file_requires.
 Indexes:
     "import_data_column_pkey" PRIMARY KEY, btree (id)
     "import_data_column_id_purpose_key" UNIQUE CONSTRAINT, btree (id, purpose)
     "import_data_column_step_id_column_name_key" UNIQUE CONSTRAINT, btree (step_id, column_name)
 Check constraints:
+    "file_requires_only_for_source_input" CHECK (file_requires = 'nothing'::import_file_requires OR purpose = 'source_input'::import_data_column_purpose)
     "unique_identifying_only_for_source_input" CHECK (NOT is_uniquely_identifying OR purpose = 'source_input'::import_data_column_purpose)
 Foreign-key constraints:
     "import_data_column_step_id_fkey" FOREIGN KEY (step_id) REFERENCES import_step(id) ON DELETE CASCADE
@@ -46,6 +48,7 @@ Not-null constraints:
     "import_data_column_is_uniquely_identifying_not_null" NOT NULL "is_uniquely_identifying"
     "import_data_column_created_at_not_null" NOT NULL "created_at"
     "import_data_column_updated_at_not_null" NOT NULL "updated_at"
+    "import_data_column_file_requires_not_null" NOT NULL "file_requires"
 Triggers:
     trg_validate_import_data_column_after_change AFTER INSERT OR DELETE OR UPDATE ON import_data_column FOR EACH ROW EXECUTE FUNCTION admin.trigger_validate_import_definition()
 Access method: heap

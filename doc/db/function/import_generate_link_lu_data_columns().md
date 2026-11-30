@@ -33,12 +33,15 @@ BEGIN
     -- (import.generate_stat_var_data_columns).
     FOR v_ident_type IN SELECT code, priority FROM public.external_ident_type_enabled ORDER BY priority
     LOOP
-        INSERT INTO public.import_data_column (step_id, column_name, column_type, purpose, is_nullable, is_uniquely_identifying, priority, target_pg_type)
-        VALUES (v_step_id, 'legal_unit_' || v_ident_type.code || '_raw', 'TEXT', 'source_input', true, false, v_static_base + v_ident_type.priority, 'TEXT')
+        -- dbmsxy: a file that may create establishments of a legal unit names that legal unit
+        -- (file_requires).
+        INSERT INTO public.import_data_column (step_id, column_name, column_type, purpose, is_nullable, is_uniquely_identifying, priority, target_pg_type, file_requires)
+        VALUES (v_step_id, 'legal_unit_' || v_ident_type.code || '_raw', 'TEXT', 'source_input', true, false, v_static_base + v_ident_type.priority, 'TEXT', 'one_of_step_when_inserting')
         ON CONFLICT (step_id, column_name) DO UPDATE SET
             priority = EXCLUDED.priority,
             is_uniquely_identifying = EXCLUDED.is_uniquely_identifying,
-            target_pg_type = EXCLUDED.target_pg_type;
+            target_pg_type = EXCLUDED.target_pg_type,
+            file_requires = EXCLUDED.file_requires;
     END LOOP;
 
     -- The 'legal_unit_id' pk_id column is statically defined in 20250505120000_import_populate_steps.up.sql
