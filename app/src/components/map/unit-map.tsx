@@ -79,12 +79,10 @@ export function UnitMap({
               renderWorldCopies: false,
               minZoom: 1,
               cooperativeGestures: cooperativeRef.current,
-              // The hint over a map in a scrolling page (owner 2026-11-30 05:21, 05:23): the key with
-              // the wheel zooms where the mouse is. The + and − buttons zoom about the centre, so
-              // the hint leaves them out.
+              // The hint over a map in a scrolling page, short (owner 2026-11-30 05:25).
               locale: {
-                "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + scroll zooms where the mouse is",
-                "CooperativeGesturesHandler.MacHelpText": "⌘ + scroll zooms where the mouse is",
+                "CooperativeGesturesHandler.WindowsHelpText": "Ctrl + scroll to zoom",
+                "CooperativeGesturesHandler.MacHelpText": "⌘ + scroll to zoom",
                 "CooperativeGesturesHandler.MobileHelpText": "Use two fingers to move the map",
               },
             });
