@@ -38,18 +38,25 @@ BEGIN
         ORDER BY 1
     LOOP
         EXECUTE format('ALTER TABLE public.%I ADD COLUMN %I TEXT', v_job.upload_table_name, v_col);
-        EXECUTE format('ALTER TABLE public.%I ADD COLUMN %I TEXT', v_job.data_table_name, v_col || '_raw');
-        UPDATE public.import_job
-           SET definition_snapshot = jsonb_set(
-                   definition_snapshot, '{import_data_column_list}',
-                   (definition_snapshot->'import_data_column_list') || jsonb_build_array(jsonb_build_object(
-                       'id', NULL, 'step_id', NULL, 'priority', NULL,
-                       'column_name', v_col || '_raw', 'column_type', 'TEXT',
-                       'purpose', 'ignored', 'is_nullable', true, 'default_value', NULL,
-                       'is_uniquely_identifying', false, 'target_pg_type', NULL,
-                       'created_at', NULL, 'updated_at', NULL)))
-         WHERE id = p_job_id
-        RETURNING * INTO v_job;
+        -- 4ecmkz: the data table may already have <name>_raw, filled by the job itself: a job dated by
+        -- its time frame fills valid_from_raw and valid_to_raw. The file's column is then kept in the
+        -- upload table only; the job's own data column stays as the definition fills it.
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                        WHERE table_schema = 'public' AND table_name = v_job.data_table_name
+                          AND column_name = v_col || '_raw') THEN
+            EXECUTE format('ALTER TABLE public.%I ADD COLUMN %I TEXT', v_job.data_table_name, v_col || '_raw');
+            UPDATE public.import_job
+               SET definition_snapshot = jsonb_set(
+                       definition_snapshot, '{import_data_column_list}',
+                       (definition_snapshot->'import_data_column_list') || jsonb_build_array(jsonb_build_object(
+                           'id', NULL, 'step_id', NULL, 'priority', NULL,
+                           'column_name', v_col || '_raw', 'column_type', 'TEXT',
+                           'purpose', 'ignored', 'is_nullable', true, 'default_value', NULL,
+                           'is_uniquely_identifying', false, 'target_pg_type', NULL,
+                           'created_at', NULL, 'updated_at', NULL)))
+             WHERE id = p_job_id
+            RETURNING * INTO v_job;
+        END IF;
         v_added := v_added || v_col;
     END LOOP;
 
