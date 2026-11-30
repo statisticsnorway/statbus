@@ -46,3 +46,4 @@ check 2: jhf 2026-11-30 00:04 'yes' after reproducing at laptop size in Firefox 
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-11-30T01:07 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
