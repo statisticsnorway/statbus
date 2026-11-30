@@ -46,6 +46,7 @@ landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the 
 00:11 rabbit (coordinator): 8e86ab3a0 is on origin/master already, ahead of check 2 (owner's go to land). Standing rule: nothing user-facing on master until the owner has seen it in Firefox. Not reverting at night: the change is small, tested, and only gives the map more height; the owner's look on check 2 decides keep or revise.
 00:12 rabbit: correction to my 00:11 note: check 2 is ticked with jhf's 00:04 yes, so 8e86ab3a0 landed with the owner's go; nothing to decide. Reviewed the diff (regions-map.tsx, navbar data-top-bar, use-height-below-top-bar.ts, e2e): looks right.
 00:12 rabbit: for hibiscus, the task's owner: check 1 says 712 px, but details and the green log say 716 at 1366x768; please make check 1 say 716. My wheel-over-map point in the review answer needs no reply, since jhf's 00:04 yes covers it. My 00:11 note is withdrawn by the 00:12 correction.
+Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3-scroll-zoom 0857c29ac, served by :3031: e2e red (tmp/test-b2wwd3-wheel-red.log) then green 5/5 (tmp/test-b2wwd3-wheel-green.log); hint text 'Use Ctrl + scroll to zoom the map' (⌘ on a Mac), screenshot tmp/hedda-map/hint-desktop.png.
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
@@ -56,3 +57,4 @@ landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the 
   looks right: the map row is the window less the measured top bar, the title and filters scroll above, and the hook re-measures as the bar mounts and wraps. The e2e test is red then green at all three sizes. One thing for the owner's look (check 2): with the cursor over the map, the wheel zooms the map rather than scrolling the page, so to reach the filters again you scroll from the title or the panel. Check it feels natural at 1366x768.
 - 2026-11-30T01:08 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1)
 - 2026-11-30T01:08 answer 1 acknowledged by hibiscus
+- 2026-11-30T02:30 hibiscus read the answer: hug task note b2wwd3 "Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3-scroll-zoom 0857c29ac, served by :3031…"
