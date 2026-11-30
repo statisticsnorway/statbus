@@ -50,6 +50,7 @@ landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the 
 00:12 rabbit: for hibiscus, the task's owner: check 1 says 712 px, but details and the green log say 716 at 1366x768; please make check 1 say 716. My wheel-over-map point in the review answer needs no reply, since jhf's 00:04 yes covers it. My 00:11 note is withdrawn by the 00:12 correction.
 Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3-scroll-zoom 0857c29ac, served by :3031: e2e red (tmp/test-b2wwd3-wheel-red.log) then green 5/5 (tmp/test-b2wwd3-wheel-green.log); hint text 'Use Ctrl + scroll to zoom the map' (⌘ on a Mac), screenshot tmp/hedda-map/hint-desktop.png.
 check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls the page and Ctrl+wheel zooms (red: scrollY 0, tmp/test-b2wwd3-wheel-red.log); the expanded unit map zooms with a plain wheel; + zooms about the picked region (red: 56 px drift, tmp/test-b2wwd3-zoomabout-red.log; green within 2 px); 6/6 tmp/test-b2wwd3-zoomabout-green.log on db28bb54c
+05:41 jhf: another agent stopped all Docker to save CPU; restarted; run only what an agent uses now. hibiscus stopped slots a, b, c (./sb stop all in each) and their idle dev servers (b :3057, c :3067); running: test (this work) and local (jhf's :3011/:3017).
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
