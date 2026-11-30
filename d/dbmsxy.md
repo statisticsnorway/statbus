@@ -12,10 +12,14 @@ created: 2026-11-21
 updated: 2026-11-21
 doing_since: "2026-11-28T19:34"
 doing_with: "7dw69p"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+asked_what: "A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b)."
+asked_for: "jhf"
+asked_since: "2026-11-30T01:15"
+asked_by: "rabbit"
 ---
 
 ## Goal
@@ -68,6 +72,10 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [ ] Required roles are declared per import step and checked on the header from the strategy: a SQL test asserts an update_only file with one identifier column uploads, an insert-capable file without a name (or, for establishments of a legal unit, without a link column) is refused naming the role, and the rule holds for a second identifier type and a hierarchical one
 - [ ] Custom: a job's column mapping is a copy of its definition's, in the same shape and editable through the same REST calls as the definition editor (e334k3); a SQL test asserts that editing the definition afterwards does not change the job, and that a file mapped in Custom (an extra column ignored) uploads
 - [ ] The replaced fields, type, functions, pass and per-column UI are gone, and replace is folded into update (strategy insert_only, update_only, insert_or_update; operation insert, update); grep finds no reader of the removed names and the fast suite passes
+
+## Questions
+- 2026-11-30T01:15 question 1 by rabbit to jhf:
+  A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b).
 
 ## Notes
 
@@ -130,3 +138,4 @@ landed 4785013 on master 2026-11-30: db: an import job answers empty cells with 
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
+- 2026-11-30T01:15 doing/active -> doing/asked (ask)
