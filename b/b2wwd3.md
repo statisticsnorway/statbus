@@ -34,6 +34,7 @@ Before: main was calc(100vh - 56px) with the title and two rows of filters insid
 ## Acceptance
 - [x] At 1366x768 the map row is the window's height less the top bar (712 px), measured by a Playwright test, at 1440x900 and 1920x1080 likewise
 - [x] [Owner] jhf reviews the map on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
+- [ ] Over a map in a scrolling page a plain wheel scrolls the page and ⌘/Ctrl + wheel zooms the map; the expanded full-screen unit map zooms with a plain wheel; e2e asserts both
 
 ## Notes
 
