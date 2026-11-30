@@ -581,9 +581,9 @@ export const createImportJobFromDefinitionAtom = atom(
     defaultValidFrom: string | null;
     defaultValidTo: string | null;
     review: boolean | null;
-    // What an empty cell does (public.import_job.empty_cells); per_column lists its columns.
-    emptyCells: Enums<'import_empty_cells'>;
-    emptyCellsClearColumns: string[] | null;
+    // What an empty cell does (public.import_job.empty_cells); null takes the definition's
+    // answer (import_definition.empty_cells, admin.import_job_derive).
+    emptyCells: Enums<'import_empty_cells'> | null;
   }): Promise<Tables<'import_job'>> => {
     const client = get(restClientAtom);
     if (!client) throw new Error("Client not initialized");
@@ -595,10 +595,10 @@ export const createImportJobFromDefinitionAtom = atom(
         default_valid_from: params.defaultValidFrom,
         default_valid_to: params.defaultValidTo,
         review: params.review,
-        empty_cells: params.emptyCells,
-        empty_cells_clear_columns: params.emptyCellsClearColumns,
-        // These NOT NULL columns are populated by the BEFORE INSERT trigger (import_job_derive)
-        data_table_name: null!, slug: null!, upload_table_name: null!, expires_at: null!, empty_cells: null!,
+        // These NOT NULL columns are populated by the BEFORE INSERT trigger (import_job_derive);
+        // empty_cells is the job's own answer, or the definition's when null.
+        data_table_name: null!, slug: null!, upload_table_name: null!, expires_at: null!,
+        empty_cells: params.emptyCells ?? null!,
       }).select("*").single();
     if (error) throw error;
     if (!data) throw new Error("No data returned");

@@ -214,7 +214,7 @@ export function CommandPalette() {
     }
   };
 
-  const handleCreateJob = async (emptyCells: Enums<"import_empty_cells">) => {
+  const handleCreateJob = async (emptyCells: Enums<"import_empty_cells"> | null) => {
     if (!selectedDefinition) return;
     setOpen(false);
     resetPages();
@@ -227,7 +227,6 @@ export function CommandPalette() {
         defaultValidTo: null,
         review: selectedReview,
         emptyCells,
-        emptyCellsClearColumns: null,
       });
       router.push(getUploadPath(selectedDefinition.mode, job.slug));
       toast({ title: `Created job ${job.id}` });
@@ -268,9 +267,8 @@ export function CommandPalette() {
         defaultValidFrom: cloneSourceJob.default_valid_from,
         defaultValidTo: cloneSourceJob.default_valid_to,
         review,
-        // A clone answers empty cells as its source did, column by column too.
+        // A clone answers empty cells as its source did.
         emptyCells: cloneSourceJob.empty_cells,
-        emptyCellsClearColumns: cloneSourceJob.empty_cells_clear_columns,
       });
       router.push(getUploadPath(def.mode, job.slug));
       toast({ title: `Cloned as job ${job.id}` });
@@ -760,15 +758,17 @@ export function CommandPalette() {
               { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
               { label: 'Empty cells' },
             )}>
-              <CommandItem onSelect={() => handleCreateJob('keep')} value="Empty cells keep the stored value" keywords={["keep"]}>
-                An empty cell keeps the stored value
+              <CommandItem onSelect={() => handleCreateJob(null)} value="Empty cells as the definition says" keywords={["default", "definition"]}>
+                <span>As the definition says</span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {selectedDefinition?.empty_cells === 'upsert' ? 'Empty clears' : 'Empty keeps'}
+                </span>
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob('clear')} value="Empty cells clear the stored value" keywords={["clear", "blank"]}>
-                An empty cell clears the stored value
+              <CommandItem onSelect={() => handleCreateJob('patch')} value="Empty keeps the stored value" keywords={["keep", "patch"]}>
+                Empty keeps: an empty cell keeps the stored value
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob('keep')} value="Choose per column on the upload page" keywords={["per column", "advanced"]}>
-                <span>Choose column by column</span>
-                <span className="ml-auto text-xs text-muted-foreground">on the upload page, under Advanced</span>
+              <CommandItem onSelect={() => handleCreateJob('upsert')} value="Empty clears the stored value" keywords={["clear", "blank", "upsert"]}>
+                Empty clears: an empty cell clears the stored value
               </CommandItem>
             </CommandGroup>
           )}

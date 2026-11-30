@@ -12,7 +12,7 @@ test("a file with an ignored column uploads; the job records its whole header", 
 
   const dir = mkdtempSync(join(tmpdir(), "dbmsxy-"));
   const file = join(dir, "coordinates.csv");
-  writeFileSync(file, "tax_ident,latitude,longitude,my_notes\n900000001,58.123456,8.234567,checked\n");
+  writeFileSync(file, "tax_ident,legal_unit_tax_ident,name,latitude,longitude,my_notes\n900000001,900000000,Shop,58.123456,8.234567,checked\n");
   await page.locator("#file-upload").setInputFiles(file);
   await expect(page.locator("[data-upload-columns]")).toContainText("Ignored, not columns of this import: my_notes");
 
@@ -24,7 +24,7 @@ test("a file with an ignored column uploads; the job records its whole header", 
     page,
     `import_job?select=upload_columns&id=eq.${job.id}`
   );
-  expect(stored.upload_columns).toEqual(["tax_ident", "latitude", "longitude", "my_notes"]);
+  expect(stored.upload_columns).toEqual(["tax_ident", "legal_unit_tax_ident", "name", "latitude", "longitude", "my_notes"]);
 
   const removed = await page.request.delete(`/rest/import_job?id=eq.${job.id}`);
   expect(removed.ok()).toBeTruthy();

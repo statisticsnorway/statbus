@@ -16,14 +16,12 @@ import {
 import { statbusConfig } from "@/lib/statbus-config";
 import { describeError } from "@/lib/error-format";
 import { getBrowserRestClient } from "@/context/RestClientStore";
+import { cn } from "@/lib/utils";
 import {
-  emptyCellColumns,
-  importedColumnNames,
   jobMode,
   jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
-  toggleClearColumn,
   uploadColumns,
 } from "./upload-columns";
 
@@ -56,21 +54,19 @@ export function ImportJobUpload({
   const [phase, setPhase] = useState<UploadPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
-  // dbmsxy: what an empty cell in an imported column does to the stored value: keep it (default),
-  // clear it in every column, or clear it only in the columns ticked below.
-  // The job's own choice (set when it was created, e.g. from the command palette) is the start.
+  // The definition's answer (import_definition.empty_cells), which Simple imports with.
+  const definitionEmptyCells: Enums<"import_empty_cells"> = definition?.empty_cells ?? "patch";
+  // dbmsxy: what an empty cell in an imported column does to the stored value, for the whole job:
+  // patch ("Empty keeps") or upsert ("Empty clears"). The job's answer is the start: its own, or
+  // its definition's (import_definition.empty_cells), set when the job was created.
   const [emptyCells, setEmptyCells] = useState<Enums<"import_empty_cells">>(
-    job?.empty_cells ?? "keep"
+    job?.empty_cells ?? definitionEmptyCells
   );
-  const [clearColumns, setClearColumns] = useState<string[]>(
-    job?.empty_cells_clear_columns ?? []
+  // Simple (default) imports as the definition says. Advanced lets this job answer empty cells
+  // otherwise; it opens by itself for a job that already answers otherwise than its definition.
+  const [advanced, setAdvanced] = useState(
+    job != null && definition != null && job.empty_cells !== definition.empty_cells
   );
-  // Simple (default) imports as today: an empty cell keeps the stored value and no choice is shown.
-  // Advanced shows what an empty cell does, down to each column (dbmsxy); it opens by itself for a
-  // job that already answers otherwise.
-  const [advanced, setAdvanced] = useState((job?.empty_cells ?? "keep") !== "keep");
-  // The job's columns whose empty cell may clear a stored value (public.clearable_columns).
-  const [clearable, setClearable] = useState<string[]>([]);
   const router = useRouter();
 
   useGuardedEffect(
@@ -94,15 +90,6 @@ export function ImportJobUpload({
   );
 
   const handleFileSelect = useCallback(async (selectedFile: File) => {
-    if (job) {
-      const client = await getBrowserRestClient();
-      const { data } = await client
-        .from("import_job")
-        .select("clearable_columns")
-        .eq("id", job.id)
-        .single();
-      setClearable((data as { clearable_columns?: string[] } | null)?.clearable_columns ?? []);
-    }
     setFile(selectedFile);
     setError(null);
     setPhase("inspecting");
@@ -116,7 +103,7 @@ export function ImportJobUpload({
       setPhase("idle");
       setFile(null);
     }
-  }, [job]);
+  }, []);
 
   // x9v924: one press sends the file once. The phase change disables the button only from the next
   // render, so a second click event in the same tick sent the file again; the ref is set at once.
@@ -125,9 +112,10 @@ export function ImportJobUpload({
   const handleConfirmUpload = useCallback(async () => {
     if (!file || !job || !preview) return;
     if (refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0) return;
-    if (advanced && emptyCells === "per_column" && clearColumns.length === 0) return;
     if (sendingRef.current) return;
     sendingRef.current = true;
+    // Simple takes the definition's answer for empty cells; Advanced this job's.
+    const jobEmptyCells = advanced ? emptyCells : definitionEmptyCells;
 
     setError(null);
 
@@ -146,9 +134,7 @@ export function ImportJobUpload({
           // kept in the upload table and never written (import.listed_raw_columns maps only the
           // definition's source columns).
           upload_columns: columns.map((c) => c.name),
-          empty_cells: advanced ? emptyCells : "keep",
-          empty_cells_clear_columns:
-            advanced && emptyCells === "per_column" ? clearColumns : null,
+          empty_cells: jobEmptyCells,
         })
         .eq("id", job.id);
       if (columnsError) {
@@ -224,8 +210,8 @@ export function ImportJobUpload({
     jobSlug,
     refreshRelevantCounts,
     emptyCells,
-    clearColumns,
     advanced,
+    definitionEmptyCells,
   ]);
 
   const handleCancel = useCallback(() => {
@@ -331,12 +317,48 @@ export function ImportJobUpload({
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={handleCancel}
-                    className="text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {/* dbmsxy: the same switch as Change | Remove in the edit forms. */}
+                    <div
+                      role="radiogroup"
+                      aria-label="Simple or advanced"
+                      className="inline-flex rounded-md border border-zinc-200 bg-zinc-100 p-0.5 text-xs"
+                      data-upload-mode=""
+                    >
+                      {(
+                        [
+                          [false, "Simple"],
+                          [true, "Advanced"],
+                        ] as const
+                      ).map(([value, label]) => {
+                        const on = value === advanced;
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            data-upload-mode-option={label.toLowerCase()}
+                            onClick={() => !on && setAdvanced(value)}
+                            className={cn(
+                              "rounded px-2 py-0.5 text-zinc-600 transition-colors",
+                              on && "bg-white font-medium text-zinc-900 shadow-sm",
+                              !on && "hover:text-zinc-900"
+                            )}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      onClick={handleCancel}
+                      className="text-gray-400 hover:text-gray-600"
+                      aria-label="Choose another file"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
                 {/* dbmsxy: the file's columns, each imported or ignored by this import. A column the
@@ -381,105 +403,48 @@ export function ImportJobUpload({
                   );
                 })()}
 
-                {/* dbmsxy: Simple imports as today (an empty cell keeps the stored value). Advanced
-                    shows what an empty cell does, for all imported columns or column by column. */}
-                <div className="text-xs text-gray-700 space-y-1">
-                  <button
-                    type="button"
-                    className="text-blue-700 underline-offset-2 hover:underline"
-                    aria-pressed={advanced}
-                    data-upload-advanced=""
-                    onClick={() => setAdvanced((on) => !on)}
-                  >
-                    {advanced ? "Hide advanced choices" : "Advanced: what an empty cell does"}
-                  </button>
-                  {!advanced && (
-                    <p className="text-gray-500" data-empty-cells-simple="">
-                      An empty cell keeps the value already stored.
+                {/* dbmsxy: what an empty cell does, for the whole job. Simple says the definition's
+                    answer; Advanced lets this job answer otherwise (patch "Empty keeps", upsert
+                    "Empty clears"). A column the file does not carry is untouched either way. */}
+                {!advanced ? (
+                  <p className="text-xs text-gray-500" data-empty-cells-simple="">
+                    {definitionEmptyCells === "upsert"
+                      ? "An empty cell clears the value already stored, as this import is set up."
+                      : "An empty cell keeps the value already stored."}
+                  </p>
+                ) : (
+                  <fieldset className="text-xs text-gray-700 space-y-1" data-empty-cells="">
+                    <legend className="font-medium">An empty cell in a column of this file</legend>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="empty-cells"
+                        data-empty-cells-option="patch"
+                        checked={emptyCells === "patch"}
+                        onChange={() => setEmptyCells("patch")}
+                      />
+                      <span>
+                        <span className="font-medium">Empty keeps</span>: keeps the value already stored
+                      </span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="empty-cells"
+                        data-empty-cells-option="upsert"
+                        checked={emptyCells === "upsert"}
+                        onChange={() => setEmptyCells("upsert")}
+                      />
+                      <span>
+                        <span className="font-medium">Empty clears</span>: clears the value already stored
+                      </span>
+                    </label>
+                    <p className="text-gray-500">
+                      Columns the file does not have keep their values either way. To clear some
+                      columns and keep others, leave the others out of the file.
                     </p>
-                  )}
-                </div>
-
-                {advanced && (() => {
-                  const imported = importedColumnNames(
-                    uploadColumns(
-                      preview.columnNames,
-                      jobSourceColumns(job.definition_snapshot)
-                    )
-                  );
-                  const { clearable: canClear, alwaysKept } = emptyCellColumns(imported, clearable);
-                  return (
-                    <fieldset
-                      className="text-xs text-gray-700 space-y-1"
-                      data-empty-cells=""
-                    >
-                      <legend className="font-medium">
-                        An empty cell in these columns
-                      </legend>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="empty-cells"
-                          checked={emptyCells === "keep"}
-                          onChange={() => setEmptyCells("keep")}
-                        />
-                        keeps the value already stored
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="empty-cells"
-                          checked={emptyCells === "clear"}
-                          onChange={() => setEmptyCells("clear")}
-                        />
-                        clears the value already stored
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="radio"
-                          name="empty-cells"
-                          checked={emptyCells === "per_column"}
-                          onChange={() => setEmptyCells("per_column")}
-                        />
-                        clears the value only in the columns ticked here
-                      </label>
-                      {emptyCells === "per_column" && (
-                        <div className="ml-6 space-y-1">
-                          <div
-                            className="flex flex-wrap gap-x-3 gap-y-1"
-                            data-clear-columns=""
-                          >
-                            {canClear.map((name) => (
-                              <label key={name} className="flex items-center gap-1">
-                                <input
-                                  type="checkbox"
-                                  data-clear-column={name}
-                                  checked={clearColumns.includes(name)}
-                                  onChange={(e) =>
-                                    setClearColumns((current) =>
-                                      toggleClearColumn(current, name, e.target.checked, imported)
-                                    )
-                                  }
-                                />
-                                {name}
-                              </label>
-                            ))}
-                          </div>
-                          {alwaysKept.length > 0 && (
-                            <p className="text-gray-500" data-always-kept="">
-                              Always kept: {alwaysKept.join(", ")}
-                            </p>
-                          )}
-                          {clearColumns.length === 0 && (
-                            <p className="text-amber-700" data-clear-columns-needed="">
-                              Tick at least one column, or choose another answer above.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </fieldset>
-                  );
-                })()}
+                  </fieldset>
+                )}
 
                 {/* Sample data table */}
                 {preview.sampleRows.length > 0 && (
@@ -538,8 +503,7 @@ export function ImportJobUpload({
                     onClick={handleConfirmUpload}
                     className="flex-1"
                     disabled={
-                      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0 ||
-                      (advanced && emptyCells === "per_column" && clearColumns.length === 0)
+                      refusedColumns(preview.columnNames, jobMode(job.definition_snapshot)).length > 0
                     }
                   >
                     <Upload className="mr-2 h-4 w-4" />

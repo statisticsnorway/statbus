@@ -1,13 +1,11 @@
 // dbmsxy: the upload names the file's columns before anything is sent; the job's source columns
 // decide which are imported and which are ignored.
 import {
-  emptyCellColumns,
   importedColumnNames,
   jobMode,
   jobSourceColumns,
   refusedColumns,
   refusedColumnsMessage,
-  toggleClearColumn,
   uploadColumns,
 } from "./upload-columns";
 
@@ -102,27 +100,5 @@ describe("refused columns (2tsdqp)", () => {
       "This file has the column sector_code. An establishment of a legal unit takes it from its " +
         "legal unit. Remove the column from the file, or upload it with the legal units."
     );
-  });
-});
-
-describe("empty cells per column (dbmsxy)", () => {
-  const clearable = ["birth_date", "latitude", "longitude", "altitude", "physical_postcode"];
-
-  it("splits the imported columns into those that may be cleared and those always kept", () => {
-    expect(emptyCellColumns(["tax_ident", "name", "latitude", "longitude", "birth_date"], clearable)).toEqual({
-      clearable: ["latitude", "longitude", "birth_date"],
-      alwaysKept: ["tax_ident", "name"],
-    });
-  });
-
-  it("ticking latitude ticks the file's other coordinates with it, unticking removes them together", () => {
-    const inFile = ["tax_ident", "latitude", "longitude", "birth_date"];
-    const ticked = toggleClearColumn(["birth_date"], "latitude", true, inFile);
-    expect(ticked).toEqual(["birth_date", "latitude", "longitude"]);
-    expect(toggleClearColumn(ticked, "longitude", false, inFile)).toEqual(["birth_date"]);
-  });
-
-  it("a column outside a group is ticked alone", () => {
-    expect(toggleClearColumn([], "birth_date", true, ["birth_date", "latitude"])).toEqual(["birth_date"]);
   });
 });

@@ -4,42 +4,40 @@ import { join } from "node:path";
 import { test, expect, rest } from "./fixtures";
 
 // dbmsxy: the command palette's advanced "Create import job from definition" asks, after the review
-// mode, what an empty cell does. The job records the answer, and its upload page opens with
-// Advanced showing it.
+// mode, what an empty cell does: as the definition says (the default), Empty keeps or Empty clears.
+// The job records the answer, and its upload page opens with Advanced showing an answer that differs
+// from the definition's.
 test("the palette creates a job whose empty cells clear, and the upload page shows that choice", async ({
   signedIn: page,
 }) => {
   await page.goto("/import");
-  // The footer's Command Palette button, as a person clicks it (the shortcut is ⌘/Ctrl+Shift+K).
-  await page.getByRole("button", { name: /Command Palette/ }).click();
+  // The top bar's ☰ Menu opens the command palette, as a person clicks it (p9xte6).
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("option", { name: /Create import job from definition/ }).click();
   await page.getByRole("option", { name: /Establishments for LU \(Source Dates\)/ }).click();
   await page.getByRole("option", { name: "Always review" }).click();
-  await expect(page.getByRole("option", { name: /Choose column by column/ })).toBeVisible();
-  await page.getByRole("option", { name: "An empty cell clears the stored value" }).click();
+  await expect(page.getByRole("option", { name: /As the definition says/ })).toBeVisible();
+  await page.getByRole("option", { name: /^Empty clears/ }).click();
 
   await page.waitForURL(/\/upload\/import_job_\d+/);
   const slug = page.url().split("/").pop()!;
-  const [job] = await rest<{ id: number; empty_cells: string; empty_cells_clear_columns: string[] | null }[]>(
-    page,
-    `import_job?select=id,empty_cells,empty_cells_clear_columns&slug=eq.${slug}`
-  );
+  const [job] = await rest<{ id: number; empty_cells: string }[]>(page, `import_job?select=id,empty_cells&slug=eq.${slug}`);
   try {
-    expect(job).toMatchObject({ empty_cells: "clear", empty_cells_clear_columns: null });
+    expect(job).toMatchObject({ empty_cells: "upsert" });
     const file = join(mkdtempSync(join(tmpdir(), "palette-")), "f.csv");
-    writeFileSync(file, "tax_ident,birth_date,valid_from,valid_to\n900000003,,2026-01-01,infinity\n");
+    writeFileSync(file, "tax_ident,legal_unit_tax_ident,name,birth_date,valid_from,valid_to\n900000003,900000000,Shop,,2026-01-01,infinity\n");
     await page.locator("#file-upload").setInputFiles(file);
-    await expect(page.locator("[data-upload-advanced]")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByLabel("clears the value already stored")).toBeChecked();
+    await expect(page.locator('[data-upload-mode-option="advanced"]')).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator('[data-empty-cells-option="upsert"]')).toBeChecked();
   } finally {
     await page.request.delete(`/rest/import_job?id=eq.${job.id}`);
   }
 });
 
 // "Clone job for re-upload", from a job's data page, gives the new job its source's answer for empty
-// cells, column by column too. The fixture deletes both jobs: a clone keeps its source's edit comment.
-test("the palette's clone keeps its source's per-column choice", async ({ signedIn: page, e2eMarker }) => {
-  type Job = { id: number; slug: string; empty_cells: string; empty_cells_clear_columns: string[] | null };
+// cells. The fixture deletes both jobs: a clone keeps its source's edit comment.
+test("the palette's clone keeps its source's answer for empty cells", async ({ signedIn: page, e2eMarker }) => {
+  type Job = { id: number; slug: string; empty_cells: string };
   const [definition] = await rest<{ id: number }[]>(
     page,
     "import_definition?select=id&slug=eq.establishment_for_lu_source_dates"
@@ -49,22 +47,21 @@ test("the palette's clone keeps its source's per-column choice", async ({ signed
     data: {
       definition_id: definition.id,
       edit_comment: e2eMarker,
-      upload_columns: ["tax_ident", "latitude", "longitude", "valid_from", "valid_to"],
-      empty_cells: "per_column",
-      empty_cells_clear_columns: ["latitude", "longitude"],
+      upload_columns: ["tax_ident", "legal_unit_tax_ident", "name", "latitude", "longitude", "valid_from", "valid_to"],
+      empty_cells: "upsert",
     },
   });
   expect(created.status()).toBe(201);
   const [source] = (await created.json()) as Job[];
 
   await page.goto(`/import/jobs/${source.slug}/data`);
-  await page.getByRole("button", { name: /Command Palette/ }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("option", { name: /Clone job for re-upload/ }).click();
   await page.getByRole("option", { name: "Always review" }).click();
 
   await page.waitForURL(/\/upload\/import_job_\d+/);
   const slug = page.url().split("/").pop()!;
-  const [clone] = await rest<Job[]>(page, `import_job?select=id,slug,empty_cells,empty_cells_clear_columns&slug=eq.${slug}`);
+  const [clone] = await rest<Job[]>(page, `import_job?select=id,slug,empty_cells&slug=eq.${slug}`);
   expect(clone.id).not.toBe(source.id);
-  expect(clone).toMatchObject({ empty_cells: "per_column", empty_cells_clear_columns: ["latitude", "longitude"] });
+  expect(clone).toMatchObject({ empty_cells: "upsert" });
 });
