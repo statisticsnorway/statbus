@@ -169,6 +169,7 @@ Plan 2026-11-30 14:18 (owner OK): all dbmsxy work on branch review/import-column
 Owner 2026-11-30 18:16: import_job_column replaces import_job.upload_columns now (phase 1), not at the end; design written as item 9 under Relevant details.
 check 15: 66f565131 on review/import-columns (migration 20261130185635): test 438 asserts the list (used/ignored/unknown with reason/filled_by_job), upload table has every file column, data table has no column for an unused one, processed row holds the job's dates with no warning; fast suite 147/147, upload e2e 7/7
 Phase 1 committed 66f565131 on review/import-columns (check 15). Next phase 2: A analysis runs only steps whose columns are used + records it (5,6), B upload page reads import_job_preview_columns (4), C data view shows only used/ran columns (7).
+Phase 2 A design (shark, approved by rabbit 19:44): enum import_step_runs (always | when_file_carries_its_columns) as import_step.runs; attribute steps (locations, activities, contact, statistical_variables, tags) run only when a used file column belongs to them; table import_job_step(job, step, runs, reason) filled when the header is stated; reasons in plain words declared on the step; existing jobs backfilled as all steps run.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
