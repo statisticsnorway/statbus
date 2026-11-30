@@ -1,7 +1,7 @@
 ---
 id: afs5jm
 title: "Search Download can give only a chosen subset of columns"
-state: "doing"
+state: "done"
 type: feature
 priority: "medium"
 assignee: ["rabbit"]
@@ -10,11 +10,10 @@ group: ""
 rank: "00000000000k"
 created: 2026-11-23
 updated: 2026-11-23
-stage: "active"
-doing_since: "2026-11-30T02:57"
 model: "claude-opus-5-5"
 branch: "review/upload-page"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-11-30T06:56"
 ---
 
 ## Goal
@@ -67,6 +66,7 @@ landed ca9b8d9 on master 2026-11-30: app: Search Download gives all columns, a p
 landed c76823a on master 2026-11-30: app: the Download menu's row count line chooses the columns; CSV or Excel…
 landed c4e2e4b on master 2026-11-30: test(e2e): search-download-menu imports Page from Playwright (afs5jm)
 05:56 rabbit: on master as c76823a39 (owner-approved menu) plus c4e2e4b28 (e2e type fix: c76823a39's app build & lint and Images failed on TS2459 in search-download-menu.spec.ts). CI for c4e2e4b28 all green: Fast Tests @ exercised-sha=c4e2e4b28, app build & lint, Images, Go Test, Harness Selftest. Follow-up for the command palette filed as cb03d4.
+Reflection (open, 2026-11-30, rabbit): AGENTS.md 'Frontend checks run from app/: pnpm run lint, ... pnpm run tsc' guided me well, but I piped tsc's output through a filter that hid the e2e spec errors, so c76823a39 failed in CI. The gap was mine, not the instruction's. Separately, I landed with a merge commit; the linear-master rule lives in memory, not in AGENTS.md's Git section, which would have caught it.
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
@@ -76,3 +76,4 @@ landed c4e2e4b on master 2026-11-30: test(e2e): search-download-menu imports Pag
 - 2026-11-30T00:22 answer 1 acknowledged by rabbit
 - 2026-11-30T02:57 todo/ready -> doing/active (take)
 - 2026-11-30T02:57 rabbit read the answer: hug task take afs5jm
+- 2026-11-30T06:56 doing/active -> done (done); was doing_since: 2026-11-30T02:57
