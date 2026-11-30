@@ -63,6 +63,8 @@ check 3: No columns= gives today's file: jest exportColumns order tests unchange
 check 4: Tab 165 on review/afs5jm-download-columns: Download shows 114 rows, CSV and Excel (all columns), then Only some columns with Identification, Address, Contact, Classification, Statistics (each a CSV/Excel submenu) and Customize columns…. The dialog shows the ten groups with their columns, All/None, Download CSV/Excel. e2e search-download-menu: a preset downloads at once with no dialog and the file is saved; Customize starts from the last choice after a reload; All columns sends no columns=.
 02:54 rabbit: built and checked (checks 2-4 ticked), waiting only on the owner's look (check 5). Tab 165 is on /search served from this branch. Meanwhile taking z06znz.
 check 5: Owner 2026-11-30 05:12-05:19 in Firefox: asked for the row count line to open the column choice so the first menu stays simple, and for the menu to reopen after Customize closes; both done (c76823a39); owner: 'I approve, the interaction works, and the simplicity is preserved for the regular case.' Landed on master c76823a39 (fast-forward).
+landed ca9b8d9 on master 2026-11-30: app: Search Download gives all columns, a preset, or Customize columns… (afs5jm…
+landed c76823a on master 2026-11-30: app: the Download menu's row count line chooses the columns; CSV or Excel…
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
