@@ -36,7 +36,7 @@ Decided with jhf (2026-11-23 design B; 2026-11-29 23:21 presets and behaviour). 
 - [x] For each agreed preset and for a custom choice, a CSV and an Excel download contain exactly those columns in export order and the same rows as the full download of the same filter; a test asserts header and row count for both formats
 - [x] The full download is unchanged; the existing export tests pass
 - [x] A preset in the Download menu downloads at once in the format picked (CSV or Excel), with no dialog; Customize columns… opens the dialog starting from the last choice; seen in Firefox on a review branch
-- [ ] [Owner] jhf reviews the menu and dialog on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
+- [x] [Owner] jhf reviews the menu and dialog on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
 
 ## Questions
 - 2026-11-29T01:25 question 1 by rabbit to jhf:
@@ -62,6 +62,7 @@ check 2: ca9b8d90e on review/afs5jm-download-columns: e2e search-download-column
 check 3: No columns= gives today's file: jest exportColumns order tests unchanged and green, 'gives every column without columns=' and e2e 'the full download is unchanged'; all jest 714/714 pass.
 check 4: Tab 165 on review/afs5jm-download-columns: Download shows 114 rows, CSV and Excel (all columns), then Only some columns with Identification, Address, Contact, Classification, Statistics (each a CSV/Excel submenu) and Customize columns…. The dialog shows the ten groups with their columns, All/None, Download CSV/Excel. e2e search-download-menu: a preset downloads at once with no dialog and the file is saved; Customize starts from the last choice after a reload; All columns sends no columns=.
 02:54 rabbit: built and checked (checks 2-4 ticked), waiting only on the owner's look (check 5). Tab 165 is on /search served from this branch. Meanwhile taking z06znz.
+check 5: Owner 2026-11-30 05:12-05:19 in Firefox: asked for the row count line to open the column choice so the first menu stays simple, and for the menu to reopen after Customize closes; both done (c76823a39); owner: 'I approve, the interaction works, and the simplicity is preserved for the regular case.' Landed on master c76823a39 (fast-forward).
 ## History
 - 2026-11-29T01:25 todo -> todo/design (ask)
 - 2026-11-30T00:21 answered design, by hibiscus, for rabbit (todo/design -> todo/ready):
