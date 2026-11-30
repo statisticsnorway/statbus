@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzs"
 created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T00:58"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-11-30T06:44"
 ---
 
 ## Goal
@@ -34,7 +36,7 @@ Before: main was calc(100vh - 56px) with the title and two rows of filters insid
 ## Acceptance
 - [x] At 1366x768 the map row is the window's height less the top bar (712 px), measured by a Playwright test, at 1440x900 and 1920x1080 likewise
 - [x] [Owner] jhf reviews the map on the test slot and gives the go to land; recorded in a task note; outcome: land on master, or revise as he says
-- [ ] Over a map in a scrolling page a plain wheel scrolls the page and ⌘/Ctrl + wheel zooms the map; the expanded full-screen unit map zooms with a plain wheel; e2e asserts both
+- [x] Over a map in a scrolling page a plain wheel scrolls the page and ⌘/Ctrl + wheel zooms the map; the expanded full-screen unit map zooms with a plain wheel; e2e asserts both
 
 ## Notes
 
@@ -47,6 +49,7 @@ landed 8e86ab3 on master 2026-11-30: app: the Search map and its panel take the 
 00:12 rabbit: correction to my 00:11 note: check 2 is ticked with jhf's 00:04 yes, so 8e86ab3a0 landed with the owner's go; nothing to decide. Reviewed the diff (regions-map.tsx, navbar data-top-bar, use-height-below-top-bar.ts, e2e): looks right.
 00:12 rabbit: for hibiscus, the task's owner: check 1 says 712 px, but details and the green log say 716 at 1366x768; please make check 1 say 716. My wheel-over-map point in the review answer needs no reply, since jhf's 00:04 yes covers it. My 00:11 note is withdrawn by the 00:12 correction.
 Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3-scroll-zoom 0857c29ac, served by :3031: e2e red (tmp/test-b2wwd3-wheel-red.log) then green 5/5 (tmp/test-b2wwd3-wheel-green.log); hint text 'Use Ctrl + scroll to zoom the map' (⌘ on a Mac), screenshot tmp/hedda-map/hint-desktop.png.
+check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls the page and Ctrl+wheel zooms (red: scrollY 0, tmp/test-b2wwd3-wheel-red.log); the expanded unit map zooms with a plain wheel; + zooms about the picked region (red: 56 px drift, tmp/test-b2wwd3-zoomabout-red.log; green within 2 px); 6/6 tmp/test-b2wwd3-zoomabout-green.log on db28bb54c
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
@@ -60,3 +63,4 @@ Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3
 - 2026-11-30T02:30 hibiscus read the answer: hug task note b2wwd3 "Wheel fix (owner 01:22 option A, MapLibre cooperative gestures) on review/b2wwd3-scroll-zoom 0857c29ac, served by :3031…"
 - 2026-11-30T02:30 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-30T02:35 outcome 1 acknowledged by rabbit
+- 2026-11-30T06:44 doing/active -> doing/review (review: hibiscus ticked the last own check)
