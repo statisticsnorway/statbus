@@ -76,6 +76,8 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 ## Questions
 - 2026-11-30T01:15 question 1 by rabbit to jhf:
   A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b).
+- 2026-11-30T02:43 question 2 by rabbit to jhf:
+  Erik's coordinates file has no names, so it must use an update-only definition. Today update-only also refuses to add a location to an establishment that has none. Should update-only mean 'only units that exist', so their missing location, activity or contact rows are still added? I recommend yes.
 
 ## Notes
 
@@ -144,3 +146,4 @@ landed 4785013 on master 2026-11-30: db: an import job answers empty cells with 
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
 - 2026-11-30T01:15 doing/active -> doing/asked (ask)
+- 2026-11-30T02:43 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
