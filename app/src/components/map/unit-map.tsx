@@ -5,6 +5,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { BASEMAP_BORDER_LAYERS, BASEMAP_STYLE_URL } from "./basemap";
+import { ZoomControl } from "./zoom-control";
 
 /**
  * A MapLibre map on the StatBus base map, for any of the map pages (z2qt08). MapLibre is
@@ -81,7 +82,7 @@ export function UnitMap({
       let cancelled = false;
       import("maplibre-gl")
         .then(
-          ({ Map, NavigationControl, AttributionControl, setWorkerUrl }) => {
+          ({ Map, AttributionControl, setWorkerUrl }) => {
             if (cancelled || !containerRef.current) return;
             // MapLibre finds its worker next to its own module (import.meta.url), which after
             // bundling is a Next chunk, not maplibre-gl/dist; the bundler emits the worker as an
@@ -114,36 +115,14 @@ export function UnitMap({
               },
             });
             mapRef.current = map;
+            // StatBus's own + and − (ZoomControl): one handler a press, the selection centred.
             map.addControl(
-              new NavigationControl({ showCompass: false }),
+              new ZoomControl(
+                () => ({ selected: zoomAroundRef.current, lastClick: lastClickRef.current }),
+                visibleCentreOffset
+              ),
               "top-left"
             );
-            // The + and − buttons zoom about the selection, else the last place clicked, else
-            // the centre (zoomAround). They are MapLibre's own buttons, so they look as before;
-            // their click is taken here, before MapLibre's own handler would zoom about the centre.
-            const zoomButtons = containerRef.current.querySelectorAll<HTMLButtonElement>(
-              ".maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out"
-            );
-            for (const button of zoomButtons) {
-              const zoomIn = button.classList.contains("maplibregl-ctrl-zoom-in");
-              button.addEventListener(
-                "click",
-                (e) => {
-                  if (!map) return;
-                  e.stopImmediatePropagation();
-                  const selected = zoomAroundRef.current;
-                  const zoom = map.getZoom() + (zoomIn ? 1 : -1);
-                  // As MapLibre's own buttons, one step a press, eased. A selection is panned to the
-                  // middle of the part of the map in the window (owner 2026-11-30 18:17): a map taller
-                  // than the window has its own centre out of sight. Without one, the map zooms about
-                  // the last place clicked, which stays put.
-                  if (selected) map.easeTo({ zoom, center: selected, offset: visibleCentreOffset(map.getCanvas()) }, { originalEvent: e });
-                  else if (lastClickRef.current) map.easeTo({ zoom, around: lastClickRef.current }, { originalEvent: e });
-                  else map.easeTo({ zoom }, { originalEvent: e });
-                },
-                { capture: true }
-              );
-            }
             map.on("click", (e) => {
               lastClickRef.current = [e.lngLat.lng, e.lngLat.lat];
             });

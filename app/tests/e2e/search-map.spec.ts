@@ -178,6 +178,55 @@ for (const country of ["Sweden", "Norway"]) {
   });
 }
 
+// b2wwd3 (owner 2026-11-30 20:58): with Canada's eye on, + pressed several times quickly zoomed into
+// West Africa, about the map's starting centre. Each press must zoom in on the selected country.
+test("with Canada picked by its eye, + pressed five times quickly zooms in on Canada", async ({
+  signedIn: page,
+}) => {
+  await page.setViewportSize({ width: 1445, height: 897 });
+  await page.goto("/search/map");
+  await expect(
+    page.locator("[data-top-bar] [data-time-frame-ident]")
+  ).toBeVisible();
+  type M = {
+    loaded(): boolean;
+    isMoving(): boolean;
+    getZoom(): number;
+    getCenter(): { lng: number; lat: number };
+  };
+  const map = () =>
+    page.evaluate(() => {
+      const m = (window as unknown as { __statbusMap?: M }).__statbusMap;
+      return m
+        ? {
+            ready: m.loaded() && !m.isMoving(),
+            zoom: m.getZoom(),
+            lng: m.getCenter().lng,
+            lat: m.getCenter().lat,
+          }
+        : null;
+    });
+  await expect
+    .poll(async () => (await map())?.ready, { timeout: 30_000 })
+    .toBe(true);
+  await page.waitForTimeout(1000);
+  const start = (await map())!;
+  const eye = page.locator('[data-child-row="country:CA"] [data-child-show]');
+  await eye.click();
+  await expect(eye).toHaveAttribute("aria-pressed", "true");
+  const plus = page.locator("[data-regions-map-row] .maplibregl-ctrl-zoom-in");
+  for (let i = 0; i < 5; i++) {
+    await plus.click();
+    await page.waitForTimeout(150);
+  }
+  await expect.poll(async () => (await map())?.ready).toBe(true);
+  const end = (await map())!;
+  // One step a press, and the map over Canada (its centre at about 106° W, 56° N).
+  expect(end.zoom).toBeCloseTo(start.zoom + 5, 0);
+  expect(end.lng).toBeLessThan(-80);
+  expect(end.lat).toBeGreaterThan(40);
+});
+
 // b2wwd3: a unit's map expanded to the full screen has nothing else to scroll, so there the plain
 // wheel zooms the map.
 test("the unit map expanded to the full screen zooms with a plain wheel", async ({
