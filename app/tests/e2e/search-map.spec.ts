@@ -114,3 +114,20 @@ test("the unit map expanded to the full screen zooms with a plain wheel", async 
   await page.mouse.wheel(0, 300);
   await expect.poll(map).toBeLessThan(zoomBefore!);
 });
+
+// b2wwd3: Expand pressed while the map library still loads (a busy machine) gives the expanded map
+// its plain-wheel zoom too: the map is made with the setting of the moment it is made.
+test("the unit map expanded before the map has loaded still zooms with a plain wheel", async ({ signedIn: page }) => {
+  await page.route("**/*maplibre*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.continue();
+  });
+  const [unit] = await (await page.request.get("/rest/statistical_unit?unit_type=eq.enterprise&physical_region_path=cd.03&select=unit_id&limit=1")).json();
+  await page.goto(`/enterprises/${unit.unit_id}/map`);
+  await page.locator("[data-units-map-expand]").click();
+  await expect(page.locator("[data-units-map][data-expanded]")).toBeVisible();
+  const gesturesShared = () =>
+    page.evaluate(() => (window as unknown as { __statbusMap?: { cooperativeGestures: { isEnabled(): boolean } } }).__statbusMap?.cooperativeGestures.isEnabled() ?? null);
+  await expect.poll(gesturesShared, { timeout: 30_000 }).not.toBeNull();
+  expect(await gesturesShared()).toBe(false);
+});

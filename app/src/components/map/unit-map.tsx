@@ -42,9 +42,17 @@ export function UnitMap({
   // Read once at mount: the page's later changes go through the map it got in onReady.
   const onReadyRef = useRef(onReady);
   const boundsRef = useRef(initialBounds);
-  // Read at mount; a later change is applied to the map below.
+  // The setting the map is created with, kept current: Expand can be pressed while MapLibre still
+  // loads, before there is a map to switch (b2wwd3). A change after creation is applied below.
   const cooperativeRef = useRef(cooperative);
   const mapRef = useRef<MapLibreMap | null>(null);
+  useGuardedEffect(
+    () => {
+      cooperativeRef.current = cooperative;
+    },
+    [cooperative],
+    "UnitMap:cooperativeRef"
+  );
   // The + and − buttons read these when pressed: the page's highlight, else the last click.
   const zoomAroundRef = useRef(zoomAround);
   useGuardedEffect(
