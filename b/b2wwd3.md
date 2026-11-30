@@ -69,3 +69,4 @@ check 3: e2e app/tests/e2e/search-map.spec.ts: plain wheel over the map scrolls 
   > review by rabbit
   looks right: cooperative gestures on every map in a scrolling page, off for the expanded unit map; the hint names Ctrl or ⌘ and lists each way to zoom; + and − zoom about the picked region or unit, else the last click, else the centre, through a capture-phase handler on MapLibre's own buttons. e2e covers the wheel (red scrollY 0), the expanded map, and the zoom-about drift (red 56 px). One thing before landing: the branch is behind master, and against origin/master it shows the dbmsxy and download files as removed, so merge master in first so they are not reverted.
 - 2026-11-30T06:45 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1)
+- 2026-11-30T06:45 answer 2 acknowledged by hibiscus
