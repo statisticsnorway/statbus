@@ -174,6 +174,7 @@ B: e6d281769 upload page reads public.import_job_preview_columns once the header
 B (sheep) e6d281769: upload page reads import_job_preview_columns; unknown box with reasons + 'Upload without them', filled_by_job line from the reason, ignored calmly; jest 723, tsc, e2e 7/7. Reason wording to name the time frame and dates: folded into A's migration.
 check 5: 5f9525a3e: import.job_steps_that_run drives analysis/processing/batch; test 439 shows Erik's 3-column file runs physical_location and skips postal_location, activities, contact, statistical_variables, tags; row processed (red tmp/dbmsxy-A/red.log, green)
 5f9525a3e (shark): public.import_job_step(job_id, step_id, runs, reason) is recorded at header time from import_step.runs/runs_reason; test 439 asserts the record for a 3-column file and for a clone. Check 6 still needs the job page to show it (app, not built here). 301 (Must have either legal_unit_id) and 427.3 (update_only adds no missing location, question 2) fail identically without this change.
+A (shark) 5f9525a3e: import_step.runs + import_job_step; phases run only steps that run. Review (rabbit) af261d4ee: 301 broke (custom definition had two priority-19 link steps, order flipped), 436 order, 439.4 now expects stored coordinates (owner question 1, red with 427). Fast 147/147.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
