@@ -29,10 +29,8 @@ A column the definition does not read is kept in the upload table and never writ
 ## Details
 Cause: admin.import_job_keep_ignored_columns added <col>_raw to the data table for every header column the definition does not name. A job_provided definition already has valid_from_raw/valid_to_raw (filled from the job), so ADD COLUMN failed with 500. Repro: tmp/keep-ignored-repro.sql. Stopgap on master 7759d1fc6 (migration 20261130064034): add the data column only when missing. Owner 2026-11-30 07:00 settled the lasting design under dbmsxy: the file's date columns, like any unused file column, stay in the upload table only and are recorded once in the job's column list (import_job_column). The e2e check runs on review/import-columns.
 
-## Depends on
-
 ## Acceptance
-- [x] A SQL test (test/sql/437_upload_keeps_a_file_date_the_job_does_not_read): a job_provided job accepts a header with valid_from, valid_to and an unknown column; upload and data tables have them; red before the fix
+- [ ] A SQL test (test/sql/437_upload_keeps_a_file_date_the_job_does_not_read): a job dated by its time frame accepts a file with valid_from, valid_to and an unknown column; those columns remain only in the upload table, the job lists each as not used with its reason, and the stored dates are the job's; the test passes
 - [ ] The dbmsxy e2e uploads a file with valid_from, valid_to and an unknown column (sample 2-unknown-and-date-columns.csv) into a job dated by its time frame, after ticking 'Upload without them', and gets 200
 
 ## Notes
