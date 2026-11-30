@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
 
 // afs5jm: on /search the Download menu's first line states the rows and which columns the file has
 // ("114 rows · All columns"), and opens the choice of them: All columns (the default), the five
