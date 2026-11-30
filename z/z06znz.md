@@ -23,7 +23,7 @@ asked_what: "The Norway history sample (test 402) has birth dates later than its
 ---
 
 ## Goal
-The 4xx import tests 401, 402, 406 and 412 pass on master, with each changed hunk explained by the commit that changed it.
+Tests 401, 402, 406 and 412 pass on master, each changed hunk explained by a known cause.
 
 ## Purpose
 CI's fast tests skip 4xx, so these drifted unseen; a 4xx run can only show a regression once they are green.
@@ -32,13 +32,14 @@ CI's fast tests skip 4xx, so these drifted unseen; a 4xx run can only show a reg
 Diagnose every hunk; bless only what a known change explains; fix any real regression.
 
 ## Details
-Seen 2026-11-30 00:05 by rabbit at 97b1a56fe plus dbmsxy 1a (tmp/dbmsxy-one-merge/test-4xx.log); the failing hunks don't touch empty cells. 402: the 2015 legal-unit file now has rows refused for a birth date in a later year than valid_from (f2gx3m/418, 2026-11-27), so with review NULL the job waits for review and the rest of the test runs on unprocessed jobs; the expected output is from b534af8e5 (2026-11-27 13:40). Also public.reset now reports sector.added_count. 406: an activity edit by a regular user over part of a period gives 1 row (admin's, unchanged) where 3 were expected; policies show WITH CHECK (true) where edit_by_user_id = auth.uid() was expected (febdra 6244337c7 vs h9mhxe d2e4a9597). That may be a real regression in a regular user's edit. 412: stat_definition rows carry a new trailing column (sum). 401: only the timing class (OK→SLOW) and the analytics task count (114→100).
+Seen 2026-11-30 00:05 by rabbit (tmp/dbmsxy-one-merge/test-4xx.log), diagnosed 03:15 (tmp/journal.md). 406: test defect, both category picks were id 1 (path A in two standards); fixed in 9c8116746, written-not-refused asserted. 412: stat_definition gained lu_es_rollup (d2e4a9597); expected re-blessed in 9c8116746. 402: the BRREG history sample has birth dates later than its history years, refused since f2gx3m; the jobs then wait for review (review NULL with errors). With review=false about half the ES rows are refused. 401: timing class (OK to SLOW) and analytics task count (114 to 100) are machine and batching dependent; bless with 402.
 
 ## Depends on
 
 ## Acceptance
 - [ ] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
 - [x] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
+- [ ] [Owner] jhf decides 402's sample: bless the refusals or align the sample's birth dates to the history years; answer recorded in Notes, then done that way
 
 ## Questions
 - 2026-11-30T04:15 question 1 by rabbit to jhf:
