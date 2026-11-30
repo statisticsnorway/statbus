@@ -650,10 +650,12 @@ export function RegionsMap({
         cssColour(circleColour)
       );
       scaleToView(map);
-      // The ring follows the picked child's circle; at another selection there is none.
-      const ringed = picked
-        ? features.features.filter((f) => f.properties.path === picked)
-        : [];
+      // The ring follows the picked child's circle; at another selection there is none. The
+      // installation's own country has the empty path, so only null means none.
+      const ringed =
+        picked !== null
+          ? features.features.filter((f) => f.properties.path === picked)
+          : [];
       (map.getSource("picked-region") as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: ringed,
