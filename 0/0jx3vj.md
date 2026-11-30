@@ -7,7 +7,7 @@ priority: ""
 assignee: ["worker-0jx3vj"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzm"
+rank: "zzzzzzzzzzzc"
 created: 2026-11-29
 updated: 2026-11-29
 model: "claude-opus-4"
