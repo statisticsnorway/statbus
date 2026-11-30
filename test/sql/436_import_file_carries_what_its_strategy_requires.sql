@@ -29,7 +29,7 @@ SELECT s.code AS step, dc.column_name, dc.file_requires
   FROM public.import_data_column AS dc
   JOIN public.import_step AS s ON s.id = dc.step_id
  WHERE dc.file_requires <> 'nothing'
- ORDER BY s.priority, dc.priority, dc.column_name;
+ ORDER BY s.priority, s.code, dc.priority, dc.column_name;
 
 CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text) RETURNS void LANGUAGE sql AS $$
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)

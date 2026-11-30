@@ -90,10 +90,13 @@ BEGIN
         'contact', 'statistical_variables', 'tags', 'edit_info', 'metadata'
     );
 
+    -- An establishment of a legal unit links to it (link_establishment_to_legal_unit); the enterprise
+    -- link step is for establishments without one. Step priorities are unique per definition
+    -- (admin.validate_import_definition), and the two link steps share one.
     SELECT array_agg(s.id) INTO v_es_formal_step_ids
     FROM public.import_step s
     WHERE s.code IN (
-        'external_idents', 'data_source', 'link_establishment_to_legal_unit', 'enterprise_link_for_establishment', 'valid_time', 'status', 'establishment',
+        'external_idents', 'data_source', 'link_establishment_to_legal_unit', 'valid_time', 'status', 'establishment',
         'physical_location', 'postal_location', 'primary_activity', 'secondary_activity',
         'contact', 'statistical_variables', 'tags', 'edit_info', 'metadata'
     );
