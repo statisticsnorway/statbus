@@ -1,16 +1,20 @@
 ---
 id: afs5jm
 title: "Search Download can give only a chosen subset of columns"
-state: todo
+state: "doing"
 type: feature
 priority: "medium"
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "00000000000k"
 created: 2026-11-23
 updated: 2026-11-23
-stage: "ready"
+stage: "active"
+doing_since: "2026-11-30T02:57"
+model: "claude-opus-5-5"
+branch: "review/upload-page"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -61,3 +65,5 @@ check 1: jhf 23:21 agreed the sketch: presets as listed, a preset downloads at o
   jhf 2026-11-29 23:21: the five presets are right (Identification, Address, Contact, Classification, Statistics, each with the identifiers, plus All columns first as the default), and a preset downloads at once (then CSV or Excel); Customize columns… opens the dialog, starting from the last choice. (relayed by hibiscus)
 - 2026-11-30T00:21 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-30T00:22 answer 1 acknowledged by rabbit
+- 2026-11-30T02:57 todo/ready -> doing/active (take)
+- 2026-11-30T02:57 rabbit read the answer: hug task take afs5jm
