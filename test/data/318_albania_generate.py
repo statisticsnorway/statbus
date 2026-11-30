@@ -31,6 +31,10 @@ Per column:
   status and unit size codes, empty cells and row order. Rows that the test
   asserts on (foreign units with a region, the out-of-range latitude, rows
   without identifiers or dates) keep their codes so the same errors occur.
+
+After this script, test/data/318_albania_cap_birth_dates.py capped each
+legal unit's birth_date at 1 January of the unit's first valid_from year,
+except four units kept with a later-year birth on purpose (see that script).
 """
 import csv, hashlib, random, sys
 

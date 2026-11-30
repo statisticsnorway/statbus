@@ -3,7 +3,6 @@ import { atom, createStore } from "jotai";
 jest.mock("./app", () => {
   const { atom: makeAtom } = jest.requireActual("jotai");
   return {
-    selectedTimeFrameAtom: makeAtom({ valid_on: "2026-11-18" }),
     searchStateInitializedAtom: makeAtom(true),
   };
 });
@@ -12,6 +11,7 @@ jest.mock("./base-data", () => {
   const { atom: makeAtom } = jest.requireActual("jotai");
   return {
     externalIdentTypesAtom: makeAtom([]),
+    selectedTimeFrameAtom: makeAtom({ valid_on: "2026-11-18" }),
     statDefinitionsAtom: makeAtom([]),
     useBaseData: () => ({}),
   };

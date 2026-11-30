@@ -70,6 +70,17 @@ export const DrillDownChart = ({
         plotOptions: {
           series: {
             borderWidth: 0,
+            // A bar with no parts below it is selected by a click, as its circle on the map is
+            // (owner 2026-11-28 15:11); a bar with parts goes in through the drilldown event.
+            point: {
+              events: {
+                click: function () {
+                  const p = this.options.custom as DrillDownPoint | undefined;
+                  if (p && !p.has_children) onSelect(p);
+                },
+              },
+            },
+            cursor: "pointer",
             dataLabels: {
               enabled: true,
               format: "{point.y:,.0f}",
@@ -86,6 +97,9 @@ export const DrillDownChart = ({
         },
         xAxis: {
           type: "category",
+          // Every region's name reads alike, whether it has parts to go into or not (owner
+          // 2026-11-28 15:11: a lowest region's name was too light to read).
+          labels: { style: { color: "#111827" } },
         },
         yAxis: {
           max: maxTopLevelValue,

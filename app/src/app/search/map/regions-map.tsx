@@ -22,6 +22,8 @@ import { ViewControl } from "@/components/map/view-control";
 import { MapEmptyNote, MapPanelSkeleton } from "@/components/map/map-panel-states";
 import { RegionSpiders } from "./region-spiders";
 import { ChildList, type ChildRow } from "./child-list";
+import { TopBarWidth } from "@/components/top-bar-width";
+import { useHeightBelowTopBar } from "@/hooks/use-height-below-top-bar";
 import {
   MAP_UNIT_TYPES,
   UNIT_TYPE_SWATCH,
@@ -113,14 +115,17 @@ export function RegionsMap({
   basePath,
   source,
   header,
+  toolbar,
   summary,
   control,
 }: {
   /** The page's own path, which the selection and unit types extend (?at=, ?types=). */
   basePath: string;
   source: RegionsMapSource;
-  /** The page header; it gets the region trail to place. */
+  /** The page header; it gets the region trail to place. It stands at the top bar's width. */
   header: (breadcrumb: ReactNode) => ReactNode;
+  /** Controls under the header across the page's full width, as the search's list has its filters. */
+  toolbar?: ReactNode;
   /** What the counted units are, shown above the selection. */
   summary?: ReactNode;
   /** Set when a page drives the selection and unit types (the search's map). */
@@ -129,6 +134,8 @@ export function RegionsMap({
   const client = useAtomValue(restClientAtom);
   const { selectedTimeFrame } = useTimeFrame();
   const validOn = selectedTimeFrame?.valid_on ?? null;
+  // The map row's height: the window's below the top bar (b2wwd3).
+  const heightBelowTopBar = useHeightBelowTopBar();
   // The selection and the unit types live in the URL (?at=50&types=legal_unit,establishment), so Back,
   // a reload or a shared link land where the map was. Each step in or out is a history
   // entry; a unit-type change replaces the current one. A page that drives the map (control) holds
@@ -747,23 +754,26 @@ export function RegionsMap({
   );
 
   return (
-    <main
-      className="flex w-full flex-col"
-      style={{ height: "calc(100vh - 56px)" }}
-      data-regions-map-page=""
-    >
-      {/* The search's map lays its header out as the search's list does (full width, the same
-          padding), so the List/Map switch stands on the same spot in both views (owner 2026-11-26). */}
-      <div
-        className={
-          control
-            ? "w-full px-2 pt-8 md:pt-12 lg:px-8"
-            : "mx-auto w-full max-w-5xl px-2 pt-8 md:pt-12"
-        }
-      >
+    <main className="flex w-full flex-col" data-regions-map-page="">
+      {/* The search's map lays its header out at the top bar's width, as the search's list does,
+          so the List | Map toggle stands under the menu in both views (em68v2, owner 2026-11-29
+          18:49). */}
+      <TopBarWidth className="pt-8 md:pt-12">
         {header(control ? null : trailNav)}
-      </div>
-      <div className="flex min-h-0 flex-1">
+      </TopBarWidth>
+      {/* The filters span the page, as on the search's list, so both views wrap them alike (owner
+          2026-11-29 19:09). */}
+      {toolbar && <div className="w-full px-2 pb-3 lg:px-8">{toolbar}</div>}
+      {/* The map and its side panel take the window's height below the top bar, and the title
+          and filters above scroll away, so they never squeeze the map: on a 1366x768 laptop that
+          is 716 px rather than the 476 left under them (b2wwd3, Hedda 2026-11-29 19:36). The
+          top bar's height is measured (useHeightBelowTopBar), as the bar wraps on small screens;
+          before it is, the row takes the window's height less the bar's usual 56 px. */}
+      <div
+        className="flex shrink-0"
+        style={{ height: heightBelowTopBar ?? "calc(100dvh - 56px)" }}
+        data-regions-map-row=""
+      >
         <div className="relative min-w-0 flex-1">
           <UnitMap onReady={onReady} className="absolute inset-0" />
           {readyMap && (

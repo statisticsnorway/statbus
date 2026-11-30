@@ -108,9 +108,12 @@ export const UnitCountChart = ({
     year === "all" ? "All years" : `Year: ${year}`,
   ]);
 
+  // The chart first, its Download chart button below at the left, as on every report (owner
+  // 2026-11-28 15:48).
   return (
     <div>
-      <div className="flex justify-end mb-2">
+      <div ref={_ref} />
+      <div className="mt-2 flex justify-start">
         <ChartExportButton
           chart={liveChart}
           title={title}
@@ -123,7 +126,6 @@ export const UnitCountChart = ({
           xlsxDateNumberFormat={isYearlyView ? "yyyy" : "yyyy-mm-dd"}
         />
       </div>
-      <div ref={_ref} />
     </div>
   );
 };

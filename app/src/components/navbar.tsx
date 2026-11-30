@@ -1,27 +1,28 @@
 "use client";
-import ProfileAvatar from "@/components/profile-avatar";
 import Image from "next/image";
 import logo from "@/../public/statbus-logo.png";
 import Link from "next/link";
-import { ArrowUpCircle, BarChartHorizontal, Info, Search, Upload } from "lucide-react";
+import { BarChartHorizontal, Info, Search, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { CommandPaletteTriggerMobileMenuButton } from "@/components/command-palette/command-palette-trigger-button";
 import TimeFrameSelector from "@/components/time-frame-selector";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { useAuth, isAuthenticatedStrictAtom, currentUserAtom } from "@/atoms/auth";
+import { useAuth, isAuthenticatedStrictAtom } from "@/atoms/auth";
 import { useBaseData } from "@/atoms/base-data";
 import { useWorkerStatus, usePipelineStepWeights, COMMAND_LABELS, type ImportStatus, type ImportJobProgress, type PhaseStatus, type PipelineStepWeight } from "@/atoms/worker_status";
-import { pendingUpgradeStatusAtom, type UpgradeStatus } from "@/atoms/upgrade-status";
 import { useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAtomValue } from "jotai";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
+import { statbusConfig } from "@/lib/statbus-config";
+import { installationCountryAtom } from "@/atoms/getting-started";
+import { CountryFlag } from "@/components/country-flag";
 
 export function NavbarSkeleton() {
   return (
-    <header className="bg-ssb-dark text-white">
+    <header className="bg-ssb-dark text-white" data-top-bar="">
       <div className="mx-auto flex max-w-(--breakpoint-xl) items-center justify-between gap-4 p-2 lg:px-4">
         <Image src={logo} alt="Statbus Logo" className="h-10 w-10" />
       </div>
@@ -276,41 +277,43 @@ function NavLink({
   );
 }
 
-function UpgradeButton({ status }: { status: UpgradeStatus }) {
-  return (
-    <Link
-      href="/admin/upgrades"
-      className={cn(
-        "flex items-center gap-1.5 rounded-md border-2 border-dashed px-2.5 py-1 text-xs font-medium transition-colors",
-        status === "in_progress"
-          ? "border-yellow-400 bg-yellow-400/15 text-yellow-300 animate-pulse"
-          : status === "scheduled"
-            ? "border-yellow-400 bg-yellow-400/10 text-yellow-300"
-            : "border-blue-400 bg-blue-400/10 text-blue-300"
-      )}
-      title={`Software upgrade ${status}`}
-    >
-      <ArrowUpCircle className="h-3.5 w-3.5" />
-      {status === "in_progress" ? "Upgrading..." : "Upgrade"}
-    </Link>
-  );
-}
-
-function LogoWithUpgradeButton({ upgradeStatus }: { upgradeStatus: UpgradeStatus | null }) {
+/**
+ * Which installation this is, at the top left (owner 2026-11-29 14:25-14:42, p9xte6): the configured
+ * country's flag as a stamp, as wide as a logo, with StatBus's logo small in its upper right sextant
+ * like a superscript (this country's StatBus), then the installation's name in the menu's type;
+ * both lead to the start page. StatBus's own logo, its version and the Upgrade notice are in the
+ * footer. With neither country nor name, StatBus's logo stands here alone.
+ */
+export function InstallationMark() {
+  const country = useAtomValue(installationCountryAtom);
+  const installationName = statbusConfig.deploymentSlotName;
   return (
     <div className="flex items-center gap-2">
-      <Link href="/" title="StatBus Home">
-        <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />
+      <Link href="/" title={installationName ? `${installationName}: Home` : "StatBus Home"} className="flex items-center gap-2" data-installation-logo="">
+        <span className="relative inline-block">
+          <CountryFlag iso2={country?.iso_2} name={country?.name} className="h-auto w-9" />
+          {country?.iso_2 && (
+            <Image
+              src={logo}
+              alt=""
+              className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-[2px] shadow-[0_0_0_1px_rgba(0,0,0,0.35)]"
+              data-installation-superscript=""
+            />
+          )}
+        </span>
+        {installationName && (
+          <span className="text-sm font-medium text-white" data-installation-name="">
+            {installationName}
+          </span>
+        )}
+        {!country?.iso_2 && !installationName && <Image src={logo} alt="Statbus Logo" className="h-9 w-9" />}
       </Link>
-      {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
     </div>
   );
 }
 
 export default function Navbar() {
   const isAuthenticated = useAtomValue(isAuthenticatedStrictAtom);
-  const currentUser = useAtomValue(currentUserAtom);
-  const upgradeStatus = useAtomValue(pendingUpgradeStatusAtom);
   const { hasStatisticalUnits } = useBaseData();
   const workerStatus = useWorkerStatus();
   const { isImporting, isDerivingUnits, isDerivingReports, importing, derivingUnits, derivingReports } = workerStatus;
@@ -328,9 +331,9 @@ export default function Navbar() {
   if (!isClient || !isAuthenticated) {
     if (!isAuthenticated && isClient) {
       return (
-        <header className="bg-ssb-dark text-white">
+        <header className="bg-ssb-dark text-white" data-top-bar="">
           <div className="mx-auto flex max-w-(--breakpoint-xl) items-center justify-between gap-4 p-2 lg:px-4">
-            <LogoWithUpgradeButton upgradeStatus={null} />
+            <InstallationMark />
             <div className="flex-1"></div>
             <div className="flex items-center space-x-3">
             </div>
@@ -349,17 +352,14 @@ export default function Navbar() {
   const reportsPct = derivingReports ? computeWeightedPhaseProgress(derivingReports, phase2Weights) : null;
 
   return (
-    <header className="bg-ssb-dark text-white">
+    <header className="bg-ssb-dark text-white" data-top-bar="">
       <div className="mx-auto grid grid-cols-3 max-w-(--breakpoint-xl) items-center justify-between gap-4 p-2 lg:px-4">
-        <LogoWithUpgradeButton upgradeStatus={upgradeStatus} />
+        <InstallationMark />
 
         {/* Center: Main Navigation Links / Mobile Menu Trigger */}
         <div className="flex flex-1 justify-center space-x-3">
           {isAuthenticated && (
             <>
-              {/* Mobile Menu Trigger (Hamburger) */}
-              <CommandPaletteTriggerMobileMenuButton className="lg:hidden" />
-
               {/* Import Link */}
               <NavLink
                 href={isImporting ? "/import/jobs" : "/import"}
@@ -422,12 +422,7 @@ export default function Navbar() {
             hasStatisticalUnits && (
               <TimeFrameSelector />
             )}
-          {isAuthenticated &&
-            currentUser && (
-              <>
-                <ProfileAvatar className="w-8 h-8 text-ssb-dark hidden lg:flex" />
-              </>
-            )}
+          {isAuthenticated && <CommandPaletteTriggerMobileMenuButton />}
         </div>
       </div>
     </header>

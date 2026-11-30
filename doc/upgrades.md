@@ -2,6 +2,20 @@
 
 This guide covers operating the StatBus upgrader on a standalone or private-mode server. It explains how upgrades are discovered, scheduled, executed, and rolled back.
 
+## How to upgrade
+
+This is the official way to upgrade an installation; the rest of this guide explains what happens underneath.
+
+1. **Upgrade from the web interface.** When a new version is available, the footer shows an **Upgrade** button beside the running version. It opens the upgrades page (`/admin/upgrades`), where **Upgrade Now** starts the upgrade after a confirmation. The page follows it to the end; users see a maintenance page for the minutes it runs.
+2. **If an upgrade fails, run the installer again.** On the server, as the StatBus user, in the installation directory:
+
+   ```bash
+   ./sb install
+   ```
+
+   `./sb install` is the repair entrypoint: it reads the state the failed upgrade left, finishes or recovers it, and brings the installation back to a serving state. A failed upgrade has usually already rolled back by itself (see [Rollback](#rollback)); the installer is the one rescue to reach for when it has not, or when the page says the upgrade is waiting for a person.
+3. **From the command line**, an operator without the web interface can do the same: `./sb upgrade schedule <version>` queues it, and `./sb install` runs it at once (see [CLI commands](#cli-commands)).
+
 ## Overview
 
 The upgrader is a long-running process (`./sb upgrader`) that:

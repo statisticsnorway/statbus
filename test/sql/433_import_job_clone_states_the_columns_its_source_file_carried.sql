@@ -44,11 +44,11 @@ CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, imported_rows FROM public.import_job WHERE slug = 'import_433_base';
 SELECT * FROM pg_temp.lu_values('433');
 
-\echo "433.2 a job whose file has tax_ident, name and unit_size_code, with a blank size cell cleared per column"
+\echo "433.2 a job whose file has tax_ident, name and unit_size_code, whose empty cells clear (upsert)"
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review,
-                               upload_columns, empty_cells, empty_cells_clear_columns)
+                               upload_columns, empty_cells)
 SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', false,
-       ARRAY['tax_ident', 'name', 'unit_size_code'], 'per_column', ARRAY['unit_size_code']
+       ARRAY['tax_ident', 'name', 'unit_size_code'], 'upsert'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 INSERT INTO public.import_433_source_upload (tax_ident, name, unit_size_code) VALUES
     ('433000001', 'Clone One renamed', 'lrg'),
@@ -58,7 +58,7 @@ SELECT slug, state, imported_rows, empty_cells_cleared_count FROM public.import_
 
 \echo "433.3 its clone states the same columns and empty-cell choice, and has the source's rows"
 SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_source'), 'import_433_clone')).slug;
-SELECT slug, state, upload_columns, empty_cells, empty_cells_clear_columns, total_rows
+SELECT slug, state, upload_columns, empty_cells, total_rows
   FROM public.import_job WHERE slug = 'import_433_clone';
 
 \echo "433.4 processed, the clone writes what the source wrote (its edit comment shows it): names and sizes, the sector kept, size 2 cleared"

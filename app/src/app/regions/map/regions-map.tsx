@@ -20,6 +20,7 @@ import { ViewControl } from "@/components/map/view-control";
 import { featureBounds } from "@/components/map/map-data";
 import { RegionCentreDialog } from "../region-centre-dialog";
 import { RegionsHeader } from "../regions-header";
+import { TopBarWidth } from "@/components/top-bar-width";
 
 /** A region as the map shows it: where it is, if it has a centre. */
 interface MapRegion {
@@ -437,9 +438,11 @@ export function RegionsMap() {
       style={{ height: "calc(100vh - 56px)" }}
       data-regions-map-page=""
     >
-      <div className="mx-auto w-full max-w-5xl px-2 pt-8 md:pt-12">
+      {/* As wide as the top bar, so the List | Map toggle stands under the menu (em68v2, owner
+          2026-11-29 18:49). */}
+      <TopBarWidth className="pt-8 md:pt-12">
         <RegionsHeader view="map" />
-      </div>
+      </TopBarWidth>
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           <UnitMap onReady={onReady} className="absolute inset-0" />

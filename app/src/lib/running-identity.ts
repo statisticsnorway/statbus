@@ -149,3 +149,21 @@ export function runningVersionLabel(display: RunningVersionDisplay): string {
   if (display.commit) return `commit ${display.commit}`;
   return "unknown";
 }
+
+/**
+ * The git ref whose documents describe the running version (4tab5b, owner 2026-11-29 14:38: the
+ * guides follow the installation and are up to date with it): its release tag, else its exact
+ * commit, else master while not even the commit is known.
+ */
+export function runningDocsRef(runningIdentity: RunningIdentity | null, artifactSHA: string | null, fallbackVersion = "", fallbackCommit = ""): string {
+  const display = runningVersionDisplay(runningIdentity, artifactSHA, fallbackVersion, fallbackCommit);
+  const tag = display.href.match(/\/releases\/tag\/([^/]+)$/)?.[1];
+  if (tag) return tag;
+  const sha = display.href.match(/\/commit\/([0-9a-f]+)$/)?.[1];
+  return sha ?? "master";
+}
+
+/** A document of the repository at the running version, as GitHub shows it. */
+export function docAtVersion(ref: string, path: string): string {
+  return `${REPO_URL}/blob/${ref}/${path}`;
+}

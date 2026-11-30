@@ -1,54 +1,29 @@
-import { DrillDownPoint } from "@/app/reports/types/drill-down";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { List as ListIcon, Map as MapIcon } from "lucide-react";
-import {
-  ACTIVITY_CATEGORY_PATH,
-  REGION,
-  UNIT_TYPE,
-} from "@/app/search/filters/url-search-params";
+import { Search } from "lucide-react";
+import { reportsSearchHref, type ReportsFilters } from "@/app/reports/reports-filters";
 
 /**
- * Opens the drilldown's units in the search: as the list ("View and download") or as the search's
- * map (5nq78t, owner 2026-11-26). Both are the same search, so the drilldown hands over its region,
- * activity and unit type once and the search keeps list and map in step.
+ * The selection's units in Search, named and drawn as the top bar's "Statistical Units" entry is
+ * (owner 2026-11-28 15:28: the button says where it goes, as the menu does): every one of the
+ * Insight reports' filters (c71es0), the drill's region and activity among them, and, when a
+ * variable is shown, ordered by it as the Drilldown orders its units, so the list opens on the
+ * units that make the total.
  */
 export const SearchLink = ({
-  region,
-  activityCategory,
-  unitType,
+  filters,
+  order,
 }: {
-  readonly region: DrillDownPoint | null;
-  readonly activityCategory: DrillDownPoint | null;
-  readonly unitType: UnitType;
-}) => {
-  const searchParams = new URLSearchParams();
-
-  if (region) {
-    searchParams.set(REGION, region.path);
-  }
-
-  if (activityCategory) {
-    searchParams.set(ACTIVITY_CATEGORY_PATH, activityCategory.path);
-  }
-
-  searchParams.set(UNIT_TYPE, unitType);
-
-  const query = searchParams.size ? `?${searchParams}` : "";
-  return (
-    <div className="flex gap-2">
-      <Button asChild variant="outline">
-        <Link href={`/search/map${query}`} data-drilldown-map-link="">
-          <MapIcon className="mr-1.5 h-4 w-4" />
-          Show on map
-        </Link>
-      </Button>
-      <Button asChild>
-        <Link href={`/search${query}`}>
-          <ListIcon className="mr-1.5 h-4 w-4" />
-          View and download
-        </Link>
-      </Button>
-    </div>
-  );
-};
+  readonly filters: ReportsFilters;
+  /** Search's order parameter, e.g. "employees.desc.nullslast"; none for the number of units. */
+  readonly order?: string | null;
+}) => (
+  // Outline, as Download chart beside it: dark fill marks what is picked on these pages (the unit
+  // type's tab, the measure, the view), so a way out is not dark (owner 2026-11-29 09:01).
+  <Button asChild variant="outline">
+    <Link href={reportsSearchHref(filters, order)} data-drilldown-search="">
+      <Search className="mr-1.5 h-4 w-4" />
+      Statistical Units
+    </Link>
+  </Button>
+);

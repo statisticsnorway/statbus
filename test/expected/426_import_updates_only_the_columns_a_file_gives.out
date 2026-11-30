@@ -9,8 +9,8 @@ BEGIN;
 -- its rows arrive. Processing writes only values those columns give, for every strategy, for
 -- legal units and establishments: a column the file does not carry keeps the stored value. A
 -- blank cell in a listed column keeps the stored value unless the job chooses to clear it
--- (import_job.empty_cells: keep, clear, per_column); a required value (name, status) is never
--- cleared. Analysis counts the stored values a job clears (import_job.empty_cells_cleared_count).
+-- (import_job.empty_cells: patch keeps, upsert clears); to clear one column and keep another, the
+-- file leaves the other out. A required value (name, status) is never cleared. Analysis counts the stored values a job clears (import_job.empty_cells_cleared_count).
 CALL test.set_user_from_email('test.admin@statbus.org');
 \o /dev/null
 \set ECHO none
@@ -67,10 +67,10 @@ SELECT pg_temp.new_job('import_426_refused', 'legal_unit_job_provided', 'insert_
  
 (1 row)
 
-SELECT upload_columns, empty_cells, empty_cells_clear_columns FROM public.import_job WHERE slug = 'import_426_refused';
- upload_columns | empty_cells | empty_cells_clear_columns 
-----------------+-------------+---------------------------
-                | keep        | 
+SELECT upload_columns, empty_cells FROM public.import_job WHERE slug = 'import_426_refused';
+ upload_columns | empty_cells 
+----------------+-------------
+                | patch
 (1 row)
 
 SAVEPOINT refused;
@@ -87,17 +87,6 @@ UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name', 'colour
 INSERT INTO public.import_426_refused_upload (tax_ident, name) VALUES ('426000000', 'Refused');
 ERROR:  Cannot insert data: import job 1 (slug: import_426_refused) lists upload columns that public.import_426_refused_upload does not have: colour
 CONTEXT:  PL/pgSQL function admin.check_import_job_state_for_insert() line 34 at RAISE
-ROLLBACK TO SAVEPOINT refused;
-\echo "426.3 per_column needs a non-empty subset of upload_columns, and only per_column has one"
-"426.3 per_column needs a non-empty subset of upload_columns, and only per_column has one"
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name'], empty_cells = 'per_column' WHERE slug = 'import_426_refused';
-ERROR:  new row for relation "import_job" violates check constraint "import_job_empty_cells_clear_columns_with_per_column"
-ROLLBACK TO SAVEPOINT refused;
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name'], empty_cells = 'per_column', empty_cells_clear_columns = ARRAY['sector_code'] WHERE slug = 'import_426_refused';
-ERROR:  new row for relation "import_job" violates check constraint "import_job_empty_cells_clear_columns_are_upload_columns"
-ROLLBACK TO SAVEPOINT refused;
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'name'], empty_cells = 'clear', empty_cells_clear_columns = ARRAY['name'] WHERE slug = 'import_426_refused';
-ERROR:  new row for relation "import_job" violates check constraint "import_job_empty_cells_clear_columns_with_per_column"
 ROLLBACK TO SAVEPOINT refused;
 \set VERBOSITY terse
 \set ON_ERROR_STOP on
@@ -352,87 +341,87 @@ SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_jo
  import_426_es_updonly | finished |           0 |                         0
 (6 rows)
 
--- Blank cells: keep (status blank and listed), clear, per_column; legal units 426100006-9.
--- 426100006 keep: a blank status_code and sector_code keep the stored passive and 1110.
-SELECT pg_temp.new_job('import_426_lu_keep', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
+-- Blank cells: patch (status blank and listed), upsert, upsert without a column; legal units 426100006-9.
+-- 426100006 patch: a blank status_code and sector_code keep the stored passive and 1110.
+SELECT pg_temp.new_job('import_426_lu_patch', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'status_code', 'sector_code', 'unit_size_code'] WHERE slug = 'import_426_lu_keep';
-INSERT INTO public.import_426_lu_keep_upload (tax_ident, status_code, sector_code, unit_size_code) VALUES ('426100006', '', '', 'lrg');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'status_code', 'sector_code', 'unit_size_code'] WHERE slug = 'import_426_lu_patch';
+INSERT INTO public.import_426_lu_patch_upload (tax_ident, status_code, sector_code, unit_size_code) VALUES ('426100006', '', '', 'lrg');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
 -- Each clearing job stops for review after analysis, which shows the count, then is approved.
-CREATE TEMP TABLE reviewed (slug text, state public.import_job_state, empty_cells public.import_empty_cells, empty_cells_clear_columns text[], empty_cells_cleared_count integer);
+CREATE TEMP TABLE reviewed (slug text, state public.import_job_state, empty_cells public.import_empty_cells, empty_cells_cleared_count integer);
 CREATE PROCEDURE pg_temp.review_then_process(p_slug text) LANGUAGE sql AS $$
     UPDATE public.import_job SET review = true WHERE slug = p_slug;
     CALL worker.process_tasks(p_queue => 'import');
-    INSERT INTO pg_temp.reviewed SELECT slug, state, empty_cells, empty_cells_clear_columns, empty_cells_cleared_count FROM public.import_job WHERE slug = p_slug;
+    INSERT INTO pg_temp.reviewed SELECT slug, state, empty_cells, empty_cells_cleared_count FROM public.import_job WHERE slug = p_slug;
     UPDATE public.import_job SET state = 'approved' WHERE slug = p_slug AND state = 'waiting_for_review';
     CALL worker.process_tasks(p_queue => 'import');
 $$;
--- 426100007 clear: blank sector_code, birth_date and status_code; sector and birth_date are
+-- 426100007 upsert: blank sector_code, birth_date and status_code; sector and birth_date are
 -- cleared, status is required and stays; legal_form (unlisted) stays.
-SELECT pg_temp.new_job('import_426_lu_clear', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_lu_upsert', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'status_code', 'sector_code', 'birth_date', 'unit_size_code'], empty_cells = 'clear' WHERE slug = 'import_426_lu_clear';
-INSERT INTO public.import_426_lu_clear_upload (tax_ident, status_code, sector_code, birth_date, unit_size_code) VALUES ('426100007', '', '', '', 'lrg');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'status_code', 'sector_code', 'birth_date', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_lu_upsert';
+INSERT INTO public.import_426_lu_upsert_upload (tax_ident, status_code, sector_code, birth_date, unit_size_code) VALUES ('426100007', '', '', '', 'lrg');
 \o /dev/null
-CALL pg_temp.review_then_process('import_426_lu_clear');
+CALL pg_temp.review_then_process('import_426_lu_upsert');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
--- 426100008 per_column: only sector_code clears; the blank birth_date keeps.
-SELECT pg_temp.new_job('import_426_lu_percol', 'legal_unit_job_provided', 'update_only', '2025-01-01');
+-- 426100008 upsert, the file without birth_date: the blank sector_code clears; birth_date keeps.
+SELECT pg_temp.new_job('import_426_lu_upsert_part', 'legal_unit_job_provided', 'update_only', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'sector_code', 'birth_date', 'unit_size_code'], empty_cells = 'per_column', empty_cells_clear_columns = ARRAY['sector_code'] WHERE slug = 'import_426_lu_percol';
-INSERT INTO public.import_426_lu_percol_upload (tax_ident, sector_code, birth_date, unit_size_code) VALUES ('426100008', '', '', 'lrg');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'sector_code', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_lu_upsert_part';
+INSERT INTO public.import_426_lu_upsert_part_upload (tax_ident, sector_code, unit_size_code) VALUES ('426100008', '', 'lrg');
 \o /dev/null
-CALL pg_temp.review_then_process('import_426_lu_percol');
+CALL pg_temp.review_then_process('import_426_lu_upsert_part');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
--- 426100009 clear, every listed cell filled: nothing to clear.
-SELECT pg_temp.new_job('import_426_lu_clear_filled', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
+-- 426100009 upsert, every listed cell filled: nothing to clear.
+SELECT pg_temp.new_job('import_426_lu_upsert_filled', 'legal_unit_job_provided', 'insert_or_update', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'sector_code', 'unit_size_code'], empty_cells = 'clear' WHERE slug = 'import_426_lu_clear_filled';
-INSERT INTO public.import_426_lu_clear_filled_upload (tax_ident, sector_code, unit_size_code) VALUES ('426100009', '1120', 'lrg');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'sector_code', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_lu_upsert_filled';
+INSERT INTO public.import_426_lu_upsert_filled_upload (tax_ident, sector_code, unit_size_code) VALUES ('426100009', '1120', 'lrg');
 \o /dev/null
-CALL pg_temp.review_then_process('import_426_lu_clear_filled');
+CALL pg_temp.review_then_process('import_426_lu_upsert_filled');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
 \echo "426.7 analysis counts the stored values each job would clear, at review before processing"
 "426.7 analysis counts the stored values each job would clear, at review before processing"
-\echo "      (clear: sector and birth_date of 426100007 = 2; per_column: sector of 426100008 = 1; filled: 0)"
-"      (clear: sector and birth_date of 426100007 = 2; per_column: sector of 426100008 = 1; filled: 0)"
+\echo "      (upsert: sector and birth_date of 426100007 = 2; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
+"      (upsert: sector and birth_date of 426100007 = 2; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
 SELECT * FROM pg_temp.reviewed ORDER BY slug;
-            slug            |       state        | empty_cells | empty_cells_clear_columns | empty_cells_cleared_count 
-----------------------------+--------------------+-------------+---------------------------+---------------------------
- import_426_lu_clear        | waiting_for_review | clear       |                           |                         2
- import_426_lu_clear_filled | waiting_for_review | clear       |                           |                         0
- import_426_lu_percol       | waiting_for_review | per_column  | {sector_code}             |                         1
+            slug             |       state        | empty_cells | empty_cells_cleared_count 
+-----------------------------+--------------------+-------------+---------------------------
+ import_426_lu_upsert        | waiting_for_review | upsert      |                         2
+ import_426_lu_upsert_filled | waiting_for_review | upsert      |                         0
+ import_426_lu_upsert_part   | waiting_for_review | upsert      |                         1
 (3 rows)
 
-\echo "426.8 keep, clear and per_column from 2025-01-01: keep changes only unit_size, status stays passive;"
-"426.8 keep, clear and per_column from 2025-01-01: keep changes only unit_size, status stays passive;"
-\echo "      clear empties sector and birth_date but keeps the required status; per_column empties only sector;"
-"      clear empties sector and birth_date but keeps the required status; per_column empties only sector;"
-\echo "      clear with filled cells sets the new sector"
-"      clear with filled cells sets the new sector"
+\echo "426.8 patch and upsert from 2025-01-01: patch changes only unit_size, status stays passive;"
+"426.8 patch and upsert from 2025-01-01: patch changes only unit_size, status stays passive;"
+\echo "      upsert empties sector and birth_date but keeps the required status; upsert without birth_date"
+"      upsert empties sector and birth_date but keeps the required status; upsert without birth_date"
+\echo "      empties only sector; upsert with filled cells sets the new sector"
+"      empties only sector; upsert with filled cells sets the new sector"
 SELECT * FROM pg_temp.lu_timeline('42610000') WHERE tax_ident IN ('426100006', '426100007', '426100008', '426100009');
  tax_ident | valid_from | valid_until |     name     | birth_date | sector | unit_size | legal_form | status  | data_source 
 -----------+------------+-------------+--------------+------------+--------+-----------+------------+---------+-------------
@@ -446,56 +435,56 @@ SELECT * FROM pg_temp.lu_timeline('42610000') WHERE tax_ident IN ('426100006', '
  426100009 | 2025-01-01 | infinity    | LU 426100009 | 2000-01-01 | 1120   | lrg       | AS         | passive | brreg
 (8 rows)
 
-SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_426_lu_keep', 'import_426_lu_clear', 'import_426_lu_percol', 'import_426_lu_clear_filled') ORDER BY slug;
-            slug            |  state   | error_count 
-----------------------------+----------+-------------
- import_426_lu_clear        | finished |           0
- import_426_lu_clear_filled | finished |           0
- import_426_lu_keep         | finished |           0
- import_426_lu_percol       | finished |           0
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_426_lu_patch', 'import_426_lu_upsert', 'import_426_lu_upsert_filled', 'import_426_lu_upsert_part') ORDER BY slug;
+            slug             |  state   | error_count 
+-----------------------------+----------+-------------
+ import_426_lu_patch         | finished |           0
+ import_426_lu_upsert        | finished |           0
+ import_426_lu_upsert_filled | finished |           0
+ import_426_lu_upsert_part   | finished |           0
 (4 rows)
 
--- Establishments: 426200006 clear, a blank birth_date is cleared and a blank status stays;
--- 426200007 per_column, only unit_size clears and the blank birth_date keeps;
--- 426200008 keep, a blank status stays passive.
-SELECT pg_temp.new_job('import_426_es_clear', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
+-- Establishments: 426200006 upsert, a blank birth_date is cleared and a blank status stays;
+-- 426200007 upsert without birth_date, the blank unit_size clears and birth_date keeps;
+-- 426200008 patch, a blank status stays passive.
+SELECT pg_temp.new_job('import_426_es_upsert', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date', 'status_code'], empty_cells = 'clear' WHERE slug = 'import_426_es_clear';
-INSERT INTO public.import_426_es_clear_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date, status_code) VALUES ('426200006', '426100001', 'lrg', '', '');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date', 'status_code'], empty_cells = 'upsert' WHERE slug = 'import_426_es_upsert';
+INSERT INTO public.import_426_es_upsert_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date, status_code) VALUES ('426200006', '426100001', 'lrg', '', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-SELECT pg_temp.new_job('import_426_es_percol', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_es_upsert_part', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date'], empty_cells = 'per_column', empty_cells_clear_columns = ARRAY['unit_size_code'] WHERE slug = 'import_426_es_percol';
-INSERT INTO public.import_426_es_percol_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200007', '426100001', '', '');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code'], empty_cells = 'upsert' WHERE slug = 'import_426_es_upsert_part';
+INSERT INTO public.import_426_es_upsert_part_upload (tax_ident, legal_unit_tax_ident, unit_size_code) VALUES ('426200007', '426100001', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-SELECT pg_temp.new_job('import_426_es_keep', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
+SELECT pg_temp.new_job('import_426_es_patch', 'establishment_for_lu_job_provided', 'insert_or_update', '2025-01-01');
  new_job 
 ---------
  
 (1 row)
 
-UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'status_code', 'unit_size_code'] WHERE slug = 'import_426_es_keep';
-INSERT INTO public.import_426_es_keep_upload (tax_ident, legal_unit_tax_ident, status_code, unit_size_code) VALUES ('426200008', '426100001', '', 'lrg');
+UPDATE public.import_job SET upload_columns = ARRAY['tax_ident', 'legal_unit_tax_ident', 'status_code', 'unit_size_code'] WHERE slug = 'import_426_es_patch';
+INSERT INTO public.import_426_es_patch_upload (tax_ident, legal_unit_tax_ident, status_code, unit_size_code) VALUES ('426200008', '426100001', '', 'lrg');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-\echo "426.9 establishments: clear empties birth_date (status stays), per_column empties only unit_size, keep keeps a blank status"
-"426.9 establishments: clear empties birth_date (status stays), per_column empties only unit_size, keep keeps a blank status"
+\echo "426.9 establishments: upsert empties birth_date (status stays), upsert without birth_date empties only unit_size, patch keeps a blank status"
+"426.9 establishments: upsert empties birth_date (status stays), upsert without birth_date empties only unit_size, patch keeps a blank status"
 SELECT * FROM pg_temp.es_timeline('42620000') WHERE tax_ident IN ('426200006', '426200007', '426200008');
  tax_ident | valid_from | valid_until |     name     | birth_date | sector | unit_size | status  | data_source | legal_unit 
 -----------+------------+-------------+--------------+------------+--------+-----------+---------+-------------+------------
@@ -507,12 +496,12 @@ SELECT * FROM pg_temp.es_timeline('42620000') WHERE tax_ident IN ('426200006', '
  426200008 | 2025-01-01 | infinity    | ES 426200008 | 2001-01-01 |        | lrg       | passive | brreg       | 426100001
 (6 rows)
 
-SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_426_es_clear', 'import_426_es_percol', 'import_426_es_keep') ORDER BY slug;
-         slug         |  state   | error_count | empty_cells_cleared_count 
-----------------------+----------+-------------+---------------------------
- import_426_es_clear  | finished |           0 |                         1
- import_426_es_keep   | finished |           0 |                         0
- import_426_es_percol | finished |           0 |                         1
+SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_426_es_patch', 'import_426_es_upsert', 'import_426_es_upsert_part') ORDER BY slug;
+           slug            |  state   | error_count | empty_cells_cleared_count 
+---------------------------+----------+-------------+---------------------------
+ import_426_es_patch       | finished |           0 |                         0
+ import_426_es_upsert      | finished |           0 |                         1
+ import_426_es_upsert_part | finished |           0 |                         1
 (3 rows)
 
 -- A row that reaches before the unit's first date and gives no status: the stretch the merge

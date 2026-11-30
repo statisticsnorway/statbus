@@ -452,6 +452,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
          "custom": true,                                                          +
          "enabled": true,                                                         +
          "strategy": "insert_or_update",                                          +
+         "empty_cells": "patch",                                                  +
          "unique_units": true,                                                    +
          "import_as_null": [                                                      +
              "",                                                                  +
@@ -2528,6 +2529,7 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
          "custom": true,                                                            +
          "enabled": true,                                                           +
          "strategy": "insert_or_update",                                            +
+         "empty_cells": "patch",                                                    +
          "unique_units": true,                                                      +
          "import_as_null": [                                                        +
              "",                                                                    +

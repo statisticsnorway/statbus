@@ -54,9 +54,9 @@ import {
   QUALITY,
 } from "../app/search/filters/url-search-params";
 
-import { selectedTimeFrameAtom, searchStateInitializedAtom } from './app'
+import { searchStateInitializedAtom } from './app'
 import { restClientAtom } from './rest-client'
-import { externalIdentTypesAtom, statDefinitionsAtom, useBaseData } from './base-data'
+import { externalIdentTypesAtom, selectedTimeFrameAtom, statDefinitionsAtom, useBaseData } from './base-data'
 
 // ============================================================================
 // SEARCH ATOMS - Replace SearchContext
@@ -1189,6 +1189,31 @@ export function searchFilterApiParams({
   return params;
 }
 
+/**
+ * The PostgREST `order` of a search's sorting: the column, an external ident or a statistic's sum,
+ * then unit_type, unit_id. Every order sent here, and its reversal for pages from the end, is read
+ * from a statistical_unit index in that exact order: one per sortable column and direction
+ * (admin.create_statistical_unit_ui_indices; per statistic
+ * admin.generate_statistical_unit_jsonb_indices). A new sortable column or a changed order
+ * expression adds its index in the same change; test/sql/359 lists the orders it checks. The list
+ * and Reports → Map's Top Units (ppvxg2) both send it, so both read the same index.
+ */
+export function searchOrderApiParam(
+  sorting: SearchSorting,
+  externalIdentTypes: Tables<'external_ident_type_enabled'>[],
+  statDefinitions: Tables<'stat_definition_enabled'>[]
+): string | null {
+  const { field, direction } = sorting;
+  if (!field) return null;
+  if (externalIdentTypes.some((type) => type.code === field)) {
+    return `external_idents->>${field}.${direction},unit_type.asc,unit_id.asc`;
+  }
+  if (statDefinitions.some((def) => def.code === field)) {
+    return `stats_summary->${field}->sum.${direction},unit_type.asc,unit_id.asc`;
+  }
+  return `${field}.${direction},unit_type.asc,unit_id.asc`;
+}
+
 // Unstable atom that derives the list's API search parameters: the search's filter, then the
 // list's own sorting and page. Kept private.
 const derivedApiSearchParamsAtomUnstable = atom((get) => {
@@ -1203,39 +1228,9 @@ const derivedApiSearchParamsAtomUnstable = atom((get) => {
     allDataSources: get(searchPageDataAtom).allDataSources,
   });
 
-  // 4. Sorting. Every order sent here, and its reversal for pages from the end, is read from a
-  // statistical_unit index in that exact order: one per sortable column and direction, ending in
-  // unit_type, unit_id (admin.create_statistical_unit_ui_indices; per statistic
-  // admin.generate_statistical_unit_jsonb_indices). A new sortable column or a changed order
-  // expression adds its index in the same change; test/sql/359 lists the orders it checks.
-  const searchSorting = get(sortingAtom);
-  if (searchSorting.field) {
-    const orderName = searchSorting.field;
-    const orderDirection = searchSorting.direction;
-    const externalIdentType = externalIdentTypes.find(
-      (type) => type.code === orderName
-    );
-    const statDefinition = statDefinitions.find(
-      (def) => def.code === orderName
-    );
-
-    if (externalIdentType) {
-      params.set(
-        "order",
-        `external_idents->>${orderName}.${orderDirection},unit_type.asc,unit_id.asc`
-      );
-    } else if (statDefinition) {
-      params.set(
-        "order",
-        `stats_summary->${orderName}->sum.${orderDirection},unit_type.asc,unit_id.asc`
-      );
-    } else {
-      params.set(
-        "order",
-        `${orderName}.${orderDirection},unit_type.asc,unit_id.asc`
-      );
-    }
-  }
+  // 4. Sorting (searchOrderApiParam).
+  const order = searchOrderApiParam(get(sortingAtom), externalIdentTypes, statDefinitions);
+  if (order) params.set("order", order);
 
   // 5. Pagination
   const pagination = get(paginationAtom);

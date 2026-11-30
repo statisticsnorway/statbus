@@ -51,6 +51,15 @@ Rows the test asserts on keep their codes (foreign units with a region, the
 row with an out-of-range latitude, rows without an identifier), so the test
 produces the same row states, actions and errors as with the source files.
 
+**Birth dates capped.** Import refuses a birth date in a later year than
+valid_from (test 418), and most synthetic birth years were later than the
+units' dates. `318_albania_cap_birth_dates.py` rewrote the committed legal
+unit file in place: each birth_date in a later year than the unit's first
+valid_from became 1 January of that year (284 rows; no other cell changed).
+Four units keep their later-year birth on purpose, so test 404 still shows
+the refusal: R131999, Q338911, S422445 and T430286. The establishment file
+has no birth_date column.
+
 The source extract is not kept in the repository.
 
 ### 341_duplicate_tax_ident_big_file.csv

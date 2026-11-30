@@ -166,6 +166,7 @@ BEGIN
             death_date = l.resolved_typed_death_date,
             state = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
+                        WHEN %4$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN l.needs_name_before IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.needs_name_in IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
@@ -173,6 +174,7 @@ BEGIN
                     END,
             action = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN %4$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.needs_name_before IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.needs_name_in IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
@@ -181,6 +183,10 @@ BEGIN
             errors = CASE
                         WHEN l.legal_unit_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN
                             dt.errors || jsonb_build_object('name_raw', 'Missing required name for legal unit.')
+                        WHEN %4$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN
+                            dt.errors || jsonb_build_object('name_raw',
+                                'The name is empty. In this job an empty cell clears the stored value ("Empty clears"), and a legal unit'
+                                || ' cannot be without a name. Give the name, or import with "Empty keeps".')
                         WHEN l.needs_name_before IS NOT NULL THEN
                             dt.errors || jsonb_build_object('name_raw',
                                 'This legal unit exists from ' || l.needs_name_before || '. A row starting ' || l.valid_from
@@ -224,7 +230,9 @@ BEGIN
     $SQL$,
         v_data_table_name,             -- %1$I
         v_error_keys_to_clear_arr,     -- %2$L
-        v_warning_keys_arr            -- %3$L
+        v_warning_keys_arr,           -- %3$L
+        -- dbmsxy: under upsert an empty name cell would empty the stored name, which a unit needs.
+        'name_raw' = ANY (import.empty_cell_clear_columns(v_job))  -- %4$L
     );
 
     BEGIN

@@ -17,8 +17,11 @@ import {
 } from "@/components/ui/command";
 import { useTimeFrame } from "@/atoms/app-derived";
 import { useState } from "react";
+import { useSetAtom } from "jotai";
 import { groupTimeFrames } from "@/lib/time-frame";
 import { TimeFrameGroupHeading } from "@/components/time-frame-group-heading";
+import { refreshStaleTimeFramesAtom } from "@/atoms/base-data";
+import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 
 /** The frame menu: the live frame, the relative frames and the fixed frames (lib/time-frame.ts). */
 export default function TimeFrameSelector({
@@ -31,6 +34,26 @@ export default function TimeFrameSelector({
   const { selectedTimeFrame, setSelectedTimeFrame, timeFrames } = useTimeFrame();
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const groups = groupTimeFrames(timeFrames, { forMenu: true });
+
+  // A tab coming back after the day has passed reads its frames again when the frame it shows
+  // moves with the day (refreshStaleTimeFramesAtom, owner 2026-11-29 22:49), so the live frame
+  // shows today. The button is in every signed-in page's header, so every such tab listens.
+  const refreshStaleTimeFrames = useSetAtom(refreshStaleTimeFramesAtom);
+  useGuardedEffect(
+    () => {
+      const onFocus = () => {
+        if (document.visibilityState === "visible") refreshStaleTimeFrames();
+      };
+      window.addEventListener("focus", onFocus);
+      document.addEventListener("visibilitychange", onFocus);
+      return () => {
+        window.removeEventListener("focus", onFocus);
+        document.removeEventListener("visibilitychange", onFocus);
+      };
+    },
+    [refreshStaleTimeFrames],
+    "TimeFrameSelector:refreshStaleOnFocus"
+  );
 
   return (
     <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>

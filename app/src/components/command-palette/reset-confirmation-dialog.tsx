@@ -26,8 +26,7 @@ import { getBrowserRestClient } from "@/context/RestClientStore";
 import { useSetAtom } from "jotai";
 import { RESET } from "jotai/utils";
 import { gettingStartedUIStateAtom, refreshGettingStartedAtom } from "@/atoms/getting-started";
-import { selectedTimeFrameAtom } from "@/atoms/app";
-import { refreshBaseDataAtom } from "@/atoms/base-data";
+import { refreshBaseDataAtom, selectedTimeFrameAtom } from "@/atoms/base-data";
 
 export function ResetConfirmationDialog() {
   const router = useRouter();

@@ -316,6 +316,7 @@ erDiagram
 		timestamp_with_time_zone created_at
 		timestamp_with_time_zone updated_at
 		boolean unique_units
+		import_empty_cells empty_cells
 	}
 	import_definition_step["import_definition_step"] {
 		integer definition_id
@@ -371,7 +372,6 @@ erDiagram
 		jsonb warning
 		text[] upload_columns
 		import_empty_cells empty_cells
-		text[] empty_cells_clear_columns
 		integer empty_cells_cleared_count
 	}
 	import_mapping["import_mapping"] {

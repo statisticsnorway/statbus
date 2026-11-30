@@ -61,8 +61,7 @@
                                    |                          |           |          |                                        |          |             |              | silently change the operator's primary key.
  warning                           | jsonb                    |           |          |                                        | extended |             |              | Job-level warnings, keyed by data column name (the same keys as the row warnings in the data table). Set by admin.import_job_prepare for each ignored column (purpose 'ignored'): the column is not part of the import definition and its values were not imported. NULL when the job has none.
  upload_columns                    | text[]                   |           |          |                                        | extended |             |              | The columns of the upload table the file carries, stated before its rows arrive (the browser sets it from the header row; a script sets it with UPDATE public.import_job SET upload_columns = ARRAY[...] WHERE slug = ...). NULL means not stated yet, and the upload table refuses rows (admin.check_import_job_state_for_insert). Processing writes only values the listed columns give: a column the file does not carry keeps the stored value (import.patch_source_column).
- empty_cells                       | import_empty_cells       |           | not null | 'keep'::import_empty_cells             | plain    |             |              | What a blank cell in a listed column does to a stored value of an existing unit; see the type public.import_empty_cells. Default keep.
- empty_cells_clear_columns         | text[]                   |           |          |                                        | extended |             |              | With empty_cells = per_column: the upload columns whose blank cells clear the stored value; a non-empty subset of upload_columns. NULL for keep and clear.
+ empty_cells                       | import_empty_cells       |           | not null |                                        | plain    |             |              | What an empty cell does to a stored value of an existing unit in this job; see the type public.import_empty_cells. Taken from the definition (import_definition.empty_cells) when the job is created without one (admin.import_job_derive).
  empty_cells_cleared_count         | integer                  |           |          |                                        | plain    |             |              | How many stored values of existing units the job clears through blank cells (empty_cells), counted when analysis completes (import.count_empty_cells_cleared), so the review can show it before processing. NULL until analysis completes.
 Indexes:
     "import_job_pkey" PRIMARY KEY, btree (id)
@@ -72,8 +71,6 @@ Indexes:
     "ix_import_job_user_id" btree (user_id)
 Check constraints:
     "import_job_default_valid_from_to_consistency_check" CHECK (default_valid_from IS NULL AND default_valid_to IS NULL OR default_valid_from IS NOT NULL AND default_valid_to IS NOT NULL AND default_valid_from <= default_valid_to)
-    "import_job_empty_cells_clear_columns_are_upload_columns" CHECK (empty_cells_clear_columns IS NULL OR upload_columns IS NULL OR empty_cells_clear_columns <@ upload_columns)
-    "import_job_empty_cells_clear_columns_with_per_column" CHECK ((empty_cells = 'per_column'::import_empty_cells) = (empty_cells_clear_columns IS NOT NULL) AND (empty_cells_clear_columns IS NULL OR cardinality(empty_cells_clear_columns) > 0))
     "import_job_failed_requires_error" CHECK (state <> 'failed'::import_job_state OR error IS NOT NULL)
     "job_parameters_must_match_valid_time_from_mode" CHECK (
 CASE (definition_snapshot -> 'import_definition'::text) ->> 'valid_time_from'::text
@@ -135,7 +132,6 @@ Triggers:
     import_job_progress_update_trigger BEFORE UPDATE OF imported_rows, completed_analysis_steps_weighted, error_count, analysis_stop_at, processing_stop_at ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_progress_update()
     import_job_state_change_after_trigger AFTER UPDATE OF state ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_state_change_after()
     import_job_state_change_before_trigger BEFORE UPDATE OF state ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_state_change_before()
-    import_job_validate_clear_columns BEFORE INSERT OR UPDATE OF empty_cells, empty_cells_clear_columns, upload_columns ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_check_clear_columns()
 Access method: heap
 
 ```

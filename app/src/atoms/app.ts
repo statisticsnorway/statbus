@@ -27,16 +27,10 @@ import { isEqual } from 'moderndash'
 // TIME FRAME ATOMS & HOOKS
 // ============================================================================
 
-// The selected time frame (public.time_frame), kept across visits under the
-// key 'selectedTimeFrame'. A browser without a stored frame starts on the
-// default frame, the live frame (timeFrameAutoSelectEffectAtom).
-export const selectedTimeFrameAtom = atomWithStorage<Tables<"time_frame"> | null>(
-  'selectedTimeFrame',
-  null
-)
+// The time frame this tab shows (selectedTimeFrameAtom) is defined in
+// base-data.ts, beside the tab's list of frames it is read from.
 
-// NOTE: defaultTimeFrameAtom, timeFrameAutoSelectEffectAtom, and useTimeFrame
-// have been moved to app-derived.ts to break a circular dependency.
+// NOTE: useTimeFrame lives in app-derived.ts to break a circular dependency.
 
 // ============================================================================
 // APP INITIALIZATION STATE ATOMS & HOOKS

@@ -1,7 +1,7 @@
 ```sql
-                                                                                                                                                               Table "public.import_definition"
-          Column          |           Type           | Collation | Nullable |                                      Default                                      | Storage  | Compression | Stats target |                                                                     Description                                                                      
---------------------------+--------------------------+-----------+----------+-----------------------------------------------------------------------------------+----------+-------------+--------------+------------------------------------------------------------------------------------------------------------------------------------------------------
+                                                                                                                                                                                                             Table "public.import_definition"
+          Column          |           Type           | Collation | Nullable |                                      Default                                      | Storage  | Compression | Stats target |                                                                                                                   Description                                                                                                                   
+--------------------------+--------------------------+-----------+----------+-----------------------------------------------------------------------------------+----------+-------------+--------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
  id                       | integer                  |           | not null | generated always as identity                                                      | plain    |             |              | 
  slug                     | text                     |           | not null |                                                                                   | extended |             |              | 
  name                     | text                     |           | not null |                                                                                   | extended |             |              | 
@@ -20,6 +20,7 @@
  created_at               | timestamp with time zone |           | not null | now()                                                                             | plain    |             |              | 
  updated_at               | timestamp with time zone |           | not null | now()                                                                             | plain    |             |              | 
  unique_units             | boolean                  |           | not null | true                                                                              | plain    |             |              | 
+ empty_cells              | import_empty_cells       |           | not null | 'patch'::import_empty_cells                                                       | plain    |             |              | What an empty cell does to a stored value of an existing unit in a job of this definition, unless the job states its own (import_job.empty_cells); see the type public.import_empty_cells. Default patch: an empty cell keeps the stored value.
 Indexes:
     "import_definition_pkey" PRIMARY KEY, btree (id)
     "import_definition_name_key" UNIQUE CONSTRAINT, btree (name)
@@ -63,6 +64,7 @@ Not-null constraints:
     "import_definition_created_at_not_null" NOT NULL "created_at"
     "import_definition_updated_at_not_null" NOT NULL "updated_at"
     "import_definition_unique_units_not_null" NOT NULL "unique_units"
+    "import_definition_empty_cells_not_null" NOT NULL "empty_cells"
 Triggers:
     trg_validate_import_definition_after_change AFTER INSERT OR DELETE OR UPDATE OF slug, data_source_id, strategy, mode, valid_time_from, default_retention_period, unique_units ON import_definition FOR EACH ROW EXECUTE FUNCTION admin.trigger_validate_import_definition()
 Access method: heap

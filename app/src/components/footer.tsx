@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Github, Globe } from "lucide-react";
-import { CommandPaletteTriggerButton } from "@/components/command-palette/command-palette-trigger-button";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { isAuthenticatedStrictAtom } from "@/atoms/auth";
@@ -16,8 +14,36 @@ import {
   runningVersionLabel,
 } from "@/lib/running-identity";
 import { statbusConfig } from "@/lib/statbus-config";
-import { installationCountryAtom } from "@/atoms/getting-started";
-import { flagEmoji } from "@/lib/flag-emoji";
+import ProfileAvatar from "@/components/profile-avatar";
+import Image from "next/image";
+import logo from "@/../public/statbus-logo.png";
+import { pendingUpgradeStatusAtom, type UpgradeStatus } from "@/atoms/upgrade-status";
+import { ArrowUpCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/**
+ * A pending software upgrade, beside the version it would replace (owner 2026-11-29 14:25, p9xte6):
+ * blue when available, yellow when scheduled, pulsing while it runs; it opens the upgrades page.
+ */
+function UpgradeButton({ status }: { status: UpgradeStatus }) {
+  return (
+    <Link
+      href="/admin/upgrades"
+      className={cn(
+        "flex items-center gap-1.5 rounded-md border-2 border-dashed px-2.5 py-1 text-xs font-medium transition-colors",
+        status === "in_progress"
+          ? "border-yellow-400 bg-yellow-400/15 text-yellow-300 animate-pulse"
+          : status === "scheduled"
+            ? "border-yellow-400 bg-yellow-400/10 text-yellow-300"
+            : "border-blue-400 bg-blue-400/10 text-blue-300"
+      )}
+      title={`Software upgrade ${status}`}
+    >
+      <ArrowUpCircle className="h-3.5 w-3.5" />
+      {status === "in_progress" ? "Upgrading..." : "Upgrade"}
+    </Link>
+  );
+}
 
 export function FooterSkeleton() {
   return (
@@ -38,11 +64,7 @@ export default function Footer() {
   const artifactSHA = useAtomValue(artifactSHAAtom);
   const runningIdentity = useAtomValue(runningIdentityAtom);
   const refreshRunningIdentity = useSetAtom(refreshRunningIdentityAtom);
-  // Which installation this is, at a glance among many open tabs (p9xte6, owner 2026-11-23): the
-  // configured country's flag and the deployment slot's name, quietly in the footer.
-  const country = useAtomValue(installationCountryAtom);
-  const flag = flagEmoji(country?.iso_2);
-  const installationName = statbusConfig.deploymentSlotName;
+  const upgradeStatus = useAtomValue(pendingUpgradeStatusAtom);
 
   useGuardedEffect(
     () => {
@@ -94,38 +116,22 @@ export default function Footer() {
       <div className="mx-auto max-w-(--breakpoint-xl) p-6 lg:py-12 lg:px-24">
         <div className={`flex items-center space-x-2 ${justificationClass}`}>
           <div className="flex items-center justify-between space-x-3">
-            {(flag || installationName) && (
-              <span
-                className="flex items-center gap-1.5 text-xs text-gray-300"
-                title={country?.name ?? undefined}
-                data-installation=""
-              >
-                {flag && (
-                  <span
-                    className="text-base leading-none"
-                    aria-label={country?.name ?? undefined}
-                    role="img"
-                  >
-                    {flag}
-                  </span>
-                )}
-                {installationName && <span>{installationName}</span>}
-              </span>
-            )}
-            <Link
-              href="https://github.com/statisticsnorway/statbus/"
-              aria-label="Github Repository"
-            >
-              <Github size={22} className="stroke-ssb-neon" />
-            </Link>
-            <Link href="https://www.statbus.org" aria-label="Statbus homepage">
-              <Globe size={22} className="stroke-ssb-neon" />
+            {/* StatBus itself, at the foot (owner 2026-11-29 14:25-14:42, p9xte6): its logo at its own
+                size leads to About (4tab5b), where statbus.org, the guides and the source code are;
+                then its version and an Upgrade notice beside the version it would replace. */}
+            <Link href="/about" title="About StatBus" className="shrink-0" data-footer-about="">
+              <Image src={logo} alt="About StatBus" className="h-9 w-9" />
             </Link>
             <span className="text-xs text-gray-300" title={buildDetails}>
+              {/* The version and commit open on GitHub in a new tab, so StatBus stays open (owner
+                  2026-11-29 18:26); so do all links that leave StatBus. */}
               Statbus version{" "}
               <Link
                 href={version.href}
+                target="_blank"
+                rel="noreferrer"
                 className="hover:text-ssb-neon underline"
+                data-footer-version=""
               >
                 {runningVersionLabel(version)}
               </Link>
@@ -134,6 +140,8 @@ export default function Footer() {
                   {" ("}
                   <Link
                     href={`https://github.com/statisticsnorway/statbus/commit/${artifactSHA}`}
+                    target="_blank"
+                    rel="noreferrer"
                     className="hover:text-ssb-neon underline"
                   >
                     {version.commit}
@@ -142,11 +150,12 @@ export default function Footer() {
                 </>
               )}
             </span>
+            {upgradeStatus && <UpgradeButton status={upgradeStatus} />}
           </div>
-          {/* Only render CommandPaletteTriggerButton if mounted, not loading, and authenticated */}
-          {showAuthenticatedLayout && (
-            <CommandPaletteTriggerButton className="text-white bg-transparent max-lg:hidden" />
-          )}
+          {/* The signed-in user, at the bottom right (owner 2026-11-29 15:02, p9xte6): the menu (☰)
+              keeps the top right on every screen size; the profile is a rare destination, also
+              reached from the menu. Its initial names who is signed in, its title the e-mail. */}
+          {showAuthenticatedLayout && <ProfileAvatar className="h-9 w-9 text-ssb-dark" />}
         </div>
       </div>
     </footer>

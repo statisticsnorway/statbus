@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600">
+  <!-- Flag of the Turkish Republic of Northern Cyprus, for the country table's made-up code KK
+       (dbseed/country/country_codes.csv), which ISO does not assign, so the flag-icons set in this
+       folder has none (p9xte6, owner 2026-11-29 14:15). Drawn to the construction sheet of the
+       Flag Law of 7 March 1984, in its own proportion 2:3 rather than the set's 4:3. With G the
+       height (600): length 3/2 G (900); heading M = 1/30 G (20); red stripes N = 1/10 G, each
+       1/10 G (O) from the edge; outer crescent circle, diameter B = 1/2 G, centred A = 1/2 G from
+       the heading (x 320); inner circle, diameter D = 2/5 G, its centre C = 1/16 G further to the
+       fly (x 357.5); the star's circle, diameter F = 1/4 G, starts E = 1/3 G from the inner
+       circle's edge (x 437.5, centre 512.5), one point towards the crescent. -->
+  <rect width="900" height="600" fill="#fff"/>
+  <rect y="60" width="900" height="60" fill="#e30a17"/>
+  <rect y="480" width="900" height="60" fill="#e30a17"/>
+  <circle cx="320" cy="300" r="150" fill="#e30a17"/>
+  <circle cx="357.5" cy="300" r="120" fill="#fff"/>
+  <polygon fill="#e30a17" points="437.5,300.0 489.3,283.2 489.3,228.7 521.4,272.8 573.2,255.9 541.1,300.0 573.2,344.1 521.4,327.2 489.3,371.3 489.3,316.8"/>
+</svg>
