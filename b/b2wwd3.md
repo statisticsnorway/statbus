@@ -84,3 +84,4 @@ landed d83eeb8 on master 2026-11-30: app: + and − pan the selection to the mid
 - 2026-11-30T06:45 answer 2 acknowledged by hibiscus
 - 2026-11-30T18:25 hibiscus read the answer: hug task note b2wwd3 "jhf 18:17: 'pan to the eye', take it all the way. Landed on master d83eeb8ac (ff of review/b2wwd3-scroll-zoom rebased o…"
 - 2026-11-30T18:25 outcome 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-11-30T18:25 outcome 2 acknowledged by rabbit
