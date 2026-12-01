@@ -80,7 +80,7 @@ export default function TimeFrameSelector({
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
             {groups.map((group) => (
-              <CommandGroup key={group.kind} heading={<TimeFrameGroupHeading group={group} />}>
+              <CommandGroup key={group.group} heading={<TimeFrameGroupHeading group={group} />}>
                 {group.frames.map((timeFrame) => {
                   const isSelected = selectedTimeFrame?.ident === timeFrame.ident;
                   return (

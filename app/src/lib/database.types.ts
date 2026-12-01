@@ -10981,6 +10981,8 @@ export type Database = {
       time_frame: {
         Row: {
           equals_frame_ident: string | null
+          group: string | null
+          group_explanation: string | null
           ident: string | null
           kind: Database["public"]["Enums"]["time_frame_kind"] | null
           name: string | null
@@ -10991,6 +10993,8 @@ export type Database = {
         },
         Insert: {
           equals_frame_ident?: string | null
+          group?: string | null
+          group_explanation?: string | null
           ident?: string | null
           kind?: Database["public"]["Enums"]["time_frame_kind"] | null
           name?: string | null
@@ -11001,6 +11005,8 @@ export type Database = {
         },
         Update: {
           equals_frame_ident?: string | null
+          group?: string | null
+          group_explanation?: string | null
           ident?: string | null
           kind?: Database["public"]["Enums"]["time_frame_kind"] | null
           name?: string | null

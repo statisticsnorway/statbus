@@ -718,7 +718,7 @@ export function CommandPalette() {
               { label: 'Time frame' },
             )}>
               {timeFrameGroups.map((group) => (
-                <CommandGroup key={group.kind} heading={<TimeFrameGroupHeading group={group} />}>
+                <CommandGroup key={group.group} heading={<TimeFrameGroupHeading group={group} />}>
                   {group.frames.map((tf) => (
                     <CommandItem key={tf.ident} onSelect={() => {
                       setSelectedTimeFrameIdent(tf.ident);

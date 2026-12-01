@@ -4,7 +4,7 @@
  * The app's Jest environment is node (no jsdom/testing-library), so the
  * component is rendered with renderToStaticMarkup and the `useTimeFrame`
  * hook is mocked to seed the frames. The chip carries the selected frame's
- * ident + valid_on, and the menu lists the frames under their kind headings.
+ * ident + valid_on, and the menu lists the frames under the view's group headings.
  */
 import { renderToStaticMarkup } from "react-dom/server";
 import TimeFrameSelector from "./time-frame-selector";
@@ -30,12 +30,14 @@ function makeTimeFrame(overrides: Partial<TimeFrameRow>): TimeFrameRow {
   return {
     ident: "y_2023",
     kind: "fixed",
-    name: "Frame 2023",
+    name: "Fixed frame (2023)",
     valid_from: "2023-01-01",
     valid_to: "2023-12-31",
     valid_on: "2023-12-31",
     year: 2023,
     equals_frame_ident: null,
+    group: "Fixed frames",
+    group_explanation: "explanation of fixed frames",
     ...overrides,
   };
 }
@@ -43,7 +45,9 @@ function makeTimeFrame(overrides: Partial<TimeFrameRow>): TimeFrameRow {
 const live = makeTimeFrame({
   ident: "live",
   kind: "live",
-  name: "Live frame",
+  name: "Live frame (2026)",
+  group: "Relative frames",
+  group_explanation: "explanation of relative frames",
   valid_from: "2026-01-01",
   valid_to: "infinity",
   valid_on: "2026-11-10",
@@ -52,7 +56,9 @@ const live = makeTimeFrame({
 const previous = makeTimeFrame({
   ident: "r_previous",
   kind: "relative",
-  name: "Previous frame",
+  name: "Previous frame (2025)",
+  group: "Relative frames",
+  group_explanation: "explanation of relative frames",
   valid_from: "2025-01-01",
   valid_to: "2025-12-31",
   valid_on: "2025-12-31",
@@ -60,7 +66,7 @@ const previous = makeTimeFrame({
 });
 const fixed2025 = makeTimeFrame({
   ident: "y_2025",
-  name: "Frame 2025",
+  name: "Fixed frame (2025)",
   valid_from: "2025-01-01",
   valid_to: "2025-12-31",
   valid_on: "2025-12-31",
@@ -88,7 +94,7 @@ test("the chip carries the selected frame's ident, valid_on and name", () => {
 
   expect(html).toContain('data-time-frame-ident="y_2023"');
   expect(html).toContain('data-time-frame-valid-on="2023-12-31"');
-  expect(html).toContain("Frame 2023");
+  expect(html).toContain("Fixed frame (2023)");
 });
 
 test("neither attribute is present when no frame is selected", () => {
@@ -101,18 +107,19 @@ test("neither attribute is present when no frame is selected", () => {
   expect(html).toContain("Select time frame");
 });
 
-test("the menu groups frames by kind and omits a fixed frame equal to a relative one", () => {
+test("the menu groups frames by the view's group and omits a fixed frame equal to a relative one", () => {
   seed(live, [live, previous, fixed2025, fixed2023]);
 
   const html = renderToStaticMarkup(<TimeFrameSelector />);
 
-  const liveAt = html.indexOf("Live frame");
   const relativeAt = html.indexOf("Relative frames");
   const fixedAt = html.indexOf("Fixed frames");
-  expect(liveAt).toBeGreaterThanOrEqual(0);
-  expect(relativeAt).toBeGreaterThan(liveAt);
-  expect(fixedAt).toBeGreaterThan(relativeAt);
-  expect(html.indexOf("Previous frame")).toBeGreaterThan(relativeAt);
-  expect(html.indexOf("Frame 2023")).toBeGreaterThan(fixedAt);
-  expect(html).not.toContain("Frame 2025");
+  expect(relativeAt).toBeGreaterThanOrEqual(0);
+  expect(html.indexOf("explanation of relative frames")).toBeGreaterThan(relativeAt);
+  expect(html.lastIndexOf("Live frame (2026)")).toBeGreaterThan(relativeAt); // the chip shows it first
+  expect(html.indexOf("Previous frame (2025)")).toBeGreaterThan(relativeAt);
+  expect(fixedAt).toBeGreaterThan(html.indexOf("Previous frame (2025)"));
+  expect(html.indexOf("explanation of fixed frames")).toBeGreaterThan(fixedAt);
+  expect(html.indexOf("Fixed frame (2023)")).toBeGreaterThan(fixedAt);
+  expect(html).not.toContain("Fixed frame (2025)");
 });

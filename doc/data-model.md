@@ -189,7 +189,7 @@ Enumerated types used across the schema, with their possible values.
 ### Derivations for UI listing of relevant time periods
 
 - `timesegments_years(year)` — **derived**
-- `time_frame(ident, name, equals_frame_ident, valid_from, valid_to, valid_on, kind, year)`
+- `time_frame(ident, name, equals_frame_ident, valid_from, valid_to, valid_on, kind, year, group, group_explanation)`
   - Enums: `kind` (`public.time_frame_kind`).
 
 ### Derivations for drilling on facets of statistical_unit (/reports)

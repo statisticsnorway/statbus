@@ -79,6 +79,8 @@ const frame = (
     valid_on: valid_from,
     year: null,
     equals_frame_ident,
+    group: kind === "fixed" ? "Fixed frames" : "Relative frames",
+    group_explanation: null,
   }) as TimeFrame;
 const frames = [
   frame("live", "live", "2026-01-01", "infinity"),
@@ -289,7 +291,7 @@ describe("opensInTimeline", () => {
   });
 
   it("opens the frame view when the shown value covers the frame and more", () => {
-    // AS 2023-2024 covers Frame 2024 wholly; the edit is the frame.
+    // AS 2023-2024 covers Fixed frame (2024) wholly; the edit is the frame.
     expect(opensInTimeline(periods, y2024)).toBe(false);
   });
 

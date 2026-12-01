@@ -271,7 +271,7 @@ export function TimeFramePanel(props: TimeFramePanelProps) {
       </SelectTrigger>
       <SelectContent>
         {groups.map((group) => (
-          <SelectGroup key={group.kind}>
+          <SelectGroup key={group.group}>
             <SelectLabel>
               <TimeFrameGroupHeading group={group} />
             </SelectLabel>

@@ -29,8 +29,8 @@ jest.mock("@/components/ui/select", () => {
 });
 
 const frames = [
-  { ident: "live", kind: "live", name: "Live frame (2026)", valid_from: "2026-01-01", valid_to: "infinity", valid_on: "2026-11-13", year: null, equals_frame_ident: null },
-  { ident: "prev", kind: "relative", name: "Previous frame (2025)", valid_from: "2025-01-01", valid_to: "2025-12-31", valid_on: "2025-12-31", year: 2025, equals_frame_ident: null },
+  { ident: "live", kind: "live", name: "Live frame (2026)", valid_from: "2026-01-01", valid_to: "infinity", valid_on: "2026-11-13", year: null, equals_frame_ident: null, group: "Relative frames", group_explanation: "explanation of relative frames" },
+  { ident: "prev", kind: "relative", name: "Previous frame (2025)", valid_from: "2025-01-01", valid_to: "2025-12-31", valid_on: "2025-12-31", year: 2025, equals_frame_ident: null, group: "Relative frames", group_explanation: "explanation of relative frames" },
 ] as unknown as TimeFrame[];
 
 const noop = () => {};

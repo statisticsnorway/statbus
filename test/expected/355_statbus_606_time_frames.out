@@ -6,7 +6,7 @@
 --               infinity, read as of today. Changes go straight in.
 --   * relative  "Previous frame (YYYY)": the previous year, 1 January to
 --               31 December, read as of 31 December. It moves on 1 January.
---   * fixed     "Frame YYYY": one closed year, forever: the previous year and
+--   * fixed     "Fixed frame (YYYY)": one closed year, forever: the previous year and
 --               every year with data.
 --
 -- The state this test asserts:
@@ -46,9 +46,9 @@ ORDER BY kind, valid_from DESC;
 --------+----------+-----------------------+------------+------------+------------+--------------------
  live   | live     | Live frame (2026)     | 2026-01-01 | infinity   | 2026-11-10 | 
  prev   | relative | Previous frame (2025) | 2025-01-01 | 2025-12-31 | 2025-12-31 | 
- y_2025 | fixed    | Frame 2025            | 2025-01-01 | 2025-12-31 | 2025-12-31 | prev
- y_2024 | fixed    | Frame 2024            | 2024-01-01 | 2024-12-31 | 2024-12-31 | 
- y_2022 | fixed    | Frame 2022            | 2022-01-01 | 2022-12-31 | 2022-12-31 | 
+ y_2025 | fixed    | Fixed frame (2025)    | 2025-01-01 | 2025-12-31 | 2025-12-31 | prev
+ y_2024 | fixed    | Fixed frame (2024)    | 2024-01-01 | 2024-12-31 | 2024-12-31 | 
+ y_2022 | fixed    | Fixed frame (2022)    | 2022-01-01 | 2022-12-31 | 2022-12-31 | 
 (5 rows)
 
 \echo "The menu leaves out a fixed frame that equals a relative frame"
@@ -61,8 +61,8 @@ ORDER BY kind, valid_from DESC;
 --------+-----------------------
  live   | Live frame (2026)
  prev   | Previous frame (2025)
- y_2024 | Frame 2024
- y_2022 | Frame 2022
+ y_2024 | Fixed frame (2024)
+ y_2022 | Fixed frame (2022)
 (4 rows)
 
 \echo "Import jobs derive their dates from their frame"
@@ -99,9 +99,9 @@ ORDER BY kind, valid_from DESC;
 --------+----------+-----------------------+------------+------------+------------+--------------------
  live   | live     | Live frame (2027)     | 2027-01-01 | infinity   | 2027-01-01 | 
  prev   | relative | Previous frame (2026) | 2026-01-01 | 2026-12-31 | 2026-12-31 | 
- y_2026 | fixed    | Frame 2026            | 2026-01-01 | 2026-12-31 | 2026-12-31 | prev
- y_2024 | fixed    | Frame 2024            | 2024-01-01 | 2024-12-31 | 2024-12-31 | 
- y_2022 | fixed    | Frame 2022            | 2022-01-01 | 2022-12-31 | 2022-12-31 | 
+ y_2026 | fixed    | Fixed frame (2026)    | 2026-01-01 | 2026-12-31 | 2026-12-31 | prev
+ y_2024 | fixed    | Fixed frame (2024)    | 2024-01-01 | 2024-12-31 | 2024-12-31 | 
+ y_2022 | fixed    | Fixed frame (2022)    | 2022-01-01 | 2022-12-31 | 2022-12-31 | 
 (5 rows)
 
 \echo "A clone re-derives a live or relative frame's dates; a fixed frame keeps its year"

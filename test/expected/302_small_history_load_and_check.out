@@ -400,11 +400,11 @@ FROM public.time_frame;
 ----------+--------+-----------------------+------------+------------+--------------------
  live     | live   | Live frame (2026)     | 2026-01-01 | infinity   | 
  relative | prev   | Previous frame (2025) | 2025-01-01 | 2025-12-31 | 
- fixed    | y_2025 | Frame 2025            | 2025-01-01 | 2025-12-31 | prev
- fixed    | y_2018 | Frame 2018            | 2018-01-01 | 2018-12-31 | 
- fixed    | y_2017 | Frame 2017            | 2017-01-01 | 2017-12-31 | 
- fixed    | y_2016 | Frame 2016            | 2016-01-01 | 2016-12-31 | 
- fixed    | y_2015 | Frame 2015            | 2015-01-01 | 2015-12-31 | 
+ fixed    | y_2025 | Fixed frame (2025)    | 2025-01-01 | 2025-12-31 | prev
+ fixed    | y_2018 | Fixed frame (2018)    | 2018-01-01 | 2018-12-31 | 
+ fixed    | y_2017 | Fixed frame (2017)    | 2017-01-01 | 2017-12-31 | 
+ fixed    | y_2016 | Fixed frame (2016)    | 2016-01-01 | 2016-12-31 | 
+ fixed    | y_2015 | Fixed frame (2015)    | 2015-01-01 | 2015-12-31 | 
 (7 rows)
 
 SELECT test.sudo_exec($sql$

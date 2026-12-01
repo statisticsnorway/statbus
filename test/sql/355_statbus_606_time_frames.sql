@@ -6,7 +6,7 @@
 --               infinity, read as of today. Changes go straight in.
 --   * relative  "Previous frame (YYYY)": the previous year, 1 January to
 --               31 December, read as of 31 December. It moves on 1 January.
---   * fixed     "Frame YYYY": one closed year, forever: the previous year and
+--   * fixed     "Fixed frame (YYYY)": one closed year, forever: the previous year and
 --               every year with data.
 --
 -- The state this test asserts:

@@ -1,0 +1,44 @@
+-- public.time_frame names every frame by its kind and returns the group the
+-- frame menu lists it under, with that group's explanation (the (i) text).
+-- For app.current_date 2026-06-15 with no timeline data the frames are:
+--   live    Live frame (2026)      Relative frames
+--   prev    Previous frame (2025)  Relative frames
+--   y_2025  Fixed frame (2025)     Fixed frames
+-- in that order, each with its group's explanation.
+BEGIN;
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+SELECT set_config('app.current_date', '2026-06-15', true) IS NOT NULL AS date_set;
+ date_set 
+----------
+ t
+(1 row)
+
+\x
+SELECT ident, kind, name, "group", group_explanation
+FROM public.time_frame;
+-[ RECORD 1 ]-----+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ident             | live
+kind              | live
+name              | Live frame (2026)
+group             | Relative frames
+group_explanation | These frames move on 1 January. Live frame is the current year onwards, as the register looks today: new imports and edits land here. Previous frame is last year, so a recurring import job on it loads last year every year.
+-[ RECORD 2 ]-----+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ident             | prev
+kind              | relative
+name              | Previous frame (2025)
+group             | Relative frames
+group_explanation | These frames move on 1 January. Live frame is the current year onwards, as the register looks today: new imports and edits land here. Previous frame is last year, so a recurring import job on it loads last year every year.
+-[ RECORD 3 ]-----+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ident             | y_2025
+kind              | fixed
+name              | Fixed frame (2025)
+group             | Fixed frames
+group_explanation | One closed year named by its number, the same year forever. Use it to look back at, or load into, that particular year. A fixed frame equal to a relative frame is listed only under the relative frame in the menu.
+
+\x
+ROLLBACK;
