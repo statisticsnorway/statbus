@@ -29,6 +29,14 @@ spec:
         - name: db
           image: {{ include "statbus.image" (dict "root" . "name" "db") }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
+          # Finding (tmp/journal.md, 2026-12-01): under containerd's default
+          # AppArmor profile on Ubuntu 26.04 (kernel 7.0) the official
+          # entrypoint's setuid `gosu` spins forever (100% CPU, never execs
+          # postgres). Unconfined AppArmor, or privileged, lets it run; plain
+          # containerd and Docker have no such profile. Proper fix belongs in
+          # the image (drop to the postgres user without setuid gosu).
+          securityContext:
+            appArmorProfile: {type: Unconfined}
           # Compose entrypoint override.
           command: ["/usr/local/bin/start-postgres.sh"]
           envFrom:
