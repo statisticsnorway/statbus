@@ -32,7 +32,6 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 ## Depends on
 
 ## Acceptance
-- [ ] 401's compared output has no column derived from elapsed time or rows per second, and 401 passes on a machine under load (load average above 20)
 
 ## Notes
 
