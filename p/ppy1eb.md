@@ -42,5 +42,6 @@ PostgREST 40P01: DELETE import_job row-locks the job, then trigger admin.import_
 check 1: test 444 (17307c4fc): red before the fix with 'deadlock detected' on DROP TABLE import_444_upload (tmp/ppy1eb/444-red.out), green after, 5/5 + 3/3 runs
 check 2: after 17307c4fc: npx playwright test import-upload 5 runs in a row, 5 passed each (tmp/ppy1eb/e2e-5runs.log); PostgREST log 0 × 40P01 in those runs
 Cause and correction of my earlier 'overlap' reading: tmp/journal.md 2026-12-01 18:59. Fix ships on review/import-columns with dbmsxy (migration 20261201190509).
+Landed on master in 96c1526f7 (rebased; fix migration renumbered 20261201231006).
 ## History
 - 2026-12-01T19:00 todo -> doing/active (take with dbmsxy)
