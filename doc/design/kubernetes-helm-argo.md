@@ -46,6 +46,57 @@ Should StatBus keep Docker Compose as the standalone runtime and add Kubernetes 
 
 Decided: S-A (above). S-B and S-C are not pursued.
 
+## Prototype findings (2026-12-01, branch feat/k8s-prototype)
+
+Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master) holds the chart `helm/statbus/`, the installer `ops/k8s-install.sh`, `postgres/Dockerfile.migrate`, and a branch-only CI trigger so each push publishes images. Boxes: `statbus-k8s-argo` (k3s + Argo CD, fsn1) and `statbus-k8s-flux` (k3s + Flux, hel1), both from `ops/k8s-box.sh`.
+
+**Verdict: feasible.** Every step from install to upgrade ran on both stacks. Nothing found needs a different architecture; the gaps are small, named, and mostly in images and `sb`.
+
+### What was observed working
+
+| # | Observed | Evidence |
+|---|---|---|
+| O1 | Branch CI publishes every image for a branch commit, plus `statbus-migrate`. Images are commit-tagged, so branch builds never touch master's tags. | images runs for 07ad20a3e, 105b60eb4 success; app/worker/db/proxy/sb/migrate present for later commits |
+| O2 | The chart runs our own generated configuration unchanged: each container gets exactly the environment `docker compose config` gives it (21/23/5/15/11 keys for app/db/proxy/rest/worker), and Caddy runs the Caddyfile `sb config generate` wrote. Service names match Compose (`db`, `rest`, `app`, `proxy`), so the Caddyfile needed no edit. | `ops/k8s-install.sh render`; parity principle L11 holds in practice |
+| O3 | `sb migrate up` in a Job applied all 499 migrations (including the dbseed CSV ones), and `sb users create` created the admin. | migrate Job logs |
+| O4 | Caddy as a `LoadBalancer` Service got the box IP on 80/443/5432 from k3s ServiceLB, obtained a real Let's Encrypt certificate itself, and the PostgreSQL TLS+SNI route on 5432 accepted `psql` from outside (`sslnegotiation=direct`). L4 and L10 hold. | issuer `Let's Encrypt YE1`; `psql ... port=5432` returned rows |
+| O5 | Admin login through the public HTTPS URL, cookie auth, REST and the Next.js app all work. | `/rest/rpc/login` `is_authenticated: true` |
+| O6 | Argo CD deploys from a site repo in an in-cluster Git server (Soft Serve) reached with an SSH deploy key. | Application `statbus` Synced Healthy |
+| O7 | Upgrade by Git commit: a one-line `commitShort` change, pushed with the deploy key, was seen by Argo in 1 s after a refresh annotation; the new migrate Job applied exactly the new migration; data written before the upgrade survived; login worked after. | 105b60eb -> 5d4edfde, `k8s_probe` row kept, 500 migrations |
+| O8 | PostgREST survived the database restart on upgrade without help: it lost the listener, retried, reconnected and reloaded its schema cache. Field report item 9 (PGRST202) did not recur because the chart restarts nothing out of order. | rest logs "Schema cache loaded 194 Relations" |
+| O9 | An in-cluster upgrader stand-in (a Job with ServiceAccount `statbus-upgrader`) did the whole L3 flow: clone, commit the version, push, refresh Argo, wait for that exact commit Synced/Healthy/Succeeded (142 s). Its Role allows only `get`/`patch` on the Application named `statbus`; `kubectl auth can-i` confirms it cannot touch other apps, Deployments, or Argo's secrets. | upgrade-to-e48c11f0 Job |
+| O10 | Flux runs the same chart from the same kind of site repo (GitRepository + HelmRelease): 500 migrations, login, Let's Encrypt certificate. | Flux box |
+| O11 | L13 works: one `POST /load` to Caddy's admin API swapped the running config to a 503 maintenance site with no restart; a pod restart came back on the normal config (so the upgrader re-pushes after a restart, as designed). | probe pod |
+| O12 | L8 works in principle: with PID 1 a supervising process and PostgreSQL its child, `pg_ctl stop -m fast` stopped PostgreSQL while the container kept running (0 restarts), the data directory was there to copy, and `pg_ctl start` brought it back. | probe pod |
+
+### Problems found, and what each needs
+
+| # | Found | Where the fix belongs |
+|---|---|---|
+| F-a | **setuid `gosu` hangs under containerd's default AppArmor profile** on Ubuntu 26.04 (kernel 7.0): the db container spins at 100% CPU in `sched_yield` and never starts PostgreSQL. Works without that profile (plain containerd, Docker, privileged, or `appArmorProfile: Unconfined`); `setpriv` works under the profile; gosu 1.19 also hangs. The prototype sets Unconfined on the db pod. | Image: drop to the postgres user without setuid gosu (`setpriv`, or the supervisor of L8 doing it). Likely to bite the partner's Ubuntu cluster too. |
+| F-b | Baked `POSTGRES_APP_DB=statbus_dev` in the db image made `sb` refuse (field report A2, reproduced). The Job unsets it. | Image (design C3). |
+| F-c | `sb` reaches the database only through `CADDY_DB_BIND_ADDRESS`/`CADDY_DB_PORT` in `.env` (the host-bound plaintext port); the installer rewrites them to `db:5432` for the Job. `sb users create` needs `.users.yml` and `.env.credentials` as files. | `sb` container mode (design C1). |
+| F-d | `.env` takes `COMMIT_SHORT` and `DB_MEM_LIMIT` from the machine that ran `sb config generate` (the laptop's commit and 15.6 GiB). | `sb k8s install` must name the release and size memory for the cluster. |
+| F-e | A Job is immutable, so changing it in place fails on `helm upgrade`; and a Job no longer rendered leaves Argo OutOfSync. Fixed by naming the Job after the version and making it an Argo `Sync` hook (wave 1, `BeforeHookCreation`): runs once per sync, Synced afterwards. A TTL instead loops with self-heal. | Chart (done). |
+| F-f | No pre-upgrade backup, read-only window or maintenance page happened: Argo just rolled the pods, and users saw a short outage while the database restarted. | The upgrader (L8 snapshot, L13 maintenance push) before it commits the version. |
+| F-g | The branch's `seed` CI job fails because a prototype migration without regenerated `app/src/lib/database.types.ts` breaks the seed round-trip check. Harmless for the prototype (every image the chart needs is published), but means branch migrations need the normal doc/db and types regeneration to keep CI green. | Process. |
+
+### Lock-in points (where Argo CD and Flux need different code)
+
+1. **Values layering.** Argo's `helm.valueFiles` layers the site file over the chart's `values.yaml`; Flux's `valuesFiles` from a Git chart replaces it (nil pointer until `./chart/values.yaml` is listed first). Avoid by having the chart tolerate absent values, and by `sb k8s install` writing the Flux list.
+2. **Ordering of the migrate Job.** Argo honours hook and sync-wave annotations; Flux runs a plain `helm install`, where those annotations do nothing (Helm's own hook annotations would apply instead). Both worked here only because the Job's init container waits for `pg_isready`. The Job must stay self-ordering (wait for the database) so neither tool's ordering is required.
+3. **Refresh after a push.** Argo: annotate the Application `argocd.argoproj.io/refresh`. Flux: annotate the GitRepository `reconcile.fluxcd.io/requestedAt`. One small adapter in the upgrader, each needing `patch` on one object.
+4. **Repository credentials.** Argo takes `insecure: true` or known hosts in its repository Secret; Flux requires `known_hosts` in the GitRepository Secret.
+
+### Decisions to check (now answerable from evidence)
+
+1. **D1, migrate image.** Publish `statbus-migrate` (db image + sb + migrations + dbseed) per commit and release, as the prototype does? It worked unchanged on both stacks.
+2. **D2, gosu.** Fix F-a in the db image for all runtimes (replace setuid gosu), or ship the chart with AppArmor Unconfined on the db pod? The first also removes a latent risk on Docker hosts with stricter profiles.
+3. **D3, config path.** Keep "the chart reads what `sb config generate` produced" (O2, strongest parity), with `sb k8s install` turning those files into Secrets/ConfigMaps, instead of a values file that re-types every setting?
+4. **D4, Git server default.** The in-cluster Soft Serve worked as the site repo for both tools with one deploy key. Default to it (site may mirror out), or default to the site's own Git with a deploy key?
+5. **D5, upgrader placement.** O9 shows the upgrader can run as an ordinary in-cluster workload with very narrow rights. Confirm: a one-replica Deployment running `sb upgrader`, Role limited to its own Application/GitRepository.
+6. **D6, order inside an upgrade.** Proposed from the probes: push maintenance to Caddy (L13) -> read-only window -> supervisor snapshot (L8) -> commit version -> wait for that commit healthy -> push normal Caddy config -> lift read-only; on failure, revert the commit and supervisor restore. Agree before building it?
+
 ## How to read the rest of this sheet
 
 Each section lists what the standalone install does today, what replaces it on Kubernetes, the mechanisms available out of the box, what we would have to build, and the questions for the owner (marked **Q**). Options are numbered so answers can cite them (for example "U3, with backup B2").
