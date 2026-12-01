@@ -1,15 +1,20 @@
 ---
 id: ph25an
 title: "cross-spawn 7.1 in the app's dev tools (CVE-2026-137199)"
-state: todo
+state: "doing"
 type: bug
 priority: ""
-assignee: []
+assignee: ["jcode-a"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T18:14"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "review/ph25an-cross-spawn"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Dependabot alert: https://github.com/statisticsnorway/statbus/security/dependabo
 - [ ] After the push to master, the GitHub alert for cross-spawn is closed as fixed; recorded here
 
 ## Notes
+
+
+## History
+- 2026-12-01T18:14 todo -> doing/active (take)
