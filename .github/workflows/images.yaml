@@ -690,3 +690,42 @@ jobs:
             --data-binary @"$RUNNER_TEMP/seed-index.json" \
             "https://${REGISTRY}/v2/${repo}/manifests/${TAG}"
           docker buildx imagetools inspect "${REGISTRY}/${repo}:${TAG}"
+
+  # feat/k8s-prototype only (task 3rpv14): statbus-migrate = statbus-db + sb +
+  # migrations/ + dbseed/, so the cluster can run `sb migrate up`. Single arch
+  # (amd64) is enough for the dev box. Runs after the db (manifest or retag)
+  # and sb images for this commit exist.
+  migrate-image:
+    name: Build statbus-migrate (k8s prototype)
+    needs: [describe, manifest, manifest-sb, retag]
+    if: >-
+      ${{ !cancelled() &&
+          github.ref_name == 'feat/k8s-prototype' &&
+          needs['manifest-sb'].result == 'success' &&
+          (needs.manifest.result == 'success' || needs.retag.result == 'success') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to ghcr.io
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s\n' "$GHCR_TOKEN" | docker login "$REGISTRY" -u "$GHCR_USER" --password-stdin
+      - name: Build and push statbus-migrate
+        uses: docker/build-push-action@v6
+        with:
+          context: ./postgres
+          file: ./postgres/Dockerfile.migrate
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ${{ env.REGISTRY }}/${{ env.ORG }}/statbus-migrate:${{ needs.describe.outputs.commit_short }}
+          build-args: |
+            DB_IMAGE=${{ env.REGISTRY }}/${{ env.ORG }}/statbus-db:${{ needs.describe.outputs.commit_short }}
+          build-contexts: |
+            migrations=./migrations
+            dbseed=./dbseed
+            statbus-sb=docker-image://${{ env.REGISTRY }}/${{ env.ORG }}/statbus-sb:${{ needs.describe.outputs.commit_short }}
