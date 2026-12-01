@@ -85,22 +85,22 @@ Choose your preferred language:
 
 #### Python
 ```bash
-cd python/
+cd doc/integration/python/
 ./setup.sh
 source .venv/bin/activate  # Activate the virtual environment
 python example.py
 ```
 
-See [python/README.md](python/README.md) for detailed Python instructions.
+See [python/README.md](integration/python/README.md) for detailed Python instructions.
 
 #### R
 ```bash
-cd r/
+cd doc/integration/r/
 ./setup.sh
 Rscript example.r
 ```
 
-See [r/README.md](r/README.md) for detailed R instructions.
+See [r/README.md](integration/r/README.md) for detailed R instructions, including how to write a CSV that imports correctly.
 
 ### What the Setup Scripts Do
 
