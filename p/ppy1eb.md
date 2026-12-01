@@ -7,7 +7,7 @@ priority: ""
 assignee: ["rabbit"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzw"
+rank: "zzzzzzzzzzzs"
 created: 2026-12-01
 updated: 2026-12-01
 doing_with: "dbmsxy"
