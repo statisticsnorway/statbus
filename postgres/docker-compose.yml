@@ -5,6 +5,13 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # The db image carries sb, migrations/ and dbseed/ (postgres/Dockerfile,
+      # pg-runtime stage), so migrations run from the image on Compose and
+      # Kubernetes alike.
+      additional_contexts:
+        cli: ../cli
+        migrations: ../migrations
+        dbseed: ../dbseed
       args:
         APT_USE_HTTPS_ONLY: ${APT_USE_HTTPS_ONLY:-false}
     # Rc.63: images are pulled by commit_short, not version_tag.

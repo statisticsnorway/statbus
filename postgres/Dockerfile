@@ -88,7 +88,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   postgresql-server-dev-${postgresql_major} \
   tzdata \
   locales \
-  gosu \
   libcurl4-gnutls-dev \
   build-essential \
   git \
@@ -361,6 +360,26 @@ RUN git clone https://github.com/veridit/sql_saga.git && \
   make DESTDIR=/tmp/sql_saga-dist install
 
 ####################
+# sb-build — the sb binary for the db image, built from the `cli` build
+# context with the same flags as cli/Dockerfile.sb, so `sb version` in the db
+# image names the commit the image was built from (STATBUS-547).
+#   --build-context cli=./cli
+####################
+FROM golang:1.25.5 AS sb-build
+ARG VERSION=dev
+ARG COMMIT=unknown
+WORKDIR /src
+COPY --from=cli go.mod go.sum ./
+RUN go mod download
+COPY --from=cli . ./
+RUN --mount=type=cache,id=go-build-sb,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath \
+      -ldflags "-s -w \
+        -X 'github.com/statisticsnorway/statbus/cli/cmd.version=${VERSION}' \
+        -X 'github.com/statisticsnorway/statbus/cli/cmd.commit=${COMMIT}'" \
+      -o /sb .
+
+####################
 # pg-runtime-base — assembled pg + extensions + entrypoint.
 #
 # Renamed from `final` (was the historical last stage) to make room for
@@ -396,26 +415,23 @@ COPY init-db.sh /docker-entrypoint-initdb.d/init-db.sh
 # Set up the entrypoint
 RUN apt-get update && apt-get install -y --no-install-recommends \
   wget \
-  gosu \
   && rm -rf /var/lib/apt/lists/*
 
-# Create directory for PostgreSQL configuration
-RUN wget -O /usr/local/bin/docker-entrypoint.sh https://raw.githubusercontent.com/docker-library/postgres/master/18/bookworm/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# The official entrypoint drops from root to the postgres user with the
+# setuid helper gosu. Under containerd's default AppArmor profile on recent
+# kernels (Ubuntu 26.04, kernel 7.0) gosu spins forever and postgres never
+# starts, so the image drops privileges with util-linux setpriv instead,
+# which needs no setuid bit and runs under Docker and every Kubernetes
+# runtime alike (task 3rpv14). The build fails if the line it replaces moves.
+RUN wget -O /usr/local/bin/docker-entrypoint.sh https://raw.githubusercontent.com/docker-library/postgres/master/18/bookworm/docker-entrypoint.sh \
+  && grep -q 'exec gosu postgres "$BASH_SOURCE" "$@"' /usr/local/bin/docker-entrypoint.sh \
+  && sed -i 's|exec gosu postgres "$BASH_SOURCE" "$@"|exec setpriv --reuid=postgres --regid=postgres --init-groups "$BASH_SOURCE" "$@"|' /usr/local/bin/docker-entrypoint.sh \
+  && ! grep -q gosu /usr/local/bin/docker-entrypoint.sh \
+  && chmod +x /usr/local/bin/docker-entrypoint.sh
 
-# Database configuration variables
-ENV POSTGRES_ADMIN_DB=${POSTGRES_ADMIN_DB:-postgres}
-ENV POSTGRES_ADMIN_USER=${POSTGRES_ADMIN_USER:-postgres}
-ENV POSTGRES_ADMIN_PASSWORD=${POSTGRES_ADMIN_PASSWORD}
-ENV POSTGRES_APP_DB=${POSTGRES_APP_DB:-statbus_dev}
-ENV POSTGRES_APP_USER=${POSTGRES_APP_USER:-statbus_dev}
-ENV POSTGRES_APP_PASSWORD=${POSTGRES_APP_PASSWORD}
-ENV POSTGRES_AUTHENTICATOR_PASSWORD=${POSTGRES_AUTHENTICATOR_PASSWORD}
-
-# Expose the ADMIN variables used by docker-entrypoint.sh
-ENV POSTGRES_DB=${POSTGRES_ADMIN_DB:-postgres}
-ENV POSTGRES_USER=${POSTGRES_ADMIN_USER:-postgres}
-ENV POSTGRES_PASSWORD=${POSTGRES_ADMIN_PASSWORD}
+# Database names, users and passwords come from the runtime (Compose
+# environment or the Kubernetes env Secret); init-db.sh fails fast when one
+# is missing, so the image carries no default credentials or database names.
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 EXPOSE 5432
@@ -539,3 +555,17 @@ COPY --from=seed-builder /build/.db-seed/seed.json    /seed.json
 # Plan reference: install-any-commit-via-images.md §Dockerfile structure.
 ####################
 FROM pg-runtime-base as pg-runtime
+ARG VERSION=dev
+ARG COMMIT=unknown
+# The db image is the one image that changes the database: it runs postgres
+# and, as a one-off container of the same image, `sb migrate up` and
+# `sb users create`. Compose (`docker compose run --rm db sb ...`) and
+# Kubernetes (the migrate Job) use it alike, so neither runtime needs a host
+# checkout of migrations/ or dbseed/ (task 3rpv14). /statbus is the project
+# directory sb finds by its .statbus marker; migrations \copy reference data
+# from dbseed/ relative to it. Compose bind-mounts the checkout over
+# /statbus for development, which shows the same layout.
+COPY --from=sb-build /sb /usr/local/bin/sb
+COPY --from=migrations . /statbus/migrations/
+COPY --from=dbseed . /statbus/dbseed/
+RUN touch /statbus/.statbus
