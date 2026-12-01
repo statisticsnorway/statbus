@@ -64,3 +64,4 @@ check 4: jhf approved 2026-12-01 22:03 in session: done; v16.6 (9crtkc, landed 4
   jhf 22:03 (in session): Yes, it's done; v16.6 (9crtkc) landed before v14.18 was released.
 - 2026-12-01T22:03 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T22:03 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-01T22:03 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
