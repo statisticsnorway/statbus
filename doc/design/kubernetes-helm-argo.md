@@ -82,7 +82,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | L10 Caddy LoadBalancer | k3s ServiceLB address on 80/443/5432 | met on k3s (O4); MetalLB not tried |
 | L11 parity | env keys per service equal Compose; generated Caddyfile unchanged | met (O2) |
 | L13 Caddy told once | admin `/load` push, restart reverts | met (O11) |
-| Minimal stack = Flux | Flux box install | met (O10); upgrade through Git not run on Flux |
+| Minimal stack = Flux | Flux box install and Git upgrade to e48c11f0 | met (O10, O15) |
 | Partner stack | none (distribution unknown) | not exercised |
 
 ### What was observed working
@@ -102,6 +102,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | O11 | L13 works: one `POST /load` to Caddy's admin API swapped the running config to a 503 maintenance site with no restart; a pod restart came back on the normal config (so the upgrader re-pushes after a restart, as designed). | probe pod |
 | O12 | L8 works in principle: with PID 1 a supervising process and PostgreSQL its child, `pg_ctl stop -m fast` stopped PostgreSQL while the container kept running (0 restarts), the data directory was there to copy, and `pg_ctl start` brought it back. | probe pod |
 | O13 | L2 works on both stacks. Flux: a SOPS-encrypted Secret in the site repo, decrypted by Flux's own `sops-age` decryption. Argo: the tool-neutral path, sops-secrets-operator holding the age key; Argo synced the still-encrypted `SopsSecret` and the operator produced the plain Secret, so Argo never saw plaintext. Only ciphertext is in Git. | `sops-probe` Secret present on both boxes |
+| O15 | Flux upgrade through Git: a version commit to the Flux site repo plus a GitRepository reconcile request made the HelmRelease Ready in 11 s; the migrate Job ran, data kept. Login returned 502 for about 2.5 minutes after the database restart while PostgREST's reconnect backoff ran, then 200. The upgrader's health gate must wait for PostgREST `/ready`, as the Compose upgrader already does. | Flux box |
 | O14 | L9 positive path: our images for one version, copied with `crane` into an authenticated `registry:2` mirror (anonymous access returns 401), were pulled by pods from the mirror address with a pull secret and ran. The k3s node needed a `registries.yaml` entry because the mirror was plain HTTP. | regtest pods |
 
 ### Problems found, and what each needs
