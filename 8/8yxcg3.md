@@ -1,15 +1,20 @@
 ---
 id: 8yxcg3
 title: "Morocco sample: an R script that plants known conflicts"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["maroc-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T16:20"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "review/quoted-csv-header"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Inputs in ~/Downloads/statbus-maroc/: the corrected script 'script_preparation_e
 - [ ] [Owner] jhf reads the script and the French explanation and accepts them; recorded in a task note; outcome: sent to the client, or revised as he says
 
 ## Notes
+
+
+## History
+- 2026-12-01T16:20 todo -> doing/active (take)
