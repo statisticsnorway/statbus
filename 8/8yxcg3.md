@@ -18,22 +18,23 @@ worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
-A short R script, commented in French, plants a documented set of identifier conflicts and lists the rows StatBus must refuse.
+One short R script the client runs on Windows plants random but reproducible identifier problems and lists them in plain French.
 
 ## Purpose
-The client's sample mixed accidental and deliberate conflicts, so nobody can tell whether StatBus flagged the right rows; a known answer shows that validation catches exactly what it should.
+The client's sample mixed accidental and deliberate conflicts, so nobody can tell whether StatBus flagged the right rows; a known answer lets the client check StatBus's review page himself.
 
 ## Principle
-The base data is the conflict-free corrected sample; conflicts are added deliberately, a few of each kind, each recorded in the answer list; the script stays as simple and succinct as possible, UTF-8 and every value quoted; nothing in StatBus changes.
+Act as the client: know only the CSV format and that each identifier column identifies one unit, not StatBus internals. Start from the conflict-free corrected sample, plant few problems, record every one, keep the script readable; nothing in StatBus changes.
 
 ## Details
-Inputs in ~/Downloads/statbus-maroc/: the corrected script 'script_preparation_echantillon_2 pour chargement statbus (corrige).R' and its output 'legal_units_echantillon_fictif_2_Statbus (corrige, tout entre guillemets).csv' (99,365 rows, unique tax/cnss/hcp/ice idents). The answer list gives, per planted row: row number, identifier, kind and the expected StatBus message. StatBus behaviour to read before choosing kinds: test/sql/340_duplicate_tax_ident_small_file.sql, 341_duplicate_tax_ident_big_file.sql, 345_duplicate_idents_history_import.sql, 342_hierarchical_ident_import.sql and their expected .out ('Duplicate identifier: tax_ident=X appears in N rows').
+Owner brief of 2026-12-01 16:30 replaced the first brief (StatBus-informed kinds, slot upload). Inputs in ~/Downloads/statbus-maroc/: corrected CSV (99,365 rows, unique tax/cnss/hcp/ice idents). Script uses set.seed; kinds: same value (tax, ice), leading zeros (cnss, hcp), empty (tax, ice). Outputs UTF-8, every value quoted, NA as "". Answer list: row, column, value, problem, clashing row, French explanation. Deliverables in ~/Downloads/statbus-maroc/conflits-connus/ with LISEZMOI.md. No slot upload needed (test slots are Norway, lack the ident types). Earlier slot-b run (first brief) found StatBus import row_id not following file order: evidence tmp/8yxcg3/.
 
 ## Depends on
 
 ## Acceptance
-- [x] The script, run in R in a UTF-8 and a Latin-1 (Windows-like) session, writes the same CSV and the same answer list
-- [x] Uploaded on a StatBus slot, the job's rows in error are exactly the answer list's rows, with the expected messages; the comparison is saved in tmp/
+- [ ] Run under LC_ALL=fr_FR.ISO8859-1 and fr_FR.UTF-8, the script writes byte-identical CSV and answer list; the cmp result is saved in tmp/8yxcg3/
+- [ ] An independent reading of the CSV (not the R script) finds exactly the rows and columns in the answer list, no other column changed, every value quoted; saved in tmp/8yxcg3/
+- [ ] Script, CSV, answer list and French LISEZMOI.md (what is planted, how to run, how to compare with StatBus's review page) are in ~/Downloads/statbus-maroc/conflits-connus/
 - [ ] [Owner] jhf reads the script and the French explanation and accepts them; recorded in a task note; outcome: sent to the client, or revised as he says
 
 ## Notes
