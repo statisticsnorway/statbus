@@ -1,7 +1,7 @@
 ---
 id: "wn4xaa"
 title: "CI results stored in the repository, so release checks need no GitHub API"
-state: "doing"
+state: "done"
 assignee: ["hibiscus"]
 labels:
   - release
@@ -16,14 +16,10 @@ origin: "backlog:STATBUS-343"
 aliases: ["STATBUS-343"]
 backlog_type: "enhancement"
 created: "2026-09-02 12:43"
-stage: "review"
-doing_since: "2026-12-01T14:46"
-doing_with: "n89cmm"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-01T18:15"
+done_at: "2026-12-01T18:15"
 ---
 
 ## Goal
@@ -86,3 +82,4 @@ check 2: origin/ci-verdicts holds verdicts/d0285ad06.../ for all 5 workflows tha
 - 2026-12-01T14:46 todo/ready -> doing/active (take with n89cmm)
 - 2026-12-01T18:15 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-01T18:15 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T18:15 doing/review -> done (done); was doing_since: 2026-12-01T14:46; doing_with: n89cmm; review_by: rabbit; review_since: 2026-12-01T18:15
