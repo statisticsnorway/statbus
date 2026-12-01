@@ -65,3 +65,4 @@ jhf approved 2026-12-01 22:08 in session: v16.6 goes out with v2026.12.0-rc.04's
   > Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green.
   jhf 22:08 (in session): Approved; v16.6 goes out with rc.04's stable release.
 - 2026-12-01T22:08 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T22:08 answer 1 acknowledged by rabbit
