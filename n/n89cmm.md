@@ -18,7 +18,7 @@ worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
-Every installation runs PostgREST v14.18, whose JWT check reads the system clock, so a fresh token is never refused as issued in the future.
+Every installation runs PostgREST v14.18, whose JWT check reads the clock fresh each request, so no fresh token is refused as future.
 
 ## Purpose
 2026-11-30 mz.statbus.org: after login every /rest call answered 401 PGRST303 'JWT issued at future' (22 times since 10:24) while all clocks agreed; restarting only statbus-mz-rest cleared it at 18:39. PostgREST before v14.17 caches its clock (auto-update) and the cache can freeze; v14.17 (#5159) fixed the frozen cache and v14.18 (#5196) removed it. All ten niue slots run v14.14.
