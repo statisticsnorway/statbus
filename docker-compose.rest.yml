@@ -2,10 +2,10 @@
 services:
   rest:
     container_name: ${COMPOSE_INSTANCE_NAME:?COMPOSE_INSTANCE_NAME must be set in the generated .env}-rest
-    # v14.18 reads the system clock for the JWT check (n89cmm): before v14.17 a cached clock could
-    # freeze, and every fresh login was refused as 'JWT issued at future' (mz.statbus.org
-    # 2026-11-30).
-    image: postgrest/postgrest:v14.18
+    # v16.6 (9crtkc): the current major line. Its JWT check reads the clock fresh each request (no
+    # cached clock to freeze into 'JWT issued at future', mz.statbus.org 2026-11-30), it counts
+    # exactly without a double count, and it keeps serving through a failed schema reload.
+    image: postgrest/postgrest:v16.6
     depends_on:
       db:
         condition: service_healthy

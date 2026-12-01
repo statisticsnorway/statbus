@@ -62,7 +62,7 @@ services:
 
   rest:
     container_name: statbus-sandbox-rest
-    image: postgrest/postgrest:v14.18
+    image: postgrest/postgrest:v16.6
     restart: "no"
     depends_on:
       db:
