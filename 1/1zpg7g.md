@@ -34,7 +34,7 @@ Today public.import_job.review is boolean: NULL = review if errors, true = alway
 ## Acceptance
 - [x] A SQL test shows a job in if_warnings stopping at waiting_for_review with warnings and no errors, and with errors; if_errors still proceeds with warnings only; existing rows keep their old meaning after the migration
 - [x] The import page's Review mode offers Review if warnings first and selected by default; a Playwright test in Chromium and Firefox creates a job and finds review = if_warnings
-- [ ] [Owner] jhf tries an upload with warnings on the worker's slot and gives the go to land; recorded in a task note; outcome: landed, or revised as he says
+- [x] [Owner] jhf tries an upload with warnings on the worker's slot and gives the go to land; recorded in a task note; outcome: landed, or revised as he says
 
 ## Notes
 
@@ -44,5 +44,6 @@ check 2: app/tests/e2e/import-review-mode.spec.ts: Select shows Review if warnin
 
 
 Check 2 evidence detail: the spec asserts #review-mode shows 'Review if warnings' before any choice (selected by default) and that the options list in order starts with Review if warnings, then if_errors, always, never; it then reads back review=if_warnings from /rest.
+check 3: jhf 2026-12-01 17:28: 'the review if warnings looks good and it's a sensible default ... this can land'. Rebased onto d0285ad06 as 2352cf2a3; ./dev.sh migrate-and-test fast on the rebased tree: All 147 passed, EXIT 0 (statbus_test tmp/test-1zpg7g-landing.log). Landed on master.
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
