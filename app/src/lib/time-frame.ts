@@ -1,8 +1,7 @@
-import type { Enums, Tables } from "@/lib/database.types";
+import type { Tables } from "@/lib/database.types";
 
 /** A row of public.time_frame: the live frame, a relative frame or a fixed frame. */
 export type TimeFrame = Tables<"time_frame">;
-export type TimeFrameKind = Enums<"time_frame_kind">;
 
 /**
  * A heading of the frame menu with its frames: public.time_frame's group and
