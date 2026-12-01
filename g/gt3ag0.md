@@ -1,0 +1,34 @@
+---
+id: gt3ag0
+title: "Time frames are named by one rule and grouped by the database"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzv"
+created: 2026-12-01
+updated: 2026-12-01
+---
+
+## Goal
+Every time frame's name states its kind, and the database returns each frame's group and the group's explanation for the menu.
+
+## Purpose
+One concept, one name everywhere: today the fixed frame is called 'Frame 2025' under the heading 'Fixed frames', and the headings and their explanations live in the app apart from the names in the database.
+
+## Principle
+Names, groups and explanations are defined once, in public.time_frame, each with COMMENT ON; the app reads them and keeps no copy. Relative frames are the ones that move with the calendar (Live frame, Previous frame); fixed frames never move.
+
+## Details
+Owner 2026-12-01 17:46-18:12. public.time_frame returns name, group and group_explanation. Names: 'Live frame (2026)', 'Previous frame (2025)', 'Fixed frame (2025)' (was 'Frame 2025', format('Frame %s') in migration 20261110215056). Groups: 'Relative frames' holds Live frame and Previous frame; 'Fixed frames' holds the fixed frames. The menu groups by group in the view's order and shows group_explanation in the (i) (TimeFrameGroupHeading); app/src/lib/time-frame.ts TIME_FRAME_GROUPS is removed and every reader (menu, import pages, edit form, command palette) reads the view. The menu still leaves out a fixed frame whose equals_frame_ident is set. Lands with dbmsxy's review branch review/import-columns.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test asserts each frame's name, group and group_explanation from public.time_frame for a given app.current_date
+- [ ] No 'Frame 20' name and no copy of the group headings or explanations remain in app/src, samples or docs outside doc/db; the menu shows the two groups with their (i) in a Playwright test
+- [ ] [Owner] jhf sees the menu and the upload page's frame line in Firefox and approves
+
+## Notes

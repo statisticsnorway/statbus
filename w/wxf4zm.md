@@ -7,7 +7,7 @@ priority: ""
 assignee: ["rabbit"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzz4"
+rank: "zzzzzzzzzzxo"
 created: 2026-11-28
 updated: 2026-11-28
 model: "claude-opus-4-5"
