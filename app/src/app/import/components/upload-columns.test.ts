@@ -68,6 +68,9 @@ describe("upload columns view", () => {
       "2 columns are not part of this import: employees (Statistical variable employees is disabled), my_notes. " +
         "Their values will not be imported."
     );
+    expect(unknownColumnsMessage([{ name: "my_notes", reason: null }])).toBe(
+      "1 column is not part of this import: my_notes. Its values will not be imported."
+    );
   });
 
   it("sends the header trimmed, blank header cells dropped", () => {

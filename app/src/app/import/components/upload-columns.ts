@@ -89,7 +89,7 @@ export function unknownColumnsMessage(unknown: UnknownColumn[]): string {
   const named = unknown
     .map((c) => (c.reason ? `${c.name} (${c.reason})` : c.name))
     .join(", ");
-  return `${count}: ${named}. Their values will not be imported.`;
+  return `${count}: ${named}. ${unknown.length === 1 ? "Its values" : "Their values"} will not be imported.`;
 }
 
 /**

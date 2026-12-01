@@ -26,7 +26,7 @@ test("a file with unknown columns uploads only after the person confirms; the jo
   const warning = page.locator("[data-upload-columns-unknown]");
   await expect(warning).toHaveAttribute("data-upload-columns-unknown", "my_notes");
   await expect(warning).toContainText(
-    "1 column is not part of this import: my_notes. Their values will not be imported."
+    "1 column is not part of this import: my_notes. Its values will not be imported."
   );
   // The live frame's name and dates move with the year, so the expected reason reads them.
   const [live] = await rest<{ name: string; valid_from: string; valid_to: string }[]>(
