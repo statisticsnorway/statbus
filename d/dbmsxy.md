@@ -205,6 +205,7 @@ Waits (rabbit 20:45): 1b resumes on answers to questions 3 and 4 (restore: mv tm
 21:45 owner reviewed the upload page in Firefox (Simple and Advanced): 'pretty good', the one warning stands out and must be accepted before Upload. Asked: columns not taken shown amber in the preview, removed once confirmed. Done in e11487b3a (jest previewTableColumns, e2e import-upload-states-file-columns asserts amber then removed).
 check 4: Owner approved in Firefox 2026-12-01 22:02 (screenshots: Simple with the amber warning and amber preview columns; ticked 'Upload without them' drops them and enables Upload; Advanced shows Empty keeps / Empty clears). Code e11487b3a; e2e import-upload-states-file-columns, import-upload-empty-cells, import-upload-refuses-legal-unit-columns green.
 check 7: Owner approved the Q1 review list 2026-12-01 22:02 (upload page, demo files, data view showing only the columns of steps that ran, time frame menus). e2e import-data-view-shows-the-steps-that-ran green at e11487b3a.
+1b waits on sql_saga 4e3hxk (added stretch filled from a column default coalesces with equal neighbour; 304/307 red until then). Owner answer to q3 (unknown code = row error under Empty clears, every coded column) goes into the 1b builder.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
