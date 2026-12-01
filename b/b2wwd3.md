@@ -1,7 +1,7 @@
 ---
 id: b2wwd3
 title: "Search map gets more height on an ordinary laptop screen"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-11-30
 updated: 2026-11-30
-doing_since: "2026-11-30T00:58"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_asked_by: "hibiscus"
-waiting_on: "master CI Fast Tests for 94b19c19e (tmp/b2wwd3-master-ci3.log); every other run green"
-waiting_since: "2026-12-01T12:53"
+done_at: "2026-12-01T13:11"
 ---
 
 ## Goal
@@ -96,3 +92,4 @@ Master CI for 94b19c19e all green: Fast Tests, Go Test, Images, Harness Selftest
 - 2026-11-30T18:25 outcome 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-30T18:25 outcome 2 acknowledged by rabbit
 - 2026-12-01T12:53 doing/active -> doing/waiting (wait)
+- 2026-12-01T13:11 doing/waiting -> done (done); was doing_since: 2026-11-30T00:58; waiting_asked_by: hibiscus; waiting_on: master CI Fast Tests for 94b19c19e (tmp/b2wwd3-master-ci3.log); every other run green; waiting_since: 2026-12-01T12:53
