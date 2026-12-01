@@ -63,3 +63,4 @@ rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could n
 - 2026-12-01T22:08 answered asked, by hibiscus, for hibiscus (doing/asked -> doing/active):
   > Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green.
   jhf 22:08 (in session): Approved; v16.6 goes out with rc.04's stable release.
+- 2026-12-01T22:08 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
