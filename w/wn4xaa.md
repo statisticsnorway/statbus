@@ -64,6 +64,7 @@ Built on local branch review/wn4xaa-ci-verdicts at 4765f6059, NOT pushed: owner 
 check 3: Local proof: TestCheckWorkflowAtCommitReadsLedgerFirst_wn4xaa counts REST calls on a stand-in API: a recorded success answers green with 0 calls; red with the lookup removed (1 call, status missing: tmp/wn4xaa-red.log), green with it (tmp/wn4xaa-green.log). TestVerdictLedgerRoundTrip_wn4xaa reads files written by the real ci-verdict-record.sh. Commit 4765f6059.
 Correction to the 15:08 note: check 3 is now scoped to CheckWorkflowAtCommit's workflow-status reads, so it is met; assets, manifests, the Release workflow at a tag and stable's job completeness stay on REST by design.
 check 4: jhf 2026-12-01 16:59: 'The work is done. Let's land it right now.' Landed d0285ad06 (rebased on 22cdc1f63; ledger tests and the authority gate rerun green).
+landed d0285ad on master 2026-12-01: ci: workflow results recorded on the ci-verdicts branch, read by release gates…
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf
