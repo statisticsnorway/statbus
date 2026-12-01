@@ -22,7 +22,7 @@ worktree: "/Users/jhf/ssb/statbus_test"
 A CSV whose header quotes its column names, as R's write.csv writes it, uploads its rows like an unquoted one.
 
 ## Purpose
-Owner 2026-12-01 15:17: the corrected Morocco file, written by R with every header quoted, passed the page's checks but the upload failed: column ""tax_ident"" of relation import_job_N_upload does not exist.
+Files written by R's write.csv, and by many other exports, quote every column name, so an upload that cannot read a quoted header refuses common, valid files.
 
 ## Principle
 The upload reads the header line as CSV, with the same parser as the page's preview, and names those columns to COPY; nothing else about the upload changes.
