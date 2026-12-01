@@ -7,7 +7,7 @@ priority: ""
 assignee: []
 labels: []
 group: ""
-rank: "zzzzzzzzzzz9"
+rank: "zzzzzzzzzzz8"
 created: 2026-11-28
 updated: 2026-11-28
 dropped_reason: "Owner 2026-11-28 21:24: not this round. Reports pages link to Reports Map and back with one value per filter, and every page links to Search, the advanced page; Search gets no link to the Map for now, so nothing sends several values. If a subset from Search is wanted later, it is designed then, a different way."
