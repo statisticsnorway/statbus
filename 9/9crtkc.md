@@ -12,10 +12,12 @@ created: 2026-12-01
 updated: 2026-12-01
 doing_since: "2026-12-01T13:37"
 doing_with: "n89cmm"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_since: "2026-12-01T23:14"
+review_by: "rabbit"
 ---
 
 ## Goal
@@ -37,7 +39,7 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 - [x] The test slot runs v16.6 with ./dev.sh test fast green
 - [x] The test slot runs v16.6 with every e2e spec green in Chromium, and the map specs green in Firefox
 - [x] The rest container's log over the test runs holds no deprecation warning
-- [ ] [Owner] jhf approves the release it goes out with; recorded in a task note; outcome: released in that RC's stable, or held, which keeps v16.6 on master for the next release
+- [x] [Owner] jhf approves the release it goes out with; recorded in a task note; outcome: released in that RC's stable, or held, which keeps v16.6 on master for the next release
 
 ## Questions
 - 2026-12-01T21:21 question 1 by hibiscus to jhf:
@@ -59,6 +61,7 @@ RC v2026.12.0-rc.02 cut at 41b5adc13 (tmp/9crtkc-prerelease.log); fleet running.
 rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could not reach archive.ubuntu.com:80 during the db image's apt-get update (connection timed out), not PostgREST. Rerun of the failed job requested 15:08.
 jhf approved 2026-12-01 22:08 in session: v16.6 goes out with v2026.12.0-rc.04's stable release. Check 5 ticks when he has run ./sb release stable for rc.04.
 jhf 22:18 in session: rc.04 goes to the Norway canary first (he is upgrading Norway now), then he runs ./sb release stable for rc.04 once the upgrade arcs are green.
+check 5: jhf approved 22:08; released 23:14 as v2026.12.0 (stable promotion of v2026.12.0-rc.04 at d7840914b; every gate green incl. Norway canary 21:54; tmp/rc04-stable.log).
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)
@@ -67,3 +70,4 @@ jhf 22:18 in session: rc.04 goes to the Norway canary first (he is upgrading Nor
   jhf 22:08 (in session): Approved; v16.6 goes out with rc.04's stable release.
 - 2026-12-01T22:08 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T22:08 answer 1 acknowledged by rabbit
+- 2026-12-01T23:14 doing/active -> doing/review (review: hibiscus ticked the last own check)
