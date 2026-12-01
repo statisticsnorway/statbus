@@ -1,8 +1,8 @@
 ---
 id: "wn4xaa"
 title: "CI results stored in the repository, so release checks need no GitHub API"
-state: "todo"
-assignee: []
+state: "doing"
+assignee: ["hibiscus"]
 labels:
   - release
   - ops
@@ -16,7 +16,12 @@ origin: "backlog:STATBUS-343"
 aliases: ["STATBUS-343"]
 backlog_type: "enhancement"
 created: "2026-09-02 12:43"
-stage: "ready"
+stage: "active"
+doing_since: "2026-12-01T14:46"
+doing_with: "n89cmm"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -68,3 +73,4 @@ check 1: jhf 2026-12-01 13:33 decided build it, reviewed before it reaches maste
 - 2026-12-01T14:46 hibiscus read the answer: hug task note wn4xaa "jhf 2026-12-01 13:33: 'Then you complete wn4xaa - but I review before you push to remote master.' Decision: build it (c…"
 - 2026-12-01T14:46 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T14:46 outcome 1 acknowledged by rabbit
+- 2026-12-01T14:46 todo/ready -> doing/active (take with n89cmm)
