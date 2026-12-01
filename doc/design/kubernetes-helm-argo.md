@@ -54,7 +54,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 
 ### Not yet exercised (still speculation)
 
-- Rollback: no failed upgrade was run; snapshot restore through a supervisor (L8) was only probed with a shell stand-in, not `sb`.
+- Rollback after a failed migration or failed health check: not run. A failed image pull was run (F-i) and recovered only with manual steps; snapshot restore through a supervisor (L8) was only probed with a shell stand-in, not `sb`.
 - Backup volume and `pg_dump` folder (L5): not in the chart yet.
 - Secrets through SOPS + age (L2) for the real StatBus credentials: a probe Secret was decrypted on both stacks (O13), but the chart still reads plain Secrets made by the installer.
 - Registry override with a pull secret (L9): pods pulled from an authenticated mirror with a pull secret (O14), but the negative test (no secret must fail) was inconclusive on a node that already held the layers; the chart does not yet set `imagePullSecrets`.
@@ -63,6 +63,27 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 - The partner's distribution (probably kubeadm, not k3s) and its storage and load balancer.
 - The gosu fix (F-a) in the image itself; only the AppArmor workaround ran.
 - Plain `helm install` was used on the Argo box before handing over to Argo; `sb k8s install` does not exist yet.
+
+### Requirement to evidence map
+
+| Requirement (ticket 3rpv14 and the agreed rows) | Check run | Observed result |
+|---|---|---|
+| Acceptance 1: fresh Ubuntu LTS + Kubernetes + Argo reaches a working login from a chart and site values | Argo box: chart from site repo, login via public URL | met on k3s (O5, O6); not on a released chart (prototype branch) nor on the partner's distribution |
+| Acceptance 3: a version bump through Argo upgrades including migrations, in a real cluster | Git commit 105b60eb -> 5d4edfde; in-cluster upgrader to e48c11f0 | met (O7, O9); failure path needs manual recovery (F-i) |
+| Acceptance 8: values/Secret keys documented, no host .env | none | not met: the prototype derives Secrets from a generated `.env` (D3) |
+| Acceptance 9: field-report items fixed | A2 reproduced and worked around (F-b); items 9 and 10 did not recur (O8, numbers quoted by the installer) | partly |
+| L2 SOPS+age, tool-neutral | probe Secret on both stacks | met for a probe (O13) |
+| L3 Git with deploy key, verify by push and sync | install push, upgrader push, Argo revision match | met (O6, O9); two-writer race found (F-h) |
+| L4 Caddy front door, own TLS, 5432 route | LE cert, psql over TLS SNI | met (O4) |
+| L5 backup volume, rsync and pg_dump folders | none | not exercised |
+| L6 DNS checks | none | not exercised |
+| L8 supervisor | shell stand-in stop/start | principle met (O12); not built |
+| L9 registry override | authed mirror pull | positive met (O14); negative inconclusive |
+| L10 Caddy LoadBalancer | k3s ServiceLB address on 80/443/5432 | met on k3s (O4); MetalLB not tried |
+| L11 parity | env keys per service equal Compose; generated Caddyfile unchanged | met (O2) |
+| L13 Caddy told once | admin `/load` push, restart reverts | met (O11) |
+| Minimal stack = Flux | Flux box install | met (O10); upgrade through Git not run on Flux |
+| Partner stack | none (distribution unknown) | not exercised |
 
 ### What was observed working
 
@@ -95,6 +116,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | F-f | No pre-upgrade backup, read-only window or maintenance page happened: Argo just rolled the pods, and users saw a short outage while the database restarted. | The upgrader (L8 snapshot, L13 maintenance push) before it commits the version. |
 | F-g | The branch's `seed` CI job fails because a prototype migration without regenerated `app/src/lib/database.types.ts` breaks the seed round-trip check. Harmless for the prototype (every image the chart needs is published), but means branch migrations need the normal doc/db and types regeneration to keep CI green. | Process. |
 | F-h | The site repo has two writers, people and the upgrader. A person's push was rejected (non-fast-forward) right after the upgrader's version commit. | The upgrader rebases and retries a bounded number of times, never force-pushes; it edits only the version line, so rebases stay conflict-free. |
+| F-i | **A bad version takes the whole site down and does not recover by reverting Git.** Committing a version with no images: Argo replaced db, proxy and worker, all stuck in ImagePullBackOff, Caddy gone, site unreachable. The sync operation waited for health with no timeout. Reverting the commit was ignored because the stuck operation blocked any new sync; recovery took `argocd app terminate-op`, a new sync, and deleting `db-0` by hand, because a StatefulSet does not replace a pod that never became Ready. After that: Healthy, login, data intact. | The upgrader: verify every image exists before committing (today's Compose preflight already does), bound the sync with a timeout, and on failure terminate the operation, revert, and replace a stuck StatefulSet pod. This is the recovery contract, required on Kubernetes, not optional. |
 
 ### Lock-in points (where Argo CD and Flux need different code)
 
