@@ -294,3 +294,57 @@ test("the unit map expanded before the map has loaded still zooms with a plain w
   await expect.poll(gesturesShared, { timeout: 30_000 }).not.toBeNull();
   expect(await gesturesShared()).toBe(false);
 });
+
+// b2wwd3 (owner 2026-12-01 09:58): he picks a country with its eye, clicks the map to focus it and
+// presses the + key. The key zooms in on the selected country as the + button does.
+test("with Lithuania picked by its eye, the + key on the focused map zooms in on Lithuania", async ({
+  signedIn: page,
+}) => {
+  await page.setViewportSize({ width: 1445, height: 897 });
+  await page.goto("/search/map");
+  await expect(
+    page.locator("[data-top-bar] [data-time-frame-ident]")
+  ).toBeVisible();
+  type M = {
+    loaded(): boolean;
+    isMoving(): boolean;
+    getZoom(): number;
+    getCenter(): { lng: number; lat: number };
+  };
+  const map = () =>
+    page.evaluate(() => {
+      const m = (window as unknown as { __statbusMap?: M }).__statbusMap;
+      return m
+        ? {
+            ready: m.loaded() && !m.isMoving(),
+            zoom: m.getZoom(),
+            lng: m.getCenter().lng,
+            lat: m.getCenter().lat,
+          }
+        : null;
+    });
+  await expect
+    .poll(async () => (await map())?.ready, { timeout: 30_000 })
+    .toBe(true);
+  await page.waitForTimeout(1000);
+  const start = (await map())!;
+  const eye = page.locator('[data-child-row="country:LT"] [data-child-show]');
+  await eye.click();
+  await expect(eye).toHaveAttribute("aria-pressed", "true");
+  // Focus the map with a click on empty sea (the South Atlantic), not on a region.
+  const canvas = (await page
+    .locator("[data-regions-map-row] canvas")
+    .boundingBox())!;
+  await page.mouse.click(canvas.x + 150, canvas.y + canvas.height - 120);
+  await expect(eye).toHaveAttribute("aria-pressed", "true");
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("+");
+    await page.waitForTimeout(400);
+  }
+  await expect.poll(async () => (await map())?.ready).toBe(true);
+  const end = (await map())!;
+  // Three steps, and the map over Lithuania (about 24° E, 55° N).
+  expect(end.zoom).toBeCloseTo(start.zoom + 3, 0);
+  expect(end.lng).toBeGreaterThan(15);
+  expect(end.lat).toBeGreaterThan(45);
+});

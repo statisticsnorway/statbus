@@ -46,8 +46,23 @@ export class ZoomControl implements IControl {
     }
     this.container = container;
     this.addReadout(map);
+    // The + and − keys on a focused map (owner 2026-12-01 09:58: he clicks the map, then presses
+    // +) take the same step as the buttons; MapLibre's own keyboard zoom, about the centre, is
+    // passed over for them. The arrow keys still pan, by MapLibre.
+    this.keydown = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const zoomIn = ZOOM_IN_KEYS.has(e.key) ? true : ZOOM_OUT_KEYS.has(e.key) ? false : null;
+      if (zoomIn === null) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.zoom(map, zoomIn, e, e.shiftKey ? 2 : 1);
+    };
+    map.getCanvasContainer().addEventListener("keydown", this.keydown, { capture: true });
+    this.canvasContainer = map.getCanvasContainer();
     return container;
   }
+  private keydown: ((e: KeyboardEvent) => void) | null = null;
+  private canvasContainer: HTMLElement | null = null;
 
   // TEMPORARY (owner 2026-12-01 08:58, b2wwd3): a readout in the map's lower left, to see on the
   // owner's screen which build runs and what + aims at. Removed once the zoom is settled.
@@ -82,11 +97,11 @@ export class ZoomControl implements IControl {
    * One step in or out, eased as MapLibre's own buttons are. A selection is centred in the map in
    * view as the step is taken (a map taller than the window has its own centre out of sight).
    */
-  private zoom(map: MapLibreMap, zoomIn: boolean, e: MouseEvent) {
+  private zoom(map: MapLibreMap, zoomIn: boolean, e: MouseEvent | KeyboardEvent, steps = 1) {
     const from =
       map.isMoving() && this.heading !== null ? this.heading : map.getZoom();
     const zoom = Math.min(
-      Math.max(from + (zoomIn ? 1 : -1), map.getMinZoom()),
+      Math.max(from + (zoomIn ? steps : -steps), map.getMinZoom()),
       map.getMaxZoom()
     );
     this.heading = zoom;
@@ -108,6 +123,7 @@ export class ZoomControl implements IControl {
   }
 
   onRemove(): void {
+    if (this.keydown) this.canvasContainer?.removeEventListener("keydown", this.keydown, { capture: true });
     this.readout?.remove();
     this.readout = null;
     this.container?.remove();
@@ -115,5 +131,9 @@ export class ZoomControl implements IControl {
   }
 }
 
+/** The keys that zoom in and out on a focused map, as MapLibre's keyboard handler takes them. */
+const ZOOM_IN_KEYS = new Set(["+", "="]);
+const ZOOM_OUT_KEYS = new Set(["-", "_", "−"]);
+
 /** TEMPORARY: names this build in the readout, so the owner's screen shows which code runs. */
-const ZOOM_READOUT_BUILD = "own-zoom 2026-12-01 09:00";
+const ZOOM_READOUT_BUILD = "own-zoom 2026-12-01 10:01 keys";
