@@ -4,7 +4,7 @@ title: "Time frames are named by one rule and grouped by the database"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["swan"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
@@ -46,3 +46,4 @@ rabbit 18:31: reviewed c0dbd2d07 (accepted), removed unused TimeFrameKind (109f9
 Checks renumbered after the split: check 4 (owner in Firefox) waits for the owner. COMMENT ON evidence: migration 20261201181411 comments the view and its name, group and group_explanation columns; doc/db/view/public_time_frame.md shows them (c0dbd2d07).
 ## History
 - 2026-12-01T18:13 todo -> doing/active (take)
+- 2026-12-01T20:27 handed to rabbit: swan's session ended (closed 2026-12-01 19:13)
