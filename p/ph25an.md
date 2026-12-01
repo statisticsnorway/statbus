@@ -1,0 +1,33 @@
+---
+id: ph25an
+title: "cross-spawn 7.1 in the app's dev tools (CVE-2026-137199)"
+state: todo
+type: bug
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzv"
+created: 2026-12-01
+updated: 2026-12-01
+---
+
+## Goal
+The app's dependency tree uses cross-spawn 7.1.2 or later, so Dependabot reports no open alert for it.
+
+## Purpose
+cross-spawn 7.0.x allows command injection on Windows when spawning batch files (CVE-2026-137199); it reaches us only through ESLint and eslint-config-next, so the risk is to anyone building on Windows, and the alert keeps a critical flag on master.
+
+## Principle
+Raise cross-spawn through a pnpm override in app/package.json, nothing else; app behaviour does not change.
+
+## Details
+Dependabot alert: https://github.com/statisticsnorway/statbus/security/dependabot/734 (cross-spawn >= 7.0.0 < 7.1.0, patched 7.1.0; latest 7.1.2). Path: app/pnpm-lock.yaml, development scope, via eslint 9.39.5 and eslint-config-next 16.4.5. Node via fnm (eval "$(fnm env)" && cd app && fnm use), pnpm from Corepack.
+
+## Depends on
+
+## Acceptance
+- [ ] pnpm why cross-spawn in app/ lists only 7.1.2 or later, and pnpm run lint, tsc, test and build pass
+- [ ] After the push to master, the GitHub alert for cross-spawn is closed as fixed; recorded here
+
+## Notes
