@@ -1,6 +1,6 @@
 ---
 id: 9crtkc
-title: "PostgREST v16.6: exact counts without a double count, serves through a failed schema reload"
+title: "PostgREST v16.6: exact counts, serves through a failed schema reload"
 state: "doing"
 type: feature
 priority: ""
