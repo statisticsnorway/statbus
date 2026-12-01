@@ -42,5 +42,6 @@ check 2: Changelog v14 (raw CHANGELOG.md, v14 branch): 14.15 fix admin server dy
 
 
 check 1: 7f5a784a6 pins v14.18 (also upgrade-sandbox). Test slot rest recreated on postgrest/postgrest:v14.18 12:54, schema cache loaded, /rest 200, login OK. ./dev.sh test fast: All 147 passed, EXIT 0 (tmp/test-n89cmm-fast.log). e2e Chromium 28 specs: 26 passed + 2 failures diagnosed, neither PostgREST: import-job-creator hit PGRST204 'empty_cells' because the test slot DB was 9 migrations behind master (sb migrate up fixed it); search-map 0-key read the view before the map settled (fixed to poll). Rerun 12/12 Chromium, 0-key 3/3 repeated, Firefox search-map+reports-map 19/19. Branch CI app build & lint success.
+Check 1 holds two things, both shown in its evidence: (a) the v14.18 pin in docker-compose.rest.yml and upgrade-sandbox.yml at 7f5a784a6; (b) ./dev.sh test fast 147/147 and the e2e specs green on the test slot running v14.18. It was ticked before the review asked for the split, so it is kept as one rather than rewritten.
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
