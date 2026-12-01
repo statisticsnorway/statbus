@@ -12,10 +12,14 @@ created: 2026-11-21
 updated: 2026-11-21
 doing_since: "2026-11-28T19:34"
 doing_with: "7dw69p"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+asked_by: "rabbit"
+asked_what: "Under Empty clears, a row gives an unknown code for an existing unit, e.g. sector_code 'XYZ'. Today the stored sector stays (with a warning), but one merge can't keep it: the row's sector is empty, so Empty clears would clear the stored sector because of a typo. I propose: under Empty clears an unknown code is an error on that row, naming the code, so nothing is cleared by mistake. Under Empty keeps it stays a warning, as today. OK?"
+asked_for: "jhf"
+asked_since: "2026-12-01T20:07"
 ---
 
 ## Goal
@@ -98,6 +102,8 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
   Erik's coordinates file has no names, so it must use an update-only definition. Today update-only also refuses to add a location to an establishment that has none. Should update-only mean 'only units that exist', so their missing location, activity or contact rows are still added? I recommend yes.
   answered 2026-12-01T14:10 by jhf:
     Owner in chat 2026-12-01 08:57-12:32 (recorded by rabbit): under update_only the unit must exist; its linked rows (location, activity, contact, statistical values) are inserted or updated against it, under every strategy. Coordinates need a country from region, country code, address or the stored location, else a row error. Built in 80707b42d.
+- 2026-12-01T20:07 question 3 by rabbit to jhf:
+  Under Empty clears, a row gives an unknown code for an existing unit, e.g. sector_code 'XYZ'. Today the stored sector stays (with a warning), but one merge can't keep it: the row's sector is empty, so Empty clears would clear the stored sector because of a typo. I propose: under Empty clears an unknown code is an error on that row, naming the code, so nothing is cleared by mistake. Under Empty keeps it stays a warning, as today. OK?
 
 ## Notes
 
@@ -209,3 +215,4 @@ Owner 2026-12-01 17:09-18:16 upload page review, approved, rabbit builds: (1) 'T
 - 2026-12-01T14:10 answer 2 acknowledged by rabbit
 - 2026-12-01T14:52 rabbit read the answer: hug task note dbmsxy "Owner 2026-12-01 14:51 on empty status under Empty clears: it returns to the default, as an insert without the column w…"
 - 2026-12-01T14:52 answer 1 in progress by rabbit: hug task note dbmsxy "Owner 2026-12-01 14:51 on empty status under Empty clears: it returns to the default, as an insert without the column w…"
+- 2026-12-01T20:07 doing/active -> doing/asked (ask)
