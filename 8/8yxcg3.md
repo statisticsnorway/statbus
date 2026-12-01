@@ -46,5 +46,6 @@ Files in ~/Downloads/statbus-maroc/conflits-connus/. StatBus bug: import data ro
 check 1: tmp/8yxcg3/locale_cmp.txt: both files identical under ISO8859-1 vs UTF-8
 check 2: tmp/8yxcg3/independent_check.txt (python csv): found 18 = answers 18, match True, other cols changed 0, all quoted True
 check 3: planter_conflits.R, legal_units_conflits_connus.csv, reponses_attendues.csv, LISEZMOI.md present
+hibiscus reviewed 17:20: 54-line script, French intent comments, set.seed(2026), 10 planted problems on 18 rows (5 same value tax/ice, 3 leading-zero cnss/hcp, 2 empty tax/ice), answer list of 18 rows. Spot-checked rows 79/66595 (cnss 3286141 vs 003286141), 1647/77694 (tax 72486410), 29284 (empty ice) against the CSV: match. Ready for jhf.
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
