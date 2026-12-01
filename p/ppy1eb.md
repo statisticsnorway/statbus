@@ -1,7 +1,7 @@
 ---
 id: ppy1eb
 title: "Deleting an import job while the worker processes it deadlocks"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzs"
 created: 2026-12-01
 updated: 2026-12-01
-doing_with: "dbmsxy"
-doing_since: "2026-12-01T19:00"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "review/import-columns"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-01T23:58"
 ---
 
 ## Goal
@@ -45,3 +43,4 @@ Cause and correction of my earlier 'overlap' reading: tmp/journal.md 2026-12-01 
 Landed on master in 96c1526f7 (rebased; fix migration renumbered 20261201231006).
 ## History
 - 2026-12-01T19:00 todo -> doing/active (take with dbmsxy)
+- 2026-12-01T23:58 doing/active -> done (done); was doing_since: 2026-12-01T19:00; doing_with: dbmsxy
