@@ -14,7 +14,11 @@ name: Images
 # both architectures under the same reference.
 on:
   push:
-    branches: [master]
+    # feat/k8s-prototype (task 3rpv14): this line exists ONLY on that branch,
+    # so its commits get published images to install on the Kubernetes dev
+    # box. Images are tagged by commit, so branch builds add tags and never
+    # move a master tag. Remove before any merge to master.
+    branches: [master, feat/k8s-prototype]
   # Intentionally NO `tags: ['v*']` trigger here: every release tag points
   # at a commit that's already been built by the master-push run above,
   # so a tag-push trigger would be duplicate work AND would stall
