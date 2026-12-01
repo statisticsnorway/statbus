@@ -39,5 +39,6 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 ## Notes
 
 
+22:40: delegated to worker whale in /Users/jhf/ssb/statbus_b (branch review/v7pn9g-import-speed-ci).
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
