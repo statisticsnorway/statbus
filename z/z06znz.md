@@ -55,6 +55,7 @@ check 2: 406 decided as written, not refused: a regular user's partial edit of t
 landed 9c81167 on master 2026-11-30: test: 406 changes the activity between two categories of the installation's…
 Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 and 412 green on master's template. Remaining for check 1: 402 waits on the owner's answer (question 1); 401's two differences (timing class, analytics task count) are bless-only and go with 402.
 03:35 CI green for 9c8116746 (Fast Tests @ exercised-sha=9c8116746 success; app build & lint, Go Test, Images, Harness Selftest success). 406 and 412 done. 402 and 401 wait on the owner's check.
+7a2e2325b on master: history sample birth dates fit their years (files + generator create.sql); 402 blessed with every history job finished, other hunks mapped to causes in the commit message (reset report e15dec6b0/d2e4a9597, policy 6244337c7, analytics count). 401 NOT blessed: ES processing 811.67 s vs 53.65 s (29.6 vs 447.8 rows/s) is a real regression, filed 98gg49; my 2026-11-30 note calling it machine-dependent was wrong.
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
@@ -63,3 +64,4 @@ Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 an
   Owner in chat 2026-12-01 14:11 (recorded by rabbit): change the sample so its birth dates fit its history years; nothing else should change, since everything respects birth date and validation is just stricter. A test must still verify the rule refuses a row born in a later year than its valid_from.
 - 2026-12-01T14:11 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T14:11 answer 1 acknowledged by rabbit
+- 2026-12-01T14:54 rabbit read the answer: hug task note z06znz "7a2e2325b on master: history sample birth dates fit their years (files + generator create.sql); 402 blessed with every …"
