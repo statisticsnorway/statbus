@@ -42,5 +42,6 @@ check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_f
 
 
 check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_for_upload' (tmp/test-quoted-header-red.log); green with the fix in Chromium (tmp/test-quoted-header-green.log) and Firefox. Unit src/lib/csv-header.test.ts 4/4. Commit 6f19edbc1 on review/quoted-csv-header.
+jhf 2026-12-01 15:17: the corrected Morocco file, written by R with quoted headers, passed the page's checks but the upload failed: column ""tax_ident"" of relation import_job_N_upload does not exist.
 ## History
 - 2026-12-01T15:29 todo -> doing/active (take with n89cmm)
