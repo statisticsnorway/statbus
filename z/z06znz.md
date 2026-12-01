@@ -35,7 +35,7 @@ Seen 2026-11-30 00:05 by rabbit (tmp/dbmsxy-one-merge/test-4xx.log), diagnosed 0
 ## Acceptance
 - [ ] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
 - [x] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
-- [ ] [Owner] jhf decides 402's sample: bless the refusals or align the sample's birth dates to the history years; answer recorded in Notes, then done that way
+- [x] [Owner] jhf decides 402's sample: bless the refusals or align the sample's birth dates to the history years; answer recorded in Notes, then done that way
 
 ## Questions
 - 2026-11-30T04:15 question 1 by rabbit to jhf:
@@ -56,6 +56,7 @@ landed 9c81167 on master 2026-11-30: test: 406 changes the activity between two 
 Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 and 412 green on master's template. Remaining for check 1: 402 waits on the owner's answer (question 1); 401's two differences (timing class, analytics task count) are bless-only and go with 402.
 03:35 CI green for 9c8116746 (Fast Tests @ exercised-sha=9c8116746 success; app build & lint, Go Test, Images, Harness Selftest success). 406 and 412 done. 402 and 401 wait on the owner's check.
 7a2e2325b on master: history sample birth dates fit their years (files + generator create.sql); 402 blessed with every history job finished, other hunks mapped to causes in the commit message (reset report e15dec6b0/d2e4a9597, policy 6244337c7, analytics count). 401 NOT blessed: ES processing 811.67 s vs 53.65 s (29.6 vs 447.8 rows/s) is a real regression, filed 98gg49; my 2026-11-30 note calling it machine-dependent was wrong.
+check 3: Owner answered 14:11 (change the sample); done in 7a2e2325b
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
