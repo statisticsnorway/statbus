@@ -1,0 +1,83 @@
+# Compose: caddy/docker-compose.yml service "proxy". Runs the Caddyfile that
+# `sb config generate` wrote, unchanged (L4). One replica (L10).
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy
+  labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+spec:
+  type: {{ .Values.proxy.serviceType }}
+  selector: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+  ports:
+    - {name: http, port: 80, protocol: TCP}
+    - {name: https, port: 443, protocol: TCP}
+    - {name: postgres-tls, port: 5432, protocol: TCP}
+---
+# Internal-only service name the app uses (SERVER_REST_URL=http://proxy:80)
+# is the same Service; the plaintext 5431 port stays cluster-internal.
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy-internal
+  labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+spec:
+  selector: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+  ports:
+    - {name: postgres-plain, port: 5431}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: proxy-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: {{ .Values.proxy.dataStorage }}}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 8 }}
+    spec:
+      containers:
+        - name: proxy
+          image: {{ include "statbus.image" (dict "root" . "name" "proxy") }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          envFrom:
+            - secretRef: {name: statbus-env-proxy}
+          ports:
+            - {name: http, containerPort: 80}
+            - {name: https, containerPort: 443}
+            - {name: postgres-tls, containerPort: 5432}
+            - {name: postgres-plain, containerPort: 5431}
+          volumeMounts:
+            - {name: caddy-config, mountPath: /etc/caddy, readOnly: true}
+            - {name: data, mountPath: /data}
+            - {name: logs, mountPath: /var/log/caddy}
+            - {name: maintenance-flag, mountPath: /statbus-maintenance, readOnly: true}
+            - {name: maintenance-page, mountPath: /maintenance-page, readOnly: true}
+            - {name: statbus-tmp, mountPath: /statbus-tmp, readOnly: true}
+      volumes:
+        - name: caddy-config
+          configMap: {name: statbus-caddy-config}
+        - name: data
+          persistentVolumeClaim: {claimName: proxy-data}
+        - name: logs
+          emptyDir: {}
+        # Today's file contract (maintenance marker, progress log) has no
+        # writer in the cluster yet; L12/L13 replace it with HTTP from the
+        # upgrader. Empty dirs keep the generated Caddyfile valid meanwhile.
+        - name: maintenance-flag
+          emptyDir: {}
+        - name: statbus-tmp
+          emptyDir: {}
+        - name: maintenance-page
+          configMap: {name: statbus-maintenance-page}

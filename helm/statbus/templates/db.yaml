@@ -1,0 +1,73 @@
+# Compose: postgres/docker-compose.yml service "db".
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  labels: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
+spec:
+  selector: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
+  ports:
+    - {name: postgres, port: 5432}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+  labels: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "db") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "statbus.labels" (dict "name" "db") | nindent 8 }}
+    spec:
+      # Compose stop_grace_period: 120s
+      terminationGracePeriodSeconds: 120
+      containers:
+        - name: db
+          image: {{ include "statbus.image" (dict "root" . "name" "db") }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          # Compose entrypoint override.
+          command: ["/usr/local/bin/start-postgres.sh"]
+          envFrom:
+            - secretRef: {name: statbus-env-db}
+          env:
+            # initdb refuses a mount point that holds lost+found (field report P6).
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          # Compose stop_signal SIGINT (fast shutdown): Kubernetes sends
+          # SIGTERM; preStop sends SIGINT first so behaviour matches.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "kill -INT 1; while kill -0 1 2>/dev/null; do sleep 1; done"]
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "postgres", "-h", "localhost"]}
+            periodSeconds: 5
+          startupProbe:
+            exec: {command: ["pg_isready", "-U", "postgres", "-h", "localhost"]}
+            periodSeconds: 10
+            failureThreshold: 90
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: shm, mountPath: /dev/shm}
+            - {name: pgconf, mountPath: /etc/postgresql/postgresql.conf, subPath: postgresql.conf}
+            - {name: pgconf, mountPath: /etc/postgresql/pg_hba.conf, subPath: pg_hba.conf}
+            - {name: pgconf, mountPath: /docker-entrypoint-initdb.d/init-db.sh, subPath: init-db.sh}
+            - {name: pgconf, mountPath: /usr/local/bin/start-postgres.sh, subPath: start-postgres.sh}
+      volumes:
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: {{ .Values.db.shmSize }}}
+        - name: pgconf
+          configMap: {name: statbus-postgres-files, defaultMode: 0755}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.db.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: {requests: {storage: {{ .Values.db.storage }}}}
