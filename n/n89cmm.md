@@ -32,7 +32,7 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 ## Depends on
 
 ## Acceptance
-- [ ] docker-compose.rest.yml pins postgrest/postgrest:v14.18, and the test slot runs it with the SQL suite (./dev.sh test fast) and the e2e specs green
+- [x] docker-compose.rest.yml pins postgrest/postgrest:v14.18, and the test slot runs it with the SQL suite (./dev.sh test fast) and the e2e specs green
 - [x] The release notes of v14.15, v14.16, v14.17 and v14.18 are read and anything affecting StatBus is noted here
 - [ ] [Owner] jhf approves the bump and the release it goes out with; recorded in a task note; outcome: released, or held as he says
 
@@ -41,5 +41,6 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 check 2: Changelog v14 (raw CHANGELOG.md, v14 branch): 14.15 fix admin server dying silently (#5012); 14.16 fix admin server crashing without recovery (#5096); 14.17 JWT validation uses wrong current time (auto-update, #5159); 14.18 fix sporadic PGRST303 'JWT issued at future' (#5196, no clock cache) and wrong log time after idle (#5213). All fixes, no config or API change; nothing in StatBus to adapt (we set PGRST_JWT_SECRET, PGRST_JWT_AUD, admin port loopback-only).
 
 
+check 1: 7f5a784a6 pins v14.18 (also upgrade-sandbox). Test slot rest recreated on postgrest/postgrest:v14.18 12:54, schema cache loaded, /rest 200, login OK. ./dev.sh test fast: All 147 passed, EXIT 0 (tmp/test-n89cmm-fast.log). e2e Chromium 28 specs: 26 passed + 2 failures diagnosed, neither PostgREST: import-job-creator hit PGRST204 'empty_cells' because the test slot DB was 9 migrations behind master (sb migrate up fixed it); search-map 0-key read the view before the map settled (fixed to poll). Rerun 12/12 Chromium, 0-key 3/3 repeated, Firefox search-map+reports-map 19/19. Branch CI app build & lint success.
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
