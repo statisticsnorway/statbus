@@ -4,7 +4,7 @@ title: "Time frames are named by one rule and grouped by the database"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode-worker"]
+assignee: ["swan"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
