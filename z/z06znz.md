@@ -12,7 +12,7 @@ created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T03:54"
 doing_with: "afs5jm"
-stage: "depends"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "review/afs5jm-download-columns"
 worktree: "/Users/jhf/ssb/statbus"
@@ -62,6 +62,7 @@ landed 7a2e232 on master 2026-12-01: samples, test: the Norway history sample's 
 CI green for 7a2e2325b (Fast Tests @ exercised-sha=7a2e2325b success; app build & lint, Notify cloud services success).
 19:49 401 green on review/import-columns 6c02a5ac8 (fix 98gg49 a6f525e4e). Hunks: review false->'never' (1zpg7g); import tasks 105->99 (dbmsxy checks 5-6: each job skips tags); analytics 114->100 (master's own since 11-09, confirmed on master schema tmp/98gg49/401-master.out). 402 green on master (7a2e2325b). Check 1 ticks once the branch lands on master and 401 402 406 412 pass there.
 shipped in v2026.12.0 (9c81167)
+handed on after v2026.12.0: check 1 open, rabbit's active work
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
@@ -71,3 +72,4 @@ shipped in v2026.12.0 (9c81167)
 - 2026-12-01T14:11 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T14:11 answer 1 acknowledged by rabbit
 - 2026-12-01T14:54 rabbit read the answer: hug task note z06znz "7a2e2325b on master: history sample birth dates fit their years (files + generator create.sql); 402 blessed with every …"
+- 2026-12-01T23:58 doing/depends -> doing/active (dependency 98gg49)
