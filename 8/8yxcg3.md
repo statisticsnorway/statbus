@@ -32,13 +32,14 @@ Owner 2026-12-01 18:17: no client-specific tasks; make it the general R integrat
 ## Depends on
 
 ## Acceptance
-- [ ] doc/integration/r/README.md has a section on writing CSV for import: UTF-8 read and write, identifiers kept as text, every value quoted with empty for missing, no re-save in Excel, and the one-time UTF-8 setting for R on Windows
+- [x] doc/integration/r/README.md has a section on writing CSV for import: UTF-8 read and write, identifiers kept as text, every value quoted with empty for missing, no re-save in Excel, and the one-time UTF-8 setting for R on Windows
 - [ ] Each recommended R snippet, run in R under LC_ALL=fr_FR.ISO8859-1 and fr_FR.UTF-8, writes the same bytes, keeps accents and leading zeros and quotes every value; evidence in tmp/8yxcg3/
 - [ ] The links from doc/INTEGRATE.md to the R and Python guides open the guides (doc/integration/...)
 
 ## Notes
 
 Earlier scope (until 2026-12-01 18:17): a client-specific script planting known identifier conflicts, built by spider; its files live outside the repo. Its proof run on slot b found every planted conflict flagged as a duplicate, and found a StatBus bug: on a 99k-row upload the import data's row_id does not follow the file's line order (filed separately).
+check 1: doc/integration/r/README.md section 'Writing a CSV for import' (commit on master): base-R and readr snippets (UTF-8 read/write, colClasses character, quoted, missing as ""), why each part matters, no Excel re-save, Make UTF-8 the default once on Windows.
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
 - 2026-12-01T18:13 handed to rabbit: spider's session ended (closed 2026-12-01 17:08)
