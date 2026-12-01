@@ -46,5 +46,6 @@ check 1: 7f5a784a6 pins v14.18 (also upgrade-sandbox). Test slot rest recreated 
 Old check 1 split by the task review into checks 1 (pin) and 2 (test slot run); the check-1 note above is the evidence for both. Old check 2 is now check 3.
 jhf 2026-12-01 13:33: 'Land v14.18 i.e. cut an RC'. Landed: master fast-forwarded to 7f5a784a6, branch deleted. RC next.
 landed 7f5a784 on master 2026-12-01: deps(rest): PostgREST v14.18, whose JWT clock no longer freezes (n89cmm)
+RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/prerelease.log); fleet orchestrator running on GitHub.
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
