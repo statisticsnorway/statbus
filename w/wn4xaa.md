@@ -85,3 +85,4 @@ check 2: origin/ci-verdicts holds verdicts/d0285ad06.../ for all 5 workflows tha
 - 2026-12-01T14:46 outcome 1 acknowledged by rabbit
 - 2026-12-01T14:46 todo/ready -> doing/active (take with n89cmm)
 - 2026-12-01T18:15 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-01T18:15 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
