@@ -12,7 +12,7 @@ created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T03:54"
 doing_with: "afs5jm"
-stage: "active"
+stage: "depends"
 model: "claude-opus-5-5"
 branch: "review/afs5jm-download-columns"
 worktree: "/Users/jhf/ssb/statbus"
@@ -32,6 +32,7 @@ Seen 2026-11-30 00:05 by rabbit (tmp/dbmsxy-one-merge/test-4xx.log), diagnosed 0
 
 ## Depends on
 
+- 98gg49
 ## Acceptance
 - [ ] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
 - [x] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
