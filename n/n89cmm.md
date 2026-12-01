@@ -11,10 +11,14 @@ rank: "zzzzzzzzzzz3"
 created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-12-01T12:53"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "review/n89cmm-postgrest-v14-18"
 worktree: "/Users/jhf/ssb/statbus_test"
+asked_for: "jhf"
+asked_since: "2026-12-01T21:21"
+asked_by: "hibiscus"
+asked_what: "Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green."
 ---
 
 ## Goal
@@ -37,6 +41,10 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 - [x] Release notes v14.15 to v14.18 are read, their findings are in Notes, and StatBus needs no change for them
 - [ ] [Owner] jhf approves the bump and the release it goes out with; recorded in a task note; outcome: released, or held with his reason in a task note
 
+## Questions
+- 2026-12-01T21:21 question 1 by hibiscus to jhf:
+  Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green.
+
 ## Notes
 
 check 2: Changelog v14 (raw CHANGELOG.md, v14 branch): 14.15 fix admin server dying silently (#5012); 14.16 fix admin server crashing without recovery (#5096); 14.17 JWT validation uses wrong current time (auto-update, #5159); 14.18 fix sporadic PGRST303 'JWT issued at future' (#5196, no clock cache) and wrong log time after idle (#5213). All fixes, no config or API change; nothing in StatBus to adapt (we set PGRST_JWT_SECRET, PGRST_JWT_AUD, admin port loopback-only).
@@ -49,3 +57,4 @@ landed 7f5a784 on master 2026-12-01: deps(rest): PostgREST v14.18, whose JWT clo
 RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/prerelease.log); fleet orchestrator running on GitHub.
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
+- 2026-12-01T21:21 doing/active -> doing/asked (ask)
