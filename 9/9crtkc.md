@@ -58,6 +58,7 @@ landed 41b5adc on master 2026-12-01: deps(rest): PostgREST v16.6, the current ma
 RC v2026.12.0-rc.02 cut at 41b5adc13 (tmp/9crtkc-prerelease.log); fleet running.
 rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could not reach archive.ubuntu.com:80 during the db image's apt-get update (connection timed out), not PostgREST. Rerun of the failed job requested 15:08.
 jhf approved 2026-12-01 22:08 in session: v16.6 goes out with v2026.12.0-rc.04's stable release. Check 5 ticks when he has run ./sb release stable for rc.04.
+jhf 22:18 in session: rc.04 goes to the Norway canary first (he is upgrading Norway now), then he runs ./sb release stable for rc.04 once the upgrade arcs are green.
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)
