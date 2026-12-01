@@ -6,8 +6,11 @@ BEGIN;
 -- location columns it carries (public.import_job_column): Erik's file of tax_ident, latitude and
 -- longitude sets the coordinates of each establishment's stored physical location from the job's
 -- date, and its address, region and country stay. A blank cell keeps the stored value unless the
--- job clears it (import_job.empty_cells). A unit without a stored location gets one whose country
--- is the installation's (settings.country_id), as for a file with an address and no country.
+-- job clears it (import_job.empty_cells). The strategy is about the unit: update_only needs the
+-- establishment to exist, and its location, a piece of the same unit, is inserted or updated
+-- (owner 2026-12-01). A point alone never gives a country (owner 2026-12-01 12:32): a unit without
+-- a stored location needs the file's region or country code with its coordinates, else the row is
+-- an error naming the columns to add.
 
 CALL test.set_user_from_email('test.admin@statbus.org');
 
@@ -77,11 +80,11 @@ INSERT INTO public.import_427_coords_upload (tax_ident, latitude, longitude) VAL
     ('427000103', '59.900000', '10.750000');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "427.2 the coordinates job finishes without an error; every row is used"
+\echo "427.2 the coordinates job finishes; the unit without a location is an error naming the columns to add, the others are used"
 SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_427_coords';
 SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_427_coords_data ORDER BY row_id;
 
-\echo "427.3 coordinates set from 2025-01-01, address, region and country kept; a blank keeps; a unit without a location gets one in the installation's country; postal untouched"
+\echo "427.3 coordinates set from 2025-01-01, address, region and country kept; a blank keeps; the unit without a location gets none; postal untouched"
 SELECT * FROM pg_temp.locations('4270001');
 
 -- The same blank cells, with the job choosing to clear them.
@@ -104,5 +107,28 @@ CALL worker.process_tasks(p_queue => 'import');
 \echo "427.5 a postal postcode alone changes only the postal postcode from 2026-06-01"
 SELECT state, error IS NOT NULL AS has_job_error FROM public.import_job WHERE slug = 'import_427_postal';
 SELECT * FROM pg_temp.locations('427000101');
+
+-- The unit without a location again, with its region: the region gives the country.
+SELECT pg_temp.new_job('import_427_region', 'establishment_for_lu_job_provided', '2025-01-01',
+       ARRAY['tax_ident', 'physical_region_code', 'latitude', 'longitude'], 'Test 427 region');
+INSERT INTO public.import_427_region_upload (tax_ident, physical_region_code, latitude, longitude) VALUES
+    ('427000103', '03', '59.900000', '10.750000');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.6 under update_only the existing unit gets its first physical location, its country from the region"
+SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_427_region';
+SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_427_region_data ORDER BY row_id;
+SELECT * FROM pg_temp.locations('427000103');
+
+-- A unit that does not exist, under update_only: refused, nothing stored.
+SELECT pg_temp.new_job('import_427_unknown', 'establishment_for_lu_job_provided', '2025-01-01',
+       ARRAY['tax_ident', 'physical_region_code', 'latitude', 'longitude'], 'Test 427 unknown');
+INSERT INTO public.import_427_unknown_upload (tax_ident, physical_region_code, latitude, longitude) VALUES
+    ('427000199', '03', '59.900000', '10.750000');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.7 under update_only a unit that does not exist is skipped, and gets no location"
+SELECT row_id, tax_ident_raw, state, action FROM public.import_427_unknown_data ORDER BY row_id;
+SELECT count(*) AS locations_of_unknown_unit FROM pg_temp.locations('427000199');
 
 ROLLBACK;

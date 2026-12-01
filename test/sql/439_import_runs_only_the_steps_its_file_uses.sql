@@ -90,10 +90,8 @@ INSERT INTO public.import_439_coords_upload (tax_ident, latitude, longitude) VAL
     ('439000101', '58.123456', '8.234567');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "439.4 the job finishes, its row is used, and the coordinates are set from 2025-01-01 with the name kept"
--- 439000101 has no physical location yet: an update-only file adding one is dbmsxy owner question 1
--- (test 427.3, 427000103). The expected output states the answer recommended there, a new location
--- with the coordinates, so this stays red with 427 until it is decided.
+\echo "439.4 the job finishes; the unit has no physical location, so its coordinates need a country and the row names the columns to add"
+-- A point alone never gives a country (dbmsxy, owner 2026-12-01 12:32; test 427 covers the rule).
 SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_439_coords';
 SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_439_coords_data ORDER BY row_id;
 SELECT * FROM pg_temp.establishments('4390001');
