@@ -16,9 +16,9 @@ stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-asked_what: "A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b)."
+asked_what: "Erik's coordinates file has no names, so it must use an update-only definition. Today update-only also refuses to add a location to an establishment that has none. Should update-only mean 'only units that exist', so their missing location, activity or contact rows are still added? I recommend yes."
 asked_for: "jhf"
-asked_since: "2026-11-30T01:15"
+asked_since: "2026-11-30T02:43"
 asked_by: "rabbit"
 ---
 
@@ -96,6 +96,8 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 ## Questions
 - 2026-11-30T01:15 question 1 by rabbit to jhf:
   A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b).
+  answered 2026-12-01T14:10 by jhf:
+    Owner in chat 2026-12-01 14:09 (recorded by rabbit): neither (a) nor (b). status_id gets a column default (the status marked assigned_by_default); sql_saga fills a new stretch from it and keeps stored statuses elsewhere, so one merge. No status given gives the default; a status given must be valid.
 - 2026-11-30T02:43 question 2 by rabbit to jhf:
   Erik's coordinates file has no names, so it must use an update-only definition. Today update-only also refuses to add a location to an establishment that has none. Should update-only mean 'only units that exist', so their missing location, activity or contact rows are still added? I recommend yes.
 
@@ -190,3 +192,6 @@ Owner 2026-12-01 14:09, answer to question 1 (status in 1b): neither (a) nor (b)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
 - 2026-11-30T01:15 doing/active -> doing/asked (ask)
 - 2026-11-30T02:43 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-12-01T14:10 answered asked (question 1), by jhf, for rabbit (doing/asked -> doing/asked):
+  > A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b).
+  Owner in chat 2026-12-01 14:09 (recorded by rabbit): neither (a) nor (b). status_id gets a column default (the status marked assigned_by_default); sql_saga fills a new stretch from it and keeps stored statuses elsewhere, so one merge. No status given gives the default; a status given must be valid.
