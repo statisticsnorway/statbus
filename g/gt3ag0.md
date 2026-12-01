@@ -49,6 +49,7 @@ rabbit 20:58 validation 3: command palette Create job > Legal Units (Job Provide
 rabbit 21:00 validation 4: at 55129c741, ./sb types generate and ./dev.sh generate-doc-db leave the tree unchanged (time_frame types and doc/db/view/public_time_frame.md in sync); tests 443, 355, 302 pass on today's date.
 check 4: Owner approved in Firefox 2026-12-01 22:02 (review of the branch incl. the frame line 'placed in the Live frame (2026)'); approval recorded, closes the task.
 Reflection (open, 2026-12-01, rabbit): The worker brief said 'Do not tick 3' while the split later made the owner check number 4; numbering checks in briefs drifts when checks are split. Otherwise nothing.
+rabbit 23:06, from hibiscus's finding: public.time_frame was the only view whose printed definition changed when recreated from pg_get_viewdef (unnamed UNION branch columns), so doc/db flipped between migrated and restored DBs. Unreleased 20261201181411 now names every column in every branch; new fast test 019_every_view_prints_the_same_after_recreation_from_its_print red on the old migration (tmp/tfview/019-red.out), green after.
 ## History
 - 2026-12-01T18:13 todo -> doing/active (take)
 - 2026-12-01T20:27 handed to rabbit: swan's session ended (closed 2026-12-01 19:13)
