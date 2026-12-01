@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzz3"
 created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-12-01T12:53"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "review/n89cmm-postgrest-v14-18"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-01T22:03"
 ---
 
 ## Goal
@@ -35,7 +37,7 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 - [x] docker-compose.rest.yml and docker/compose/upgrade-sandbox.yml pin postgrest/postgrest:v14.18
 - [x] The test slot runs v14.18 with ./dev.sh test fast and the e2e specs (pnpm exec playwright test, E2E_BASE_URL=https://test.statbus.org:3031) green
 - [x] Release notes v14.15 to v14.18 are read, their findings are in Notes, and StatBus needs no change for them
-- [ ] [Owner] jhf approves the bump and the release it goes out with; recorded in a task note; outcome: released, or held with his reason in a task note
+- [x] [Owner] jhf approves the bump and the release it goes out with; recorded in a task note; outcome: released, or held with his reason in a task note
 
 ## Questions
 - 2026-12-01T21:21 question 1 by hibiscus to jhf:
@@ -53,6 +55,7 @@ Old check 1 split by the task review into checks 1 (pin) and 2 (test slot run); 
 jhf 2026-12-01 13:33: 'Land v14.18 i.e. cut an RC'. Landed: master fast-forwarded to 7f5a784a6, branch deleted. RC next.
 landed 7f5a784 on master 2026-12-01: deps(rest): PostgREST v14.18, whose JWT clock no longer freezes (n89cmm)
 RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/prerelease.log); fleet orchestrator running on GitHub.
+check 4: jhf approved 2026-12-01 22:03 in session: done; v16.6 (9crtkc, landed 41b5adc13, rc.02) superseded it before a stable release, so v14.18 ships only as the step to v16.6.
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)
@@ -60,3 +63,4 @@ RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/pre
   > Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green.
   jhf 22:03 (in session): Yes, it's done; v16.6 (9crtkc) landed before v14.18 was released.
 - 2026-12-01T22:03 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T22:03 doing/active -> doing/review (review: hibiscus ticked the last own check)
