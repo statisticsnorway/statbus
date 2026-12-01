@@ -375,12 +375,20 @@ test("the 0 key on the focused map shows everything, as the ⤢ button does", as
           }
         : null;
     });
-  await expect.poll(view, { timeout: 30_000 }).not.toBeNull();
+  // The view once the map has stopped moving and loaded its tiles, which under a loaded machine
+  // can take longer than any fixed wait.
+  const settledView = async () => {
+    let settled: Awaited<ReturnType<typeof view>> = null;
+    await expect
+      .poll(async () => (settled = await view()), { timeout: 30_000 })
+      .not.toBeNull();
+    return settled!;
+  };
+  await settledView();
   // The view ⤢ gives.
   await page.locator("[data-map-fit-all]").click();
   await page.waitForTimeout(1500);
-  await expect.poll(view).not.toBeNull();
-  const fitted = (await view())!;
+  const fitted = await settledView();
   // Zoom in with the keys, then 0. The map runs past the window's bottom, so it is focused by a
   // click inside the window (on empty sea west of Africa).
   const canvas = (await page
@@ -392,8 +400,9 @@ test("the 0 key on the focused map shows everything, as the ⤢ button does", as
   );
   await page.keyboard.press("+");
   await page.keyboard.press("+");
-  await page.waitForTimeout(1200);
-  expect((await view())!.zoom).toBeGreaterThan(fitted.zoom + 1);
+  await expect
+    .poll(async () => (await view())?.zoom ?? 0, { timeout: 30_000 })
+    .toBeGreaterThan(fitted.zoom + 1);
   await page.keyboard.press("0");
   await page.waitForTimeout(1500);
   await expect.poll(view).toEqual(fitted);
