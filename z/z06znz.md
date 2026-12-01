@@ -61,3 +61,4 @@ Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 an
 - 2026-12-01T14:11 answered asked, by jhf, for rabbit (doing/asked -> doing/active):
   > The Norway history sample (test 402) has birth dates later than its history years, so since the later-year rule about half its rows are refused. Should I bless the test with those refusals, or change the sample's birth dates to fit the years (as was done for the demo rows)? I recommend changing the sample.
   Owner in chat 2026-12-01 14:11 (recorded by rabbit): change the sample so its birth dates fit its history years; nothing else should change, since everything respects birth date and validation is just stricter. A test must still verify the rule refuses a row born in a later year than its valid_from.
+- 2026-12-01T14:11 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
