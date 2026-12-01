@@ -40,5 +40,8 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 
 
 22:40: delegated to worker whale in /Users/jhf/ssb/statbus_b (branch review/v7pn9g-import-speed-ci).
+
+
+Run 46762808754: fast job failed in diagnostics self-test; its ruby order check flattened steps of all jobs, so the new job's Cleanup came first. Scoped it to jobs.fast-tests (same as its other check).
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
