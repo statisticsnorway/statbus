@@ -40,5 +40,6 @@ Found 2026-12-01 by a known-answer test on slot b: 20 planted rows in error, all
 
 
 jhf 18:28: fix it; a row id assigned at upload and copied to the data table is sensible, as long as nothing relies on the upload table's exact column set (the file has no row id). Land when all tests pass.
+18:42 cause (journal tmp/journal.md 18:29-18:42): COPY into an upload table created in an earlier transaction stores later lines in free space on earlier pages (2,000 lines of a real file via plain \copy: 746 out of file order; job 30: 97,350 of 99,365). prepare copies in heap order, so row_id = heap order, not file line. Red: test/sql/439_import_rows_are_numbered_in_file_order.sql (database-per-test, commits between job and upload as production does): 2564 of 3000 rows numbered by file line (tmp/test-439-red.log).
 ## History
 - 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
