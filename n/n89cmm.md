@@ -59,3 +59,4 @@ RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/pre
 - 2026-12-01T22:03 answered asked, by hibiscus, for hibiscus (doing/asked -> doing/active):
   > Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green.
   jhf 22:03 (in session): Yes, it's done; v16.6 (9crtkc) landed before v14.18 was released.
+- 2026-12-01T22:03 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
