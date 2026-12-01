@@ -9,6 +9,7 @@ import Papa from 'papaparse';
 import { createServerLogger } from "@/lib/server-logger";
 import { describeError } from "@/lib/error-format";
 import { UploadEncodingCheck, UploadEncodingError } from "@/lib/upload-encoding";
+import { csvHeaderNames, quotedIdentifier } from "@/lib/csv-header";
 
 import { getDbHostPort } from "@/lib/db-listener";
 
@@ -327,10 +328,8 @@ export async function POST(request: NextRequest) {
         throw new Error("File appears to be empty or header row could not be read.");
       }
 
-      // Parse header line and identify system columns to strip
-      const rawHeaders = headerLine.split(',')
-        .map(h => h.trim())
-        .filter(h => h.length > 0);
+      // Parse header line as CSV (a name may be quoted) and identify system columns to strip
+      const rawHeaders = csvHeaderNames(headerLine);
 
       if (rawHeaders.length === 0) {
         throw new Error("CSV header row is empty or invalid.");
@@ -356,7 +355,7 @@ export async function POST(request: NextRequest) {
 
       const headers = rawHeaders
         .filter(h => !isDownloadSystemColumn(h))
-        .map(h => `"${h.replace(/"/g, '""')}"`); // Quote headers
+        .map(quotedIdentifier);
 
       if (headers.length === 0) {
         throw new Error("CSV header row contains only system columns.");
@@ -366,9 +365,7 @@ export async function POST(request: NextRequest) {
       // definition no longer maps (e.g. a disabled statistical variable). They
       // are kept as ignored columns (STATBUS-545) so the COPY below succeeds;
       // see public.import_job_accept_upload_columns.
-      const headerNames = rawHeaders
-        .filter(h => !isDownloadSystemColumn(h))
-        .map(h => h.replace(/^"|"$/g, '').trim());
+      const headerNames = rawHeaders.filter(h => !isDownloadSystemColumn(h));
       const accepted = await pgClient.query(
         'SELECT public.import_job_accept_upload_columns($1, $2::text[]) AS added',
         [job.id, headerNames]
