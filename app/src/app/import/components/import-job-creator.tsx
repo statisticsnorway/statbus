@@ -113,7 +113,7 @@ export function ImportJobCreator({ importMode, uploadPath, unitType, onJobCreate
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="if_warnings">Review if warnings</SelectItem>
+            <SelectItem value="if_warnings_or_errors">Review if warnings or errors</SelectItem>
             <SelectItem value="if_errors">Review if errors</SelectItem>
             <SelectItem value="always">Always review</SelectItem>
             <SelectItem value="never">Never review</SelectItem>

@@ -1,14 +1,14 @@
 BEGIN;
 
-CREATE TYPE public.import_review_mode AS ENUM ('if_warnings', 'if_errors', 'always', 'never');
-COMMENT ON TYPE public.import_review_mode IS 'When an import job stops at waiting_for_review after analysis: if_warnings = when analysis found warnings or errors (default), if_errors = only when it found errors, always = every job, never = proceed to processing without review.';
+CREATE TYPE public.import_review_mode AS ENUM ('if_warnings_or_errors', 'if_errors', 'always', 'never');
+COMMENT ON TYPE public.import_review_mode IS 'When an import job stops at waiting_for_review after analysis: if_warnings_or_errors = when analysis found warnings or errors (default), if_errors = only when it found errors, always = every job, never = proceed to processing without review.';
 
 ALTER TABLE public.import_job ALTER COLUMN review DROP DEFAULT;
 -- Existing jobs keep their meaning: NULL reviewed on errors, true always, false never.
 ALTER TABLE public.import_job ALTER COLUMN review TYPE public.import_review_mode USING (
     CASE review WHEN true THEN 'always' WHEN false THEN 'never' ELSE 'if_errors' END
 )::public.import_review_mode;
-ALTER TABLE public.import_job ALTER COLUMN review SET DEFAULT 'if_warnings';
+ALTER TABLE public.import_job ALTER COLUMN review SET DEFAULT 'if_warnings_or_errors';
 ALTER TABLE public.import_job ALTER COLUMN review SET NOT NULL;
 COMMENT ON COLUMN public.import_job.review IS 'When the job stops for review after analysis; see type public.import_review_mode.';
 
@@ -138,7 +138,7 @@ BEGIN
 
                     IF job.review = 'always'
                        OR (job.review = 'if_errors' AND v_error_count > 0)
-                       OR (job.review = 'if_warnings' AND (v_error_count > 0 OR v_warning_count > 0))
+                       OR (job.review = 'if_warnings_or_errors' AND (v_error_count > 0 OR v_warning_count > 0))
                     THEN
                         RAISE DEBUG '[Job %] Updating data rows from analysing to analysed in table % for review', job_id, job.data_table_name;
                         EXECUTE format($$UPDATE public.%I SET state = %L WHERE state = %L AND action = 'use'$$, job.data_table_name, 'analysed'::public.import_data_state, 'analysing'::public.import_data_state);

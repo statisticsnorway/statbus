@@ -118,7 +118,7 @@ export const initialImportState: ImportState = {
   availableDefinitions: [],
   explicitStartDate: null,
   explicitEndDate: null,
-  review: 'if_warnings',
+  review: 'if_warnings_or_errors',
   dataSourceCode: null,
   editComment: null,
 };

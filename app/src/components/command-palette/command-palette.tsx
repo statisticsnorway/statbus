@@ -733,8 +733,8 @@ export function CommandPalette() {
               { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
               { label: 'Review mode' },
             )}>
-              <CommandItem onSelect={() => handleCreateJob('if_warnings')} value="Review if warnings">
-                Review if warnings
+              <CommandItem onSelect={() => handleCreateJob('if_warnings_or_errors')} value="Review if warnings or errors">
+                Review if warnings or errors
               </CommandItem>
               <CommandItem onSelect={() => handleCreateJob('if_errors')} value="Review if errors">
                 Review if errors
@@ -754,8 +754,8 @@ export function CommandPalette() {
               { label: 'Clone job', goToDepth: 0 },
               { label: cloneSourceJob.description ?? cloneSourceJob.import_definition.name },
             )}>
-              <CommandItem onSelect={() => handleClone('if_warnings')} value="Review if warnings">
-                Review if warnings
+              <CommandItem onSelect={() => handleClone('if_warnings_or_errors')} value="Review if warnings or errors">
+                Review if warnings or errors
               </CommandItem>
               <CommandItem onSelect={() => handleClone('if_errors')} value="Review if errors">
                 Review if errors

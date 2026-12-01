@@ -3,7 +3,7 @@
 \i test/setup.sql
 
 \echo "Test 438: an import job's review mode (public.import_review_mode) decides whether it stops at waiting_for_review."
-\echo "if_warnings (the default) stops when analysis finds warnings or errors, if_errors only for errors,"
+\echo "if_warnings_or_errors (the default) stops when analysis finds warnings or errors, if_errors only for errors,"
 \echo "always for every job, never for none. Existing jobs keep the meaning of the boolean they had."
 
 CALL test.set_user_from_email('test.admin@statbus.org');
@@ -18,7 +18,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- Part A: jobs written while review was boolean keep their meaning.
 -- ═════════════════════════════════════════════════════════════════════════
 \o /dev/null
-\i migrations/20261201155127_import_review_mode_if_warnings.down.sql
+\i migrations/20261201155127_import_review_mode_if_warnings_or_errors.down.sql
 \o
 -- The migration file ends its own transaction, and with it the test user of setup.
 BEGIN;
@@ -33,13 +33,13 @@ COMMIT;
 RESET ROLE;
 
 \o /dev/null
-\i migrations/20261201155127_import_review_mode_if_warnings.up.sql
+\i migrations/20261201155127_import_review_mode_if_warnings_or_errors.up.sql
 \o
 
 \echo "A1 NULL (review if errors) becomes if_errors, true always, false never:"
 SELECT slug, review FROM public.import_job WHERE slug LIKE 'import_438_old_%' ORDER BY slug;
 
-\echo "A2 the column defaults to if_warnings and has no NULL:"
+\echo "A2 the column defaults to if_warnings_or_errors and has no NULL:"
 SELECT column_default, is_nullable, udt_name
 FROM information_schema.columns
 WHERE table_schema = 'public' AND table_name = 'import_job' AND column_name = 'review';
@@ -56,7 +56,7 @@ DELETE FROM public.import_job WHERE slug LIKE 'import_438_old_%';
 BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 
-\echo "B1 a job created without a review mode gets if_warnings and stops for warnings only:"
+\echo "B1 a job created without a review mode gets if_warnings_or_errors and stops for warnings only:"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
 SELECT id, 'import_438_default_warnings', 'Test 438 default mode, warnings only', 'Test 438'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
@@ -66,27 +66,27 @@ SELECT slug, review, state, error_count, warning_count > 0 AS has_warnings
 FROM public.import_job WHERE slug = 'import_438_default_warnings';
 DELETE FROM public.import_job WHERE slug = 'import_438_default_warnings';
 
-\echo "B2 if_warnings stops for an error:"
+\echo "B2 if_warnings_or_errors stops for an error:"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_438_if_warnings_errors', 'Test 438 if_warnings, an error', 'Test 438', 'if_warnings'
+SELECT id, 'import_438_woe_error', 'Test 438 if_warnings_or_errors, an error', 'Test 438', 'if_warnings_or_errors'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-INSERT INTO public.import_438_if_warnings_errors_upload(valid_from, valid_to, tax_ident, name)
+INSERT INTO public.import_438_woe_error_upload(valid_from, valid_to, tax_ident, name)
 VALUES ('2023-01-01', 'infinity', '573000101', 'E01 Valid'),
        ('not a date', 'infinity', '573000102', 'E02 Unreadable valid_from');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, review, state, error_count, warning_count > 0 AS has_warnings
-FROM public.import_job WHERE slug = 'import_438_if_warnings_errors';
-DELETE FROM public.import_job WHERE slug = 'import_438_if_warnings_errors';
+FROM public.import_job WHERE slug = 'import_438_woe_error';
+DELETE FROM public.import_job WHERE slug = 'import_438_woe_error';
 
-\echo "B3 if_warnings with a file without warnings or errors proceeds to finished:"
+\echo "B3 if_warnings_or_errors with a file without warnings or errors proceeds to finished:"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_438_if_warnings_clean', 'Test 438 if_warnings, clean file', 'Test 438', 'if_warnings'
+SELECT id, 'import_438_woe_clean', 'Test 438 if_warnings_or_errors, clean file', 'Test 438', 'if_warnings_or_errors'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-INSERT INTO public.import_438_if_warnings_clean_upload(valid_from, valid_to, tax_ident, name)
+INSERT INTO public.import_438_woe_clean_upload(valid_from, valid_to, tax_ident, name)
 VALUES ('2023-01-01', 'infinity', '573000201', 'C01 Clean');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, review, state, error_count, warning_count > 0 AS has_warnings
-FROM public.import_job WHERE slug = 'import_438_if_warnings_clean';
+FROM public.import_job WHERE slug = 'import_438_woe_clean';
 
 \echo "B4 if_errors proceeds to finished with warnings only:"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)

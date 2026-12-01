@@ -241,7 +241,7 @@ $procedure$
 
 ALTER TABLE public.import_job ALTER COLUMN review DROP DEFAULT;
 ALTER TABLE public.import_job ALTER COLUMN review DROP NOT NULL;
--- if_warnings has no boolean equivalent; the nearest is review on errors (NULL).
+-- if_warnings_or_errors has no boolean equivalent; the nearest is review on errors (NULL).
 ALTER TABLE public.import_job ALTER COLUMN review TYPE boolean USING (
     CASE review WHEN 'always' THEN true WHEN 'never' THEN false ELSE NULL END
 );

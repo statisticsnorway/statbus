@@ -16583,7 +16583,11 @@ export type Database = {
           | "establishment_informal"
           | "generic_unit"
           | "legal_relationship",
-      import_review_mode: "if_warnings" | "if_errors" | "always" | "never",
+      import_review_mode: 
+          | "if_warnings_or_errors"
+          | "if_errors"
+          | "always"
+          | "never",
       import_row_action_type: "use" | "skip",
       import_row_operation_type: "insert" | "replace" | "update",
       import_source_expression: "now" | "default",
@@ -16849,7 +16853,12 @@ export const Constants = {
         "generic_unit",
         "legal_relationship"
       ],
-      import_review_mode: ["if_warnings", "if_errors", "always", "never"],
+      import_review_mode: [
+        "if_warnings_or_errors",
+        "if_errors",
+        "always",
+        "never"
+      ],
       import_row_action_type: ["use", "skip"],
       import_row_operation_type: ["insert", "replace", "update"],
       import_source_expression: ["now", "default"],

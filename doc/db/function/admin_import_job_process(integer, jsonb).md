@@ -125,7 +125,7 @@ BEGIN
 
                     IF job.review = 'always'
                        OR (job.review = 'if_errors' AND v_error_count > 0)
-                       OR (job.review = 'if_warnings' AND (v_error_count > 0 OR v_warning_count > 0))
+                       OR (job.review = 'if_warnings_or_errors' AND (v_error_count > 0 OR v_warning_count > 0))
                     THEN
                         RAISE DEBUG '[Job %] Updating data rows from analysing to analysed in table % for review', job_id, job.data_table_name;
                         EXECUTE format($$UPDATE public.%I SET state = %L WHERE state = %L AND action = 'use'$$, job.data_table_name, 'analysed'::public.import_data_state, 'analysing'::public.import_data_state);
