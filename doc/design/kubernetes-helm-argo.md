@@ -50,13 +50,25 @@ Decided: S-A (above). S-B and S-C are not pursued.
 
 Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master) holds the chart `helm/statbus/`, the installer `ops/k8s-install.sh`, `postgres/Dockerfile.migrate`, and a branch-only CI trigger so each push publishes images. Boxes: `statbus-k8s-argo` (k3s + Argo CD, fsn1) and `statbus-k8s-flux` (k3s + Flux, hel1), both from `ops/k8s-box.sh`.
 
-**Verdict: feasible.** Every step from install to upgrade ran on both stacks. Nothing found needs a different architecture; the gaps are small, named, and mostly in images and `sb`.
+**Verdict: feasible for install and upgrade.** Every step from install to a Git-driven upgrade ran on both stacks. Nothing found needs a different architecture; the gaps are small, named, and mostly in images and `sb`. The verdict does not yet cover the items under "Not yet exercised" below.
+
+### Not yet exercised (still speculation)
+
+- Rollback: no failed upgrade was run; snapshot restore through a supervisor (L8) was only probed with a shell stand-in, not `sb`.
+- Backup volume and `pg_dump` folder (L5): not in the chart yet.
+- Secrets through SOPS + age (L2): the chart read plain Secrets made by the installer.
+- Registry override with a pull secret (L9).
+- DNS check (L6) and `/monitor` behind the cluster Caddy.
+- Maintenance page and read-only window during a real upgrade (F-f): users saw an outage instead.
+- The partner's distribution (probably kubeadm, not k3s) and its storage and load balancer.
+- The gosu fix (F-a) in the image itself; only the AppArmor workaround ran.
+- Plain `helm install` was used on the Argo box before handing over to Argo; `sb k8s install` does not exist yet.
 
 ### What was observed working
 
 | # | Observed | Evidence |
 |---|---|---|
-| O1 | Branch CI publishes every image for a branch commit, plus `statbus-migrate`. Images are commit-tagged, so branch builds never touch master's tags. | images runs for 07ad20a3e, 105b60eb4 success; app/worker/db/proxy/sb/migrate present for later commits |
+| O1 | Branch CI publishes every image for a branch commit, plus `statbus-migrate`. Images are commit-tagged, so branch builds never touch master's tags. | images runs for 07ad20a3e, 105b60eb4, bccdce0a7 fully green; later runs (5d4edfde onward) published all six images but failed the `seed` job (F-g) |
 | O2 | The chart runs our own generated configuration unchanged: each container gets exactly the environment `docker compose config` gives it (21/23/5/15/11 keys for app/db/proxy/rest/worker), and Caddy runs the Caddyfile `sb config generate` wrote. Service names match Compose (`db`, `rest`, `app`, `proxy`), so the Caddyfile needed no edit. | `ops/k8s-install.sh render`; parity principle L11 holds in practice |
 | O3 | `sb migrate up` in a Job applied all 499 migrations (including the dbseed CSV ones), and `sb users create` created the admin. | migrate Job logs |
 | O4 | Caddy as a `LoadBalancer` Service got the box IP on 80/443/5432 from k3s ServiceLB, obtained a real Let's Encrypt certificate itself, and the PostgreSQL TLS+SNI route on 5432 accepted `psql` from outside (`sslnegotiation=direct`). L4 and L10 hold. | issuer `Let's Encrypt YE1`; `psql ... port=5432` returned rows |
