@@ -61,6 +61,7 @@ landed d59582d on master 2026-11-30: app: a unit map expanded while MapLibre sti
 landed e540ca0 on master 2026-11-30: app: Norway picked with its eye is ringed and + zooms about it (b2wwd3)
 landed 441fb5c on master 2026-11-30: app: the map's selection holds through a click on empty map, and + and − bring…
 landed d83eeb8 on master 2026-11-30: app: + and − pan the selection to the middle of the map in view (b2wwd3)
+jhf 2026-12-01 12:31: 'add zero to show all ... close this off'. Landed on master 94b19c19e (ff of review/b2wwd3-own-zoom-buttons, branch deleted): own ZoomControl (+/− buttons and keys centre the selection in the map in view, each press one step), 0 = the map's ⤢, hint 'To zoom: ⌘ + scroll / Pinch / Select, then + or − / 0 to show all'; temporary readout removed. Evidence: Firefox red for Canada (tmp/test-b2wwd3-canada-red.log) and the + key (tmp/test-b2wwd3-key-red.log), then green; final 19/19 Chromium, 11/11 Firefox (tmp/test-b2wwd3-final*.log), jest 714/714, branch CI success. Master CI in tmp/b2wwd3-master-ci3.log.
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)
