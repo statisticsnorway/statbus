@@ -20,6 +20,9 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
+      # Same image family as db: see the AppArmor note in db.yaml.
+      securityContext:
+        appArmorProfile: {type: Unconfined}
       initContainers:
         - name: wait-db
           image: {{ include "statbus.image" (dict "root" . "name" "migrate") }}
@@ -34,8 +37,12 @@ spec:
             - |
               cp /project-files/.env /project-files/.env.credentials /statbus/
               [ -f /project-files/.users.yml ] && cp /project-files/.users.yml /statbus/
+              # Field report A2: the db image bakes ENV POSTGRES_APP_DB=statbus_dev
+              # and POSTGRES_APP_USER=statbus_dev, which sb refuses as a
+              # mismatch with the slot. Remove them so sb reads .env.
+              unset POSTGRES_APP_DB POSTGRES_APP_USER
               sb migrate up
-              [ -f /statbus/.users.yml ] && sb users create
+              if [ -f /statbus/.users.yml ]; then sb users create; fi
               echo "migrate job done"
           env:
             # In the cluster, sb reaches the database by its Service name.
