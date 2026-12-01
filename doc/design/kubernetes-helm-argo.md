@@ -56,7 +56,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 
 - Rollback: no failed upgrade was run; snapshot restore through a supervisor (L8) was only probed with a shell stand-in, not `sb`.
 - Backup volume and `pg_dump` folder (L5): not in the chart yet.
-- Secrets through SOPS + age (L2): the chart read plain Secrets made by the installer.
+- Secrets through SOPS + age (L2) for the real StatBus credentials: a probe Secret was decrypted on both stacks (O13), but the chart still reads plain Secrets made by the installer.
 - Registry override with a pull secret (L9).
 - DNS check (L6) and `/monitor` behind the cluster Caddy.
 - Maintenance page and read-only window during a real upgrade (F-f): users saw an outage instead.
@@ -80,6 +80,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | O10 | Flux runs the same chart from the same kind of site repo (GitRepository + HelmRelease): 500 migrations, login, Let's Encrypt certificate. | Flux box |
 | O11 | L13 works: one `POST /load` to Caddy's admin API swapped the running config to a 503 maintenance site with no restart; a pod restart came back on the normal config (so the upgrader re-pushes after a restart, as designed). | probe pod |
 | O12 | L8 works in principle: with PID 1 a supervising process and PostgreSQL its child, `pg_ctl stop -m fast` stopped PostgreSQL while the container kept running (0 restarts), the data directory was there to copy, and `pg_ctl start` brought it back. | probe pod |
+| O13 | L2 works on both stacks. Flux: a SOPS-encrypted Secret in the site repo, decrypted by Flux's own `sops-age` decryption. Argo: the tool-neutral path, sops-secrets-operator holding the age key; Argo synced the still-encrypted `SopsSecret` and the operator produced the plain Secret, so Argo never saw plaintext. Only ciphertext is in Git. | `sops-probe` Secret present on both boxes |
 
 ### Problems found, and what each needs
 
@@ -92,6 +93,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | F-e | A Job is immutable, so changing it in place fails on `helm upgrade`; and a Job no longer rendered leaves Argo OutOfSync. Fixed by naming the Job after the version and making it an Argo `Sync` hook (wave 1, `BeforeHookCreation`): runs once per sync, Synced afterwards. A TTL instead loops with self-heal. | Chart (done). |
 | F-f | No pre-upgrade backup, read-only window or maintenance page happened: Argo just rolled the pods, and users saw a short outage while the database restarted. | The upgrader (L8 snapshot, L13 maintenance push) before it commits the version. |
 | F-g | The branch's `seed` CI job fails because a prototype migration without regenerated `app/src/lib/database.types.ts` breaks the seed round-trip check. Harmless for the prototype (every image the chart needs is published), but means branch migrations need the normal doc/db and types regeneration to keep CI green. | Process. |
+| F-h | The site repo has two writers, people and the upgrader. A person's push was rejected (non-fast-forward) right after the upgrader's version commit. | The upgrader rebases and retries a bounded number of times, never force-pushes; it edits only the version line, so rebases stay conflict-free. |
 
 ### Lock-in points (where Argo CD and Flux need different code)
 
