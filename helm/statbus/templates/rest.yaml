@@ -1,0 +1,41 @@
+# Compose: docker-compose.rest.yml service "rest".
+apiVersion: v1
+kind: Service
+metadata:
+  name: rest
+  labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 4 }}
+spec:
+  selector: {{- include "statbus.labels" (dict "name" "rest") | nindent 4 }}
+  ports:
+    - {name: http, port: 3000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rest
+  labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "rest") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 8 }}
+    spec:
+      containers:
+        - name: rest
+          image: {{ .Values.postgrestImage }}
+          command: ["postgrest"]
+          envFrom:
+            - secretRef: {name: statbus-env-rest}
+          ports:
+            - {name: http, containerPort: 3000}
+            - {name: admin, containerPort: 3001}
+          # Admin port: probes only, never in the Service (loopback-only rule).
+          readinessProbe:
+            httpGet: {path: /ready, port: admin}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /live, port: admin}
+            periodSeconds: 20
+            failureThreshold: 6

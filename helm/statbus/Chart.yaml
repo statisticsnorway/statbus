@@ -1,0 +1,6 @@
+apiVersion: v2
+name: statbus
+description: StatBus on Kubernetes (prototype, task 3rpv14). Same images, same generated configuration as Docker Compose.
+type: application
+version: 0.0.1
+appVersion: "prototype"

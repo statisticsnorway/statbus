@@ -1,0 +1,35 @@
+# Compose: docker-compose.app.yml service "app".
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  labels: {{- include "statbus.labels" (dict "name" "app") | nindent 4 }}
+spec:
+  selector: {{- include "statbus.labels" (dict "name" "app") | nindent 4 }}
+  ports:
+    - {name: http, port: 3000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  labels: {{- include "statbus.labels" (dict "name" "app") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "app") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "statbus.labels" (dict "name" "app") | nindent 8 }}
+    spec:
+      containers:
+        - name: app
+          image: {{ include "statbus.image" (dict "root" . "name" "app") }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          envFrom:
+            - secretRef: {name: statbus-env-app}
+          ports:
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 5
