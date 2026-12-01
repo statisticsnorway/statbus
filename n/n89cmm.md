@@ -45,5 +45,6 @@ check 2: Changelog v14 (raw CHANGELOG.md, v14 branch): 14.15 fix admin server dy
 check 1: 7f5a784a6 pins v14.18 (also upgrade-sandbox). Test slot rest recreated on postgrest/postgrest:v14.18 12:54, schema cache loaded, /rest 200, login OK. ./dev.sh test fast: All 147 passed, EXIT 0 (tmp/test-n89cmm-fast.log). e2e Chromium 28 specs: 26 passed + 2 failures diagnosed, neither PostgREST: import-job-creator hit PGRST204 'empty_cells' because the test slot DB was 9 migrations behind master (sb migrate up fixed it); search-map 0-key read the view before the map settled (fixed to poll). Rerun 12/12 Chromium, 0-key 3/3 repeated, Firefox search-map+reports-map 19/19. Branch CI app build & lint success.
 Old check 1 split by the task review into checks 1 (pin) and 2 (test slot run); the check-1 note above is the evidence for both. Old check 2 is now check 3.
 jhf 2026-12-01 13:33: 'Land v14.18 i.e. cut an RC'. Landed: master fast-forwarded to 7f5a784a6, branch deleted. RC next.
+landed 7f5a784 on master 2026-12-01: deps(rest): PostgREST v14.18, whose JWT clock no longer freezes (n89cmm)
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
