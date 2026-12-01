@@ -33,13 +33,14 @@ Today public.import_job.review is boolean: NULL = review if errors, true = alway
 
 ## Acceptance
 - [x] A SQL test shows a job in if_warnings stopping at waiting_for_review with warnings and no errors, and with errors; if_errors still proceeds with warnings only; existing rows keep their old meaning after the migration
-- [ ] The import page's Review mode offers Review if warnings first and selected by default; a Playwright test in Chromium and Firefox creates a job and finds review = if_warnings
+- [x] The import page's Review mode offers Review if warnings first and selected by default; a Playwright test in Chromium and Firefox creates a job and finds review = if_warnings
 - [ ] [Owner] jhf tries an upload with warnings on the worker's slot and gives the go to land; recorded in a task note; outcome: landed, or revised as he says
 
 ## Notes
 
 
 check 1: test/sql/438_import_review_if_warnings.sql (ea4a53a70): default job -> if_warnings, stops waiting_for_review with warnings only (0 errors) and with 1 error; if_errors with warnings -> finished; old NULL/true/false -> if_errors/always/never via down+up replay. Red: old rule leaves the default warnings job finished (tmp/test-438-red.log). ./dev.sh test fast: 150 ok, exit 0.
+check 2: app/tests/e2e/import-review-mode.spec.ts: Select shows Review if warnings, options in order if_warnings/if_errors/always/never, created job has review=if_warnings; passed in chromium and firefox against https://a.statbus.org:3041.
 
 
 ## History
