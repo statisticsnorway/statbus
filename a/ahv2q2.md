@@ -39,5 +39,6 @@ Found 2026-12-01 by a known-answer test on slot b: 20 planted rows in error, all
 ## Notes
 
 
+jhf 18:28: fix it; a row id assigned at upload and copied to the data table is sensible, as long as nothing relies on the upload table's exact column set (the file has no row id). Land when all tests pass.
 ## History
 - 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
