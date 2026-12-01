@@ -7,7 +7,7 @@ priority: ""
 assignee: ["hibiscus"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzw"
+rank: "zzzzzzzzzzzu"
 created: 2026-12-01
 updated: 2026-12-01
 doing_since: "2026-12-01T13:37"
