@@ -35,12 +35,13 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 ## Acceptance
 - [x] docker-compose.rest.yml and docker/compose/upgrade-sandbox.yml pin postgrest/postgrest:v16.6
 - [ ] The test slot runs v16.6 with ./dev.sh test fast and the e2e specs green, in Chromium and Firefox for the map specs
-- [ ] The rest container's log over the test runs holds no deprecation warning
+- [x] The rest container's log over the test runs holds no deprecation warning
 - [ ] [Owner] jhf approves the release it goes out with; recorded in a task note
 
 ## Notes
 
 
 check 1: 41b5adc13 on review/9crtkc-postgrest-v16: docker-compose.rest.yml and upgrade-sandbox.yml pin postgrest/postgrest:v16.6.
+check 3: rest at pgrst.log_level=warn (ALTER ROLE authenticator, reloaded, then reset) over the full Chromium e2e run (28/28): no WARNING lines (tmp/test-9crtkc-e2e-warn.log). Control: a deliberate GET /region?select=p:region(*)&region.id=eq.1 logged v16's 'Embedded resource was referenced by relation name' warning, so warn level was live. The app's one aliased embed (external_ident_type:type_id in inspect.tsx) filters on the root table.
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
