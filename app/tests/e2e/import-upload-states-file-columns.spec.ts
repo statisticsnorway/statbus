@@ -46,9 +46,17 @@ test("a file with unknown columns uploads only after the person confirms; the jo
   const timeFrame = `The job takes its dates from its time frame ${live.name}, ${live.valid_from} to ${live.valid_to}`;
   const uploadButton = page.getByRole("button", { name: /^Upload/ });
   await expect(uploadButton).toBeDisabled();
+  // The preview shows the columns the import does not take in amber, as the warning names them.
+  const previewTable = page.locator("[data-upload-preview-columns]");
+  await expect(previewTable.locator("th[data-not-taken]")).toHaveText(["valid_from", "valid_to", "my_notes"]);
 
   await page.locator("[data-upload-without-unknown]").check();
   await expect(uploadButton).toBeEnabled();
+  // Once confirmed, the preview shows only what the import reads.
+  await expect(previewTable).toHaveAttribute(
+    "data-upload-preview-columns",
+    "tax_ident,legal_unit_tax_ident,name,latitude,longitude"
+  );
   const upload = page.waitForResponse((r) => r.url().includes("/api/import/upload"));
   await uploadButton.click();
   expect((await upload).status()).toBe(200);

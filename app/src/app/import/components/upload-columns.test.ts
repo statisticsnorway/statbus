@@ -5,6 +5,7 @@ import {
   fileDatesMessage,
   headerNames,
   jobPeriodLine,
+  previewTableColumns,
   jobMode,
   refusedColumns,
   refusedColumnsMessage,
@@ -90,6 +91,20 @@ describe("upload columns view", () => {
   it("says what an empty value does", () => {
     expect(emptyValuesLine("patch")).toBe("Empty values change nothing.");
     expect(emptyValuesLine("upsert")).toBe("Empty values clear the stored value.");
+  });
+
+  it("marks the columns the import does not take in the preview, and leaves them out once confirmed", () => {
+    const header = ["tax_ident", "name", "valid_from", "my_notes"];
+    expect(previewTableColumns(header, ["valid_from", "my_notes"], false)).toEqual([
+      { index: 0, name: "tax_ident", notTaken: false },
+      { index: 1, name: "name", notTaken: false },
+      { index: 2, name: "valid_from", notTaken: true },
+      { index: 3, name: "my_notes", notTaken: true },
+    ]);
+    expect(previewTableColumns(header, ["valid_from", "my_notes"], true)).toEqual([
+      { index: 0, name: "tax_ident", notTaken: false },
+      { index: 1, name: "name", notTaken: false },
+    ]);
   });
 
   it("sends the header trimmed, blank header cells dropped", () => {

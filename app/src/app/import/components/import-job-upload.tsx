@@ -23,6 +23,7 @@ import {
   headerNames,
   jobMode,
   jobPeriodLine,
+  previewTableColumns,
   refusedColumns,
   refusedColumnsMessage,
   unknownColumnsMessage,
@@ -555,18 +556,28 @@ export function ImportJobUpload({
                   </fieldset>
                 )}
 
-                {/* Sample data table */}
-                {preview.sampleRows.length > 0 && (
+                {/* Sample data table: a column the import does not take is amber, as the warning
+                    names it; ticking "Upload without them" takes those columns out of the preview. */}
+                {preview.sampleRows.length > 0 && (() => {
+                  const notTaken = previewColumns
+                    ? uploadColumnsView(previewColumns, refusedColumns(preview.columnNames, jobMode(job.definition_snapshot))).unknown.map((c) => c.name)
+                    : [];
+                  const columns = previewTableColumns(preview.columnNames, notTaken, unknownConfirmed);
+                  return (
                   <div className="overflow-x-auto max-h-40 border rounded text-xs">
-                    <table className="min-w-full">
+                    <table className="min-w-full" data-upload-preview-columns={columns.map((c) => c.name.trim()).join(",")}>
                       <thead className="bg-gray-50 sticky top-0">
                         <tr>
-                          {preview.columnNames.map((col, i) => (
+                          {columns.map((col) => (
                             <th
-                              key={i}
-                              className="px-2 py-1 text-left font-medium text-gray-500 whitespace-nowrap"
+                              key={col.index}
+                              data-not-taken={col.notTaken ? "" : undefined}
+                              className={cn(
+                                "px-2 py-1 text-left font-medium whitespace-nowrap",
+                                col.notTaken ? "bg-amber-100 text-amber-900" : "text-gray-500"
+                              )}
                             >
-                              {col}
+                              {col.name}
                             </th>
                           ))}
                         </tr>
@@ -574,12 +585,15 @@ export function ImportJobUpload({
                       <tbody>
                         {preview.sampleRows.map((row, ri) => (
                           <tr key={ri} className="border-t">
-                            {row.map((cell, ci) => (
+                            {columns.map((col) => (
                               <td
-                                key={ci}
-                                className="px-2 py-1 text-gray-700 whitespace-nowrap max-w-[200px] truncate"
+                                key={col.index}
+                                className={cn(
+                                  "px-2 py-1 whitespace-nowrap max-w-[200px] truncate",
+                                  col.notTaken ? "bg-amber-50 text-amber-900" : "text-gray-700"
+                                )}
                               >
-                                {cell}
+                                {row[col.index]}
                               </td>
                             ))}
                           </tr>
@@ -587,7 +601,8 @@ export function ImportJobUpload({
                       </tbody>
                     </table>
                   </div>
-                )}
+                  );
+                })()}
 
                 {preview.isExcel && (
                   <p className="text-xs text-blue-600">

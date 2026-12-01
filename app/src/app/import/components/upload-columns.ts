@@ -121,6 +121,29 @@ export function emptyValuesLine(emptyCells: "patch" | "upsert"): string {
     : "Empty values change nothing.";
 }
 
+/** A column of the preview table: its place in the file's rows, and whether the import takes it. */
+export interface PreviewTableColumn {
+  index: number;
+  name: string;
+  /** Not taken by this import: shown in amber, the same columns as the warning names. */
+  notTaken: boolean;
+}
+
+/**
+ * The preview table's columns (owner 2026-12-01 21:42): a column the import does not take is shown
+ * in amber, as the warning names it; once the person ticks "Upload without them", those columns
+ * leave the preview, so it shows what the import will read.
+ */
+export function previewTableColumns(
+  columnNames: string[],
+  notTaken: string[],
+  confirmed: boolean
+): PreviewTableColumn[] {
+  return columnNames
+    .map((name, index) => ({ index, name, notTaken: notTaken.includes(name.trim()) }))
+    .filter((column) => !(confirmed && column.notTaken));
+}
+
 /** The amber warning's text for columns the definition does not know. */
 export function unknownColumnsMessage(unknown: UnknownColumn[]): string {
   const count =
