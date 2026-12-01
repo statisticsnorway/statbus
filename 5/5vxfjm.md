@@ -61,6 +61,7 @@ check 3: branch 81.4s/72.9s vs master 72.4s/74.2s
 2026-11-21 19:24 (Rabbit, coordinator) reviewed buffalo's result: branch prototype/import-as-user-role f4aedb8cf pushed, not merged; artifacts tmp/5vxfjm/ (role-probe.sql, patch.sql, branch-run*/master-run* logs, check-stamps.sql). Owner informed; the sql_saga agent (f86twg) is starting the provenance work on that basis. Open for the owner: build or not; admin-user comparison run not done.
 2026-11-22 22:23 still with hibiscus, parked: units on a map (z2qt08) came first by the owner's order; this prototype resumes after z2qt08's phases land.
 check 4: Owner 2026-11-27 11:06 (request 1): build it. 'When either Statbus A or Statbus B is available, maybe this one could be scheduled independently in the master branch there. And if it works out, we can commit and push. If not, we will know what the problem is all recorded in this ticket.'
+2026-12-01 22:28: slot a free (stopped 22:25, owner). Prototype f4aedb8cf is 300 commits behind master and only prototype/ scripts, so not ff-able: owner asked to build it now; delegated to worker turkey in /Users/jhf/ssb/statbus_a (branch review/5vxfjm-import-as-user-role from origin/master), migration built from \sf dumps, red/green test, push to master when all tests pass.
 ## History
 - 2026-11-21T09:49 todo -> doing/active (take)
 - 2026-11-21T20:10 handed to hibiscus: buffalo's session ended (closed 2026-11-21 10:29)
