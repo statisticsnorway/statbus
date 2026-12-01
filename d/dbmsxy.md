@@ -83,7 +83,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [x] The upload page has Simple | Advanced: Advanced chooses "Empty keeps" or "Empty clears" for the job, and the preview shows what happens to each column; a file with a column the mapping does not know, or missing a role the strategy requires, is refused naming it; a Playwright test asserts the job's behaviour and both refusals
 - [x] Analysis runs only the steps whose columns the file carries; a test with a 3-column file asserts which steps ran
 - [ ] The job records which analysis steps ran and why the others were skipped (no column in the file); the job page shows it and a test asserts the record for a 3-column file
-- [ ] The job's data view shows only the columns of steps that ran for that job; a Playwright test on a 3-column job asserts the shown columns
+- [x] The job's data view shows only the columns of steps that ran for that job; a Playwright test on a 3-column job asserts the shown columns
 - [x] An upload into a job whose upload_columns is not set is refused with a message naming how to set it; a SQL test asserts the refusal and that rows go in once the columns are set
 - [x] For every strategy, a column not in upload_columns is never written: a SQL test per strategy, for a legal unit and an establishment, asserts the stored value is unchanged
 - [x] With empty_cells_clear false a blank cell in a listed column keeps the stored value, with true it clears it; a SQL test asserts both, and that analysis reports how many stored values the job clears
@@ -206,6 +206,7 @@ Owner 2026-12-01 17:09-18:16 upload page review, approved, rabbit builds: (1) 'T
 Waits (rabbit 20:45): 1b resumes on answers to questions 3 and 4 (restore: mv tmp/r2/wip/20261201200842_* migrations/; git stash pop stash@{0}; tmp/r2/remigrate.sh). Landing waits on the owner's Firefox review (checks 4, 7; gt3ag0 check 4); at landing close 98gg49, ppy1eb, and z06znz check 1 (401 402 406 412 on master).
 21:45 owner reviewed the upload page in Firefox (Simple and Advanced): 'pretty good', the one warning stands out and must be accepted before Upload. Asked: columns not taken shown amber in the preview, removed once confirmed. Done in e11487b3a (jest previewTableColumns, e2e import-upload-states-file-columns asserts amber then removed).
 check 4: Owner approved in Firefox 2026-12-01 22:02 (screenshots: Simple with the amber warning and amber preview columns; ticked 'Upload without them' drops them and enables Upload; Advanced shows Empty keeps / Empty clears). Code e11487b3a; e2e import-upload-states-file-columns, import-upload-empty-cells, import-upload-refuses-legal-unit-columns green.
+check 7: Owner approved the Q1 review list 2026-12-01 22:02 (upload page, demo files, data view showing only the columns of steps that ran, time frame menus). e2e import-data-view-shows-the-steps-that-ran green at e11487b3a.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
