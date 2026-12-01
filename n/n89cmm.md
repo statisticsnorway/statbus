@@ -1,15 +1,20 @@
 ---
 id: n89cmm
 title: "PostgREST v14.18: no stuck clock, so a fresh login is not refused"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-11-30
 updated: 2026-11-30
+doing_since: "2026-12-01T12:53"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "review/n89cmm-postgrest-v14-18"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -34,3 +39,7 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 ## Notes
 
 check 2: Changelog v14 (raw CHANGELOG.md, v14 branch): 14.15 fix admin server dying silently (#5012); 14.16 fix admin server crashing without recovery (#5096); 14.17 JWT validation uses wrong current time (auto-update, #5159); 14.18 fix sporadic PGRST303 'JWT issued at future' (#5196, no clock cache) and wrong log time after idle (#5213). All fixes, no config or API change; nothing in StatBus to adapt (we set PGRST_JWT_SECRET, PGRST_JWT_AUD, admin port loopback-only).
+
+
+## History
+- 2026-12-01T12:53 todo -> doing/active (take)
