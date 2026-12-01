@@ -12,10 +12,12 @@ created: 2026-12-01
 updated: 2026-12-01
 doing_since: "2026-12-01T18:29"
 doing_with: "n89cmm"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-01T18:58"
 ---
 
 ## Goal
@@ -34,7 +36,7 @@ Found 2026-12-01 by a known-answer test on slot b: 20 planted rows in error, all
 
 ## Acceptance
 - [x] A SQL test uploads a file large enough to reorder the scan (or forces it) and shows each row's row_id equals its file line; red on master, green after
-- [ ] Duplicate-identifier messages ('appears in N rows: a, b') name file lines; shown by the same test
+- [x] Duplicate-identifier messages ('appears in N rows: a, b') name file lines; shown by the same test
 
 ## Notes
 
@@ -42,5 +44,7 @@ Found 2026-12-01 by a known-answer test on slot b: 20 planted rows in error, all
 jhf 18:28: fix it; a row id assigned at upload and copied to the data table is sensible, as long as nothing relies on the upload table's exact column set (the file has no row id). Land when all tests pass.
 18:42 cause (journal tmp/journal.md 18:29-18:42): COPY into an upload table created in an earlier transaction stores later lines in free space on earlier pages (2,000 lines of a real file via plain \copy: 746 out of file order; job 30: 97,350 of 99,365). prepare copies in heap order, so row_id = heap order, not file line. Red: test/sql/439_import_rows_are_numbered_in_file_order.sql (database-per-test, commits between job and upload as production does): 2564 of 3000 rows numbered by file line (tmp/test-439-red.log).
 check 1: test/sql/439_import_rows_are_numbered_in_file_order.sql (database-per-test, job committed before a \copy of a 3,000-line file, as production): red on master 2564/3000 data rows numbered by file line (tmp/test-439-red.log); green with migration 20261201184705: 3000/3000 in the data and the upload table (tmp/test-439-green.log).
+check 2: test 439 (same file, lines 7, 2000, 2900 share tax_ident 900000007): each of the three rows' error reads 'Duplicate identifier: tax_ident=900000007 appears in 3 rows: 7, 2000, 2900' (row_id 7, 2000, 2900 = their file lines).
 ## History
 - 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
+- 2026-12-01T18:58 doing/active -> doing/review (review: hibiscus ticked the last own check)
