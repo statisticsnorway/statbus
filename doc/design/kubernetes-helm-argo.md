@@ -57,7 +57,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 - Rollback: no failed upgrade was run; snapshot restore through a supervisor (L8) was only probed with a shell stand-in, not `sb`.
 - Backup volume and `pg_dump` folder (L5): not in the chart yet.
 - Secrets through SOPS + age (L2) for the real StatBus credentials: a probe Secret was decrypted on both stacks (O13), but the chart still reads plain Secrets made by the installer.
-- Registry override with a pull secret (L9).
+- Registry override with a pull secret (L9): pods pulled from an authenticated mirror with a pull secret (O14), but the negative test (no secret must fail) was inconclusive on a node that already held the layers; the chart does not yet set `imagePullSecrets`.
 - DNS check (L6) and `/monitor` behind the cluster Caddy.
 - Maintenance page and read-only window during a real upgrade (F-f): users saw an outage instead.
 - The partner's distribution (probably kubeadm, not k3s) and its storage and load balancer.
@@ -81,6 +81,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | O11 | L13 works: one `POST /load` to Caddy's admin API swapped the running config to a 503 maintenance site with no restart; a pod restart came back on the normal config (so the upgrader re-pushes after a restart, as designed). | probe pod |
 | O12 | L8 works in principle: with PID 1 a supervising process and PostgreSQL its child, `pg_ctl stop -m fast` stopped PostgreSQL while the container kept running (0 restarts), the data directory was there to copy, and `pg_ctl start` brought it back. | probe pod |
 | O13 | L2 works on both stacks. Flux: a SOPS-encrypted Secret in the site repo, decrypted by Flux's own `sops-age` decryption. Argo: the tool-neutral path, sops-secrets-operator holding the age key; Argo synced the still-encrypted `SopsSecret` and the operator produced the plain Secret, so Argo never saw plaintext. Only ciphertext is in Git. | `sops-probe` Secret present on both boxes |
+| O14 | L9 positive path: our images for one version, copied with `crane` into an authenticated `registry:2` mirror (anonymous access returns 401), were pulled by pods from the mirror address with a pull secret and ran. The k3s node needed a `registries.yaml` entry because the mirror was plain HTTP. | regtest pods |
 
 ### Problems found, and what each needs
 
