@@ -1,7 +1,7 @@
 ---
 id: 9crtkc
 title: "PostgREST v16.6: exact counts, serves through a failed schema reload"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzc"
 created: 2026-12-01
 updated: 2026-12-01
-doing_since: "2026-12-01T13:37"
-doing_with: "n89cmm"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_since: "2026-12-01T23:14"
-review_by: "rabbit"
+done_at: "2026-12-01T23:14"
 ---
 
 ## Goal
@@ -72,3 +68,4 @@ check 5: jhf approved 22:08; released 23:14 as v2026.12.0 (stable promotion of v
 - 2026-12-01T22:08 answer 1 acknowledged by rabbit
 - 2026-12-01T23:14 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-01T23:14 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T23:14 doing/review -> done (done); was doing_since: 2026-12-01T13:37; doing_with: n89cmm; review_by: rabbit; review_since: 2026-12-01T23:14
