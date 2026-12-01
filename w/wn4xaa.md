@@ -59,6 +59,7 @@ Example after a push of abc123: verdicts/abc123.jsonl on branch ci-verdicts hold
 jhf 2026-12-01 13:33: 'Then you complete wn4xaa - but I review before you push to remote master.' Decision: build it (check 1).
 
 check 1: jhf 2026-12-01 13:33 decided build it, reviewed before it reaches master.
+Built on local branch review/wn4xaa-ci-verdicts at 4765f6059, NOT pushed: owner reviews before it reaches master. Writer .github/workflows/ci-verdicts.yaml + .github/scripts/ci-verdict-record.sh (one file per run, git plumbing, retry on refused push); reader cli/internal/release/verdict_ledger.go (success only from ledger; pending/failed/missing still REST). Tests: real writer against a bare repo (round trip, exercised-sha, 5 concurrent writers), routing red without the lookup (tmp/wn4xaa-red.log) then green; go test ./... green after allowlisting the 3 git calls in TestTypedComposeAuthorityGate; actionlint + shellcheck clean. Checks 2 and 3 need the push: check 2 is observed on GitHub after landing; check 3 is only partly met: images/fast-tests/go-test/app-build-lint/harness-selftest read from the ledger, but release assets (CheckAssets), the release workflow and stable's job-completeness reads stay on REST.
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf
