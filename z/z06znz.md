@@ -60,6 +60,7 @@ Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 an
 check 3: Owner answered 14:11 (change the sample); done in 7a2e2325b
 landed 7a2e232 on master 2026-12-01: samples, test: the Norway history sample's birth dates fit its years; 402 loads…
 CI green for 7a2e2325b (Fast Tests @ exercised-sha=7a2e2325b success; app build & lint, Notify cloud services success).
+19:49 401 green on review/import-columns 6c02a5ac8 (fix 98gg49 a6f525e4e). Hunks: review false->'never' (1zpg7g); import tasks 105->99 (dbmsxy checks 5-6: each job skips tags); analytics 114->100 (master's own since 11-09, confirmed on master schema tmp/98gg49/401-master.out). 402 green on master (7a2e2325b). Check 1 ticks once the branch lands on master and 401 402 406 412 pass there.
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
