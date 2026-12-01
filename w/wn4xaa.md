@@ -40,7 +40,7 @@ Built (4765f6059, branch review/wn4xaa-ci-verdicts): .github/workflows/ci-verdic
 ## Acceptance
 - [x] [Owner] decides: build it, or drop it; recorded in Notes; build leads to checks 2 to 4, drop closes the task
 - [ ] After the first push to master carrying ci-verdicts.yaml, the agent who pushed lists branch ci-verdicts (git ls-tree -r origin/ci-verdicts) and records here that it holds verdicts/<sha>/<workflow>@<run>.json for each gated workflow's run at that commit, each within a minute of the run finishing
-- [ ] The workflow-status reads of ./sb release check (CheckWorkflowAtCommit in workflow_check.go: images, fast-tests, go-test, app-build-lint, harness-selftest) answer green from the ledger with no REST call to /actions/workflows/*/runs; release assets and stable's job completeness are out of scope and stay on REST
+- [x] The workflow-status reads of ./sb release check (CheckWorkflowAtCommit in workflow_check.go: images, fast-tests, go-test, app-build-lint, harness-selftest) answer green from the ledger with no REST call to /actions/workflows/*/runs; release assets and stable's job completeness are out of scope and stay on REST
 - [ ] [Owner] jhf reviews the branch before it is pushed to master; recorded in a task note; outcome: pushed, or revised as he says
 
 ## Questions
@@ -61,6 +61,7 @@ jhf 2026-12-01 13:33: 'Then you complete wn4xaa - but I review before you push t
 
 check 1: jhf 2026-12-01 13:33 decided build it, reviewed before it reaches master.
 Built on local branch review/wn4xaa-ci-verdicts at 4765f6059, NOT pushed: owner reviews before it reaches master. Writer .github/workflows/ci-verdicts.yaml + .github/scripts/ci-verdict-record.sh (one file per run, git plumbing, retry on refused push); reader cli/internal/release/verdict_ledger.go (success only from ledger; pending/failed/missing still REST). Tests: real writer against a bare repo (round trip, exercised-sha, 5 concurrent writers), routing red without the lookup (tmp/wn4xaa-red.log) then green; go test ./... green after allowlisting the 3 git calls in TestTypedComposeAuthorityGate; actionlint + shellcheck clean. Checks 2 and 3 need the push: check 2 is observed on GitHub after landing; check 3 is only partly met: images/fast-tests/go-test/app-build-lint/harness-selftest read from the ledger, but release assets (CheckAssets), the release workflow and stable's job-completeness reads stay on REST.
+check 3: Local proof: TestCheckWorkflowAtCommitReadsLedgerFirst_wn4xaa counts REST calls on a stand-in API: a recorded success answers green with 0 calls; red with the lookup removed (1 call, status missing: tmp/wn4xaa-red.log), green with it (tmp/wn4xaa-green.log). TestVerdictLedgerRoundTrip_wn4xaa reads files written by the real ci-verdict-record.sh. Commit 4765f6059.
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf
