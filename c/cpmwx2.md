@@ -1,6 +1,6 @@
 ---
 id: cpmwx2
-title: "The palette's clone carries less of its source than import_job_clone"
+title: "Clone settings, or settings and upload: two literal clone functions"
 state: todo
 type: feature
 priority: ""
@@ -13,7 +13,7 @@ updated: 2026-12-01
 ---
 
 ## Goal
-A job cloned from the command palette carries what public.import_job_clone carries, or the difference is named and intended.
+A job is cloned by import_job_clone_settings or import_job_clone_settings_and_upload, in SQL and in the palette alike.
 
 ## Purpose
 Two clone paths give different jobs: the palette (command-palette.tsx handleClone) drops the source's edit comment, data source, note and stated file columns; the SQL clone keeps them (test 433).
@@ -22,13 +22,14 @@ Two clone paths give different jobs: the palette (command-palette.tsx handleClon
 One concept, one name: a clone means the same in the app and the database; decide which, then make the app call it.
 
 ## Details
-Found 2026-12-01 20:49 while validating gt3ag0: palette clones left e2e jobs behind because they lack the source's comment (fixed in the spec, 55129c741). handleClone builds a new job with doCreateJob from definition, description, time frame, dates, review and empty_cells. public.import_job_clone(p_source_job_id, p_slug) also copies note, default_data_source_code, edit_comment, batch sizes and the source's file columns and rows, and takes review from the source rather than asking. Journal tmp/journal.md 2026-12-01 20:49.
+Owner decision 2026-12-01 22:26 (check 1). Today: palette handleClone (app/src/components/command-palette/command-palette.tsx) builds the job with doCreateJob and drops note, data source, edit comment and batch sizes; public.import_job_clone copies settings and rows. Build: migration with public.import_job_clone_settings(p_source_job_id, p_slug) holding the one list of settings (description 'Clone of job #N: ...'; keeps time_frame_ident and recomputes dates as today) and public.import_job_clone_settings_and_upload calling it, then admin.import_job_state_file_columns and the row copy. Drop public.import_job_clone (down restores it). COMMENT ON both. Move tests 305, 355, 433, 442 to clone_settings_and_upload; doc/import-system.md; doc/db; types. Palette: 'Clone settings…' (review asked? decide with existing review page: clone_settings takes the source's review; palette keeps its review step and passes it) and 'Clone settings and upload…'. The e2e palette clone spec asserts comment, data source and review of the clone and deletes it.
 
 ## Depends on
 
 ## Acceptance
 - [x] [Owner] Decides whether the palette's 'Clone job for re-upload' is import_job_clone (same file again) or a new job for the same settings (upload a new file), and what it carries
 - [ ] The palette clone carries what was decided; a Playwright test asserts the clone's comment, data source and review
+- [ ] A SQL test asserts import_job_clone_settings copies every setting and leaves the job waiting_for_upload with no rows, and clone_settings_and_upload's job has the source's file columns and rows
 
 ## Notes
 
