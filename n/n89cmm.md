@@ -11,14 +11,10 @@ rank: "zzzzzzzzzzz3"
 created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-12-01T12:53"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "review/n89cmm-postgrest-v14-18"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_for: "jhf"
-asked_since: "2026-12-01T21:21"
-asked_by: "hibiscus"
-asked_what: "Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green."
 ---
 
 ## Goal
@@ -44,6 +40,8 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 ## Questions
 - 2026-12-01T21:21 question 1 by hibiscus to jhf:
   Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green.
+  answered 2026-12-01T22:03 by hibiscus:
+    jhf 22:03 (in session): Yes, it's done; v16.6 (9crtkc) landed before v14.18 was released.
 
 ## Notes
 
@@ -58,3 +56,6 @@ RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/pre
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)
+- 2026-12-01T22:03 answered asked, by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > Do you approve the PostgREST v14.18 bump for release? It ships in rc.04 (v16.6 since rc.02 supersedes it on the wire); ./sb release stable promotes rc.04 once its ladder is green.
+  jhf 22:03 (in session): Yes, it's done; v16.6 (9crtkc) landed before v14.18 was released.
