@@ -41,5 +41,6 @@ Inputs in ~/Downloads/statbus-maroc/: the corrected script 'script_preparation_e
 
 check 1: Rscript in LC_ALL=fr_FR.UTF-8 and fr_FR.ISO8859-1: both CSVs byte-identical (cmp), sha1 csv d7a21b3c, answers a0af36bd
 check 2: slot b (country MA, +cnss/hcp/ice ident types), idents+name copy, job maroc_conflits2 finished 99345/99365: exactly 20 error rows = the 20 planted file rows, each with the expected Duplicate identifier type=value. Bug: row_id != file row order (97,207 of 99,365 rows shifted, e.g. file 20000 -> row_id 20005), so messages' row numbers differ for 12 of 20. Evidence tmp/8yxcg3/
+Files in ~/Downloads/statbus-maroc/conflits-connus/. StatBus bug: import data row_id does not follow file line order on a 99k upload; reported, not fixed.
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
