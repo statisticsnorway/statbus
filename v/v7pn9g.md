@@ -44,5 +44,6 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 
 
 Run 46762808754: fast job failed in diagnostics self-test; its ruby order check flattened steps of all jobs, so the new job's Cleanup came first. Scoped it to jobs.fast-tests (same as its other check).
+401 analytics task count 114 -> 100 (taken into expected in d7840914b) explained, tmp/journal.md 23:16: refresh batches 36 -> 17 from 81dd01eb8 (partial change sets sized units/(4*workers), STATBUS-623) and +5 quality tasks from 9d9d41e23 and cfd5fdeb7/bb956cfe4. Both intended; 401 had not been refreshed since 11-09 because CI does not run it, which this task changes.
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
