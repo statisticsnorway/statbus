@@ -30,33 +30,33 @@ View definition:
            FROM years y
              CROSS JOIN today
         UNION ALL
-         SELECT 'prev'::text,
-            'relative'::time_frame_kind,
-            format('Previous frame (%s)'::text, y.current_year - 1) AS format,
-            make_date(y.current_year - 1, 1, 1) AS make_date,
-            make_date(y.current_year - 1, 12, 31) AS make_date,
-            make_date(y.current_year - 1, 12, 31) AS make_date,
-            y.current_year - 1,
-            NULL::text
+         SELECT 'prev'::text AS ident,
+            'relative'::time_frame_kind AS kind,
+            format('Previous frame (%s)'::text, y.current_year - 1) AS name,
+            make_date(y.current_year - 1, 1, 1) AS valid_from,
+            make_date(y.current_year - 1, 12, 31) AS valid_to,
+            make_date(y.current_year - 1, 12, 31) AS valid_on,
+            y.current_year - 1 AS year,
+            NULL::text AS equals_frame_ident
            FROM years y
         UNION ALL
-         SELECT 'y_'::text || fy.year,
-            'fixed'::time_frame_kind,
-            format('Fixed frame (%s)'::text, fy.year) AS format,
-            make_date(fy.year, 1, 1) AS make_date,
-            make_date(fy.year, 12, 31) AS make_date,
-            make_date(fy.year, 12, 31) AS make_date,
+         SELECT 'y_'::text || fy.year AS ident,
+            'fixed'::time_frame_kind AS kind,
+            format('Fixed frame (%s)'::text, fy.year) AS name,
+            make_date(fy.year, 1, 1) AS valid_from,
+            make_date(fy.year, 12, 31) AS valid_to,
+            make_date(fy.year, 12, 31) AS valid_on,
             fy.year,
                 CASE
                     WHEN fy.year = (y.current_year - 1) THEN 'prev'::text
                     ELSE NULL::text
-                END AS "case"
+                END AS equals_frame_ident
            FROM years y
              CROSS JOIN LATERAL ( SELECT ty.year
                    FROM timesegments_years ty
                   WHERE ty.year < y.current_year
                 UNION
-                 SELECT y.current_year - 1) fy
+                 SELECT y.current_year - 1 AS year) fy
         )
  SELECT f.ident,
     f.kind,

@@ -1,6 +1,8 @@
 -- gt3ag0: every frame is named by its kind (Fixed frame (YYYY), was Frame YYYY)
 -- and the view returns the group the frame menu lists it under and the group's
 -- explanation, so the app keeps no copy of headings or explanations.
+-- Every UNION branch names its columns, so the view prints the same definition
+-- whether it was migrated or restored from its print (pg_dump, the seed).
 BEGIN;
 
 CREATE OR REPLACE VIEW public.time_frame
@@ -20,30 +22,30 @@ WITH today AS (
            NULL::text AS equals_frame_ident
     FROM years AS y CROSS JOIN today
     UNION ALL
-    SELECT 'prev',
-           'relative',
-           format('Previous frame (%s)', y.current_year - 1),
-           make_date(y.current_year - 1, 1, 1),
-           make_date(y.current_year - 1, 12, 31),
-           make_date(y.current_year - 1, 12, 31),
-           y.current_year - 1,
-           NULL
+    SELECT 'prev'::text AS ident,
+           'relative'::public.time_frame_kind AS kind,
+           format('Previous frame (%s)', y.current_year - 1) AS name,
+           make_date(y.current_year - 1, 1, 1) AS valid_from,
+           make_date(y.current_year - 1, 12, 31) AS valid_to,
+           make_date(y.current_year - 1, 12, 31) AS valid_on,
+           y.current_year - 1 AS year,
+           NULL::text AS equals_frame_ident
     FROM years AS y
     UNION ALL
-    SELECT 'y_' || fy.year,
-           'fixed',
-           format('Fixed frame (%s)', fy.year),
-           make_date(fy.year, 1, 1),
-           make_date(fy.year, 12, 31),
-           make_date(fy.year, 12, 31),
-           fy.year,
-           CASE WHEN fy.year = y.current_year - 1 THEN 'prev' END
+    SELECT 'y_' || fy.year AS ident,
+           'fixed'::public.time_frame_kind AS kind,
+           format('Fixed frame (%s)', fy.year) AS name,
+           make_date(fy.year, 1, 1) AS valid_from,
+           make_date(fy.year, 12, 31) AS valid_to,
+           make_date(fy.year, 12, 31) AS valid_on,
+           fy.year AS year,
+           CASE WHEN fy.year = y.current_year - 1 THEN 'prev' END AS equals_frame_ident
     FROM years AS y
     CROSS JOIN LATERAL (
         -- The previous year always, and every earlier year with data.
         SELECT ty.year FROM public.timesegments_years AS ty WHERE ty.year < y.current_year
         UNION
-        SELECT y.current_year - 1
+        SELECT y.current_year - 1 AS year
     ) AS fy
 )
 SELECT f.ident, f.kind, f.name, f.valid_from, f.valid_to, f.valid_on, f.year, f.equals_frame_ident,
