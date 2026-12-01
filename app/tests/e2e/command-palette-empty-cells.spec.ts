@@ -34,8 +34,9 @@ test("the palette creates a job whose empty cells clear, and the upload page sho
   }
 });
 
-// "Clone job for re-upload", from a job's data page, gives the new job its source's answer for empty
-// cells. The fixture deletes both jobs: a clone keeps its source's edit comment.
+// "Clone job for re-upload", from a job's data page, starts a new job for the same definition and
+// dates, to upload the file again; it gives the new job its source's answer for empty cells. The new
+// job has no comment of its own, so the test deletes it by id; the fixture deletes the source.
 test("the palette's clone keeps its source's answer for empty cells", async ({ signedIn: page, e2eMarker }) => {
   type Job = { id: number; slug: string; empty_cells: string };
   const [definition] = await rest<{ id: number }[]>(
@@ -68,6 +69,10 @@ test("the palette's clone keeps its source's answer for empty cells", async ({ s
   await page.waitForURL(/\/upload\/import_job_\d+/);
   const slug = page.url().split("/").pop()!;
   const [clone] = await rest<Job[]>(page, `import_job?select=id,slug,empty_cells&slug=eq.${slug}`);
-  expect(clone.id).not.toBe(source.id);
-  expect(clone).toMatchObject({ empty_cells: "upsert" });
+  try {
+    expect(clone.id).not.toBe(source.id);
+    expect(clone).toMatchObject({ empty_cells: "upsert" });
+  } finally {
+    expect((await page.request.delete(`/rest/import_job?id=eq.${clone.id}`)).ok()).toBeTruthy();
+  }
 });
