@@ -11,9 +11,14 @@ DECLARE
     v_error_count_before integer;
     v_warning_count_before integer;
 BEGIN
-    SELECT * INTO job FROM public.import_job WHERE id = job_id;
+    -- The job's row is locked before any of its tables, the order a DELETE of the job takes them
+    -- (the row, then admin.import_job_cleanup drops the tables). A delete of a running job then
+    -- waits for this step's commit instead of deadlocking with it (ppy1eb).
+    SELECT * INTO job FROM public.import_job WHERE id = job_id FOR NO KEY UPDATE;
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Import job % not found', job_id;
+        -- The job was deleted after this task was queued: nothing is left to do.
+        RAISE DEBUG '[Job %] Deleted before its task ran; nothing to do.', job_id;
+        RETURN;
     END IF;
 
     -- Capture baseline for delta calculation
