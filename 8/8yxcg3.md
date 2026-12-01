@@ -4,7 +4,7 @@ title: "Morocco sample: an R script that plants known conflicts"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["spider"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzq"
@@ -49,3 +49,4 @@ check 3: planter_conflits.R, legal_units_conflits_connus.csv, reponses_attendues
 hibiscus reviewed 17:20: 54-line script, French intent comments, set.seed(2026), 10 planted problems on 18 rows (5 same value tax/ice, 3 leading-zero cnss/hcp, 2 empty tax/ice), answer list of 18 rows. Spot-checked rows 79/66595 (cnss 3286141 vs 003286141), 1647/77694 (tax 72486410), 29284 (empty ice) against the CSV: match. Ready for jhf.
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
+- 2026-12-01T18:13 handed to rabbit: spider's session ended (closed 2026-12-01 17:08)
