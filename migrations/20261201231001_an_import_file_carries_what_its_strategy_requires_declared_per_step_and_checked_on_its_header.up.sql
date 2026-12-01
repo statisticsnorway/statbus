@@ -1,4 +1,4 @@
--- Migration 20261130005108: an import file carries what its strategy requires, declared per step and
+-- Migration 20261201231001: an import file carries what its strategy requires, declared per step and
 -- checked on its header (dbmsxy rule 3). Each data column states what a file must carry of its step
 -- (import_data_column.file_requires); the job checks its header (import_job.upload_columns) against
 -- its definition snapshot when it states it, before any row is read.

@@ -1,4 +1,4 @@
--- Down Migration 20261130005108: no file requirements on import data columns, no header check (dbmsxy).
+-- Down Migration 20261201231001: no file requirements on import data columns, no header check (dbmsxy).
 BEGIN;
 
 DROP TRIGGER import_job_validate_file_requires ON public.import_job;

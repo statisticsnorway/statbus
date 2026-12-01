@@ -94,11 +94,12 @@ BEGIN
 
     -- The upload table is the file as it is: it has the definition's source columns, and a column for
     -- each other column of the header. One added for a header stated before, and not in this one, goes.
+    -- row_id is the table's own line number (admin.import_job_generate), not a file column.
     FOR v_col IN
         SELECT a.attname::text
           FROM pg_catalog.pg_attribute AS a
          WHERE a.attrelid = format('public.%I', v_job.upload_table_name)::regclass
-           AND a.attnum > 0 AND NOT a.attisdropped
+           AND a.attnum > 0 AND NOT a.attisdropped AND a.attname <> 'row_id'
            AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_job.definition_snapshot->'import_source_column_list') AS sc
                             WHERE sc->>'column_name' = a.attname)
            AND NOT EXISTS (SELECT 1 FROM public.import_job_column AS jc

@@ -243,7 +243,7 @@ slugs=""
 add_job() { # slug definition valid_from file columns description
     [ "$(wc -l < "$4")" -gt 1 ] || { echo "no rows for $1"; return 0; }
     create_job "$1" "$2" "$3" "$6"
-    # The job states its file's columns before the rows (public.import_job.upload_columns):
+    # The job states its file's columns before the rows (public.import_job_accept_upload_columns):
     # the \copy column list, or every file column of the upload table when it names none.
     local columns="$5"
     if [ -n "$columns" ]; then

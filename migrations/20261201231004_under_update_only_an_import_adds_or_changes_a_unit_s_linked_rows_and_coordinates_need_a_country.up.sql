@@ -1,5 +1,13 @@
--- Down Migration 20261201124751: under update only, linked rows are only updated, and a coordinates-only
--- row takes the installation's country.
+-- Migration 20261201231004: under update only an import adds or changes a unit's linked rows, and
+-- coordinates need a country (dbmsxy, owner 2026-12-01 08:57-12:32).
+-- The strategy is about the unit: update_only needs the legal unit or establishment to exist
+-- (import.analyse_external_idents skips a row whose unit does not exist). Its locations, activities,
+-- contacts and statistical values are pieces of the same unit on its timeline, so under every
+-- strategy they are inserted or updated (MERGE_ENTITY_PATCH) against a unit that exists.
+-- A point alone never gives a country: a row with coordinates takes the country from its region or
+-- country code, an address part (which defaults to the installation's country as before), or the
+-- unit's stored physical location; with none of them the row is an error naming the columns to add.
+-- This withdraws 253c2ebc2's default of the installation's country for a coordinates-only row.
 BEGIN;
 
 CREATE OR REPLACE PROCEDURE import.analyse_location(IN p_job_id integer, IN p_batch_seq integer, IN p_step_code text)
@@ -36,6 +44,10 @@ DECLARE
     v_postal_coord_present_error_json_expr_sql TEXT := $$'{}'::jsonb$$; -- Default to SQL literal for empty JSONB
     v_coord_invalid_value_json_expr_sql TEXT;
     v_any_coord_error_condition_sql TEXT;
+    -- dbmsxy: coordinates whose country nothing gives (no country, region or address, no stored location).
+    v_coordinates_without_country_sql TEXT := 'false';
+    -- The unit id column of the job's mode, to find the unit's stored physical location.
+    v_unit_id_column TEXT;
 BEGIN
     RAISE DEBUG '[Job %] analyse_location (Batch) for step_code %: Starting analysis for batch_seq %', p_job_id, p_step_code, p_batch_seq;
 
@@ -72,10 +84,7 @@ BEGIN
                        OR NULLIF(dt.physical_address_part3_raw, '') IS NOT NULL
                        OR NULLIF(dt.physical_postcode_raw, '') IS NOT NULL
                        OR NULLIF(dt.physical_postplace_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL
-                       -- dbmsxy: a row giving only coordinates places the unit in the installation's country too.
-                       OR NULLIF(dt.latitude_raw, '') IS NOT NULL
-                       OR NULLIF(dt.longitude_raw, '') IS NOT NULL)
+                       OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL)
              THEN %1$L::INTEGER
              ELSE l.resolved_physical_country_id
         END
@@ -106,14 +115,28 @@ BEGIN
             (NULLIF(dt.physical_address_part1_raw, '') IS NOT NULL OR NULLIF(dt.physical_address_part2_raw, '') IS NOT NULL OR NULLIF(dt.physical_address_part3_raw, '') IS NOT NULL OR
              NULLIF(dt.physical_postcode_raw, '') IS NOT NULL OR NULLIF(dt.physical_postplace_raw, '') IS NOT NULL OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL)
         $$;
-        -- Fatal conditions (two, mutually exclusive on a single row):
+        -- A row gives coordinates but nothing that gives the country (no country or region code, no
+        -- other address part, which defaults the country), and the unit has no stored physical
+        -- location whose country stays.
+        v_coordinates_without_country_sql := format($$
+            (NULLIF(dt.latitude_raw, '') IS NOT NULL OR NULLIF(dt.longitude_raw, '') IS NOT NULL)
+            AND NULLIF(dt.physical_country_iso_2_raw, '') IS NULL
+            AND NOT (%1$s)
+            AND NOT l.has_stored_physical_location
+        $$, v_address_present_condition_sql);
+        -- Fatal conditions (mutually exclusive on a single row):
         --   (a) Country code supplied + invalid + address present → unprincipled, can't store.
         --   (b) Region supplied + country resolved as foreign → unprincipled (region is domestic-only).
+        --   (c) Coordinates with no country: a point alone never gives a country (dbmsxy, owner
+        --       2026-12-01). The country comes from the row's region or country code, or from the
+        --       unit's stored physical location; with none of them the row cannot be stored.
         v_fatal_error_condition_sql := format($$(
             (%2$s AND NULLIF(dt.physical_country_iso_2_raw, '') IS NOT NULL AND l.resolved_physical_country_id IS NULL)
             OR
             (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
-        )$$, v_default_country_id, v_address_present_condition_sql);
+            OR
+            (%3$s)
+        )$$, v_default_country_id, v_address_present_condition_sql, v_coordinates_without_country_sql);
         v_fatal_error_json_expr_sql := format($$
             jsonb_strip_nulls(jsonb_build_object(
                 'physical_country_iso_2_raw',
@@ -123,9 +146,13 @@ BEGIN
                 'physical_region_code_raw',
                 CASE WHEN (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
                      THEN 'Region can only be supplied for the domestic country.'
+                     ELSE NULL END,
+                'latitude_raw',
+                CASE WHEN (%3$s)
+                     THEN 'The coordinates need a country: add physical_region_code or physical_country_iso_2 to the file.'
                      ELSE NULL END
             ))
-        $$, v_default_country_id, v_address_present_condition_sql);
+        $$, v_default_country_id, v_address_present_condition_sql, v_coordinates_without_country_sql);
         v_error_condition_sql := format($$
             -- Invalid region codes for any country (both domestic and foreign)
             (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL) OR
@@ -257,6 +284,9 @@ BEGIN
     END IF;
 
     -- Step 1: Materialize the batch data into a temp table for performance.
+    -- The unit id of the job's mode finds the unit's stored physical location (has_stored_physical_location).
+    v_unit_id_column := CASE (v_job.definition_snapshot->'import_definition'->>'mode')
+        WHEN 'legal_unit' THEN 'legal_unit_id' ELSE 'establishment_id' END;
     IF to_regclass('pg_temp.t_batch_data') IS NOT NULL THEN DROP TABLE t_batch_data; END IF;
     v_sql := format($$
         CREATE TEMP TABLE t_batch_data ON COMMIT DROP AS
@@ -264,11 +294,12 @@ BEGIN
             dt.row_id,
             dt.physical_region_code_raw, dt.physical_country_iso_2_raw,
             dt.postal_region_code_raw, dt.postal_country_iso_2_raw,
-            dt.latitude_raw, dt.longitude_raw, dt.altitude_raw
-        FROM %I dt
+            dt.latitude_raw, dt.longitude_raw, dt.altitude_raw,
+            dt.%2$I AS unit_id
+        FROM %1$I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
-    $$, v_data_table_name);
+    $$, v_data_table_name /* %1$I */, v_unit_id_column /* %2$I */);
     EXECUTE v_sql USING p_batch_seq;
 
     ANALYZE t_batch_data;
@@ -319,7 +350,13 @@ BEGIN
                 phys_lon.p_value as resolved_typed_longitude,
                 phys_lon.p_error_message as longitude_error_msg,
                 phys_alt.p_value as resolved_typed_altitude,
-                phys_alt.p_error_message as altitude_error_msg
+                phys_alt.p_error_message as altitude_error_msg,
+                -- The unit already has a physical location, whose country stays (dbmsxy). Only
+                -- looked up for a row with coordinates, as only those need it.
+                (NULLIF(bd.latitude_raw, '') IS NOT NULL OR NULLIF(bd.longitude_raw, '') IS NOT NULL)
+                AND bd.unit_id IS NOT NULL
+                AND EXISTS (SELECT 1 FROM public.location AS sl
+                             WHERE sl.type = 'physical' AND sl.%17$I = bd.unit_id) AS has_stored_physical_location
             FROM t_batch_data bd
             LEFT JOIN t_resolved_codes phys_c ON bd.physical_country_iso_2_raw = phys_c.code AND phys_c.type = 'country'
             LEFT JOIN t_resolved_codes post_c ON bd.postal_country_iso_2_raw = post_c.code AND post_c.type = 'country'
@@ -384,7 +421,8 @@ BEGIN
         v_postal_coord_present_error_json_expr_sql, /* %13$s (postal has coords error JSON) */
         v_coord_invalid_value_json_expr_sql,        /* %14$s (original invalid coordinate values JSON) */
         v_physical_country_id_expr,                 /* %15$s (physical_country_id with default fallback) */
-        v_postal_country_id_expr                    /* %16$s (postal_country_id with default fallback) */
+        v_postal_country_id_expr,                   /* %16$s (postal_country_id with default fallback) */
+        v_unit_id_column                            /* %17$I (the unit id column of the job's mode) */
     );
 
     RAISE DEBUG '[Job %] analyse_location: Single-pass batch update for non-skipped rows for step %: %', p_job_id, p_step_code, v_sql;
@@ -627,7 +665,7 @@ BEGIN
         -- choice (public.import_job.empty_cells), done in the second pass below.
         v_merge_mode := CASE v_definition.strategy
             WHEN 'replace_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
-            WHEN 'update_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN 'update_only' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- dbmsxy: the strategy gates the unit (import.analyse_external_idents skips a row whose unit does not exist); a location is a piece of an existing unit, inserted or updated
             ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_replace, insert_or_update, insert_only
         END;
         RAISE DEBUG '[Job %] process_location: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
@@ -862,7 +900,7 @@ BEGIN
             WHEN 'insert_or_replace' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
             WHEN 'replace_only' THEN 'REPLACE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
             WHEN 'insert_or_update' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
-            WHEN 'update_only' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN 'update_only' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- dbmsxy: the strategy gates the unit (import.analyse_external_idents skips a row whose unit does not exist); an activity is a piece of an existing unit, inserted or updated
             ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- Default to safer patch for other cases
         END;
         RAISE DEBUG '[Job %] process_activity: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
@@ -1027,7 +1065,7 @@ BEGIN
             WHEN 'insert_or_replace' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
             WHEN 'replace_only' THEN 'REPLACE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
             WHEN 'insert_or_update' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
-            WHEN 'update_only' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN 'update_only' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- dbmsxy: the strategy gates the unit (import.analyse_external_idents skips a row whose unit does not exist); a contact is a piece of an existing unit, inserted or updated
             ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- Default to safer patch for other cases
         END;
         RAISE DEBUG '[Job %] process_contact: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
@@ -1224,7 +1262,7 @@ BEGIN
                 WHEN 'insert_or_replace' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
                 WHEN 'replace_only' THEN 'REPLACE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
                 WHEN 'insert_or_update' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
-                WHEN 'update_only' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+                WHEN 'update_only' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- dbmsxy: the strategy gates the unit (import.analyse_external_idents skips a row whose unit does not exist); a statistical value is a piece of an existing unit, inserted or updated
                 ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
             END;
             RAISE DEBUG '[Job %] process_statistical_variables: Determined merge mode % for stat %', p_job_id, v_merge_mode, v_stat_def.stat_code;

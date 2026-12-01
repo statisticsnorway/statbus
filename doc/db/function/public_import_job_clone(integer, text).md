@@ -57,7 +57,7 @@ BEGIN
     -- so it reads the file the source read. The definition may have changed since (for example a
     -- statistical variable disabled): the clone's column list says what it now does with each.
     -- Every job with rows has its column list: its upload table refuses rows until it is stated, and
-    -- migration 20261130185635 gave a job from before that its upload table's columns.
+    -- migration 20261201231002 gave a job from before that its upload table's columns.
     IF v_source_upload_table_exists THEN
         RAISE DEBUG '[Job Clone] Copying data from % to %', v_source_job.upload_table_name, v_new_job.upload_table_name;
         SELECT array_agg(jc.column_name ORDER BY jc.ordinal) INTO v_source_columns
@@ -68,7 +68,8 @@ BEGIN
         END IF;
         PERFORM admin.import_job_state_file_columns(p_job_id => v_new_job.id, p_column_names => v_source_columns);
         SELECT string_agg(format('%I', col), ', ') INTO v_column_list FROM unnest(v_source_columns) AS col;
-        EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I',
+        -- In the source's line order, so the clone numbers its rows as the source did.
+        EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I ORDER BY row_id',
                        v_new_job.upload_table_name, v_column_list, v_column_list, v_source_job.upload_table_name);
         
         -- The AFTER INSERT trigger on the new upload table will automatically set the

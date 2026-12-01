@@ -55,11 +55,11 @@ test("a CSV with quoted column names uploads its rows", async ({
       "quoted-header.csv",
       Buffer.from(csv, "utf-8")
     );
-    const stated = await rest<{ upload_columns: string[] }[]>(
+    const stated = await rest<{ column_name: string }[]>(
       page,
-      `import_job?select=upload_columns&id=eq.${job.id}`
+      `import_job_column?select=column_name&job_id=eq.${job.id}&order=ordinal`
     );
-    expect(stated[0].upload_columns).toEqual([
+    expect(stated.map((c) => c.column_name)).toEqual([
       "name",
       "tax_ident",
       "legal_unit_tax_ident",

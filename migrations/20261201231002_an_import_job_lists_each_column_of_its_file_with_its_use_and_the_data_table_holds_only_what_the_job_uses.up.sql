@@ -1,24 +1,120 @@
--- Down Migration 20261130185635: a job's file columns go back to import_job.upload_columns (a plain list),
--- and an unused column is kept again as a purpose 'ignored' <name>_raw data column.
+-- Migration 20261201231002: an import job lists each column of its file with its use, and the data table
+-- holds only what the job uses (dbmsxy item 9, owner 2026-11-30 06:53-18:16).
+--
+-- The upload table is the file as it is. The data table is what the job uses, after analysis and
+-- processing under the definition's rules. public.import_job_column records each column of the file
+-- once, when the upload states its header, with what the job does with it and why. It replaces
+-- import_job.upload_columns (the header as a plain list) and STATBUS-545's keeping of an unused column
+-- as a purpose 'ignored' <name>_raw data column (admin.import_job_keep_ignored_columns), whose clash
+-- with a column the job fills itself was 4ecmkz.
 BEGIN;
 
-ALTER TABLE public.import_job ADD COLUMN upload_columns text[];
-UPDATE public.import_job AS j
-   SET upload_columns = (SELECT array_agg(jc.column_name ORDER BY jc.ordinal)
-                           FROM public.import_job_column AS jc WHERE jc.job_id = j.id)
- WHERE EXISTS (SELECT 1 FROM public.import_job_column AS jc WHERE jc.job_id = j.id);
+CREATE TYPE public.import_job_column_use AS ENUM ('used', 'ignored', 'unknown', 'filled_by_job');
+COMMENT ON TYPE public.import_job_column_use IS
+'What an import job does with one column of its file (public.import_job_column.use). used: the definition reads it into a data column (import_job_column.data_column). ignored: the definition names the column and skips it on purpose (import_mapping.is_ignored). unknown: the definition does not know the column; import_job_column.reason names a known cause, such as a statistical variable or identifier type disabled after the file was made. filled_by_job: the job fills that value itself, e.g. valid_from and valid_to of a job dated by its time frame. Only a used column reaches the data table; the others stay in the upload table as uploaded.';
 
-CREATE OR REPLACE FUNCTION admin.import_job_keep_ignored_columns(p_job_id integer, p_column_names text[])
- RETURNS text[]
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'admin', 'pg_temp'
-AS $function$
+CREATE TABLE public.import_job_column (
+    job_id integer NOT NULL REFERENCES public.import_job (id) ON DELETE CASCADE,
+    ordinal integer NOT NULL CHECK (ordinal >= 1),
+    column_name text NOT NULL CHECK (column_name <> ''),
+    use public.import_job_column_use NOT NULL,
+    data_column text,
+    reason text,
+    PRIMARY KEY (job_id, ordinal),
+    UNIQUE (job_id, column_name),
+    CONSTRAINT data_column_when_used CHECK ((use = 'used') = (data_column IS NOT NULL)),
+    CONSTRAINT reason_when_not_read CHECK (reason IS NULL OR use IN ('unknown', 'filled_by_job'))
+);
+COMMENT ON TABLE public.import_job_column IS
+'The columns of an import job''s file, each once, with what the job does with it (dbmsxy). Written when the upload states the file''s header, before any row is read, by admin.import_job_state_file_columns (through public.import_job_accept_upload_columns); never edited afterwards. It is the job''s own column plan: the upload table holds every listed column as uploaded, the data table holds the data columns of the used ones (admin.import_job_prepare), and processing writes only values they give (import.listed_raw_columns). The upload page and the job''s data view read it to show what happens to each column.';
+COMMENT ON COLUMN public.import_job_column.job_id IS 'The import job whose file has this column.';
+COMMENT ON COLUMN public.import_job_column.ordinal IS 'The column''s place in the file''s header, from 1.';
+COMMENT ON COLUMN public.import_job_column.column_name IS 'The header name, trimmed, as the upload table names the column.';
+COMMENT ON COLUMN public.import_job_column.use IS 'What the job does with the column (public.import_job_column_use).';
+COMMENT ON COLUMN public.import_job_column.data_column IS 'For a used column: the data table column it fills, from the definition''s mapping.';
+COMMENT ON COLUMN public.import_job_column.reason IS 'For an unknown or filled_by_job column: why the job does not read it, when the cause is known; shown to the person as is.';
+
+ALTER TABLE public.import_job_column ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON public.import_job_column TO authenticated;
+-- Any signed-in user reads any job's columns, as they read any job (import_job_authenticated_select_all).
+-- Rows are written only by admin.import_job_state_file_columns (SECURITY DEFINER).
+CREATE POLICY import_job_column_authenticated_select_all ON public.import_job_column
+    FOR SELECT TO authenticated USING (true);
+
+CREATE FUNCTION import.file_column_uses(job public.import_job, column_names text[])
+RETURNS TABLE (ordinal integer, column_name text, use public.import_job_column_use, data_column text, reason text)
+LANGUAGE sql STABLE AS $file_column_uses$
+    WITH file AS (
+        SELECT row_number() OVER (ORDER BY f.ordinality)::integer AS ordinal, trim(f.name) AS column_name
+          FROM unnest(file_column_uses.column_names) WITH ORDINALITY AS f(name, ordinality)
+         WHERE trim(f.name) <> ''
+    ), source AS (
+        SELECT sc->>'column_name' AS column_name, (sc->>'id')::integer AS id
+          FROM jsonb_array_elements(COALESCE(job.definition_snapshot->'import_source_column_list', '[]'::jsonb)) AS sc
+    ), mapping AS (
+        SELECT (item.mapping->>'source_column_id')::integer AS source_column_id,
+               item.target_data_column->>'column_name' AS data_column,
+               (item.target_data_column->>'step_id')::integer AS step_id
+          FROM jsonb_to_recordset(COALESCE(job.definition_snapshot->'import_mapping_list', '[]'::jsonb))
+               AS item(mapping jsonb, source_column jsonb, target_data_column jsonb)
+         WHERE item.target_data_column->>'purpose' = 'source_input'
+    ), job_filled AS (
+        -- A data column the job fills itself, from a fixed value or the job's own default.
+        SELECT m.data_column, st->>'code' AS step_code
+          FROM mapping AS m
+          LEFT JOIN jsonb_array_elements(COALESCE(job.definition_snapshot->'import_step_list', '[]'::jsonb)) AS st
+                 ON (st->>'id')::integer = m.step_id
+         WHERE m.source_column_id IS NULL
+    )
+    SELECT f.ordinal,
+           f.column_name,
+           CASE WHEN m.data_column IS NOT NULL THEN 'used'
+                WHEN s.id IS NOT NULL THEN 'ignored'
+                WHEN jf.data_column IS NOT NULL THEN 'filled_by_job'
+                ELSE 'unknown'
+           END::public.import_job_column_use,
+           m.data_column,
+           CASE WHEN m.data_column IS NOT NULL OR s.id IS NOT NULL THEN NULL
+                -- A data column is named <column>_raw after the file column that fills it.
+                WHEN jf.data_column IS NOT NULL THEN
+                    CASE WHEN jf.step_code = 'valid_time' AND job.time_frame_ident IS NOT NULL
+                             THEN format('The job takes its dates from its time frame %s', job.time_frame_ident)
+                         WHEN jf.step_code = 'valid_time'
+                             THEN 'The job gives its dates itself'
+                         ELSE 'The job gives this value itself'
+                    END
+                WHEN EXISTS (SELECT 1 FROM public.stat_definition AS sd WHERE sd.code = f.column_name AND NOT sd.enabled)
+                    THEN format('Statistical variable %s is disabled', f.column_name)
+                ELSE (
+                    -- An identifier column is <code> or <prefix>_<code>, e.g. tax_ident and
+                    -- legal_unit_tax_ident for the type tax_ident.
+                    SELECT format('Identifier type %s is disabled', eit.code)
+                      FROM public.external_ident_type AS eit
+                     WHERE NOT eit.enabled AND f.column_name ~ ('(^|_)' || eit.code || '$')
+                     ORDER BY length(eit.code) DESC
+                     LIMIT 1)
+           END
+      FROM file AS f
+      LEFT JOIN source AS s ON s.column_name = f.column_name
+      LEFT JOIN mapping AS m ON m.source_column_id = s.id
+      LEFT JOIN job_filled AS jf ON s.id IS NULL AND jf.data_column = f.column_name || '_raw'
+     ORDER BY f.ordinal;
+$file_column_uses$;
+COMMENT ON FUNCTION import.file_column_uses(public.import_job, text[]) IS
+'Each column of a file''s header (trimmed, blank names dropped, in file order) with what the job does with it (public.import_job_column_use), read from the job''s definition_snapshot: used when a source column maps it to a data column, ignored when it is a source column the definition skips, filled_by_job when the job fills its data column (<column>_raw) itself, else unknown. The reason names why an unknown or filled_by_job column is not read, when the cause is known. Read by admin.import_job_state_file_columns.';
+
+CREATE FUNCTION admin.import_job_state_file_columns(p_job_id integer, p_column_names text[])
+RETURNS SETOF public.import_job_column
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'admin', 'pg_temp'
+AS $import_job_state_file_columns$
 DECLARE
     v_job public.import_job;
-    v_added text[] := ARRAY[]::text[];
-    v_col text;
     v_role text;
+    v_repeated text[];
+    v_inserting boolean;
+    v_missing text[];
+    v_col text;
+    v_upload_changed boolean := false;
 BEGIN
     SELECT * INTO v_job FROM public.import_job WHERE id = p_job_id;
     IF NOT FOUND THEN
@@ -37,67 +133,30 @@ BEGIN
         RAISE EXCEPTION 'Not allowed to change import job %', p_job_id USING ERRCODE = 'insufficient_privilege';
     END IF;
 
-    FOR v_col IN
-        SELECT DISTINCT trim(c) FROM unnest(p_column_names) AS c
-        WHERE trim(c) <> ''
-          AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_job.definition_snapshot->'import_source_column_list') AS sc
-                          WHERE sc->>'column_name' = trim(c))
-          AND NOT EXISTS (SELECT 1 FROM information_schema.columns
-                          WHERE table_schema = 'public' AND table_name = v_job.upload_table_name AND column_name = trim(c))
-        ORDER BY 1
-    LOOP
-        EXECUTE format('ALTER TABLE public.%I ADD COLUMN %I TEXT', v_job.upload_table_name, v_col);
-        -- 4ecmkz: the data table may already have <name>_raw, filled by the job itself: a job dated by
-        -- its time frame fills valid_from_raw and valid_to_raw. The file's column is then kept in the
-        -- upload table only; the job's own data column stays as the definition fills it.
-        IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                        WHERE table_schema = 'public' AND table_name = v_job.data_table_name
-                          AND column_name = v_col || '_raw') THEN
-            EXECUTE format('ALTER TABLE public.%I ADD COLUMN %I TEXT', v_job.data_table_name, v_col || '_raw');
-            UPDATE public.import_job
-               SET definition_snapshot = jsonb_set(
-                       definition_snapshot, '{import_data_column_list}',
-                       (definition_snapshot->'import_data_column_list') || jsonb_build_array(jsonb_build_object(
-                           'id', NULL, 'step_id', NULL, 'priority', NULL,
-                           'column_name', v_col || '_raw', 'column_type', 'TEXT',
-                           'purpose', 'ignored', 'is_nullable', true, 'default_value', NULL,
-                           'is_uniquely_identifying', false, 'target_pg_type', NULL,
-                           'created_at', NULL, 'updated_at', NULL)))
-             WHERE id = p_job_id
-            RETURNING * INTO v_job;
-        END IF;
-        v_added := v_added || v_col;
-    END LOOP;
-
-    IF cardinality(v_added) > 0 THEN
-        NOTIFY pgrst, 'reload schema';
+    -- The header is the file's until its rows arrive; a header stated again before then replaces it.
+    IF v_job.state <> 'waiting_for_upload' THEN
+        RAISE EXCEPTION 'The columns of import job % (%) cannot change: its file has been uploaded', p_job_id, v_job.slug
+            USING ERRCODE = 'object_not_in_prerequisite_state';
     END IF;
-    RETURN v_added;
-END;
-$function$
-;
 
-CREATE OR REPLACE FUNCTION admin.import_job_check_file_requires()
- RETURNS trigger
- LANGUAGE plpgsql
-AS $function$
-DECLARE
-    v_inserting boolean;
-    v_missing text[];
-BEGIN
-    IF NEW.upload_columns IS NULL THEN
-        RETURN NEW;
+    SELECT array_agg(DISTINCT trim(c) ORDER BY trim(c)) INTO v_repeated
+      FROM unnest(p_column_names) AS c
+     WHERE trim(c) <> ''
+     GROUP BY trim(c) HAVING count(*) > 1;
+    IF v_repeated IS NOT NULL THEN
+        RAISE EXCEPTION 'The file''s header names % more than once', array_to_string(v_repeated, ', ')
+            USING ERRCODE = 'check_violation';
     END IF;
-    v_inserting := (NEW.definition_snapshot->'import_definition'->>'strategy') IN ('insert_only', 'insert_or_update', 'insert_or_replace');
 
-    -- Per step of the definition with a requirement that applies: the source columns that meet it.
-    -- A step is missing when the header has none of them.
+    -- What the definition's strategy requires of a file, per step (import_data_column.file_requires):
+    -- a step is missing when the header has none of the source columns that meet it.
+    v_inserting := (v_job.definition_snapshot->'import_definition'->>'strategy') IN ('insert_only', 'insert_or_update', 'insert_or_replace');
     WITH required AS (
         SELECT (item.target_data_column->>'step_id')::integer AS step_id,
                item.target_data_column->>'file_requires' AS file_requires,
                item.source_column->>'column_name' AS source_column,
                (item.source_column->>'priority')::integer AS source_priority
-          FROM jsonb_to_recordset(COALESCE(NEW.definition_snapshot->'import_mapping_list', '[]'::jsonb))
+          FROM jsonb_to_recordset(COALESCE(v_job.definition_snapshot->'import_mapping_list', '[]'::jsonb))
                AS item(mapping jsonb, source_column jsonb, target_data_column jsonb)
          WHERE item.source_column IS NOT NULL
            AND item.target_data_column->>'purpose' = 'source_input'
@@ -107,7 +166,7 @@ BEGIN
         SELECT r.step_id, r.file_requires, array_agg(r.source_column ORDER BY r.source_priority) AS columns
           FROM required AS r
          GROUP BY r.step_id, r.file_requires
-        HAVING NOT bool_or(r.source_column = ANY (NEW.upload_columns))
+        HAVING NOT bool_or(r.source_column = ANY (SELECT trim(c) FROM unnest(p_column_names) AS c))
     )
     SELECT array_agg(
                CASE WHEN cardinality(m.columns) = 1 THEN m.columns[1] ELSE 'one of ' || array_to_string(m.columns, ', ') END
@@ -116,35 +175,86 @@ BEGIN
                ORDER BY m.file_requires, m.step_id)
       INTO v_missing
       FROM missing AS m;
-
     IF v_missing IS NOT NULL THEN
         RAISE EXCEPTION 'This file cannot be imported with %: it needs %.',
-                NEW.definition_snapshot->'import_definition'->>'name', array_to_string(v_missing, '; ')
+                v_job.definition_snapshot->'import_definition'->>'name', array_to_string(v_missing, '; ')
             USING ERRCODE = 'check_violation',
                   HINT = CASE WHEN v_inserting
                               THEN 'Add the columns to the file, or, to change only units that exist, import it with a definition that only updates (strategy update_only).'
                               ELSE 'Add the columns to the file.' END;
     END IF;
-    RETURN NEW;
+
+    DELETE FROM public.import_job_column WHERE job_id = p_job_id;
+    INSERT INTO public.import_job_column (job_id, ordinal, column_name, use, data_column, reason)
+    SELECT p_job_id, u.ordinal, u.column_name, u.use, u.data_column, u.reason
+      FROM import.file_column_uses(job => v_job, column_names => p_column_names) AS u;
+
+    -- The upload table is the file as it is: it has the definition's source columns, and a column for
+    -- each other column of the header. One added for a header stated before, and not in this one, goes.
+    -- row_id is the table's own line number (admin.import_job_generate), not a file column.
+    FOR v_col IN
+        SELECT a.attname::text
+          FROM pg_catalog.pg_attribute AS a
+         WHERE a.attrelid = format('public.%I', v_job.upload_table_name)::regclass
+           AND a.attnum > 0 AND NOT a.attisdropped AND a.attname <> 'row_id'
+           AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_job.definition_snapshot->'import_source_column_list') AS sc
+                            WHERE sc->>'column_name' = a.attname)
+           AND NOT EXISTS (SELECT 1 FROM public.import_job_column AS jc
+                            WHERE jc.job_id = p_job_id AND jc.column_name = a.attname)
+         ORDER BY a.attnum
+    LOOP
+        EXECUTE format('ALTER TABLE public.%I DROP COLUMN %I', v_job.upload_table_name, v_col);
+        v_upload_changed := true;
+    END LOOP;
+    FOR v_col IN
+        SELECT jc.column_name
+          FROM public.import_job_column AS jc
+         WHERE jc.job_id = p_job_id
+           AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_attribute AS a
+                            WHERE a.attrelid = format('public.%I', v_job.upload_table_name)::regclass
+                              AND a.attname = jc.column_name AND a.attnum > 0 AND NOT a.attisdropped)
+         ORDER BY jc.ordinal
+    LOOP
+        EXECUTE format('ALTER TABLE public.%I ADD COLUMN %I TEXT', v_job.upload_table_name, v_col);
+        v_upload_changed := true;
+    END LOOP;
+    IF v_upload_changed THEN
+        NOTIFY pgrst, 'reload schema';
+    END IF;
+
+    RETURN QUERY SELECT * FROM public.import_job_column WHERE job_id = p_job_id ORDER BY ordinal;
 END;
-$function$
-;
+$import_job_state_file_columns$;
+COMMENT ON FUNCTION admin.import_job_state_file_columns(integer, text[]) IS
+'States the columns of an import job''s file from its header, before any row is read (dbmsxy): refuses a header that names a column twice or lacks what the definition''s strategy requires (import_data_column.file_requires, per step, naming the missing columns and the way out), writes public.import_job_column (each column with its use, import.file_column_uses), and gives the upload table a column for each header column the definition does not name, so the file loads as it is. A header stated again before the rows arrive replaces the list; after that it is refused. The caller must own the job or be an admin. Called through public.import_job_accept_upload_columns and by public.import_job_clone. Returns the job''s columns in file order.';
+GRANT EXECUTE ON FUNCTION admin.import_job_state_file_columns(integer, text[]) TO authenticated;
 
-CREATE TRIGGER import_job_validate_file_requires
-    BEFORE INSERT OR UPDATE OF upload_columns ON public.import_job
-    FOR EACH ROW EXECUTE FUNCTION admin.import_job_check_file_requires();
-GRANT EXECUTE ON FUNCTION admin.import_job_keep_ignored_columns(integer, text[]) TO authenticated;
-
-DROP FUNCTION public.import_job_preview_columns(integer, text[]);
 DROP FUNCTION public.import_job_accept_upload_columns(integer, text[]);
-CREATE OR REPLACE FUNCTION public.import_job_accept_upload_columns(p_job_id integer, p_column_names text[])
- RETURNS text[]
- LANGUAGE sql
-AS $function$
-    SELECT admin.import_job_keep_ignored_columns(p_job_id, p_column_names);
-$function$
-;
+CREATE FUNCTION public.import_job_accept_upload_columns(p_job_id integer, p_column_names text[])
+RETURNS SETOF public.import_job_column
+LANGUAGE sql AS $import_job_accept_upload_columns$
+    SELECT * FROM admin.import_job_state_file_columns(p_job_id => p_job_id, p_column_names => p_column_names);
+$import_job_accept_upload_columns$;
+COMMENT ON FUNCTION public.import_job_accept_upload_columns(integer, text[]) IS
+'States the columns of an import job''s file from its header names, before its rows: the upload route calls it with the header before it COPYs the file, and a script before its \copy. Returns the job''s columns (public.import_job_column) with what the job does with each. See admin.import_job_state_file_columns.';
 GRANT EXECUTE ON FUNCTION public.import_job_accept_upload_columns(integer, text[]) TO authenticated;
+
+CREATE FUNCTION public.import_job_preview_columns(p_job_id integer, p_column_names text[])
+RETURNS TABLE (ordinal integer, column_name text, use public.import_job_column_use, data_column text, reason text)
+LANGUAGE sql STABLE AS $import_job_preview_columns$
+    SELECT u.*
+      FROM public.import_job AS j,
+           import.file_column_uses(job => j, column_names => p_column_names) AS u
+     WHERE j.id = p_job_id
+     ORDER BY u.ordinal;
+$import_job_preview_columns$;
+COMMENT ON FUNCTION public.import_job_preview_columns(integer, text[]) IS
+'What an import job would do with each column of a file''s header, without stating it: the upload page shows it before the person uploads (columns the job does not use, and why). The same answer public.import_job_accept_upload_columns records.';
+GRANT EXECUTE ON FUNCTION public.import_job_preview_columns(integer, text[]) TO authenticated;
+
+DROP FUNCTION admin.import_job_keep_ignored_columns(integer, text[]);
+DROP TRIGGER import_job_validate_file_requires ON public.import_job;
+DROP FUNCTION admin.import_job_check_file_requires();
 
 CREATE OR REPLACE FUNCTION import.listed_raw_columns(job import_job)
  RETURNS text[]
@@ -157,7 +267,9 @@ AS $function$
     WHERE item.target_data_column->>'purpose' = 'source_input'
       AND (item.mapping->>'source_value' IS NOT NULL
            OR item.mapping->>'source_expression' IS NOT NULL
-           OR (item.source_column->>'column_name') = ANY (job.upload_columns));
+           OR EXISTS (SELECT 1 FROM public.import_job_column AS jc
+                       WHERE jc.job_id = job.id AND jc.use = 'used'
+                         AND jc.column_name = item.source_column->>'column_name'));
 $function$
 ;
 
@@ -169,11 +281,9 @@ AS $function$
     SELECT CASE job.empty_cells
         WHEN 'patch' THEN ARRAY[]::text[]
         WHEN 'upsert' THEN (
-            SELECT COALESCE(array_agg(DISTINCT item.target_data_column->>'column_name'), ARRAY[]::text[])
-            FROM jsonb_to_recordset(COALESCE(job.definition_snapshot->'import_mapping_list', '[]'::jsonb))
-                 AS item(mapping jsonb, source_column jsonb, target_data_column jsonb)
-            WHERE item.target_data_column->>'purpose' = 'source_input'
-              AND (item.source_column->>'column_name') = ANY (job.upload_columns))
+            SELECT COALESCE(array_agg(DISTINCT jc.data_column), ARRAY[]::text[])
+              FROM public.import_job_column AS jc
+             WHERE jc.job_id = job.id AND jc.use = 'used')
     END;
 $function$
 ;
@@ -186,35 +296,27 @@ DECLARE
     job_state public.import_job_state;
     job_slug text;
     job_id integer;
-    job_upload_columns text[];
-    unknown_columns text[];
+    job_has_columns boolean;
 BEGIN
     -- Extract job_slug from trigger name (format: tablename_check_state_before_insert)
     -- Using job_slug instead of job_id ensures trigger names are stable across test runs
     -- since slugs are deterministic while job_ids may vary between test runs
     job_slug := TG_ARGV[0]::text;
 
-    SELECT id, state, upload_columns INTO job_id, job_state, job_upload_columns
-    FROM public.import_job
-    WHERE slug = job_slug;
+    SELECT j.id, j.state, EXISTS (SELECT 1 FROM public.import_job_column AS jc WHERE jc.job_id = j.id)
+      INTO job_id, job_state, job_has_columns
+    FROM public.import_job AS j
+    WHERE j.slug = job_slug;
 
     IF job_state != 'waiting_for_upload' THEN
         RAISE EXCEPTION 'Cannot insert data: import job % (slug: %) is not in waiting_for_upload state', job_id, job_slug;
     END IF;
 
-    -- The file's columns are stated before its rows (public.import_job.upload_columns).
-    IF job_upload_columns IS NULL THEN
+    -- The file's columns are stated before its rows (public.import_job_column), so the job knows
+    -- what it does with each before any row is read.
+    IF NOT job_has_columns THEN
         RAISE EXCEPTION 'Cannot insert data: import job % (slug: %) has not stated the columns its file carries', job_id, job_slug
-            USING HINT = format('State them before the rows: UPDATE public.import_job SET upload_columns = ARRAY[''tax_ident'', ''name''] WHERE slug = %L; (the header of the file, each a column of public.%I)', job_slug, TG_TABLE_NAME);
-    END IF;
-
-    SELECT array_agg(c ORDER BY c) INTO unknown_columns
-    FROM unnest(job_upload_columns) AS c
-    WHERE NOT EXISTS (
-        SELECT 1 FROM pg_catalog.pg_attribute AS a
-        WHERE a.attrelid = TG_RELID AND a.attname = c AND a.attnum > 0 AND NOT a.attisdropped);
-    IF unknown_columns IS NOT NULL THEN
-        RAISE EXCEPTION 'Cannot insert data: import job % (slug: %) lists upload columns that public.% does not have: %', job_id, job_slug, TG_TABLE_NAME, array_to_string(unknown_columns, ', ');
+            USING HINT = format($$State them before the rows: SELECT public.import_job_accept_upload_columns((SELECT id FROM public.import_job WHERE slug = %L), ARRAY['tax_ident', 'name']); (the header of the file)$$, job_slug);
     END IF;
 
     RETURN NULL; -- For BEFORE triggers with FOR EACH STATEMENT
@@ -276,24 +378,23 @@ BEGIN
     SELECT to_regclass('public.' || v_source_job.upload_table_name) IS NOT NULL INTO v_source_upload_table_exists;
 
     -- 4. If it exists, copy data from old upload table to new upload table.
-    -- The definition may have changed since the source job was created (for
-    -- example a statistical variable disabled), so the source can have columns
-    -- the new job does not map. They are kept as ignored columns
-    -- (admin.import_job_keep_ignored_columns, STATBUS-545), then the rows are
-    -- copied column by name.
+    -- The clone states the source's file columns before its rows (admin.import_job_state_file_columns),
+    -- so it reads the file the source read. The definition may have changed since (for example a
+    -- statistical variable disabled): the clone's column list says what it now does with each.
+    -- Every job with rows has its column list: its upload table refuses rows until it is stated, and
+    -- migration 20261201231002 gave a job from before that its upload table's columns.
     IF v_source_upload_table_exists THEN
         RAISE DEBUG '[Job Clone] Copying data from % to %', v_source_job.upload_table_name, v_new_job.upload_table_name;
-        SELECT array_agg(c.column_name::text ORDER BY c.ordinal_position) INTO v_source_columns
-        FROM information_schema.columns AS c
-        WHERE c.table_schema = 'public' AND c.table_name = v_source_job.upload_table_name;
-        PERFORM admin.import_job_keep_ignored_columns(v_new_job.id, v_source_columns);
-        -- The clone states the source's file columns before its rows (import_job.upload_columns), so it
-        -- writes what the source wrote. A source from before jobs stated them carried its whole upload table.
-        UPDATE public.import_job
-           SET upload_columns = COALESCE(v_source_job.upload_columns, v_source_columns)
-         WHERE id = v_new_job.id;
+        SELECT array_agg(jc.column_name ORDER BY jc.ordinal) INTO v_source_columns
+        FROM public.import_job_column AS jc
+        WHERE jc.job_id = v_source_job.id;
+        IF v_source_columns IS NULL THEN
+            RAISE EXCEPTION 'Import job % (%) has no stated file columns to clone', v_source_job.id, v_source_job.slug;
+        END IF;
+        PERFORM admin.import_job_state_file_columns(p_job_id => v_new_job.id, p_column_names => v_source_columns);
         SELECT string_agg(format('%I', col), ', ') INTO v_column_list FROM unnest(v_source_columns) AS col;
-        EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I',
+        -- In the source's line order, so the clone numbers its rows as the source did.
+        EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I ORDER BY row_id',
                        v_new_job.upload_table_name, v_column_list, v_column_list, v_source_job.upload_table_name);
         
         -- The AFTER INSERT trigger on the new upload table will automatically set the
@@ -327,7 +428,6 @@ DECLARE
     snapshot JSONB := job.definition_snapshot;
     null_values TEXT[];
     null_case_expr TEXT;
-    ignored_columns TEXT[] := ARRAY[]::TEXT[];
 BEGIN
     RAISE DEBUG '[Job %] Preparing data: Moving from % to %', job.id, job.upload_table_name, job.data_table_name;
 
@@ -407,24 +507,14 @@ BEGIN
         RETURN;
     END IF;
 
-    -- Ignored columns (purpose 'ignored', STATBUS-545): uploaded columns the
-    -- definition does not map. Their values are copied as is to <column>_raw
-    -- for display; no import step reads them.
-    FOR item_rec IN
-        SELECT dc->>'column_name' AS data_column, left(dc->>'column_name', -length('_raw')) AS upload_column
-        FROM jsonb_array_elements(snapshot->'import_data_column_list') AS dc
-        WHERE dc->>'purpose' = 'ignored'
-        ORDER BY 1
-    LOOP
-        insert_columns_list := array_append(insert_columns_list, format('%I', item_rec.data_column));
-        select_expressions_list := array_append(select_expressions_list, format('%I', item_rec.upload_column));
-        ignored_columns := ignored_columns || item_rec.data_column;
-    END LOOP;
-
+    -- The data table holds what the job uses: the mapped columns above. A file column the job does
+    -- not use stays in the upload table only; the job's column list (public.import_job_column) names it.
     insert_columns := array_to_string(insert_columns_list, ', ');
     select_clause := array_to_string(select_expressions_list, ', ');
 
-    insert_stmt := format($$INSERT INTO public.%I (%s) SELECT %s FROM public.%I$$,
+    -- Each data row keeps the number its line got at upload (the upload table's row_id), so row N
+    -- is line N of the file in the review, the download and every message.
+    insert_stmt := format($$INSERT INTO public.%I (row_id, %s) OVERRIDING SYSTEM VALUE SELECT row_id, %s FROM public.%I$$,
                             job.data_table_name, insert_columns, select_clause, job.upload_table_name);
 
     BEGIN
@@ -435,52 +525,6 @@ BEGIN
         BEGIN
             EXECUTE format($$SELECT count(*) FROM public.%I$$, job.data_table_name) INTO data_table_count;
             RAISE DEBUG '[Job %] Rows in data table % after prepare: %', job.id, job.data_table_name, data_table_count;
-        END;
-
-        -- A warning on every row with a value in an ignored column, keyed by
-        -- the data column like other row warnings, and one warning per ignored
-        -- column on the job, keyed the same way. A column usually becomes
-        -- ignored through the lifecycle: its statistical variable or
-        -- identifier type was disabled after the file was made. The warning
-        -- names that cause, so the user sees a lifecycle change, not a fault.
-        DECLARE
-            v_ignored text;
-            v_column text;
-            v_reason text;
-            v_ident_code text;
-            v_count bigint;
-            v_column_warning jsonb := '{}'::jsonb;
-        BEGIN
-            FOREACH v_ignored IN ARRAY ignored_columns LOOP
-                v_column := left(v_ignored, -length('_raw'));
-                -- An identifier column is <code> or <prefix>_<code>, e.g.
-                -- tax_ident and legal_unit_tax_ident for the type tax_ident.
-                SELECT eit.code INTO v_ident_code
-                FROM public.external_ident_type AS eit
-                WHERE NOT eit.enabled
-                  AND v_column ~ ('(^|_)' || eit.code || '$')
-                ORDER BY length(eit.code) DESC
-                LIMIT 1;
-                v_reason := CASE
-                    WHEN EXISTS (SELECT 1 FROM public.stat_definition AS sd
-                                  WHERE sd.code = v_column AND NOT sd.enabled)
-                        THEN format('Ignored: statistical variable %s is disabled', v_column)
-                    WHEN v_ident_code IS NOT NULL
-                        THEN format('Ignored: identifier type %s is disabled', v_ident_code)
-                    ELSE 'Ignored: not in the import definition'
-                END;
-                EXECUTE format(
-                    $$UPDATE public.%1$I SET warnings = COALESCE(warnings, '{}'::jsonb)
-                          || jsonb_build_object(%2$L, %4$L)
-                      WHERE NULLIF(trim(%3$I), '') IS NOT NULL$$,
-                    job.data_table_name, v_ignored, v_ignored, v_reason);
-                GET DIAGNOSTICS v_count = ROW_COUNT;
-                v_column_warning := v_column_warning || jsonb_build_object(v_ignored,
-                    format('%s (%s values)', v_reason, v_count));
-            END LOOP;
-            IF v_column_warning <> '{}'::jsonb THEN
-                UPDATE public.import_job SET warning = v_column_warning WHERE id = job.id;
-            END IF;
         END;
     EXCEPTION
         WHEN OTHERS THEN
@@ -555,7 +599,7 @@ BEGIN
         RAISE EXCEPTION '[Job %] process_location: Unhandled job mode % for unit ID selection.', p_job_id, v_job_mode;
     END IF;
 
-    -- dbmsxy: the source view writes only what the job's file gives (public.import_job.upload_columns),
+    -- dbmsxy: the source view writes only what the job's file gives (its used columns, public.import_job_column),
     -- as for units (import.process_legal_unit). A location the unit already has (found by its natural
     -- key: the unit and the location type) takes a value only where a listed raw column of it has a
     -- value in the row; elsewhere NULL, which the PATCH merge keeps as stored. A row whose listed
@@ -766,16 +810,30 @@ END;
 $procedure$
 ;
 
-COMMENT ON FUNCTION admin.import_job_keep_ignored_columns(integer,text[]) IS 'Keeps uploaded columns that the job''s definition does not map (STATBUS-545), for example a statistical variable disabled after the file was downloaded. For each name in p_column_names that is neither a source column of the job''s definition_snapshot nor already in the upload table: adds it to the upload table, and, unless the data table already has <name>_raw (a column the job fills itself, such as valid_from_raw of a job dated by its time frame, 4ecmkz), adds <name>_raw to the data table (TEXT) and appends {column_name: <name>_raw, purpose: ignored, step_id: null} to definition_snapshot.import_data_column_list. No import step reads an ignored column: the steps select data columns by purpose or step_id. admin.import_job_prepare copies the values and warns about them. Callers: public.import_job_clone, public.import_job_accept_upload_columns (the upload route, before COPY). Returns the names added to the upload table.';
-COMMENT ON FUNCTION import_job_accept_upload_columns(integer,text[]) IS 'Called by the upload route with the file''s header names before it COPYs into the upload table, so a file with columns the job''s definition no longer maps loads instead of failing. See admin.import_job_keep_ignored_columns. Returns the names that were added as ignored columns.';
-COMMENT ON FUNCTION import.listed_raw_columns(import_job) IS 'The *_raw data-table columns a job gives values for: mapped from a column in import_job.upload_columns, or given by the definition or job itself (a fixed value, a job default). Processing writes only values these columns give.';
-COMMENT ON FUNCTION import.empty_cell_clear_columns(import_job) IS 'The *_raw data-table columns whose empty cell clears the stored value of an existing unit, per import_job.empty_cells: none for patch, every column the file carries for upsert.';
-COMMENT ON FUNCTION admin.import_job_check_file_requires() IS 'Refuses a header (import_job.upload_columns) without what the definition''s strategy requires of a file, per step (import_data_column.file_requires, read from the definition snapshot): it names the missing columns and the way out. Runs before any row is read, so an upload fails at once rather than row by row.';
-COMMENT ON COLUMN public.import_job.upload_columns IS 'The columns of the upload table the file carries, stated before its rows arrive (the browser sets it from the header row; a script sets it with UPDATE public.import_job SET upload_columns = ARRAY[...] WHERE slug = ...). NULL means not stated yet, and the upload table refuses rows (admin.check_import_job_state_for_insert). Processing writes only values the listed columns give: a column the file does not carry keeps the stored value (import.patch_source_column).';
+COMMENT ON FUNCTION import.listed_raw_columns(public.import_job) IS
+'The *_raw data-table columns a job gives values for: filled from a used column of its file (public.import_job_column), or given by the definition or job itself (a fixed value, a job default). Processing writes only values these columns give.';
+COMMENT ON FUNCTION import.empty_cell_clear_columns(public.import_job) IS
+'The *_raw data-table columns whose empty cell clears the stored value of an existing unit, per import_job.empty_cells: none for patch, the data column of every used column of the file (public.import_job_column) for upsert.';
 
-DROP FUNCTION admin.import_job_state_file_columns(integer, text[]);
-DROP FUNCTION import.file_column_uses(public.import_job, text[]);
-DROP TABLE public.import_job_column;
-DROP TYPE public.import_job_column_use;
+-- Every job that has an upload table gets its column list: a job that stated its file's columns gets
+-- that header, a job from before jobs stated them (it may hold rows) gets every column of its upload
+-- table, which is what it read. Each is read against the job's own definition snapshot. Data columns an
+-- earlier upload added for an unused column (purpose 'ignored', STATBUS-545) stay in that job's data
+-- table as they were.
+INSERT INTO public.import_job_column (job_id, ordinal, column_name, use, data_column, reason)
+SELECT j.id, u.ordinal, u.column_name, u.use, u.data_column, u.reason
+  FROM public.import_job AS j
+ CROSS JOIN LATERAL import.file_column_uses(
+           job => j,
+           column_names => COALESCE(j.upload_columns,
+                                    ARRAY(SELECT a.attname::text
+                                            FROM pg_catalog.pg_attribute AS a
+                                           WHERE a.attrelid = to_regclass(format('public.%I', j.upload_table_name))
+                                             AND a.attnum > 0 AND NOT a.attisdropped AND a.attname <> 'row_id'
+                                           ORDER BY a.attnum))) AS u
+ WHERE j.upload_columns IS NOT NULL
+    OR to_regclass(format('public.%I', j.upload_table_name)) IS NOT NULL;
+
+ALTER TABLE public.import_job DROP COLUMN upload_columns;
 
 END;
