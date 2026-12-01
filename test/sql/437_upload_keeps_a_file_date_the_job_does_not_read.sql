@@ -16,7 +16,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-SELECT id, 'import_437', '2026-01-01', 'infinity', 'Test 437', false
+SELECT id, 'import_437', '2026-01-01', 'infinity', 'Test 437', 'never'
   FROM public.import_definition WHERE slug = 'establishment_for_lu_job_provided';
 
 \echo "437.1 the header with valid_from, valid_to and an unknown column is accepted; the unknown ones are added"

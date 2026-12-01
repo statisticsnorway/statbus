@@ -85,7 +85,7 @@ SELECT
     'Test 342-02: LU with Hierarchical Ident',
     'Importing LU with surveyor hierarchical identifier.',
     'Test 342',
-    false;
+    'never';
 
 -- Verify the upload table has the hierarchical columns
 \echo "Verifying upload table has hierarchical columns:"
@@ -161,7 +161,7 @@ SELECT
     'Test 342-03: Partial Hierarchical Ident',
     'Testing partial hierarchical identifier (should error).',
     'Test 342',
-    false;
+    'never';
 
 -- Insert data with PARTIAL hierarchical components (missing seq)
 INSERT INTO public.import_342_03_partial_upload(
@@ -209,7 +209,7 @@ SELECT
     'Test 342-04: Invalid ltree chars',
     'Testing invalid ltree characters (should error).',
     'Test 342',
-    false;
+    'never';
 
 -- Insert data with invalid characters in hierarchical component (dots are invalid)
 INSERT INTO public.import_342_04_invalid_upload(
@@ -251,7 +251,7 @@ SELECT
     'Test 342-05: Mixed Regular and Hierarchical',
     'Importing with both tax_ident (regular) and surveyor_ident (hierarchical).',
     'Test 342',
-    false;
+    'never';
 
 -- Insert multiple rows with both regular and hierarchical identifiers
 INSERT INTO public.import_342_05_mixed_upload(
@@ -331,7 +331,7 @@ SELECT
     'Test 342-06: Duplicate Hierarchical Idents',
     'Testing duplicate hierarchical identifier detection.',
     'Test 342',
-    false;
+    'never';
 
 -- Insert two rows with the SAME hierarchical identifier (should error - duplicates)
 INSERT INTO public.import_342_06_dupes_upload(
@@ -395,7 +395,7 @@ SELECT
     'Test 342-07: Two-Level Hierarchical',
     'Testing 2-level hierarchical identifier.',
     'Test 342',
-    false;
+    'never';
 
 -- Insert data with 2-level hierarchical identifier
 INSERT INTO public.import_342_07_twolevel_upload(

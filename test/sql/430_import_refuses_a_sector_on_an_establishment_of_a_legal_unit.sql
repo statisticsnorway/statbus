@@ -21,7 +21,7 @@ SELECT code AS sector_code FROM public.sector_enabled WHERE code IS NOT NULL ORD
 
 -- A legal unit to hang the formal establishments on.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_sector_lu', 'Test 430 legal unit', 'Test 430 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_sector_lu', 'Test 430 legal unit', 'Test 430 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_sector_lu_upload (valid_from, valid_to, tax_ident, name) VALUES
     ('2024-01-01', 'infinity', '426000001', 'Legal unit of test 426');
@@ -29,7 +29,7 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- Establishments of that legal unit: one with a sector code, one without.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_sector_formal', 'Test 430 formal establishments', 'Test 430 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_sector_formal', 'Test 430 formal establishments', 'Test 430 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_sector_formal_upload (valid_from, valid_to, tax_ident, legal_unit_tax_ident, name, sector_code) VALUES
     ('2024-01-01', 'infinity', '426000101', '426000001', 'Formal with a sector', :'sector_code'),
@@ -48,7 +48,7 @@ ORDER BY dt.row_id, e.key;
 
 -- An establishment directly under an enterprise, with its own sector.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_sector_informal', 'Test 430 informal establishment', 'Test 430 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_sector_informal', 'Test 430 informal establishment', 'Test 430 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_without_lu_source_dates';
 INSERT INTO public.import_2tsdqp_sector_informal_upload (valid_from, valid_to, tax_ident, name, sector_code) VALUES
     ('2024-01-01', 'infinity', '426000201', 'Informal with a sector', :'sector_code');

@@ -23,7 +23,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_580_lu', 'Test 369 legal units', 'test/data/580_birth_before_valid_from_legal_units.csv', 'Test 369 (STATBUS-580)', false
+SELECT id, 'import_580_lu', 'Test 369 legal units', 'test/data/580_birth_before_valid_from_legal_units.csv', 'Test 369 (STATBUS-580)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 
 \copy public.import_580_lu_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date) FROM 'test/data/580_birth_before_valid_from_legal_units.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
@@ -52,7 +52,7 @@ ORDER BY dt.row_id, e.key;
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_580_lu_update', 'Test 369 legal units, second file', 'test/data/580_birth_before_valid_from_legal_units_update.csv', 'Test 369 (STATBUS-580)', false
+SELECT id, 'import_580_lu_update', 'Test 369 legal units, second file', 'test/data/580_birth_before_valid_from_legal_units_update.csv', 'Test 369 (STATBUS-580)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 
 \copy public.import_580_lu_update_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date) FROM 'test/data/580_birth_before_valid_from_legal_units_update.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
@@ -88,7 +88,7 @@ ORDER BY month;
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_580_eswlu', 'Test 369 informal establishments', 'test/data/580_birth_before_valid_from_informal_establishments.csv', 'Test 369 (STATBUS-580)', false
+SELECT id, 'import_580_eswlu', 'Test 369 informal establishments', 'test/data/580_birth_before_valid_from_informal_establishments.csv', 'Test 369 (STATBUS-580)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_without_lu_source_dates';
 
 \copy public.import_580_eswlu_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date) FROM 'test/data/580_birth_before_valid_from_informal_establishments.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);

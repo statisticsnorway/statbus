@@ -26,7 +26,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_368_lu', 'Test 368 legal units', 'Test 368 (STATBUS-558)', false
+SELECT id, 'import_368_lu', 'Test 368 legal units', 'Test 368 (STATBUS-558)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 \copy public.import_368_lu_upload(tax_ident,stat_ident,name,valid_from,physical_address_part1,valid_to,postal_address_part1,postal_address_part2,physical_address_part2,physical_postcode,postal_postcode,physical_address_part3,physical_postplace,postal_address_part3,postal_postplace,phone_number,landline,mobile_number,fax_number,web_address,email_address,secondary_activity_category_code,latitude,longitude,altitude,birth_date,physical_region_code,postal_country_iso_2,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code,status_code,unit_size_code) FROM 'app/public/demo/legal_units_with_source_dates_demo.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
 
@@ -87,7 +87,7 @@ RESET ROLE;
 CALL test.set_user_from_email('test.admin@statbus.org');
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_368_move', 'Test 368 region move', 'Test 368 (STATBUS-558)', false
+SELECT id, 'import_368_move', 'Test 368 region move', 'Test 368 (STATBUS-558)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_368_move_upload(tax_ident, name, valid_from, valid_to, physical_region_code)
 VALUES ('2220794', 'The Office Corp', '2024-01-01', 'infinity', '225602');
@@ -119,7 +119,7 @@ UPDATE worker.command_registry SET handler_procedure = 'worker.statistical_unit_
 RESET ROLE;
 CALL test.set_user_from_email('test.admin@statbus.org');
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_368_new', 'Test 368 new unit', 'Test 368 (STATBUS-558)', false
+SELECT id, 'import_368_new', 'Test 368 new unit', 'Test 368 (STATBUS-558)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_368_new_upload(tax_ident, name, valid_from, valid_to, physical_region_code, employees)
 VALUES ('368000001', 'Test 368 new unit', '2022-03-15', 'infinity', '104601', '7');
@@ -166,7 +166,7 @@ UPDATE worker.command_registry SET handler_procedure = 'pg_temp.flush_that_fails
 RESET ROLE;
 CALL test.set_user_from_email('test.admin@statbus.org');
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_368_move2', 'Test 368 second move', 'Test 368 (STATBUS-558)', false
+SELECT id, 'import_368_move2', 'Test 368 second move', 'Test 368 (STATBUS-558)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_368_move2_upload(tax_ident, name, valid_from, valid_to, physical_region_code)
 VALUES ('2220794', 'The Office Corp', '2025-01-01', 'infinity', '104601');
@@ -183,7 +183,7 @@ UPDATE worker.command_registry SET handler_procedure = 'worker.statistical_unit_
 RESET ROLE;
 CALL test.set_user_from_email('test.admin@statbus.org');
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_368_new2', 'Test 368 second new unit', 'Test 368 (STATBUS-558)', false
+SELECT id, 'import_368_new2', 'Test 368 second new unit', 'Test 368 (STATBUS-558)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_368_new2_upload(tax_ident, name, valid_from, valid_to, physical_region_code, employees)
 VALUES ('368000002', 'Test 368 second new unit', '2023-05-01', 'infinity', '104601', '3');

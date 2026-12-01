@@ -19,7 +19,7 @@ import { getBrowserRestClient } from "@/context/RestClientStore";
 import { toast } from "@/hooks/use-toast";
 import { useProgressDownload } from "@/hooks/use-progress-download";
 import { getUploadPath } from "@/lib/import-mode-paths";
-import type { Tables } from "@/lib/database.types";
+import type { Enums, Tables } from "@/lib/database.types";
 import { groupTimeFrames } from "@/lib/time-frame";
 import { TimeFrameGroupHeading } from "@/components/time-frame-group-heading";
 import {
@@ -212,7 +212,7 @@ export function CommandPalette() {
     }
   };
 
-  const handleCreateJob = async (review: boolean | null) => {
+  const handleCreateJob = async (review: Enums<'import_review_mode'>) => {
     if (!selectedDefinition) return;
     setOpen(false);
     resetPages();
@@ -251,7 +251,7 @@ export function CommandPalette() {
     }
   };
 
-  const handleClone = async (review: boolean | null) => {
+  const handleClone = async (review: Enums<'import_review_mode'>) => {
     if (!cloneSourceJob) return;
     setOpen(false);
     resetPages();
@@ -733,13 +733,16 @@ export function CommandPalette() {
               { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
               { label: 'Review mode' },
             )}>
-              <CommandItem onSelect={() => handleCreateJob(null)} value="Review if errors (auto)">
-                Review if errors (auto)
+              <CommandItem onSelect={() => handleCreateJob('if_warnings')} value="Review if warnings">
+                Review if warnings
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob(true)} value="Always review">
+              <CommandItem onSelect={() => handleCreateJob('if_errors')} value="Review if errors">
+                Review if errors
+              </CommandItem>
+              <CommandItem onSelect={() => handleCreateJob('always')} value="Always review">
                 Always review
               </CommandItem>
-              <CommandItem onSelect={() => handleCreateJob(false)} value="Never review" keywords={["skip"]}>
+              <CommandItem onSelect={() => handleCreateJob('never')} value="Never review" keywords={["skip"]}>
                 Never review
               </CommandItem>
             </CommandGroup>
@@ -751,13 +754,16 @@ export function CommandPalette() {
               { label: 'Clone job', goToDepth: 0 },
               { label: cloneSourceJob.description ?? cloneSourceJob.import_definition.name },
             )}>
-              <CommandItem onSelect={() => handleClone(null)} value="Review if errors (auto)">
-                Review if errors (auto)
+              <CommandItem onSelect={() => handleClone('if_warnings')} value="Review if warnings">
+                Review if warnings
               </CommandItem>
-              <CommandItem onSelect={() => handleClone(true)} value="Always review">
+              <CommandItem onSelect={() => handleClone('if_errors')} value="Review if errors">
+                Review if errors
+              </CommandItem>
+              <CommandItem onSelect={() => handleClone('always')} value="Always review">
                 Always review
               </CommandItem>
-              <CommandItem onSelect={() => handleClone(false)} value="Never review" keywords={["skip"]}>
+              <CommandItem onSelect={() => handleClone('never')} value="Never review" keywords={["skip"]}>
                 Never review
               </CommandItem>
             </CommandGroup>

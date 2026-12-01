@@ -21,14 +21,14 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- Two legal units, each with two establishments valid from the same day; in the file the
 -- later-born establishment comes first.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_y0wqg9_lu', 'Test 421 legal units', 'Test 421 (y0wqg9)', false
+SELECT id, 'import_y0wqg9_lu', 'Test 421 legal units', 'Test 421 (y0wqg9)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_y0wqg9_lu_upload (valid_from, valid_to, tax_ident, name, birth_date) VALUES
     ('2023-01-01', 'infinity', '421000001', 'LU first file row later born', '2000-01-01'),
     ('2023-01-01', 'infinity', '421000002', 'LU first file row no birth', '2000-01-01');
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_y0wqg9_es', 'Test 421 establishments', 'Test 421 (y0wqg9)', false
+SELECT id, 'import_y0wqg9_es', 'Test 421 establishments', 'Test 421 (y0wqg9)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_y0wqg9_es_upload (valid_from, valid_to, tax_ident, legal_unit_tax_ident, name, birth_date) VALUES
     ('2023-01-01', 'infinity', '421100001', '421000001', 'ES born June',  '2023-06-01'),
@@ -50,7 +50,7 @@ SELECT lu.name AS legal_unit, es.name AS establishment, es.birth_date, es.primar
 
 -- A later import brings an establishment born before the stored primary: the primary stays.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_y0wqg9_es2', 'Test 421 establishments, second job', 'Test 421 (y0wqg9)', false
+SELECT id, 'import_y0wqg9_es2', 'Test 421 establishments, second job', 'Test 421 (y0wqg9)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_y0wqg9_es2_upload (valid_from, valid_to, tax_ident, legal_unit_tax_ident, name, birth_date) VALUES
     ('2023-01-01', 'infinity', '421100005', '421000001', 'ES born January, later job', '2023-01-15');

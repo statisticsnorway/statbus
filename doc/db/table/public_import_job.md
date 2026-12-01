@@ -45,7 +45,7 @@
  last_progress_update              | timestamp with time zone |           |          |                                        | plain    |             |              | 
  state                             | import_job_state         |           | not null | 'waiting_for_upload'::import_job_state | plain    |             |              | 
  error                             | text                     |           |          |                                        | extended |             |              | 
- review                            | boolean                  |           |          |                                        | plain    |             |              | 
+ review                            | import_review_mode       |           | not null | 'if_warnings'::import_review_mode      | plain    |             |              | When the job stops for review after analysis; see type public.import_review_mode.
  edit_comment                      | text                     |           |          |                                        | extended |             |              | Default edit comment to be applied to records processed by this job.
  expires_at                        | timestamp with time zone |           | not null |                                        | plain    |             |              | Timestamp when the job and its associated data (_upload, _data tables) are eligible for cleanup. Calculated as created_at + import_definition.default_retention_period.
  definition_id                     | integer                  |           | not null |                                        | plain    |             |              | 
@@ -117,6 +117,7 @@ Not-null constraints:
     "import_job_analysis_batch_size_not_null" NOT NULL "analysis_batch_size"
     "import_job_processing_batch_size_not_null" NOT NULL "processing_batch_size"
     "import_job_state_not_null" NOT NULL "state"
+    "import_job_review_not_null" NOT NULL "review"
     "import_job_expires_at_not_null" NOT NULL "expires_at"
     "import_job_definition_id_not_null" NOT NULL "definition_id"
     "import_job_error_count_not_null" NOT NULL "error_count"

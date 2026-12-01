@@ -19,7 +19,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 
 -- A legal unit that exists from 2024-01-01.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_lu', 'Test 431 legal unit', 'Test 431 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_lu', 'Test 431 legal unit', 'Test 431 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_lu_upload (valid_from, valid_to, tax_ident, name) VALUES
     ('2024-01-01', 'infinity', '425000001', 'Exists from 2024');
@@ -27,7 +27,7 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- A file of legal unit updates without names: one inside the unit's life, one starting before it.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_lu_update', 'Test 431 legal unit updates without a name', 'Test 431 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_lu_update', 'Test 431 legal unit updates without a name', 'Test 431 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_lu_update_upload (valid_from, valid_to, tax_ident, birth_date) VALUES
     ('2025-01-01', 'infinity', '425000001', '2024-01-01'),
@@ -54,7 +54,7 @@ ORDER BY lu.valid_from;
 
 -- An establishment of that legal unit, existing from 2024-01-01.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_es', 'Test 431 establishment', 'Test 431 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_es', 'Test 431 establishment', 'Test 431 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_es_upload (valid_from, valid_to, tax_ident, legal_unit_tax_ident, name) VALUES
     ('2024-01-01', 'infinity', '425000101', '425000001', 'Establishment from 2024');
@@ -62,7 +62,7 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- A file of establishment updates without a name and without the legal unit link.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_es_update', 'Test 431 establishment updates without a name or legal unit', 'Test 431 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_es_update', 'Test 431 establishment updates without a name or legal unit', 'Test 431 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_es_update_upload (valid_from, valid_to, tax_ident, birth_date) VALUES
     ('2025-01-01', 'infinity', '425000101', '2024-01-01'),

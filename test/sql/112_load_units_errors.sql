@@ -35,7 +35,7 @@ SELECT
     'Import LU Era B1 (31_load_units_errors.sql)',
     'Import job for test/data/31_legal_units.csv (Block 1).',
     'Test data load (31_load_units_errors.sql)',
-    false;
+    'never';
 \echo "User uploads legal units (via import job: import_31_lu_era_b1)"
 INSERT INTO public.import_31_lu_era_b1_upload(valid_from, valid_to, tax_ident,stat_ident,name,birth_date,physical_region_code,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code) VALUES
 ('2024-01-01','infinity','2212760144','1000','NILE PEARL WATER','01.10.2016','225613','UN','4752','4','6100',2,9000000,'nlr'),
@@ -49,7 +49,7 @@ SELECT
     'Import Formal ES Era B1 Errors (31_load_units_errors.sql)',
     'Import job for test/data/31_formal_establishments_errors.csv (Block 1).',
     'Test data load (31_load_units_errors.sql)',
-    false;
+    'never';
 \echo "User uploads formal establishments with same stat_ident as legal units (via import job: import_31_esflu_era_b1)"
 INSERT INTO public.import_31_esflu_era_b1_upload(valid_from, valid_to, tax_ident,stat_ident,name,physical_region_code,physical_country_iso_2,primary_activity_category_code,employees,turnover,legal_unit_tax_ident,data_source_code) VALUES
 ('2024-01-01','infinity','92212760144','1000','NILE PEARL WATER','225613','UN','4752',0,0,'2212760144','nlr'),
@@ -93,7 +93,7 @@ SELECT
     'Import LU Era B2 (31_load_units_errors.sql)',
     'Import job for test/data/31_legal_units.csv (Block 2).',
     'Test data load (31_load_units_errors.sql)',
-    false;
+    'never';
 \echo "User uploads legal units (via import job: import_31_lu_era_b2)"
 INSERT INTO public.import_31_lu_era_b2_upload(valid_from, valid_to, tax_ident,stat_ident,name,birth_date,physical_region_code,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code) VALUES
 ('2024-01-01','infinity','2212760144','1000','NILE PEARL WATER','01.10.2016','225613','UN','4752','4','6100',2,9000000,'nlr'),
@@ -107,7 +107,7 @@ SELECT
     'Import Formal ES Era B2 (31_load_units_errors.sql)',
     'Import job for test/data/31_formal_establishments.csv (Block 2).',
     'Test data load (31_load_units_errors.sql)',
-    false;
+    'never';
 \echo "User uploads formal establishments (via import job: import_31_esflu_era_b2)"
 INSERT INTO public.import_31_esflu_era_b2_upload(valid_from, valid_to, tax_ident,stat_ident,name,physical_region_code,physical_country_iso_2,primary_activity_category_code,employees,turnover,legal_unit_tax_ident,data_source_code) VALUES
 ('2024-01-01','infinity','92212760144','2000','NILE PEARL WATER','225613','UN','4752',0,0,'2212760144','nlr'),
@@ -121,7 +121,7 @@ SELECT
     'Import Informal ES Era B2 Errors (31_load_units_errors.sql)',
     'Import job for test/data/31_informal_establishments_errors.csv (Block 2).',
     'Test data load (31_load_units_errors.sql)',
-    false;
+    'never';
 \echo "User uploads informal establishments with same stat_idents as formal establishments (via import job: import_31_eswlu_era_b2_errors)"
 INSERT INTO public.import_31_eswlu_era_b2_errors_upload(valid_from, valid_to, tax_ident,stat_ident,name,physical_region_code,physical_country_iso_2,primary_activity_category_code,employees,turnover,data_source_code) VALUES
 ('2024-01-01','infinity','82212760144','2000','THE NILE PEARL WATER','225613','UN','4752',1,1200,'nlr'),
@@ -171,7 +171,7 @@ SELECT
     'Import LU Era B3 Various Coord Errors (31_load_units_errors.sql)',
     'Import job with various physical coordinate errors for Legal Units (Block 3).',
     'Test data load (31_load_units_errors.sql)',
-    false;
+    'never';
 INSERT INTO public.import_31_lu_era_b3_coord_errors_upload(valid_from, valid_to, tax_ident,stat_ident,name,birth_date,physical_region_code,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code, latitude, longitude, altitude, web_address, email_address, phone_number) VALUES
 -- Original: Latitude out of range (cast error)
 ('2024-01-01','infinity','2212760144','1000','NILE PEARL WATER','01.10.2016','225613','UN','4752','4','6100',2,9000000,'nlr','3333333','32.2984354','1144','nilepearlwater.ug','contact@npw.ug','123456789'),

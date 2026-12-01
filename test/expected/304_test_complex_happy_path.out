@@ -60,8 +60,8 @@ DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
     IF v_definition_id IS NULL THEN RAISE EXCEPTION 'Import definition legal_unit_source_dates not found.'; END IF;
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_a1_lu', 'Test 69.A.1: LU-69A Initial', 'Test 69.A.1');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_a1_lu', 'Test 69.A.1: LU-69A Initial', 'Test 69.A.1', 'if_errors');
 END $$;
 INSERT INTO public.import_69_a1_lu_upload(
     tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -172,8 +172,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_a2_lu', 'Test 69.A.2: LU-69A Update 1', 'Test 69.A.2');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_a2_lu', 'Test 69.A.2: LU-69A Update 1', 'Test 69.A.2', 'if_errors');
 END $$;
 INSERT INTO public.import_69_a2_lu_upload(
     tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -289,8 +289,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_a3_lu', 'Test 69.A.3: LU-69A Update 2', 'Test 69.A.3');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_a3_lu', 'Test 69.A.3: LU-69A Update 2', 'Test 69.A.3', 'if_errors');
 END $$;
 INSERT INTO public.import_69_a3_lu_upload(
     tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -435,8 +435,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_b_lu_for_es', 'Test 69.B: Base LU for Formal ES', 'Test 69.B');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_b_lu_for_es', 'Test 69.B: Base LU for Formal ES', 'Test 69.B', 'if_errors');
 END $$;
 INSERT INTO public.import_69_b_lu_for_es_upload(tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, primary_activity_category_code) VALUES
 ('69B000000', 'Base LU for ES-69B', '2023-01-01', '2023-12-31', 'S_Base', 'AS', '00.000');
@@ -464,8 +464,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_b1_es', 'Test 69.B.1: ES-69B Initial', 'Test 69.B.1');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_b1_es', 'Test 69.B.1: ES-69B Initial', 'Test 69.B.1', 'if_errors');
 END $$;
 \echo Created job - now uploading data
 Created job - now uploading data
@@ -581,8 +581,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_b2_es', 'Test 69.B.2: ES-69B Update 1', 'Test 69.B.2');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_b2_es', 'Test 69.B.2: ES-69B Update 1', 'Test 69.B.2', 'if_errors');
 END $$;
 INSERT INTO public.import_69_b2_es_upload(
     tax_ident, legal_unit_tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -696,8 +696,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_b3_es', 'Test 69.B.3: ES-69B Update 2', 'Test 69.B.3');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_b3_es', 'Test 69.B.3: ES-69B Update 2', 'Test 69.B.3', 'if_errors');
 END $$;
 INSERT INTO public.import_69_b3_es_upload(
     tax_ident, legal_unit_tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -839,8 +839,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'establishment_without_lu_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_c1_es', 'Test 69.C.1: ES-69C Initial', 'Test 69.C.1');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_c1_es', 'Test 69.C.1: ES-69C Initial', 'Test 69.C.1', 'if_errors');
 END $$;
 INSERT INTO public.import_69_c1_es_upload(
     tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -948,8 +948,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'establishment_without_lu_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_c2_es', 'Test 69.C.2: ES-69C Update 1', 'Test 69.C.2');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_c2_es', 'Test 69.C.2: ES-69C Update 1', 'Test 69.C.2', 'if_errors');
 END $$;
 INSERT INTO public.import_69_c2_es_upload(
     tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,
@@ -1064,8 +1064,8 @@ DO $$
 DECLARE v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'establishment_without_lu_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
-    VALUES (v_definition_id, 'import_69_c3_es', 'Test 69.C.3: ES-69C Update 2', 'Test 69.C.3');
+    INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+    VALUES (v_definition_id, 'import_69_c3_es', 'Test 69.C.3: ES-69C Update 2', 'Test 69.C.3', 'if_errors');
 END $$;
 INSERT INTO public.import_69_c3_es_upload(
     tax_ident, name, valid_from, valid_to, physical_address_part1, physical_country_iso_2, physical_postcode, physical_region_code,

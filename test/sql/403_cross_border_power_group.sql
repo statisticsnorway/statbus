@@ -77,7 +77,7 @@ WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_hoveden
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, user_id, review)
 SELECT def.id, 'import_403_konsern_lu', '2025-01-01'::date, 'infinity'::date,
        'Test 403: Aker konsern legal units', 'Cross-border power group members',
-       (SELECT id FROM public.user WHERE email = 'test.admin@statbus.org'), false
+       (SELECT id FROM public.user WHERE email = 'test.admin@statbus.org'), 'never'
 FROM def
 ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
@@ -90,7 +90,7 @@ WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_roller_
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, user_id, review)
 SELECT def.id, 'import_403_konsern_rel', '2025-01-01'::date, 'infinity'::date,
        'Test 403: Aker konsern relationships', 'Cross-border ownership edges',
-       (SELECT id FROM public.user WHERE email = 'test.admin@statbus.org'), false
+       (SELECT id FROM public.user WHERE email = 'test.admin@statbus.org'), 'never'
 FROM def
 ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;

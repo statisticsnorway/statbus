@@ -6,7 +6,7 @@ SET LOCAL datestyle = 'ISO, YMD';
 SET LOCAL client_min_messages = warning;
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_378_rels', 'Cycle tail root regression', 'Test 378', false
+SELECT id, 'import_378_rels', 'Cycle tail root regression', 'Test 378', 'never'
 FROM public.import_definition WHERE slug = 'legal_relationship_source_dates';
 SELECT id AS job_id FROM public.import_job WHERE slug = 'import_378_rels' \gset
 

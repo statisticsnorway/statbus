@@ -47,7 +47,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 "User uploads the demo sectors"
 "User uploads the demo legal forms"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_563', 'Test 364 two legal units, one born and dead inside 2024', 'Test 364 (STATBUS-563)', false
+SELECT id, 'import_563', 'Test 364 two legal units, one born and dead inside 2024', 'Test 364 (STATBUS-563)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_563_upload(valid_from, valid_to, tax_ident, name, birth_date, death_date, employees) VALUES
     ('2020-01-01', 'infinity', '563000001', 'Present at every period end', NULL, NULL, '10'),

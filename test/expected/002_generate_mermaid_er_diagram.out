@@ -360,7 +360,7 @@ erDiagram
 		timestamp_with_time_zone last_progress_update
 		import_job_state state
 		text error
-		boolean review
+		import_review_mode review
 		text edit_comment
 		timestamp_with_time_zone expires_at
 		integer definition_id

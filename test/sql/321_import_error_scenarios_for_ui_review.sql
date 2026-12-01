@@ -69,7 +69,7 @@ BEGIN
     INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
     VALUES (v_definition_id, 'errors_lu_analysis', 'LU Import with Analysis Errors',
             'Demonstrates various hard errors (invalid codes, malformed dates) and soft errors (warnings that fall back to defaults)',
-            'Test 404: Error scenarios for UI review', false);
+            'Test 404: Error scenarios for UI review', 'never');
 END $$;
 
 \echo 'Uploading data with various error types...'
@@ -149,13 +149,13 @@ BEGIN
     INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
     VALUES (v_lu_def_id, 'errors_lu_for_es', 'Valid LUs for Establishment Tests',
             'These LUs are created to test establishment linking errors',
-            'Test 404', false);
+            'Test 404', 'never');
     
     -- Then create ES job with link errors
     INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
     VALUES (v_es_def_id, 'errors_es_formal', 'Formal ES with Link Errors',
             'Demonstrates establishment-to-LU linking errors',
-            'Test 404', false);
+            'Test 404', 'never');
 END $$;
 
 -- Upload valid LUs first
@@ -184,7 +184,7 @@ BEGIN
     INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
     VALUES (v_definition_id, 'errors_lu_missing_ident', 'LU Missing Identifiers',
             'Demonstrates errors when required identifiers are missing',
-            'Test 404', false);
+            'Test 404', 'never');
 END $$;
 
 INSERT INTO public.errors_lu_missing_ident_upload(tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, primary_activity_category_code)

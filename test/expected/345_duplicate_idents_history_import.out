@@ -54,7 +54,7 @@ SELECT
     'Import Legal Units History (345_duplicate_idents_history_import.sql)',
     'History import: same idents, different time periods. Should succeed.',
     'Test data load (345_duplicate_idents_history_import.sql)',
-    false;
+    'never';
 \echo "Verify job unique_units was derived from definition"
 "Verify job unique_units was derived from definition"
 SELECT slug, unique_units

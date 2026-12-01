@@ -30,7 +30,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 "User uploads the demo sectors"
 "User uploads the demo legal forms"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_565a', 'Test 365 one legal unit', 'Test 365 (STATBUS-565)', false
+SELECT id, 'import_565a', 'Test 365 one legal unit', 'Test 365 (STATBUS-565)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_565a_upload(valid_from, valid_to, tax_ident, name, employees) VALUES
     ('2020-01-01', 'infinity', '565000001', 'Original name', '10');
@@ -49,7 +49,7 @@ WHERE f.resolution = 'year' AND f.year = 2024 AND f.unit_type = 'legal_unit';
 (1 row)
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_565b', 'Test 365 rename from 2024-06-01, same employees', 'Test 365 (STATBUS-565)', false
+SELECT id, 'import_565b', 'Test 365 rename from 2024-06-01, same employees', 'Test 365 (STATBUS-565)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_565b_upload(valid_from, valid_to, tax_ident, name, employees) VALUES
     ('2024-06-01', 'infinity', '565000001', 'New name', '10');

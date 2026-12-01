@@ -37,7 +37,7 @@ SELECT
     'Test 322 legal unit load',
     'small dataset for statistical_history_facet recovery test',
     'test 322',
-    false;
+    'never';
 \copy public.import_322_lu_upload(tax_ident,stat_ident,name,valid_from,physical_address_part1,valid_to,postal_address_part1,postal_address_part2,physical_address_part2,physical_postcode,postal_postcode,physical_address_part3,physical_postplace,postal_address_part3,postal_postplace,phone_number,landline,mobile_number,fax_number,web_address,email_address,secondary_activity_category_code,latitude,longitude,altitude,birth_date,physical_region_code,postal_country_iso_2,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code,status_code,unit_size_code) FROM 'app/public/demo/legal_units_with_source_dates_demo.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
 
 CALL worker.process_tasks(p_queue => 'import');
@@ -77,7 +77,7 @@ SELECT count(*) AS facet_rows_while_empty FROM public.statistical_history_facet;
 \echo
 \echo "=== STEP 3: an ordinary cycle: one unit renamed from 2025-01-01 ==="
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_322_rename', 'Test 322 rename', 'test 322', false
+SELECT id, 'import_322_rename', 'Test 322 rename', 'test 322', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_322_rename_upload(tax_ident, name, valid_from, valid_to)
 VALUES ('2220794', 'The Office Corp renamed', '2025-01-01', 'infinity');

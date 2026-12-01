@@ -58,7 +58,7 @@ ORDER BY s.priority;
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_461_lu', 'Test 350 legal units', 'test/data/461_date_consistency_legal_units.csv', 'Test 350 (STATBUS-461)', false
+SELECT id, 'import_461_lu', 'Test 350 legal units', 'test/data/461_date_consistency_legal_units.csv', 'Test 350 (STATBUS-461)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 
 \copy public.import_461_lu_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date) FROM 'test/data/461_date_consistency_legal_units.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
@@ -128,7 +128,7 @@ ORDER BY ids.tax_ident;
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, default_valid_from, default_valid_to, review)
-SELECT id, 'import_461_lu_jp', 'Test 350 legal units, job provided window', 'Test 350 (STATBUS-461)', '2023-01-01', '2023-12-31', false
+SELECT id, 'import_461_lu_jp', 'Test 350 legal units, job provided window', 'Test 350 (STATBUS-461)', '2023-01-01', '2023-12-31', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 
 INSERT INTO public.import_461_lu_jp_upload(tax_ident, name, birth_date, death_date) VALUES
@@ -158,7 +158,7 @@ ORDER BY dt.row_id, e.key;
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_461_eswlu', 'Test 350 informal establishments', 'test/data/461_date_consistency_informal_establishments.csv', 'Test 350 (STATBUS-461)', false
+SELECT id, 'import_461_eswlu', 'Test 350 informal establishments', 'test/data/461_date_consistency_informal_establishments.csv', 'Test 350 (STATBUS-461)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_without_lu_source_dates';
 
 \copy public.import_461_eswlu_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date) FROM 'test/data/461_date_consistency_informal_establishments.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
@@ -169,7 +169,7 @@ FROM public.import_definition WHERE slug = 'establishment_without_lu_source_date
 -- ═════════════════════════════════════════════════════════════════════════
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_461_esflu', 'Test 350 formal establishments', 'test/data/461_date_consistency_formal_establishments.csv', 'Test 350 (STATBUS-461)', false
+SELECT id, 'import_461_esflu', 'Test 350 formal establishments', 'test/data/461_date_consistency_formal_establishments.csv', 'Test 350 (STATBUS-461)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 
 \copy public.import_461_esflu_upload(valid_from,valid_to,tax_ident,name,legal_unit_tax_ident,birth_date,death_date) FROM 'test/data/461_date_consistency_formal_establishments.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { describeError } from "@/lib/error-format";
+import type { Enums } from "@/lib/database.types";
 import { useFixedFrameConfirmation } from "@/components/fixed-frame-confirmation";
 
 interface ImportJobCreatorProps {
@@ -105,18 +106,15 @@ export function ImportJobCreator({ importMode, uploadPath, unitType, onJobCreate
           Review mode
         </label>
         <Select
-          value={importState.review === null ? "auto" : importState.review ? "always" : "never"}
-          onValueChange={(value) => {
-            if (value === "auto") setReview(null);
-            else if (value === "always") setReview(true);
-            else setReview(false);
-          }}
+          value={importState.review}
+          onValueChange={(value) => setReview(value as Enums<"import_review_mode">)}
         >
           <SelectTrigger id="review-mode" className="w-48">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="auto">Review if errors</SelectItem>
+            <SelectItem value="if_warnings">Review if warnings</SelectItem>
+            <SelectItem value="if_errors">Review if errors</SelectItem>
             <SelectItem value="always">Always review</SelectItem>
             <SelectItem value="never">Never review</SelectItem>
           </SelectContent>

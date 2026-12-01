@@ -45,8 +45,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_01_single_lu_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,sector_code,legal_form_code) VALUES
 ('2020-01-01','2020-12-31','680100001','Single LU One','2020-01-01',NULL,'Main St 1','1234','Oslo','0301','NO','01.110',NULL,'2100','AS');
@@ -119,8 +119,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_02_lu_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,sector_code,legal_form_code) VALUES
 ('2020-01-01','2020-12-31','680200001','LU for Formal ES','2020-01-01',NULL,'LU Address 1','1234','Oslo','0301','NO','02.200',NULL,'2100','AS');
@@ -139,8 +139,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_02_es_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,legal_unit_tax_ident) VALUES
 ('2020-01-01','2020-12-31','E68020001','Formal ES One','2020-01-01',NULL,'ES Address 1','1234','Oslo','0301','NO','02.200',NULL,'680200001');
@@ -234,8 +234,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_03_informal_es_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code) VALUES
 ('2020-01-01','2020-12-31','E68030001','Informal ES One','2020-01-01',NULL,'Informal St 1','1234','Oslo','0301','NO','03.100',NULL);
@@ -307,8 +307,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_04_two_lus_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,sector_code,legal_form_code) VALUES
 ('2020-01-01','2020-12-31','680400001','First of Two LUs','2020-01-01',NULL,'First St 1','1234','Oslo','0301','NO','05.100',NULL,'2100','AS'),
@@ -378,8 +378,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_05_lu_periods_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,sector_code,legal_form_code) VALUES
 ('2020-01-01','2020-03-31','680500001','LU Three Periods','2020-01-01',NULL,'Addr P1','1000','Oslo','0301','NO','10.100',NULL,'2100','AS'),
@@ -444,8 +444,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_06_lu_periods_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,sector_code,legal_form_code) VALUES
 ('2021-01-01','2021-03-31','680600001','LU for ES Periods','2021-01-01',NULL,'LU Addr P1','2000','Oslo','0301','NO','11.100',NULL,'2100','AS'),
@@ -470,8 +470,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_06_es_periods_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,legal_unit_tax_ident) VALUES
 ('2021-01-01','2021-03-31','E68060001','ES for LU Periods','2021-01-01',NULL,'ES Addr P1','2000','Oslo','0301','NO','11.100',NULL,'680600001'),
@@ -542,8 +542,8 @@ BEGIN
         RAISE EXCEPTION 'Import definition with slug ''%'' not found.', v_definition_slug;
     END IF;
 
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, v_job_slug, v_job_description, v_job_note, v_job_edit_comment, 'if_errors');
 END $$;
 INSERT INTO public.import_68_07_informal_es_periods_upload(valid_from,valid_to,tax_ident,name,birth_date,death_date,physical_address_part1,physical_postcode,physical_postplace,physical_region_code,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code) VALUES
 ('2022-01-01','2022-03-31','E68070001','Informal ES Three Periods','2022-01-01',NULL,'Inf Addr P1','3000','Oslo','0301','NO','10.110',NULL),

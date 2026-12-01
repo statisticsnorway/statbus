@@ -99,7 +99,7 @@ export interface ImportState {
   availableDefinitions: Tables<'import_definition'>[];
   explicitStartDate: string | null; // YYYY-MM-DD
   explicitEndDate: string | null;   // YYYY-MM-DD
-  review: boolean | null;
+  review: Enums<'import_review_mode'>;
   /** data_source.code for rows without their own source; null keeps the definition's (import_job.default_data_source_code). */
   dataSourceCode: string | null;
   /** Written to every row the job changes, like an edit comment (import_job.edit_comment). */
@@ -118,7 +118,7 @@ export const initialImportState: ImportState = {
   availableDefinitions: [],
   explicitStartDate: null,
   explicitEndDate: null,
-  review: null,
+  review: 'if_warnings',
   dataSourceCode: null,
   editComment: null,
 };
@@ -304,7 +304,7 @@ export const setImportExplicitEndDateAtom = atom(
 
 export const setImportReviewAtom = atom(
   null,
-  (get, set, review: boolean | null) => {
+  (get, set, review: Enums<'import_review_mode'>) => {
     set(importStateAtom, (prev) => ({ ...prev, review }));
   }
 );
@@ -522,7 +522,7 @@ export const useImportManager = () => {
     doSetSelectedDefinition(definition);
   }, [doSetSelectedDefinition]);
 
-  const setReview = useCallback((review: boolean | null) => {
+  const setReview = useCallback((review: Enums<'import_review_mode'>) => {
     doSetReview(review);
   }, [doSetReview]);
 
@@ -580,7 +580,7 @@ export const createImportJobFromDefinitionAtom = atom(
     timeFrameIdent: string | null;
     defaultValidFrom: string | null;
     defaultValidTo: string | null;
-    review: boolean | null;
+    review: Enums<'import_review_mode'>;
   }): Promise<Tables<'import_job'>> => {
     const client = get(restClientAtom);
     if (!client) throw new Error("Client not initialized");

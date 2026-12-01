@@ -24,7 +24,7 @@ SELECT
     'Import LU Demo CSV w/ dates (312)',
     'Import job for 312',
     'Test data load (312)',
-    false;
+    'never';
 \copy public.import_312_lu_wsd_upload(tax_ident,stat_ident,name,valid_from,physical_address_part1,valid_to,postal_address_part1,postal_address_part2,physical_address_part2,physical_postcode,postal_postcode,physical_address_part3,physical_postplace,postal_address_part3,postal_postplace,phone_number,landline,mobile_number,fax_number,web_address,email_address,secondary_activity_category_code,latitude,longitude,altitude,birth_date,physical_region_code,postal_country_iso_2,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code,status_code,unit_size_code) FROM 'app/public/demo/legal_units_with_source_dates_demo.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
 
 -- Create Import Job for Establishments (prerequisite)
@@ -35,7 +35,7 @@ SELECT
     'Import Formal EST Demo CSV w/ dates (312)',
     'Import job for 312',
     'Test data load (312)',
-    false;
+    'never';
 \copy public.import_312_est_wsd_upload(tax_ident,stat_ident,name,physical_region_code,valid_from,valid_to,postal_country_iso_2,physical_country_iso_2,primary_activity_category_code,secondary_activity_category_code,employees,turnover,legal_unit_tax_ident,data_source_code,physical_address_part1,physical_address_part2,physical_address_part3,postal_address_part1,postal_address_part2,postal_address_part3,phone_number,mobile_number,landline,fax_number,web_address,email_address,latitude,longitude,altitude,birth_date,unit_size_code,status_code) FROM 'app/public/demo/formal_establishments_units_with_source_dates_demo.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
 
 \echo "Run worker processing for import jobs - Initial Load"
@@ -89,7 +89,7 @@ SELECT
     'Import EST Partial Update (312_partial_update_establishment_with_regular_import.sql)',
     'Import job for partial establishment update using a REGULAR definition.',
     'Test data load (312_partial_update_establishment_with_regular_import.sql)',
-    false;
+    'never';
 
 \echo "User uploads the establishments turnover update file to a regular import job (import_312_est_partial_update)"
 \copy public.import_312_est_partial_update_upload(tax_ident,stat_ident,turnover,valid_from,valid_to) FROM 'app/public/demo/formal_establishments_turnover_update_with_source_dates.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);

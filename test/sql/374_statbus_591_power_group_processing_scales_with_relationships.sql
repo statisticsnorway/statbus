@@ -29,7 +29,7 @@ SELECT 'T374_parent', 'Test 374 parent', 'Parent company', true, true, false
 WHERE NOT EXISTS (SELECT 1 FROM public.legal_rel_type WHERE code = 'T374_parent');
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_374_rels', 'Test 374 relationships', 'Test 374', false
+SELECT id, 'import_374_rels', 'Test 374 relationships', 'Test 374', 'never'
 FROM public.import_definition WHERE slug = 'legal_relationship_source_dates';
 SELECT id AS job_id FROM public.import_job WHERE slug = 'import_374_rels' \gset
 

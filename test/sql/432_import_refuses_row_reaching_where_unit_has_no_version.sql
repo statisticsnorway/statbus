@@ -20,7 +20,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- Legal units: 432000001 stored Jan-Mar and from July (no version April-June),
 -- 432000002 stored Jan-Mar only, 432000003 stored from January on.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_gap_lu', 'Test 432 legal units', 'Test 432 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_gap_lu', 'Test 432 legal units', 'Test 432 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_gap_lu_upload (valid_from, valid_to, tax_ident, name) VALUES
     ('2023-01-01', '2023-03-31', '432000001', 'With a gap'),
@@ -31,7 +31,7 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- Updates without a name.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_gap_lu_update', 'Test 432 legal unit updates without a name', 'Test 432 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_gap_lu_update', 'Test 432 legal unit updates without a name', 'Test 432 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_2tsdqp_gap_lu_update_upload (valid_from, valid_to, tax_ident, birth_date) VALUES
     ('2023-03-01', '2023-08-31', '432000001', '2020-01-01'),
@@ -59,7 +59,7 @@ ORDER BY ei.ident, lu.valid_from;
 
 -- An establishment of 432000003 stored January-March.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_gap_es', 'Test 432 establishment', 'Test 432 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_gap_es', 'Test 432 establishment', 'Test 432 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_gap_es_upload (valid_from, valid_to, tax_ident, legal_unit_tax_ident, name) VALUES
     ('2023-01-01', '2023-03-31', '432000101', '432000003', 'Establishment Jan-Mar');
@@ -67,7 +67,7 @@ CALL worker.process_tasks(p_queue => 'import');
 
 -- An update reaching past March, without a name or legal unit.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_2tsdqp_gap_es_update', 'Test 432 establishment update without a name or legal unit', 'Test 432 (2tsdqp)', false
+SELECT id, 'import_2tsdqp_gap_es_update', 'Test 432 establishment update without a name or legal unit', 'Test 432 (2tsdqp)', 'never'
 FROM public.import_definition WHERE slug = 'establishment_for_lu_source_dates';
 INSERT INTO public.import_2tsdqp_gap_es_update_upload (valid_from, valid_to, tax_ident, birth_date) VALUES
     ('2023-03-01', '2023-06-30', '432000101', '2020-01-01');

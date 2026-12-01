@@ -23,7 +23,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_371', 'Test 371 one legal unit', 'Test 371', false
+SELECT id, 'import_371', 'Test 371 one legal unit', 'Test 371', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 INSERT INTO public.import_371_upload(valid_from, valid_to, tax_ident, name, employees) VALUES
     ('2020-01-01', 'infinity', '371000001', 'Progress steps AS', '10');

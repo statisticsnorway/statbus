@@ -34,7 +34,7 @@ SELECT
     'Import job for legal units from test/data/341_duplicate_tax_ident_big_file.csv using legal_unit_job_provided definition.',
     'Test data load (341_duplicate_tax_ident_big_file.sql)',
     'live',
-    false;
+    'never';
 
 \echo "User uploads the legal units over time (via import job: import_341_lu_idents)"
 \copy public.import_341_lu_idents_upload(name,stat_ident,tax_ident) FROM 'test/data/341_duplicate_tax_ident_big_file.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);

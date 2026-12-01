@@ -1386,7 +1386,7 @@ export type Database = {
           processing_batch_size: number
           processing_start_at: string | null
           processing_stop_at: string | null
-          review: boolean | null
+          review: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state: Database["public"]["Enums"]["import_job_state"]
           time_frame_ident: string | null
@@ -1438,7 +1438,7 @@ export type Database = {
           processing_batch_size?: number
           processing_start_at?: string | null
           processing_stop_at?: string | null
-          review?: boolean | null
+          review?: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state?: Database["public"]["Enums"]["import_job_state"]
           time_frame_ident?: string | null
@@ -1490,7 +1490,7 @@ export type Database = {
           processing_batch_size?: number
           processing_start_at?: string | null
           processing_stop_at?: string | null
-          review?: boolean | null
+          review?: Database["public"]["Enums"]["import_review_mode"]
           slug?: string
           state?: Database["public"]["Enums"]["import_job_state"]
           time_frame_ident?: string | null
@@ -16583,6 +16583,7 @@ export type Database = {
           | "establishment_informal"
           | "generic_unit"
           | "legal_relationship",
+      import_review_mode: "if_warnings" | "if_errors" | "always" | "never",
       import_row_action_type: "use" | "skip",
       import_row_operation_type: "insert" | "replace" | "update",
       import_source_expression: "now" | "default",
@@ -16848,6 +16849,7 @@ export const Constants = {
         "generic_unit",
         "legal_relationship"
       ],
+      import_review_mode: ["if_warnings", "if_errors", "always", "never"],
       import_row_action_type: ["use", "skip"],
       import_row_operation_type: ["insert", "replace", "update"],
       import_source_expression: ["now", "default"],

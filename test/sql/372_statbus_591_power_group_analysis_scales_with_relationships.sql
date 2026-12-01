@@ -40,7 +40,7 @@ FROM public.enterprise AS e
 WHERE e.short_name LIKE 'T372\_%';
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_372_rels', 'Test 372 relationships', 'Test 372', false
+SELECT id, 'import_372_rels', 'Test 372 relationships', 'Test 372', 'never'
 FROM public.import_definition WHERE slug = 'legal_relationship_source_dates';
 
 -- Group g (1..6000): root unit 3g-2 controls 3g-1 and 3g (numbered by legal_unit id order).

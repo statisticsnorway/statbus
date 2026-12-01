@@ -54,8 +54,8 @@ SAVEPOINT scenario_1;
 
 -- Step 1: Create initial legal unit (becomes primary for new enterprise)
 \echo 'Step 1: Creating primary legal unit "Main Company Ltd"'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_main_company', 'Main Company Creation', 'Test 320 Main', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_main_company', 'Main Company Creation', 'Test 320 Main', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_main_company_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -76,8 +76,8 @@ WHERE ei.ident = 'MAIN001' LIMIT 1 \gset
 
 -- Step 2: Create subsidiary with later valid_from
 \echo 'Step 2: Creating subsidiary "Subsidiary Company AS" with later valid_from'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_subsidiary', 'Subsidiary Company Creation', 'Test 320 Sub', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_subsidiary', 'Subsidiary Company Creation', 'Test 320 Sub', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_subsidiary_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -152,8 +152,8 @@ SELECT id AS es_import_def_id FROM public.import_definition WHERE slug = :es_imp
 
 -- Step 1: Create informal establishment
 \echo 'Step 1: Creating informal establishment "Street Vendor Shop"'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:es_import_def_id, 'test320_informal_es', 'Informal ES', 'Test 320 Informal', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:es_import_def_id, 'test320_informal_es', 'Informal ES', 'Test 320 Informal', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_informal_es_upload (
     tax_ident, name, valid_from, valid_to, birth_date, 
@@ -181,8 +181,8 @@ WHERE ten.enterprise_id = :informal_enterprise_id;
 
 -- Step 2: Create formal legal unit
 \echo 'Step 2: Creating formal legal unit "Registered Business Ltd"'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_formal_lu', 'Formal LU', 'Test 320 Formal', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_formal_lu', 'Formal LU', 'Test 320 Formal', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_formal_lu_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -235,8 +235,8 @@ SAVEPOINT scenario_3;
 -- This exposes bugs in JOINs that might accidentally pick up wrong units
 
 \echo 'Creating background noise: Unrelated formal LU with ES'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_noise_lu', 'Noise LU', 'Background noise', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_noise_lu', 'Noise LU', 'Background noise', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_noise_lu_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -250,8 +250,8 @@ INSERT INTO public.test320_noise_lu_upload (
 CALL worker.process_tasks(p_queue => 'import');
 
 \echo 'Creating background noise: Unrelated informal ES (no LU)'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:es_import_def_id, 'test320_noise_es', 'Noise ES', 'Background noise', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:es_import_def_id, 'test320_noise_es', 'Noise ES', 'Background noise', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_noise_es_upload (
     tax_ident, name, valid_from, valid_to, birth_date, 
@@ -266,8 +266,8 @@ INSERT INTO public.test320_noise_es_upload (
 CALL worker.process_tasks(p_queue => 'import');
 
 \echo 'Creating background noise: Another LU without any ES'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_noise_lu_no_es', 'Noise LU no ES', 'Background noise', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_noise_lu_no_es', 'Noise LU no ES', 'Background noise', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_noise_lu_no_es_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -290,8 +290,8 @@ CALL worker.process_tasks(p_queue => 'analytics');
 -- Enterprise 2: lu3 "Gamma Corp"* (primary)
 
 \echo 'Step 1: Creating lu1 "Alpha Corp" -> en1'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_alpha', 'Alpha Corp', 'Scenario 3', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_alpha', 'Alpha Corp', 'Scenario 3', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_alpha_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -311,8 +311,8 @@ JOIN public.external_ident ei ON ei.legal_unit_id = lu.id AND ei.type_id = (SELE
 WHERE ei.ident = 'ALPHA001' LIMIT 1 \gset
 
 \echo 'Step 2: Creating lu2 "Beta Corp" -> separate enterprise initially'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_beta', 'Beta Corp', 'Scenario 3', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_beta', 'Beta Corp', 'Scenario 3', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_beta_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -353,8 +353,8 @@ WHERE lu.enterprise_id = :en1_id
 ORDER BY lu.name;
 
 \echo 'Step 4: Creating lu3 "Gamma Corp" -> en2 (separate enterprise)'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_gamma', 'Gamma Corp', 'Scenario 3', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_gamma', 'Gamma Corp', 'Scenario 3', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_gamma_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 
@@ -511,8 +511,8 @@ ROLLBACK TO scenario_3;
 SAVEPOINT scenario_4;
 
 \echo 'Step 1: Create informal ES "Market Stall" -> en1'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:es_import_def_id, 'test320_market_stall', 'Market Stall', 'Scenario 4', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:es_import_def_id, 'test320_market_stall', 'Market Stall', 'Scenario 4', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_market_stall_upload (
     tax_ident, name, valid_from, valid_to, birth_date, 
@@ -539,8 +539,8 @@ FROM public.timeline_enterprise ten
 WHERE ten.enterprise_id = :es1_en_id;
 
 \echo 'Step 2: Create second informal ES "Food Cart" -> separate enterprise'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:es_import_def_id, 'test320_food_cart', 'Food Cart', 'Scenario 4', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:es_import_def_id, 'test320_food_cart', 'Food Cart', 'Scenario 4', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_food_cart_upload (
     tax_ident, name, valid_from, valid_to, birth_date, 
@@ -562,8 +562,8 @@ JOIN public.external_ident ei ON ei.establishment_id = es.id AND ei.type_id = (S
 WHERE ei.ident = 'CART001' LIMIT 1 \gset
 
 \echo 'Step 3: Create formal LU "Registered Vendor Ltd" and connect to es1 enterprise'
-INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-VALUES (:import_def_id, 'test320_vendor_lu', 'Vendor LU', 'Scenario 4', :default_edit_comment);
+INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+VALUES (:import_def_id, 'test320_vendor_lu', 'Vendor LU', 'Scenario 4', :default_edit_comment, 'if_errors');
 
 INSERT INTO public.test320_vendor_lu_upload (
     tax_ident, name, valid_from, valid_to, sector_code, legal_form_code, 

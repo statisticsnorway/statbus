@@ -186,7 +186,7 @@ ROLLBACK TO SAVEPOINT section1;
 -- review => false: run the pipeline to completion without a manual review pause, so
 -- the batch's per-row outcome (which rows import, which error) is directly observable.
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_124_dup', 'Test 124: Duplicate primary controllers', 'Two HFOR primaries into Target C', 'Test 124 dup', false
+SELECT id, 'import_124_dup', 'Test 124: Duplicate primary controllers', 'Two HFOR primaries into Target C', 'Test 124 dup', 'never'
 FROM public.import_definition
 WHERE slug = 'legal_relationship_source_dates';
 
@@ -222,7 +222,7 @@ WHERE lr.primary_influencer_only IS TRUE;
 \echo "3: tier-1 isolation — D->E and F->G import; only the two Target C conflict rows error"
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
-SELECT id, 'import_124_mixed', 'Test 124: Mixed valid + conflict', 'Two clean edges + duplicate-primary conflict', 'Test 124 mixed', false
+SELECT id, 'import_124_mixed', 'Test 124: Mixed valid + conflict', 'Two clean edges + duplicate-primary conflict', 'Test 124 mixed', 'never'
 FROM public.import_definition
 WHERE slug = 'legal_relationship_source_dates';
 

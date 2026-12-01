@@ -46,7 +46,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_360_lu', 'Test 360 legal units', 'Test 360 (STATBUS-626)', false
+SELECT id, 'import_360_lu', 'Test 360 legal units', 'Test 360 (STATBUS-626)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 \copy public.import_360_lu_upload(tax_ident,stat_ident,name,valid_from,physical_address_part1,valid_to,postal_address_part1,postal_address_part2,physical_address_part2,physical_postcode,postal_postcode,physical_address_part3,physical_postplace,postal_address_part3,postal_postplace,phone_number,landline,mobile_number,fax_number,web_address,email_address,secondary_activity_category_code,latitude,longitude,altitude,birth_date,physical_region_code,postal_country_iso_2,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code,status_code,unit_size_code) FROM 'app/public/demo/legal_units_with_source_dates_demo.csv' WITH (FORMAT csv, DELIMITER ',', QUOTE '"', HEADER true);
 
@@ -75,7 +75,7 @@ CREATE PROCEDURE pg_temp.import_lu(p_slug text, p_tax_ident text, p_name text, p
 LANGUAGE plpgsql AS $import_lu$
 BEGIN
     INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-    SELECT id, p_slug, 'Test 360 ' || p_slug, 'Test 360 (STATBUS-626)', false
+    SELECT id, p_slug, 'Test 360 ' || p_slug, 'Test 360 (STATBUS-626)', 'never'
     FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
     EXECUTE format($$INSERT INTO public.%1$I (tax_ident, name, valid_from, valid_to, physical_region_code, employees)
                     VALUES ($1, $2, $3, 'infinity', $4, '3')$$, p_slug || '_upload')

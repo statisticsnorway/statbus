@@ -16,7 +16,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_f2gx3m_lu', 'Test 418 legal units', 'Test 418 (f2gx3m)', false
+SELECT id, 'import_f2gx3m_lu', 'Test 418 legal units', 'Test 418 (f2gx3m)', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
 
 INSERT INTO public.import_f2gx3m_lu_upload (valid_from, valid_to, tax_ident, name, birth_date, death_date) VALUES

@@ -59,7 +59,7 @@ CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_strategy publi
 RETURNS void LANGUAGE sql AS $$
     UPDATE public.import_definition SET strategy = p_strategy WHERE slug = p_definition;
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-    SELECT id, p_slug, p_from, 'infinity', 'Test 426 (dbmsxy)', false
+    SELECT id, p_slug, p_from, 'infinity', 'Test 426 (dbmsxy)', 'never'
       FROM public.import_definition WHERE slug = p_definition;
     -- This test states each job's columns itself, as production does; test/setup.sql would list them all.
     UPDATE public.import_job SET upload_columns = NULL WHERE slug = p_slug;
@@ -203,7 +203,7 @@ CALL worker.process_tasks(p_queue => 'import');
 -- Each clearing job stops for review after analysis, which shows the count, then is approved.
 CREATE TEMP TABLE reviewed (slug text, state public.import_job_state, empty_cells public.import_empty_cells, empty_cells_cleared_count integer);
 CREATE PROCEDURE pg_temp.review_then_process(p_slug text) LANGUAGE sql AS $$
-    UPDATE public.import_job SET review = true WHERE slug = p_slug;
+    UPDATE public.import_job SET review = 'always' WHERE slug = p_slug;
     CALL worker.process_tasks(p_queue => 'import');
     INSERT INTO pg_temp.reviewed SELECT slug, state, empty_cells, empty_cells_cleared_count FROM public.import_job WHERE slug = p_slug;
     UPDATE public.import_job SET state = 'approved' WHERE slug = p_slug AND state = 'waiting_for_review';
@@ -292,7 +292,7 @@ SELECT lu.valid_from, lu.valid_until, lu.edit_comment
 -- for this job, as production has no default; its rows are refused until it states its columns.
 SET LOCAL test.upload_columns_default = 'off';
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-SELECT id, 'import_426_real_path', '2025-01-01', 'infinity', 'Test 426 (dbmsxy)', false
+SELECT id, 'import_426_real_path', '2025-01-01', 'infinity', 'Test 426 (dbmsxy)', 'never'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 RESET test.upload_columns_default;
 \echo "426.12 a job created without the test default states no columns and its rows are refused"

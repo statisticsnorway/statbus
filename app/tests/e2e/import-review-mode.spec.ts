@@ -1,0 +1,36 @@
+import {
+  test,
+  expect,
+  rest,
+  openEstablishmentsImport,
+  startEstablishmentsJob,
+} from "./fixtures";
+
+// 1zpg7g: an import job stops for review when analysis finds warnings, unless the user picks
+// otherwise. The Review mode select offers Review if warnings first and has it selected, and the
+// job the page creates carries review = if_warnings.
+test("a new import job reviews if warnings by default", async ({
+  signedIn: page,
+  e2eMarker,
+}) => {
+  const comment = `1zpg7g ${e2eMarker}`;
+  await openEstablishmentsImport(page, comment);
+
+  const reviewMode = page.locator("#review-mode");
+  await expect(reviewMode).toHaveText("Review if warnings");
+  await reviewMode.click();
+  await expect(page.getByRole("option")).toHaveText([
+    "Review if warnings",
+    "Review if errors",
+    "Always review",
+    "Never review",
+  ]);
+  await page.keyboard.press("Escape");
+
+  const job = await startEstablishmentsJob(page, comment);
+  const rows = await rest<{ review: string }[]>(
+    page,
+    `import_job?select=review&id=eq.${job.id}`
+  );
+  expect(rows).toEqual([{ review: "if_warnings" }]);
+});

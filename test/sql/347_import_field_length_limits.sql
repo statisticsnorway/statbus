@@ -69,8 +69,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong)
-    VALUES (v_definition_id, 'imp_347_c1_atlimit', 'Test 347 C1 at-limit', '200-char address', 'Test 347', true);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong, review)
+    VALUES (v_definition_id, 'imp_347_c1_atlimit', 'Test 347 C1 at-limit', '200-char address', 'Test 347', true, 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c1_atlimit_upload(
@@ -111,8 +111,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong)
-    VALUES (v_definition_id, 'imp_347_c2_overflow', 'Test 347 C2 descriptive overflow', '250-char address', 'Test 347', true);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong, review)
+    VALUES (v_definition_id, 'imp_347_c2_overflow', 'Test 347 C2 descriptive overflow', '250-char address', 'Test 347', true, 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c2_overflow_upload(
@@ -154,8 +154,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong)
-    VALUES (v_definition_id, 'imp_347_c3_multi', 'Test 347 C3 multiple overflows', '250-addr + 62-email', 'Test 347', true);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong, review)
+    VALUES (v_definition_id, 'imp_347_c3_multi', 'Test 347 C3 multiple overflows', '250-addr + 62-email', 'Test 347', true, 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c3_multi_upload(
@@ -207,8 +207,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong)
-    VALUES (v_definition_id, 'imp_347_c4_idfail', 'Test 347 C4 identifier overflow', '60-char tax_ident, truncate=true', 'Test 347', true);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong, review)
+    VALUES (v_definition_id, 'imp_347_c4_idfail', 'Test 347 C4 identifier overflow', '60-char tax_ident, truncate=true', 'Test 347', true, 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c4_idfail_upload(
@@ -247,8 +247,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong)
-    VALUES (v_definition_id, 'imp_347_c5_albania', 'Test 347 C5 Albania 500-char', 'pre-fix killed whole job', 'Test 347', true);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong, review)
+    VALUES (v_definition_id, 'imp_347_c5_albania', 'Test 347 C5 Albania 500-char', 'pre-fix killed whole job', 'Test 347', true, 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c5_albania_upload(
@@ -289,8 +289,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong)
-    VALUES (v_definition_id, 'imp_347_c6_normal', 'Test 347 C6 normal rows', 'truncate=true sanity', 'Test 347', true);
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, truncate_overlong, review)
+    VALUES (v_definition_id, 'imp_347_c6_normal', 'Test 347 C6 normal rows', 'truncate=true sanity', 'Test 347', true, 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c6_normal_upload(
@@ -332,8 +332,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, 'imp_347_c7_strict_atlimit', 'Test 347 C7 strict at-limit', '200-char default', 'Test 347');
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, 'imp_347_c7_strict_atlimit', 'Test 347 C7 strict at-limit', '200-char default', 'Test 347', 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c7_strict_atlimit_upload(
@@ -374,8 +374,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, 'imp_347_c8_strict_desc', 'Test 347 C8 strict descriptive overflow', '250-char default', 'Test 347');
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, 'imp_347_c8_strict_desc', 'Test 347 C8 strict descriptive overflow', '250-char default', 'Test 347', 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c8_strict_desc_upload(
@@ -417,8 +417,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, 'imp_347_c9_strict_multi', 'Test 347 C9 strict multiple overflows', 'two cols default', 'Test 347');
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, 'imp_347_c9_strict_multi', 'Test 347 C9 strict multiple overflows', 'two cols default', 'Test 347', 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c9_strict_multi_upload(
@@ -455,8 +455,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, 'imp_347_c10_strict_idfail', 'Test 347 C10 strict identifier overflow', '60-char tax_ident default', 'Test 347');
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, 'imp_347_c10_strict_idfail', 'Test 347 C10 strict identifier overflow', '60-char tax_ident default', 'Test 347', 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c10_strict_idfail_upload(
@@ -493,8 +493,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, 'imp_347_c11_strict_albania', 'Test 347 C11 strict Albania 500-char', 'default mode kills row not job', 'Test 347');
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, 'imp_347_c11_strict_albania', 'Test 347 C11 strict Albania 500-char', 'default mode kills row not job', 'Test 347', 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c11_strict_albania_upload(
@@ -551,8 +551,8 @@ DECLARE
     v_definition_id INT;
 BEGIN
     SELECT id INTO v_definition_id FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
-    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
-    VALUES (v_definition_id, 'imp_347_c12_mixed', 'Test 347 C12 mixed batch survival', '3 good + 1 overlong', 'Test 347');
+    INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment, review)
+    VALUES (v_definition_id, 'imp_347_c12_mixed', 'Test 347 C12 mixed batch survival', '3 good + 1 overlong', 'Test 347', 'if_errors');
 END $$;
 
 INSERT INTO public.imp_347_c12_mixed_upload(
