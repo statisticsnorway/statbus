@@ -1,7 +1,7 @@
 ---
 id: n89cmm
 title: "PostgREST v14.18: no stuck clock, so a fresh login is not refused"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzz3"
 created: 2026-11-30
 updated: 2026-11-30
-doing_since: "2026-12-01T12:53"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "review/n89cmm-postgrest-v14-18"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-01T22:03"
+done_at: "2026-12-01T22:03"
 ---
 
 ## Goal
@@ -65,3 +62,4 @@ check 4: jhf approved 2026-12-01 22:03 in session: done; v16.6 (9crtkc, landed 4
 - 2026-12-01T22:03 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T22:03 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-01T22:03 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T22:03 doing/review -> done (done); was doing_since: 2026-12-01T12:53; review_by: rabbit; review_since: 2026-12-01T22:03
