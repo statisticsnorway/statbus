@@ -1013,31 +1013,7 @@ select queue,t.command,state,error from worker.tasks as t join worker.command_re
  import | import_job_process | completed | 
  import | import_job_process | completed | 
  import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
-(400 rows)
+(376 rows)
 
 select slug, state, error is not null as failed, time_frame_ident, default_valid_from, default_valid_to, total_rows, imported_rows, import_completed_pct, error as error_details from public.import_job WHERE slug LIKE 'import_%_h' ORDER BY slug;
        slug       |  state   | failed | time_frame_ident | default_valid_from | default_valid_to | total_rows | imported_rows | import_completed_pct | error_details 
@@ -1158,7 +1134,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | pending   |     1
- import    | completed |   408
+ import    | completed |   384
 (2 rows)
 
 COMMIT;
@@ -1171,7 +1147,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | completed |    41
- import    | completed |   408
+ import    | completed |   384
 (2 rows)
 
 COMMIT;
@@ -1184,7 +1160,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | completed |    41
- import    | completed |   408
+ import    | completed |   384
 (2 rows)
 
 \echo Overview of statistical units, but not details, there are too many units.
