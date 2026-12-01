@@ -27,7 +27,9 @@ Found 2026-12-01 20:49 while validating gt3ag0: palette clones left e2e jobs beh
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Decides whether the palette's 'Clone job for re-upload' is import_job_clone (same file again) or a new job for the same settings (upload a new file), and what it carries
+- [x] [Owner] Decides whether the palette's 'Clone job for re-upload' is import_job_clone (same file again) or a new job for the same settings (upload a new file), and what it carries
 - [ ] The palette clone carries what was decided; a Playwright test asserts the clone's comment, data source and review
 
 ## Notes
+
+check 1: Owner 2026-12-01 22:26: two literal functions. public.import_job_clone_settings(source): a new job with every setting of the source (definition, time frame or dates, empty_cells, review, data source, edit comment, note, batch sizes), no rows, waits for an upload. public.import_job_clone_settings_and_upload(source): calls clone_settings, states the source's file columns and copies its _upload rows (today's import_job_clone). 'clone' alone and import_job_clone go away. Palette: 'Clone settings…' and 'Clone settings and upload…', calling those functions.
