@@ -17,25 +17,32 @@ export interface PreviewColumn {
   reason: string | null;
 }
 
-/** A column the definition does not know, with the known cause when there is one. */
+/** A column this import does not take, with the known cause when there is one. */
 export interface UnknownColumn {
   name: string;
   reason: string | null;
-}
-
-/** Columns the job fills itself for one reason, e.g. its dates from its time frame. */
-export interface FilledByJobGroup {
-  reason: string;
-  names: string[];
 }
 
 /** What the upload page shows about the file's columns. */
 export interface UploadColumnsView {
   used: string[];
   ignored: string[];
+  /**
+   * Columns this import does not take, in file order, each confirmed in one warning (owner
+   * 2026-12-01 17:21): columns the definition does not know, and the file's own dates when the
+   * import takes its dates from its time frame (FILE_DATE_COLUMNS, also listed in fileDates).
+   */
   unknown: UnknownColumn[];
-  filledByJob: FilledByJobGroup[];
+  /** The file's date columns this import does not read, explained in their own section. */
+  fileDates: string[];
 }
+
+/**
+ * The columns of a file that give its rows' dates (the valid time step's source columns, and
+ * valid_until, which some files carry for valid_to). Named here, by the owner's decision of
+ * 2026-12-01 17:21, so the warning can say why the import does not read them and what to do.
+ */
+export const FILE_DATE_COLUMNS = ["valid_from", "valid_to", "valid_until"];
 
 /** The file's header as the upload sends it: trimmed, blank header cells dropped. */
 export function headerNames(header: string[]): string[] {
@@ -50,20 +57,20 @@ export function uploadColumnsView(
   const shown = [...rows]
     .sort((a, b) => a.ordinal - b.ordinal)
     .filter((r) => !hidden.includes(r.column_name));
-  const filledByJob: FilledByJobGroup[] = [];
-  for (const r of shown.filter((r) => r.use === "filled_by_job")) {
-    const reason = r.reason ?? "The job fills these values itself";
-    const group = filledByJob.find((g) => g.reason === reason);
-    if (group) group.names.push(r.column_name);
-    else filledByJob.push({ reason, names: [r.column_name] });
-  }
+  const notTaken = shown.filter(
+    (r) => r.use === "unknown" || r.use === "filled_by_job"
+  );
   return {
     used: shown.filter((r) => r.use === "used").map((r) => r.column_name),
     ignored: shown.filter((r) => r.use === "ignored").map((r) => r.column_name),
-    unknown: shown
-      .filter((r) => r.use === "unknown")
-      .map((r) => ({ name: r.column_name, reason: r.reason })),
-    filledByJob,
+    unknown: notTaken.map((r) => ({
+      name: r.column_name,
+      // A date column's reason is its own section (fileDates); the list only names it.
+      reason: FILE_DATE_COLUMNS.includes(r.column_name) ? null : r.reason,
+    })),
+    fileDates: notTaken
+      .map((r) => r.column_name)
+      .filter((name) => FILE_DATE_COLUMNS.includes(name)),
   };
 }
 
@@ -74,10 +81,44 @@ function listNames(names: string[]): string {
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** The line for columns the job fills itself, phrased from the database's reason. */
-export function filledByJobMessage(group: FilledByJobGroup): string {
-  const verb = group.names.length === 1 ? "is" : "are";
-  return `${group.reason}, so the file's ${listNames(group.names)} ${verb} not used.`;
+/** The job's time frame or dates, as the import page's header names them (summarizeJob). */
+export interface JobPeriod {
+  /** The frame's name, e.g. "Live frame (2026)"; null for dates set on the job without a frame. */
+  frame: string | null;
+  /** The period, e.g. "2026-01-01 – Present". */
+  period: string;
+}
+
+/** Where this import places its data: in its time frame, or between the job's own dates. */
+export function jobPeriodLine(job: JobPeriod): string {
+  return job.frame
+    ? `The data in this import is placed in the ${job.frame}, ${job.period}.`
+    : `The data in this import is valid ${job.period}.`;
+}
+
+/**
+ * Why the file's dates are not read, and how to use them: a definition of the same kind that takes
+ * its dates from the file's columns, when there is one.
+ */
+export function fileDatesMessage(
+  fileDates: string[],
+  job: JobPeriod,
+  sourceDatesDefinition: string | null
+): string {
+  const these = listNames(fileDates);
+  const verb = fileDates.length === 1 ? "is" : "are";
+  const placed = job.frame ? `placed in the ${job.frame}` : `valid ${job.period}`;
+  const use = sourceDatesDefinition
+    ? ` To use the file's own dates, choose the import "${sourceDatesDefinition}".`
+    : "";
+  return `The file's dates: ${these} ${verb} not used, because the data in this import is ${placed}.${use}`;
+}
+
+/** What an empty value in the file does, for Simple. */
+export function emptyValuesLine(emptyCells: "patch" | "upsert"): string {
+  return emptyCells === "upsert"
+    ? "Empty values clear the stored value."
+    : "Empty values change nothing.";
 }
 
 /** The amber warning's text for columns the definition does not know. */

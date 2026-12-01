@@ -1,8 +1,10 @@
 // dbmsxy: the upload page shows what the database answers for each column of the file
 // (public.import_job_preview_columns); these helpers only turn its rows into the view.
 import {
-  filledByJobMessage,
+  emptyValuesLine,
+  fileDatesMessage,
   headerNames,
+  jobPeriodLine,
   jobMode,
   refusedColumns,
   refusedColumnsMessage,
@@ -37,15 +39,17 @@ const answer: PreviewColumn[] = [
 ];
 
 describe("upload columns view", () => {
-  it("sorts the database's answer into used, ignored, unknown and filled by the job, in file order", () => {
+  it("sorts the database's answer into used, ignored and not taken, in file order", () => {
     expect(uploadColumnsView([...answer].reverse())).toEqual({
       used: ["tax_ident", "sector_code"],
       ignored: ["hjemmeside"],
       unknown: [
+        { name: "valid_from", reason: null },
+        { name: "valid_to", reason: null },
         { name: "employees", reason: "Statistical variable employees is disabled" },
         { name: "my_notes", reason: null },
       ],
-      filledByJob: [{ reason: timeFrame, names: ["valid_from", "valid_to"] }],
+      fileDates: ["valid_from", "valid_to"],
     });
   });
 
@@ -53,24 +57,39 @@ describe("upload columns view", () => {
     expect(uploadColumnsView(answer, ["sector_code"]).used).toEqual(["tax_ident"]);
   });
 
-  it("phrases the job-filled line from the reason", () => {
-    const [group] = uploadColumnsView(answer).filledByJob;
-    expect(filledByJobMessage(group)).toBe(
-      "The job takes its dates from its time frame live, so the file's valid_from and valid_to are not used."
-    );
-    expect(filledByJobMessage({ reason: timeFrame, names: ["valid_from"] })).toBe(
-      "The job takes its dates from its time frame live, so the file's valid_from is not used."
-    );
-  });
-
-  it("names unknown columns in one warning, with the reason when there is one", () => {
+  it("names every column the import does not take in one warning, the file's dates among them", () => {
     expect(unknownColumnsMessage(uploadColumnsView(answer).unknown)).toBe(
-      "2 columns are not part of this import: employees (Statistical variable employees is disabled), my_notes. " +
+      "4 columns are not part of this import: valid_from, valid_to, employees (Statistical variable employees is disabled), my_notes. " +
         "Their values will not be imported."
     );
     expect(unknownColumnsMessage([{ name: "my_notes", reason: null }])).toBe(
       "1 column is not part of this import: my_notes. Its values will not be imported."
     );
+  });
+
+  it("says where the data is placed, in the frame's words, or between the job's own dates", () => {
+    expect(jobPeriodLine({ frame: "Live frame (2026)", period: "2026-01-01 – Present" })).toBe(
+      "The data in this import is placed in the Live frame (2026), 2026-01-01 – Present."
+    );
+    expect(jobPeriodLine({ frame: null, period: "2026-01-01 – 2026-12-31" })).toBe(
+      "The data in this import is valid 2026-01-01 – 2026-12-31."
+    );
+  });
+
+  it("explains the file's dates and names the import that reads them, when there is one", () => {
+    const live = { frame: "Live frame (2026)", period: "2026-01-01 – Present" };
+    expect(fileDatesMessage(["valid_from", "valid_to"], live, "Establishments for LU (Source Dates)")).toBe(
+      "The file's dates: valid_from and valid_to are not used, because the data in this import is placed in the Live frame (2026). " +
+        'To use the file\'s own dates, choose the import "Establishments for LU (Source Dates)".'
+    );
+    expect(fileDatesMessage(["valid_until"], live, null)).toBe(
+      "The file's dates: valid_until is not used, because the data in this import is placed in the Live frame (2026)."
+    );
+  });
+
+  it("says what an empty value does", () => {
+    expect(emptyValuesLine("patch")).toBe("Empty values change nothing.");
+    expect(emptyValuesLine("upsert")).toBe("Empty values clear the stored value.");
   });
 
   it("sends the header trimmed, blank header cells dropped", () => {

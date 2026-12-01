@@ -18,15 +18,21 @@ import { describeError } from "@/lib/error-format";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { cn } from "@/lib/utils";
 import {
-  filledByJobMessage,
+  emptyValuesLine,
+  fileDatesMessage,
   headerNames,
   jobMode,
+  jobPeriodLine,
   refusedColumns,
   refusedColumnsMessage,
   unknownColumnsMessage,
   uploadColumnsView,
+  type JobPeriod,
   type PreviewColumn,
 } from "./upload-columns";
+import { useTimeFrame } from "@/atoms/app-derived";
+import { useDetailsPageData } from "@/atoms/edits";
+import { summarizeJob } from "@/lib/import-job-summary";
 
 type ImportJob = Tables<"import_job">;
 
@@ -75,6 +81,43 @@ export function ImportJobUpload({
   const [unknownConfirmed, setUnknownConfirmed] = useState(false);
   // dbmsxy: the database's answer for each column of the file (public.import_job_preview_columns).
   const [previewColumns, setPreviewColumns] = useState<PreviewColumn[] | null>(null);
+  // Where this import places its data, as the page's header names it (ImportJobDetails).
+  const { timeFrames } = useTimeFrame();
+  const { dataSources } = useDetailsPageData();
+  const summary = job ? summarizeJob(job, timeFrames, dataSources) : null;
+  const jobPeriod: JobPeriod | null =
+    job && summary?.period
+      ? { frame: job.time_frame_ident ? summary.timeFrame : null, period: summary.period }
+      : null;
+  // The definition of the same kind that takes its dates from the file, named when the file's own
+  // dates are not read (owner 2026-12-01 17:21).
+  const [sourceDatesDefinition, setSourceDatesDefinition] = useState<string | null>(null);
+  const definitionMode = definition?.mode ?? null;
+  useGuardedEffect(
+    () => {
+      setSourceDatesDefinition(null);
+      if (definitionMode == null) return;
+      let cancelled = false;
+      (async () => {
+        const client = await getBrowserRestClient();
+        const { data } = await client
+          .from("import_definition")
+          .select("name")
+          .eq("mode", definitionMode)
+          .eq("valid_time_from", "source_columns")
+          .eq("enabled", true)
+          .eq("valid", true)
+          .order("name")
+          .limit(1);
+        if (!cancelled) setSourceDatesDefinition(data?.[0]?.name ?? null);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    },
+    [definitionMode],
+    "ImportJobUpload:sourceDatesDefinition"
+  );
   const router = useRouter();
   const jobId = job?.id ?? null;
   const headerKey = preview ? JSON.stringify(headerNames(preview.columnNames)) : null;
@@ -417,6 +460,11 @@ export function ImportJobUpload({
                   const view = uploadColumnsView(previewColumns, refused);
                   return (
                     <div className="text-xs text-gray-700 space-y-2" data-upload-columns="">
+                      {jobPeriod && (
+                        <p className="text-gray-600" data-upload-job-period="">
+                          {jobPeriodLine(jobPeriod)}
+                        </p>
+                      )}
                       <div className="space-y-1">
                         <p className="font-medium">This file changes <em>only</em> these columns:</p>
                         <div className="flex flex-wrap gap-1">
@@ -427,15 +475,6 @@ export function ImportJobUpload({
                           ))}
                         </div>
                       </div>
-                      {view.filledByJob.map((group) => (
-                        <p
-                          key={group.reason}
-                          className="text-gray-500"
-                          data-upload-columns-filled-by-job={group.names.join(",")}
-                        >
-                          {filledByJobMessage(group)}
-                        </p>
-                      ))}
                       {view.ignored.length > 0 && (
                         <p className="text-gray-500" data-upload-columns-skipped="">
                           Not imported, as this import is set up: {view.ignored.join(", ")}
@@ -450,6 +489,11 @@ export function ImportJobUpload({
                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                             <span>{unknownColumnsMessage(view.unknown)}</span>
                           </p>
+                          {view.fileDates.length > 0 && jobPeriod && (
+                            <p className="pl-5" data-upload-file-dates={view.fileDates.join(",")}>
+                              {fileDatesMessage(view.fileDates, jobPeriod, sourceDatesDefinition)}
+                            </p>
+                          )}
                           <label className="flex items-center gap-2 pl-5">
                             <input
                               type="checkbox"
@@ -470,18 +514,16 @@ export function ImportJobUpload({
                   </div>
                 )}
 
-                {/* dbmsxy: what an empty cell does, for the whole job. Simple says the definition's
+                {/* dbmsxy: what an empty value does, for the whole job. Simple says the definition's
                     answer; Advanced lets this job answer otherwise (patch "Empty keeps", upsert
                     "Empty clears"). A column the file does not carry is untouched either way. */}
                 {!advanced ? (
                   <p className="text-xs text-gray-500" data-empty-cells-simple="">
-                    {definitionEmptyCells === "upsert"
-                      ? "An empty cell clears the value already stored, as this import is set up."
-                      : "An empty cell keeps the value already stored."}
+                    {emptyValuesLine(definitionEmptyCells)}
                   </p>
                 ) : (
                   <fieldset className="text-xs text-gray-700 space-y-1" data-empty-cells="">
-                    <legend className="font-medium">An empty cell in a column of this file</legend>
+                    <legend className="font-medium">Empty values in this file</legend>
                     <label className="flex items-center gap-2">
                       <input
                         type="radio"
@@ -491,7 +533,7 @@ export function ImportJobUpload({
                         onChange={() => setEmptyCells("patch")}
                       />
                       <span>
-                        <span className="font-medium">Empty keeps</span>: keeps the value already stored
+                        <span className="font-medium">Empty keeps</span>: empty values change nothing
                       </span>
                     </label>
                     <label className="flex items-center gap-2">
@@ -503,7 +545,7 @@ export function ImportJobUpload({
                         onChange={() => setEmptyCells("upsert")}
                       />
                       <span>
-                        <span className="font-medium">Empty clears</span>: clears the value already stored
+                        <span className="font-medium">Empty clears</span>: empty values clear the stored value
                       </span>
                     </label>
                     <p className="text-gray-500">

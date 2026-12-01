@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
 
-// dbmsxy: the upload page is Simple by default: the definition's answer for empty cells, stated,
+// dbmsxy: the upload page is Simple by default: the definition's answer for empty values, stated,
 // no choice shown. Advanced lets the job answer for its whole file: Empty keeps (patch) or Empty
 // clears (upsert). The job records the answer before any row is sent.
 
@@ -18,7 +18,7 @@ test("Simple: the definition's answer is stated, no choice is shown, and the job
   await page.locator("#file-upload").setInputFiles(coordinatesFile());
 
   await expect(page.locator('[data-upload-mode-option="simple"]')).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator("[data-empty-cells-simple]")).toHaveText("An empty cell keeps the value already stored.");
+  await expect(page.locator("[data-empty-cells-simple]")).toHaveText("Empty values change nothing.");
   await expect(page.locator("[data-empty-cells]")).toHaveCount(0);
 
   const upload = page.waitForResponse((r) => r.url().includes("/api/import/upload"));
