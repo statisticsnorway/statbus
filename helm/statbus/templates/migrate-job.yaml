@@ -1,5 +1,5 @@
 {{- if .Values.migrate.enabled }}
-# Runs `sb migrate up` then `sb users create`, the same commands the
+# Runs, in a one-off container of the db image, `sb migrate up` then `sb users create`, the same commands the
 # standalone install runs. sb reads .env, .env.credentials and .users.yml
 # from its project directory (field report A3), so the installer stores
 # the site's generated files in Secret statbus-project-files and they are
@@ -24,16 +24,13 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
-      # Same image family as db: see the AppArmor note in db.yaml.
-      securityContext:
-        appArmorProfile: {type: Unconfined}
       initContainers:
         - name: wait-db
-          image: {{ include "statbus.image" (dict "root" . "name" "migrate") }}
+          image: {{ include "statbus.image" (dict "root" . "name" "db") }}
           command: ["sh", "-c", "until pg_isready -h db -p 5432 -U postgres; do sleep 2; done"]
       containers:
         - name: migrate
-          image: {{ include "statbus.image" (dict "root" . "name" "migrate") }}
+          image: {{ include "statbus.image" (dict "root" . "name" "db") }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           workingDir: /statbus
           command: ["sh", "-ec"]
@@ -41,10 +38,6 @@ spec:
             - |
               cp /project-files/.env /project-files/.env.credentials /statbus/
               [ -f /project-files/.users.yml ] && cp /project-files/.users.yml /statbus/
-              # Field report A2: the db image bakes ENV POSTGRES_APP_DB=statbus_dev
-              # and POSTGRES_APP_USER=statbus_dev, which sb refuses as a
-              # mismatch with the slot. Remove them so sb reads .env.
-              unset POSTGRES_APP_DB POSTGRES_APP_USER
               sb migrate up
               if [ -f /statbus/.users.yml ]; then sb users create; fi
               echo "migrate job done"
