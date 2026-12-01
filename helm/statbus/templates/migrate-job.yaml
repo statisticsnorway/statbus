@@ -14,13 +14,13 @@ kind: Job
 metadata:
   name: migrate-{{ .Values.commitShort }}
   annotations:
+    # Argo CD: run once per sync, after the db (wave 0); replaced by the
+    # next sync's Job, so it never leaves the app OutOfSync.
+    argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
   backoffLimit: 6
-  # Finding: after an upgrade the previous version's Job is no longer
-  # rendered, so Argo reports the app OutOfSync until it is pruned. The
-  # Job removes itself an hour after it finished.
-  ttlSecondsAfterFinished: 3600
   template:
     spec:
       restartPolicy: OnFailure
