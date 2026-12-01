@@ -119,6 +119,7 @@
       "@types/react": "19.2.10",
       "@types/react-dom": "19.2.3",
       "handlebars": "^4.7.10",
+      "cross-spawn": "^7.1.2",
       "lodash": "^4.18.1",
       "lodash-es": "^4.18.1",
       "dompurify": "^3.4.17",
