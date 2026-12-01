@@ -32,7 +32,7 @@ Directions agreed while working through the questions. The strategy is decided (
 - **The architecture is made compatible with Kubernetes in every case**, through shared principles rather than a second design: the parity principle (L11), the database supervisor (L8), Caddy asking over HTTP (L12), and coordination between upgrader, database and proxy that is event-driven, never polling and never adding traffic. That coordination design is not finished yet.
 - **Exactly two Kubernetes stacks are supported and tested:**
   1. **Minimal stack**: k3s on Ubuntu with Flux (decided 2026-12-01). Same upgrade path as the partner stack (Git, L3), but a different tool, so the design never locks into Argo CD unknowingly: any place the two tools force different code is a named lock-in point, recorded in this sheet when found. Box: `ops/k8s-box.sh flux`.
-  2. **The partner stack**: Ubuntu on bare metal with the Kubernetes distribution the partner uses (probably not k3s; to be confirmed by their admin, see 9h) and Argo CD. Box: `ops/k8s-box.sh argo`, switched to that distribution once known.
+  2. **The partner stack**: k3s 1.37 with Argo CD 3.3 (installed by Helm), Traefik as the ingress, namespace-only access, the site's own GitLab and image registry, amd64 (see 9h). Box: `ops/k8s-box.sh argo`, which already runs k3s 1.37; it needs Traefik back on for the TLS passthrough test (option A, 9i).
 - **Any other stack only on request.** Because the design reuses the same chart, images and `sb` code, adding a stack when a site asks should be small work; we do not pre-emptively support or test the platform matrix (9g is background, not commitments).
 - **Testing stays split by runtime.** The existing LXD release ladder remains Docker Compose focused and unchanged. Each Kubernetes stack gets its own machine and test run, running concurrently with the LXD ladder, not folded into it.
 
@@ -60,7 +60,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 - Registry override with a pull secret (L9): pods pulled from an authenticated mirror with a pull secret (O14), but the negative test (no secret must fail) was inconclusive on a node that already held the layers; the chart does not yet set `imagePullSecrets`.
 - DNS check (L6) and `/monitor` behind the cluster Caddy.
 - Maintenance page and read-only window during a real upgrade (F-f): users saw an outage instead.
-- The partner's distribution (probably kubeadm, not k3s) and its storage and load balancer.
+- The partner stack's Traefik in front of Caddy (TLS passthrough, 9i), namespace-only access, and Ceph-backed storage.
 - The gosu fix (F-a) in the image itself; only the AppArmor workaround ran.
 - Plain `helm install` was used on the Argo box before handing over to Argo; `sb k8s install` does not exist yet.
 
@@ -83,7 +83,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | L11 parity | env keys per service equal Compose; generated Caddyfile unchanged | met (O2) |
 | L13 Caddy told once | admin `/load` push, restart reverts | met (O11) |
 | Minimal stack = Flux | Flux box install and Git upgrade to e48c11f0 | met (O10, O15) |
-| Partner stack | none (distribution unknown) | not exercised |
+| Partner stack | same k3s 1.37 and Argo CD as the Argo box; Traefik passthrough and namespace-only access not yet run | partly (O1-O9 on the same distribution) |
 
 ### What was observed working
 
@@ -154,7 +154,7 @@ Their final chart (about 1000 lines: db StatefulSet, rest/app/worker/proxy Deplo
 
 **Keep (adopt as chart principles)**
 - P1. One Kubernetes object per Compose service, same names (`db`, `rest`, `app`, `worker`, `proxy`), so docs and logs read the same on both paths.
-- P2. Images addressed by commit (`commitShort`) with one global `image.registry`, so a site can mirror our images into its own registry (they used an internal Harbor). Air-gapped or mirrored registries are a first-class case.
+- P2. Images addressed by commit (`commitShort`) with one global `image.registry`, so a site can mirror our images into its own registry. Air-gapped or mirrored registries are a first-class case.
 - P3. Derived names: app DB, app user and notify user default to `statbus_<slot>`, like `sb config generate` does.
 - P4. Worker fixed at one replica with `Recreate` strategy (single task queue).
 - P5. PostgREST probes on the admin port (`/ready`, `/live`) with the admin port never exposed through the Service or Ingress, matching our loopback-only rule.
@@ -449,11 +449,30 @@ Most vendor constraints can be reproduced on our own k3s boxes, so `sb` support 
 
 **Deferred (owner, 2026-12-01):** non-root / restricted pods. It changes the images and the Docker Compose setup as well, so it runs as its own branch with its own agent after the questions here are settled. Until then the dev boxes do not enforce PSA `restricted`.
 
-### 9h. Questions for the partner's IT admin
+### 9h. The partner stack (answers from the partner's IT admin, 2026-12-01)
 
-Known so far: their own bare-metal machines on premises (confirmed by the owner 2026-12-01), stock Ubuntu LTS, then Kubernetes added, then Argo CD (their words; k3s was not mentioned). Kubernetes 1.34.4, a multi-node cluster, `sudo kubectl` on a node, an internal image registry, default ingress class, TLS off, default StorageClass (name unknown).
+General facts we test and support against; site-identifying details stay out of this public sheet.
 
-Bare metal on premises implies: no cloud load balancer (a `LoadBalancer` Service needs MetalLB, kube-vip or similar, or the ingress controller listens on node ports/host network), no cloud disks (storage is local disks, NFS, Longhorn, Ceph/Rook or a SAN, and snapshots exist only if that layer provides them), DNS and TLS from their own network and CA, and often restricted internet egress (hence the internal registry). This is closer to our own k3s box than to any public cloud, which makes the box a fair first target. Their answers decide which distribution our second box flavour uses and whether pre-upgrade backup can use snapshots.
+| Topic | Partner stack | Consequence for us |
+|---|---|---|
+| Distribution | k3s 1.37 | Same as our Argo box; our tests are representative. |
+| Outside traffic | the cluster's ingress (Traefik), no separate load balancer | Traefik holds 80/443, so Caddy cannot take them through k3s ServiceLB (L10). Decided: option A, TLS passthrough (9i). |
+| Storage | local-path for test, Ceph for production; ext4 | Snapshot support depends on their Ceph setup (not stated); the rsync/pg_dump backup (L5, L8) must work without snapshots. |
+| Certificates | files (an official wildcard certificate) | Caddy takes the certificate files as on a server; the key lives SOPS-encrypted in the StatBus repo (9i). |
+| Argo CD | 3.3, installed by Helm, watching the site's own GitLab | Repository layout (one repo for the cluster or one per app) and write access for a StatBus-only repo still to settle (D4). |
+| Secrets | plain Kubernetes Secrets today | SOPS+age is new for them; prototype `sb` doing the decryption so no extra operator is needed (9i). |
+| Access | namespace only, no Pod Security level enforced | The chart creates nothing cluster-scoped; the upgrader cannot patch its Argo Application in the argocd namespace without one grant from the admin, or Argo's applications-in-any-namespace (to settle in D5). |
+| Registry | their own Harbor | Already covered by the registry setting (L9). |
+| Backups | none today | Our backup volume and pg_dump (L5) are their only backup at first. |
+| Architecture | amd64 only | Already covered. |
+
+### 9i. Exposure and certificates on the partner stack (decided 2026-12-01)
+
+- **Option A: Traefik passes encrypted traffic through to Caddy.** Traefik routes 443 by server name (SNI) without decrypting (`IngressRouteTCP` with `tls.passthrough`), and a Traefik entry point on 5432 passes PostgreSQL TLS through the same way. Caddy keeps TLS and its TLS+SNI database route (L4), so pgAdmin and DBeaver connect with `sslnegotiation=direct` (PostgreSQL 17+ clients) as on a server. The site adds the 5432 entry point to Traefik once.
+- **Certificate:** given to `sb` as PFX or PEM plus key (same code as `./sb install`), stored as a Secret Caddy mounts; the generated Caddyfile points at it as on a server. Renewal is one `sb` command that re-encrypts, commits, and Argo applies.
+- **Secrets in Git:** the certificate key, database passwords and JWT secret live SOPS-encrypted with age in the StatBus repo. Open: decryption by an in-cluster operator or by `sb` itself; prototype `sb` first, because it is the tool we control.
+
+### Former questions for the partner's IT admin (answered above)
 
 0. Load balancing: how do outside users reach services (MetalLB, kube-vip, ingress on host ports, an external load balancer in front)?
 1. Which Kubernetes distribution and how installed: kubeadm, k3s, RKE2, MicroK8s (snap), Charmed Kubernetes, or other? Output of `kubectl version` and `kubectl get nodes -o wide`.
