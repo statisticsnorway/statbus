@@ -28,7 +28,7 @@ Mechanism: the job stores its choice in import_job.default_data_source_code, but
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Decides two things: (a) is question 2, (b) is question 1. (a) Which wins per row when the file has a data source column and the job has one chosen: the file's value (the job's choice fills only empty cells) or the job's choice (the file column is ignored). (b) When the file gives no data source for an existing unit: the job's choice replaces the stored data source (every unit the job writes carries it), or the stored one stays (only new units and new versions carry the job's choice, as with any other column the file does not give)
+- [x] [Owner] Decides two things: (a) is question 2, (b) is question 1. (a) Which wins per row when the file has a data source column and the job has one chosen: the file's value (the job's choice fills only empty cells) or the job's choice (the file column is ignored). (b) When the file gives no data source for an existing unit: the job's choice replaces the stored data source (every unit the job writes carries it), or the stored one stays (only new units and new versions carry the job's choice, as with any other column the file does not give)
 - [ ] A legal unit import whose file has no data source column, with a data source chosen for the job, stores that data source on every data row, and on the units check 1 (b) says; a SQL test asserts new and existing units
 - [ ] With a data source column in the file and a data source chosen for the job, each row stores the value check 1 (a) decided wins; a SQL test with one filled and one empty cell asserts both rows
 - [ ] On the Norway copy (or no.statbus.org after the release), a clone of job 13 with an enabled data source chosen (brreg; nlr is disabled there) stores it on its data rows, and on its legal units as check 1 (b) decided; the result is recorded here
@@ -52,6 +52,7 @@ Mechanism: the job stores its choice in import_job.default_data_source_code, but
 Also found: public.import_job_clone fails on master since e9896588e (not released): the clone never states upload_columns. Fix in progress as its own commit (dbmsxy).
 
 
+check 1: Owner answers 2026-12-01 22:37 and 22:53 (questions 2 and 1): (a) the file's value wins, the job's choice fills empty cells; (b) the filled value replaces the stored data source on the units the job's processed rows write, for the row's period.
 ## History
 - 2026-11-29T01:35 todo -> todo/design (ask)
 - 2026-11-29T01:36 asked question 2 of jhf, 2 open (todo/design -> todo/design)
