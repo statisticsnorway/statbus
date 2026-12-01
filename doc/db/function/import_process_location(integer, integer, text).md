@@ -89,10 +89,14 @@ BEGIN
     -- value in the row; NULL (keep) otherwise. Like import.patch_source_column, keyed on whether the
     -- unit already has this location instead of on a unit id. The stored location is found by a
     -- scalar subquery on the natural key (the unit and the type), which keeps the view updatable
-    -- for the merge's feedback.
+    -- for the merge's feedback. The lookup is an equality on the unit's own column and IS NULL on the
+    -- other, which the partial indexes (type, legal_unit_id) and (type, establishment_id) answer
+    -- (98gg49: IS NOT DISTINCT FROM on both read every location for every row).
     v_stored := format('(SELECT l.id FROM public.location AS l WHERE l.type = %1$L::public.location_type'
-                       ' AND l.legal_unit_id IS NOT DISTINCT FROM %2$s AND l.establishment_id IS NOT DISTINCT FROM %3$s LIMIT 1)',
-                       v_prefix, v_select_lu_id_expr, v_select_est_id_expr);
+                       ' AND l.%2$I = dt.%2$I AND l.%3$I IS NULL LIMIT 1)',
+                       v_prefix,
+                       CASE WHEN v_job_mode = 'legal_unit' THEN 'legal_unit_id' ELSE 'establishment_id' END,
+                       CASE WHEN v_job_mode = 'legal_unit' THEN 'establishment_id' ELSE 'legal_unit_id' END);
     SELECT string_agg(format('CASE WHEN %4$s IS NULL%1$s THEN dt.%2$I END AS %3$I',
                CASE WHEN (c.value->>1) = ANY (v_listed) THEN format(' OR dt.%I IS NOT NULL', c.value->>1) ELSE '' END,
                c.value->>0, c.key, v_stored), ', ' ORDER BY c.key),
