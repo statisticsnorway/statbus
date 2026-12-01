@@ -309,7 +309,35 @@ test("a failed upgrade row offers Report Issue", () => {
     started_at: "2026-10-08T10:05:00Z",
     error: "migration 42 failed",
   });
-  const html = renderPage({ currentRows: [runningRow], rows: [failed, runningRow] });
+  const html = renderPage({
+    currentRows: [runningRow],
+    rows: [failed, runningRow],
+  });
   expect(html).toContain(">Failed<");
   expect(html).toContain("Report Issue");
+});
+
+// h9j48q: the serving card and an upgrade card name a tagged version's release
+// notes in words, linking to its GitHub release; the version name alone was a
+// link only on hover, and the serving card's name was no link at all.
+test("the serving card and an upgrade card show a Release notes link for a tagged version", () => {
+  const release = makeUpgrade({
+    id: 227601,
+    commit_sha: "c".repeat(40),
+    committed_at: "2026-10-09T09:00:00Z",
+    commit_tags: ["v2026.10.1-rc.01", "v2026.10.1"],
+    release_status: "release",
+    display_name: "v2026.10.1",
+    state: "available",
+  });
+  const html = renderPage({
+    currentRows: [runningRow],
+    rows: [release, runningRow],
+  });
+  const releaseNotes = (tag: string) =>
+    new RegExp(
+      `href="https://github\\.com/statisticsnorway/statbus/releases/tag/${tag.replace(/\./g, "\\.")}"[^>]*>(<[^>]+>)*Release notes`
+    );
+  expect(html).toMatch(releaseNotes("v2026.10.0-rc.20"));
+  expect(html).toMatch(releaseNotes("v2026.10.1"));
 });

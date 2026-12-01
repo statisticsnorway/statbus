@@ -70,6 +70,7 @@ import {
   ChevronDown,
   Clock,
   Database,
+  ExternalLink,
   Loader2,
   RotateCcw,
   SkipForward,
@@ -1020,6 +1021,7 @@ function RunningCard({
                 pre-release
               </Badge>
             )}
+            {row && <ReleaseNotesLink upgrade={row} />}
           </CardTitle>
           {badge}
         </div>
@@ -1254,6 +1256,28 @@ function upgradeVersionHref(u: Upgrade): string {
     : `${repo}/commit/${u.commit_sha}`;
 }
 
+/**
+ * The words "Release notes" linking a tagged version (release or release
+ * candidate) to its GitHub release page, where its changes are listed. The
+ * version name links there too, but reads as plain text until hovered, so the
+ * link is also named in words (h9j48q). An untagged commit has no release page
+ * and gets no link.
+ */
+function ReleaseNotesLink({ upgrade: u }: { upgrade: Upgrade }) {
+  if (!u.commit_tags.includes(u.display_name)) return null;
+  return (
+    <a
+      href={upgradeVersionHref(u)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 text-xs font-normal text-blue-600 underline hover:text-blue-800"
+    >
+      Release notes
+      <ExternalLink className="h-3 w-3" />
+    </a>
+  );
+}
+
 function UpgradeCard({
   upgrade: u,
   status,
@@ -1345,6 +1369,7 @@ function UpgradeCard({
                       : "commit"}
                 </Badge>
               </a>
+              <ReleaseNotesLink upgrade={u} />
               {/* Two distinct readiness states, both verified against their
                   respective registries by the upgrader's discovery
                   cycle. Shown separately so an operator can tell which CI
