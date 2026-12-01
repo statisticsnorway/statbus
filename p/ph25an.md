@@ -32,11 +32,12 @@ Dependabot alert: https://github.com/statisticsnorway/statbus/security/dependabo
 ## Depends on
 
 ## Acceptance
-- [ ] pnpm why cross-spawn in app/ lists only 7.1.2 or later, and pnpm run lint, tsc, test and build pass
+- [x] pnpm why cross-spawn in app/ lists only 7.1.2 or later, and pnpm run lint, tsc, test and build pass
 - [ ] After the push to master, the GitHub alert for cross-spawn is closed as fixed; recorded here
 
 ## Notes
 
 
+check 1: pnpm why cross-spawn: only 7.1.2; lint, tsc, test, build all pass (tmp/test-ph25an.log); branch review/ph25an-cross-spawn pushed
 ## History
 - 2026-12-01T18:14 todo -> doing/active (take)
