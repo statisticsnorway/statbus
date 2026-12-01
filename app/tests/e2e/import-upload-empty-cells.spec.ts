@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
+import { test, expect, rest, startImportJob } from "./fixtures";
 
 // dbmsxy: the upload page is Simple by default: the definition's answer for empty values, stated,
 // no choice shown. Advanced lets the job answer for its whole file: Empty keeps (patch) or Empty
@@ -14,7 +14,7 @@ function coordinatesFile(): string {
 }
 
 test("Simple: the definition's answer is stated, no choice is shown, and the job keeps it", async ({ signedIn: page, e2eMarker }) => {
-  const job = await startEstablishmentsJob(page, `empty-cells simple ${e2eMarker}`);
+  const job = await startImportJob(page, `empty-cells simple ${e2eMarker}`);
   await page.locator("#file-upload").setInputFiles(coordinatesFile());
 
   await expect(page.locator('[data-upload-mode-option="simple"]')).toHaveAttribute("aria-checked", "true");
@@ -31,7 +31,7 @@ test("Simple: the definition's answer is stated, no choice is shown, and the job
 });
 
 test("Advanced: Empty clears is recorded for the whole job", async ({ signedIn: page, e2eMarker }) => {
-  const job = await startEstablishmentsJob(page, `empty-cells advanced ${e2eMarker}`);
+  const job = await startImportJob(page, `empty-cells advanced ${e2eMarker}`);
   await page.locator("#file-upload").setInputFiles(coordinatesFile());
 
   await page.locator('[data-upload-mode-option="advanced"]').click();

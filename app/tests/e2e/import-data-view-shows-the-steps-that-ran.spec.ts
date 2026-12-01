@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
+import { test, expect, rest, startImportJob } from "./fixtures";
 
 const definition = "establishment_for_lu_job_provided";
 
@@ -32,7 +32,7 @@ test("the data view of a coordinates-only job shows the columns of the steps tha
 });
 
 async function checkDataView(page: Page, e2eMarker: string) {
-  const job = await startEstablishmentsJob(page, `dbmsxy data view ${e2eMarker}`);
+  const job = await startImportJob(page, `dbmsxy data view ${e2eMarker}`);
 
   const file = join(mkdtempSync(join(tmpdir(), "dbmsxy-")), "coordinates.csv");
   writeFileSync(file, "tax_ident,latitude,longitude\n811545082,58.123456,8.234567\n");

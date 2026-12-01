@@ -1,4 +1,4 @@
-import { test, expect, rest, openEstablishmentsImport } from "./fixtures";
+import { test, expect, rest, openImportPage } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 
 type Frame = { ident: string; name: string; group: string; group_explanation: string; equals_frame_ident: string | null; year: number };
@@ -49,7 +49,7 @@ test("the import page's frame menu lists every frame under the view's groups wit
 }) => {
   const frames = await framesFromView(page);
   expect(new Set(frames.map((f) => f.group))).toEqual(new Set(["Relative frames", "Fixed frames"]));
-  await openEstablishmentsImport(page, `gt3ag0 ${e2eMarker}`);
+  await openImportPage(page, `gt3ag0 ${e2eMarker}`);
   await page.locator("#import-establishments-frame").click();
   await expectGroups(page, page.getByRole("listbox"), frames);
 });

@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
+import { test, expect, rest, startImportJob } from "./fixtures";
 
 // dbmsxy: the upload page states the file's columns on the job (public.import_job_column) and the
 // upload route checks the file against them. A column the import does not know is never dropped
@@ -13,7 +13,7 @@ test("a file with unknown columns uploads only after the person confirms; the jo
   signedIn: page,
   e2eMarker,
 }) => {
-  const job = await startEstablishmentsJob(page, `dbmsxy ${e2eMarker}`);
+  const job = await startImportJob(page, `dbmsxy ${e2eMarker}`);
 
   const dir = mkdtempSync(join(tmpdir(), "dbmsxy-"));
   const file = join(dir, "coordinates.csv");
@@ -81,7 +81,7 @@ test("a file with unknown columns uploads only after the person confirms; the jo
 });
 
 test("a file of only this import's columns needs no confirmation", async ({ signedIn: page, e2eMarker }) => {
-  const job = await startEstablishmentsJob(page, `dbmsxy known ${e2eMarker}`);
+  const job = await startImportJob(page, `dbmsxy known ${e2eMarker}`);
   const file = join(mkdtempSync(join(tmpdir(), "dbmsxy-")), "known.csv");
   writeFileSync(file, "tax_ident,legal_unit_tax_ident,name\n900000001,900000000,Shop\n");
   await page.locator("#file-upload").setInputFiles(file);

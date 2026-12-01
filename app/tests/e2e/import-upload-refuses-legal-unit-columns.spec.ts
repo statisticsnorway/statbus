@@ -1,7 +1,7 @@
 import { writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, expect, rest, startEstablishmentsJob } from "./fixtures";
+import { test, expect, rest, startImportJob } from "./fixtures";
 
 // 2tsdqp: an establishment of a legal unit takes its sector and legal form from its legal unit, so
 // an upload for establishments of legal units whose file has those columns is refused on the upload
@@ -12,7 +12,7 @@ test("the upload page refuses a sector and a legal form column for establishment
   e2eMarker,
 }) => {
   const comment = `2tsdqp ${e2eMarker}`;
-  const job = await startEstablishmentsJob(page, comment);
+  const job = await startImportJob(page, comment);
 
   const dir = mkdtempSync(join(tmpdir(), "2tsdqp-"));
   const file = join(dir, "establishments.csv");
