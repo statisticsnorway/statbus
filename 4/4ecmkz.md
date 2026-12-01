@@ -44,6 +44,7 @@ check 1: test/sql/438 (66f565131, review/import-columns): a job dated by its tim
 check 2: import-upload-states-file-columns.spec.ts (66f565131): uploads a file with valid_from, valid_to and my_notes into a job dated by its time frame after ticking 'Upload without them', gets 200, and import_job_column lists valid_from/valid_to filled_by_job and my_notes unknown
 Both checks hold on review/import-columns (66f565131). Done when that branch lands on master after owner review.
 shipped in v2026.12.0 (7759d1f)
+Landed on master in 96c1526f7.
 ## History
 - 2026-11-30T07:39 todo -> doing/active (take)
 - 2026-12-01T23:14 doing/active -> done (done, by release v2026.12.0: every check holds); was doing_since: 2026-11-30T07:39
