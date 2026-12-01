@@ -41,6 +41,7 @@ Earlier scope (until 2026-12-01 18:17): a client-specific script planting known 
 check 1: doc/integration/r/README.md section 'Writing a CSV for import' (commit on master): base-R and readr snippets (UTF-8 read/write, colClasses character, quoted, missing as ""), why each part matters, no Excel re-save, Make UTF-8 the default once on Windows.
 check 2: tmp/8yxcg3/guide-results.txt: R 4.6.0/readr 2.2.0, both snippets byte-identical under fr_FR.ISO8859-1 and fr_FR.UTF-8 and equal to each other; zeros and accents kept, every value quoted, missing written ""; the described failures reproduced (12345, 9e+09, NA; nchar 13; CafÃ©; .Rprofile fixes plain read.csv).
 check 3: doc/INTEGRATE.md links now integration/r/README.md and integration/python/README.md (both files exist), and its setup commands cd doc/integration/python and doc/integration/r.
+landed aba0eb1 on master 2026-12-01: doc: the R guide shows how to write a CSV that imports correctly (8yxcg3)
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
 - 2026-12-01T18:13 handed to rabbit: spider's session ended (closed 2026-12-01 17:08)
