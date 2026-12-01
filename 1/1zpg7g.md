@@ -1,7 +1,7 @@
 ---
 id: 1zpg7g
 title: "Review if warnings: the default review mode of an import job"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-01
 updated: 2026-12-01
-doing_since: "2026-12-01T15:48"
-stage: "active"
 model: "claude-opus-4-5"
 branch: "review/1zpg7g-review-if-warnings"
 worktree: "/Users/jhf/ssb/statbus_a"
+done_at: "2026-12-01T18:09"
 ---
 
 ## Goal
@@ -49,3 +48,4 @@ jhf 17:48 asked: Review if warnings also stops for errors? Yes: the decision is 
 jhf 17:55: name it 'Review if warnings or errors' so nobody reads it as warnings only; 17:56 the migration is unreleased, so edit it in place. Done on branch review/review-if-warnings-or-errors, 74d688d52: value if_warnings_or_errors, label Review if warnings or errors, migration and test 438 renamed; outcomes of 438 unchanged (tmp/438-old.rows vs tmp/438-new.rows); e2e Chromium+Firefox green. Full suite running before landing.
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
+- 2026-12-01T18:09 doing/active -> done (done); was doing_since: 2026-12-01T15:48
