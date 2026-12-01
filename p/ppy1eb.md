@@ -1,15 +1,21 @@
 ---
 id: ppy1eb
 title: "Deleting an import job while the worker processes it deadlocks"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-01
 updated: 2026-12-01
+doing_with: "dbmsxy"
+doing_since: "2026-12-01T19:00"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "review/import-columns"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ PostgREST 40P01: DELETE import_job row-locks the job, then trigger admin.import_
 - [ ] The e2e import-upload specs pass 5 runs in a row
 
 ## Notes
+
+
+## History
+- 2026-12-01T19:00 todo -> doing/active (take with dbmsxy)
