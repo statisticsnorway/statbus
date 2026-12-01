@@ -50,5 +50,6 @@ check 2: FORCE=1 ./dev.sh test fast on the test slot with rest on v16.6: All 147
 Landed: master fast-forwarded to 41b5adc13 (jhf 13:33 'you land v16'). Branch Fast Tests dispatch 46663655930 was cancelled by the job's 30-minute timeout during 'Start services' (a workflow_dispatch on a branch builds images locally, 29 min), not a test failure; the local suite on v16.6 passed 147/147 and master's push runs Fast Tests on the published images.
 landed 41b5adc on master 2026-12-01: deps(rest): PostgREST v16.6, the current major line (9crtkc)
 RC v2026.12.0-rc.02 cut at 41b5adc13 (tmp/9crtkc-prerelease.log); fleet running.
+rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could not reach archive.ubuntu.com:80 during the db image's apt-get update (connection timed out), not PostgREST. Rerun of the failed job requested 15:08.
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
