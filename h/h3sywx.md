@@ -27,7 +27,9 @@ Cause: app/src/app/api/import/upload/route.ts split the header on commas and quo
 ## Depends on
 
 ## Acceptance
-- [ ] app/tests/e2e/import-quoted-header.spec.ts fails on the old route and passes on the fix, in Chromium and Firefox
+- [x] app/tests/e2e/import-quoted-header.spec.ts fails on the old route and passes on the fix, in Chromium and Firefox
 - [ ] [Owner] jhf uploads a quoted-header CSV on the test slot in his Firefox and gives the go to land; recorded in a task note; outcome: landed, or revised as he says
 
 ## Notes
+
+check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_for_upload' (tmp/test-quoted-header-red.log); green with the fix in Chromium (tmp/test-quoted-header-green.log) and Firefox (1 passed). Unit: src/lib/csv-header.test.ts 4/4.
