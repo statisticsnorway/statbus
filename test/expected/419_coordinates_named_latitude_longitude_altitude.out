@@ -50,7 +50,7 @@ SELECT count(*) AS regions_stored_from_old_headers FROM public.region WHERE path
 "An import of a legal unit with latitude, longitude, altitude stores the point"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
 SELECT (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_source_dates'),
-       'import_415_lu', 'Legal unit with a point (415)', 'Test 415', false;
+       'import_415_lu', 'Legal unit with a point (415)', 'Test 415', 'never';
 SELECT column_name, use FROM public.import_job_accept_upload_columns(
            p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_415_lu'),
            p_column_names => ARRAY['valid_from', 'valid_to', 'tax_ident', 'name', 'physical_region_code', 'physical_country_iso_2',
@@ -104,7 +104,7 @@ SELECT su.unit_type, su.name, su.latitude, su.longitude, su.altitude
 "An import with the old physical_* headers lists them as unknown columns: the data table has no column for them"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
 SELECT (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_source_dates'),
-       'import_415_old', 'Legal unit with old headers (415)', 'Test 415', false;
+       'import_415_old', 'Legal unit with old headers (415)', 'Test 415', 'never';
 SELECT column_name, use FROM public.import_job_accept_upload_columns(
            p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_415_old'),
            p_column_names => ARRAY['valid_from', 'valid_to', 'tax_ident', 'name', 'physical_latitude', 'physical_longitude', 'physical_altitude'])
