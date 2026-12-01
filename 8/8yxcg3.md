@@ -1,7 +1,7 @@
 ---
 id: 8yxcg3
 title: "R guide: write CSV files that import correctly into StatBus"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-12-01
 updated: 2026-12-01
-doing_since: "2026-12-01T16:20"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "review/quoted-csv-header"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-01T18:22"
+done_at: "2026-12-01T18:22"
 ---
 
 ## Goal
@@ -49,3 +46,4 @@ check 3: doc/INTEGRATE.md links now integration/r/README.md and integration/pyth
 - 2026-12-01T18:13 handed to rabbit: spider's session ended (closed 2026-12-01 17:08)
 - 2026-12-01T18:22 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-01T18:22 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T18:22 doing/review -> done (done); was doing_since: 2026-12-01T16:20; review_by: rabbit; review_since: 2026-12-01T18:22
