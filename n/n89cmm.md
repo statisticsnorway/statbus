@@ -28,7 +28,9 @@ docker-compose.rest.yml image postgrest/postgrest:v14.14. Evidence: tmp/journal.
 
 ## Acceptance
 - [ ] docker-compose.rest.yml pins postgrest/postgrest:v14.18, and the test slot runs it with the SQL suite (./dev.sh test fast) and the e2e specs green
-- [ ] The release notes of v14.15, v14.16, v14.17 and v14.18 are read and anything affecting StatBus is noted here
+- [x] The release notes of v14.15, v14.16, v14.17 and v14.18 are read and anything affecting StatBus is noted here
 - [ ] [Owner] jhf approves the bump and the release it goes out with; recorded in a task note; outcome: released, or held as he says
 
 ## Notes
+
+check 2: Changelog v14 (raw CHANGELOG.md, v14 branch): 14.15 fix admin server dying silently (#5012); 14.16 fix admin server crashing without recovery (#5096); 14.17 JWT validation uses wrong current time (auto-update, #5159); 14.18 fix sporadic PGRST303 'JWT issued at future' (#5196, no clock cache) and wrong log time after idle (#5213). All fixes, no config or API change; nothing in StatBus to adapt (we set PGRST_JWT_SECRET, PGRST_JWT_AUD, admin port loopback-only).
