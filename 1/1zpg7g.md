@@ -1,15 +1,20 @@
 ---
 id: 1zpg7g
 title: "Review if warnings: the default review mode of an import job"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-a"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T15:48"
+stage: "active"
+model: "claude-opus-4-5"
+branch: "review/1zpg7g-review-if-warnings"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Today public.import_job.review is boolean: NULL = review if errors, true = alway
 - [ ] [Owner] jhf tries an upload with warnings on the worker's slot and gives the go to land; recorded in a task note; outcome: landed, or revised as he says
 
 ## Notes
+
+
+## History
+- 2026-12-01T15:48 todo -> doing/active (take)
