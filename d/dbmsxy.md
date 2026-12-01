@@ -17,9 +17,9 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 asked_by: "rabbit"
-asked_what: "Under Empty clears, a row gives an unknown code for an existing unit, e.g. sector_code 'XYZ'. Today the stored sector stays (with a warning), but one merge can't keep it: the row's sector is empty, so Empty clears would clear the stored sector because of a typo. I propose: under Empty clears an unknown code is an error on that row, naming the code, so nothing is cleared by mistake. Under Empty keeps it stays a warning, as today. OK?"
+asked_what: "Building 1b: the status column default works, but sql_saga doesn't merge the stretch it adds with an equal neighbour. Example: a unit stored 2023-01–06 (active). A file row for 2023-07–09 without a status column now gives two stretches, 2023-01–06 and 2023-07–09, both active, where today there is one (tests 304, 307). The cause: sql_saga compares the added stretch without the column default it then fills in (tmp/r2/coalesce-proto.log). I propose fixing it in sql_saga: when it adds a stretch, it fills columns the source leaves out from their defaults before comparing with its neighbours. Then StatBus needs nothing extra. Shall I make that change in ~/ssb/sql_saga (with its test), or do you want to do it?"
 asked_for: "jhf"
-asked_since: "2026-12-01T20:07"
+asked_since: "2026-12-01T20:39"
 ---
 
 ## Goal
@@ -104,6 +104,8 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
     Owner in chat 2026-12-01 08:57-12:32 (recorded by rabbit): under update_only the unit must exist; its linked rows (location, activity, contact, statistical values) are inserted or updated against it, under every strategy. Coordinates need a country from region, country code, address or the stored location, else a row error. Built in 80707b42d.
 - 2026-12-01T20:07 question 3 by rabbit to jhf:
   Under Empty clears, a row gives an unknown code for an existing unit, e.g. sector_code 'XYZ'. Today the stored sector stays (with a warning), but one merge can't keep it: the row's sector is empty, so Empty clears would clear the stored sector because of a typo. I propose: under Empty clears an unknown code is an error on that row, naming the code, so nothing is cleared by mistake. Under Empty keeps it stays a warning, as today. OK?
+  answered 2026-12-01T22:03 by rabbit:
+    Owner in chat 2026-12-01 22:02: yes. Under Empty clears an unknown code is a hard row error (else we would have to look up and keep the stored value, which is illogical); under Empty keeps it stays a warning. Applies to every coded column.
 - 2026-12-01T20:39 question 4 by rabbit to jhf:
   Building 1b: the status column default works, but sql_saga doesn't merge the stretch it adds with an equal neighbour. Example: a unit stored 2023-01–06 (active). A file row for 2023-07–09 without a status column now gives two stretches, 2023-01–06 and 2023-07–09, both active, where today there is one (tests 304, 307). The cause: sql_saga compares the added stretch without the column default it then fills in (tmp/r2/coalesce-proto.log). I propose fixing it in sql_saga: when it adds a stretch, it fills columns the source leaves out from their defaults before comparing with its neighbours. Then StatBus needs nothing extra. Shall I make that change in ~/ssb/sql_saga (with its test), or do you want to do it?
 
@@ -223,3 +225,6 @@ check 4: Owner approved in Firefox 2026-12-01 22:02 (screenshots: Simple with th
 - 2026-12-01T14:52 answer 1 in progress by rabbit: hug task note dbmsxy "Owner 2026-12-01 14:51 on empty status under Empty clears: it returns to the default, as an insert without the column w…"
 - 2026-12-01T20:07 doing/active -> doing/asked (ask)
 - 2026-12-01T20:39 asked question 4 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-12-01T22:03 answered asked (question 3), by rabbit, for rabbit (doing/asked -> doing/asked):
+  > Under Empty clears, a row gives an unknown code for an existing unit, e.g. sector_code 'XYZ'. Today the stored sector stays (with a warning), but one merge can't keep it: the row's sector is empty, so Empty clears would clear the stored sector because of a typo. I propose: under Empty clears an unknown code is an error on that row, naming the code, so nothing is cleared by mistake. Under Empty keeps it stays a warning, as today. OK?
+  Owner in chat 2026-12-01 22:02: yes. Under Empty clears an unknown code is a hard row error (else we would have to look up and keep the stored value, which is illogical); under Empty keeps it stays a warning. Applies to every coded column.
