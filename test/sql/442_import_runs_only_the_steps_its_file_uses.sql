@@ -23,7 +23,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_columns text[], p_comment text)
 RETURNS void LANGUAGE sql AS $$
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-    SELECT id, p_slug, p_from, 'infinity', p_comment, false
+    SELECT id, p_slug, p_from, 'infinity', p_comment, 'never'
       FROM public.import_definition WHERE slug = p_definition;
     SELECT count(*) FROM public.import_job_accept_upload_columns(
         p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug), p_column_names => p_columns);
@@ -59,48 +59,48 @@ LANGUAGE sql AS $$
 $$;
 
 -- A legal unit, and an establishment of it from a file without location or activity columns.
-SELECT pg_temp.new_job('import_439_lu', 'legal_unit_job_provided', '2024-01-01',
-       ARRAY['tax_ident', 'name'], 'Test 439 base');
-INSERT INTO public.import_439_lu_upload (tax_ident, name) VALUES ('439000001', 'Legal unit 439');
+SELECT pg_temp.new_job('import_442_lu', 'legal_unit_job_provided', '2024-01-01',
+       ARRAY['tax_ident', 'name'], 'Test 442 base');
+INSERT INTO public.import_442_lu_upload (tax_ident, name) VALUES ('442000001', 'Legal unit 442');
 CALL worker.process_tasks(p_queue => 'import');
 
-SELECT pg_temp.new_job('import_439_es', 'establishment_for_lu_job_provided', '2024-01-01',
-       ARRAY['tax_ident', 'legal_unit_tax_ident', 'name'], 'Test 439 base');
-INSERT INTO public.import_439_es_upload (tax_ident, legal_unit_tax_ident, name) VALUES
-    ('439000101', '439000001', 'Erdvig');
+SELECT pg_temp.new_job('import_442_es', 'establishment_for_lu_job_provided', '2024-01-01',
+       ARRAY['tax_ident', 'legal_unit_tax_ident', 'name'], 'Test 442 base');
+INSERT INTO public.import_442_es_upload (tax_ident, legal_unit_tax_ident, name) VALUES
+    ('442000101', '442000001', 'Erdvig');
 
-\echo "439.1 an insert-capable file of identifier, link and name runs the steps every row needs and skips locations, activities, contact, statistical variables and tags"
-SELECT * FROM pg_temp.steps('import_439_es');
+\echo "442.1 an insert-capable file of identifier, link and name runs the steps every row needs and skips locations, activities, contact, statistical variables and tags"
+SELECT * FROM pg_temp.steps('import_442_es');
 
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "439.2 its new establishment is stored as before: the unit, no location, no activity"
-SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_439_es';
-SELECT * FROM pg_temp.establishments('4390001');
+\echo "442.2 its new establishment is stored as before: the unit, no location, no activity"
+SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_442_es';
+SELECT * FROM pg_temp.establishments('4420001');
 
 -- Erik's file: tax_ident, latitude and longitude only, on an update-only definition.
 UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
-SELECT pg_temp.new_job('import_439_coords', 'establishment_for_lu_job_provided', '2025-01-01',
-       ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 439 coordinates');
+SELECT pg_temp.new_job('import_442_coords', 'establishment_for_lu_job_provided', '2025-01-01',
+       ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 442 coordinates');
 
-\echo "439.3 the 3-column file runs the physical location step, naming its columns, and skips the steps whose columns it lacks"
-SELECT * FROM pg_temp.steps('import_439_coords');
+\echo "442.3 the 3-column file runs the physical location step, naming its columns, and skips the steps whose columns it lacks"
+SELECT * FROM pg_temp.steps('import_442_coords');
 
-INSERT INTO public.import_439_coords_upload (tax_ident, latitude, longitude) VALUES
-    ('439000101', '58.123456', '8.234567');
+INSERT INTO public.import_442_coords_upload (tax_ident, latitude, longitude) VALUES
+    ('442000101', '58.123456', '8.234567');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "439.4 the job finishes; the unit has no physical location, so its coordinates need a country and the row names the columns to add"
+\echo "442.4 the job finishes; the unit has no physical location, so its coordinates need a country and the row names the columns to add"
 -- A point alone never gives a country (dbmsxy, owner 2026-12-01 12:32; test 427 covers the rule).
-SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_439_coords';
-SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_439_coords_data ORDER BY row_id;
-SELECT * FROM pg_temp.establishments('4390001');
+SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_442_coords';
+SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_442_coords_data ORDER BY row_id;
+SELECT * FROM pg_temp.establishments('4420001');
 
-\echo "439.5 a clone of the job records the same steps"
-SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_439_coords'), 'import_439_clone')).slug;
-SELECT * FROM pg_temp.steps('import_439_clone')
+\echo "442.5 a clone of the job records the same steps"
+SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_442_coords'), 'import_442_clone')).slug;
+SELECT * FROM pg_temp.steps('import_442_clone')
 EXCEPT
-SELECT * FROM pg_temp.steps('import_439_coords');
-SELECT count(*) AS clone_steps FROM pg_temp.steps('import_439_clone');
+SELECT * FROM pg_temp.steps('import_442_coords');
+SELECT count(*) AS clone_steps FROM pg_temp.steps('import_442_clone');
 
 ROLLBACK;

@@ -20,7 +20,7 @@ test("the data view of a coordinates-only job shows the columns of the steps tha
   e2eMarker,
 }) => {
   test.setTimeout(240_000);
-  // As test 439: the definition updates existing units only, so a file without name or link is
+  // As test 442: the definition updates existing units only, so a file without name or link is
   // accepted. The definition's strategy is restored afterwards.
   const [before] = await rest<{ strategy: string }[]>(page, `import_definition?select=strategy&slug=eq.${definition}`);
   await setStrategy(page, "update_only");
