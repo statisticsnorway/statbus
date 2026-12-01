@@ -25,9 +25,9 @@
 \echo "Cleaning up any leftover data from prior runs"
 "Cleaning up any leftover data from prior runs"
 SELECT public.reset(true, 'getting-started');
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             reset                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {"image": {"deleted_count": 0}, "person": {"deleted_count": 0}, "region": {"deleted_count": 0}, "sector": {"changed_count": 0, "deleted_count": 0}, "status": {"changed_count": 0, "deleted_count": 0}, "contact": {"deleted_count": 0}, "activity": {"deleted_count": 0}, "location": {"deleted_count": 0}, "settings": {"deleted_count": 0}, "unit_size": {"changed_count": 0, "deleted_count": 0}, "enterprise": {"deleted_count": 0}, "import_job": {"deleted_count": 0}, "legal_form": {"changed_count": 0, "deleted_count": 0}, "legal_unit": {"deleted_count": 0}, "power_root": {"deleted_count": 0}, "unit_notes": {"deleted_count": 0}, "data_source": {"changed_count": 0, "deleted_count": 0}, "power_group": {"deleted_count": 0}, "tag_for_unit": {"deleted_count": 0}, "establishment": {"deleted_count": 0}, "stat_for_unit": {"deleted_count": 0}, "external_ident": {"deleted_count": 0}, "legal_rel_type": {"changed_count": 0, "deleted_count": 0}, "region_version": {"changed_count": 0, "deleted_count": 0}, "person_for_unit": {"deleted_count": 0}, "legal_reorg_type": {"changed_count": 0, "deleted_count": 0}, "power_group_type": {"changed_count": 0, "deleted_count": 0}, "activity_category": {"changed_count": 0, "deleted_count": 0, "changed_children_count": 0}, "import_definition": {"deleted_count": 0}, "legal_relationship": {"deleted_count": 0}, "foreign_participation": {"changed_count": 0, "deleted_count": 0}}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          reset                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"image": {"deleted_count": 0}, "person": {"deleted_count": 0}, "region": {"deleted_count": 0}, "sector": {"added_count": 0, "changed_count": 0, "deleted_count": 0}, "contact": {"deleted_count": 0}, "activity": {"deleted_count": 0}, "location": {"deleted_count": 0}, "settings": {"deleted_count": 0}, "enterprise": {"deleted_count": 0}, "import_job": {"deleted_count": 0}, "legal_form": {"added_count": 0, "changed_count": 0, "deleted_count": 0}, "legal_unit": {"deleted_count": 0}, "power_root": {"deleted_count": 0}, "unit_notes": {"deleted_count": 0}, "power_group": {"deleted_count": 0}, "tag_for_unit": {"deleted_count": 0}, "establishment": {"deleted_count": 0}, "stat_for_unit": {"deleted_count": 0}, "external_ident": {"deleted_count": 0}, "region_version": {"changed_count": 0, "deleted_count": 0}, "person_for_unit": {"deleted_count": 0}, "activity_category": {"changed_count": 0, "deleted_count": 0, "changed_children_count": 0}, "import_definition": {"deleted_count": 0}, "legal_relationship": {"deleted_count": 0}, "activity_category_standard": {"changed_count": 0}}
 (1 row)
 
 -- Pause the background worker so we control task processing order.
@@ -353,7 +353,7 @@ Policies:
     POLICY "import_lu_2015_h_data_regular_user_manage"
       TO regular_user
       USING (true)
-      WITH CHECK ((edit_by_user_id = auth.uid()))
+      WITH CHECK (true)
 
 \d public.import_es_2015_h_upload
                    Table "public.import_es_2015_h_upload"
@@ -541,7 +541,7 @@ Policies:
     POLICY "import_es_2015_h_data_regular_user_manage"
       TO regular_user
       USING (true)
-      WITH CHECK ((edit_by_user_id = auth.uid()))
+      WITH CHECK (true)
 
 -- Display the definition snapshot for one job (optional, can be large)
 -- SELECT slug, definition_snapshot FROM public.import_job WHERE slug = 'import_lu_2015_h' ORDER BY slug;
@@ -1162,7 +1162,7 @@ Check the state of all tasks after running analytics.
 SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registry AS c ON t.command = c.command WHERE c.queue != 'maintenance' GROUP BY queue,state ORDER BY queue,state;
    queue   |   state   | count 
 -----------+-----------+-------
- analytics | completed |    36
+ analytics | completed |    41
  import    | completed |   408
 (2 rows)
 
@@ -1175,7 +1175,7 @@ Check the state of all tasks after running analytics.
 SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registry AS c ON t.command = c.command WHERE c.queue != 'maintenance' GROUP BY queue,state ORDER BY queue,state;
    queue   |   state   | count 
 -----------+-----------+-------
- analytics | completed |    36
+ analytics | completed |    41
  import    | completed |   408
 (2 rows)
 

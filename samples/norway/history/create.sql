@@ -411,12 +411,20 @@ $$;
 
 -- Example selection for export to file.¨
 \echo get_legal_units_by_year
+-- Each unit is born no later than 1 January of the first sample year that lists it: the import
+-- refuses a row whose unit is born in a later year than its valid_from (test 418), and BRREG's
+-- dates are today's, not the sample year's. The same date in every year's file. The dates are
+-- ISO text (brreg.enhet, brreg.underenhet), so they compare as text.
 CREATE OR REPLACE FUNCTION gh.get_legal_units_by_year(target_year INT)
 RETURNS SETOF brreg.enhet LANGUAGE sql AS
 $$
-SELECT legal_unit.*
+SELECT (jsonb_populate_record(legal_unit, jsonb_build_object('stiftelsesdato',
+           CASE WHEN legal_unit."stiftelsesdato" > (first.year::int || '-01-01')
+                THEN first.year::int || '-01-01' ELSE legal_unit."stiftelsesdato" END))).*
 FROM gh.sample AS sample
 JOIN LATERAL jsonb_populate_record(NULL::brreg.enhet, sample.legal_unit) AS legal_unit ON true
+JOIN LATERAL (SELECT min(s.year) AS year FROM gh.sample AS s
+               WHERE s.legal_unit->>'organisasjonsnummer' = legal_unit."organisasjonsnummer") AS first ON true
 WHERE sample.year = target_year;
 $$;
 
@@ -425,9 +433,13 @@ $$;
 CREATE OR REPLACE FUNCTION gh.get_establishments_by_year(target_year INT)
 RETURNS SETOF brreg.underenhet LANGUAGE sql AS
 $$
-SELECT establishment.*
+SELECT (jsonb_populate_record(establishment, jsonb_build_object('oppstartsdato',
+           CASE WHEN establishment."oppstartsdato" > (first.year::int || '-01-01')
+                THEN first.year::int || '-01-01' ELSE establishment."oppstartsdato" END))).*
 FROM gh.sample AS sample
 JOIN LATERAL jsonb_populate_recordset(NULL::brreg.underenhet, sample.establishments) AS establishment ON true
+JOIN LATERAL (SELECT min(s.year) AS year FROM gh.sample AS s, jsonb_array_elements(s.establishments) AS e
+               WHERE e->>'organisasjonsnummer' = establishment."organisasjonsnummer") AS first ON true
 WHERE sample.year = target_year;
 $$;
 
