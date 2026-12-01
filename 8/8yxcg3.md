@@ -32,12 +32,13 @@ Inputs in ~/Downloads/statbus-maroc/: the corrected script 'script_preparation_e
 ## Depends on
 
 ## Acceptance
-- [ ] The script, run in R in a UTF-8 and a Latin-1 (Windows-like) session, writes the same CSV and the same answer list
+- [x] The script, run in R in a UTF-8 and a Latin-1 (Windows-like) session, writes the same CSV and the same answer list
 - [ ] Uploaded on a StatBus slot, the job's rows in error are exactly the answer list's rows, with the expected messages; the comparison is saved in tmp/
 - [ ] [Owner] jhf reads the script and the French explanation and accepts them; recorded in a task note; outcome: sent to the client, or revised as he says
 
 ## Notes
 
 
+check 1: Rscript in LC_ALL=fr_FR.UTF-8 and fr_FR.ISO8859-1: both CSVs byte-identical (cmp), sha1 csv d7a21b3c, answers a0af36bd
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
