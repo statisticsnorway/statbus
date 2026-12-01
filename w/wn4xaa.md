@@ -39,8 +39,8 @@ Built (4765f6059, branch review/wn4xaa-ci-verdicts): .github/workflows/ci-verdic
 
 ## Acceptance
 - [x] [Owner] decides: build it, or drop it; recorded in Notes; build leads to checks 2 to 4, drop closes the task
-- [ ] After the first push to master carrying ci-verdicts.yaml, the agent who pushed lists branch ci-verdicts (git ls-tree -r origin/ci-verdicts) and records here that it holds verdicts/<sha>/<workflow>@<run>.json for each gated workflow's run at that commit, each within a minute of the run finishing
-- [x] The workflow-status reads of ./sb release check (CheckWorkflowAtCommit in workflow_check.go: images, fast-tests, go-test, app-build-lint, harness-selftest) answer green from the ledger with no REST call to /actions/workflows/*/runs; release assets and stable's job completeness are out of scope and stay on REST
+- [ ] After the first push to master carrying ci-verdicts.yaml, the agent who pushed lists branch ci-verdicts (git ls-tree -r origin/ci-verdicts) and records here that it holds verdicts/<sha>/<workflow>@<run_id>.<attempt>.json for each gated workflow's run at that commit, each within a minute of the run finishing
+- [x] The workflow-status reads of ./sb release check (CheckWorkflowAtCommit in workflow_check.go: images, fast-tests, go-test, app-build-lint, harness-selftest) answer green from the ledger with no REST call to /actions/workflows/*/runs; release assets and manifests, the Release workflow at a tag, and stable's job completeness are out of scope and stay on REST
 - [ ] [Owner] jhf reviews the branch before it is pushed to master; recorded in a task note; outcome: pushed, or revised as he says
 
 ## Questions
