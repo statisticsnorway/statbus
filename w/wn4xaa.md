@@ -33,7 +33,7 @@ What: one line per finished workflow run, {sha, workflow, conclusion, run_id, fi
 Example after a push of abc123: verdicts/abc123.jsonl on branch ci-verdicts holds lines like {"sha":"abc123","workflow":"Fast Tests","conclusion":"success","run_id":45426056166,"finished_at":"2026-11-26T20:30:00Z"}. Changes: (1) .github/workflows/ci-verdicts.yaml, on workflow_run completed, appends the line and pushes (GITHUB_TOKEN with contents: write); (2) cli/internal/release/workflow_check.go reads the file first, REST as fallback; (3) the agents' CI instruction (AGENTS.md: gh run list) reads the file instead. Alternatives considered: a webhook receiver on niue (adds a secret and a daemon), or keep polling at a polite rate (no change). Priority: low unless the quota bites again.
 
 ## Acceptance
-- [ ] [Owner] decides: build it, or drop it; recorded in Notes
+- [x] [Owner] decides: build it, or drop it; recorded in Notes
 - [ ] After a push, verdicts/<sha>.jsonl on branch ci-verdicts lists every CI workflow's conclusion within a minute of each finishing
 - [ ] ./sb release preflight passes a release cut with zero GitHub REST status calls, reading the verdicts file
 
@@ -53,6 +53,7 @@ Example after a push of abc123: verdicts/abc123.jsonl on branch ci-verdicts hold
 ## Notes
 jhf 2026-12-01 13:33: 'Then you complete wn4xaa - but I review before you push to remote master.' Decision: build it (check 1).
 
+check 1: jhf 2026-12-01 13:33 decided build it, reviewed before it reaches master.
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf
