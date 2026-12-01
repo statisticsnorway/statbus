@@ -22,7 +22,7 @@ CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_c
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
-    SELECT id, p_slug, p_from, 'infinity', 'Test 435 ' || p_slug, false, p_columns
+    SELECT id, p_slug, p_from, 'infinity', 'Test 435 ' || p_slug, 'never', p_columns
       FROM public.import_definition WHERE slug = p_definition;
     EXECUTE format('UPDATE public.import_job SET empty_cells = %L WHERE slug = %L', p_empty_cells, p_slug);
 END $$;
@@ -121,7 +121,7 @@ SELECT valid_from, name, unit_size FROM pg_temp.es('435000102');
 \echo "435.6 a job created without an answer takes its definition's: here upsert"
 UPDATE public.import_definition SET empty_cells = 'upsert' WHERE slug = 'legal_unit_job_provided';
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
-SELECT id, 'import_435_from_definition', '2026-01-01', 'infinity', 'Test 435 from definition', false, ARRAY['tax_ident', 'unit_size_code']
+SELECT id, 'import_435_from_definition', '2026-01-01', 'infinity', 'Test 435 from definition', 'never', ARRAY['tax_ident', 'unit_size_code']
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 SELECT slug, empty_cells FROM public.import_job WHERE slug = 'import_435_from_definition';
 

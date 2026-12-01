@@ -62,7 +62,8 @@ BEGIN
         RAISE DEBUG '[Job Clone] Copying data from % to %', v_source_job.upload_table_name, v_new_job.upload_table_name;
         SELECT array_agg(c.column_name::text ORDER BY c.ordinal_position) INTO v_source_columns
         FROM information_schema.columns AS c
-        WHERE c.table_schema = 'public' AND c.table_name = v_source_job.upload_table_name;
+        WHERE c.table_schema = 'public' AND c.table_name = v_source_job.upload_table_name
+          AND c.column_name <> 'row_id';  -- the upload's own line number, not a file column
         PERFORM admin.import_job_keep_ignored_columns(v_new_job.id, v_source_columns);
         -- The clone states the source's file columns before its rows (import_job.upload_columns), so it
         -- writes what the source wrote. A source from before jobs stated them carried its whole upload table.
@@ -70,7 +71,8 @@ BEGIN
            SET upload_columns = COALESCE(v_source_job.upload_columns, v_source_columns)
          WHERE id = v_new_job.id;
         SELECT string_agg(format('%I', col), ', ') INTO v_column_list FROM unnest(v_source_columns) AS col;
-        EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I',
+        -- In the source's line order, so the clone numbers its rows as the source did.
+        EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I ORDER BY row_id',
                        v_new_job.upload_table_name, v_column_list, v_column_list, v_source_job.upload_table_name);
         
         -- The AFTER INSERT trigger on the new upload table will automatically set the

@@ -75,13 +75,13 @@ SELECT
   'Import Job for BRREG Hovedenhet 2025 Selection',
   'This job handles the import of BRREG Hovedenhet selection data for 2025.',
   (SELECT id FROM public.user WHERE email = 'test.admin@statbus.org'),
-  false
+  'never'
 FROM def_he
 ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
 
 \echo "Load LU data FIRST"
-\copy public.import_hovedenhet_2025_selection_upload FROM 'samples/norway/legal_unit/enheter-selection.csv' WITH CSV HEADER
+\copy public.import_hovedenhet_2025_selection_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/legal_unit/enheter-selection.csv' WITH CSV HEADER
 
 \echo "Create import job for ES (underenhet) - uploaded SECOND"
 WITH def_ue AS (
@@ -105,13 +105,13 @@ SELECT
   'Import Job for BRREG Underenhet 2025 Selection',
   'This job handles the import of BRREG Underenhet selection data for 2025.',
   (SELECT id FROM public.user WHERE email = 'test.admin@statbus.org'),
-  false
+  'never'
 FROM def_ue
 ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
 
 \echo "Load ES data SECOND (lower priority than LU)"
-\copy public.import_underenhet_2025_selection_upload FROM 'samples/norway/establishment/underenheter-selection.csv' WITH CSV HEADER
+\copy public.import_underenhet_2025_selection_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/establishment/underenheter-selection.csv' WITH CSV HEADER
 
 \echo "Check import job state before processing"
 SELECT slug, state, total_rows, imported_rows

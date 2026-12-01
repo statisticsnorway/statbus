@@ -236,7 +236,7 @@ create_job() { # slug definition valid_from(empty: dates per row) description
     local valid_cols="" valid_vals=""
     if [ -n "$3" ]; then valid_cols=", default_valid_from, default_valid_to"; valid_vals=", '$3'::date, 'infinity'::date"; fi
     sb_psql -c "INSERT INTO public.import_job (definition_id, slug, description, edit_comment, user_id, review${valid_cols})
-        SELECT d.id, '$1', '$4', 'BRREG ${KIND} ${MONTH}', u.id, false${valid_vals}
+        SELECT d.id, '$1', '$4', 'BRREG ${KIND} ${MONTH}', u.id, 'never'${valid_vals}
         FROM public.import_definition d, public.user u WHERE d.slug = '$2' AND u.email = '${USER_EMAIL}';" > /dev/null
 }
 slugs=""
@@ -244,13 +244,14 @@ add_job() { # slug definition valid_from file columns description
     [ "$(wc -l < "$4")" -gt 1 ] || { echo "no rows for $1"; return 0; }
     create_job "$1" "$2" "$3" "$6"
     # The job states its file's columns before the rows (public.import_job.upload_columns):
-    # the \copy column list, or every column of the upload table when it names none.
-    if [ -n "$5" ]; then
-        state_upload_columns "$1" "$(echo "$5" | tr -d '() ')"
+    # the \copy column list, or every file column of the upload table when it names none.
+    local columns="$5"
+    if [ -n "$columns" ]; then
+        state_upload_columns "$1" "$(echo "$columns" | tr -d '() ')"
     else
-        state_upload_columns_of_table "$1"
+        columns="($(state_upload_columns_of_table "$1"))"
     fi
-    sb_psql -c "\\copy public.$1_upload $5 FROM '$4' WITH CSV HEADER"
+    sb_psql -c "\\copy public.$1_upload $columns FROM '$4' WITH CSV HEADER"
     slugs="${slugs:+$slugs,}'$1'"
 }
 if [ "$DELETIONS_ONLY" = 0 ]; then

@@ -83,7 +83,7 @@ ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
 
 \echo "Load konsern legal-unit data FIRST"
-\copy public.import_403_konsern_lu_upload FROM 'samples/norway/legal_unit/konsern-enheter.csv' WITH CSV HEADER
+\copy public.import_403_konsern_lu_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/legal_unit/konsern-enheter.csv' WITH CSV HEADER
 
 \echo "Create import job for konsern relationships (roller) - uploaded SECOND"
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_roller_2025')
@@ -96,7 +96,7 @@ ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
 
 \echo "Load konsern relationship data SECOND (lower priority than LU)"
-\copy public.import_403_konsern_rel_upload FROM 'samples/norway/legal_relationship/konsern-roller.csv' WITH CSV HEADER
+\copy public.import_403_konsern_rel_upload(influencing_tax_ident,influenced_tax_ident,rel_type_code,percentage) FROM 'samples/norway/legal_relationship/konsern-roller.csv' WITH CSV HEADER
 
 COMMIT;
 

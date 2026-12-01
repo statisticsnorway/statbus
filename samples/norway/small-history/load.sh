@@ -47,28 +47,30 @@ for YEAR in $YEARS; do
     # Create import jobs for hovedenhet (legal units)
     $WORKSPACE/sb psql -c "
     WITH def AS (SELECT id FROM public.import_definition where slug = 'brreg_hovedenhet_2024')
-    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, user_id)
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, user_id, review)
     SELECT def.id,
            'import_hovedenhet_${YEAR}_small_history',
            '${YEAR}-01-01'::DATE,
            'infinity'::DATE,
            'Import Job for BRREG Hovedenhet ${YEAR} Small History',
            'This job handles the import of BRREG Hovedenhet small history data for ${YEAR}.',
-           (select id from public.user where email = '${USER_EMAIL}')
+           (select id from public.user where email = '${USER_EMAIL}'),
+           'never'
     FROM def
     ON CONFLICT (slug) DO NOTHING;"
 
     # Create import jobs for underenhet (establishments)
     $WORKSPACE/sb psql -c "
     WITH def AS (SELECT id FROM public.import_definition where slug = 'brreg_underenhet_2024')
-    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, user_id)
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, user_id, review)
     SELECT def.id,
            'import_underenhet_${YEAR}_small_history',
            '${YEAR}-01-01'::DATE,
            'infinity'::DATE,
            'Import Job for BRREG Underenhet ${YEAR} Small History',
            'This job handles the import of BRREG Underenhet small history data for ${YEAR}.',
-           (select id from public.user where email = '${USER_EMAIL}')
+           (select id from public.user where email = '${USER_EMAIL}'),
+           'never'
     FROM def
     ON CONFLICT (slug) DO NOTHING;"
 done
@@ -79,13 +81,13 @@ for YEAR in $YEARS; do
 
     # Load hovedenhet (legal units) data
     echo "Loading hovedenhet data for $YEAR"
-    state_upload_columns_of_table "import_hovedenhet_${YEAR}_small_history"
-    $WORKSPACE/sb psql -c "\copy public.import_hovedenhet_${YEAR}_small_history_upload FROM 'samples/norway/small-history/${YEAR}-enheter.csv' WITH CSV HEADER;"
+    columns=$(state_upload_columns_of_table "import_hovedenhet_${YEAR}_small_history")
+    $WORKSPACE/sb psql -c "\copy public.import_hovedenhet_${YEAR}_small_history_upload ($columns) FROM 'samples/norway/small-history/${YEAR}-enheter.csv' WITH CSV HEADER;"
 
     # Load underenhet (establishments) data
     echo "Loading underenhet data for $YEAR"
-    state_upload_columns_of_table "import_underenhet_${YEAR}_small_history"
-    $WORKSPACE/sb psql -c "\copy public.import_underenhet_${YEAR}_small_history_upload FROM 'samples/norway/small-history/${YEAR}-underenheter.csv' WITH CSV HEADER;"
+    columns=$(state_upload_columns_of_table "import_underenhet_${YEAR}_small_history")
+    $WORKSPACE/sb psql -c "\copy public.import_underenhet_${YEAR}_small_history_upload ($columns) FROM 'samples/norway/small-history/${YEAR}-underenheter.csv' WITH CSV HEADER;"
 done
 
 #echo "Running worker processing to process import jobs"

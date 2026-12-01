@@ -70,7 +70,7 @@ SELECT def.id,
        'Import Job for BRREG Hovedenhet ${YEAR} Selection',
        'This job handles the import of BRREG Hovedenhet selection data for ${YEAR}.',
        (select id from public.user where email = '${USER_EMAIL}'),
-       false
+       'never'
 FROM def
 ON CONFLICT (slug) DO NOTHING;"
 
@@ -85,7 +85,7 @@ SELECT def.id,
        'Import Job for BRREG Underenhet ${YEAR} Selection',
        'This job handles the import of BRREG Underenhet selection data for ${YEAR}.',
        (select id from public.user where email = '${USER_EMAIL}'),
-       false
+       'never'
 FROM def
 ON CONFLICT (slug) DO NOTHING;"
 
@@ -94,13 +94,13 @@ echo "Loading data into import tables"
 # (Docker psql runs with -w /statbus, so relative paths resolve correctly)
 # Load hovedenhet (legal units) data
 echo "Loading hovedenhet selection data"
-state_upload_columns_of_table "import_hovedenhet_${YEAR}_selection"
-sb_psql -c "\copy public.import_hovedenhet_${YEAR}_selection_upload FROM 'samples/norway/legal_unit/enheter-selection.csv' WITH CSV HEADER;"
+columns=$(state_upload_columns_of_table "import_hovedenhet_${YEAR}_selection")
+sb_psql -c "\copy public.import_hovedenhet_${YEAR}_selection_upload ($columns) FROM 'samples/norway/legal_unit/enheter-selection.csv' WITH CSV HEADER;"
 
 # Load underenhet (establishments) data
 echo "Loading underenhet selection data"
-state_upload_columns_of_table "import_underenhet_${YEAR}_selection"
-sb_psql -c "\copy public.import_underenhet_${YEAR}_selection_upload FROM 'samples/norway/establishment/underenheter-selection.csv' WITH CSV HEADER;"
+columns=$(state_upload_columns_of_table "import_underenhet_${YEAR}_selection")
+sb_psql -c "\copy public.import_underenhet_${YEAR}_selection_upload ($columns) FROM 'samples/norway/establishment/underenheter-selection.csv' WITH CSV HEADER;"
 
 # Import roller (legal relationships) selection
 echo "Seeding legal relationship types"
@@ -120,13 +120,13 @@ SELECT def.id,
        'Import Job for BRREG Roller ${YEAR} Selection',
        'This job imports org-to-org controlling relationships from BRREG roller selection data.',
        (select id from public.user where email = '${USER_EMAIL}'),
-       false
+       'never'
 FROM def
 ON CONFLICT (slug) DO NOTHING;"
 
 echo "Loading roller selection data"
-state_upload_columns_of_table "import_roller_${YEAR}_selection"
-sb_psql -c "\copy public.import_roller_${YEAR}_selection_upload FROM 'samples/norway/legal_relationship/roller-selection.csv' WITH CSV HEADER;"
+columns=$(state_upload_columns_of_table "import_roller_${YEAR}_selection")
+sb_psql -c "\copy public.import_roller_${YEAR}_selection_upload ($columns) FROM 'samples/norway/legal_relationship/roller-selection.csv' WITH CSV HEADER;"
 
 echo "Checking import job states"
 sb_psql -c "SELECT slug, state FROM public.import_job WHERE slug LIKE '%selection' ORDER BY slug;"

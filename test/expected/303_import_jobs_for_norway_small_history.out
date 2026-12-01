@@ -103,63 +103,66 @@ FROM def RETURNING slug, description, note, default_valid_from, default_valid_to
 \echo Verify the concrete tables of one import job
 Verify the concrete tables of one import job
 \d public.import_lu_2015_sht_upload
-                     Table "public.import_lu_2015_sht_upload"
-                  Column                   | Type | Collation | Nullable | Default 
--------------------------------------------+------+-----------+----------+---------
- organisasjonsnummer                       | text |           |          | 
- navn                                      | text |           |          | 
- organisasjonsform.kode                    | text |           |          | 
- organisasjonsform.beskrivelse             | text |           |          | 
- naeringskode1.kode                        | text |           |          | 
- naeringskode1.beskrivelse                 | text |           |          | 
- naeringskode2.kode                        | text |           |          | 
- naeringskode2.beskrivelse                 | text |           |          | 
- naeringskode3.kode                        | text |           |          | 
- naeringskode3.beskrivelse                 | text |           |          | 
- hjelpeenhetskode.kode                     | text |           |          | 
- hjelpeenhetskode.beskrivelse              | text |           |          | 
- harRegistrertAntallAnsatte                | text |           |          | 
- antallAnsatte                             | text |           |          | 
- hjemmeside                                | text |           |          | 
- postadresse.adresse                       | text |           |          | 
- postadresse.poststed                      | text |           |          | 
- postadresse.postnummer                    | text |           |          | 
- postadresse.kommune                       | text |           |          | 
- postadresse.kommunenummer                 | text |           |          | 
- postadresse.land                          | text |           |          | 
- postadresse.landkode                      | text |           |          | 
- forretningsadresse.adresse                | text |           |          | 
- forretningsadresse.poststed               | text |           |          | 
- forretningsadresse.postnummer             | text |           |          | 
- forretningsadresse.kommune                | text |           |          | 
- forretningsadresse.kommunenummer          | text |           |          | 
- forretningsadresse.land                   | text |           |          | 
- forretningsadresse.landkode               | text |           |          | 
- institusjonellSektorkode.kode             | text |           |          | 
- institusjonellSektorkode.beskrivelse      | text |           |          | 
- sisteInnsendteAarsregnskap                | text |           |          | 
- registreringsdatoenhetsregisteret         | text |           |          | 
- stiftelsesdato                            | text |           |          | 
- registrertIMvaRegisteret                  | text |           |          | 
- frivilligMvaRegistrertBeskrivelser        | text |           |          | 
- registrertIFrivillighetsregisteret        | text |           |          | 
- registrertIForetaksregisteret             | text |           |          | 
- registrertIStiftelsesregisteret           | text |           |          | 
- konkurs                                   | text |           |          | 
- konkursdato                               | text |           |          | 
- underAvvikling                            | text |           |          | 
- underAvviklingDato                        | text |           |          | 
- underTvangsavviklingEllerTvangsopplosning | text |           |          | 
- tvangsopplostPgaManglendeDagligLederDato  | text |           |          | 
- tvangsopplostPgaManglendeRevisorDato      | text |           |          | 
- tvangsopplostPgaManglendeRegnskapDato     | text |           |          | 
- tvangsopplostPgaMangelfulltStyreDato      | text |           |          | 
- tvangsavvikletPgaManglendeSlettingDato    | text |           |          | 
- overordnetEnhet                           | text |           |          | 
- maalform                                  | text |           |          | 
- vedtektsdato                              | text |           |          | 
- vedtektsfestetFormaal                     | text |           |          | 
- aktivitet                                 | text |           |          | 
+                                 Table "public.import_lu_2015_sht_upload"
+                  Column                   |  Type   | Collation | Nullable |           Default            
+-------------------------------------------+---------+-----------+----------+------------------------------
+ row_id                                    | integer |           | not null | generated always as identity
+ organisasjonsnummer                       | text    |           |          | 
+ navn                                      | text    |           |          | 
+ organisasjonsform.kode                    | text    |           |          | 
+ organisasjonsform.beskrivelse             | text    |           |          | 
+ naeringskode1.kode                        | text    |           |          | 
+ naeringskode1.beskrivelse                 | text    |           |          | 
+ naeringskode2.kode                        | text    |           |          | 
+ naeringskode2.beskrivelse                 | text    |           |          | 
+ naeringskode3.kode                        | text    |           |          | 
+ naeringskode3.beskrivelse                 | text    |           |          | 
+ hjelpeenhetskode.kode                     | text    |           |          | 
+ hjelpeenhetskode.beskrivelse              | text    |           |          | 
+ harRegistrertAntallAnsatte                | text    |           |          | 
+ antallAnsatte                             | text    |           |          | 
+ hjemmeside                                | text    |           |          | 
+ postadresse.adresse                       | text    |           |          | 
+ postadresse.poststed                      | text    |           |          | 
+ postadresse.postnummer                    | text    |           |          | 
+ postadresse.kommune                       | text    |           |          | 
+ postadresse.kommunenummer                 | text    |           |          | 
+ postadresse.land                          | text    |           |          | 
+ postadresse.landkode                      | text    |           |          | 
+ forretningsadresse.adresse                | text    |           |          | 
+ forretningsadresse.poststed               | text    |           |          | 
+ forretningsadresse.postnummer             | text    |           |          | 
+ forretningsadresse.kommune                | text    |           |          | 
+ forretningsadresse.kommunenummer          | text    |           |          | 
+ forretningsadresse.land                   | text    |           |          | 
+ forretningsadresse.landkode               | text    |           |          | 
+ institusjonellSektorkode.kode             | text    |           |          | 
+ institusjonellSektorkode.beskrivelse      | text    |           |          | 
+ sisteInnsendteAarsregnskap                | text    |           |          | 
+ registreringsdatoenhetsregisteret         | text    |           |          | 
+ stiftelsesdato                            | text    |           |          | 
+ registrertIMvaRegisteret                  | text    |           |          | 
+ frivilligMvaRegistrertBeskrivelser        | text    |           |          | 
+ registrertIFrivillighetsregisteret        | text    |           |          | 
+ registrertIForetaksregisteret             | text    |           |          | 
+ registrertIStiftelsesregisteret           | text    |           |          | 
+ konkurs                                   | text    |           |          | 
+ konkursdato                               | text    |           |          | 
+ underAvvikling                            | text    |           |          | 
+ underAvviklingDato                        | text    |           |          | 
+ underTvangsavviklingEllerTvangsopplosning | text    |           |          | 
+ tvangsopplostPgaManglendeDagligLederDato  | text    |           |          | 
+ tvangsopplostPgaManglendeRevisorDato      | text    |           |          | 
+ tvangsopplostPgaManglendeRegnskapDato     | text    |           |          | 
+ tvangsopplostPgaMangelfulltStyreDato      | text    |           |          | 
+ tvangsavvikletPgaManglendeSlettingDato    | text    |           |          | 
+ overordnetEnhet                           | text    |           |          | 
+ maalform                                  | text    |           |          | 
+ vedtektsdato                              | text    |           |          | 
+ vedtektsfestetFormaal                     | text    |           |          | 
+ aktivitet                                 | text    |           |          | 
+Indexes:
+    "import_lu_2015_sht_upload_pkey" PRIMARY KEY, btree (row_id)
 Triggers:
     import_lu_2015_sht_upload_check_state_before_insert BEFORE INSERT ON import_lu_2015_sht_upload FOR EACH STATEMENT EXECUTE FUNCTION admin.check_import_job_state_for_insert('import_lu_2015_sht')
     import_lu_2015_sht_upload_update_state_after_insert AFTER INSERT ON import_lu_2015_sht_upload FOR EACH STATEMENT EXECUTE FUNCTION admin.update_import_job_state_after_insert('import_lu_2015_sht')
@@ -2198,45 +2201,48 @@ SELECT jsonb_pretty(public.remove_ephemeral_data_from_hierarchy(definition_snaps
 (1 row)
 
 \d public.import_es_2015_sht_upload
-                  Table "public.import_es_2015_sht_upload"
-               Column               | Type | Collation | Nullable | Default 
-------------------------------------+------+-----------+----------+---------
- organisasjonsnummer                | text |           |          | 
- navn                               | text |           |          | 
- organisasjonsform.kode             | text |           |          | 
- organisasjonsform.beskrivelse      | text |           |          | 
- naeringskode1.kode                 | text |           |          | 
- naeringskode1.beskrivelse          | text |           |          | 
- naeringskode2.kode                 | text |           |          | 
- naeringskode2.beskrivelse          | text |           |          | 
- naeringskode3.kode                 | text |           |          | 
- naeringskode3.beskrivelse          | text |           |          | 
- hjelpeenhetskode.kode              | text |           |          | 
- hjelpeenhetskode.beskrivelse       | text |           |          | 
- harRegistrertAntallAnsatte         | text |           |          | 
- antallAnsatte                      | text |           |          | 
- hjemmeside                         | text |           |          | 
- postadresse.adresse                | text |           |          | 
- postadresse.poststed               | text |           |          | 
- postadresse.postnummer             | text |           |          | 
- postadresse.kommune                | text |           |          | 
- postadresse.kommunenummer          | text |           |          | 
- postadresse.land                   | text |           |          | 
- postadresse.landkode               | text |           |          | 
- beliggenhetsadresse.adresse        | text |           |          | 
- beliggenhetsadresse.poststed       | text |           |          | 
- beliggenhetsadresse.postnummer     | text |           |          | 
- beliggenhetsadresse.kommune        | text |           |          | 
- beliggenhetsadresse.kommunenummer  | text |           |          | 
- beliggenhetsadresse.land           | text |           |          | 
- beliggenhetsadresse.landkode       | text |           |          | 
- registreringsdatoIEnhetsregisteret | text |           |          | 
- frivilligMvaRegistrertBeskrivelser | text |           |          | 
- registrertIMvaregisteret           | text |           |          | 
- oppstartsdato                      | text |           |          | 
- datoEierskifte                     | text |           |          | 
- overordnetEnhet                    | text |           |          | 
- nedleggelsesdato                   | text |           |          | 
+                              Table "public.import_es_2015_sht_upload"
+               Column               |  Type   | Collation | Nullable |           Default            
+------------------------------------+---------+-----------+----------+------------------------------
+ row_id                             | integer |           | not null | generated always as identity
+ organisasjonsnummer                | text    |           |          | 
+ navn                               | text    |           |          | 
+ organisasjonsform.kode             | text    |           |          | 
+ organisasjonsform.beskrivelse      | text    |           |          | 
+ naeringskode1.kode                 | text    |           |          | 
+ naeringskode1.beskrivelse          | text    |           |          | 
+ naeringskode2.kode                 | text    |           |          | 
+ naeringskode2.beskrivelse          | text    |           |          | 
+ naeringskode3.kode                 | text    |           |          | 
+ naeringskode3.beskrivelse          | text    |           |          | 
+ hjelpeenhetskode.kode              | text    |           |          | 
+ hjelpeenhetskode.beskrivelse       | text    |           |          | 
+ harRegistrertAntallAnsatte         | text    |           |          | 
+ antallAnsatte                      | text    |           |          | 
+ hjemmeside                         | text    |           |          | 
+ postadresse.adresse                | text    |           |          | 
+ postadresse.poststed               | text    |           |          | 
+ postadresse.postnummer             | text    |           |          | 
+ postadresse.kommune                | text    |           |          | 
+ postadresse.kommunenummer          | text    |           |          | 
+ postadresse.land                   | text    |           |          | 
+ postadresse.landkode               | text    |           |          | 
+ beliggenhetsadresse.adresse        | text    |           |          | 
+ beliggenhetsadresse.poststed       | text    |           |          | 
+ beliggenhetsadresse.postnummer     | text    |           |          | 
+ beliggenhetsadresse.kommune        | text    |           |          | 
+ beliggenhetsadresse.kommunenummer  | text    |           |          | 
+ beliggenhetsadresse.land           | text    |           |          | 
+ beliggenhetsadresse.landkode       | text    |           |          | 
+ registreringsdatoIEnhetsregisteret | text    |           |          | 
+ frivilligMvaRegistrertBeskrivelser | text    |           |          | 
+ registrertIMvaregisteret           | text    |           |          | 
+ oppstartsdato                      | text    |           |          | 
+ datoEierskifte                     | text    |           |          | 
+ overordnetEnhet                    | text    |           |          | 
+ nedleggelsesdato                   | text    |           |          | 
+Indexes:
+    "import_es_2015_sht_upload_pkey" PRIMARY KEY, btree (row_id)
 Triggers:
     import_es_2015_sht_upload_check_state_before_insert BEFORE INSERT ON import_es_2015_sht_upload FOR EACH STATEMENT EXECUTE FUNCTION admin.check_import_job_state_for_insert('import_es_2015_sht')
     import_es_2015_sht_upload_update_state_after_insert AFTER INSERT ON import_es_2015_sht_upload FOR EACH STATEMENT EXECUTE FUNCTION admin.update_import_job_state_after_insert('import_es_2015_sht')
@@ -4220,40 +4226,40 @@ ORDER BY slug;
 
 \echo "Loading historical units"
 "Loading historical units"
-\copy public.import_lu_2015_sht_upload FROM 'samples/norway/small-history/2015-enheter.csv' WITH CSV HEADER;
+\copy public.import_lu_2015_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2015-enheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_lu_2015_sht
 Processing tasks for import_lu_2015_sht
 CALL worker.process_tasks(p_queue => 'import');
-\copy public.import_lu_2016_sht_upload FROM 'samples/norway/small-history/2016-enheter.csv' WITH CSV HEADER;
+\copy public.import_lu_2016_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2016-enheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_lu_2016_sht with DEBUG1
 Processing tasks for import_lu_2016_sht with DEBUG1
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\copy public.import_lu_2017_sht_upload FROM 'samples/norway/small-history/2017-enheter.csv' WITH CSV HEADER;
+\copy public.import_lu_2017_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2017-enheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_lu_2017_sht
 Processing tasks for import_lu_2017_sht
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\copy public.import_lu_2018_sht_upload FROM 'samples/norway/small-history/2018-enheter.csv' WITH CSV HEADER;
+\copy public.import_lu_2018_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2018-enheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_lu_2018_sht
 Processing tasks for import_lu_2018_sht
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\copy public.import_es_2015_sht_upload FROM 'samples/norway/small-history/2015-underenheter.csv' WITH CSV HEADER;
+\copy public.import_es_2015_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2015-underenheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_es_2015_sht
 Processing tasks for import_es_2015_sht
 CALL worker.process_tasks(p_queue => 'import');
-\copy public.import_es_2016_sht_upload FROM 'samples/norway/small-history/2016-underenheter.csv' WITH CSV HEADER;
+\copy public.import_es_2016_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2016-underenheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_es_2016_sht
 Processing tasks for import_es_2016_sht
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\copy public.import_es_2017_sht_upload FROM 'samples/norway/small-history/2017-underenheter.csv' WITH CSV HEADER;
+\copy public.import_es_2017_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2017-underenheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_es_2017_sht
 Processing tasks for import_es_2017_sht
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\copy public.import_es_2018_sht_upload FROM 'samples/norway/small-history/2018-underenheter.csv' WITH CSV HEADER;
+\copy public.import_es_2018_sht_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2018-underenheter.csv' WITH CSV HEADER;
 \echo Processing tasks for import_es_2018_sht
 Processing tasks for import_es_2018_sht
 CALL worker.process_tasks(p_queue => 'import');

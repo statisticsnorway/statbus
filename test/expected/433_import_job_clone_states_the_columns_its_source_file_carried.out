@@ -31,7 +31,7 @@ $$;
 \echo "433.1 a base load: two legal units with a sector and a size"
 "433.1 a base load: two legal units with a sector and a size"
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
-SELECT id, 'import_433_base', '2025-01-01', 'infinity', 'Test 433 base', false,
+SELECT id, 'import_433_base', '2025-01-01', 'infinity', 'Test 433 base', 'never',
        ARRAY['tax_ident', 'name', 'sector_code', 'unit_size_code']
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 INSERT INTO public.import_433_base_upload (tax_ident, name, sector_code, unit_size_code) VALUES
@@ -55,7 +55,7 @@ SELECT * FROM pg_temp.lu_values('433');
 "433.2 a job whose file has tax_ident, name and unit_size_code, whose empty cells clear (upsert)"
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review,
                                upload_columns, empty_cells)
-SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', false,
+SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', 'never',
        ARRAY['tax_ident', 'name', 'unit_size_code'], 'upsert'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 INSERT INTO public.import_433_source_upload (tax_ident, name, unit_size_code) VALUES
@@ -122,7 +122,8 @@ SELECT slug, state, empty_cells, total_rows FROM public.import_job WHERE slug = 
 SELECT upload_columns @> ARRAY['tax_ident', 'name', 'sector_code', 'unit_size_code'] AS states_the_file_columns,
        upload_columns = (SELECT array_agg(c.column_name::text ORDER BY c.ordinal_position)
                            FROM information_schema.columns AS c
-                          WHERE c.table_schema = 'public' AND c.table_name = 'import_433_base_upload') AS states_the_whole_upload_table
+                          WHERE c.table_schema = 'public' AND c.table_name = 'import_433_base_upload'
+                            AND c.column_name <> 'row_id') AS states_the_whole_upload_table
   FROM public.import_job WHERE slug = 'import_433_old_clone';
  states_the_file_columns | states_the_whole_upload_table 
 -------------------------+-------------------------------

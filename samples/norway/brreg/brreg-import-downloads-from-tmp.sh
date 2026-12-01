@@ -79,12 +79,12 @@ SELECT def.id,
        'Import Job for BRREG Hovedenhet 2025 (Current)',
        'This job handles the import of current BRREG Hovedenhet data.',
        (select id from public.user where email = '${USER_EMAIL}'),
-       false
+       'never'
 FROM def
 ON CONFLICT (slug) DO UPDATE SET
     default_valid_from = '${TODAY}'::DATE,
     default_valid_to = 'infinity'::DATE,
-    review = false;"
+    review = 'never';"
 
 # Create import job for underenhet (establishments)
 sb_psql -c "
@@ -97,12 +97,12 @@ SELECT def.id,
        'Import Job for BRREG Underenhet 2025 (Current)',
        'This job handles the import of current BRREG Underenhet data.',
        (select id from public.user where email = '${USER_EMAIL}'),
-       false
+       'never'
 FROM def
 ON CONFLICT (slug) DO UPDATE SET
     default_valid_from = '${TODAY}'::DATE,
     default_valid_to = 'infinity'::DATE,
-    review = false;"
+    review = 'never';"
 
 # Load data into import tables. A job's upload table takes columns by position, so
 # each file is fitted to its definition's source columns first, as the monthly
@@ -117,8 +117,8 @@ fit_to_definition() { # definition_slug source fitted [fit options...]
 if [ -f "$legal_unit_file" ]; then
     echo "Loading hovedenhet data"
     fit_to_definition brreg_hovedenhet_2025 "$legal_unit_file" "$WORKSPACE/tmp/enheter-fitted.csv" --derive-status
-    state_upload_columns_of_table "import_hovedenhet_2025"
-    sb_psql -c "\copy public.import_hovedenhet_2025_upload FROM 'tmp/enheter-fitted.csv' WITH CSV HEADER DELIMITER ',' QUOTE '\"' ESCAPE '\"';"
+    columns=$(state_upload_columns_of_table "import_hovedenhet_2025")
+    sb_psql -c "\copy public.import_hovedenhet_2025_upload ($columns) FROM 'tmp/enheter-fitted.csv' WITH CSV HEADER DELIMITER ',' QUOTE '\"' ESCAPE '\"';"
 else
     echo "Warning: Legal unit file $legal_unit_file not found, skipping import"
 fi
@@ -126,8 +126,8 @@ fi
 if [ -f "$establishment_file" ]; then
     echo "Loading underenhet data"
     fit_to_definition brreg_underenhet_2025 "$establishment_file" "$WORKSPACE/tmp/underenheter-fitted.csv"
-    state_upload_columns_of_table "import_underenhet_2025"
-    sb_psql -c "\copy public.import_underenhet_2025_upload FROM 'tmp/underenheter-fitted.csv' WITH CSV HEADER DELIMITER ',' QUOTE '\"' ESCAPE '\"';"
+    columns=$(state_upload_columns_of_table "import_underenhet_2025")
+    sb_psql -c "\copy public.import_underenhet_2025_upload ($columns) FROM 'tmp/underenheter-fitted.csv' WITH CSV HEADER DELIMITER ',' QUOTE '\"' ESCAPE '\"';"
 else
     echo "Warning: Establishment file $establishment_file not found, skipping import"
 fi
@@ -156,17 +156,17 @@ if [ -f "$roller_file" ]; then
            'Import Job for BRREG Roller 2025 (Legal Relationships)',
            'This job imports org-to-org controlling relationships from BRREG roller data.',
            (select id from public.user where email = '${USER_EMAIL}'),
-           false
+           'never'
     FROM def
     ON CONFLICT (slug) DO UPDATE SET
         default_valid_from = '${TODAY}'::DATE,
         default_valid_to = 'infinity'::DATE,
-        review = false;"
+        review = 'never';"
 
     # Load data
     echo "Loading roller (legal relationships) data"
-    state_upload_columns_of_table "import_roller_2025"
-    sb_psql -c "\copy public.import_roller_2025_upload FROM 'tmp/roller_legal_relationships.csv' WITH CSV HEADER DELIMITER ',' QUOTE '\"' ESCAPE '\"';"
+    columns=$(state_upload_columns_of_table "import_roller_2025")
+    sb_psql -c "\copy public.import_roller_2025_upload ($columns) FROM 'tmp/roller_legal_relationships.csv' WITH CSV HEADER DELIMITER ',' QUOTE '\"' ESCAPE '\"';"
 fi
 
 echo "Checking import job states"

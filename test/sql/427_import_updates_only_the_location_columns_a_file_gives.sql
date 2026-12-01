@@ -38,7 +38,7 @@ $$;
 CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_columns text[], p_comment text)
 RETURNS void LANGUAGE sql AS $$
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, upload_columns)
-    SELECT id, p_slug, p_from, 'infinity', p_comment, false, p_columns
+    SELECT id, p_slug, p_from, 'infinity', p_comment, 'never', p_columns
       FROM public.import_definition WHERE slug = p_definition;
 $$;
 

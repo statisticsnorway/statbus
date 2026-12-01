@@ -114,7 +114,9 @@ BEGIN
     insert_columns := array_to_string(insert_columns_list, ', ');
     select_clause := array_to_string(select_expressions_list, ', ');
 
-    insert_stmt := format($$INSERT INTO public.%I (%s) SELECT %s FROM public.%I$$,
+    -- Each data row keeps the number its line got at upload (the upload table's row_id), so row N
+    -- is line N of the file in the review, the download and every message.
+    insert_stmt := format($$INSERT INTO public.%I (row_id, %s) OVERRIDING SYSTEM VALUE SELECT row_id, %s FROM public.%I$$,
                             job.data_table_name, insert_columns, select_clause, job.upload_table_name);
 
     BEGIN

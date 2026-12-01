@@ -2,8 +2,8 @@ import {
   test,
   expect,
   rest,
-  openEstablishmentsImport,
-  startEstablishmentsJob,
+  openImportPage,
+  startImportJob,
 } from "./fixtures";
 
 // 1zpg7g: an import job stops for review when analysis finds warnings or errors, unless the user
@@ -14,7 +14,7 @@ test("a new import job reviews if warnings or errors by default", async ({
   e2eMarker,
 }) => {
   const comment = `1zpg7g ${e2eMarker}`;
-  await openEstablishmentsImport(page, comment);
+  await openImportPage(page, comment);
 
   const reviewMode = page.locator("#review-mode");
   await expect(reviewMode).toHaveText("Review if warnings or errors");
@@ -27,7 +27,7 @@ test("a new import job reviews if warnings or errors by default", async ({
   ]);
   await page.keyboard.press("Escape");
 
-  const job = await startEstablishmentsJob(page, comment);
+  const job = await startImportJob(page, comment);
   const rows = await rest<{ review: string }[]>(
     page,
     `import_job?select=review&id=eq.${job.id}`

@@ -16,8 +16,12 @@ BEGIN
 
     -- 1. Create Upload Table using job.definition_snapshot as the single source of truth
     RAISE DEBUG '[Job %] Generating upload table % from snapshot', job.id, job.upload_table_name;
-    create_upload_table_stmt := format('CREATE TABLE public.%I (', job.upload_table_name);
-    add_separator := FALSE;
+    -- row_id numbers each line as it arrives, so row N is line N of the file. No file supplies it:
+    -- an upload names the file's columns, and COPY gives the next number to every line it reads.
+    -- The table's physical order is not the file's (COPY can place a later line in free space on
+    -- an earlier page), so row_id is the only record of the file's order.
+    create_upload_table_stmt := format('CREATE TABLE public.%I (row_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY', job.upload_table_name);
+    add_separator := TRUE;
 
     FOR source_col_rec IN
         SELECT * FROM jsonb_to_recordset(job.definition_snapshot->'import_source_column_list')
