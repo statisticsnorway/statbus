@@ -48,3 +48,4 @@ check 3: doc/INTEGRATE.md links now integration/r/README.md and integration/pyth
 - 2026-12-01T16:20 todo -> doing/active (take)
 - 2026-12-01T18:13 handed to rabbit: spider's session ended (closed 2026-12-01 17:08)
 - 2026-12-01T18:22 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-01T18:22 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
