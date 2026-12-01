@@ -348,3 +348,53 @@ test("with Lithuania picked by its eye, the + key on the focused map zooms in on
   expect(end.lng).toBeGreaterThan(15);
   expect(end.lat).toBeGreaterThan(45);
 });
+
+// b2wwd3 (owner 2026-12-01 10:12): 0 on the focused map shows everything, as the ⤢ button does.
+test("the 0 key on the focused map shows everything, as the ⤢ button does", async ({
+  signedIn: page,
+}) => {
+  await page.setViewportSize({ width: 1445, height: 897 });
+  await page.goto("/search/map");
+  await expect(
+    page.locator("[data-top-bar] [data-time-frame-ident]")
+  ).toBeVisible();
+  type M = {
+    loaded(): boolean;
+    isMoving(): boolean;
+    getZoom(): number;
+    getCenter(): { lng: number; lat: number };
+  };
+  const view = () =>
+    page.evaluate(() => {
+      const m = (window as unknown as { __statbusMap?: M }).__statbusMap;
+      return m && m.loaded() && !m.isMoving()
+        ? {
+            zoom: +m.getZoom().toFixed(2),
+            lng: +m.getCenter().lng.toFixed(1),
+            lat: +m.getCenter().lat.toFixed(1),
+          }
+        : null;
+    });
+  await expect.poll(view, { timeout: 30_000 }).not.toBeNull();
+  // The view ⤢ gives.
+  await page.locator("[data-map-fit-all]").click();
+  await page.waitForTimeout(1500);
+  await expect.poll(view).not.toBeNull();
+  const fitted = (await view())!;
+  // Zoom in with the keys, then 0. The map runs past the window's bottom, so it is focused by a
+  // click inside the window (on empty sea west of Africa).
+  const canvas = (await page
+    .locator("[data-regions-map-row] canvas")
+    .boundingBox())!;
+  await page.mouse.click(
+    canvas.x + 150,
+    Math.min(canvas.y + canvas.height, 897) - 120
+  );
+  await page.keyboard.press("+");
+  await page.keyboard.press("+");
+  await page.waitForTimeout(1200);
+  expect((await view())!.zoom).toBeGreaterThan(fitted.zoom + 1);
+  await page.keyboard.press("0");
+  await page.waitForTimeout(1500);
+  await expect.poll(view).toEqual(fitted);
+});

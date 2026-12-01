@@ -204,7 +204,7 @@ export function UnitsMap({ unitId, unitType }: { unitId: string; unitType: "ente
       });
       // The fit button goes back to the start: every unit in view, nothing picked (owner
       // 2026-11-24: after drilling in, the map showed all units while the list still held one group).
-      map.addControl(new ViewControl([{ title: "Show all units", icon: "⤢", onClick: () => resetView() }]), "top-left");
+      map.addControl(new ViewControl([{ title: "Show all units", icon: "⤢", onClick: () => resetView(), fitsAll: true }]), "top-left");
       // The page's own unit is never merged into a circle: it is drawn by itself, ringed and
       // named, on top of the others (owner 2026-11-23: on a shop's page the shop was hidden in a
       // circle of 19).

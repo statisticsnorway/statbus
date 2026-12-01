@@ -7,7 +7,15 @@ import type { IControl, Map as MapLibreMap } from "maplibre-gl";
 export class ViewControl implements IControl {
   private container: HTMLDivElement | null = null;
 
-  constructor(private readonly buttons: { title: string; icon: string; onClick: () => void }[]) {}
+  constructor(
+    private readonly buttons: {
+      title: string;
+      icon: string;
+      onClick: () => void;
+      /** The button that shows everything here (⤢): the 0 key on the map presses it (ZoomControl). */
+      fitsAll?: boolean;
+    }[]
+  ) {}
 
   onAdd(_map: MapLibreMap): HTMLElement {
     const container = document.createElement("div");
@@ -20,6 +28,7 @@ export class ViewControl implements IControl {
       button.textContent = b.icon;
       button.style.fontSize = "16px";
       button.addEventListener("click", b.onClick);
+      if (b.fitsAll) button.setAttribute("data-map-fit-all", "");
       container.appendChild(button);
     }
     this.container = container;

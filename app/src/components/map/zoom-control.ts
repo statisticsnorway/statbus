@@ -48,9 +48,21 @@ export class ZoomControl implements IControl {
     this.addReadout(map);
     // The + and − keys on a focused map (owner 2026-12-01 09:58: he clicks the map, then presses
     // +) take the same step as the buttons; MapLibre's own keyboard zoom, about the centre, is
-    // passed over for them. The arrow keys still pan, by MapLibre.
+    // passed over for them. 0 shows everything (⤢). The arrow keys still pan, by MapLibre.
     this.keydown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // 0 shows everything here, as the map's ⤢ button does (owner 2026-12-01 10:12).
+      if (e.key === "0") {
+        const fitAll = map.getContainer().querySelector<HTMLButtonElement>("[data-map-fit-all]");
+        if (!fitAll) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.heading = null;
+        this.lastPress = "0: show everything (⤢)";
+        this.refreshReadout();
+        fitAll.click();
+        return;
+      }
       const zoomIn = ZOOM_IN_KEYS.has(e.key) ? true : ZOOM_OUT_KEYS.has(e.key) ? false : null;
       if (zoomIn === null) return;
       e.preventDefault();
@@ -136,4 +148,4 @@ const ZOOM_IN_KEYS = new Set(["+", "="]);
 const ZOOM_OUT_KEYS = new Set(["-", "_", "−"]);
 
 /** TEMPORARY: names this build in the readout, so the owner's screen shows which code runs. */
-const ZOOM_READOUT_BUILD = "own-zoom 2026-12-01 10:01 keys";
+const ZOOM_READOUT_BUILD = "own-zoom 2026-12-01 10:14 keys+0";

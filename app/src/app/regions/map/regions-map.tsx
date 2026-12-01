@@ -247,7 +247,7 @@ export function RegionsMap() {
       });
       map.addControl(
         new ViewControl([
-          { title: "Show all the regions", icon: "⤢", onClick: () => fitAll() },
+          { title: "Show all the regions", icon: "⤢", onClick: () => fitAll(), fitsAll: true },
         ]),
         "top-left"
       );

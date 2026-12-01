@@ -592,6 +592,7 @@ export function RegionsMap({
             title: "Fit the selection in view",
             icon: "⤢",
             onClick: () => fitSelection(),
+            fitsAll: true,
           },
         ]),
         "top-left"

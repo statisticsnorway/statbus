@@ -214,7 +214,7 @@ export function RegionMap({
     map.on("mouseleave", "region-circles", () => (map.getCanvas().style.cursor = ""));
     // Fits the view to every circle shown, as the Regions map's button does.
     map.addControl(
-      new ViewControl([{ title: "Show all the regions here", icon: "⤢", onClick: () => fitRef.current() }]),
+      new ViewControl([{ title: "Show all the regions here", icon: "⤢", onClick: () => fitRef.current(), fitsAll: true }]),
       "top-left"
     );
     setMapReady(true);
