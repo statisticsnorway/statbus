@@ -29,7 +29,7 @@ Owner decision 2026-12-01 22:26 (check 1). Today: palette handleClone (app/src/c
 ## Acceptance
 - [x] [Owner] Decides whether the palette's 'Clone job for re-upload' is import_job_clone (same file again) or a new job for the same settings (upload a new file), and what it carries
 - [ ] ~~The palette clone carries what was decided; a Playwright test asserts the clone's comment, data source and review~~ (not relevant: replaced by checks 5-7 naming the decided functions and labels, rabbit, 2026-12-01)
-- [ ] A SQL test asserts import_job_clone_settings copies every setting and leaves the job waiting_for_upload with no rows, and clone_settings_and_upload's job has the source's file columns and rows
+- [ ] ~~A SQL test asserts import_job_clone_settings copies every setting and leaves the job waiting_for_upload with no rows, and clone_settings_and_upload's job has the source's file columns and rows~~ (not relevant: split into checks 5 and 6, rabbit, 2026-12-01)
 
 ## Notes
 
