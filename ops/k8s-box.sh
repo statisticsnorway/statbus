@@ -1,0 +1,456 @@
+#!/usr/bin/env bash
+# A Kubernetes development box for the Helm chart work (hug task 3rpv14):
+# a clean Ubuntu 26.04 server with k3s, Helm, sops and age, plus one GitOps
+# controller, Argo CD or Flux. Two flavours run side by side as two servers,
+# so the chart can be developed against both:
+#
+#   ops/k8s-box.sh argo up       create statbus-k8s-argo and install Argo CD
+#   ops/k8s-box.sh flux up       create statbus-k8s-flux and install Flux
+#
+# Every command takes the flavour first:
+#   ops/k8s-box.sh <argo|flux> up       create the server and provision it
+#                                       (or show it if it exists; re-running
+#                                       provisions again, which is idempotent)
+#   ops/k8s-box.sh <argo|flux> ssh      log in as root
+#   ops/k8s-box.sh <argo|flux> env      print the env file for scripts and make
+#                                       sure the tunnel it names is running:
+#                                       eval "$(ops/k8s-box.sh argo env)"
+#                                       then kubectl, helm, sops, argocd work
+#   ops/k8s-box.sh <argo|flux> tunnel [up|down|status|attach]
+#                                       the laptop-to-box ssh tunnel, kept in
+#                                       tmux session statbus-k8s-<flavour>-tunnel
+#                                       (reconnects by itself; attach to watch
+#                                       or stop it). up, env, ui and kubeconfig
+#                                       start it; down and rebuild replace it.
+#                                       Local ports: argo API 16443, UI 18080;
+#                                       flux API 26443
+#   ops/k8s-box.sh <argo|flux> ui       argo only: open https://localhost:18080
+#                                       (password in the env file)
+#   ops/k8s-box.sh <argo|flux> kubeconfig
+#                                       print the kubeconfig path (tunnel up)
+#   ops/k8s-box.sh <argo|flux> rebuild  wipe back to blank Ubuntu and provision
+#   ops/k8s-box.sh <argo|flux> down     delete it (billing stops)
+#   ops/k8s-box.sh <argo|flux> status   address, versions, cluster state
+#
+# Secrets: tmp/<name>/age.key (kept across rebuild and down, reused by up),
+# tmp/<name>/argocd-admin-password and tmp/<name>/kubeconfig, all mode 600
+# and gitignored. For scripts, tmp/<name>/env holds every value as KEY=value
+# (K8S_BOX_IP, K8S_BOX_SSH, KUBECONFIG, SOPS_AGE_KEY_FILE,
+# SOPS_AGE_RECIPIENTS, ARGOCD_SERVER, ARGOCD_ADMIN_PASSWORD, tunnel names).
+#
+# Versions: K8S_BOX_K3S_VERSION, K8S_BOX_ARGOCD_VERSION, K8S_BOX_FLUX_VERSION
+# pin a release; empty means the current stable one, recorded by status.
+# K8S_BOX_LOCATION (default hel1) and K8S_BOX_TYPE (default cx43) choose
+# where and how big; hel1 sometimes has no cx43 capacity, then use fsn1.
+#
+# Cost: cx43 (8 cores, 16 GB) is about EUR 0.03 per hour, billed hourly.
+# Delete it when the session is over.
+
+# One block, so bash reads it all before running (see ops/manual-box.sh).
+{
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+# shellcheck disable=SC1090
+source "${STATBUS_CREDENTIALS_FILE:-$ROOT/.env.credentials}"
+: "${HCLOUD_TOKEN:?HCLOUD_TOKEN is required in .env.credentials}"
+export HCLOUD_TOKEN
+
+usage() {
+    awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0" | sed '/^Cost:/,$d'
+    exit 2
+}
+
+flavour=${1:-}
+case "$flavour" in argo|flux) ;; *) usage ;; esac
+cmd=${2:-}
+
+name=statbus-k8s-$flavour
+type=${K8S_BOX_TYPE:-cx43}
+image=ubuntu-26.04
+location=${K8S_BOX_LOCATION:-hel1}
+ssh_key='jorgen@veridit.no'
+label=statbus-purpose=k8s-box
+# The box's secrets live on the laptop, gitignored under tmp/: the age key
+# (the source of truth: uploaded on every up/rebuild, so a rebuilt box can
+# still decrypt files encrypted to it) and the Argo CD admin password.
+secrets_dir="$ROOT/tmp/$name"
+age_key_file="$secrets_dir/age.key"
+env_file="$secrets_dir/env"
+# The laptop reaches the box only through one ssh tunnel, kept alive in a
+# detached tmux session with a fixed name, so scripts and people find it the
+# same way: tmux attach -t statbus-k8s-argo-tunnel. Fixed local ports per
+# flavour let the argo and flux boxes tunnel at the same time.
+tunnel_session=$name-tunnel
+case "$flavour" in
+    argo) api_port=16443 ui_port=18080 ;;
+    flux) api_port=26443 ui_port= ;;
+esac
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
+unset LANGUAGE
+
+describe() { hcloud server describe "$name" -o json 2>/dev/null || true; }
+ip_of() { jq -er '.public_net.ipv4.ip' <<<"$1"; }
+
+require_ours() {
+    [ "$(jq -r '.labels["statbus-purpose"] // empty' <<<"$1")" = k8s-box ] \
+        || { echo "REFUSE: server '$name' exists but is not labelled $label" >&2; exit 1; }
+}
+
+require_server() {
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'; run: ops/k8s-box.sh $flavour up" >&2; exit 1; }
+    require_ours "$server"
+    ip=$(ip_of "$server")
+}
+
+wait_for_ssh() {
+    local ip=$1 i
+    ssh-keygen -R "$ip" >/dev/null 2>&1 || true
+    for ((i = 0; i < 90; i++)); do
+        ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 "root@$ip" true 2>/dev/null && return 0
+        sleep 2
+    done
+    echo "SSH did not answer on $ip within 3 minutes" >&2
+    exit 1
+}
+
+# Before provisioning: an existing local age key goes to the box, so the
+# box keeps the same identity across rebuilds.
+push_age_key() {
+    [ -f "$age_key_file" ] || return 0
+    ssh -o BatchMode=yes "root@$1" 'umask 077; cat > /root/age.key' < "$age_key_file"
+}
+
+# After provisioning: keep the box's secrets on the laptop (mode 600).
+save_secrets() {
+    local ip=$1
+    mkdir -p "$secrets_dir"
+    chmod 700 "$secrets_dir"
+    if [ ! -f "$age_key_file" ]; then
+        (umask 077; ssh -o BatchMode=yes "root@$ip" cat /root/age.key > "$age_key_file")
+    fi
+    if [ "$flavour" = argo ]; then
+        (umask 077; ssh -o BatchMode=yes "root@$ip" \
+            "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d" \
+            > "$secrets_dir/argocd-admin-password")
+    fi
+    echo "Secrets:    $secrets_dir/ (gitignored): age.key$([ "$flavour" = argo ] && echo ', argocd-admin-password')"
+    write_env "$ip"
+    echo "Env file:   $env_file   (source it, or: eval \"\$(ops/k8s-box.sh $flavour env)\")"
+    echo "age public: $(grep -o 'age1[0-9a-z]*' "$age_key_file" | head -1)"
+}
+
+# One sourceable KEY=value file per box, for scripts: shell-quoted values,
+# mode 600, gitignored. SOPS_AGE_KEY_FILE and SOPS_AGE_RECIPIENTS are the
+# names sops itself reads, so `sops -e` and `sops -d` work after sourcing.
+write_env() {
+    local ip=$1 pw=""
+    [ -f "$secrets_dir/argocd-admin-password" ] && pw=$(cat "$secrets_dir/argocd-admin-password")
+    (umask 077; {
+        printf 'K8S_BOX_NAME=%q\n' "$name"
+        printf 'K8S_BOX_FLAVOUR=%q\n' "$flavour"
+        printf 'K8S_BOX_IP=%q\n' "$ip"
+        printf 'K8S_BOX_SSH=%q\n' "root@$ip"
+        printf 'KUBECONFIG=%q\n' "$secrets_dir/kubeconfig"
+        printf 'K8S_BOX_TUNNEL_SESSION=%q\n' "$tunnel_session"
+        printf 'K8S_BOX_API_PORT=%q\n' "$api_port"
+        printf 'SOPS_AGE_KEY_FILE=%q\n' "$age_key_file"
+        printf 'SOPS_AGE_RECIPIENTS=%q\n' "$(grep -o 'age1[0-9a-z]*' "$age_key_file" | head -1)"
+        [ "$flavour" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
+        printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
+            "$([ "$flavour" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
+    } > "$env_file")
+    # The kubeconfig the env points at: the API through this box's tunnel port.
+    (umask 077; ssh -o BatchMode=yes "root@$ip" cat /etc/rancher/k3s/k3s.yaml \
+        | sed "s#https://127.0.0.1:6443#https://127.0.0.1:$api_port#" > "$secrets_dir/kubeconfig")
+}
+
+port_open() { nc -z -w 2 127.0.0.1 "$1" 2>/dev/null; }
+
+# The ssh process the tunnel session runs right now (a child of the pane's
+# loop shell), or nothing.
+tunnel_ssh_pid() {
+    local pane
+    pane=$(tmux list-panes -t "=$tunnel_session:" -F '#{pane_pid}' 2>/dev/null | head -1)
+    [ -n "$pane" ] || return 0
+    pgrep -P "$pane" -x ssh 2>/dev/null | head -1 || true
+}
+
+# Which process listens on a local port (empty when none; never fails).
+listener_pid() { lsof -nP -t -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -1 || true; }
+
+# Alive means: the session exists and each tunnel port is served by that
+# session's own ssh. A port held by some other process (a stale ssh from an
+# earlier run) is not our tunnel.
+tunnel_alive() {
+    local pid port
+    pid=$(tunnel_ssh_pid)
+    [ -n "$pid" ] || return 1
+    for port in $api_port $ui_port; do
+        [ "$(listener_pid "$port")" = "$pid" ] && port_open "$port" || return 1
+    done
+    # ssh opens the local ports before anything answers behind them, so
+    # alive also means both ends answer HTTPS (any status counts).
+    for port in $api_port $ui_port; do
+        [ "$(curl -sk -o /dev/null -m 3 -w '%{http_code}' "https://127.0.0.1:$port/" 2>/dev/null)" != 000 ] || return 1
+    done
+}
+
+# Free our local ports from leftover ssh processes (only ssh; anything else
+# on the port is reported, never killed).
+free_ports() {
+    local port pid
+    for port in $api_port $ui_port; do
+        pid=$(listener_pid "$port")
+        [ -n "$pid" ] || continue
+        # ps names a shared-connection master "ssh: <path> [mux]"; it counts.
+        case "$(ps -o comm= -p "$pid")" in
+        ssh*)
+            kill "$pid" 2>/dev/null || true
+            ;;
+        *)
+            echo "Port $port is used by $(ps -o comm= -p "$pid") (pid $pid), not by an ssh tunnel; set it free first." >&2
+            return 1
+            ;;
+        esac
+    done
+}
+
+# Start the tunnel unless it already works. The tmux window runs ssh in a
+# loop, so a dropped connection (laptop sleep, network change) reconnects by
+# itself; ExitOnForwardFailure makes a taken port fail loudly instead of
+# leaving a half tunnel. On Argo the same ssh runs kubectl port-forward for
+# the UI; on Flux it just holds the connection.
+tunnel_up() {
+    local ip=$1 i remote forwards
+    tunnel_alive && return 0
+    tmux kill-session -t "=$tunnel_session" 2>/dev/null || true
+    free_ports
+    forwards="-L $api_port:127.0.0.1:6443"
+    remote='echo "tunnel up $(date -u +%FT%TZ)"; sleep infinity'
+    if [ -n "$ui_port" ]; then
+        forwards="$forwards -L $ui_port:127.0.0.1:8080"
+        # A port-forward left from a dropped connection still holds 8080 on
+        # the box; each one records its pid, and the next connection stops
+        # the recorded one first (a pattern kill would also match this shell,
+        # whose own command line names port-forward).
+        remote='f=/run/statbus-argocd-port-forward.pid; [ -s $f ] && kill $(cat $f) 2>/dev/null; sleep 1; echo $$ > $f; KUBECONFIG=/etc/rancher/k3s/k3s.yaml exec kubectl -n argocd port-forward --address 127.0.0.1 svc/argocd-server 8080:443'
+    fi
+    # ControlMaster=no and ControlPath=none: the tunnel is its own connection.
+    # With connection sharing (ControlMaster in ~/.ssh/config) the forwards
+    # would attach to a shared master and outlive this ssh, so the loop could
+    # neither see nor restart them.
+    # The loop is written to a script file with printf %q quoting, so the
+    # remote command reaches ssh byte for byte (nested quotes in a tmux
+    # command line do not survive the login shell tmux starts).
+    local loop="$secrets_dir/tunnel.sh"
+    mkdir -p "$secrets_dir"
+    {
+        echo '#!/usr/bin/env bash'
+        echo "# Written by ops/k8s-box.sh: the $name tunnel, reconnecting forever."
+        printf 'while true; do\n'
+        # shellcheck disable=SC2086 # $forwards is split into -L options on purpose
+        printf '    ssh'; printf ' %q' -o ControlMaster=no -o ControlPath=none -o BatchMode=yes \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            $forwards "root@$ip" "$remote"; printf '\n'
+        printf '    echo "tunnel dropped (exit $?) at $(date -u +%%FT%%TZ), reconnecting in 3s; Ctrl-C twice to stop"\n'
+        printf '    sleep 3\ndone\n'
+    } > "$loop"
+    chmod 700 "$loop"
+    tmux new-session -d -s "$tunnel_session" -n tunnel "$loop"
+    for ((i = 0; i < 30; i++)); do
+        tunnel_alive && return 0
+        sleep 1
+    done
+    echo "Tunnel did not come up within 30s. See: tmux attach -t $tunnel_session" >&2
+    tmux capture-pane -p -t "=$tunnel_session:" | grep -v '^$' | tail -5 >&2
+    return 1
+}
+
+tunnel_down() {
+    tmux kill-session -t "=$tunnel_session" 2>/dev/null || true
+    free_ports || true
+}
+
+tunnel_status() {
+    if tunnel_alive; then
+        echo "Tunnel:     up, tmux session $tunnel_session; API 127.0.0.1:$api_port${ui_port:+, Argo UI https://localhost:$ui_port}"
+    elif tmux has-session -t "=$tunnel_session" 2>/dev/null; then
+        echo "Tunnel:     session $tunnel_session exists but ports do not answer (tmux attach -t $tunnel_session)"
+        return 1
+    else
+        echo "Tunnel:     down (ops/k8s-box.sh $flavour tunnel up)"
+        return 1
+    fi
+}
+
+# Runs on the box as root. Idempotent: each step checks before it installs.
+provision() {
+    push_age_key "$1"
+    ssh -o BatchMode=yes "root@$1" \
+        "FLAVOUR='$flavour' K3S_VERSION='${K8S_BOX_K3S_VERSION:-}' ARGOCD_VERSION='${K8S_BOX_ARGOCD_VERSION:-}' FLUX_VERSION='${K8S_BOX_FLUX_VERSION:-}' bash -s" <<'REMOTE'
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+step() { printf '\n== %s\n' "$*"; }
+
+step "Base packages"
+apt-get update -qq
+apt-get install -y -qq curl jq git age >/dev/null
+
+step "k3s (single node; Traefik disabled so the StatBus Caddy LoadBalancer owns 80/443/5432 via ServiceLB, design L10; local-path storage included)"
+if ! command -v k3s >/dev/null; then
+    curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" sh -s - --write-kubeconfig-mode 644 --disable traefik
+fi
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+grep -q KUBECONFIG /root/.bashrc || echo 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml' >> /root/.bashrc
+for i in $(seq 60); do kubectl get nodes 2>/dev/null | grep -q ' Ready' && break; sleep 2; done
+kubectl get nodes
+
+step "Helm"
+command -v helm >/dev/null || curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash >/dev/null
+helm version --short
+
+step "sops"
+if ! command -v sops >/dev/null; then
+    v=$(curl -fsSL https://api.github.com/repos/getsops/sops/releases/latest | jq -r .tag_name)
+    curl -fsSL -o /usr/local/bin/sops "https://github.com/getsops/sops/releases/download/$v/sops-$v.linux.amd64"
+    chmod +x /usr/local/bin/sops
+fi
+sops --version | head -1
+
+step "age key for this cluster (private key stays on the box: /root/age.key)"
+[ -f /root/age.key ] || age-keygen -o /root/age.key 2>/dev/null
+chmod 600 /root/age.key
+echo "age public key: $(age-keygen -y /root/age.key)"
+
+if [ "$FLAVOUR" = argo ]; then
+    step "Argo CD"
+    kubectl get ns argocd >/dev/null 2>&1 || kubectl create namespace argocd
+    v=${ARGOCD_VERSION:-stable}
+    kubectl apply -n argocd --server-side --force-conflicts \
+        -f "https://raw.githubusercontent.com/argoproj/argo-cd/$v/manifests/install.yaml" >/dev/null
+    kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
+    kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
+    if ! command -v argocd >/dev/null; then
+        curl -fsSL -o /usr/local/bin/argocd https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+        chmod +x /usr/local/bin/argocd
+    fi
+    argocd version --client --short
+else
+    step "Flux"
+    command -v flux >/dev/null || curl -s https://fluxcd.io/install.sh | FLUX_VERSION="$FLUX_VERSION" bash >/dev/null
+    flux check --pre
+    flux install >/dev/null
+    flux check
+    step "Flux SOPS decryption key (secret sops-age in flux-system)"
+    kubectl -n flux-system get secret sops-age >/dev/null 2>&1 \
+        || kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/root/age.key
+fi
+
+step "Ready"
+kubectl get pods -A
+REMOTE
+}
+
+show() {
+    local ip
+    ip=$(ip_of "$1")
+    cat <<EOF
+
+Box:        $name, $ip ($(jq -r .server_type.name <<<"$1"), $image, $(jq -r .location.name <<<"$1")), created $(jq -r .created <<<"$1")
+GitOps:     $flavour
+Log in:     ops/k8s-box.sh $flavour ssh      (root; KUBECONFIG is set)
+Scripts:    eval "\$(ops/k8s-box.sh $flavour env)"   (starts the tunnel; then kubectl, helm, sops just work)
+EOF
+    tunnel_status || true
+    [ "$flavour" = argo ] && echo "Argo UI:    ops/k8s-box.sh argo ui"
+    return 0
+}
+
+case "$cmd" in
+up)
+    server=$(describe)
+    if [ -z "$server" ]; then
+        hcloud server create --name "$name" --type "$type" --image "$image" \
+            --location "$location" --ssh-key "$ssh_key" --label "$label" >/dev/null
+        server=$(describe)
+    fi
+    require_ours "$server"
+    wait_for_ssh "$(ip_of "$server")"
+    provision "$(ip_of "$server")"
+    save_secrets "$(ip_of "$server")"
+    tunnel_up "$(ip_of "$server")"
+    show "$server"
+    ;;
+ssh)
+    require_server
+    exec ssh -t "root@$ip"
+    ;;
+ui)
+    [ "$flavour" = argo ] || { echo "Flux has no web UI." >&2; exit 2; }
+    require_server
+    [ -f "$secrets_dir/argocd-admin-password" ] || save_secrets "$ip" >/dev/null
+    tunnel_up "$ip"
+    echo "Argo CD:  https://localhost:$ui_port   user admin   password in $secrets_dir/argocd-admin-password"
+    command -v open >/dev/null && open "https://localhost:$ui_port"
+    ;;
+tunnel)
+    require_server
+    case "${3:-status}" in
+        up) tunnel_up "$ip" && tunnel_status ;;
+        down) tunnel_down; echo "Tunnel:     down" ;;
+        status) tunnel_status ;;
+        attach) tunnel_up "$ip"; exec tmux attach -t "=$tunnel_session" ;;
+        *) echo "Usage: ops/k8s-box.sh $flavour tunnel [up|down|status|attach]" >&2; exit 2 ;;
+    esac
+    ;;
+kubeconfig)
+    require_server
+    save_secrets "$ip" >/dev/null
+    tunnel_up "$ip"
+    echo "$secrets_dir/kubeconfig"
+    ;;
+env)
+    # Machine output only: the env file, for eval "$(ops/k8s-box.sh argo env)".
+    # It also makes the env true: the tunnel the env points at is running.
+    require_server
+    [ -f "$env_file" ] || save_secrets "$ip" >/dev/null
+    tunnel_up "$ip" >&2
+    cat "$env_file"
+    ;;
+rebuild)
+    require_server
+    hcloud server rebuild "$name" --image "$image" >/dev/null
+    wait_for_ssh "$ip"
+    provision "$ip"
+    save_secrets "$ip"
+    tunnel_down
+    tunnel_up "$ip"
+    show "$server"
+    ;;
+down)
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'; nothing to delete."; exit 0; }
+    require_ours "$server"
+    ip=$(ip_of "$server")
+    tunnel_down
+    hcloud server delete "$name" >/dev/null
+    ssh-keygen -R "$ip" >/dev/null 2>&1 || true
+    rm -f "$secrets_dir/argocd-admin-password" "$env_file" "$secrets_dir/kubeconfig"
+    echo "Deleted $name ($ip). Billing has stopped."
+    echo "Kept $age_key_file: the next up reuses it. Delete it to start with a new key."
+    ;;
+status|info)
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'."; exit 0; }
+    require_ours "$server"
+    show "$server"
+    ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$(ip_of "$server")" \
+        'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml; echo; k3s --version | head -1; helm version --short; command -v argocd >/dev/null && argocd version --client --short; command -v flux >/dev/null && flux version --client; kubectl get pods -A' || true
+    ;;
+*)
+    usage
+    ;;
+esac
+exit
+}
