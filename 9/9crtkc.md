@@ -1,15 +1,21 @@
 ---
 id: 9crtkc
 title: "PostgREST v16.6: faster counts, serves through a failed schema reload"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T13:37"
+doing_with: "n89cmm"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 - [ ] [Owner] jhf approves the release it goes out with; recorded in a task note
 
 ## Notes
+
+
+## History
+- 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
