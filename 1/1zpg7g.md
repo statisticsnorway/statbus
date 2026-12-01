@@ -1,0 +1,34 @@
+---
+id: 1zpg7g
+title: "Review if warnings: the default review mode of an import job"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-01
+updated: 2026-12-01
+---
+
+## Goal
+An import job stops for review when its analysis finds warnings or errors, a choice named Review if warnings, which new jobs get by default.
+
+## Purpose
+Users uploaded files with many warnings that went straight to processing because the default only stops for errors; warnings deserve a look before the data is used.
+
+## Principle
+One more review choice beside Review if errors, Always review and Never review; existing jobs keep their meaning; the worker decides with the warning_count it already computes.
+
+## Details
+Today public.import_job.review is boolean: NULL = review if errors, true = always, false = never. admin.import_job_process (see doc/db/function/admin_import_job_process(integer, jsonb).md, the 'IF job.review IS TRUE OR (job.review IS NULL AND v_error_count > 0)' branch) decides; v_warning_count is computed just above. UI: app/src/app/import/components/import-job-creator.tsx Select (auto/always/never), app/src/atoms/import.ts (review: null default), command palette (app/src/components/command-palette/command-palette.tsx 'Review if errors (auto)'), public.import_job_clone copies review. Suggested model: enum public.import_review_mode ('if_warnings','if_errors','always','never') with default 'if_warnings'; migrate NULL->if_errors, true->always, false->never for existing rows. Review if warnings also stops for errors.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test shows a job in if_warnings stopping at waiting_for_review with warnings and no errors, and with errors; if_errors still proceeds with warnings only; existing rows keep their old meaning after the migration
+- [ ] The import page's Review mode offers Review if warnings first and selected by default; a Playwright test in Chromium and Firefox creates a job and finds review = if_warnings
+- [ ] [Owner] jhf tries an upload with warnings on the worker's slot and gives the go to land; recorded in a task note; outcome: landed, or revised as he says
+
+## Notes
