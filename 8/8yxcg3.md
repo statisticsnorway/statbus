@@ -1,6 +1,6 @@
 ---
 id: 8yxcg3
-title: "Morocco sample: an R script that plants known conflicts"
+title: "R guide: write CSV files that import correctly into StatBus"
 state: "doing"
 type: feature
 priority: ""
@@ -18,16 +18,16 @@ worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
-One short R script the client runs on Windows plants random but reproducible identifier problems and lists them in plain French.
+The R integration guide shows how to write a CSV that StatBus imports as meant: UTF-8, identifiers as text, every value quoted.
 
 ## Purpose
-The client's sample mixed accidental and deliberate conflicts, so nobody can tell whether StatBus flagged the right rows; a known answer lets the client check StatBus's review page himself.
+Files written from R on Windows commonly arrive garbled (Latin-1 read of UTF-8), with identifiers that lost leading zeros or became 1e+07, and the guide said nothing about writing files for import.
 
 ## Principle
-Act as the client: know only the CSV format and that each identifier column identifies one unit, not StatBus internals. Start from the conflict-free corrected sample, plant few problems, record every one, keep the script readable; nothing in StatBus changes.
+General guidance in doc/integration/r/README.md, naming no installation or client; short; every recommendation tested in R in a UTF-8 and a Latin-1 session.
 
 ## Details
-Owner brief of 2026-12-01 16:30 replaced the first brief (StatBus-informed kinds, slot upload). Inputs in ~/Downloads/statbus-maroc/: corrected CSV (99,365 rows, unique tax/cnss/hcp/ice idents). Script uses set.seed; kinds: same value (tax, ice), leading zeros (cnss, hcp), empty (tax, ice). Outputs UTF-8, every value quoted, NA as "". Answer list: row, column, value, problem, clashing row, French explanation. Deliverables in ~/Downloads/statbus-maroc/conflits-connus/ with LISEZMOI.md. No slot upload needed (test slots are Norway, lack the ident types). Earlier slot-b run (first brief) found StatBus import row_id not following file order: evidence tmp/8yxcg3/.
+Owner 2026-12-01 18:17: no client-specific tasks; make it the general R integration section on UTF-8 and encoding. Also fix the broken links in doc/INTEGRATE.md (r/README.md and python/README.md live under doc/integration/). The earlier client-specific deliverables stay outside the repo.
 
 ## Depends on
 
