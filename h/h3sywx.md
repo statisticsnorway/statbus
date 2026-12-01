@@ -46,6 +46,7 @@ check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_f
 check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_for_upload' (tmp/test-quoted-header-red.log); green with the fix in Chromium (tmp/test-quoted-header-green.log) and Firefox. Unit src/lib/csv-header.test.ts 4/4. Commit 6f19edbc1 on review/quoted-csv-header.
 jhf 2026-12-01 15:17: the corrected Morocco file, written by R with quoted headers, passed the page's checks but the upload failed: column ""tax_ident"" of relation import_job_N_upload does not exist.
 check 2: jhf 2026-12-01 16:13-16:22 uploaded the quoted file on :3031 in Firefox: it went through the upload to analysis (its rows then refused only because the test slot's country is Norway, expected); 16:23 'land the quoted-header fix'. Landed 22cdc1f63 (rebased on 7a2e2325b).
+landed 22cdc1f on master 2026-12-01: fix(import): a CSV with quoted column names uploads its rows (h3sywx)
 ## History
 - 2026-12-01T15:29 todo -> doing/active (take with n89cmm)
 - 2026-12-01T16:23 doing/active -> doing/review (review: hibiscus ticked the last own check)
