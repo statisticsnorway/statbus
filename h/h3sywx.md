@@ -1,7 +1,7 @@
 ---
 id: h3sywx
 title: "A CSV with quoted column names uploads"
-state: "doing"
+state: "done"
 type: bug
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-12-01
 updated: 2026-12-01
-doing_since: "2026-12-01T15:29"
-doing_with: "n89cmm"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "review/quoted-csv-header"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-01T16:23"
+done_at: "2026-12-01T16:24"
 ---
 
 ## Goal
@@ -52,3 +48,4 @@ landed 22cdc1f on master 2026-12-01: fix(import): a CSV with quoted column names
 - 2026-12-01T16:23 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-01T16:23 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T16:23 review 1 acknowledged by rabbit
+- 2026-12-01T16:24 doing/review -> done (done); was doing_since: 2026-12-01T15:29; doing_with: n89cmm; review_by: rabbit; review_since: 2026-12-01T16:23
