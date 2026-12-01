@@ -4,7 +4,7 @@ title: "Morocco sample: an R script that plants known conflicts"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["maroc-worker"]
+assignee: ["spider"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
