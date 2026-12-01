@@ -10,11 +10,7 @@ group: ""
 rank: "00000000000l"
 created: 2026-11-22
 updated: 2026-11-22
-design_for: "jhf"
-design_since: "2026-11-29T01:35"
-design_asked_by: "rabbit"
-design_question: "When a file gives no data source, should the job's chosen data source also replace the data source stored on an existing unit, or only be given to new units and new versions? (Prototype: tmp/bsxvn7-prototype-brreg.log)"
-stage: "design"
+stage: "ready"
 ---
 
 ## Goal
@@ -40,6 +36,8 @@ Mechanism: the job stores its choice in import_job.default_data_source_code, but
 ## Questions
 - 2026-11-29T01:35 question 1 by rabbit to jhf:
   When a file gives no data source, should the job's chosen data source also replace the data source stored on an existing unit, or only be given to new units and new versions? (Prototype: tmp/bsxvn7-prototype-brreg.log)
+  answered 2026-12-01T22:53 by rabbit:
+    Owner in chat 2026-12-01 22:53: (a). An empty or absent data source cell is filled from the job's choice, so the row has a data source and writes it like any other value, replacing the stored one for the row's period. Only rows of the job's data table that are processed take effect: units the file does not name, and rows in error or skipped, keep their stored data source.
 - 2026-11-29T01:36 question 2 by rabbit to jhf:
   When the file has a data source column and a data source is also chosen for the job, which wins per row: the file's value (the job's choice fills only empty cells) or the job's choice (the file column is ignored)?
   answered 2026-12-01T22:37 by rabbit:
@@ -60,3 +58,6 @@ Also found: public.import_job_clone fails on master since e9896588e (not release
 - 2026-12-01T22:37 answered design (question 2), by rabbit, for rabbit (todo/design -> todo/design):
   > When the file has a data source column and a data source is also chosen for the job, which wins per row: the file's value (the job's choice fills only empty cells) or the job's choice (the file column is ignored)?
   Owner in chat 2026-12-01 22:37: (a) the file's value wins; the job's chosen data source fills only empty cells, as the job's dates fill an empty valid_from. So under Empty clears a data source is not cleared while the job has one chosen.
+- 2026-12-01T22:53 answered design (question 1), by rabbit, for rabbit (todo/design -> todo/ready):
+  > When a file gives no data source, should the job's chosen data source also replace the data source stored on an existing unit, or only be given to new units and new versions? (Prototype: tmp/bsxvn7-prototype-brreg.log)
+  Owner in chat 2026-12-01 22:53: (a). An empty or absent data source cell is filled from the job's choice, so the row has a data source and writes it like any other value, replacing the stored one for the row's period. Only rows of the job's data table that are processed take effect: units the file does not name, and rows in error or skipped, keep their stored data source.
