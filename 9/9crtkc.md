@@ -71,3 +71,4 @@ check 5: jhf approved 22:08; released 23:14 as v2026.12.0 (stable promotion of v
 - 2026-12-01T22:08 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T22:08 answer 1 acknowledged by rabbit
 - 2026-12-01T23:14 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-01T23:14 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
