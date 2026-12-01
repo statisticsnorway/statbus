@@ -34,11 +34,12 @@ PostgREST 40P01: DELETE import_job row-locks the job, then trigger admin.import_
 
 ## Acceptance
 - [x] A SQL test with two sessions deletes a job while its batch runs, red first with 40P01, green after
-- [ ] The e2e import-upload specs pass 5 runs in a row
+- [x] The e2e import-upload specs pass 5 runs in a row
 
 ## Notes
 
 
 check 1: test 444 (17307c4fc): red before the fix with 'deadlock detected' on DROP TABLE import_444_upload (tmp/ppy1eb/444-red.out), green after, 5/5 + 3/3 runs
+check 2: after 17307c4fc: npx playwright test import-upload 5 runs in a row, 5 passed each (tmp/ppy1eb/e2e-5runs.log); PostgREST log 0 × 40P01 in those runs
 ## History
 - 2026-12-01T19:00 todo -> doing/active (take with dbmsxy)
