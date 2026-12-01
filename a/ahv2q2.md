@@ -48,6 +48,7 @@ check 1: test/sql/439_import_rows_are_numbered_in_file_order.sql (database-per-t
 check 2: test 439 (same file, lines 7, 2000, 2900 share tax_ident 900000007): each of the three rows' error reads 'Duplicate identifier: tax_ident=900000007 appears in 3 rows: 7, 2000, 2900' (row_id 7, 2000, 2900 = their file lines).
 check 3: app/tests/e2e/import-quoted-header.spec.ts 'an uploaded file's rows are numbered by their lines': uploads test/data/439 (3,000 lines) through /import/legal-units; all 3,000 upload rows have row_id = phone_number = line; passes in Chromium and Firefox on :3031 against the migrated DB
 Landed d7840914b on master (rebased on 64d7f4fbe). Full suite (tmp/test-ahv2q2-all.log): all pass except 401's ES timing status, SLOW under load 25-34; the A/B with master's functions (down migration) measured the same (ES 788 s, SLOW, 100 analytics tasks), so not this change; expected keeps OK. E2E 4 import specs pass in Chromium and Firefox.
+landed d784091 on master 2026-12-01: import: an import job numbers its rows in the order of the uploaded file…
 ## History
 - 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
 - 2026-12-01T18:58 doing/active -> doing/review (review: hibiscus ticked the last own check)
