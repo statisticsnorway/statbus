@@ -43,5 +43,6 @@ Owner 2026-12-01 17:46-18:12. public.time_frame returns name, group and group_ex
 check 1: test/sql/440 asserts name/group/group_explanation at app.current_date 2026-06-15; red tmp/gt3ag0/red-440.out (column group does not exist), green in c0dbd2d07
 check 2: c0dbd2d07: TIME_FRAME_GROUPS removed; grep 'Frame 20' in app/src samples doc test/sql app/tests (excl doc/db) empty; tests/e2e/time-frame-menu-groups.spec.ts 2 passed (search menu + import menu, groups, (i) texts, names)
 rabbit 18:31: reviewed c0dbd2d07 (accepted), removed unused TimeFrameKind (109f96814). After rebase the SQL test is 443. Check 3 waits for the owner in Firefox.
+Checks renumbered after the split: check 4 (owner in Firefox) waits for the owner. COMMENT ON evidence: migration 20261201181411 comments the view and its name, group and group_explanation columns; doc/db/view/public_time_frame.md shows them (c0dbd2d07).
 ## History
 - 2026-12-01T18:13 todo -> doing/active (take)
