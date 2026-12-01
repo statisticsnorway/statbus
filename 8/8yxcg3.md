@@ -4,7 +4,7 @@ title: "R guide: write CSV files that import correctly into StatBus"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["rabbit"]
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzq"
