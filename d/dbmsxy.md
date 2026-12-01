@@ -199,3 +199,4 @@ Owner 2026-12-01 14:09, answer to question 1 (status in 1b): neither (a) nor (b)
   Owner in chat 2026-12-01 08:57-12:32 (recorded by rabbit): under update_only the unit must exist; its linked rows (location, activity, contact, statistical values) are inserted or updated against it, under every strategy. Coordinates need a country from region, country code, address or the stored location, else a row error. Built in 80707b42d.
 - 2026-12-01T14:10 answer 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T14:10 answer 1 acknowledged by rabbit
+- 2026-12-01T14:10 answer 2 acknowledged by rabbit
