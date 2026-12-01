@@ -35,6 +35,7 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 - [ ] A CI job in .github/workflows/fast-tests.yaml runs ./dev.sh test 400_import_benchmark 401_import_jobs_for_brreg_selection in a job of its own, in parallel with the fast suite job
 - [ ] The speed thresholds in test/sql/400_import_benchmark.sql and 401_import_jobs_for_brreg_selection.sql are set from at least three CI runs, recorded in Notes, so those runs pass
 - [ ] A planted slowdown (pg_sleep in the import's process step on a branch) fails 400 and 401 in that CI job
+- [ ] The Fast Tests workflow run on master, from start to its last job's end, takes at most 5 minutes longer than the fast suite job alone (gh run view timings of one run, recorded in Notes)
 
 ## Notes
 
