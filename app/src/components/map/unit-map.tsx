@@ -191,7 +191,8 @@ export function UnitMap({
  * The hint over a map in a scrolling page (owner 2026-11-30 05:29): every way to zoom, one per
  * line, with the platform's key (Ctrl, or ⌘ on a Mac).
  */
-const ZOOM_HINT = (key: string) => `To zoom:\n    ${key} + scroll\n    Pinch\n    Select, then + or −`;
+const ZOOM_HINT = (key: string) =>
+  `To zoom:\n    ${key} + scroll\n    Pinch\n    Select, then + or −\n    0 to show all`;
 
 /**
  * The offset from the map's own centre to the middle of the part of it in the window, in pixels:
