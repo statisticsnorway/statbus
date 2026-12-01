@@ -34,9 +34,10 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 
 ## Acceptance
 - [x] docker-compose.rest.yml and docker/compose/upgrade-sandbox.yml pin postgrest/postgrest:v16.6
-- [ ] The test slot runs v16.6 with ./dev.sh test fast and the e2e specs green, in Chromium and Firefox for the map specs
+- [ ] The test slot runs v16.6 with ./dev.sh test fast green
+- [x] The test slot runs v16.6 with every e2e spec green in Chromium, and the map specs green in Firefox
 - [x] The rest container's log over the test runs holds no deprecation warning
-- [ ] [Owner] jhf approves the release it goes out with; recorded in a task note
+- [ ] [Owner] jhf approves the release it goes out with; recorded in a task note; outcome: released in that RC's stable, or held, which keeps v16.6 on master for the next release
 
 ## Notes
 
@@ -44,5 +45,6 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 check 1: 41b5adc13 on review/9crtkc-postgrest-v16: docker-compose.rest.yml and upgrade-sandbox.yml pin postgrest/postgrest:v16.6.
 check 3: rest at pgrst.log_level=warn (ALTER ROLE authenticator, reloaded, then reset) over the full Chromium e2e run (28/28): no WARNING lines (tmp/test-9crtkc-e2e-warn.log). Control: a deliberate GET /region?select=p:region(*)&region.id=eq.1 logged v16's 'Embedded resource was referenced by relation name' warning, so warn level was live. The app's one aliased embed (external_ident_type:type_id in inspect.tsx) filters on the root table.
 jhf 2026-12-01 13:33: land v16 after the v14.18 RC (v2026.12.0-rc.01), then cut the next RC.
+e2e on v16.6 at the test slot: Chromium 28/28 (tmp/test-9crtkc-e2e-chromium.log, and again 28/28 at log-level warn, tmp/test-9crtkc-e2e-warn.log); Firefox search-map + reports-map 19/19 (tmp/test-9crtkc-e2e-firefox.log).
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
