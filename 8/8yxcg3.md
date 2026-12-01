@@ -34,7 +34,7 @@ Owner brief of 2026-12-01 16:30 replaced the first brief (StatBus-informed kinds
 ## Acceptance
 - [x] Run under LC_ALL=fr_FR.ISO8859-1 and fr_FR.UTF-8, the script writes byte-identical CSV and answer list; the cmp result is saved in tmp/8yxcg3/
 - [x] An independent reading of the CSV (not the R script) finds exactly the rows and columns in the answer list, no other column changed, every value quoted; saved in tmp/8yxcg3/
-- [ ] Script, CSV, answer list and French LISEZMOI.md (what is planted, how to run, how to compare with StatBus's review page) are in ~/Downloads/statbus-maroc/conflits-connus/
+- [x] Script, CSV, answer list and French LISEZMOI.md (what is planted, how to run, how to compare with StatBus's review page) are in ~/Downloads/statbus-maroc/conflits-connus/
 - [ ] [Owner] jhf reads the script and the French explanation and accepts them; recorded in a task note; outcome: sent to the client, or revised as he says
 
 ## Notes
@@ -45,5 +45,6 @@ check 2: slot b (country MA, +cnss/hcp/ice ident types), idents+name copy, job m
 Files in ~/Downloads/statbus-maroc/conflits-connus/. StatBus bug: import data row_id does not follow file line order on a 99k upload; reported, not fixed.
 check 1: tmp/8yxcg3/locale_cmp.txt: both files identical under ISO8859-1 vs UTF-8
 check 2: tmp/8yxcg3/independent_check.txt (python csv): found 18 = answers 18, match True, other cols changed 0, all quoted True
+check 3: planter_conflits.R, legal_units_conflits_connus.csv, reponses_attendues.csv, LISEZMOI.md present
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
