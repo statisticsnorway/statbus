@@ -1,0 +1,33 @@
+---
+id: ppy1eb
+title: "Deleting an import job while the worker processes it deadlocks"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-01
+updated: 2026-12-01
+---
+
+## Goal
+Deleting an import job in any state, even mid-analysis or processing, succeeds or waits and never fails with deadlock 40P01.
+
+## Purpose
+A user who deletes a running job gets a 500, and the e2e specs that delete their jobs after upload fail at random (4 times on 2026-12-01).
+
+## Principle
+Fix the lock order at its cause; no retries around the DELETE and no waits in the specs.
+
+## Details
+PostgREST 40P01: DELETE import_job row-locks the job, then trigger admin.import_job_cleanup DROPs upload/data tables (AccessExclusive); worker.process_tasks(import) holds a lock on the job's table and waits for the job row. Evidence tmp/journal.md 2026-12-01 18:59; spec app/tests/e2e/import-upload-states-file-columns.spec.ts cleanup at line 72.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test with two sessions deletes a job while its batch runs, red first with 40P01, green after
+- [ ] The e2e import-upload specs pass 5 runs in a row
+
+## Notes
