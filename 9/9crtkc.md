@@ -12,14 +12,10 @@ created: 2026-12-01
 updated: 2026-12-01
 doing_since: "2026-12-01T13:37"
 doing_with: "n89cmm"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_since: "2026-12-01T21:21"
-asked_by: "hibiscus"
-asked_what: "Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green."
-asked_for: "jhf"
 ---
 
 ## Goal
@@ -46,6 +42,8 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 ## Questions
 - 2026-12-01T21:21 question 1 by hibiscus to jhf:
   Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green.
+  answered 2026-12-01T22:08 by hibiscus:
+    jhf 22:08 (in session): Approved; v16.6 goes out with rc.04's stable release.
 
 ## Notes
 
@@ -62,3 +60,6 @@ rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could n
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)
+- 2026-12-01T22:08 answered asked, by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green.
+  jhf 22:08 (in session): Approved; v16.6 goes out with rc.04's stable release.
