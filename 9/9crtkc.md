@@ -43,5 +43,6 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 
 check 1: 41b5adc13 on review/9crtkc-postgrest-v16: docker-compose.rest.yml and upgrade-sandbox.yml pin postgrest/postgrest:v16.6.
 check 3: rest at pgrst.log_level=warn (ALTER ROLE authenticator, reloaded, then reset) over the full Chromium e2e run (28/28): no WARNING lines (tmp/test-9crtkc-e2e-warn.log). Control: a deliberate GET /region?select=p:region(*)&region.id=eq.1 logged v16's 'Embedded resource was referenced by relation name' warning, so warn level was live. The app's one aliased embed (external_ident_type:type_id in inspect.tsx) filters on the root table.
+jhf 2026-12-01 13:33: land v16 after the v14.18 RC (v2026.12.0-rc.01), then cut the next RC.
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
