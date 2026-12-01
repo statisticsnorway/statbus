@@ -39,5 +39,6 @@ Dependabot alert: https://github.com/statisticsnorway/statbus/security/dependabo
 
 
 check 1: pnpm why cross-spawn: only 7.1.2; lint, tsc, test, build all pass (tmp/test-ph25an.log); branch review/ph25an-cross-spawn pushed
+Landed 64d7f4fbe on master (cherry-picked onto aba0eb1fc; branch CI app build & lint success). Goes in rc.04.
 ## History
 - 2026-12-01T18:14 todo -> doing/active (take)
