@@ -50,6 +50,9 @@ Example after a push of abc123: verdicts/abc123.jsonl on branch ci-verdicts hold
   resolved 2026-11-26T21:41 by rabbit:
     Rewritten to be concrete. Title: CI results stored in the repository. Goal in one sentence: each workflow's result is written to branch ci-verdicts and read with git fetch. Purpose: why (REST quota ran out in a release cut, git fetch has no quota). Principle: what (one line per run, one file per commit, verdicts/<sha>.jsonl on orphan branch ci-verdicts), how it is written (a workflow_run workflow commits it), how it is read (git fetch, REST only as fallback). Details: an example line, the three files it changes, the alternatives, and priority low. Checks: your build-or-drop decision, the file appearing after a push, and a release cut with zero REST calls.
 
+## Notes
+jhf 2026-12-01 13:33: 'Then you complete wn4xaa - but I review before you push to remote master.' Decision: build it (check 1).
+
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf
@@ -61,3 +64,4 @@ Example after a push of abc123: verdicts/abc123.jsonl on branch ci-verdicts hold
   > ci-verdict-ledger proposes recording workflow verdicts on a git ref so nothing polls the GitHub API (after a rate-limit incident). Build it (then it gets acceptance checks), or drop it as solved otherwise?
   If this can be done by an extra agent without blocking our development and slowing everything down and creating bureaucracy, I would say implement it. But I'm not sure if it's worth it. I'm not sure the blocking will happen again. So I think it should wait for a week until one week has passed, and if we are blocked again, we implement it
 - 2026-11-27T11:03 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T14:46 hibiscus read the answer: hug task note wn4xaa "jhf 2026-12-01 13:33: 'Then you complete wn4xaa - but I review before you push to remote master.' Decision: build it (c…"
