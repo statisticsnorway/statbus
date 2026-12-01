@@ -12,10 +12,14 @@ created: 2026-12-01
 updated: 2026-12-01
 doing_since: "2026-12-01T13:37"
 doing_with: "n89cmm"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+asked_since: "2026-12-01T21:21"
+asked_by: "hibiscus"
+asked_what: "Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green."
+asked_for: "jhf"
 ---
 
 ## Goal
@@ -39,6 +43,10 @@ v16 breaking changes checked against StatBus: jwt-role-claim-key JSON Path (we d
 - [x] The rest container's log over the test runs holds no deprecation warning
 - [ ] [Owner] jhf approves the release it goes out with; recorded in a task note; outcome: released in that RC's stable, or held, which keeps v16.6 on master for the next release
 
+## Questions
+- 2026-12-01T21:21 question 1 by hibiscus to jhf:
+  Do you approve the PostgREST v16.6 bump for release? It ships in rc.04, which ./sb release stable promotes once its ladder is green.
+
 ## Notes
 
 
@@ -53,3 +61,4 @@ RC v2026.12.0-rc.02 cut at 41b5adc13 (tmp/9crtkc-prerelease.log); fleet running.
 rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could not reach archive.ubuntu.com:80 during the db image's apt-get update (connection timed out), not PostgREST. Rerun of the failed job requested 15:08.
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
+- 2026-12-01T21:21 doing/active -> doing/asked (ask)
