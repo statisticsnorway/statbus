@@ -48,3 +48,4 @@ check 2: test 439 (same file, lines 7, 2000, 2900 share tax_ident 900000007): ea
 ## History
 - 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
 - 2026-12-01T18:58 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-01T18:58 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
