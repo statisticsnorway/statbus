@@ -49,5 +49,6 @@ e2e on v16.6 at the test slot: Chromium 28/28 (tmp/test-9crtkc-e2e-chromium.log,
 check 2: FORCE=1 ./dev.sh test fast on the test slot with rest on v16.6: All 147 passed, EXIT 0 (tmp/test-9crtkc-fast.log). Branch CI app build & lint success; Fast Tests dispatched on the branch (run 46663655930).
 Landed: master fast-forwarded to 41b5adc13 (jhf 13:33 'you land v16'). Branch Fast Tests dispatch 46663655930 was cancelled by the job's 30-minute timeout during 'Start services' (a workflow_dispatch on a branch builds images locally, 29 min), not a test failure; the local suite on v16.6 passed 147/147 and master's push runs Fast Tests on the published images.
 landed 41b5adc on master 2026-12-01: deps(rest): PostgREST v16.6, the current major line (9crtkc)
+RC v2026.12.0-rc.02 cut at 41b5adc13 (tmp/9crtkc-prerelease.log); fleet running.
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
