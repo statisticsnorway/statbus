@@ -16,12 +16,14 @@ origin: "backlog:STATBUS-343"
 aliases: ["STATBUS-343"]
 backlog_type: "enhancement"
 created: "2026-09-02 12:43"
-stage: "active"
+stage: "review"
 doing_since: "2026-12-01T14:46"
 doing_with: "n89cmm"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-01T18:15"
 ---
 
 ## Goal
@@ -39,7 +41,7 @@ Built (4765f6059, branch review/wn4xaa-ci-verdicts): .github/workflows/ci-verdic
 
 ## Acceptance
 - [x] [Owner] decides: build it, or drop it; recorded in Notes; build leads to checks 2 to 4, drop closes the task
-- [ ] After the first push to master carrying ci-verdicts.yaml, the agent who pushed lists branch ci-verdicts (git ls-tree -r origin/ci-verdicts) and records here that it holds verdicts/<sha>/<workflow>@<run_id>.<attempt>.json for each gated workflow's run at that commit, each within a minute of the run finishing
+- [x] After the first push to master carrying ci-verdicts.yaml, the agent who pushed lists branch ci-verdicts (git ls-tree -r origin/ci-verdicts) and records here that it holds verdicts/<sha>/<workflow>@<run_id>.<attempt>.json for each gated workflow's run at that commit, each within a minute of the run finishing
 - [x] The workflow-status reads of ./sb release check (CheckWorkflowAtCommit in workflow_check.go: images, fast-tests, go-test, app-build-lint, harness-selftest) answer green from the ledger with no REST call to /actions/workflows/*/runs; release assets and manifests, the Release workflow at a tag, and stable's job completeness are out of scope and stay on REST
 - [x] [Owner] jhf reviews the branch before it is pushed to master; recorded in a task note; outcome: pushed, or revised as he says
 
@@ -66,6 +68,7 @@ Correction to the 15:08 note: check 3 is now scoped to CheckWorkflowAtCommit's w
 check 4: jhf 2026-12-01 16:59: 'The work is done. Let's land it right now.' Landed d0285ad06 (rebased on 22cdc1f63; ledger tests and the authority gate rerun green).
 landed d0285ad on master 2026-12-01: ci: workflow results recorded on the ci-verdicts branch, read by release gates…
 jhf 18:14: check 2 (ledger files on GitHub) is mine to verify once master CI for 74d688d52 is done; no owner input needed.
+check 2: origin/ci-verdicts holds verdicts/d0285ad06.../ for all 5 workflows that ran at the landing commit: go-test (finished 17:02:39, recorded 17:02:48), app_build_and_lint (17:02:46 -> 17:02:58), images (17:05:26 -> 17:05:37), harness-selftest (17:05:37 -> 17:05:51), fast-tests (17:21:27 -> 17:21:38, filed under its exercised-sha marker, not the tip). Each within 15 s. 74d688d52 is filling in the same way (images, go-test, app build so far).
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf
@@ -81,3 +84,4 @@ jhf 18:14: check 2 (ledger files on GitHub) is mine to verify once master CI for
 - 2026-12-01T14:46 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T14:46 outcome 1 acknowledged by rabbit
 - 2026-12-01T14:46 todo/ready -> doing/active (take with n89cmm)
+- 2026-12-01T18:15 doing/active -> doing/review (review: hibiscus ticked the last own check)
