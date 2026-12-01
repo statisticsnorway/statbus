@@ -48,3 +48,4 @@ landed aba0eb1 on master 2026-12-01: doc: the R guide shows how to write a CSV t
 - 2026-12-01T18:22 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-01T18:22 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-01T18:22 doing/review -> done (done); was doing_since: 2026-12-01T16:20; review_by: rabbit; review_since: 2026-12-01T18:22
+- 2026-12-01T18:22 review 1 acknowledged by rabbit
