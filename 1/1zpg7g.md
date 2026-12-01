@@ -50,6 +50,7 @@ landed 74d688d on master 2026-12-01: import: the default review mode is named Re
 rabbit 18:57: on master, 74d688d52 changed review false→'never' in test/sql 419,421,423,425,430,431,432 but not their test/expected outputs, which echo the statement; ./dev.sh test <those> fails on master with echo-only diffs (fast CI does not run 4xx). Fixed on review/import-columns in 0b3bac438 (echo lines only); master needs the same until that branch lands.
 rabbit 19:18: also left boolean review on master: test/sql/401 lines 78,108 (fixed on review/import-columns for 98gg49), and samples/norway/brreg/brreg-import-downloads-from-tmp.sh (review = false, 3x), brreg-import-selection.sh, brreg-monthly.sh:239 (false) — these scripts now fail on insert. Not touched by rabbit.
 rabbit 20:27: 403, 404 and 418 also had echo-only false->'never' gaps in test/expected; fixed on review/import-columns (commit after 6c02a5ac8).
+rabbit 22:54: the brreg scripts on master now write review = 'never' (d7840914b, ahv2q2); the boolean review leftovers of 19:18 are gone on origin/master.
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
 - 2026-12-01T18:09 doing/active -> done (done); was doing_since: 2026-12-01T15:48
