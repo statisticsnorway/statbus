@@ -32,21 +32,13 @@ Owner 2026-12-01 18:17: no client-specific tasks; make it the general R integrat
 ## Depends on
 
 ## Acceptance
-- [x] Run under LC_ALL=fr_FR.ISO8859-1 and fr_FR.UTF-8, the script writes byte-identical CSV and answer list; the cmp result is saved in tmp/8yxcg3/
-- [x] An independent reading of the CSV (not the R script) finds exactly the rows and columns in the answer list, no other column changed, every value quoted; saved in tmp/8yxcg3/
-- [x] Script, CSV, answer list and French LISEZMOI.md (what is planted, how to run, how to compare with StatBus's review page) are in ~/Downloads/statbus-maroc/conflits-connus/
-- [ ] [Owner] jhf reads the script and the French explanation and accepts them; recorded in a task note; outcome: sent to the client, or revised as he says
+- [ ] doc/integration/r/README.md has a section on writing CSV for import: UTF-8 read and write, identifiers kept as text, every value quoted with empty for missing, no re-save in Excel, and the one-time UTF-8 setting for R on Windows
+- [ ] Each recommended R snippet, run in R under LC_ALL=fr_FR.ISO8859-1 and fr_FR.UTF-8, writes the same bytes, keeps accents and leading zeros and quotes every value; evidence in tmp/8yxcg3/
+- [ ] The links from doc/INTEGRATE.md to the R and Python guides open the guides (doc/integration/...)
 
 ## Notes
 
-
-check 1: Rscript in LC_ALL=fr_FR.UTF-8 and fr_FR.ISO8859-1: both CSVs byte-identical (cmp), sha1 csv d7a21b3c, answers a0af36bd
-check 2: slot b (country MA, +cnss/hcp/ice ident types), idents+name copy, job maroc_conflits2 finished 99345/99365: exactly 20 error rows = the 20 planted file rows, each with the expected Duplicate identifier type=value. Bug: row_id != file row order (97,207 of 99,365 rows shifted, e.g. file 20000 -> row_id 20005), so messages' row numbers differ for 12 of 20. Evidence tmp/8yxcg3/
-Files in ~/Downloads/statbus-maroc/conflits-connus/. StatBus bug: import data row_id does not follow file line order on a 99k upload; reported, not fixed.
-check 1: tmp/8yxcg3/locale_cmp.txt: both files identical under ISO8859-1 vs UTF-8
-check 2: tmp/8yxcg3/independent_check.txt (python csv): found 18 = answers 18, match True, other cols changed 0, all quoted True
-check 3: planter_conflits.R, legal_units_conflits_connus.csv, reponses_attendues.csv, LISEZMOI.md present
-hibiscus reviewed 17:20: 54-line script, French intent comments, set.seed(2026), 10 planted problems on 18 rows (5 same value tax/ice, 3 leading-zero cnss/hcp, 2 empty tax/ice), answer list of 18 rows. Spot-checked rows 79/66595 (cnss 3286141 vs 003286141), 1647/77694 (tax 72486410), 29284 (empty ice) against the CSV: match. Ready for jhf.
+Earlier scope (until 2026-12-01 18:17): a client-specific script planting known identifier conflicts, built by spider; its files live outside the repo. Its proof run on slot b found every planted conflict flagged as a duplicate, and found a StatBus bug: on a 99k-row upload the import data's row_id does not follow the file's line order (filed separately).
 ## History
 - 2026-12-01T16:20 todo -> doing/active (take)
 - 2026-12-01T18:13 handed to rabbit: spider's session ended (closed 2026-12-01 17:08)
