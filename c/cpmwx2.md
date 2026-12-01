@@ -16,13 +16,13 @@ updated: 2026-12-01
 A job is cloned by import_job_clone_settings or import_job_clone_settings_and_upload, in SQL and in the palette alike.
 
 ## Purpose
-Two clone paths give different jobs: the palette (command-palette.tsx handleClone) drops the source's edit comment, data source, note and stated file columns; the SQL clone keeps them (test 433).
+Two clone paths give different jobs: the palette (command-palette.tsx handleClone) drops the source's note, data source, edit comment and batch sizes and has no rows; public.import_job_clone keeps them and copies the rows (test 433). The owner named the two cases literally.
 
 ## Principle
 One concept, one name: a clone means the same in the app and the database; decide which, then make the app call it.
 
 ## Details
-Owner decision 2026-12-01 22:26 (check 1). Today: palette handleClone (app/src/components/command-palette/command-palette.tsx) builds the job with doCreateJob and drops note, data source, edit comment and batch sizes; public.import_job_clone copies settings and rows. Build: a migration with public.import_job_clone_settings(p_source_job_id, p_slug) holding the one list of settings, review included (description 'Clone of job #N: ...'; keeps time_frame_ident and recomputes dates as today), and public.import_job_clone_settings_and_upload calling it, then admin.import_job_state_file_columns and the row copy. Drop public.import_job_clone (down restores it). COMMENT ON both. Move tests 305, 355, 433, 442 to clone_settings_and_upload; doc/import-system.md; doc/db; types. Palette: both actions clone the settings as they are, so the palette's review step for a clone goes; the review mode is changed on the new job like any other job's.
+Owner decision 2026-12-01 22:26 (check 1, note of that time). Build: a migration with public.import_job_clone_settings(p_source_job_id, p_slug, p_review DEFAULT NULL) holding the one list of settings (description 'Clone of job #N: ...'; keeps time_frame_ident and recomputes dates as today; review is p_review, else the source's), and public.import_job_clone_settings_and_upload calling it, then admin.import_job_state_file_columns and the row copy. Drop public.import_job_clone (down restores it). COMMENT ON both. Move tests 305, 355, 433, 442 to clone_settings_and_upload; doc/import-system.md; doc/db; types. Palette: both actions keep today's review step (the job page has no review control) and pass the choice as p_review. Live checks are 4-6; 2 and 3 are struck.
 
 ## Depends on
 
