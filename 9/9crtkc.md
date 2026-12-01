@@ -1,6 +1,6 @@
 ---
 id: 9crtkc
-title: "PostgREST v16.6: faster counts, serves through a failed schema reload"
+title: "PostgREST v16.6: exact counts without a double count, serves through a failed schema reload"
 state: "doing"
 type: feature
 priority: ""
@@ -22,7 +22,7 @@ worktree: "/Users/jhf/ssb/statbus_test"
 Every installation runs PostgREST v16.6, the current major line, with StatBus's API answering as on v14.18.
 
 ## Purpose
-v14 gets only fixes; v16 counts exactly without a double count, keeps serving when a schema reload fails, and is where fixes land first. Owner 2026-12-01 13:33: land v16 after the v14.18 RC.
+v14 gets only fixes; v16 counts exactly without a double count, keeps serving when a schema reload fails, and is where upstream fixes land first.
 
 ## Principle
 One image bump, no config change unless a v16 breaking change requires one; StatBus's requests must not log v16's deprecation warning for aliased-embed filters.
