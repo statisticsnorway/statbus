@@ -19,10 +19,10 @@ A job is cloned by import_job_clone_settings or import_job_clone_settings_and_up
 Two clone paths give different jobs: the palette (command-palette.tsx handleClone) drops the source's note, data source, edit comment and batch sizes and has no rows; public.import_job_clone keeps them and copies the rows (test 433). The owner named the two cases literally.
 
 ## Principle
-One concept, one name: a clone means the same in the app and the database; decide which, then make the app call it.
+One concept, one name: a clone means the same in the app and the database. Each function's name says what it copies, and the palette calls those functions rather than building the job itself.
 
 ## Details
-Owner decision 2026-12-01 22:26 (check 1, note of that time). Build: a migration with public.import_job_clone_settings(p_source_job_id, p_slug, p_review DEFAULT NULL) holding the one list of settings (description 'Clone of job #N: ...'; keeps time_frame_ident and recomputes dates as today; review is p_review, else the source's), and public.import_job_clone_settings_and_upload calling it, then admin.import_job_state_file_columns and the row copy. Drop public.import_job_clone (down restores it). COMMENT ON both. Move tests 305, 355, 433, 442 to clone_settings_and_upload; doc/import-system.md; doc/db; types. Palette: both actions keep today's review step (the job page has no review control) and pass the choice as p_review. Live checks are 4-6; 2 and 3 are struck.
+Owner decision 2026-12-01 22:26 (check 1, note of that time). Build: a migration with public.import_job_clone_settings(p_source_job_id, p_slug, p_review DEFAULT NULL) holding the one list of settings (description 'Clone of job #N: ...'; keeps time_frame_ident and recomputes dates as today; review is p_review, else the source's), and public.import_job_clone_settings_and_upload calling it, then admin.import_job_state_file_columns and the row copy. Drop public.import_job_clone (down restores it). COMMENT ON both. Move tests 305, 355, 433, 442 to clone_settings_and_upload; doc/import-system.md; doc/db; types. Palette: both actions keep today's review step (the job page has no review control) and pass the choice as p_review.
 
 ## Depends on
 
