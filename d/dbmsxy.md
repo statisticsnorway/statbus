@@ -195,3 +195,4 @@ Owner 2026-12-01 14:09, answer to question 1 (status in 1b): neither (a) nor (b)
 - 2026-12-01T14:10 answered asked (question 1), by jhf, for rabbit (doing/asked -> doing/asked):
   > A file without a status column can reach back before a unit existed, which adds a period that needs a status. The unit's stored status may change inside that same row. Should I (a) split such rows so it is all one merge (purer, more code), or (b) keep today's small step that puts the stored statuses back after the merge (two merges, still removes the clearing pass)? I recommend (b).
   Owner in chat 2026-12-01 14:09 (recorded by rabbit): neither (a) nor (b). status_id gets a column default (the status marked assigned_by_default); sql_saga fills a new stretch from it and keeps stored statuses elsewhere, so one merge. No status given gives the default; a status given must be valid.
+- 2026-12-01T14:10 answer 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
