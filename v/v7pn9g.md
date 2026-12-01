@@ -1,15 +1,20 @@
 ---
 id: v7pn9g
 title: "Test 401's expected output holds no timing-dependent status"
-state: todo
+state: "doing"
 type: bug
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T21:21"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ test/sql/401_import_jobs_for_brreg_selection.sql prints a status table from impo
 - [ ] 401's compared output has no column derived from elapsed time or rows per second, and 401 passes on a machine under load (load average above 20)
 
 ## Notes
+
+
+## History
+- 2026-12-01T21:21 todo -> doing/active (take)
