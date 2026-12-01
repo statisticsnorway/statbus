@@ -1,15 +1,20 @@
 ---
 id: gt3ag0
 title: "Time frames are named by one rule and grouped by the database"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T18:13"
+stage: "active"
+model: "claude-opus-4"
+branch: "review/import-columns"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Owner 2026-12-01 17:46-18:12. public.time_frame returns name, group and group_ex
 - [ ] [Owner] jhf sees the menu and the upload page's frame line in Firefox and approves
 
 ## Notes
+
+
+## History
+- 2026-12-01T18:13 todo -> doing/active (take)
