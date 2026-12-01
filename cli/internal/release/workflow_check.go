@@ -114,8 +114,16 @@ func CheckWorkflowAtCommit(workflow, commitSHA string) WorkflowCheckResult {
 			BypassReason: "SKIP_IMAGES=1 operator bypass — Docker artifacts NOT verified for this SHA. Deployments may FAIL on stale ghcr.io manifest. Use only when GitHub Actions or ghcr.io is unavailable.",
 		}
 	}
-	return checkWorkflowRoutedAt("https://api.github.com", workflow, commitSHA)
+	// A success already recorded on the ci-verdicts branch settles the commit without a REST call
+	// (verdict_ledger.go); anything else is asked of the REST API.
+	if r, ok := verdictLedger(workflow, commitSHA); ok {
+		return r
+	}
+	return checkWorkflowRoutedAt(githubAPIBase, workflow, commitSHA)
 }
+
+// githubAPIBase is the REST API root CheckWorkflowAtCommit asks; a var so a test can count calls.
+var githubAPIBase = "https://api.github.com"
 
 // checkWorkflowRoutedAt is THE ROUTING DECISION, extracted so it can be tested.
 //

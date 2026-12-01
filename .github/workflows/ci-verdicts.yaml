@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: CI Verdicts
+run-name: "CI Verdicts: ${{ github.event.workflow_run.name }} ${{ github.event.workflow_run.conclusion }}"
+
+# wn4xaa: writes each finished gated workflow's result to the ci-verdicts branch, one file per
+# run (.github/scripts/ci-verdict-record.sh). Release preflight reads them with `git fetch`
+# (cli/internal/release/verdict_ledger.go) and asks GitHub's REST API only for a result the
+# ledger does not hold yet, so a release cut no longer spends the API's hourly quota.
+#
+# The list below is the workflows release gates read through CheckWorkflowAtCommit, by their
+# `name:`. TestVerdictLedgerRecordsEveryGatedWorkflow keeps it equal to the Workflow* constants.
+on:
+  workflow_run:
+    workflows:
+      - "Images"
+      - "Fast Tests"
+      - "Go Test"
+      - "Harness Selftest"
+      - "app build & lint"
+      - "Test Hardening"
+      - "Test Smoke"
+      - "LXD Fork Fleet"
+      - "Upgrade Arc Harness"
+      - "Release Fleet Orchestrator"
+    types: [completed]
+
+permissions:
+  contents: write   # push to the ci-verdicts branch only
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The script comes from the default branch (a workflow_run runs the default branch's copy);
+      # it then works in the same clone on the ci-verdicts branch.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          fetch-depth: 1
+      - name: Record the verdict
+        env:
+          REPO_DIR: ${{ github.workspace }}
+          WORKFLOW_PATH: ${{ github.event.workflow_run.path }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          DISPLAY_TITLE: ${{ github.event.workflow_run.display_title }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          HTML_URL: ${{ github.event.workflow_run.html_url }}
+          FINISHED_AT: ${{ github.event.workflow_run.updated_at }}
+        run: |
+          script="$RUNNER_TEMP/ci-verdict-record.sh"
+          cp .github/scripts/ci-verdict-record.sh "$script"
+          bash "$script"

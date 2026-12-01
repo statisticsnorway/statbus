@@ -25,6 +25,14 @@ The generic workflow check has **any-green semantics**. Smoke and upgrade-arc sc
 
 The LXD smoke and upgrade-arc stages in `release-fleet-orchestrator.yaml` make their dispatch decision per scenario with the same coverage evaluator their promotion gates use. They call `./sb release covered-subset` with their workflow identities and dispatch only the returned selectors. The LXD fault fleet instead always runs its entire checkpoint tree. The evaluator passes each full `Scenario{Name, Home}` to the one sensitivity matcher, which combines the broad checked policy with home-specific controller and own-script rules for the surviving scenario gates.
 
+## The CI verdict ledger
+
+`CheckWorkflowAtCommit` first reads the `ci-verdicts` branch with `git fetch`, and asks GitHub's REST API only when that branch holds no success for the workflow at the commit. The REST API has an hourly quota that a release cut once ran out of (HTTP 403); `git fetch` has none.
+
+- **Writer:** `.github/workflows/ci-verdicts.yaml` runs on `workflow_run: completed` for every gated workflow and calls `.github/scripts/ci-verdict-record.sh`, which adds `verdicts/<sha>/<workflow file>@<run_id>.<attempt>.json` to the orphan branch `ci-verdicts`. `<sha>` is the commit the run exercised: the `exercised-sha=` marker for Fast Tests, `head_sha` otherwise. One file per run means writers finishing together never conflict; a refused push is rebuilt on the new branch tip.
+- **Reader:** `cli/internal/release/verdict_ledger.go`. Only a success is taken from the ledger, since any-green makes it final; pending and failed are still asked of the REST API, which also sees a rerun in flight. `STATBUS_CI_VERDICTS=off` turns the ledger off.
+- **A new gated workflow** is added to the `workflows:` list in `ci-verdicts.yaml`; `TestVerdictLedgerRecordsEveryGatedWorkflow_wn4xaa` keeps that list equal to the gated `Workflow*` constants.
+
 ## Naming convention
 
 Every gate uses the same chain of names — workflow filename, Go constant, env-var bypass — derived from one canonical concept. **One concept, one name, consistently everywhere.** There is no "ci-" prefix on anything — the workflow directory already conveys CI, and per-workflow names should not duplicate that scope.
@@ -86,7 +94,8 @@ To add a workflow gate (call it `test-X.yaml`):
    const WorkflowTestX = "test-x.yaml"
    ```
 3. Add a pre-flight gate in `releaseStableCmd.RunE` in `cli/cmd/release/release.go` at the correct trigger layer. Include the `SKIP_TEST_X=1` bypass when approved.
-4. Update the table in this document.
+4. Add the workflow's `name:` to the `workflows:` list in `.github/workflows/ci-verdicts.yaml`, so its results reach the verdict ledger.
+5. Update the table in this document.
 
 That is the entire surface. No new functions, no new types, no new error-message catalog — the generic helper provides all of them.
 
