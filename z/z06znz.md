@@ -63,6 +63,7 @@ CI green for 7a2e2325b (Fast Tests @ exercised-sha=7a2e2325b success; app build 
 19:49 401 green on review/import-columns 6c02a5ac8 (fix 98gg49 a6f525e4e). Hunks: review false->'never' (1zpg7g); import tasks 105->99 (dbmsxy checks 5-6: each job skips tags); analytics 114->100 (master's own since 11-09, confirmed on master schema tmp/98gg49/401-master.out). 402 green on master (7a2e2325b). Check 1 ticks once the branch lands on master and 401 402 406 412 pass there.
 shipped in v2026.12.0 (9c81167)
 handed on after v2026.12.0: check 1 open, rabbit's active work
+landed 9974cb8 on master 2026-12-01: test: 401 passes again at its benchmark speed; ES processing 55.8 s (98gg49…
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)

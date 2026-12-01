@@ -53,6 +53,7 @@ rabbit 19:18: also left boolean review on master: test/sql/401 lines 78,108 (fix
 rabbit 20:27: 403, 404 and 418 also had echo-only false->'never' gaps in test/expected; fixed on review/import-columns (commit after 6c02a5ac8).
 rabbit 22:54: the brreg scripts on master now write review = 'never' (d7840914b, ahv2q2); the boolean review leftovers of 19:18 are gone on origin/master.
 shipped in v2026.12.0 (74d688d)
+landed 2dbc17b on master 2026-12-01: test: 4xx expected outputs echo review 'never' as their SQL does since 74d688d52…
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
 - 2026-12-01T18:09 doing/active -> done (done); was doing_since: 2026-12-01T15:48

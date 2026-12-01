@@ -50,6 +50,11 @@ rabbit 21:00 validation 4: at 55129c741, ./sb types generate and ./dev.sh genera
 check 4: Owner approved in Firefox 2026-12-01 22:02 (review of the branch incl. the frame line 'placed in the Live frame (2026)'); approval recorded, closes the task.
 Reflection (open, 2026-12-01, rabbit): The worker brief said 'Do not tick 3' while the split later made the owner check number 4; numbering checks in briefs drifts when checks are split. Otherwise nothing.
 rabbit 23:06, from hibiscus's finding: public.time_frame was the only view whose printed definition changed when recreated from pg_get_viewdef (unnamed UNION branch columns), so doc/db flipped between migrated and restored DBs. Unreleased 20261201181411 now names every column in every branch; new fast test 019_every_view_prints_the_same_after_recreation_from_its_print red on the old migration (tmp/tfview/019-red.out), green after.
+landed 1505470 on master 2026-12-01: time_frame: frames named by kind, grouped and explained by the view (gt3ag0)
+landed d256db5 on master 2026-12-01: app: TimeFrameKind, unused since the view groups the frames, is removed (gt3ag0)
+landed aa2f1dd on master 2026-12-01: test: the branch's tests run after master's review modes; 438-440 renumbered…
+landed 862a4c9 on master 2026-12-01: db, test: public.time_frame names every column of every UNION branch, so it…
+landed 9991e67 on master 2026-12-01: app: the branch's e2e specs start jobs with master's startImportJob and…
 ## History
 - 2026-12-01T18:13 todo -> doing/active (take)
 - 2026-12-01T20:27 handed to rabbit: swan's session ended (closed 2026-12-01 19:13)

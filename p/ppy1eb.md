@@ -41,6 +41,7 @@ check 1: test 444 (17307c4fc): red before the fix with 'deadlock detected' on DR
 check 2: after 17307c4fc: npx playwright test import-upload 5 runs in a row, 5 passed each (tmp/ppy1eb/e2e-5runs.log); PostgREST log 0 × 40P01 in those runs
 Cause and correction of my earlier 'overlap' reading: tmp/journal.md 2026-12-01 18:59. Fix ships on review/import-columns with dbmsxy (migration 20261201190509).
 Landed on master in 96c1526f7 (rebased; fix migration renumbered 20261201231006).
+landed 05c7aa5 on master 2026-12-01: db: an import job's worker step locks the job row before its tables; deleting a…
 ## History
 - 2026-12-01T19:00 todo -> doing/active (take with dbmsxy)
 - 2026-12-01T23:58 doing/active -> done (done); was doing_since: 2026-12-01T19:00; doing_with: dbmsxy
