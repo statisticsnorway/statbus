@@ -62,6 +62,7 @@ f8e132405 in statbus_a (not pushed). Check 4: Crystal wait_for_migrate_turn bloc
 Landed dca356b0a-rebased as 7418512a2 on master (worker badger's f8e132405, reviewed by rabbit): migration re-timed 20261128152703 after wxf4zm's 20261128151642; test renumbered 424. Fast suite 147/147 in statbus before the rebase; after it 423 and 424 pass. Checks 7 (--now observed on a slot) and 8 (one pass with a live worker, observed) remain for rabbit.
 landed 7418512 on master 2026-11-28: worker: migrations and the worker take turns on the migrate_up lock, so a…
 landed 2cdea5a on master 2026-11-28: migrate: the lock-wait progress lines ignore a failed terminal write explicitly…
+shipped in v2026.12.0 (7418512)
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)

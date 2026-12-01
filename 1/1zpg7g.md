@@ -14,6 +14,7 @@ model: "claude-opus-4-5"
 branch: "review/1zpg7g-review-if-warnings"
 worktree: "/Users/jhf/ssb/statbus_a"
 done_at: "2026-12-01T18:09"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -51,6 +52,7 @@ rabbit 18:57: on master, 74d688d52 changed review false→'never' in test/sql 41
 rabbit 19:18: also left boolean review on master: test/sql/401 lines 78,108 (fixed on review/import-columns for 98gg49), and samples/norway/brreg/brreg-import-downloads-from-tmp.sh (review = false, 3x), brreg-import-selection.sh, brreg-monthly.sh:239 (false) — these scripts now fail on insert. Not touched by rabbit.
 rabbit 20:27: 403, 404 and 418 also had echo-only false->'never' gaps in test/expected; fixed on review/import-columns (commit after 6c02a5ac8).
 rabbit 22:54: the brreg scripts on master now write review = 'never' (d7840914b, ahv2q2); the boolean review leftovers of 19:18 are gone on origin/master.
+shipped in v2026.12.0 (74d688d)
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
 - 2026-12-01T18:09 doing/active -> done (done); was doing_since: 2026-12-01T15:48

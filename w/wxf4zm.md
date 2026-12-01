@@ -14,6 +14,7 @@ model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 done_at: "2026-11-29T12:11"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -52,6 +53,7 @@ check 5: Owner chose (a) keep at 2026-11-28 15:41; the slot has run 202611281516
 check 3: Owner's Firefox pass on the Drilldown 2026-11-29 08:32 (ppvxg2 check 12) on the slot running 20261128151642: Oslo enterprises 188,463 / 888,635 employees, the same as statistical_unit_facet_drilldown's figures recorded on ppvxg2 check 9
 Case counts (hug review 11:11): 15/15 was buffalo's prototype comparison of Shape D (Details: 3 unit types x 5 selections); the test that shipped, test/sql/423 at 7951a467b, widens it to 90 (9 selections x 3 unit types x 3 dates), 90/90 identical, which is check 1's evidence. Check 4 is struck and check 5 holds the owner's keep-or-migrate-down decision (kept, choice (a), 2026-11-28 15:41).
 Reflection (open, 2026-11-29, hibiscus): The rule 'Two tasks that ship together... take the second with the first' left a gap for a task already taken by another agent (rabbit owns wxf4zm, I closed it as the Drilldown's reviewer); and the acceptance wording '15 cases' was written before the test widened to 90, so check text and evidence drifted. Writing checks as the observable outcome ('old and new jsonb equal for every case of test 423') instead of a count would have avoided it.
+shipped in v2026.12.0 (7951a46)
 ## History
 - 2026-11-28T15:33 todo -> doing/active (take)
 - 2026-11-28T16:37 doing/active -> doing/waiting (wait)

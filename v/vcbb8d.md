@@ -52,6 +52,7 @@ check 1: TestMigrateNarrator_RealisticSequence (03f0767e6): M lines in order: 'A
 check 2: extensions.go writes '[migrate] Extension X: a -> b ... ' and '... ok (time)'/'failed after'; the narrator turns them into M lines with still-running lines (test case sql_saga 1.14 -> 1.15 over 70 s); the recovery boot's floor migrate writes them to the flagged upgrade's progress log (service.go runMigrateFloorNarrated).
 Pushed 03f0767e6 (worker butterfly's 4781ae30c, reviewed by rabbit). Check 3 waits for the next real upgrade (dev canary takes master's next RC).
 landed 03f0767 on master 2026-11-28: upgrade: progress page names each migration and extension update as it runs…
+shipped in v2026.12.0 (03f0767)
 ## History
 - 2026-11-28T15:39 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)

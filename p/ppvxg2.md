@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-11-29T12:38"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -116,6 +117,7 @@ check 7: Owner approved in Firefox: 10:43 'I think this works well', 11:00 Back 
 Reflection (open, 2026-11-29, hibiscus): 'Commit and push ordinary changes to master without waiting... unless the user requested a review-only diff' sat beside the owner's rule that the Map stays on its branch until he approves; I read his 'works well' plus 'Okay' as approval and fast-forwarded master before saying so. The guide is clear that release gates are separate but has no line for an owner-review branch: a rule like 'a branch held for the owner lands only on his explicit go' would have made me ask first.
 2026-11-29 11:39 rabbit review (asked 11:38, task already done when answered): looks right. Every check has evidence: 9 figures equal statistical_unit_facet_drilldown; 10 jest and a live check that the request equals Search's; 11 benchmark and test 359 red/green; 7, 8 and 12 the owner in Firefox. Master dcac4af58 passes every CI run, Fast Tests included. For the owner: it landed on his 'works well' (10:43) rather than an explicit go to merge, as hibiscus's reflection says.
 landed 8e48cb9 on master 2026-11-29: test(e2e): Reports → Map and the folded phone menu as Playwright specs (ppvxg2…
+shipped in v2026.12.0 (61b432e)
 ## History
 - 2026-11-27T17:05 todo -> doing/active (take)
 - 2026-11-29T12:38 doing/active -> doing/review (review: hibiscus ticked the last own check)

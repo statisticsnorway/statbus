@@ -1,7 +1,7 @@
 ---
 id: 4ecmkz
 title: "Upload fails when a file's valid_from meets a job dated by its time frame"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,11 +10,11 @@ group: ""
 rank: "zzzzzzzzzzz1"
 created: 2026-11-30
 updated: 2026-11-30
-doing_since: "2026-11-30T07:39"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-01T23:14"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -43,5 +43,7 @@ check 1 reset 14:20: it was ticked for the stopgap (red before in tmp/4ecmkz-437
 check 1: test/sql/438 (66f565131, review/import-columns): a job dated by its time frame accepts valid_from, valid_to and unknown columns; they stay in the upload table only, listed filled_by_job with reason 'The job takes its dates from its time frame live'; stored dates 2026-01-01..infinity. 437 folded into 438.
 check 2: import-upload-states-file-columns.spec.ts (66f565131): uploads a file with valid_from, valid_to and my_notes into a job dated by its time frame after ticking 'Upload without them', gets 200, and import_job_column lists valid_from/valid_to filled_by_job and my_notes unknown
 Both checks hold on review/import-columns (66f565131). Done when that branch lands on master after owner review.
+shipped in v2026.12.0 (7759d1f)
 ## History
 - 2026-11-30T07:39 todo -> doing/active (take)
+- 2026-12-01T23:14 doing/active -> done (done, by release v2026.12.0: every check holds); was doing_since: 2026-11-30T07:39

@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-01T23:14"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -58,6 +59,7 @@ rc.02 Test Hardening run 46670924535 failed in install-stack: the runner could n
 jhf approved 2026-12-01 22:08 in session: v16.6 goes out with v2026.12.0-rc.04's stable release. Check 5 ticks when he has run ./sb release stable for rc.04.
 jhf 22:18 in session: rc.04 goes to the Norway canary first (he is upgrading Norway now), then he runs ./sb release stable for rc.04 once the upgrade arcs are green.
 check 5: jhf approved 22:08; released 23:14 as v2026.12.0 (stable promotion of v2026.12.0-rc.04 at d7840914b; every gate green incl. Norway canary 21:54; tmp/rc04-stable.log).
+shipped in v2026.12.0 (41b5adc)
 ## History
 - 2026-12-01T13:37 todo -> doing/active (take with n89cmm)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)

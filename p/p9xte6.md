@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-11-29T22:34"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -65,6 +66,7 @@ landed 719f35d on master 2026-11-29: app: About names both canonical works and t
 landed b2f8767 on master 2026-11-29: app: the menu's keys follow the computer, and leave the menu itself; About reads…
 landed ed772dd on master 2026-11-29: ci, app: the app tests see the repository's doc/; the footer's version opens in…
 check 1: jhf approved the look live on master ed772dda3 (flag as a stamp at the logo's width, superscript logo, name in menu type; footer logo to /about): 'works well' during the walkthrough, and at 21:33 'Nice, let's clean up' in answer to closing p9xte6 and 4tab5b
+shipped in v2026.12.0 (57553f5)
 ## History
 - 2026-11-27T15:05 todo -> doing/active (take with j2g6wd)
 - 2026-11-27T15:09 doing/active -> doing/asked (ask)

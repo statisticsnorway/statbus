@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
 done_at: "2026-11-29T03:01"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -49,6 +50,7 @@ landed 19efb84 on master 2026-11-29: test: cap Albania birth dates at the unit's
 Capped via test/data/318_albania_cap_birth_dates.py (284 LU rows, only birth_date changed, 01.01.YYYY of the unit's first valid_from year). Kept later-year on purpose: R131999, Q338911, S422445, T430286 (rows 23-26, refused with the 418 error). 404 now: import_318_lu 300/333 imported (was 21 after 37a3432db, 304 before the rule), 289 LUs; import_318_es 8290/8439 (was 5, 8292 before; the 2 missing are establishments of R131999 and T430286, 'Legal unit not found'). Other diff hunks are only the stats aggregates following these counts and analytics task count 45. 404, 406 ok; fast suite 147 passed. Commit 19efb847e.
 check 2: 19efb847e: 404 imports 300 LU / 8290 ES, 4 named rows refused by the 418 rule; README and generator docstring describe the cap
 Reflection (open, 2026-11-29, rabbit): nothing: the principle 're-bless only what a commit meant to change' caught the first fix, which accepted a re-bless that gutted test 404's volume; on re-review the CSV diff touches only birth_date (284 rows), the script is idempotent (second run leaves the tree clean), and 404 is back to 300/333 LU and 8290/8439 ES with 4 named later-year refusals; CI green for 19efb847e
+shipped in v2026.12.0 (37a3432)
 ## History
 - 2026-11-29T01:53 todo -> doing/active (take)
 - 2026-11-29T02:16 handed to rabbit: wolf's session went silent (last seen 2026-11-17 19:41)

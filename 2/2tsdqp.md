@@ -75,6 +75,7 @@ CI green for 366b4e3cc (sector rule, test 430) and 108f3cb03 (gap/after-end guar
 check 6: 48b52f522: import-job-upload.tsx refuses sector_code and legal_form_code for establishment_formal jobs with 'This file has the columns sector_code, legal_form_code. An establishment of a legal unit takes them from its legal unit. Remove the columns from the file, or upload them with the legal units.' and disables Upload; informal keeps sector. Playwright app/tests/e2e/import-upload-refuses-legal-unit-columns.spec.ts asserts data-refused-columns=sector_code,legal_form_code, the message, Upload disabled, and the job still waiting_for_upload with upload_columns NULL (3 passed). Seen in Firefox tab 165. The owner reviews it after landing.
 landed 48b52f5 on master 2026-11-28: app: the upload page names the columns a file changes and what its empty cells…
 2026-11-28 22:50: check 6 was ticked on 48b52f522, which is reverted on master (88247581e) because the owner reviews UI before it lands. The work is on branch review/upload-page. Check 6 holds once that branch merges after the review.
+shipped in v2026.12.0 (d8afc17)
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)

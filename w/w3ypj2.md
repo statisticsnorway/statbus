@@ -50,6 +50,7 @@ landed 295c3e5 on master 2026-11-28: app: one press of Continue creates one impo
 check 1: 295c3e524: app/playwright.config.ts, tests/e2e/fixtures.ts (sign-in as e2e.admin@statbus.org, password from a file outside the repo), pnpm run test:e2e. The x9v924 spec signs in, opens Import > Establishments and passes against local dev (tmp/test-x9v924-green.log: 1 passed, 12.0s).
 landed 040f051 on master 2026-11-28: test(e2e): fixtures open the Establishments import once the form is live, and…
 landed 5655032 on master 2026-11-29: test(e2e): specs delete their import jobs whether they pass or fail, and no…
+shipped in v2026.12.0 (295c3e5)
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)

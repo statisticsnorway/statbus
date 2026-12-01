@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-01T13:11"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -67,6 +68,7 @@ landed a808d8c on master 2026-12-01: app: the + and − keys on a focused map zo
 landed b577348 on master 2026-12-01: app: the 0 key on a focused map shows everything, as its ⤢ button does (b2wwd3)
 landed 94b19c1 on master 2026-12-01: app: the map hint adds '0 to show all'; the temporary zoom readout is removed…
 Master CI for 94b19c19e all green: Fast Tests, Go Test, Images, Harness Selftest, app build & lint, Push on master (13:11).
+shipped in v2026.12.0 (8e86ab3)
 ## History
 - 2026-11-30T00:58 todo -> doing/active (take)
 - 2026-11-30T01:07 doing/active -> doing/review (review: hibiscus ticked the last own check)

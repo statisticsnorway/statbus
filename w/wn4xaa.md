@@ -20,6 +20,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-01T18:15"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -65,6 +66,7 @@ check 4: jhf 2026-12-01 16:59: 'The work is done. Let's land it right now.' Land
 landed d0285ad on master 2026-12-01: ci: workflow results recorded on the ci-verdicts branch, read by release gates…
 jhf 18:14: check 2 (ledger files on GitHub) is mine to verify once master CI for 74d688d52 is done; no owner input needed.
 check 2: origin/ci-verdicts holds verdicts/d0285ad06.../ for all 5 workflows that ran at the landing commit: go-test (finished 17:02:39, recorded 17:02:48), app_build_and_lint (17:02:46 -> 17:02:58), images (17:05:26 -> 17:05:37), harness-selftest (17:05:37 -> 17:05:51), fast-tests (17:21:27 -> 17:21:38, filed under its exercised-sha marker, not the tip). Each within 15 s. 74d688d52 is filling in the same way (images, go-test, app build so far).
+shipped in v2026.12.0 (d0285ad)
 ## History
 - 2026-11-22T23:31 todo -> todo/design (ask)
 - 2026-11-26T21:40 request 1 by jhf

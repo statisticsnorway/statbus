@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "review/xhwh8r-tab-time-frame"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-11-30T00:54"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -68,6 +69,7 @@ landed f06b103 on master 2026-11-29: app: each tab keeps its own time frame, a n
 landed 56b1c34 on master 2026-11-29: test: Top Units mock gives the tab's frame from base-data where it now lives…
 landed 2cc0f3d on master 2026-11-29: app: a tab on the live or previous frame reads its frames again on focus after…
 Master CI: every run for 2cc0f3d74 green except Fast Tests, which was cancelled when 97b1a56fe (About header, containing 2cc0f3d74) was pushed; Fast Tests for 97b1a56fe completed success, with Go Test, Images, Harness Selftest, app build & lint. Rabbit's condition met.
+shipped in v2026.12.0 (f06b103)
 ## History
 - 2026-11-29T09:16 todo -> doing/active (take)
 - 2026-11-29T09:26 doing/active -> doing/review (review: otter ticked the last own check)

@@ -207,6 +207,8 @@ check 4: Owner approved in Firefox 2026-12-01 22:02 (screenshots: Simple with th
 check 7: Owner approved the Q1 review list 2026-12-01 22:02 (upload page, demo files, data view showing only the columns of steps that ran, time frame menus). e2e import-data-view-shows-the-steps-that-ran green at e11487b3a.
 1b waits on sql_saga 4e3hxk (added stretch filled from a column default coalesces with equal neighbour; 304/307 red until then). Owner answer to q3 (unknown code = row error under Empty clears, every coded column) goes into the 1b builder.
 Owner 23:12: the sql_saga 4e3hxk pin is the last step of the session's work. After landing, 1b (unknown code, process_location), cpmwx2 and bsxvn7, check whether 4e3hxk is done and tagged after v1.15; if yes pin it and finish 1b (304/307), if not stop and report that only the release remains.
+shipped in v2026.12.0 (e989658)
+handed on after v2026.12.0: check 6 open, rabbit's active work
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)

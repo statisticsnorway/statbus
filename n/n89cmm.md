@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "review/n89cmm-postgrest-v14-18"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-01T22:03"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -53,6 +54,7 @@ jhf 2026-12-01 13:33: 'Land v14.18 i.e. cut an RC'. Landed: master fast-forwarde
 landed 7f5a784 on master 2026-12-01: deps(rest): PostgREST v14.18, whose JWT clock no longer freezes (n89cmm)
 RC v2026.12.0-rc.01 cut at 7f5a784a6 (all prerelease gates green, tmp/n89cmm/prerelease.log); fleet orchestrator running on GitHub.
 check 4: jhf approved 2026-12-01 22:03 in session: done; v16.6 (9crtkc, landed 41b5adc13, rc.02) superseded it before a stable release, so v14.18 ships only as the step to v16.6.
+shipped in v2026.12.0 (7f5a784)
 ## History
 - 2026-12-01T12:53 todo -> doing/active (take)
 - 2026-12-01T21:21 doing/active -> doing/asked (ask)

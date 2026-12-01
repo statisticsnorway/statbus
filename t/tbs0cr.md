@@ -48,6 +48,7 @@ check 1: e38bb5d47; owner saw it in Firefox 2026-11-28 15:06 on local with a rea
 check 2: Playwright on local with the worker idle: no notice, Proceed enabled at once (tmp/tbs0cr-idle.png); jest case 'an idle worker interrupts nothing'.
 check 3: service.go writes under 'Stopping services' interruptedWorkLine (worker_work.go): 'Interrupting the worker's work: ... (running 28 min); it starts over after the upgrade.' or 'The worker was idle; the upgrade interrupts no work.'; go test TestInterruptedWorkLine.
 landed e38bb5d on master 2026-11-28: upgrade: Upgrade Now names the worker's running work and asks to interrupt it…
+shipped in v2026.12.0 (e38bb5d)
 ## History
 - 2026-11-28T15:41 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)

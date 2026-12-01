@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "review/quoted-csv-header"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-01T16:24"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -44,6 +45,7 @@ jhf 2026-12-01 15:17: the corrected Morocco file, written by R with quoted heade
 check 2: jhf 2026-12-01 16:13-16:22 uploaded the quoted file on :3031 in Firefox: it went through the upload to analysis (its rows then refused only because the test slot's country is Norway, expected); 16:23 'land the quoted-header fix'. Landed 22cdc1f63 (rebased on 7a2e2325b).
 landed 22cdc1f on master 2026-12-01: fix(import): a CSV with quoted column names uploads its rows (h3sywx)
 rabbit review 16:24 (task already done when read): looks right. The route reads the header with the same CSV parser as the preview, so quoted names, commas and doubled quotes inside quotes, a BOM and CR give the names the file means; COPY gets quoted identifiers; unit tests cover each case; the e2e is red on the old route and green in both browsers. dbmsxy's review/import-columns rewrites the same route block; rabbit keeps csvHeaderNames when rebasing it.
+shipped in v2026.12.0 (22cdc1f)
 ## History
 - 2026-12-01T15:29 todo -> doing/active (take with n89cmm)
 - 2026-12-01T16:23 doing/active -> doing/review (review: hibiscus ticked the last own check)

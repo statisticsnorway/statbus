@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-01T21:19"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -44,6 +45,7 @@ check 2: test 439 (same file, lines 7, 2000, 2900 share tax_ident 900000007): ea
 check 3: app/tests/e2e/import-quoted-header.spec.ts 'an uploaded file's rows are numbered by their lines': uploads test/data/439 (3,000 lines) through /import/legal-units; all 3,000 upload rows have row_id = phone_number = line; passes in Chromium and Firefox on :3031 against the migrated DB
 landed d784091 on master 2026-12-01 (rebased on 64d7f4fbe). Full suite (tmp/test-ahv2q2-all.log): all pass except 401's ES timing status, SLOW under load 25-34; the A/B with master's functions (down migration) measured the same (ES 788 s, SLOW, 100 analytics tasks), so not this change; expected keeps OK. E2E 4 import specs pass in Chromium and Firefox.
 Reflection (open, 2026-12-01, hibiscus): The AGENTS.md line 'Run the relevant regression suite' left a gap: the 4xx import tests are not in the fast suite, so the 1zpg7g default-review change had already landed with 402 stalling at waiting_for_review; only the full suite (dev.sh test all) found it. Also, 401's ES status column reports machine load, so its expected file can fail on a loaded machine with no regression; an A/B with the down migration was needed to tell.
+shipped in v2026.12.0 (d784091)
 ## History
 - 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
 - 2026-12-01T18:58 doing/active -> doing/review (review: hibiscus ticked the last own check)
