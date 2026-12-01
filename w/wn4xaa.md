@@ -35,12 +35,13 @@ Why: release preflight (cli/internal/release/workflow_check.go) and agents' CI w
 What: one line per finished workflow run, {sha, workflow, conclusion, run_id, finished_at}, in one file per commit, on an orphan branch refs/heads/ci-verdicts. How it gets there: a small workflow triggered by workflow_run (completed) for every CI workflow commits that line. How it is read: git fetch origin ci-verdicts, then read verdicts/<sha>.jsonl. The REST API stays only as a fallback when the line is missing. No new server, secret or daemon. Customer boxes are not affected.
 
 ## Details
-Example after a push of abc123: verdicts/abc123.jsonl on branch ci-verdicts holds lines like {"sha":"abc123","workflow":"Fast Tests","conclusion":"success","run_id":45426056166,"finished_at":"2026-11-26T20:30:00Z"}. Changes: (1) .github/workflows/ci-verdicts.yaml, on workflow_run completed, appends the line and pushes (GITHUB_TOKEN with contents: write); (2) cli/internal/release/workflow_check.go reads the file first, REST as fallback; (3) the agents' CI instruction (AGENTS.md: gh run list) reads the file instead. Alternatives considered: a webhook receiver on niue (adds a secret and a daemon), or keep polling at a polite rate (no change). Priority: low unless the quota bites again.
+Built (4765f6059, branch review/wn4xaa-ci-verdicts): .github/workflows/ci-verdicts.yaml runs on workflow_run completed for the ten gated workflows and calls .github/scripts/ci-verdict-record.sh, which adds verdicts/<exercised sha>/<workflow file>@<run_id>.<attempt>.json to the orphan branch ci-verdicts, one file per run so concurrent writers never conflict. cli/internal/release/verdict_ledger.go reads it with git fetch; CheckWorkflowAtCommit takes a success from it and asks REST for anything else. Example file: verdicts/<sha>/images.yaml@46657608140.1.json holding {sha, workflow, name, run_id, run_attempt, conclusion, html_url, finished_at}. Still on REST: release assets and manifests (CheckAssets, CheckManifests), the Release workflow at a tag, and stable's per-job completeness. AGENTS.md's gh run list instruction changes once the ledger has run on master. Alternatives considered: a webhook receiver on niue (adds a secret and a daemon), or keep polling at a polite rate (no change).
 
 ## Acceptance
-- [x] [Owner] decides: build it, or drop it; recorded in Notes
-- [ ] After a push, verdicts/<sha>.jsonl on branch ci-verdicts lists every CI workflow's conclusion within a minute of each finishing
-- [ ] ./sb release preflight passes a release cut with zero GitHub REST status calls, reading the verdicts file
+- [x] [Owner] decides: build it, or drop it; recorded in Notes; build leads to checks 2 to 4, drop closes the task
+- [ ] After a push to master, branch ci-verdicts holds verdicts/<sha>/<workflow>@<run>.json for every gated workflow's run at that commit, within a minute of each finishing
+- [ ] ./sb release check at a commit whose gated workflows are all green reports them green with no REST call to /actions/workflows/*/runs (only release assets and the stable job checks still ask REST)
+- [ ] [Owner] jhf reviews the branch before it is pushed to master; recorded in a task note; outcome: pushed, or revised as he says
 
 ## Questions
 - 2026-11-22T23:31 question 1 by hibiscus to jhf:
