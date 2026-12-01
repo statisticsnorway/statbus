@@ -47,6 +47,7 @@ check 3: jhf 2026-12-01 17:28: 'the review if warnings looks good and it's a sen
 jhf 17:48 asked: Review if warnings also stops for errors? Yes: the decision is review='if_warnings' AND (error_count > 0 OR warning_count > 0) (migration 20261201155127 line 141); test 438 case B2 shows a job with an error and no warnings stopping at waiting_for_review.
 jhf 17:55: name it 'Review if warnings or errors' so nobody reads it as warnings only; 17:56 the migration is unreleased, so edit it in place. Done on branch review/review-if-warnings-or-errors, 74d688d52: value if_warnings_or_errors, label Review if warnings or errors, migration and test 438 renamed; outcomes of 438 unchanged (tmp/438-old.rows vs tmp/438-new.rows); e2e Chromium+Firefox green. Full suite running before landing.
 landed 74d688d on master 2026-12-01: import: the default review mode is named Review if warnings or errors (1zpg7g)
+rabbit 18:57: on master, 74d688d52 changed review false→'never' in test/sql 419,421,423,425,430,431,432 but not their test/expected outputs, which echo the statement; ./dev.sh test <those> fails on master with echo-only diffs (fast CI does not run 4xx). Fixed on review/import-columns in 0b3bac438 (echo lines only); master needs the same until that branch lands.
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
 - 2026-12-01T18:09 doing/active -> done (done); was doing_since: 2026-12-01T15:48
