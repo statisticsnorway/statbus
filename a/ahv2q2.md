@@ -1,15 +1,21 @@
 ---
 id: ahv2q2
 title: "An import's row numbers follow the file's line order"
-state: todo
+state: "doing"
 type: bug
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T18:29"
+doing_with: "n89cmm"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ Found 2026-12-01 by a known-answer test on slot b: 20 planted rows in error, all
 - [ ] Duplicate-identifier messages ('appears in N rows: a, b') name file lines; shown by the same test
 
 ## Notes
+
+
+## History
+- 2026-12-01T18:29 todo -> doing/active (take with n89cmm)
