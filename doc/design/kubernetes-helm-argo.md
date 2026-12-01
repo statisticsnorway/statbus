@@ -71,7 +71,7 @@ Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master
 | Acceptance 1: fresh Ubuntu LTS + Kubernetes + Argo reaches a working login from a chart and site values | Argo box: chart from site repo, login via public URL | met on k3s (O5, O6); not on a released chart (prototype branch) nor on the partner's distribution |
 | Acceptance 3: a version bump through Argo upgrades including migrations, in a real cluster | Git commit 105b60eb -> 5d4edfde; in-cluster upgrader to e48c11f0 | met (O7, O9); failure path needs manual recovery (F-i) |
 | Acceptance 8: values/Secret keys documented, no host .env | none | not met: the prototype derives Secrets from a generated `.env` (D3) |
-| Acceptance 9: field-report items fixed | A2 reproduced and worked around (F-b); items 9 and 10 did not recur (O8, numbers quoted by the installer) | partly |
+| Acceptance 9: field-report items fixed | A2 reproduced and worked around (F-b); items 9 and 10 did not recur (O8; `PGRST_APP_SETTINGS_REFRESH_JWT_EXP` in the cluster Secret is the string `2592000`, copied from Compose, and a successful login runs the `::int` cast) | partly |
 | L2 SOPS+age, tool-neutral | probe Secret on both stacks | met for a probe (O13) |
 | L3 Git with deploy key, verify by push and sync | install push, upgrader push, Argo revision match | met (O6, O9); two-writer race found (F-h) |
 | L4 Caddy front door, own TLS, 5432 route | LE cert, psql over TLS SNI | met (O4) |
