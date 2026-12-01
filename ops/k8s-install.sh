@@ -12,6 +12,12 @@
 # Inputs, all in the project root, as on a standalone server:
 #   .env, .env.credentials, caddy/config/*  (from ./sb config generate)
 #   .users.yml                              (optional, first users)
+#
+# STATBUS_K8S_VERSION=<commit_short> installs that version's images instead
+# of the checkout's COMMIT_SHORT (finding: .env takes the version from the
+# checkout it was generated in, so a site needs a way to name a release).
+# STATBUS_K8S_MODE=gitops renders objects only; the chart is deployed by
+# Argo CD or Flux from the site repository.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
@@ -21,7 +27,7 @@ die() { echo "k8s-install: $*" >&2; exit 1; }
 [ -f .env ] && [ -f .env.credentials ] && [ -d caddy/config ] \
     || die "run ./sb config generate first (.env, .env.credentials, caddy/config)"
 command -v jq >/dev/null || die "jq required"
-COMMIT_SHORT=$(grep -E '^COMMIT_SHORT=' .env | cut -d= -f2)
+COMMIT_SHORT=${STATBUS_K8S_VERSION:-$(grep -E '^COMMIT_SHORT=' .env | cut -d= -f2)}
 [ -n "$COMMIT_SHORT" ] || die "COMMIT_SHORT missing from .env"
 
 # One Secret per Compose service, holding exactly the environment Compose
@@ -87,6 +93,10 @@ apply)
     render "$out"
     kubectl get ns "$NS" >/dev/null 2>&1 || kubectl create ns "$NS"
     kubectl apply -f "$out" -n "$NS"
+    if [ "${STATBUS_K8S_MODE:-helm}" = gitops ]; then
+        echo "Objects applied for $COMMIT_SHORT in namespace $NS; the GitOps tool deploys the chart."
+        exit 0
+    fi
     helm upgrade --install statbus helm/statbus -n "$NS" \
         --set commitShort="$COMMIT_SHORT" --wait=false
     echo "Installed chart for $COMMIT_SHORT in namespace $NS."
