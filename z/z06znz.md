@@ -12,14 +12,10 @@ created: 2026-11-30
 updated: 2026-11-30
 doing_since: "2026-11-30T03:54"
 doing_with: "afs5jm"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "review/afs5jm-download-columns"
 worktree: "/Users/jhf/ssb/statbus"
-asked_for: "jhf"
-asked_since: "2026-11-30T04:15"
-asked_by: "rabbit"
-asked_what: "The Norway history sample (test 402) has birth dates later than its history years, so since the later-year rule about half its rows are refused. Should I bless the test with those refusals, or change the sample's birth dates to fit the years (as was done for the demo rows)? I recommend changing the sample."
 ---
 
 ## Goal
@@ -44,6 +40,8 @@ Seen 2026-11-30 00:05 by rabbit (tmp/dbmsxy-one-merge/test-4xx.log), diagnosed 0
 ## Questions
 - 2026-11-30T04:15 question 1 by rabbit to jhf:
   The Norway history sample (test 402) has birth dates later than its history years, so since the later-year rule about half its rows are refused. Should I bless the test with those refusals, or change the sample's birth dates to fit the years (as was done for the demo rows)? I recommend changing the sample.
+  answered 2026-12-01T14:11 by jhf:
+    Owner in chat 2026-12-01 14:11 (recorded by rabbit): change the sample so its birth dates fit its history years; nothing else should change, since everything respects birth date and validation is just stricter. A test must still verify the rule refuses a row born in a later year than its valid_from.
 
 ## Notes
 
@@ -60,3 +58,6 @@ Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 an
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
+- 2026-12-01T14:11 answered asked, by jhf, for rabbit (doing/asked -> doing/active):
+  > The Norway history sample (test 402) has birth dates later than its history years, so since the later-year rule about half its rows are refused. Should I bless the test with those refusals, or change the sample's birth dates to fit the years (as was done for the demo rows)? I recommend changing the sample.
+  Owner in chat 2026-12-01 14:11 (recorded by rabbit): change the sample so its birth dates fit its history years; nothing else should change, since everything respects birth date and validation is just stricter. A test must still verify the rule refuses a row born in a later year than its valid_from.
