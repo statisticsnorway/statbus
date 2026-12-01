@@ -43,5 +43,6 @@ check 1: test/sql/438_import_review_if_warnings.sql (ea4a53a70): default job -> 
 check 2: app/tests/e2e/import-review-mode.spec.ts: Select shows Review if warnings, options in order if_warnings/if_errors/always/never, created job has review=if_warnings; passed in chromium and firefox against https://a.statbus.org:3041.
 
 
+Check 2 evidence detail: the spec asserts #review-mode shows 'Review if warnings' before any choice (selected by default) and that the options list in order starts with Review if warnings, then if_errors, always, never; it then reads back review=if_warnings from /rest.
 ## History
 - 2026-12-01T15:48 todo -> doing/active (take)
