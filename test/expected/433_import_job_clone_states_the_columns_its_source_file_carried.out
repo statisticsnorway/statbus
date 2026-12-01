@@ -31,7 +31,7 @@ $$;
 \echo "433.1 a base load: two legal units with a sector and a size"
 "433.1 a base load: two legal units with a sector and a size"
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-SELECT id, 'import_433_base', '2025-01-01', 'infinity', 'Test 433 base', false
+SELECT id, 'import_433_base', '2025-01-01', 'infinity', 'Test 433 base', 'never'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_433_base'),
@@ -61,7 +61,7 @@ SELECT * FROM pg_temp.lu_values('433');
 \echo "433.2 a job whose file has tax_ident, name and unit_size_code, whose empty cells clear (upsert)"
 "433.2 a job whose file has tax_ident, name and unit_size_code, whose empty cells clear (upsert)"
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, empty_cells)
-SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', false, 'upsert'
+SELECT id, 'import_433_source', '2025-06-01', 'infinity', 'Test 433 source', 'never', 'upsert'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_433_source'),

@@ -26,7 +26,7 @@ INSERT INTO public.import_mapping (definition_id, source_column_id, is_ignored)
 SELECT sc.definition_id, sc.id, true FROM sc;
 -- The legal unit the establishment belongs to.
 INSERT INTO public.import_job (definition_id, slug, time_frame_ident, edit_comment, review)
-SELECT id, 'import_441_lu', 'live', 'Test 441 legal unit', false
+SELECT id, 'import_441_lu', 'live', 'Test 441 legal unit', 'never'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 SELECT count(*) AS legal_unit_columns FROM public.import_job_accept_upload_columns(
            p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_441_lu'),
@@ -47,7 +47,7 @@ SELECT state, imported_rows FROM public.import_job WHERE slug = 'import_441_lu';
 (1 row)
 
 INSERT INTO public.import_job (definition_id, slug, time_frame_ident, edit_comment, review)
-SELECT id, 'import_441', 'live', 'Test 441', false
+SELECT id, 'import_441', 'live', 'Test 441', 'never'
   FROM public.import_definition WHERE slug = 'establishment_for_lu_job_provided';
 \echo "441.1 a header stated before the rows replaces one stated earlier"
 "441.1 a header stated before the rows replaces one stated earlier"

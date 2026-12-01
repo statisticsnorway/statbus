@@ -73,7 +73,7 @@ CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text) RETURNS void LAN
     SELECT id, p_slug,
            CASE WHEN valid_time_from = 'job_provided' THEN '2025-01-01'::date END,
            CASE WHEN valid_time_from = 'job_provided' THEN 'infinity'::date END,
-           'Test 436', false
+           'Test 436', 'never'
       FROM public.import_definition WHERE slug = p_definition;
 $$;
 -- States a header and shows whether the job takes it, or the refusal.
