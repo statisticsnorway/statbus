@@ -41,5 +41,6 @@ Cause: app/src/app/api/import/upload/route.ts split the header on commas and quo
 check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_for_upload' (tmp/test-quoted-header-red.log); green with the fix in Chromium (tmp/test-quoted-header-green.log) and Firefox (1 passed). Unit: src/lib/csv-header.test.ts 4/4.
 
 
+check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_for_upload' (tmp/test-quoted-header-red.log); green with the fix in Chromium (tmp/test-quoted-header-green.log) and Firefox. Unit src/lib/csv-header.test.ts 4/4. Commit 6f19edbc1 on review/quoted-csv-header.
 ## History
 - 2026-12-01T15:29 todo -> doing/active (take with n89cmm)
