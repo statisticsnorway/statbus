@@ -1,7 +1,7 @@
 ---
 id: ph25an
 title: "cross-spawn 7.1 in the app's dev tools (CVE-2026-137199)"
-state: "doing"
+state: "done"
 type: bug
 priority: ""
 assignee: ["jcode-a"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-12-01
 updated: 2026-12-01
-doing_since: "2026-12-01T18:14"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "review/ph25an-cross-spawn"
 worktree: "/Users/jhf/ssb/statbus_a"
+done_at: "2026-12-01T19:20"
 ---
 
 ## Goal
@@ -43,3 +42,4 @@ Landed 64d7f4fbe on master (cherry-picked onto aba0eb1fc; branch CI app build & 
 check 2: GitHub alert https://github.com/statisticsnorway/statbus/security/dependabot/734 state 'fixed' at 19:20, after 64d7f4fbe reached master.
 ## History
 - 2026-12-01T18:14 todo -> doing/active (take)
+- 2026-12-01T19:20 doing/active -> done (done); was doing_since: 2026-12-01T18:14
