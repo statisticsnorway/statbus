@@ -33,12 +33,13 @@ Owner 2026-12-01 17:46-18:12. public.time_frame returns name, group and group_ex
 
 ## Acceptance
 - [x] A SQL test asserts each frame's name, group and group_explanation from public.time_frame for a given app.current_date
-- [ ] No 'Frame 20' name and no copy of the group headings or explanations remain in app/src, samples or docs outside doc/db; the menu shows the two groups with their (i) in a Playwright test
+- [x] No 'Frame 20' name and no copy of the group headings or explanations remain in app/src, samples or docs outside doc/db; the menu shows the two groups with their (i) in a Playwright test
 - [ ] [Owner] jhf sees the menu and the upload page's frame line in Firefox and approves
 
 ## Notes
 
 
 check 1: test/sql/440 asserts name/group/group_explanation at app.current_date 2026-06-15; red tmp/gt3ag0/red-440.out (column group does not exist), green in c0dbd2d07
+check 2: c0dbd2d07: TIME_FRAME_GROUPS removed; grep 'Frame 20' in app/src samples doc test/sql app/tests (excl doc/db) empty; tests/e2e/time-frame-menu-groups.spec.ts 2 passed (search menu + import menu, groups, (i) texts, names)
 ## History
 - 2026-12-01T18:13 todo -> doing/active (take)
