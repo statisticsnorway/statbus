@@ -32,9 +32,10 @@ Owner 2026-12-01 17:46-18:12. public.time_frame returns name, group and group_ex
 ## Depends on
 
 ## Acceptance
-- [x] A SQL test asserts each frame's name, group and group_explanation from public.time_frame for a given app.current_date
-- [x] No 'Frame 20' name and no copy of the group headings or explanations remain in app/src, samples or docs outside doc/db; the menu shows the two groups with their (i) in a Playwright test
-- [ ] [Owner] jhf sees the menu and the upload page's frame line in Firefox and approves
+- [x] A SQL test (443) asserts each frame's name, group and group_explanation from public.time_frame at app.current_date 2026-06-15
+- [x] No 'Frame 20' name and no copy of the group headings or explanations remain in app/src, samples or docs outside doc/db (grep)
+- [x] The Playwright test time-frame-menu-groups shows the two groups with their (i) texts and the frame names
+- [ ] [Owner] jhf views the menu and the upload page's frame line in Firefox and records approval or defects in Notes; approval closes the task, defects reopen it
 
 ## Notes
 
