@@ -198,3 +198,4 @@ Owner 2026-12-01 14:09, answer to question 1 (status in 1b): neither (a) nor (b)
   > Erik's coordinates file has no names, so it must use an update-only definition. Today update-only also refuses to add a location to an establishment that has none. Should update-only mean 'only units that exist', so their missing location, activity or contact rows are still added? I recommend yes.
   Owner in chat 2026-12-01 08:57-12:32 (recorded by rabbit): under update_only the unit must exist; its linked rows (location, activity, contact, statistical values) are inserted or updated against it, under every strategy. Coordinates need a country from region, country code, address or the stored location, else a row error. Built in 80707b42d.
 - 2026-12-01T14:10 answer 2 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-01T14:10 answer 1 acknowledged by rabbit
