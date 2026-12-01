@@ -59,6 +59,7 @@ Correction to check 2's evidence: the commit is 9c8116746 (not '91b...'). 406 an
 7a2e2325b on master: history sample birth dates fit their years (files + generator create.sql); 402 blessed with every history job finished, other hunks mapped to causes in the commit message (reset report e15dec6b0/d2e4a9597, policy 6244337c7, analytics count). 401 NOT blessed: ES processing 811.67 s vs 53.65 s (29.6 vs 447.8 rows/s) is a real regression, filed 98gg49; my 2026-11-30 note calling it machine-dependent was wrong.
 check 3: Owner answered 14:11 (change the sample); done in 7a2e2325b
 landed 7a2e232 on master 2026-12-01: samples, test: the Norway history sample's birth dates fit its years; 402 loads…
+CI green for 7a2e2325b (Fast Tests @ exercised-sha=7a2e2325b success; app build & lint, Notify cloud services success).
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
