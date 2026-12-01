@@ -72,7 +72,7 @@ test("a file of only this import's columns needs no confirmation", async ({ sign
   const file = join(mkdtempSync(join(tmpdir(), "dbmsxy-")), "known.csv");
   writeFileSync(file, "tax_ident,legal_unit_tax_ident,name\n900000001,900000000,Shop\n");
   await page.locator("#file-upload").setInputFiles(file);
-  await expect(page.locator("[data-upload-columns]")).toContainText("This file changes these columns");
+  await expect(page.locator("[data-upload-columns]")).toContainText("This file changes only these columns:");
   await expect(page.locator("[data-upload-columns-unknown]")).toHaveCount(0);
   await expect(page.locator("[data-upload-columns-filled-by-job]")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Upload/ })).toBeEnabled();

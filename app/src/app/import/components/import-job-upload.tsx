@@ -418,7 +418,7 @@ export function ImportJobUpload({
                   return (
                     <div className="text-xs text-gray-700 space-y-2" data-upload-columns="">
                       <div className="space-y-1">
-                        <p className="font-medium">This file changes these columns, and no others:</p>
+                        <p className="font-medium">This file changes <em>only</em> these columns:</p>
                         <div className="flex flex-wrap gap-1">
                           {view.used.map((name) => (
                             <span key={name} className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-900">

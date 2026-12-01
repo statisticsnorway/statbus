@@ -27,7 +27,7 @@ test("the upload page refuses a sector and a legal form column for establishment
   await expect(refusal).toContainText(
     "This file has the columns sector_code, legal_form_code. An establishment of a legal unit takes them from its legal unit."
   );
-  await expect(page.locator("[data-upload-columns]")).toContainText("This file changes these columns");
+  await expect(page.locator("[data-upload-columns]")).toContainText("This file changes only these columns:");
   await expect(page.locator("[data-upload-columns] span.bg-blue-100")).toHaveText([
     "tax_ident",
     "legal_unit_tax_ident",
