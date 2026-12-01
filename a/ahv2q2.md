@@ -35,7 +35,7 @@ Found 2026-12-01 by a known-answer test on slot b: 20 planted rows in error, all
 ## Depends on
 
 ## Acceptance
-- [x] A SQL test uploads a file large enough to reorder the scan (or forces it) and shows each row's row_id equals its file line; red on master, green after
+- [x] A SQL test uploads a file large enough that COPY stores its lines out of order, and shows each row's row_id equals its file line; red on master, green after
 - [x] Duplicate-identifier messages ('appears in N rows: a, b') name file lines; shown by the same test
 
 ## Notes
