@@ -1,15 +1,21 @@
 ---
 id: h3sywx
 title: "A CSV with quoted column names uploads"
-state: todo
+state: "doing"
 type: bug
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-01
 updated: 2026-12-01
+doing_since: "2026-12-01T15:29"
+doing_with: "n89cmm"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "review/quoted-csv-header"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ Cause: app/src/app/api/import/upload/route.ts split the header on commas and quo
 ## Notes
 
 check 1: Red on the old route (git show HEAD:route.ts): 'Expected: not waiting_for_upload' (tmp/test-quoted-header-red.log); green with the fix in Chromium (tmp/test-quoted-header-green.log) and Firefox (1 passed). Unit: src/lib/csv-header.test.ts 4/4.
+
+
+## History
+- 2026-12-01T15:29 todo -> doing/active (take with n89cmm)
