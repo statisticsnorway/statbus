@@ -64,6 +64,14 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | flux | killed-after-commit (upgrader pod) | 3ebeced9 -> e27f9c08 | PASS |
 | 2026-12-02 | flux | failed-migration (upgrader pod) | e27f9c08 -> cc3289b5 | PASS (fixture changed data, then failed; snapshot restored) |
 | 2026-12-02 | flux | killed-during-rollback (upgrader pod) | e27f9c08 -> cc3289b5 | PASS: the next pod resumed at rolling-back, restored, finished |
+| 2026-12-02 | argo | missing-images (upgrader pod) | 52d606d1 -> deadbeef | PASS |
+| 2026-12-02 | argo | happy-upgrade (upgrader pod) | 52d606d1 -> 3ebeced9 | PASS |
+| 2026-12-02 | argo | killed-after-commit (upgrader pod) | 3ebeced9 -> e27f9c08 | PASS |
+| 2026-12-02 | argo | failed-migration (upgrader pod) | e27f9c08 -> cc3289b5 | PASS |
+| 2026-12-02 | argo | killed-during-rollback (upgrader pod) | e27f9c08 -> cc3289b5 | FAIL: after the restore Argo CD retried the failed sync, its migrate hook ran the failing migration again over the restored data; fixed in 19497d8d (hold until Argo CD syncs the revert) |
+| 2026-12-02 | argo | happy-upgrade (upgrader pod) | e27f9c08 -> f94f2d25 | PASS (f94f2d25 carries 19497d8d) |
+| 2026-12-02 | argo | killed-during-rollback (upgrader pod) | f94f2d25 -> 2600fe59 | PASS |
+| 2026-12-02 | argo | failed-migration (upgrader pod) | f94f2d25 -> 2600fe59 | PASS (a first run read "settled" before the state file existed; run.sh now waits for "Committed") |
 
 ## Not covered yet
 
