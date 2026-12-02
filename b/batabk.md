@@ -53,5 +53,6 @@ Worker 6567f5d8: StatTotalLine under each own value on legal unit and enterprise
 landed 6567f5d on master 2026-12-02: app: Statistical variables page shows each variable's Σ as the Links tree does…
 Review (hibiscus 19:40): 6567f5d8 accepted for max (CHSNOR AS 'Σ 26 = max(26, 26)' with popover, Firefox and Chromium; enterprise read-only Σ). The plain sum line gets a browser check too: hog enters turnover on CHSNOR AS and an establishment through the app and screenshots it.
 Worker 9e53b684f: gap closed. Entered turnover through the app (Playwright UI, tmp/batabk-enter-turnover.spec.ts): CHSNOR AS legal unit 310769 = 1000, its establishment 193998 = 234; worker derived stats_summary turnover sum 1234 within ~30s. LU page shows plain 'Σ 1 234' (data-total-formula empty) with the sum ⓘ ('Turnover: Σ = legal unit + Σ establishments'). e2e extended with a sum-variable test; both tests pass in Chromium and Firefox (tmp/batabk-sum-e2e-*.log). Screenshots tmp/batabk-sum-chromium.png, tmp/batabk-sum-firefox.png.
+landed 9e53b68 on master 2026-12-02: app: e2e checks a sum variable's plain Σ on the Statistical variables page…
 ## History
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
