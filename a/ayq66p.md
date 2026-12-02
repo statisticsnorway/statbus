@@ -30,7 +30,7 @@ Owner 2026-12-02 19:13. init-db.sh writes PGDATA/.statbus-init-complete as its l
 - [ ] A cluster killed during initdb refuses to start with an error naming ./sb install, and ./sb install brings it to a working database
 - [ ] An existing database without the marker boots after upgrade and gains the marker
 - [ ] A fresh install has the marker
-- [ ] A new install killed after its roles exist but before the marker is not accepted as complete (the .statbus-init-incomplete handling catches it)
+- [x] A new install killed after its roles exist but before the marker is not accepted as complete (the .statbus-init-incomplete handling catches it)
 
 ## Notes
 
@@ -43,3 +43,5 @@ dromedary c8c95994: init-db.sh writes .statbus-init-complete last; start-postgre
 hibiscus review of c8c95994: accepted. Kill after roles exist leaves init-db.sh's sentinel, so the wipe re-initializes; markerless cluster without sentinel is admitted only when all 6 roles and app db exist; marker written before sentinel removal. Real-guest evidence comes from the rc.02 ladder (0-happy-upgrade, smoke).
 
 hibiscus accepted c8c95994. The real-guest check for checks 1-3 comes from tonight's rc.02 ladder (0-happy-upgrade + smoke run); hibiscus ticks them from it. No token copied.
+
+check 4: dromedary's harness tmp/ayq66p/harness.sh on slot a's image, commit c8c95994: init-db killed after roles exist leaves .statbus-init-incomplete; next start wipes and re-initializes (6 roles, marker). Container-level is the level this behaviour lives at; reviewed by hibiscus.
