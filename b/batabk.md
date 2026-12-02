@@ -13,13 +13,13 @@ updated: 2026-11-29
 ---
 
 ## Goal
-A unit's Statistical variables page shows its own values, the Σ totals summed into it, and the units that contribute.
+The Statistical variables page shows under each own value its Σ total as the Links tree does, with max(...) only when max applies.
 
 ## Purpose
 Owner 2026-11-29 09:20: the Links page already shows the relationship well (own 32 175 and Σ 32 175 on the legal unit, Σ on the enterprise); the Statistical variables page should show the same thing: your own values and the others summed into you. Without it an enterprise derived from its legal units shows a number with no source, and an empty turnover gives no hint whether nothing was reported or nothing was summed.
 
 ## Principle
-Show the sum from the data the database already aggregates (statistical_unit stats and stats_summary), read straight from /rest. Keep own and summed values distinct: own values stay editable where editing applies, while summed values are read-only and point to their contributing units. Reuse the Links page's own/Σ display rather than a new one. Work out the design with the owner before building.
+Reuse the Links tree's display exactly (Σ value, total-formula's max(own, establishments) only when max applies, the TotalRuleInfo popover); no new layout, no list of contributing units. Read totals from statistical_unit stats_summary via /rest. Own values stay editable; the Σ line is read-only. The person sees what is summed below the unit and what max decides, so they can adjust their own number.
 
 ## Details
 Seen by the owner on BERGEN KOMMUNE, enterprise 775172 (2026 frame). Links page with View details: the enterprise shows Σ 32 175 employees, and its primary legal unit shows 32 175 own and Σ 32 175. Statistical variables page (/enterprises/775172/statistical-variables): one input of 32175, Turnover empty, and a note 'Derived from the primary legal unit'. No own/summed split and no contributors. Open design questions for the owner: which unit types get the split (enterprise and legal unit, possibly enterprise groups), how to list contributors when there are many, and what a blank own value with a nonzero sum shows.
