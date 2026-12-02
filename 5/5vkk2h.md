@@ -16,13 +16,13 @@ updated: 2026-12-02
 Delete on a user removes the account for good when nothing in the register points to it, and otherwise offers Deactivate.
 
 ## Purpose
-Owner 2026-12-02: 'Remove user completely (if no edits)'. Accounts made by mistake or for a test stay forever as deleted rows today, since public.user_delete only sets deleted_at.
+Accounts made by mistake or for a test stay forever as deleted rows today, since public.user_delete only sets deleted_at; the owner wants them gone (2026-12-02), and no anonymising, since a row kept for accountability without knowing who serves no purpose (09:52).
 
 ## Principle
-The database decides whether a user has edits: a user is removable only when no row references them outside what the user owns (sessions, api keys); one function removes, and refuses with the table name when the user has edits. Nothing is reassigned to make a removal possible.
+One Delete, decided by the database: a user with no row referencing them, other than their own sessions, api keys and activity category access (which cascade), is removed for good; anyone else is refused with what references them, and Deactivate (today's soft delete) is offered. Nothing is reassigned or anonymised.
 
 ## Details
-public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refresh sessions (STATBUS-309); app/src/app/admin/users/user-delete-action.tsx calls it. 22 foreign keys reference auth.user: edit_by_user_id on unit tables (ON DELETE RESTRICT), import_job.user_id, import_definition.user_id, image.uploaded_by_user_id; api_key, refresh_session and activity_category_access cascade. Admin page: a Remove action beside Delete, enabled only for a removable user, saying why when not.
+Today: public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refresh sessions (STATBUS-309); app/src/app/admin/users/user-delete-action.tsx calls it. Foreign keys to auth.user (22): edit_by_user_id on the unit and detail tables, ON DELETE RESTRICT (traces); import_job.user_id and import_definition.user_id, ON DELETE NO ACTION (traces); image.uploaded_by_user_id, ON DELETE NO ACTION per confdeltype 'a' (a trace); api_key, refresh_session, activity_category_access, ON DELETE CASCADE (go with the user). Design: public.user_delete removes a traceless user, and otherwise returns the traces (table and count) and changes nothing; public.user_deactivate does what user_delete does today. Admin page: Delete; when there are traces, a dialog lists them and offers Deactivate.
 
 ## Depends on
 
