@@ -4,6 +4,48 @@ Ticket: hug task `3rpv14`. Status: open questions, prepared for owner review. No
 
 Target: Ubuntu LTS, a Kubernetes distribution, open source Argo CD, and an official StatBus Helm chart. The operator points an Argo `Application` at the chart, supplies site values, and gets a working StatBus.
 
+## Current state (2026-12-02 11:30, read this first)
+
+Branch `feat/k8s-prototype` (tip f1ac3c82, not on master). The sections below this one are the history: the night's log, then the original question sheet.
+
+**Principle (owner, 2026-12-02):** Kubernetes should be as little different from a server as possible. What `sb` does on a server's host, it does in the upgrader pod, with the same files and commands.
+
+**How a site runs**
+
+| Server (Compose) | Kubernetes (chart `helm/statbus`) |
+|---|---|
+| The host runs `sb` | The upgrader pod runs `sb`: the site's db image, on the db's node, with the db's data and backup volumes mounted |
+| `sb db supervise` is PID 1 of the db container | same |
+| Migrations: `sb migrate up` | same command, run by the migrate Job from the db image |
+| Configuration: `sb config generate` writes `.env` and the Caddy files | same files, turned into Secrets and ConfigMaps by `sb k8s seal`, kept SOPS-encrypted in the site repository |
+| Upgrade rollout: `docker compose pull/up` | one Git commit (version and chart) to the site repository, applied by Argo CD or Flux |
+
+**How an upgrade runs (Kubernetes)**
+1. `kubectl exec deploy/upgrader -- sb k8s upgrade <version>`.
+2. Preflight: the images exist and the chart is fetched. If either fails, nothing changes.
+3. Maintenance page on.
+4. Snapshot: the upgrader writes `hold` on the backup volume. The supervisor stops PostgreSQL but keeps the container up. The upgrader copies the files and removes `hold`, and PostgreSQL starts again.
+5. One commit with the new version and chart. It replaces the upgrader pod too. Progress is recorded in `k8s-upgrade.json` on the backup volume, and the new upgrader pod resumes from it.
+6. When the commit is applied and the migrations succeeded, maintenance goes off. If either fails: hold, revert, restore, release.
+
+**Proven:** all five gate scenarios pass on k3s+Flux with this design: missing images, normal upgrade, upgrader killed after its commit, failed migration with data restored, upgrader killed during rollback. Results are in [test/k8s](../../test/k8s/README.md). The Argo CD stack run is in progress.
+
+**Still different from a server, and why**
+- **Rollout:** a Git commit instead of `docker compose up`. GitOps owns the cluster, so this difference is inherent.
+- **Upgrade trigger:** `kubectl exec` today. Servers are triggered from the UI, through the database's upgrade table and the long-running `sb upgrade service`. Not built for Kubernetes yet.
+- **Snapshot stop:** the server upgrader still stops the db container and copies the files from a throwaway container. The supervisor's `hold` would make it the same as Kubernetes (task a968t2).
+- **Chart source:** Kubernetes fetches the target's chart from GitHub. A server fetches its files through Git.
+
+**Challenges ahead**
+1. **One upgrader for both runtimes.** `sb upgrade service` (servers, about 15,000 lines with years of recovery hardening) and `sb k8s upgrade` (about 600 lines) do the same job. Merging them behind a runtime adapter is the big remaining step toward "one way". It is also the riskiest, so it needs the release gates.
+2. **UI-triggered upgrades on Kubernetes.** Follows from 1: the upgrader pod would watch the upgrade table as `sb upgrade service` does.
+3. **Storage on multi-node clusters.** The upgrader pod must run on the db's node. That holds for local disks and ReadWriteOnce volumes. A `ReadWriteOncePod` storage class would refuse the second pod. The partner's storage class decides this.
+4. **Partner cluster unknowns:** the node OS (the AppArmor issue N1), the storage class, whether the cluster can reach ghcr.io and github.com (for the chart; otherwise a mirror), and the grants a namespace-only user can get (N7).
+5. **N2:** a first start that is interrupted leaves a cluster that reports healthy but has no roles. Still open.
+6. **Release ladder:** the branch changes Compose too (the supervisor and the db image), so merging needs the release gates and a tagged release.
+
+**Questions for the owner** (one at a time, in this order): D4 where the site repository lives; D5 the upgrader's grant on the GitOps object; D6 the upgrade order above; whether to start challenge 1 now; a968t2, the server upgrader using `hold`.
+
 ## Agreed in discussion (provisional, being confirmed one by one)
 
 Directions agreed while working through the questions. The strategy is decided (S-A, see below); each row is confirmed with its date as the remaining questions are answered, or revised.
