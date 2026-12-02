@@ -7,13 +7,15 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/statisticsnorway/statbus/cli/internal/testgit"
 )
 
 func gitIn(t *testing.T, dir string, args ...string) string {
 	t.Helper()
-	cmd := exec.Command("git", args...)
+	cmd := exec.Command("git", testgit.Args(args...)...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+	cmd.Env = testgit.Env()
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v: %v: %s", args, err, out)
@@ -41,7 +43,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 		t.Fatal(err)
 	}
 	bare := filepath.Join(dir, "site.git")
-	gitIn(t, dir, "init", "-q", "--bare", "-b", "main", bare)
+	gitIn(t, dir, "init", "-q", "--bare", "-b", "master", bare)
 	person := filepath.Join(dir, "person")
 	gitIn(t, dir, "clone", "-q", bare, person)
 	if err := SetCommitShort(person, "aaaa1111"); err != nil {
@@ -55,7 +57,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	}
 	gitIn(t, person, "add", "-A")
 	gitIn(t, person, "commit", "-q", "-m", "install")
-	gitIn(t, person, "push", "-q", "origin", "main")
+	gitIn(t, person, "push", "-q", "origin", "master")
 
 	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Target: "bbbb2222", Log: io.Discard,
 		ChartFrom: func(version, repo string) error {
@@ -71,7 +73,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	}
 	gitIn(t, person, "add", "-A")
 	gitIn(t, person, "commit", "-q", "-m", "person")
-	gitIn(t, person, "push", "-q", "origin", "main")
+	gitIn(t, person, "push", "-q", "origin", "master")
 
 	rev, err := u.commitVersion(u.Target, "upgrade")
 	if err != nil {
@@ -126,7 +128,7 @@ func TestFluxAppliedMatchesFluxRevisionFormats(t *testing.T) {
 func TestLastVersionChangeSkipsLaterCommits(t *testing.T) {
 	dir := t.TempDir()
 	repo := filepath.Join(dir, "r")
-	gitIn(t, dir, "init", "-q", "-b", "main", repo)
+	gitIn(t, dir, "init", "-q", "-b", "master", repo)
 	commit := func(msg string) string {
 		gitIn(t, repo, "add", "-A")
 		gitIn(t, repo, "commit", "-q", "-m", msg)
