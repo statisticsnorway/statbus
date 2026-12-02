@@ -12,10 +12,12 @@ created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T19:11"
 doing_with: "pprqev"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-02T19:31"
 ---
 
 ## Goal
@@ -34,7 +36,7 @@ app/src/app/search/filters/external-ident/external-ident-options.tsx (Conditiona
 
 ## Acceptance
 - [x] On /search, the identifier filter button, its input label and the table header show each identifier type's name with its code (e.g. 'Organisasjonsnummer tax_ident'); a component test red before, green after
-- [ ] Checked in Chromium and Firefox on a slot with two identifier types
+- [x] Checked in Chromium and Firefox on a slot with two identifier types
 
 ## Notes
 
@@ -46,5 +48,7 @@ landed d386094 on master 2026-12-02: app: search shows each identifier type's co
 Worker: d3860948 + follow-up separator commit. IdentTypeName (ident-type-name.tsx) shows name + code in grey (text-xs text-gray-500) in Identifiers popover labels, hierarchical inputs, table header; placeholders 'Search by Name (code)'. Unit test src/app/search/__tests__/ident-type-code.test.tsx: red 4/4 failed before (tmp/f51dxt-red.log), green 4/4 after (tmp/f51dxt-green.log); search jest 140 passed. e2e tests/e2e/search-ident-codes.spec.ts on https://test.statbus.org:3031 (dev :3037 started by worker): Chromium passed, Firefox passed; screenshots tmp/f51dxt-chromium.png, tmp/f51dxt-firefox.png (Tax Identifier tax_ident, Person Identifier person_ident).
 landed d5f4895 on master 2026-12-02: app: space the separator between identifier names in the search header (f51dxt)
 check 1: d3860948a+d5f489580: IdentTypeName shows 'Tax Identifier tax_ident' in the popover label, placeholder, hierarchical inputs and table header; ident-type-code.test.tsx 4/4 red before, green after; app build & lint success on bc7009162
+check 2: search-ident-codes.spec.ts green in Chromium and Firefox on test.statbus.org:3031; tmp/f51dxt-{chromium,firefox}.png show Tax Identifier tax_ident and Person Identifier person_ident
 ## History
 - 2026-12-02T19:11 todo -> doing/active (take with pprqev)
+- 2026-12-02T19:31 doing/active -> doing/review (review: hibiscus ticked the last own check)
