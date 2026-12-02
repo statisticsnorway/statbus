@@ -32,7 +32,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
 - [ ] ~~The five test/k8s gates pass on argo and flux driven by sb upgrade service, and cli/internal/k8s holds no upgrade sequence of its own~~ (not relevant: split into two checks (gates pass; cli/internal/k8s holds no sequence), task review, snail, 2026-12-02)
 - [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
-- [ ] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
+- [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
 - [ ] The five test/k8s gates pass on argo and on flux driven by sb upgrade service
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 
@@ -41,3 +41,5 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 Step 1 draft: doc/design/one-upgrader-inventory.md (owner review pending).
 
 Owner 2026-12-02 17:18: inventory plan approved without modification, with one naming decision: the step is called 'handover' systematically (not pivot): Handover in the interface, handover in docs, diagrams, code and test names.
+
+check 5: owner approved 2026-12-02 17:18 in conversation, without modification apart from naming the step 'handover'; recorded in the inventory's Status (b6faeaeb)
