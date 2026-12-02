@@ -35,7 +35,7 @@ Seen by the owner on BERGEN KOMMUNE, enterprise 775172 (2026 frame). Links page 
 ## Acceptance
 - [ ] ~~On a legal unit with establishments, and on an enterprise, the Statistical variables page shows each variable's own value and its Σ total, and names the units that contribute to the total; checked in Firefox on test.statbus.org with BERGEN KOMMUNE~~ (not relevant: Owner 2026-12-02 19:02 narrowed scope: no contributors list; replaced by checks 3-5, hibiscus, 2026-12-02)
 - [ ] ~~The owner has approved the design (layout, which unit types, many contributors, blank own value) before it is built~~ (not relevant: Owner approved the narrowed design 2026-12-02 19:02 (Notes), hibiscus, 2026-12-02)
-- [ ] On a legal unit with establishments, the Statistical variables page shows the own value and under it 'Σ N' for a sum variable and 'Σ N = max(own, establishments)' for a max variable, with the same ⓘ popover as the Links tree; a unit test of the display is red before and green after
+- [x] On a legal unit with establishments, the Statistical variables page shows the own value and under it 'Σ N' for a sum variable and 'Σ N = max(own, establishments)' for a max variable, with the same ⓘ popover as the Links tree; a unit test of the display is red before and green after
 - [ ] On an enterprise the page shows its Σ for each variable the same way, read-only
 - [ ] Checked in Firefox on a slot with real data (a sum and a max variable)
 
@@ -54,5 +54,6 @@ landed 6567f5d on master 2026-12-02: app: Statistical variables page shows each 
 Review (hibiscus 19:40): 6567f5d8 accepted for max (CHSNOR AS 'Σ 26 = max(26, 26)' with popover, Firefox and Chromium; enterprise read-only Σ). The plain sum line gets a browser check too: hog enters turnover on CHSNOR AS and an establishment through the app and screenshots it.
 Worker 9e53b684f: gap closed. Entered turnover through the app (Playwright UI, tmp/batabk-enter-turnover.spec.ts): CHSNOR AS legal unit 310769 = 1000, its establishment 193998 = 234; worker derived stats_summary turnover sum 1234 within ~30s. LU page shows plain 'Σ 1 234' (data-total-formula empty) with the sum ⓘ ('Turnover: Σ = legal unit + Σ establishments'). e2e extended with a sum-variable test; both tests pass in Chromium and Firefox (tmp/batabk-sum-e2e-*.log). Screenshots tmp/batabk-sum-chromium.png, tmp/batabk-sum-firefox.png.
 landed 9e53b68 on master 2026-12-02: app: e2e checks a sum variable's plain Σ on the Statistical variables page…
+check 3: 6567f5d8: legal unit CHSNOR AS shows own value and 'Σ 26 = max(26, 26)' for employees (max) and 'Σ 1 234' for turnover (sum: 1000 own + 234 establishment) with the Links tree's ⓘ popover; statistical-variables-total.test.tsx 4/4 red before, green after
 ## History
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
