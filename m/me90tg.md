@@ -12,10 +12,12 @@ created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T19:46"
 doing_with: "pprqev"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_since: "2026-12-02T20:32"
+review_by: "rabbit"
 ---
 
 ## Goal
@@ -52,5 +54,7 @@ d6256d0e8 + d7872e82e. Design: <list>_used_row tables keep only the ids the work
 landed d6256d0 on master 2026-12-02: db, app: search filters show each list's current names with codes (me90tg)
 landed d7872e8 on master 2026-12-02: test: 016 counts after rebase onto q1xhg4 (me90tg)
 Reviewed by hibiscus 20:13: d6256d0e8 + d7872e82e accepted. <list>_used is now a security_invoker view over <list>_used_row ids joined to the list table (enabled filter kept as before in *_used_def); test 456 red/green; Chromium+Firefox check. Waiting: Fast Tests on a SHA containing d6256d0e8 (CI so far carried 3427ec64e's verdict).
+check 4: Fast Tests success on cd47eedcc, which contains d6256d0e8 and d7872e82e
 ## History
 - 2026-12-02T19:46 todo -> doing/active (take with pprqev)
+- 2026-12-02T20:32 doing/active -> doing/review (review: hibiscus ticked the last own check)
