@@ -117,7 +117,7 @@ BEGIN
         LEFT JOIN LatestSlices olu ON dt.legal_unit_id = olu.ref_lu_id_check;
     $$, v_data_table_name /* %1$I */);
 
-    RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Populating temp_enterprise_analysis_results for "replace" actions (using placeholder for batch_seq and external_ident_cols): %', p_job_id, v_sql;
+    RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Populating temp_enterprise_analysis_results for "update" actions (using placeholder for batch_seq and external_ident_cols): %', p_job_id, v_sql;
     EXECUTE v_sql USING p_batch_seq, v_external_ident_source_columns; -- Pass parameters via USING clause
     GET DIAGNOSTICS v_update_count = ROW_COUNT; -- Count of rows inserted into temp table
     RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Populated % rows into temp_enterprise_analysis_results.', p_job_id, v_update_count;
@@ -162,7 +162,7 @@ BEGIN
         RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Updating LCP for remaining rows: %', p_job_id, v_sql;
         EXECUTE v_sql USING p_batch_seq;
         GET DIAGNOSTICS v_update_count = ROW_COUNT;
-        RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Updated LCP for % remaining rows (insert/skip/unmatched_replace).', p_job_id, v_update_count;
+        RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Updated LCP for % remaining rows (insert/skip/unmatched_update).', p_job_id, v_update_count;
         v_update_count := v_processed_non_skip_count + v_update_count; -- Total rows touched by logic in this procedure for this batch
 
     EXCEPTION WHEN OTHERS THEN

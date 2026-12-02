@@ -16,8 +16,6 @@ AS $function$
         ), establishment_aggs AS (
          SELECT t.unit_id,
             t.valid_from,
-            public.array_distinct_concat(tes.data_source_ids) AS data_source_ids,
-            public.array_distinct_concat(tes.data_source_codes) AS data_source_codes,
             array_agg(DISTINCT tes.establishment_id) FILTER (WHERE tes.establishment_id IS NOT NULL) AS related_establishment_ids,
             array_agg(DISTINCT tes.establishment_id) FILTER (WHERE tes.establishment_id IS NOT NULL AND NOT tes.used_for_counting) AS excluded_establishment_ids,
             array_agg(DISTINCT tes.establishment_id) FILTER (WHERE tes.establishment_id IS NOT NULL AND tes.used_for_counting) AS included_establishment_ids,
@@ -253,7 +251,7 @@ AS $function$
              LEFT JOIN LATERAL ( SELECT array_agg(ds_1.id) AS ids,
                     array_agg(ds_1.code) AS codes
                    FROM public.data_source ds_1
-                  WHERE COALESCE(ds_1.id = lu.data_source_id, false) OR COALESCE(ds_1.id = pa.data_source_id, false) OR COALESCE(ds_1.id = sa.data_source_id, false) OR COALESCE(ds_1.id = phl.data_source_id, false) OR COALESCE(ds_1.id = pol.data_source_id, false) OR COALESCE(ds_1.id = ANY (sfu_ds.data_source_ids), false)) ds ON true
+                  WHERE COALESCE(ds_1.id = lu.data_source_id, false) OR COALESCE(ds_1.id = pa.data_source_id, false) OR COALESCE(ds_1.id = sa.data_source_id, false) OR COALESCE(ds_1.id = phl.data_source_id, false) OR COALESCE(ds_1.id = pol.data_source_id, false) OR COALESCE(ds_1.id = c.data_source_id, false) OR COALESCE(ds_1.id = ANY (sfu_ds.data_source_ids), false)) ds ON true
              LEFT JOIN LATERAL ( SELECT all_edits.edit_comment,
                     all_edits.edit_by_user_id,
                     all_edits.edit_at
@@ -284,14 +282,8 @@ AS $function$
     basis.sector_path,
     basis.sector_code,
     basis.sector_name,
-    ( SELECT array_agg(DISTINCT ids.id) AS array_agg
-           FROM ( SELECT unnest(basis.data_source_ids) AS id
-                UNION ALL
-                 SELECT unnest(esa.data_source_ids) AS id) ids) AS data_source_ids,
-    ( SELECT array_agg(DISTINCT codes.code) AS array_agg
-           FROM ( SELECT unnest(basis.data_source_codes) AS code
-                UNION ALL
-                 SELECT unnest(esa.data_source_codes) AS code) codes) AS data_source_codes,
+    ds_all.ids AS data_source_ids,
+    public.data_source_codes(ds_all.ids) AS data_source_codes,
     basis.legal_form_id,
     basis.legal_form_code,
     basis.legal_form_name,
@@ -359,6 +351,12 @@ AS $function$
         END AS stats_summary
    FROM basis
      LEFT JOIN establishment_aggs esa ON esa.unit_id = basis.unit_id AND esa.valid_from = basis.valid_from
+     -- Its own values' sources, and those of the establishment statistics its stats_summary rolls up (wv4pmt).
+     LEFT JOIN LATERAL ( SELECT array_agg(DISTINCT ids.id ORDER BY ids.id) AS ids
+           FROM ( SELECT unnest(basis.data_source_ids) AS id
+                UNION ALL
+                 SELECT unnest(public.stat_data_source_ids(legal_unit_ids => NULL::integer[], establishment_ids => esa.included_establishment_ids, valid_from => basis.valid_from, valid_until => basis.valid_until)) AS id
+                  WHERE basis.used_for_counting) ids) ds_all ON true
   ORDER BY basis.unit_type, basis.unit_id, basis.valid_from
 $function$
 ```

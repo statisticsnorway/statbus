@@ -12542,6 +12542,12 @@ export type Database = {
         }
         Returns: string
       },
+      data_source_codes: {
+        Args: {
+          data_source_ids?: number[]
+        }
+        Returns: string[]
+      },
       data_source_hierarchy: {
         Args: {
           data_source_id?: number
@@ -16102,6 +16108,15 @@ export type Database = {
         }
         Returns: Json
       },
+      stat_data_source_ids: {
+        Args: {
+          legal_unit_ids?: number[]
+          establishment_ids?: number[]
+          valid_from?: string
+          valid_until?: string
+        }
+        Returns: number[]
+      },
       stat_for_unit_hierarchy: {
         Args: {
           parent_establishment_id?: number
@@ -16506,6 +16521,15 @@ export type Database = {
           unit_size_id?: number
         }
         Returns: Json
+      },
+      unit_value_data_source_ids: {
+        Args: {
+          legal_unit_id?: number
+          establishment_id?: number
+          valid_from?: string
+          valid_until?: string
+        }
+        Returns: number[]
       },
       upgrade_block_obsolete_pending: {
         Args: Record<string, never>

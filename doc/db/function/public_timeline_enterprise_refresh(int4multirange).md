@@ -108,8 +108,7 @@ BEGIN
             SELECT ten.enterprise_id,
                 ten.valid_from,
                 ten.valid_until,
-                public.array_distinct_concat(COALESCE(array_cat(tlu.data_source_ids, tes.data_source_ids), tlu.data_source_ids, tes.data_source_ids)) AS data_source_ids,
-                public.array_distinct_concat(COALESCE(array_cat(tlu.data_source_codes, tes.data_source_codes), tlu.data_source_codes, tes.data_source_codes)) AS data_source_codes,
+                public.array_distinct_concat(sds.ids) AS data_source_ids,
                 public.array_distinct_concat(COALESCE(array_cat(tlu.related_establishment_ids, tes.related_establishment_ids), tlu.related_establishment_ids, tes.related_establishment_ids)) AS related_establishment_ids,
                 public.array_distinct_concat(COALESCE(array_cat(tlu.excluded_establishment_ids, tes.excluded_establishment_ids), tlu.excluded_establishment_ids, tes.excluded_establishment_ids)) AS excluded_establishment_ids,
                 public.array_distinct_concat(COALESCE(array_cat(tlu.included_establishment_ids, tes.included_establishment_ids), tlu.included_establishment_ids, tes.included_establishment_ids)) AS included_establishment_ids,
@@ -138,11 +137,10 @@ BEGIN
                 SELECT tlu_f.enterprise_id,
                     ten.valid_from,
                     ten.valid_until,
-                    public.array_distinct_concat(tlu_f.data_source_ids) AS data_source_ids,
-                    public.array_distinct_concat(tlu_f.data_source_codes) AS data_source_codes,
                     public.array_distinct_concat(tlu_f.related_establishment_ids) AS related_establishment_ids,
                     public.array_distinct_concat(tlu_f.excluded_establishment_ids) AS excluded_establishment_ids,
                     public.array_distinct_concat(tlu_f.included_establishment_ids) AS included_establishment_ids,
+                    public.array_distinct_concat(tlu_f.included_establishment_ids) FILTER (WHERE tlu_f.used_for_counting) AS counted_establishment_ids,
                     array_agg(DISTINCT tlu_f.legal_unit_id) AS related_legal_unit_ids,
                     array_agg(DISTINCT tlu_f.legal_unit_id) FILTER (WHERE NOT tlu_f.used_for_counting) AS excluded_legal_unit_ids,
                     array_agg(DISTINCT tlu_f.legal_unit_id) FILTER (WHERE tlu_f.used_for_counting) AS included_legal_unit_ids,
@@ -157,8 +155,6 @@ BEGIN
                 SELECT tes_f.enterprise_id,
                     ten.valid_from,
                     ten.valid_until,
-                    public.array_distinct_concat(tes_f.data_source_ids) AS data_source_ids,
-                    public.array_distinct_concat(tes_f.data_source_codes) AS data_source_codes,
                     array_agg(DISTINCT tes_f.establishment_id) AS related_establishment_ids,
                     array_agg(DISTINCT tes_f.establishment_id) FILTER (WHERE NOT tes_f.used_for_counting) AS excluded_establishment_ids,
                     array_agg(DISTINCT tes_f.establishment_id) FILTER (WHERE tes_f.used_for_counting) AS included_establishment_ids,
@@ -168,19 +164,16 @@ BEGIN
                   AND public.from_until_overlaps(ten.valid_from, ten.valid_until, tes_f.valid_from, tes_f.valid_until)
                 GROUP BY tes_f.enterprise_id, ten.valid_from, ten.valid_until
             ) tes ON true
+            -- The sources of the statistic values its stats_summary rolls up: counted legal units', their counted
+            -- establishments' and its counted establishments without a legal unit (wv4pmt).
+            LEFT JOIN LATERAL (
+                SELECT public.stat_data_source_ids(legal_unit_ids => tlu.included_legal_unit_ids, establishment_ids => array_cat(tlu.counted_establishment_ids, tes.included_establishment_ids), valid_from => ten.valid_from, valid_until => ten.valid_until) AS ids
+            ) sds ON true
             GROUP BY ten.enterprise_id, ten.valid_from, ten.valid_until
         ), enterprise_with_primary_and_aggregation AS (
             SELECT
-                (SELECT array_agg(DISTINCT ids.id) FROM (
-                    SELECT unnest(basis.data_source_ids) AS id
-                    UNION
-                    SELECT unnest(aggregation.data_source_ids) AS id
-                ) ids) AS data_source_ids,
-                (SELECT array_agg(DISTINCT codes.code) FROM (
-                    SELECT unnest(basis.data_source_codes) AS code
-                    UNION ALL
-                    SELECT unnest(aggregation.data_source_codes) AS code
-                ) codes) AS data_source_codes,
+                ds_all.ids AS data_source_ids,
+                public.data_source_codes(ds_all.ids) AS data_source_codes,
                 basis.unit_type,
                 basis.unit_id,
                 basis.valid_from,
@@ -363,6 +356,15 @@ BEGIN
             JOIN aggregation ON basis.enterprise_id = aggregation.enterprise_id
                 AND basis.valid_from = aggregation.valid_from
                 AND basis.valid_until = aggregation.valid_until
+            -- What it shows from its primary legal unit (or primary establishment without one), and its rolled-up statistics (wv4pmt).
+            LEFT JOIN LATERAL (
+                SELECT array_agg(DISTINCT ids.id ORDER BY ids.id) AS ids
+                FROM (
+                    SELECT unnest(public.unit_value_data_source_ids(legal_unit_id => basis.primary_legal_unit_id, establishment_id => CASE WHEN basis.primary_legal_unit_id IS NULL THEN basis.primary_establishment_id END, valid_from => basis.valid_from, valid_until => basis.valid_until)) AS id
+                    UNION ALL
+                    SELECT unnest(aggregation.data_source_ids) AS id
+                ) ids
+            ) ds_all ON true
         )
         SELECT
             unit_type,

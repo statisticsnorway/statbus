@@ -59,8 +59,8 @@ BEGIN
                         ELSE dt.action
                     END,
                     errors = dt.errors || CASE
-                        WHEN v.found_est_id IS NULL THEN (SELECT jsonb_object_agg(col, 'Informal establishment for "replace" or "update" not found.') FROM unnest(%2$L::TEXT[]) col)
-                        WHEN v.existing_enterprise_id IS NULL THEN (SELECT jsonb_object_agg(col, 'Informal establishment for "replace" or "update" is not linked to an enterprise.') FROM unnest(%2$L::TEXT[]) col)
+                        WHEN v.found_est_id IS NULL THEN (SELECT jsonb_object_agg(col, 'Informal establishment for "update" not found.') FROM unnest(%2$L::TEXT[]) col)
+                        WHEN v.existing_enterprise_id IS NULL THEN (SELECT jsonb_object_agg(col, 'Informal establishment for "update" is not linked to an enterprise.') FROM unnest(%2$L::TEXT[]) col)
                         ELSE '{}'::jsonb
                     END
                 FROM validation v
