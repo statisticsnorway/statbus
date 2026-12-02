@@ -10,42 +10,38 @@
 #   there; `sb k8s seal` writes <site-dir>-repo.
 # <version>: the commit_short whose images and chart the site runs.
 #
+# The site repository is a prerequisite the operator provides (decision D4:
+# the partner's GitLab, or any Git host). site-up.sh takes only its
+# connection inputs, the same for every Git host:
+#   STATBUS_SITE_REPO_URL     ssh URL the cluster (GitOps tool, upgrader) uses
+#   STATBUS_SITE_DEPLOY_KEY   private key file with write access to it
+#   STATBUS_SITE_KNOWN_HOSTS  known_hosts file holding the host's key
+#   STATBUS_SITE_PUSH_URL     URL this machine pushes to (default: REPO_URL)
+# On a development box, ops/k8s-box.sh up provides them (Soft Serve stands
+# in for the Git host) and writes them to its env file.
+#
 # Uses the current kubeconfig (ops/k8s-box.sh <flavour> env), SOPS_AGE_KEY_FILE
-# and SOPS_AGE_RECIPIENTS from that env, and creates in the cluster: the git
-# namespace with Soft Serve (the site repository), namespace statbus with the
-# decrypted Secrets, the GitOps object pointing at the site repository, the
-# upgrader's grant and deploy key, and on argo the Traefik postgres entrypoint.
+# and SOPS_AGE_RECIPIENTS from that env, and creates in the cluster:
+# namespace statbus with the decrypted Secrets, the GitOps object pointing at
+# the site repository, the upgrader's grant and deploy key, and on argo the
+# Traefik postgres entrypoint.
 set -euo pipefail
 flavour=${1:?usage: site-up.sh <argo|flux> <site-dir> <version>}
 site=$(cd "${2:?site-dir}" && pwd)
 version=${3:?version}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-keys=${STATBUS_K8S_SITE_KEYS:-$root/tmp/k8s-site-keys}
 repo=${STATBUS_K8S_SITE_REPO:-$site-repo}
 ns=statbus
 : "${SOPS_AGE_KEY_FILE:?source ops/k8s-box.sh $flavour env first}" "${SOPS_AGE_RECIPIENTS:?}"
+url=${STATBUS_SITE_REPO_URL:?the site repository URL (see the header)}
+deploy_key=${STATBUS_SITE_DEPLOY_KEY:?the deploy key file (see the header)}
+known_hosts=${STATBUS_SITE_KNOWN_HOSTS:?the known_hosts file (see the header)}
+push_url=${STATBUS_SITE_PUSH_URL:-$url}
 step() { printf '\n== %s\n' "$*"; }
 
-step "Keys (operator admin key and upgrader deploy key, in $keys)"
-mkdir -p "$keys" && chmod 700 "$keys"
-[ -f "$keys/admin_key" ] || ssh-keygen -q -t ed25519 -N '' -C admin -f "$keys/admin_key"
-[ -f "$keys/deploy_key" ] || ssh-keygen -q -t ed25519 -N '' -C upgrader -f "$keys/deploy_key"
-ssh_opts=(-i "$keys/admin_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 23231)
-# Git reaches Soft Serve through the port-forward below (ssh://localhost:23231).
-export GIT_SSH_COMMAND="ssh -i $keys/admin_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
-
-step "Soft Serve (site repository server, namespace git)"
-sed "s|@OPERATOR_SSH_PUBLIC_KEY@|$(cat "$keys/admin_key.pub")|" "$here/soft-serve.yaml" | kubectl apply -f - >/dev/null
-kubectl -n git rollout status deploy/soft-serve --timeout=180s >/dev/null
-kubectl -n git port-forward svc/soft-serve 23231:23231 >/dev/null 2>&1 &
-pf=$!
-trap 'kill $pf 2>/dev/null' EXIT
-for _ in $(seq 30); do ssh "${ssh_opts[@]}" localhost info >/dev/null 2>&1 && break; sleep 1; done
-soft() { ssh "${ssh_opts[@]}" localhost "$@"; }
-soft repo list | grep -qx site || soft repo create site >/dev/null
-soft user list | grep -qx upgrader || soft user create upgrader -k "'$(cat "$keys/deploy_key.pub")'" >/dev/null
-soft repo collab add site upgrader read-write >/dev/null 2>&1 || true
+# This machine pushes with the deploy key, checking the host key.
+export GIT_SSH_COMMAND="ssh -i $deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$known_hosts -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
 
 step "Configuration (sb config generate in $site)"
 # The site's name follows the box: a rebuilt box has a new IP, so the
@@ -61,7 +57,7 @@ fi
 step "Site repository ($repo): sb k8s seal, version $version"
 if [ ! -d "$repo/.git" ]; then
     git init -q -b main "$repo"
-    git -C "$repo" remote add origin ssh://localhost:23231/site
+    git -C "$repo" remote add origin "$push_url"
 fi
 (cd "$site" && ./sb k8s seal "$repo" --age "$SOPS_AGE_RECIPIENTS" --version "$version")
 if [ "$flavour" = argo ]; then
@@ -81,32 +77,30 @@ sed -i.bak '/^upgrader:/,/^[^ ]/{/^upgrader:/d;/^  /d;}' "$repo/values-site.yaml
 cat >> "$repo/values-site.yaml" <<EOF
 upgrader:
   enabled: true
-  repo: "ssh://soft-serve.git.svc.cluster.local:23231/site.git"
+  repo: "$url"
   gitops: "$([ "$flavour" = argo ] && echo argocd || echo flux)"
   siteURL: "https://$domain"
 EOF
+git -C "$repo" remote set-url origin "$push_url"
 git -C "$repo" add -A
 git -C "$repo" -c user.name=operator -c user.email=operator@statbus commit -q -m "StatBus $version" || true
 git -C "$repo" push -q -u origin main
 
 step "Secrets and ConfigMaps (sb k8s apply)"
 (cd "$site" && ./sb k8s apply "$repo" -n "$ns")
-host_key=$(ssh-keyscan -p 23231 localhost 2>/dev/null | awk '/ed25519/ {print $2" "$3}')
-printf '[soft-serve.git.svc.cluster.local]:23231 %s\n' "$host_key" > "$keys/known_hosts"
 kubectl -n "$ns" create secret generic statbus-site-deploy-key \
-    --from-file=identity="$keys/deploy_key" --from-file=known_hosts="$keys/known_hosts" \
+    --from-file=identity="$deploy_key" --from-file=known_hosts="$known_hosts" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
-url=ssh://soft-serve.git.svc.cluster.local:23231/site.git
 if [ "$flavour" = argo ]; then
     step "Traefik postgres entrypoint, Argo CD repository and Application"
     kubectl apply -f "$here/traefik-postgres-entrypoint.yaml" >/dev/null
     kubectl -n argocd create secret generic repo-statbus-site \
         --from-literal=type=git --from-literal=url="$url" \
-        --from-file=sshPrivateKey="$keys/deploy_key" \
+        --from-file=sshPrivateKey="$deploy_key" \
         --dry-run=client -o yaml | kubectl label --local -f - argocd.argoproj.io/secret-type=repository -o yaml | kubectl apply -f - >/dev/null
     kubectl -n argocd get cm argocd-ssh-known-hosts-cm -o json \
-        | jq --arg l "$(cat "$keys/known_hosts")" '.data.ssh_known_hosts = ((.data.ssh_known_hosts // "") + "\n" + $l)' \
+        | jq --arg l "$(cat "$known_hosts")" '.data.ssh_known_hosts = ((.data.ssh_known_hosts // "") + "\n" + $l)' \
         | kubectl apply -f - >/dev/null
     kubectl apply -f - >/dev/null <<EOF
 apiVersion: argoproj.io/v1alpha1
@@ -126,7 +120,7 @@ EOF
 else
     step "Flux GitRepository and HelmRelease"
     kubectl -n flux-system create secret generic statbus-site-git \
-        --from-file=identity="$keys/deploy_key" --from-file=known_hosts="$keys/known_hosts" \
+        --from-file=identity="$deploy_key" --from-file=known_hosts="$known_hosts" \
         --dry-run=client -o yaml | kubectl apply -f - >/dev/null
     kubectl apply -f - >/dev/null <<EOF
 apiVersion: source.toolkit.fluxcd.io/v1
