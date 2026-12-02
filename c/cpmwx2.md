@@ -54,5 +54,6 @@ f93f08671: review step opens on the suggested mode (new job: if warnings or erro
 check 4: test/sql/446 (446.1-446.6): clone_settings copies definition, time frame, empty_cells, review, data source (while enabled), edit comment, note, batch sizes; waiting_for_upload, no rows. Green on 990925ed5.
 check 5: test/sql/446: clone_settings_and_upload carries those settings plus the file columns and every upload row; import_job_clone is dropped (7d9f42704). Green.
 check 6: Palette 'Clone settings…' / 'Clone settings and upload…'; app/tests/e2e/command-palette-clone.spec.ts asserts comment, data source, review (Enter keeps the source's, a click picks another) and rows; 2 passed on f93f08671. Owner approved both in Firefox 12:29 (spinner, data page waits, review highlight).
+Owner 12:29: both clones approved in Firefox, and the highlight of the source job's review mode is the right default.
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
