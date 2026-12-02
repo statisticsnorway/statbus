@@ -72,6 +72,13 @@ q() { VM_EXEC bash -c "cd ~/statbus && ./sb psql -X -v ON_ERROR_STOP=1 -t -A -c 
 rows() { VM_EXEC bash -c "cd ~/statbus && ./sb psql -X -c 'SELECT id, state, recreate, left(error, 90) AS error, log_relative_file_path FROM public.upgrade ORDER BY id DESC LIMIT 5;'"; }
 nrestarts() { VM_EXEC systemctl --user show "$UNIT" --property=NRestarts --value | tr -d ' \r\n'; }
 active() { VM_EXEC systemctl --user is-active "$UNIT" 2>/dev/null | tr -d ' \r\n' || true; }
+# ./sb install returns while the restarted unit is still activating (its
+# READY=1 follows startup checks by a few seconds). Wait for it, bounded.
+wait_active() {
+    local i
+    for i in $(seq 1 30); do [ "$(active)" = active ] && return 0; sleep 2; done
+    return 1
+}
 row_field() { q "SELECT $1 FROM public.upgrade WHERE commit_sha = '$TARGET_SHA'"; }
 in_progress_count() { q "SELECT count(*) FROM public.upgrade_state_log WHERE new_state = 'in_progress' AND id > $LOG_T0"; }
 discover_at() { q "SELECT coalesce((SELECT value FROM public.system_info WHERE key = 'upgrade_last_discover_at'), '')"; }
@@ -189,7 +196,7 @@ for mode in $NO_EGRESS_MODES; do
     INSTALL_OUT=$(mktemp)
     install_rerun >"$INSTALL_OUT" 2>&1 || { cat "$INSTALL_OUT" >&2; fail "./sb install offline with the upgrader running did not exit 0 in one run"; }
     rm -f "$INSTALL_OUT"
-    [ "$(active)" = active ] || fail "upgrader not active after ./sb install with the upgrader running"
+    wait_active || fail "upgrader not active within 60s after ./sb install with the upgrader running (is-active: $(active))"
     echo "  ✓ ./sb install exit 0 with the upgrader running; upgrader active"
 
     echo "── schedule again with the upgrader stopped, then one ./sb install ──"
@@ -203,7 +210,7 @@ for mode in $NO_EGRESS_MODES; do
     ERR=$(row_field "coalesce(error, '')")
     case "$ERR" in 'Not started: superseded by the install of '*) ;; *) fail "superseded row error is '$ERR', expected 'Not started: superseded by the install of ...'" ;; esac
     echo "  ✓ ./sb install exit 0, row superseded: $ERR"
-    [ "$(active)" = active ] || fail "upgrader not active after ./sb install"
+    wait_active || fail "upgrader not active within 60s after ./sb install (is-active: $(active))"
     [ "$(in_progress_count)" = 0 ] || fail "a row reached in_progress while offline"
 
     restore_egress
