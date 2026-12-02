@@ -3076,7 +3076,7 @@ EOS
             '"', '', 'g')
           FROM pg_proc p
           JOIN pg_namespace n ON p.pronamespace = n.oid
-          WHERE n.nspname IN ('admin', 'db', 'lifecycle_callbacks', 'public', 'auth', 'worker', 'import')
+          WHERE n.nspname IN ('admin', 'db', 'lifecycle_callbacks', 'public', 'auth', 'worker', 'import', 'ident_check')
             AND p.prokind != 'a'
             AND NOT EXISTS (
                 SELECT 1 FROM pg_depend d
