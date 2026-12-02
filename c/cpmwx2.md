@@ -1,7 +1,7 @@
 ---
 id: cpmwx2
 title: "Clone settings, or settings and upload: two literal clone functions"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzk"
 created: 2026-12-01
 updated: 2026-12-01
-doing_since: "2026-12-02T00:57"
-doing_with: "dbmsxy"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "review/import-columns"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-02T16:39"
 ---
 
 ## Goal
@@ -59,3 +57,4 @@ landed 52ddb1e on master 2026-12-02: db, app: a job is cloned with its settings,
 Owner approved closing 2026-12-02 16:39. Landed on master 34f51e2fa (branch review/import-columns, rebased onto ca83b676d); CI green on master f86a9389e (Fast Tests, Go Test, app build & lint, Images, Harness Selftest). Clone test renumbered 446 -> 449 at landing.
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
+- 2026-12-02T16:39 doing/active -> done (done); was doing_since: 2026-12-02T00:57; doing_with: dbmsxy
