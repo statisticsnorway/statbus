@@ -33,12 +33,13 @@ sql_saga v1.17 tag, CI green (30 checks). Compare v1.16...v1.17. 1.16 shipped in
 ## Depends on
 
 ## Acceptance
-- [ ] postgres/Dockerfile pins v1.17 and the restore pin test is red before the pin row and green after
+- [x] postgres/Dockerfile pins v1.17 and the restore pin test is red before the pin row and green after
 - [ ] On a slot with the rebuilt image, an existing database at 1.16 is updated to 1.17 by migrate/upgrade and check_integrity is clean
 - [ ] ./dev.sh test fast passes on the 1.17 image, with 304/307 and the import tests; CI Fast Tests green on the landing commit
 
 ## Notes
 
 
+check 1: postgres/Dockerfile ARG sql_saga_release=v1.17; TestSqlSagaImagePinMatchesDockerfile red before pin row (tmp/4wpw0y/pin-red.log: newest row 1.16, Dockerfile 1.17), green after row {20261202134447 (first migration after v2026.12.2-rc.01), 1.17} plus 1.17 TestDumpSqlSagaVersion case (tmp/4wpw0y/pin-green.log)
 ## History
 - 2026-12-02T21:49 todo -> doing/active (take with ck1crs)
