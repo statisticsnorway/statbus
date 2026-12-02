@@ -240,6 +240,7 @@ Owner 2026-12-02 09:34 agreed the location rules (question 5): no country defaul
 shipped in v2026.12.1 (7bdb524)
 handed on after v2026.12.1: check 6 open, rabbit's active work
 b2 design (journal 10:55): 'would create a location' includes a row whose period the stored location does not fully cover (prototype: NOT NULL on country_id for a stretch before the stored start); analysis tests coverage with range_agg. Region implies domestic country in analysis; source carries country_id only when the file has a country or region column. Norway samples: 0 addressed rows lack region/country.
+Owner 12:44 in Firefox: the 1b demo file (tax_ident, sector, status; no name) is refused on Legal Units (Job Provided Time), correctly by rule 3. No update-only definition is shipped for legal units or establishments; tests set strategy=update_only by SQL, a path no user has. Gap: since 11-29 strategy belongs to the definition, so an update job needs a shipped update-only definition. Asking the owner.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
