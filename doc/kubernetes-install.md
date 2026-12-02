@@ -190,8 +190,9 @@ kubectl -n statbus exec deploy/upgrader -- curl -sS https://api.github.com/zen
 # Refused by the proxy (403 to CONNECT), and logged:
 kubectl -n statbus exec deploy/upgrader -- curl -sS -o /dev/null -w '%{http_code}\n' https://example.com/
 kubectl -n statbus logs deploy/egress | grep 'refused'
-# No direct way out, bypassing the proxy: times out.
-kubectl -n statbus exec deploy/worker -- sh -c 'curl -sS --noproxy "*" -m 10 https://example.com/ || echo blocked'
+# No direct way out, bypassing the proxy: the connection is refused or times out.
+kubectl -n statbus exec deploy/upgrader -- curl -sS --noproxy '*' -m 10 https://example.com/
+kubectl -n statbus exec deploy/app -- node -e 'require("net").connect({host:"example.com",port:443,timeout:8000}).on("connect",()=>console.log("OPEN: not restricted")).on("error",e=>console.log("blocked",e.code)).on("timeout",()=>{console.log("blocked, timeout");process.exit()})'
 ```
 
 ## Upgrade
