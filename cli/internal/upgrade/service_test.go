@@ -63,7 +63,12 @@ func TestServiceGo_BranchNamesNamespaceFree(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read service.go: %v", err)
 	}
-	body := string(src)
+	// The pre-upgrade branch calls run behind Host (host.go).
+	hostSrc, err := os.ReadFile(thisRepoFile(t, "cli/internal/upgrade/host.go"))
+	if err != nil {
+		t.Fatalf("read host.go: %v", err)
+	}
+	body := string(src) + string(hostSrc)
 
 	for _, banned := range []string{
 		"statbus/current",
