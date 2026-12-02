@@ -3,8 +3,8 @@ id: ayq66p
 title: "Database first start proves completion with a marker"
 state: todo
 type: feature
-priority: ""
-assignee: []
+priority: "high"
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
