@@ -39,41 +39,41 @@ BEGIN
      WHERE j.slug = p_slug;
 END $$;
 
-\echo "446.1 a source job with every setting given, its file stated and two rows uploaded"
+\echo "449.1 a source job with every setting given, its file stated and two rows uploaded"
 INSERT INTO public.import_job (definition_id, slug, description, note, default_valid_from, default_valid_to,
                                default_data_source_code, analysis_batch_size, processing_batch_size, review,
                                edit_comment, empty_cells)
-SELECT id, 'import_446_source', 'Legal units 446', 'A note for 446', '2025-01-01', 'infinity',
-       'census', 1000, 500, 'always', 'Test 446 source', 'upsert'
+SELECT id, 'import_449_source', 'Legal units 449', 'A note for 449', '2025-01-01', 'infinity',
+       'census', 1000, 500, 'always', 'Test 449 source', 'upsert'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_446_source'),
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_449_source'),
     p_column_names => ARRAY['tax_ident', 'name']);
-INSERT INTO public.import_446_source_upload (tax_ident, name) VALUES ('446000001', 'One'), ('446000002', 'Two');
-SELECT * FROM pg_temp.settings('import_446_source');
+INSERT INTO public.import_449_source_upload (tax_ident, name) VALUES ('449000001', 'One'), ('449000002', 'Two');
+SELECT * FROM pg_temp.settings('import_449_source');
 
-\echo "446.2 clone settings: every setting of the source, no rows, waiting for a file"
-SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_settings')).slug;
-SELECT * FROM pg_temp.settings('import_446_settings');
+\echo "449.2 clone settings: every setting of the source, no rows, waiting for a file"
+SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_449_source'), 'import_449_settings')).slug;
+SELECT * FROM pg_temp.settings('import_449_settings');
 SELECT count(*) AS file_columns FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
- WHERE j.slug = 'import_446_settings';
+ WHERE j.slug = 'import_449_settings';
 
-\echo "446.3 clone settings with a review mode chosen for the new job"
-SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_settings_never', 'never')).review;
+\echo "449.3 clone settings with a review mode chosen for the new job"
+SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_449_source'), 'import_449_settings_never', 'never')).review;
 
-\echo "446.4 clone settings and upload: the same settings, the source's file columns and every uploaded row"
-SELECT (public.import_job_clone_settings_and_upload((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_upload')).slug;
-SELECT * FROM pg_temp.settings('import_446_upload');
+\echo "449.4 clone settings and upload: the same settings, the source's file columns and every uploaded row"
+SELECT (public.import_job_clone_settings_and_upload((SELECT id FROM public.import_job WHERE slug = 'import_449_source'), 'import_449_upload')).slug;
+SELECT * FROM pg_temp.settings('import_449_upload');
 SELECT jc.ordinal, jc.column_name, jc.use FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
- WHERE j.slug = 'import_446_upload' ORDER BY jc.ordinal;
-SELECT row_id, tax_ident, name FROM public.import_446_upload_upload ORDER BY row_id;
+ WHERE j.slug = 'import_449_upload' ORDER BY jc.ordinal;
+SELECT row_id, tax_ident, name FROM public.import_449_upload_upload ORDER BY row_id;
 
-\echo "446.6 a clone carries its source's data source only while it is in use: once census is disabled,"
+\echo "449.6 a clone carries its source's data source only while it is in use: once census is disabled,"
 \echo "      the clone has none (the job's data source fills every row whose file gives none, bsxvn7)"
 UPDATE public.data_source SET enabled = false WHERE code = 'census';
-SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_disabled_source')).default_data_source_code;
+SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_449_source'), 'import_449_disabled_source')).default_data_source_code;
 
-\echo "446.5 the job's former clone function is gone: one name for each way of cloning"
+\echo "449.5 the job's former clone function is gone: one name for each way of cloning"
 SELECT count(*) AS import_job_clone_functions FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public' AND p.proname = 'import_job_clone';
 
