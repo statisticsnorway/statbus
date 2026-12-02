@@ -1,0 +1,33 @@
+---
+id: 4h2hht
+title: "Identifier types validate values by a check function (delivery 2)"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+A regular identifier value also passes its type's chosen check function, such as mod 11 or Luhn, or an installation's own.
+
+## Purpose
+Owner 2026-12-02: check digits catch mistyped numbers a regular expression cannot. Delivery 2 of identifier validation, after mfsh20.
+
+## Principle
+A check function has one fixed signature, (value text) returns text: null when valid, the reason when not. StatBus ships standard ones (mod 11, Luhn) in one schema, ident_check. An installation adds its own by creating a function with that signature there; the guide explains how. The admin page lists the functions found there and the admin picks one per type (or none); the type stores its name; nothing runs unless picked. Upgrade and reset keep installation functions. Analysis runs the expression, then the function; exemptions from mfsh20 apply alike.
+
+## Details
+Norwegian organisation number: digits exactly 9 plus mod 11 (weights 3 2 7 6 5 4 3 2): 123456785 passes, 123456789 fails 'tax_ident: last digit is not a valid check digit'. Store the function by name, not regprocedure (a dropped installation function must give a clear error, not a dangling oid).
+
+## Depends on
+
+## Acceptance
+- [ ] SQL test: an import with values failing the chosen check function gives errors with the function's reason in the identifier's column; red before
+- [ ] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
+
+## Notes
