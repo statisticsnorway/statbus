@@ -21,7 +21,7 @@
 #       active (the owner's refused install);
 #     stop the upgrader, schedule it again (it stays scheduled), run
 #       ./sb install -> exit 0 in one run, the row superseded with error
-#       'Not started: superseded by ./sb install';
+#       'Not started: superseded by the install of <version> ...';
 #     restore egress; Check -> the error key is gone and releases are listed.
 #   Online: schedule the candidate --recreate -> completed, with a new log file
 #   of its own that exists on disk.
@@ -153,7 +153,7 @@ for mode in $NO_EGRESS_MODES; do
     echo "── Check for upgrades while offline ──"
     check_for_upgrades "$(discover_at)" 150
     ERR=$(discover_error)
-    case "$ERR" in 'cannot reach github.com'*) ;; *) fail "upgrade_last_discover_error is '$ERR', expected 'cannot reach github.com...'" ;; esac
+    case "$ERR" in 'cannot reach github.com:'*) ;; *) fail "upgrade_last_discover_error is '$ERR', expected 'cannot reach github.com...'" ;; esac
     echo "  ✓ upgrade_last_discover_error: $ERR"
     [ "$(active)" = active ] || fail "upgrader not active after offline Check"
     [ "$(nrestarts)" = "$R0" ] || fail "upgrader restarted during offline Check (NRestarts $R0 -> $(nrestarts))"
@@ -163,7 +163,7 @@ for mode in $NO_EGRESS_MODES; do
     VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate 2>&1 | tail -5"
     wait_row_state failed 45
     ERR=$(row_field "coalesce(error, '')")
-    case "$ERR" in 'Not started: cannot reach'*) ;; *) fail "failed row error is '$ERR', expected 'Not started: cannot reach...'" ;; esac
+    case "$ERR" in 'Not started: cannot reach '*) ;; *) fail "failed row error is '$ERR', expected 'Not started: cannot reach...'" ;; esac
     echo "  ✓ row failed fast: $ERR"
     [ "$(active)" = active ] || fail "upgrader not active after the offline schedule"
     [ "$(nrestarts)" = "$R0" ] || fail "upgrader restarted after the offline schedule"
@@ -186,7 +186,7 @@ for mode in $NO_EGRESS_MODES; do
     rm -f "$INSTALL_OUT"
     [ "$(row_field "state::text")" = superseded ] || fail "./sb install left the scheduled row '$(row_field "state::text")', expected superseded"
     ERR=$(row_field "coalesce(error, '')")
-    [ "$ERR" = 'Not started: superseded by ./sb install' ] || fail "superseded row error is '$ERR'"
+    case "$ERR" in 'Not started: superseded by the install of '*) ;; *) fail "superseded row error is '$ERR', expected 'Not started: superseded by the install of ...'" ;; esac
     echo "  ✓ ./sb install exit 0, row superseded: $ERR"
     [ "$(active)" = active ] || fail "upgrader not active after ./sb install"
     [ "$(in_progress_count)" = 0 ] || fail "a row reached in_progress while offline"
