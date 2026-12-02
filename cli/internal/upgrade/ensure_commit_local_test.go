@@ -119,3 +119,48 @@ func TestEnsureCommitLocal_FetchesTagViaRefspec_STATBUS183(t *testing.T) {
 		t.Fatalf("tag %s still not rev-parse-able after ensureCommitLocal — the refspec fetch did not create the local tag ref (FETCH_HEAD-only regression, the rc.06 case)", tag)
 	}
 }
+
+// TestRegisterTargetLocal_FetchesUnfetchedReleaseTag pins that `./sb upgrade register <tag>`
+// makes a release tag the box has not fetched yet resolvable, as register-by-commit does for a
+// SHA. v2026.12.2-rc.01's LXD fleet (scenario 0-https-only-egress) registered the new tag on a
+// box whose checkout predated it and was refused "cannot resolve release tag ... fetch it".
+func TestRegisterTargetLocal_FetchesUnfetchedReleaseTag(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	git := func(t *testing.T, dir string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", testgit.Args(args...)...)
+		cmd.Dir = dir
+		cmd.Env = testgit.Env()
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+
+	origin := t.TempDir()
+	git(t, origin, "init", "-q", "-b", "main")
+	git(t, origin, "config", "commit.gpgsign", "false")
+	git(t, origin, "commit", "-q", "--allow-empty", "-m", "installed release")
+	local := t.TempDir()
+	git(t, local, "clone", "-q", origin, ".")
+	// The release is cut after the box's checkout was made.
+	git(t, origin, "commit", "-q", "--allow-empty", "-m", "release candidate")
+	const tag = "v2026.12.2-rc.01"
+	git(t, origin, "tag", "-a", "-m", "Pre-release "+tag, tag)
+	want := git(t, origin, "rev-parse", tag+"^{commit}")
+
+	d := &Service{projDir: local}
+	if _, err := d.RevParse(nil, tag); err == nil {
+		t.Fatalf("test setup: %s already resolvable locally; the fetch path would be untested", tag)
+	}
+	if err := d.ensureRegisterTargetLocal(tag, 30*time.Second); err != nil {
+		t.Fatalf("ensureRegisterTargetLocal(%s): %v", tag, err)
+	}
+	got, err := d.RevParse(nil, tag)
+	if err != nil || string(got) != want {
+		t.Fatalf("after ensureRegisterTargetLocal, RevParse(%s) = %q, %v; want %s", tag, got, err, want)
+	}
+}

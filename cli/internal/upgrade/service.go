@@ -7133,6 +7133,20 @@ func (d *Service) commitMeta(sha CommitSHA) (committedAt time.Time, describe, su
 	return committedAt, describe, subject, nil
 }
 
+// ensureRegisterTargetLocal makes register's target resolvable in the local repo BEFORE
+// resolveUpgradeTarget reads it (STATBUS-169 deploy-by-commit doctrine): a full commit SHA, and
+// a release tag. An operator registers a tag right after it is cut, when the box has not fetched
+// it yet (its discovery fetches every few hours); resolveUpgradeTarget is git-first with no
+// cache fallback, so an unfetched tag was refused with "cannot resolve release tag ... fetch it"
+// (v2026.12.2-rc.01's LXD fleet, scenario 0-https-only-egress). A commit_short is not fetched:
+// git cannot fetch by an abbreviated SHA. ensureCommitLocal is a no-op when the ref is present.
+func (d *Service) ensureRegisterTargetLocal(input string, fetchTimeout time.Duration) error {
+	if isCommitSHAShape(input) || isReleaseTagShape(input) {
+		return d.ensureCommitLocal(input, fetchTimeout)
+	}
+	return nil
+}
+
 // ensureCommitLocal makes a full-SHA commit available in the local repo before
 // register resolves and reads it. The deploy-by-commit doctrine (STATBUS-169)
 // promises any box can be poked to any commit; but a standalone box only fetches
@@ -7356,14 +7370,9 @@ func (d *Service) RunRegister(ctx context.Context, input string) error {
 // `upgrade list`, and a state nothing else in the product ever produces.
 func (d *Service) registerStep(ctx context.Context, input string) error {
 	{
-		// Register-by-commit owns "make the target commit local" (STATBUS-169
-		// deploy-by-commit doctrine) — BEFORE resolveUpgradeTarget, so its
-		// TagsAtCommit probe and the later commitMeta both read a present commit.
-		if isCommitSHAShape(input) {
-			// One-shot CLI process (no watchdog) → the 2m default is fine here.
-			if err := d.ensureCommitLocal(input, 2*time.Minute); err != nil {
-				return err
-			}
+		// One-shot CLI process (no watchdog) → the 2m default is fine here.
+		if err := d.ensureRegisterTargetLocal(input, 2*time.Minute); err != nil {
+			return err
 		}
 		target, err := resolveUpgradeTarget(ctx, d, input)
 		if err != nil {
