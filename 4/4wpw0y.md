@@ -34,6 +34,8 @@ sql_saga v1.17 tag, CI green (30 checks). Compare v1.16...v1.17. 1.16 shipped in
 - [x] postgres/Dockerfile pins v1.17 and the restore pin test is red before the pin row and green after
 - [x] On a slot with the rebuilt image, an existing database at 1.16 is updated to 1.17 by migrate/upgrade and check_integrity is clean
 - [x] ./dev.sh test fast passes on the 1.17 image, with 304/307 and the import tests; CI Fast Tests green on the landing commit
+- [ ] ./dev.sh test fast (148 tests, including 304 and 307, the sql_saga temporal_merge tests, and the 4xx import tests) passes on the 1.17 image
+- [ ] CI Fast Tests is green on a master commit containing the pin (9e98d4d94)
 
 ## Notes
 
