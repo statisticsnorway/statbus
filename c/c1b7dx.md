@@ -44,3 +44,5 @@ Step 1 draft: doc/design/one-upgrader-inventory.md (owner review pending).
 Owner 2026-12-02 17:18: inventory plan approved without modification, with one naming decision: the step is called 'handover' systematically (not pivot): Handover in the interface, handover in docs, diagrams, code and test names.
 
 check 5: owner approved 2026-12-02 17:18 in conversation, without modification apart from naming the step 'handover'; recorded in the inventory's Status (b6faeaeb)
+
+Owner 2026-12-02 17:30: Kubernetes has no upgrade path of its own. The three ways are the same on both runtimes: (1) web UI writes the upgrade row, the upgrader is notified; (2) the CLI (sb upgrade schedule/apply, reached by ssh on a server and kubectl exec on Kubernetes) writes the same row; (3) ./sb install recovers a half-done or broken state. sb k8s upgrade was prototype scaffolding and goes away.
