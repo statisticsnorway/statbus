@@ -1,7 +1,7 @@
 ---
 id: pprqev
 title: "Reset works whenever it is pressed, also while the worker is busy"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzj"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T18:53"
-doing_with: "t0fefx"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-02T20:42"
 ---
 
 ## Goal
@@ -55,3 +53,4 @@ check 3: Observed on slot a (dev server, 38353276c): with a 120k-row import runn
 landed 3835327 on master 2026-12-02: app: the worker's running import reads 'running an import' (pprqev)
 ## History
 - 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
+- 2026-12-02T20:42 doing/active -> done (done); was doing_since: 2026-12-02T18:53; doing_with: t0fefx
