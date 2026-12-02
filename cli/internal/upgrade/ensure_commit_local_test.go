@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"context"
 	"github.com/statisticsnorway/statbus/cli/internal/testgit"
 	"os/exec"
 	"strings"
@@ -153,13 +154,13 @@ func TestRegisterTargetLocal_FetchesUnfetchedReleaseTag(t *testing.T) {
 	want := git(t, origin, "rev-parse", tag+"^{commit}")
 
 	d := &Service{projDir: local}
-	if _, err := d.RevParse(nil, tag); err == nil {
+	if _, err := d.RevParse(context.Background(), tag); err == nil {
 		t.Fatalf("test setup: %s already resolvable locally; the fetch path would be untested", tag)
 	}
 	if err := d.ensureRegisterTargetLocal(tag, 30*time.Second); err != nil {
 		t.Fatalf("ensureRegisterTargetLocal(%s): %v", tag, err)
 	}
-	got, err := d.RevParse(nil, tag)
+	got, err := d.RevParse(context.Background(), tag)
 	if err != nil || string(got) != want {
 		t.Fatalf("after ensureRegisterTargetLocal, RevParse(%s) = %q, %v; want %s", tag, got, err, want)
 	}
