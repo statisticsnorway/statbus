@@ -66,11 +66,9 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	}
 	objs = append(objs, Object{Name: "caddy-config.json", Manifest: configMap(ns, "statbus-caddy-config", caddy)})
 
-	pg, err := dirFiles(filepath.Join(projDir, "postgres"), []string{"postgresql.conf", "pg_hba.conf", "init-db.sh", "start-postgres.sh"})
-	if err != nil {
-		return nil, err
-	}
-	objs = append(objs, Object{Name: "postgres-files.json", Manifest: configMap(ns, "statbus-postgres-files", pg)})
+	// PostgreSQL's server files (start-postgres.sh, init-db.sh,
+	// postgresql.conf, pg_hba.conf) are the db image's own: they change with
+	// the version, so they are not sealed here.
 
 	// A provided certificate (sb cert install puts it in
 	// caddy/data/custom-certs/, Caddy reads /data/custom-certs/) travels as
