@@ -4,7 +4,7 @@ title: "Shipped rows a user already edited become custom before the guard locks 
 state: "doing"
 type: feature
 priority: ""
-assignee: ["lizard"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzw"
@@ -62,3 +62,4 @@ End-to-end on statbus_test (hibiscus 18:34): planted as postgres lrg->GE 'Grande
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
 - 2026-12-02T18:18 doing/active -> doing/waiting (wait)
+- 2026-12-02T18:35 handed to rabbit: lizard's session went silent (last seen 2026-12-01 10:33)
