@@ -53,5 +53,6 @@ Owner 21:04 discussion + prototype (tmp/mfsh20-domain-probe.sql, rolled back): f
 Delegated 2026-12-02 21:27 to stallion in statbus_b. mod97 variant waits for the owner's real pairs; mod 11 and Luhn first.
 
 
+Moroccan ICE (Identifiant Commun de l'Entreprise), found 2026-12-02 by hibiscus: 15 digits = 9 enterprise + 4 establishment (0000 head office) + 2 check digits; key = 97 - ((first 13 digits x 100) mod 97), 97 when that remainder is 0; equivalently the whole 15-digit number is divisible by 97 and the key is 01..97. Verified on two published real ICEs: 003976749000084 and 001534931000016 (both mod 97 = 0; the plain-remainder and IBAN 98-minus variants do not match). Sources are secondary (Moroccan accounting/registry sites); one notes no official text was found, so confirm with the installation's own values. Ship as ma_ice: value ~ '^[0-9]{15}$' AND value::bigint % 97 = 0 AND right(value, 2) <> '00'.
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
