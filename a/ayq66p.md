@@ -55,3 +55,5 @@ Blocker from fleet 46986349130 fixed by dromedary in 0dc7c9607: v2026.09 images 
 dromedary follow-up: only an 'f' answer from the roles query marks .statbus-init-refused; psql failure exits 'data left untouched'. Red on 0dc7c960 (tmp/ayq66p/psqlfail-red.log: fake psql exit 2 -> .statbus-init-refused written); green (tmp/ayq66p/psqlfail.log: untouched, no statbus files; olduid, hookless, partial-initdb, refused-then-repair, fresh unchanged).
 
 Follow-up b6db22bc8 (dromedary): only a roles query answering 'f' marks .statbus-init-refused; psql failure or any other answer exits with data untouched. Red on 0dc7c9607 (fake psql exit 2 wrote refused), green tmp/ayq66p/psqlfail.log; other harness cases unchanged. Reviewed by hibiscus.
+
+Scope clarified (hibiscus): the upgrade guarantee in check 2 covers databases whose first initialization finished (they gain the marker); an unfinished cluster refuses. Check 1's 'working database' means all six StatBus roles and the app database.
