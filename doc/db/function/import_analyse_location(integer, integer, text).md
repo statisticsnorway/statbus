@@ -20,10 +20,9 @@ DECLARE
     v_fatal_error_json_expr_sql TEXT; -- For fatal error messages
     v_address_present_condition_sql TEXT; -- To check if any address part is present
     v_default_country_id INT; -- Default country from settings for region validation
-    -- Country defaulting expressions: when source is NULL/empty AND the OWN-branch address parts
-    -- are present, default to settings.country_id. Defined once (branch-agnostic) so each call
-    -- writes both physical_country_id and postal_country_id consistently — preventing the next
-    -- branch's run from clobbering the defaulted value.
+    -- The country a row states: its country code, else the domestic country its region implies; never
+    -- a default (owner 2026-12-02 09:34). Defined once (branch-agnostic), as each call writes both
+    -- physical_country_id and postal_country_id.
     v_physical_country_id_expr TEXT;
     v_postal_country_id_expr TEXT;
 
@@ -33,10 +32,14 @@ DECLARE
     v_postal_coord_present_error_json_expr_sql TEXT := $$'{}'::jsonb$$; -- Default to SQL literal for empty JSONB
     v_coord_invalid_value_json_expr_sql TEXT;
     v_any_coord_error_condition_sql TEXT;
-    -- dbmsxy: coordinates whose country nothing gives (no country, region or address, no stored location).
-    v_coordinates_without_country_sql TEXT := 'false';
-    -- The unit id column of the job's mode, to find the unit's stored physical location.
+    -- The unit id column of the job's mode, to find the unit's stored location.
     v_unit_id_column TEXT;
+    -- What a row asks of the unit's stored location of this step's type (import.location_row_sql).
+    v_rule jsonb;
+    v_prefix TEXT;
+    -- The refusals of the location rules, as SQL over the data row and its lookups.
+    v_location_rule_sql TEXT;
+    v_location_rule_json_sql TEXT;
     -- An unknown region or country code in a column this job clears (Empty clears) refuses the row.
     v_unknown_cleared_code_sql TEXT;
     v_unknown_cleared_code_json_sql TEXT;
@@ -70,25 +73,13 @@ BEGIN
     -- both physical_country_id and postal_country_id (legacy of the unified UPDATE), so
     -- defaulting must reference each column's OWN address-present condition independently.
     v_physical_country_id_expr := format($$
-        CASE WHEN NULLIF(dt.physical_country_iso_2_raw, '') IS NULL
-                  AND (NULLIF(dt.physical_address_part1_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_address_part2_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_address_part3_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_postcode_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_postplace_raw, '') IS NOT NULL
-                       OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL)
+        CASE WHEN l.resolved_physical_country_id IS NULL AND l.resolved_physical_region_id IS NOT NULL
              THEN %1$L::INTEGER
              ELSE l.resolved_physical_country_id
         END
     $$, v_default_country_id);
     v_postal_country_id_expr := format($$
-        CASE WHEN NULLIF(dt.postal_country_iso_2_raw, '') IS NULL
-                  AND (NULLIF(dt.postal_address_part1_raw, '') IS NOT NULL
-                       OR NULLIF(dt.postal_address_part2_raw, '') IS NOT NULL
-                       OR NULLIF(dt.postal_address_part3_raw, '') IS NOT NULL
-                       OR NULLIF(dt.postal_postcode_raw, '') IS NOT NULL
-                       OR NULLIF(dt.postal_postplace_raw, '') IS NOT NULL
-                       OR NULLIF(dt.postal_region_code_raw, '') IS NOT NULL)
+        CASE WHEN l.resolved_postal_country_id IS NULL AND l.resolved_postal_region_id IS NOT NULL
              THEN %1$L::INTEGER
              ELSE l.resolved_postal_country_id
         END
@@ -107,28 +98,15 @@ BEGIN
             (NULLIF(dt.physical_address_part1_raw, '') IS NOT NULL OR NULLIF(dt.physical_address_part2_raw, '') IS NOT NULL OR NULLIF(dt.physical_address_part3_raw, '') IS NOT NULL OR
              NULLIF(dt.physical_postcode_raw, '') IS NOT NULL OR NULLIF(dt.physical_postplace_raw, '') IS NOT NULL OR NULLIF(dt.physical_region_code_raw, '') IS NOT NULL)
         $$;
-        -- A row gives coordinates but nothing that gives the country (no country or region code, no
-        -- other address part, which defaults the country), and the unit has no stored physical
-        -- location whose country stays.
-        v_coordinates_without_country_sql := format($$
-            (NULLIF(dt.latitude_raw, '') IS NOT NULL OR NULLIF(dt.longitude_raw, '') IS NOT NULL)
-            AND NULLIF(dt.physical_country_iso_2_raw, '') IS NULL
-            AND NOT (%1$s)
-            AND NOT l.has_stored_physical_location
-        $$, v_address_present_condition_sql);
         -- Fatal conditions (mutually exclusive on a single row):
         --   (a) Country code supplied + invalid + address present → unprincipled, can't store.
         --   (b) Region supplied + country resolved as foreign → unprincipled (region is domestic-only).
-        --   (c) Coordinates with no country: a point alone never gives a country (dbmsxy, owner
-        --       2026-12-01). The country comes from the row's region or country code, or from the
-        --       unit's stored physical location; with none of them the row cannot be stored.
+        --   The location rules (import.location_row_sql) are added for both types below.
         v_fatal_error_condition_sql := format($$(
             (%2$s AND NULLIF(dt.physical_country_iso_2_raw, '') IS NOT NULL AND l.resolved_physical_country_id IS NULL)
             OR
             (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
-            OR
-            (%3$s)
-        )$$, v_default_country_id, v_address_present_condition_sql, v_coordinates_without_country_sql);
+        )$$, v_default_country_id, v_address_present_condition_sql);
         v_fatal_error_json_expr_sql := format($$
             jsonb_strip_nulls(jsonb_build_object(
                 'physical_country_iso_2_raw',
@@ -138,13 +116,9 @@ BEGIN
                 'physical_region_code_raw',
                 CASE WHEN (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
                      THEN 'Region can only be supplied for the domestic country.'
-                     ELSE NULL END,
-                'latitude_raw',
-                CASE WHEN (%3$s)
-                     THEN 'The coordinates need a country: add physical_region_code or physical_country_iso_2 to the file.'
                      ELSE NULL END
             ))
-        $$, v_default_country_id, v_address_present_condition_sql, v_coordinates_without_country_sql);
+        $$, v_default_country_id, v_address_present_condition_sql);
         v_error_condition_sql := format($$
             -- Invalid region codes for any country (both domestic and foreign)
             (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL) OR
@@ -208,7 +182,17 @@ BEGIN
         v_any_coord_error_condition_sql := $$
             (l.latitude_error_msg IS NOT NULL) OR (l.resolved_typed_latitude IS NOT NULL AND (l.resolved_typed_latitude < -90 OR l.resolved_typed_latitude > 90)) OR
             (l.longitude_error_msg IS NOT NULL) OR (l.resolved_typed_longitude IS NOT NULL AND (l.resolved_typed_longitude < -180 OR l.resolved_typed_longitude > 180)) OR
-            (l.altitude_error_msg IS NOT NULL) OR (l.resolved_typed_altitude IS NOT NULL AND l.resolved_typed_altitude < 0)
+            (l.altitude_error_msg IS NOT NULL) OR (l.resolved_typed_altitude IS NOT NULL AND l.resolved_typed_altitude < 0) OR
+            ((NULLIF(dt.latitude_raw, '') IS NULL) <> (NULLIF(dt.longitude_raw, '') IS NULL))
+        $$;
+        -- A point is a pair (location's "coordinates require both latitude and longitude"): a row that
+        -- gives one of latitude and longitude without the other is refused on the missing one, so it never
+        -- reaches the merge, where it would fail the whole batch.
+        v_coord_cast_error_json_expr_sql := v_coord_cast_error_json_expr_sql || $$ || jsonb_strip_nulls(jsonb_build_object(
+                'latitude_raw', CASE WHEN NULLIF(dt.latitude_raw, '') IS NULL AND NULLIF(dt.longitude_raw, '') IS NOT NULL
+                                     THEN 'A longitude needs its latitude: give both, or neither.' END,
+                'longitude_raw', CASE WHEN NULLIF(dt.longitude_raw, '') IS NULL AND NULLIF(dt.latitude_raw, '') IS NOT NULL
+                                      THEN 'A latitude needs its longitude: give both, or neither.' END))
         $$;
 
     ELSIF p_step_code = 'postal_location' THEN
@@ -275,6 +259,28 @@ BEGIN
         RAISE EXCEPTION '[Job %] analyse_location: Invalid p_step_code provided: %. Expected ''physical_location'' or ''postal_location''.', p_job_id, p_step_code;
     END IF;
 
+    -- dbmsxy 1b, the location rules (owner 2026-12-02 09:34), as import.process_location applies them:
+    -- a row that would add a stretch of location must state its country, by its country code or a
+    -- region (a region implies the domestic country; there is no default); under Empty clears the
+    -- country can't be emptied while other values stay; a region for a location stored abroad needs
+    -- the country too. Each refuses the row, naming the columns.
+    v_prefix := replace(p_step_code, '_location', '');
+    v_rule := import.location_row_sql(v_job, p_step_code, 'bd');
+    v_location_rule_sql := '(l.needs_country OR l.country_emptied OR l.region_abroad)';
+    v_location_rule_json_sql := format($$jsonb_strip_nulls(jsonb_build_object(%1$L,
+        CASE WHEN l.needs_country THEN %2$L
+             WHEN l.country_emptied THEN %3$L
+             WHEN l.region_abroad THEN %4$L END))$$,
+        v_prefix || '_country_iso_2_raw' /* %1$L */,
+        format('This row adds a %1$s location for a period the unit has none, which needs its country: give %1$s_country_iso_2 or %1$s_region_code.', v_prefix) /* %2$L */,
+        format('The country can''t be emptied: give %1$s_country_iso_2 or %1$s_region_code, or empty every column of the %1$s location to remove it.', v_prefix) /* %3$L */,
+        format('The %1$s location is stored in another country: give %1$s_country_iso_2 with the region.', v_prefix) /* %4$L */);
+    v_fatal_error_condition_sql := format('(%s OR %s)', v_fatal_error_condition_sql, v_location_rule_sql);
+    -- The specific refusals above (an unknown country, a region abroad) name the cell to fix, so they win
+    -- over the rule's message on the same column.
+    v_fatal_error_json_expr_sql := format('(CASE WHEN %2$s THEN %3$s ELSE ''{}''::jsonb END || %1$s)',
+                                          v_fatal_error_json_expr_sql, v_location_rule_sql, v_location_rule_json_sql);
+
     -- dbmsxy 1b: an unknown region or country code under Empty clears refuses the row (owner
     -- 2026-12-01 22:02): the merge would clear the stored region or country because of a typo. Under
     -- Empty keeps it is a warning (v_error_condition_sql). The columns a job clears are
@@ -302,7 +308,7 @@ BEGIN
         'resolved_' || replace(p_step_code, '_location', '') || '_country_id');
 
     -- Step 1: Materialize the batch data into a temp table for performance.
-    -- The unit id of the job's mode finds the unit's stored physical location (has_stored_physical_location).
+    -- The unit id of the job's mode finds the unit's stored location (import.location_row_sql).
     v_unit_id_column := CASE (v_job.definition_snapshot->'import_definition'->>'mode')
         WHEN 'legal_unit' THEN 'legal_unit_id' ELSE 'establishment_id' END;
     IF to_regclass('pg_temp.t_batch_data') IS NOT NULL THEN DROP TABLE t_batch_data; END IF;
@@ -313,11 +319,13 @@ BEGIN
             dt.physical_region_code_raw, dt.physical_country_iso_2_raw,
             dt.postal_region_code_raw, dt.postal_country_iso_2_raw,
             dt.latitude_raw, dt.longitude_raw, dt.altitude_raw,
-            dt.%2$I AS unit_id
+            dt.%3$I_address_part1_raw, dt.%3$I_address_part2_raw, dt.%3$I_address_part3_raw,
+            dt.%3$I_postcode_raw, dt.%3$I_postplace_raw,
+            dt.valid_from, dt.valid_until, dt.%2$I
         FROM %1$I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
-    $$, v_data_table_name /* %1$I */, v_unit_id_column /* %2$I */);
+    $$, v_data_table_name /* %1$I */, v_unit_id_column /* %2$I */, v_prefix /* %3$I */);
     EXECUTE v_sql USING p_batch_seq;
 
     ANALYZE t_batch_data;
@@ -369,13 +377,12 @@ BEGIN
                 phys_lon.p_error_message as longitude_error_msg,
                 phys_alt.p_value as resolved_typed_altitude,
                 phys_alt.p_error_message as altitude_error_msg,
-                -- The unit already has a physical location, whose country stays (dbmsxy). Only
-                -- looked up for a row with coordinates, as only those need it.
-                (NULLIF(bd.latitude_raw, '') IS NOT NULL OR NULLIF(bd.longitude_raw, '') IS NOT NULL)
-                AND bd.unit_id IS NOT NULL
-                AND EXISTS (SELECT 1 FROM public.location AS sl
-                             WHERE sl.type = 'physical' AND sl.%17$I = bd.unit_id) AS has_stored_physical_location
+                -- The location rules over the unit's stored location of this type (import.location_row_sql).
+                (%20$s) AS needs_country,
+                (%21$s) AS country_emptied,
+                (%22$s) AS region_abroad
             FROM t_batch_data bd
+            LEFT JOIN LATERAL %23$s AS s ON true
             LEFT JOIN t_resolved_codes phys_c ON bd.physical_country_iso_2_raw = phys_c.code AND phys_c.type = 'country'
             LEFT JOIN t_resolved_codes post_c ON bd.postal_country_iso_2_raw = post_c.code AND post_c.type = 'country'
             LEFT JOIN t_resolved_numerics phys_lat ON bd.latitude_raw = phys_lat.num_string AND phys_lat.num_type = 'NUMERIC(9,6)'
@@ -443,7 +450,11 @@ BEGIN
         v_postal_country_id_expr,                   /* %16$s (postal_country_id with default fallback) */
         v_unit_id_column,                           /* %17$I (the unit id column of the job's mode) */
         v_unknown_cleared_code_sql,                 /* %18$s (an unknown code in a column the job clears) */
-        v_unknown_cleared_code_json_sql             /* %19$s (the error naming it) */
+        v_unknown_cleared_code_json_sql,            /* %19$s (the error naming it) */
+        v_rule->>'needs_country',                   /* %20$s (a new stretch without a country) */
+        v_rule->>'country_emptied',                 /* %21$s (an emptied country, values left) */
+        v_rule->>'region_abroad',                   /* %22$s (a region for a location stored abroad) */
+        COALESCE(v_rule->>'stored', '(SELECT NULL::integer AS id)') /* %23$s (the unit's stored location) */
     );
 
     RAISE DEBUG '[Job %] analyse_location: Single-pass batch update for non-skipped rows for step %: %', p_job_id, p_step_code, v_sql;

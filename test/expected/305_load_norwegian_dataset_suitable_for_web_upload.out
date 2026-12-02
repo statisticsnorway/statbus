@@ -3178,12 +3178,12 @@ SAVEPOINT before_reset;
 SELECT jsonb_pretty(public.reset(confirmed := true, scope := 'units'::public.reset_scope)) AS reset_units;
 NOTICE:  drop cascades to view temp_stat_source_view_employees
 NOTICE:  drop cascades to 6 other objects
-DETAIL:  drop cascades to view temp_loc_source_view_physical_location
-drop cascades to view temp_loc_source_view_postal_location
-drop cascades to view temp_act_source_view_primary_activity
+DETAIL:  drop cascades to view temp_act_source_view_primary_activity
 drop cascades to view temp_act_source_view_secondary_activity
 drop cascades to view temp_contact_source_view
 drop cascades to view temp_stat_source_view_turnover
+drop cascades to view temp_loc_source_view_physical_location
+drop cascades to view temp_loc_source_view_postal_location
 reset_units
 {
     "image": {
@@ -3243,12 +3243,12 @@ ROLLBACK TO SAVEPOINT before_reset;
 SELECT jsonb_pretty(public.reset(confirmed := true, scope := 'getting-started'::public.reset_scope)) AS reset_getting_started;
 NOTICE:  drop cascades to view temp_stat_source_view_employees
 NOTICE:  drop cascades to 6 other objects
-DETAIL:  drop cascades to view temp_loc_source_view_physical_location
-drop cascades to view temp_loc_source_view_postal_location
-drop cascades to view temp_act_source_view_primary_activity
+DETAIL:  drop cascades to view temp_act_source_view_primary_activity
 drop cascades to view temp_act_source_view_secondary_activity
 drop cascades to view temp_contact_source_view
 drop cascades to view temp_stat_source_view_turnover
+drop cascades to view temp_loc_source_view_physical_location
+drop cascades to view temp_loc_source_view_postal_location
 reset_getting_started
 {
     "image": {
@@ -3339,12 +3339,12 @@ ROLLBACK TO SAVEPOINT before_reset;
 SELECT jsonb_pretty(public.reset(confirmed := true, scope := 'customisation'::public.reset_scope)) AS reset_customisation;
 NOTICE:  drop cascades to view temp_stat_source_view_employees
 NOTICE:  drop cascades to 6 other objects
-DETAIL:  drop cascades to view temp_loc_source_view_physical_location
-drop cascades to view temp_loc_source_view_postal_location
-drop cascades to view temp_act_source_view_primary_activity
+DETAIL:  drop cascades to view temp_act_source_view_primary_activity
 drop cascades to view temp_act_source_view_secondary_activity
 drop cascades to view temp_contact_source_view
 drop cascades to view temp_stat_source_view_turnover
+drop cascades to view temp_loc_source_view_physical_location
+drop cascades to view temp_loc_source_view_postal_location
 NOTICE:  Dropped index su_ei_person_ident_idx
 NOTICE:  Dropped index su_ei_stat_ident_idx
 NOTICE:  Dropped index su_ei_tax_ident_idx

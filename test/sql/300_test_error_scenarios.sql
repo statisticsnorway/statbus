@@ -84,9 +84,10 @@ INSERT INTO public.import_70_01_01_lu_analysis_errors_upload(
 ('700100023','LU For Postal Location','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,'NO',NULL,'inactive_unknown',NULL,NULL,NULL,NULL,NULL),
 -- New soft error test cases
 ('700100026','LU Invalid Status (Default Active)','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'sleeping_unknown',NULL,NULL,NULL,NULL,NULL), -- warnings: {status_code}, uses default
--- Postal with invalid region code and NO postal country: country defaults to domestic silently;
--- 'POSTAL_XX' is invalid for the resolved domestic country (soft warning on the region).
-('700100028','LU Invalid PostalRegion','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'active',NULL,NULL,NULL,'POSTAL_XX',NULL), -- warnings: {postal_region_code_raw: 'POSTAL_XX'}, action: use
+-- Postal with an unknown region code and no postal country: an unknown code states nothing (dbmsxy 1b,
+-- owner 2026-12-02 09:34), so the row gives the postal location no value and none is added; the code
+-- is a soft warning on the region.
+('700100028','LU Invalid PostalRegion','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'active',NULL,NULL,NULL,'POSTAL_XX',NULL), -- warnings: {postal_region_code_raw: 'POSTAL_XX'}, action: use, no postal location
 -- Postal with invalid postal_country and no other postal address parts present:
 -- address-present check is FALSE, so country defaulting does not apply; just a soft invalid-code warning.
 ('700100029','LU Invalid PostalCountry NF','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'active',NULL,NULL,NULL,NULL,'P_ZZ'), -- warnings: {postal_country_iso_2_raw: 'P_ZZ'}
@@ -109,9 +110,10 @@ INSERT INTO public.import_70_01_01_lu_analysis_errors_upload(
 ('700100036','LU country defaulted postal','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'active',NULL,NULL,'Implicit P','15',NULL), -- warnings: {}, action: use
 -- Postal domestic country with NULL region → silent (region is not required for postal addresses).
 ('700100037','LU postal domestic null region','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'active',NULL,NULL,'Domestic Mail',NULL,'NO'), -- warnings: {} (silent — postal does not require region), action: use
--- Physical with NULL country source AND NULL region + address present → country defaults
--- to domestic silently; missing region surfaces as a warning (the field that is actually missing).
-('700100038','LU country and region defaulted phys','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,'Defaulted Street',NULL,NULL,NULL,'active',NULL,NULL,NULL,NULL,NULL); -- warnings: {physical_region_code_raw: null} (country defaults silently; region missing → warning), action: use
+-- Physical with an address but neither country nor region: a new location must state its country,
+-- by its code or a region; there is no default (dbmsxy 1b, owner 2026-12-02 09:34) → FATAL naming
+-- the columns to give.
+('700100038','LU new location without country','2023-01-01','2023-12-31','2100','AS','01.110','2023-01-01',NULL,NULL,NULL,NULL,NULL,'Defaulted Street',NULL,NULL,NULL,'active',NULL,NULL,NULL,NULL,NULL); -- error: {physical_country_iso_2_raw: 'This row adds a physical location ... give physical_country_iso_2 or physical_region_code.'}, action: skip
 
 CALL worker.process_tasks(p_queue => 'import');
 \echo "Job status for import_70_01_01_lu_analysis_errors:"

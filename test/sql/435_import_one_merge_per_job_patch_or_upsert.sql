@@ -218,4 +218,83 @@ SELECT l.valid_from, l.valid_until, r.code AS region, l.region_version_id IS NUL
  WHERE l.type = 'physical' AND l.valid_until > '2026-01-01'
  ORDER BY l.valid_from;
 
+\echo "435.12 locations follow the owner's rules (2026-12-02 09:34): no country default, one merge per job"
+CREATE FUNCTION pg_temp.loc(p_ident text, p_type public.location_type DEFAULT 'physical')
+RETURNS TABLE (valid_from date, valid_until date, postcode text, region text, country text, latitude numeric)
+LANGUAGE sql AS $$
+    SELECT l.valid_from, l.valid_until, l.postcode::text, r.code::text, c.iso_2::text, l.latitude
+      FROM public.location AS l
+      JOIN public.external_ident AS ei ON ei.ident = p_ident
+       AND (ei.establishment_id = l.establishment_id OR ei.legal_unit_id = l.legal_unit_id)
+      LEFT JOIN public.region AS r ON r.id = l.region_id
+      JOIN public.country AS c ON c.id = l.country_id
+     WHERE l.type = p_type AND l.valid_until > '2026-01-01'
+     ORDER BY l.valid_from;
+$$;
+-- One job, run at once; its rows' state and errors, keyed by tax_ident.
+CREATE FUNCTION pg_temp.run(p_slug text, p_from date, p_columns text[], p_empty_cells text, p_values text)
+RETURNS TABLE (slug text, job_state text, tax_ident text, row_state text, errors jsonb)
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM pg_temp.new_job(p_slug, 'establishment_for_lu_job_provided', p_from, p_columns, p_empty_cells);
+    EXECUTE format('INSERT INTO public.%I (%s) VALUES %s', p_slug || '_upload', array_to_string(p_columns, ', '), p_values);
+    CALL worker.process_tasks(p_queue => 'import');
+    RETURN QUERY EXECUTE format(
+        'SELECT j.slug, j.state::text, d.tax_ident_raw, d.state::text, d.errors - ''establishment'' FROM public.import_job AS j, public.%I AS d WHERE j.slug = %L ORDER BY d.tax_ident_raw',
+        p_slug || '_data', p_slug);
+END $$;
+
+\echo "435.12a a foreign country and a postcode, the region emptied (Empty clears): the location moves abroad"
+SELECT * FROM pg_temp.run('import_435_loc_abroad', '2026-07-01',
+       ARRAY['tax_ident', 'physical_postcode', 'physical_region_code', 'physical_country_iso_2'], 'upsert',
+       $v$('435000101', '11122', '', 'SE')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
+\echo "435.12b a file with neither a region nor a country column never touches the stored country: SE stays"
+SELECT * FROM pg_temp.run('import_435_loc_postcode', '2026-07-15', ARRAY['tax_ident', 'physical_postcode'], 'patch',
+       $v$('435000101', '11123')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
+\echo "435.12c a region for a location stored abroad needs the country too: refused without a country column,"
+\echo "       and with an empty country cell under Empty keeps; the location stays"
+SELECT * FROM pg_temp.run('import_435_loc_region_only', '2026-08-01', ARRAY['tax_ident', 'physical_region_code'], 'patch',
+       $v$('435000101', '42')$v$);
+SELECT * FROM pg_temp.run('import_435_loc_region_keep', '2026-08-01',
+       ARRAY['tax_ident', 'physical_region_code', 'physical_country_iso_2'], 'patch', $v$('435000101', '42', '')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
+\echo "435.12d under Empty clears an empty country cell with a region: the country follows the region (NO)"
+SELECT * FROM pg_temp.run('import_435_loc_home', '2026-08-15',
+       ARRAY['tax_ident', 'physical_region_code', 'physical_country_iso_2'], 'upsert', $v$('435000101', '42', '')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
+\echo "435.12e under Empty clears an empty country and region while the postcode stays: refused, the country"
+\echo "       can't be emptied; the location stays"
+SELECT * FROM pg_temp.run('import_435_loc_no_country', '2026-08-20',
+       ARRAY['tax_ident', 'physical_postcode', 'physical_region_code', 'physical_country_iso_2'], 'upsert',
+       $v$('435000101', '5000', '', '')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
+\echo "435.12f under Empty clears a row that empties every column of the location removes it for the row's"
+\echo "       period; under Empty keeps the same row keeps it"
+SELECT * FROM pg_temp.run('import_435_loc_remove', '2026-09-01',
+       ARRAY['tax_ident', 'physical_postcode', 'physical_region_code', 'physical_country_iso_2', 'latitude', 'longitude'], 'upsert',
+       $v$('435000101', '', '', '', '', '')$v$);
+SELECT * FROM pg_temp.run('import_435_loc_keep', '2026-09-01',
+       ARRAY['tax_ident', 'physical_postcode', 'physical_region_code', 'physical_country_iso_2', 'latitude', 'longitude'], 'patch',
+       $v$('435000102', '', '', '', '', '')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+SELECT * FROM pg_temp.loc('435000102');
+
+\echo "435.12g a postcode alone where the unit has no location for the row's period would add one, which needs"
+\echo "       a region or a country: refused, naming the columns"
+SELECT * FROM pg_temp.run('import_435_loc_new_postcode', '2026-10-01', ARRAY['tax_ident', 'physical_postcode'], 'patch',
+       $v$('435000101', '4000')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
+\echo "435.12h a new location from a region alone takes the domestic country"
+SELECT * FROM pg_temp.run('import_435_loc_new_region', '2026-10-01',
+       ARRAY['tax_ident', 'physical_postcode', 'physical_region_code'], 'patch', $v$('435000101', '4000', '42')$v$);
+SELECT * FROM pg_temp.loc('435000101');
+
 ROLLBACK;
