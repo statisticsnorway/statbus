@@ -184,13 +184,18 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 	if err != nil {
 		return nil, err
 	}
+	repoDir := filepath.Join(os.TempDir(), "site")
 	return &k8s.Upgrade{
 		Kube: kube, Namespace: k8sNamespace,
-		Repo: k8sUpgradeRepo, RepoDir: filepath.Join(os.TempDir(), "site"),
+		Repo: k8sUpgradeRepo, RepoDir: repoDir,
 		GitOps: g,
 		Images: func(version string) []string {
 			var images []string
-			for _, svc := range []string{"db", "app", "worker", "proxy"} {
+			services := []string{"db", "app", "worker", "proxy"}
+			if k8s.EgressProxyEnabled(repoDir) {
+				services = append(services, "egress")
+			}
+			for _, svc := range services {
 				images = append(images, fmt.Sprintf("%s/statbus-%s:%s", k8sUpgradeRegistry, svc, version))
 			}
 			return images
