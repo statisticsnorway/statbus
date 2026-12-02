@@ -167,6 +167,27 @@ OS memory kill from a plain SIGKILL exit (137) and a restart during the
 migration. Kubernetes reports the same facts in the pod's
 `lastState.terminated` (reason `OOMKilled`, `exitCode` 137, `startedAt`).
 
+## Step 2 as built
+
+Server calls now go through `Runtime` (cli/internal/upgrade/runtime.go), one
+group per commit on feat/k8s-prototype: Maintenance, Logs + KilledForMemory,
+Observe, Apply (stop-and-verify, pulls and db starts, serving starts),
+Handover, DataPaths. Deviations from the approved signatures, each agreed in
+review:
+
+- `KilledForMemory` returns the exit state (see above).
+- `Apply(ctx, Desired)`: Desired's top level is Stop, VerifyStoppedWithin,
+  Pull, Start, Recreate, Timeout; the server runner details sit in
+  `Desired.Docker`, kept byte-identical in step 2 for step 3 to collapse.
+- `Handover(ctx, HandoverPlan) error`: the plan carries a `Commit` callback
+  for the upgrader's own work between staging the target and moving control
+  (C5 kill site, post-swap marker, progress close); a failure names its stage
+  (procure, commit, transfer) so the upgrader keeps its rollback decisions.
+- `DataPaths()`: on a server pgdata is the database's Docker volume name,
+  mounted into the copy's helper container (`docker run alpine rsync`).
+
+`selfUpdate` (service.go) has no callers and was not routed.
+
 ## Risks seen in the inventory
 
 - **Observe is where recovery decides direction.** Its outputs drive forward-or-rollback. A Git implementation must report "at target" only when the pods really run the target images, never from Git alone.
