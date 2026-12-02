@@ -1,15 +1,20 @@
 ---
 id: 5vcdrr
 title: "./sb upgrade register \u003ctag\u003e fetches a tag the box has not fetched yet"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T17:29"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ Fixed in 21a25ef3e (ensureRegisterTargetLocal in cli/internal/upgrade/service.go
 ## Notes
 
 check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red without the tag case (tmp/regfetch-red.log), green with it; Go Test CI green on 21a25ef3e
+
+
+## History
+- 2026-12-02T17:29 todo -> doing/active (take)
