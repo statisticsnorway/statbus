@@ -18,7 +18,7 @@ worktree: "/Users/jhf/ssb/statbus_b"
 ---
 
 ## Goal
-On upgrade, each shipped row that differs from what StatBus ships becomes a custom row, and the shipped original returns disabled.
+On upgrade, a shipped row a user edited becomes custom; the shipped row returns as shipped, disabled, or goes if not a factory code.
 
 ## Purpose
 Owner 2026-12-02: Morocco renamed shipped rows in place (unit sizes GE/TPE/PE/ME, data sources DCN/DGI/MCI); the guard would lock their own content and reset to factory defaults would be refused.
