@@ -28,7 +28,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/statisticsnorway/statbus/cli/internal/compose"
-	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/dbroute"
 	"github.com/statisticsnorway/statbus/cli/internal/diskpolicy"
@@ -3325,7 +3324,7 @@ func (d *Service) Run(ctx context.Context) error {
 	d.runningAsService = true
 	// Only this process talks to systemd; see takeNotifySocket.
 	d.host().TakeNotify()
-	if err := loadOperatorCredentials(d.projDir); err != nil {
+	if err := d.loadOperatorCredentials(); err != nil {
 		return fmt.Errorf("load operator credentials: %w", err)
 	}
 
@@ -3448,10 +3447,10 @@ func (d *Service) Run(ctx context.Context) error {
 	// A box installed before the credential split carries legacy tokens in
 	// .env.config (STATBUS-361); they are moved by the same function as
 	// ./sb config migrate (STATBUS-584) before the strict generate below.
-	if _, err := config.MigrateSecrets(d.projDir); err != nil {
+	if _, err := d.migrateSecrets(d.projDir); err != nil {
 		return fmt.Errorf("move secrets to .env.credentials: %w", err)
 	}
-	if out, err := runCommandOutput(d.projDir, "./sb", "config", "generate"); err != nil {
+	if out, err := d.configGenerateOutput(); err != nil {
 		// STATBUS-298: a principled refusal (config.ErrPrincipledRefusal,
 		// selected as exit 78/EX_CONFIG by configGenerateCmd.RunE in
 		// cli/cmd/config.go — the sentinel cannot cross this subprocess
@@ -9518,7 +9517,7 @@ func (d *Service) restoreSourceServices(ctx context.Context, restoreTargetSHA, b
 	if d.sourceConfigGenerateForTest != nil {
 		configGenerateErr = d.sourceConfigGenerateForTest()
 	} else {
-		configGenerateErr = runCommandToLog(d.projDir, 2*time.Minute, progress.File(), "park-config-generate", progress.bump, "./sb", "config", "generate")
+		configGenerateErr = d.configGenerateToLog(d.projDir, progress.File(), "park-config-generate", progress.bump, "./sb")
 	}
 	if configGenerateErr != nil {
 		return fmt.Errorf("config generate at source: %w", configGenerateErr)
@@ -10863,8 +10862,7 @@ func (d *Service) convergeUnchangedSourceServices(ctx context.Context, progress 
 		<-tickerDone
 	}()
 
-	if err := runCommandToLog(d.projDir, 2*time.Minute, progress.File(), "preswap-terminal-config-generate", progress.bump,
-		"./sb", "config", "generate"); err != nil {
+	if err := d.configGenerateToLog(d.projDir, progress.File(), "preswap-terminal-config-generate", progress.bump, "./sb"); err != nil {
 		return fmt.Errorf("regenerate unchanged source configuration: %w", err)
 	}
 	if err := d.startSourceApplicationStack(ctx, progress); err != nil {
@@ -11049,11 +11047,11 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// refusing here would crash-loop the upgrade, so they are moved first by
 	// the same function as ./sb config migrate (STATBUS-584).
 	d.markStep(StepConfigGenerate)
-	if _, err := config.MigrateSecrets(projDir); err != nil {
+	if _, err := d.migrateSecrets(projDir); err != nil {
 		return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil,
 			fmt.Sprintf("moving secrets to .env.credentials failed at %s: %v", displayName, err), progress)
 	}
-	if err := runCommandToLog(projDir, 2*time.Minute, progress.File(), "config-generate", progress.bump, "./sb", "config", "generate"); err != nil {
+	if err := d.configGenerateToLog(projDir, progress.File(), "config-generate", progress.bump, "./sb"); err != nil {
 		// STATBUS-046 slice 2: config generate renders templates from .env.config
 		// (no network/DB), so a NON-TIMEOUT failure is deterministic (B) — PARK on
 		// FIRST with a named reason instead of burning three deaths. A timeout is
@@ -13627,8 +13625,7 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 		d.restoreOperatorConfigForSourceReturn(backupPath, progress)
 	}
 	if backupPath != "" && sourceRestoreErr == nil {
-		configGenerateErr = runCommandToLog(projDir, 2*time.Minute, progress.File(), "rollback-config-generate", nil,
-			"./sb.old", "config", "generate")
+		configGenerateErr = d.configGenerateToLog(projDir, progress.File(), "rollback-config-generate", nil, "./sb.old")
 		if configGenerateErr != nil {
 			progress.Write("  Regenerating source-version configuration with ./sb.old ... failed: %v", configGenerateErr)
 		} else {
