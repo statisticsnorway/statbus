@@ -202,3 +202,26 @@ is added when the Git implementation needs it.
 
 1. Is the interface above (Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance, DataPaths) the right cut?
 2. Is the step-2 order acceptable, starting with Maintenance?
+
+## Step 3, S3.4 plan: the upgrader pod runs `sb upgrade service`
+
+`Service.Run` and the upgrade path call the host directly besides the
+runtime. Each becomes a method of a second interface, `Host`, with a server
+implementation that keeps today's calls byte-identical (as `Runtime` did in
+step 2) and a pod implementation:
+
+| Server step | Pod |
+|---|---|
+| systemd notify (READY, WATCHDOG), unit floor announce/stamp | no-op; the pod's probes and restart policy |
+| install-holder boot wait (`sb install` owns the box) | the same flag file on the data volume (statbus-tmp/) |
+| operator credentials, `./sb config generate`, MigrateSecrets | none: the chart sets the environment |
+| StatBus clone at the project dir: discovery, signatures, commit metadata, migrations tree | a StatBus clone on the data volume, the same git calls (discovery and signature checks stay identical) |
+| tree checkout to target (recovery boot), `pre-upgrade` branch, restoreGitState | none: the target's tree is its image; the handover commit moves it |
+| binary procurement (`docker cp` from statbus-sb, self-verify) | none: the target's upgrader image carries its sb |
+
+The upgrade states, the marker (holder "service"), the rollback decisions and
+the database work stay one code path. S3.4 commits: (a) `Host` with the
+server implementation, no behaviour change, parity tests; (b) the pod
+implementation and the clone on the volume; (c) the chart runs
+`sb upgrade service` (with guppy, who owns the chart) and
+`upgrader-serve` goes.
