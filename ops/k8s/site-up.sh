@@ -137,7 +137,12 @@ EOF
     kubectl apply -f "$here/upgrader-flux-grant.yaml" >/dev/null
 fi
 
-step "Waiting for the site"
+step "Waiting for the migrations and the site"
+for _ in $(seq 120); do
+    kubectl -n "$ns" get job "migrate-$version" >/dev/null 2>&1 && break
+    sleep 10
+done
+kubectl -n "$ns" wait --for=condition=complete "job/migrate-$version" --timeout=30m
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 for _ in $(seq 120); do
     code=$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
