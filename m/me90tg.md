@@ -34,7 +34,7 @@ Reproduced 2026-12-02 on slot b (rolled back, tmp/ds-used-stale-probe.sql/.out a
 
 ## Acceptance
 - [x] A SQL test renames a used data source (and a used sector) and finds the new name in what the search filter reads, without a worker run in between; red on master
-- [ ] Each of the six filters shows 'name code' per option; two rows with one name show as two distinct options; component test red before, green after
+- [x] Each of the six filters shows 'name code' per option; two rows with one name show as two distinct options; component test red before, green after
 - [ ] Checked in Chromium and Firefox on a slot: rename a used data source in its admin page, open /search, the filter shows the new name and its code
 - [ ] The Country filter lists the installation's domestic country first, as the location forms do, by reusing countryOptions(countries, domesticCountryId) from app/src/components/form/country-options; checked in the browser
 
@@ -45,5 +45,6 @@ Owner 2026-12-02 19:46: the Country filter on /search should put the installatio
 
 Delegated 2026-12-02 19:47 to stallion in statbus_b.
 check 1: test/sql/456: rename custom data source ds456 and sector 9456, data_source_used/sector_used show new names with no worker run; disabled source leaves the list. Red on master (tmp/test-456-red.out: old names, still listed), green d6256d0e8
+check 2: app/src/app/search/__tests__/filter-option-labels.test.tsx: 6 filters render 'Name (CODE)', two rows with one name give two options; 6/6 red before (names only), green after
 ## History
 - 2026-12-02T19:46 todo -> doing/active (take with pprqev)
