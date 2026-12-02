@@ -12,7 +12,8 @@ Others on request.
 
 | Compose service | Kubernetes object | Notes |
 |---|---|---|
-| db | StatefulSet `db` (PVCs `data`, `backup`) | PID 1 is `sb db supervise`; snapshot API on Service port 5480 |
+| db | StatefulSet `db` (PVCs `data`, `backup`) | PID 1 is `sb db supervise`; keeps PostgreSQL stopped while the upgrader holds it |
+| (upgrader) | Deployment `upgrader` | `sb k8s upgrader-serve` from the db image, on the db's node with its volumes: where sb runs, as on a server's host |
 | rest | Deployment `rest` | PostgREST image taken from `docker-compose.rest.yml` |
 | app | Deployment `app` | |
 | worker | Deployment `worker` | |
@@ -30,7 +31,7 @@ There is no `.env` on any host. A site keeps these, and only these:
 | What | Where | Secret |
 |---|---|---|
 | `.env.config` (domain, slot code, mode, memory) | operator's checkout, input to `sb config generate` | no |
-| `.env.credentials` (generated passwords, `JWT_SECRET`, `DB_SUPERVISOR_TOKEN`) | same | yes |
+| `.env.credentials` (generated passwords, `JWT_SECRET`) | same | yes |
 | `.users.yml` (first users) | same | yes |
 | TLS certificate and key, when not using Let's Encrypt | `TLS_CERT_FILE`/`TLS_KEY_FILE` in `.env.config` | key yes |
 | age key pair | public key in the site repository's `.sops.yaml`; private key with the operator (and in the cluster for Flux) | private yes |
@@ -111,24 +112,34 @@ or [`upgrader-flux-grant.yaml`](../ops/k8s/upgrader-flux-grant.yaml)).
 
 ## Upgrade
 
-Run the target version's upgrader in the cluster: fill in
-[`ops/k8s/upgrade-job.yaml`](../ops/k8s/upgrade-job.yaml) (version, site
-repository URL, site URL) and `kubectl -n statbus apply -f` it. It runs
-`sb k8s upgrade <version>` from the target's own db image, as
-ServiceAccount `statbus-upgrader`, with `DB_SUPERVISOR_TOKEN` from Secret
-`statbus-env-db` and the site repository's deploy key from Secret
-`statbus-site-deploy-key`.
+The upgrader pod (Deployment `upgrader`, values `upgrader.*`) is where
+`sb` runs, as the host is on a server. It runs the site's db image on the
+db's node, mounts the db's data and backup volumes, uses ServiceAccount
+`statbus-upgrader` and the site repository's deploy key from Secret
+`statbus-site-deploy-key`. Start an upgrade in it:
 
-It checks every image exists (refuses otherwise, nothing changed), turns on
-the maintenance page, snapshots the database, commits the new version to
-the site repository, waits for it to be applied and migrated, and turns the
-maintenance page off. If anything after the commit fails, it reverts the
-commit, ends a stuck sync, replaces a db pod stuck on the failed version,
-restores the snapshot and turns the maintenance page off.
+```sh
+kubectl -n statbus exec deploy/upgrader -- sb k8s upgrade <version>
+```
+
+It checks every image of the version exists and fetches the version's
+chart (refuses otherwise, nothing changed), turns on the maintenance page,
+holds PostgreSQL stopped and copies its data directory to the snapshot,
+commits the new version and chart to the site repository, waits for it to
+be applied and migrated, and turns the maintenance page off. If anything
+after the commit fails, it holds PostgreSQL, reverts the commit, replaces
+a db pod stuck on the failed version, restores the snapshot, releases
+PostgreSQL and turns the maintenance page off.
+
+The commit replaces the upgrader pod. Progress is recorded in
+`k8s-upgrade.json` on the backup volume, and every upgrader pod finishes a
+recorded upgrade or rollback when it starts, so the exec may end early;
+`kubectl -n statbus logs deploy/upgrader` shows the rest.
 
 ## Recovery by hand
 
-The upgrader's log names the step that failed. The snapshot is
-`/var/lib/postgresql/backup/pre-upgrade-active` in the db pod;
-`POST http://db:5480/restore` with the supervisor token restores it. Git
+The upgrader's log names the step that failed; deleting the upgrader pod
+makes the next one resume from `k8s-upgrade.json`. The snapshot is
+`pre-upgrade-active` on the backup volume. The file `hold` there keeps
+PostgreSQL stopped; removing it starts PostgreSQL again. Git
 history of the site repository is the record of what ran when.

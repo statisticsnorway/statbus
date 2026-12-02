@@ -8,8 +8,11 @@ that it serves. Like the install-recovery harness, these cannot be reasoned
 out: commit, push, let CI publish the images, run.
 
 On Kubernetes the operator's one recovery lever is re-running the upgrader
-(`sb k8s upgrade <version>`, the Job in `ops/k8s/upgrade-job.yaml`), as
-re-running `./sb install` is on a server.
+the upgrader pod: deleting it makes the next one finish what the backup
+volume records, as re-running `./sb install` does on a server. The
+upgrader runs in Deployment `upgrader` (`kubectl exec deploy/upgrader --
+sb k8s upgrade <version>`); the upgrade commit replaces that pod, so every
+upgrade is finished by a pod that resumed it.
 
 ## Setup (one standalone box per stack, no LXD)
 
@@ -30,15 +33,17 @@ test/k8s/run.sh flux <site-dir> <scenario> <from> <to>
 |---|---|---|
 | `happy-upgrade` | nothing | runs `<to>`, data kept, maintenance off, serving |
 | `missing-images` | `<to>` has no images | refused at preflight; still `<from>`, maintenance never on, data unchanged |
-| `killed-after-commit` | the upgrade Job is deleted right after it pushed the version commit | a re-run upgrader finishes that upgrade: runs `<to>`, data kept, maintenance off |
+| `killed-after-commit` | the upgrader pod is deleted right after it pushed the version commit | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |
 | `failed-migration` | `<to>` carries a migration that changes data, then fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving |
-| `killed-during-rollback` | as failed-migration, and the upgrade Job is deleted as its rollback starts | a re-run upgrader finishes the rollback (no new snapshot): runs `<from>`, data as before, maintenance off, serving |
+| `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted as its rollback starts | the next upgrader pod finishes the rollback (no new snapshot): runs `<from>`, data as before, maintenance off, serving |
 
 `failed-migration` needs a `<to>` built with a failing migration (a
 throwaway commit, reverted after the run; see the branch history of task
 3rpv14 for the fixture).
 
 ## Results
+
+Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API).
 
 | Date | Stack | Scenario | from -> to | Result |
 |---|---|---|---|---|
@@ -58,6 +63,7 @@ throwaway commit, reverted after the run; see the branch history of task
 ## Not covered yet
 
 The db pod killed during a snapshot or a restore, and a node restart during
-the migrate Job. The supervisor finishes an interrupted restore before
-PostgreSQL starts (unit test in cli/internal/dbsupervise); the cluster
-scenario for it is not written yet.
+the migrate Job. A db pod that starts while the hold is set keeps
+PostgreSQL stopped (unit test in cli/internal/dbsupervise), and the
+resuming upgrader restores again; the cluster scenario for it is not
+written yet.
