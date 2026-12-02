@@ -52,5 +52,6 @@ check 3 built, not yet browser-observed: reset dialog reads public.worker_task w
 landed b60ce4d on master 2026-12-02: db: reset stops the worker's running work first (pprqev)
 Review (hibiscus 19:32): accepted b60ce4d62 (stop_work_for_reset reuses migrate up's turn-taking; test 453 red/green; slot a 120k import reset in 0.67s). No tick box on reset: its confirmation already is the deliberate step, and the owner's principle is name the work, then go ahead. Check 3 needs a browser look: dromedary does it first on slot a. Fast Tests on bc7009162 pending.
 check 3: Observed on slot a (dev server, 38353276c): with a 120k-row import running, the reset dialog shows 'The worker is running an import, started 20:35. Reset stops it first, and that work is discarded with the data.' before Continue; Continue -> 'System Reset OK', register empty (0 LU/SU, change log empty). Chromium and Firefox: tmp/pprqev/reset-dialog-{chromium,firefox}.png, reset-done-*.png, browser-run.log; script tmp/pprqev/reset-dialog-browser.mjs
+landed 3835327 on master 2026-12-02: app: the worker's running import reads 'running an import' (pprqev)
 ## History
 - 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
