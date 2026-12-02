@@ -1,7 +1,7 @@
 ---
 id: bsxvn7
 title: "An import without a data source column uses the job's data source"
-state: "doing"
+state: "done"
 type: bug
 priority: "high"
 assignee: ["rabbit"]
@@ -10,12 +10,10 @@ group: ""
 rank: "00000000000o"
 created: 2026-11-22
 updated: 2026-11-22
-stage: "active"
-doing_since: "2026-12-02T01:57"
-doing_with: "cpmwx2"
 model: "claude-opus-5-5"
 branch: "review/import-columns"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-02T16:41"
 ---
 
 ## Goal
@@ -77,3 +75,4 @@ Owner approved closing 2026-12-02 16:41. Landed on master 34f51e2fa; CI green on
   > When a file gives no data source, should the job's chosen data source also replace the data source stored on an existing unit, or only be given to new units and new versions? (Prototype: tmp/bsxvn7-prototype-brreg.log)
   Owner in chat 2026-12-01 22:53: (a). An empty or absent data source cell is filled from the job's choice, so the row has a data source and writes it like any other value, replacing the stored one for the row's period. Only rows of the job's data table that are processed take effect: units the file does not name, and rows in error or skipped, keep their stored data source.
 - 2026-12-02T01:57 todo/ready -> doing/active (take with cpmwx2)
+- 2026-12-02T16:41 doing/active -> done (done); was doing_since: 2026-12-02T01:57; doing_with: cpmwx2
