@@ -47,5 +47,6 @@ Built in 2e3d1f706. admin.shipped_rows_edited_become_custom(regclass) per table:
 check 1: test/sql/451 (2e3d1f706): planted edited code/name/overlap/untouched on unit_size, data_source, status with LUs and ESs; 451.3 units show same content, 451.4 edited rows custom with same id, shipped back disabled, 451.5 shipped==factory
 check 2: 451.8 reset(true,'customisation') as test.admin succeeds and restores factory rows; 142 now runs resets as admin; 451.9 regular user denied
 landed 2e3d1f7 on master 2026-12-02: db: shipped rows a user edited before the guard become custom; reset runs as an…
+CI 2e3d1f706: Harness Selftest success, app build & lint success, Go Test in progress; Fast Tests superseded by newer master push 6fdae69f9 (which contains this commit). Check 3 awaits cutting v2026.12.2-rc.02 from master >= 2e3d1f706.
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
