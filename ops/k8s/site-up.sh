@@ -7,7 +7,7 @@
 #
 # <site-dir>: a StatBus checkout (at any commit) holding the site's
 #   .env.config, .env.credentials and .users.yml. `sb config generate` runs
-#   there; `sb k8s seal` writes <site-dir>/../site-repo.
+#   there; `sb k8s seal` writes <site-dir>-repo.
 # <version>: the commit_short whose images and chart the site runs.
 #
 # Uses the current kubeconfig (ops/k8s-box.sh <flavour> env), SOPS_AGE_KEY_FILE
@@ -22,7 +22,7 @@ version=${3:?version}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 keys=${STATBUS_K8S_SITE_KEYS:-$root/tmp/k8s-site-keys}
-repo=$site/../site-repo
+repo=${STATBUS_K8S_SITE_REPO:-$site-repo}
 ns=statbus
 : "${SOPS_AGE_KEY_FILE:?source ops/k8s-box.sh $flavour env first}" "${SOPS_AGE_RECIPIENTS:?}"
 step() { printf '\n== %s\n' "$*"; }
