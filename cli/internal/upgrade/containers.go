@@ -2,6 +2,7 @@ package upgrade
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -123,22 +124,27 @@ func (r containerCheckResult) String() string { return fmt.Sprintf("%s: %s", r.S
 //
 // Failure modes are absorbed into the (false, [...]) result — the caller
 // falls through to the existing rollback path when this returns false.
-// Docker-only, step 3: image identity; Git impl decides what at-target means
-// (doc/design/one-upgrader-inventory.md, "Open for step 3").
-// It reads `docker compose ps` without -a, so it does not go through Observe.
+// It observes the running services only (Observe without Stopped) and reads
+// each version-tracked container's requested image through the runtime.
 func (d *Service) containersAtFlagTarget(ctx context.Context, flag UpgradeFlag) (bool, []containerCheckResult) {
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "--format", "json")
-	if buildErr != nil {
-		return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("compose ps refused: %v", buildErr)}}
-	}
-	prepareCmd(cmd)
-	out, stderr, err := commandOutputWithStderr(cmd)
+	observed, err := d.runtime().Observe(ctx, ObserveQuery{})
 	if err != nil {
-		return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("compose ps failed: %v (stderr: %s)", err, stderr)}}
+		var oe *observeError
+		if !errors.As(err, &oe) {
+			return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("compose ps failed: %v", err)}}
+		}
+		switch oe.stage {
+		case observeStageBuild:
+			return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("compose ps refused: %v", oe.err)}}
+		case observeStageRun:
+			return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("compose ps failed: %v (stderr: %s)", oe.err, oe.stderr)}}
+		default:
+			return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("parse compose ps json failed: %v", oe.err)}}
+		}
 	}
-	statuses, perr := compose.ParsePsJSON(out)
-	if perr != nil {
-		return false, []containerCheckResult{{Service: "docker", Reason: fmt.Sprintf("parse compose ps json failed: %v", perr)}}
+	statuses := make([]compose.PsEntry, len(observed))
+	for i, s := range observed {
+		statuses[i] = compose.PsEntry{ID: s.ID, Service: s.Service, State: s.State, Image: s.Image, ImageID: s.ImageID}
 	}
 	// compose ps prints a sha256 in Image when a tag display is lost; the
 	// container's Config.Image is the authoritative requested reference
@@ -160,7 +166,7 @@ func (d *Service) containersAtFlagTarget(ctx context.Context, flag UpgradeFlag) 
 		if id == "" {
 			return unprovable("container has no ID to inspect Docker Config.Image")
 		}
-		ref, refErr := d.dockerContainerConfigImage(ctx, id)
+		ref, refErr := observed[i].RequestedImage(ctx)
 		switch {
 		case refErr != nil:
 			return unprovable(fmt.Sprintf("docker inspect Config.Image failed: %v", refErr))
