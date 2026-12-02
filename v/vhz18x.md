@@ -32,7 +32,7 @@ Scope (owner 2026-12-02 17:09): only what a client could edit through the app. A
 ## Depends on
 
 ## Acceptance
-- [ ] A SQL test plants an edited shipped unit_size and data_source row, runs the migration, and finds the edited content as a custom row with the same id and the factory row back as shipped and disabled
+- [x] A SQL test plants an edited shipped unit_size and data_source row, runs the migration, and finds the edited content as a custom row with the same id and the factory row back as shipped and disabled
 - [ ] In that test, reset to factory defaults run as an admin user succeeds
 - [ ] ~~Released before or with the guard: the RC that carries ca83b676d carries this~~ (not relevant: Restated: names the guard commit, hibiscus, 2026-12-02)
 - [ ] A SQL test plants an edited shipped status row (code and name, and name only) and an overlap with an existing custom status row, and finds the same end state as for unit_size and data_source
@@ -44,5 +44,6 @@ Delegated 2026-12-02 17:23 to parrot in statbus_b (owner: delegate so hibiscus s
 
 
 Built in 2e3d1f706. admin.shipped_rows_edited_become_custom(regclass) per table: edited shipped row (any factory column differs or code not in factory) -> custom=true keeping id. Overlap (custom row with that code exists): every FK column referencing the table (found via pg_constraint, incl. sql_saga temporal legal_unit/establishment/activity/... and import_definition) is UPDATEd as postgres over all periods; no temporal splitting needed since the value changes for the whole history; worker.log_base_change triggers enqueue collect_changes so statistical_unit rederives (451.6 shows units keep the client's codes). The custom row is enabled if the edited row was; edited row steps aside under code||'#vhz18x', then returns to factory values disabled (or is deleted when its code is no factory code). Missing factory codes insert disabled. reset: SECURITY DEFINER, search_path public,pg_temp, EXECUTE admin_user only (registered in 008); before deleting custom data sources it points shipped import_definitions back at the shipped data source (same code, else mode default nlr/census/survey) since they may now reference a client's custom source. Test 451 red on master (function missing: tmp/test-451-red.out) green after. 142 now resets as admin. 304/307 fail on master without this change too (tmp/test-vhz18x-304-307-master.log).
+check 1: test/sql/451 (2e3d1f706): planted edited code/name/overlap/untouched on unit_size, data_source, status with LUs and ESs; 451.3 units show same content, 451.4 edited rows custom with same id, shipped back disabled, 451.5 shipped==factory
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
