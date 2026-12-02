@@ -38,7 +38,7 @@ Owner decision 2026-12-01 22:26 (check 1, note of that time). Build: a migration
 - [ ] ~~A SQL test asserts import_job_clone_settings copies every setting and leaves the job waiting_for_upload with no rows, and clone_settings_and_upload's job has the source's file columns and rows~~ (not relevant: split into checks 5 and 6, rabbit, 2026-12-01)
 - [x] A SQL test asserts public.import_job_clone_settings gives a job with the source's definition, time frame, empty_cells, review, data source, edit comment, note and batch sizes, in state waiting_for_upload with no upload rows
 - [x] A SQL test asserts public.import_job_clone_settings_and_upload gives a job with those settings plus the source's stated file columns and every upload row, and public.import_job_clone no longer exists
-- [ ] The palette offers 'Clone settings…' and 'Clone settings and upload…', each calling its SQL function; a Playwright test asserts each clone's comment, data source and review (and rows for the second), then deletes the clones
+- [x] The palette offers 'Clone settings…' and 'Clone settings and upload…', each calling its SQL function; a Playwright test asserts each clone's comment, data source and review (and rows for the second), then deletes the clones
 
 ## Notes
 
@@ -53,5 +53,6 @@ Owner 12:08 in Firefox: Clone settings and Clone settings and upload both work w
 f93f08671: review step opens on the suggested mode (new job: if warnings or errors; clone: the source's mode, marked 'as job N'), Enter takes it. e2e command-palette-clone red on old palette (no option selected, tmp/cpmwx2/e2e-highlight-red.log), green after (2 passed); tsc, eslint, jest 240/240.
 check 4: test/sql/446 (446.1-446.6): clone_settings copies definition, time frame, empty_cells, review, data source (while enabled), edit comment, note, batch sizes; waiting_for_upload, no rows. Green on 990925ed5.
 check 5: test/sql/446: clone_settings_and_upload carries those settings plus the file columns and every upload row; import_job_clone is dropped (7d9f42704). Green.
+check 6: Palette 'Clone settings…' / 'Clone settings and upload…'; app/tests/e2e/command-palette-clone.spec.ts asserts comment, data source, review (Enter keeps the source's, a click picks another) and rows; 2 passed on f93f08671. Owner approved both in Firefox 12:29 (spinner, data page waits, review highlight).
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
