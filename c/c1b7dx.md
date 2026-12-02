@@ -36,6 +36,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
 - [ ] sb k8s upgrade is gone from the CLI
 - [ ] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
+- [ ] sb upgrade service drives its platform only through the Runtime interface (Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance, DataPaths), with a Docker and a Git implementation
 
 ## Notes
 
