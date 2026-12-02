@@ -2,6 +2,6 @@
 -- commit): proves the in-cluster upgrader rolls back a failed migration. It
 -- changes data first, then fails, so the rollback must restore the snapshot.
 BEGIN;
-UPDATE public.k8s_probe SET v = 'changed by the failing migration';
+UPDATE public.k8s_gate_probe SET v = 'changed by the failing migration';
 COMMIT;
 DO $$ BEGIN RAISE EXCEPTION 'k8s rollback test: this migration fails on purpose'; END $$;
