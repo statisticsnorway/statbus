@@ -66,6 +66,7 @@ rabbit 02:40: committed 60debc837 on review/import-columns (not on master: lands
 check 4: Owner 14:43 in Firefox (local): job with data source brreg chosen, file tax_ident,data_source_code with one empty cell and one skatt, Update only: Data Source facet shows brreg 8 and skatt 10 — the empty cell took the job's brreg, the file's skatt won. 'Nice'.
 Owner 14:43 approved in Firefox: 'Nice' (Data Source facet brreg 8, skatt 10 after the demo job).
 landed 3bfc85e on master 2026-12-02: db: an import job's chosen data source fills every row whose file gives none…
+Owner approved closing 2026-12-02 16:41. Landed on master 34f51e2fa; CI green on f86a9389e. Test renumbered 447 -> 450 (master's 447 is f2sp06). Norway's existing job 13 rows are unchanged until re-run or cloned after the release is installed.
 ## History
 - 2026-11-29T01:35 todo -> todo/design (ask)
 - 2026-11-29T01:36 asked question 2 of jhf, 2 open (todo/design -> todo/design)
