@@ -11472,11 +11472,10 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// real — the [completed-self-heal] path. No-op in production (STATBUS_INJECT_AT unset).
 	inject.KillHere("killed-after-health-before-completed-write")
 
-	// selfUpdate is intentionally NOT invoked here: Option C moved the
-	// binary-swap handoff earlier (right after replaceBinaryOnDisk in
-	// executeUpgrade) so the current process is already running the target
-	// binary. A second exit-42 here would be a no-op systemd restart
-	// costing ~30s of extra downtime for nothing.
+	// No second handoff here: Option C hands over right after the binary
+	// swap in executeUpgrade (Runtime.Handover), so the current process is
+	// already running the target binary. A second exit-42 would be a no-op
+	// systemd restart costing ~30s of extra downtime for nothing.
 
 	// Mark complete. Task rune-stuck fix A (Apr 24): the terminal UPDATE
 	// MUST happen BEFORE runInstallFixup, not after. Install-fixup runs
@@ -14450,7 +14449,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	//   - 0  : true success (no rollback ran)
 	//   - 1  : catastrophic ABORT (rollback itself failed, system in
 	//          undefined state — see the runtime branch above)
-	//   - 42 : successful-upgrade handoff to systemd (selfUpdate)
+	//   - 42 : successful-upgrade handoff to systemd (Runtime.Handover)
 	// install.sh branches on this code to render a "UPGRADE FAILED,
 	// ROLLED BACK" banner instead of either silent success or the
 	// SYSTEM UNUSABLE banner — operator instantly sees that the upgrade
@@ -14863,63 +14862,6 @@ func (d *Service) restoreBinary(progress *ProgressLog) {
 		return
 	}
 	progress.Write("  Restoring ./sb from ./sb.old ... ok")
-}
-
-func (d *Service) selfUpdate(ctx context.Context, version string, progress *ProgressLog) {
-	manifest, err := FetchManifest(version)
-	if err != nil {
-		progress.Write("Checking self-update assets for %s ... skipped: %v", version, err)
-		return
-	}
-
-	// Skip if local code is ahead of the release (edge channel: HEAD has
-	// commits beyond the tag). Prevents downgrading to an older release binary.
-	if manifest.CommitSHA != "" {
-		ahead, _ := runCommandOutput(d.projDir, "git", "log", "--oneline", "HEAD", "^"+manifest.CommitSHA)
-		if strings.TrimSpace(ahead) != "" {
-			progress.Write("Checking whether ./sb needs a self-update ... ok (local code is newer than %s)", version)
-			return
-		}
-	}
-
-	platform := selfupdate.Platform()
-	binary, ok := manifest.Binaries[platform]
-	if !ok {
-		progress.Write("Checking self-update assets for %s ... skipped (no binary for %s)", version, platform)
-		return
-	}
-
-	sbPath := filepath.Join(d.projDir, "sb")
-	swapped, err := selfupdate.Update(sbPath, binary.URL, binary.SHA256, manifest.CommitSHA)
-	if err != nil {
-		msg := fmt.Sprintf("Updating ./sb to %s ... failed: %v", version, err)
-		progress.Write("%s", msg)
-		fmt.Fprintln(os.Stderr, msg)
-		// Record in system_info so admins can see the failure. Best-effort;
-		// the failure is already logged to stderr + progress above regardless.
-		_ = d.execObserved(ctx, "selfUpdate: record self_update_error",
-			`INSERT INTO public.system_info (key, value, updated_at) VALUES ('self_update_error', $1, now())
-			 ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()`, msg)
-		return
-	}
-
-	if swapped {
-		progress.Write("Updating ./sb ... ok; restarting the upgrader ...")
-	} else {
-		// Mid-flow replaceBinaryOnDisk already placed the target binary;
-		// end-of-flow self-update was a pure no-op. Log honestly so the
-		// narrative on disk / in maintenance.html doesn't lie about what
-		// just happened. Restart is still required — the running service
-		// process is still holding the old binary image in memory.
-		progress.Write("Checking ./sb ... already current; restarting the upgrader ...")
-	}
-	progress.Close()
-	// Exit 42 triggers systemd restart on the new binary. One-shot callers
-	// (./sb install inline upgrade) must not exit 42 — the shell would read
-	// it as failure; the install caller orchestrates unit restart itself.
-	if d.runningAsService {
-		os.Exit(42)
-	}
 }
 
 // Runtime invariant registration for Phase 5 / Issue C — every fail-fast
