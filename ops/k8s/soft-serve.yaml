@@ -2,7 +2,7 @@
 # open): Soft Serve in namespace git, reached by Argo CD / Flux and the
 # upgrader at ssh://soft-serve.git.svc.cluster.local:23231/<repo>.git. A
 # site with its own Git (GitLab, ...) skips this and uses that URL.
-# ADMIN_KEY is replaced with the operator's SSH public key at apply time
+# @OPERATOR_SSH_PUBLIC_KEY@ is replaced with the operator's SSH public key at apply time
 # (ops/k8s/site-up.sh).
 apiVersion: v1
 kind: Namespace
@@ -29,7 +29,7 @@ spec:
         - name: soft-serve
           image: charmcli/soft-serve:v0.12.4
           env:
-            - {name: SOFT_SERVE_INITIAL_ADMIN_KEYS, value: "ADMIN_KEY"}
+            - {name: SOFT_SERVE_INITIAL_ADMIN_KEYS, value: "@OPERATOR_SSH_PUBLIC_KEY@"}
           ports: [{containerPort: 23231}]
           volumeMounts: [{name: data, mountPath: /soft-serve}]
       volumes:
