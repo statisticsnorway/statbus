@@ -31,3 +31,5 @@ Today: public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refre
 - [ ] On the test slot in Chromium and Firefox, Delete on /admin/users removes a user with no traces, and for a user with traces shows what they left and deactivates on Deactivate; an e2e spec asserts both
 
 ## Notes
+
+Owner 10:31 on force delete: not built. Editing rows require a user (edit_by_user_id NOT NULL, ON DELETE RESTRICT on 15 tables), so a forced removal would have to hand the user's edits to someone else or delete them; if it is ever truly needed, anonymise the deactivated account by hand instead (clear its name and email, keep the row the edits point to). The app offers Delete (no traces) or Deactivate (traces) only.
