@@ -182,7 +182,7 @@ for mode in $NO_EGRESS_MODES; do
     echo "  ✓ upgrader active, NRestarts $R0 unchanged"
 
     echo "── schedule the candidate while offline ──"
-    VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate 2>&1 | tail -5"
+    VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate --operator 0-no-egress 2>&1 | tail -5"
     wait_row_state failed 45
     ERR=$(row_field "coalesce(error, '')")
     case "$ERR" in 'Not started: cannot reach '*) ;; *) fail "failed row error is '$ERR', expected 'Not started: cannot reach...'" ;; esac
@@ -201,7 +201,7 @@ for mode in $NO_EGRESS_MODES; do
 
     echo "── schedule again with the upgrader stopped, then one ./sb install ──"
     VM_EXEC systemctl --user stop "$UNIT"
-    VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate 2>&1 | tail -5"
+    VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate --operator 0-no-egress 2>&1 | tail -5"
     [ "$(row_field "state::text")" = scheduled ] || fail "second offline schedule did not leave the row scheduled"
     INSTALL_OUT=$(mktemp)
     install_rerun >"$INSTALL_OUT" 2>&1 || { cat "$INSTALL_OUT" >&2; fail "./sb install offline did not exit 0 in one run"; }
@@ -228,7 +228,7 @@ done
 
 echo ""
 echo "════ online upgrade (recreate of the candidate) ════"
-VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate 2>&1 | tail -5"
+VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate --operator 0-no-egress 2>&1 | tail -5"
 wait_row_state completed 1200
 FINAL_LOG=$(row_field "coalesce(log_relative_file_path, '')")
 [ -n "$FINAL_LOG" ] && [ "$FINAL_LOG" != "$INSTALL_LOG" ] || fail "upgrade log '$FINAL_LOG' is not its own (install log '$INSTALL_LOG')"
