@@ -79,6 +79,7 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | argo | happy-upgrade (upgrader pod) | e27f9c08 -> f94f2d25 | PASS (f94f2d25 carries 19497d8d) |
 | 2026-12-02 | argo | killed-during-rollback (upgrader pod) | f94f2d25 -> 2600fe59 | PASS |
 | 2026-12-02 | argo | failed-migration (upgrader pod) | f94f2d25 -> 2600fe59 | PASS (a first run read "settled" before the state file existed; run.sh now waits for "Committed") |
+| 2026-12-02 | argo | happy-upgrade (site repository given as URL, deploy key, known_hosts; box-prepared Soft Serve, fresh namespaces) | f94f2d25 -> cfa03a54 | PASS |
 
 ## Not covered yet
 
