@@ -202,3 +202,19 @@ func TestInterruptedRestoreIsFinishedBeforePostgresStarts(t *testing.T) {
 		t.Fatal("restore marker left behind")
 	}
 }
+
+// A site whose .env predates DB_SUPERVISOR_TOKEN still starts PostgreSQL;
+// only the API stays closed. A short token is refused.
+func TestStartsWithoutTokenAndRefusesAShortOne(t *testing.T) {
+	dir := t.TempDir()
+	s, err := New(Config{Command: []string{"sh", "-c", "exit 0"}, DataDir: dir, BackupDir: dir, Listen: "127.0.0.1:0"})
+	if err != nil {
+		t.Fatalf("no token must be allowed: %v", err)
+	}
+	if code := s.Run(context.Background()); code != 0 {
+		t.Fatalf("postgres did not run: exit %d", code)
+	}
+	if _, err := New(Config{Command: []string{"true"}, DataDir: dir, BackupDir: dir, Token: "short"}); err == nil {
+		t.Fatal("a short token was accepted")
+	}
+}
