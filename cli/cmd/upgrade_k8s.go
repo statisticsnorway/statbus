@@ -40,5 +40,12 @@ func useKubernetes(d *upgrade.Service, projDir string) error {
 	}
 	d.UseRuntime(&k8s.GitRuntime{Upgrade: u})
 	d.UseHost(&k8s.PodHost{Log: os.Stdout})
+	// Bridge until S3.7 (c1b7dx check 8): a new site's first pod applies
+	// every migration and creates the first users here, as upgrader-serve
+	// did. S3.7 deletes this: sb install in the pod does the first install,
+	// as on a server.
+	if err := k8sInstallStep(u); err != nil {
+		return fmt.Errorf("upgrader pod: install step: %w", err)
+	}
 	return nil
 }
