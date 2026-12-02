@@ -82,6 +82,11 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | argo | happy-upgrade (site repository given as URL, deploy key, known_hosts; box-prepared Soft Serve, fresh namespaces) | f94f2d25 -> cfa03a54 | PASS |
 | 2026-12-02 | argo | happy-upgrade, upgrader grant applied by `sb k8s grants` | cfa03a54 -> 8052fd67 | PASS (4 min) |
 | 2026-12-02 | argo | happy-upgrade, grant removed (403 on the Application) | 8052fd67 -> 5f56d953 | PASS (6 min): "No grant" logged per upgrader pod, applied judged from the workloads |
+| 2026-12-02 | argo | missing-images (commit per step, D6) | 798e32fa -> deadbeef | PASS |
+| 2026-12-02 | argo | happy-upgrade (commit per step) | 798e32fa -> 47bcecfe | PASS: services-off, db-off, snapshot, pivot, the new upgrader pod resumed at db-up, migrate-up in the pod, start-services, health, maintenance-off (2.5 min) |
+| 2026-12-02 | argo | killed-after-commit (commit per step) | 47bcecfe -> 798e32fa | PASS: pod killed after the pivot, the next resumed at db-up |
+| 2026-12-02 | argo | failed-migration (commit per step) | 798e32fa -> 3021c834 | PASS: migrate-up failed in the pod, rollback (old version all off, upgrader pinned), restore, all on, upgrader handed back. A first run was judged by a log follower that missed a pod still starting; run.sh now follows only running pods |
+| 2026-12-02 | argo | killed-during-rollback (commit per step) | 798e32fa -> 3021c834 | PASS: the next pod resumed at step rollback, restored, finished |
 
 ## Not covered yet
 

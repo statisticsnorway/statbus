@@ -60,7 +60,9 @@ pod_log=$log.pods
 follow_pods() {
     local seen=" "
     while :; do
-        for p in $(kubectl -n "$ns" get pods -l app.kubernetes.io/component=upgrader -o name 2>/dev/null); do
+        # Only running pods: kubectl logs -f on a pod still starting exits
+        # at once, and that pod would never be followed again.
+        for p in $(kubectl -n "$ns" get pods -l app.kubernetes.io/component=upgrader --field-selector=status.phase=Running -o name 2>/dev/null); do
             case "$seen" in *" $p "*) continue ;; esac
             seen="$seen$p "
             kubectl -n "$ns" logs -f "$p" >> "$pod_log" 2>/dev/null &
@@ -70,7 +72,14 @@ follow_pods() {
 }
 follow_pods &
 follower=$!
-trap 'kill $follower 2>/dev/null; pkill -P $follower 2>/dev/null; jobs -p | xargs kill 2>/dev/null' EXIT
+disown $follower
+stop_followers() {
+    local rc=$?
+    pkill -P "$follower" 2>/dev/null || true
+    kill "$follower" 2>/dev/null || true
+    exit "$rc"
+}
+trap stop_followers EXIT
 upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs deploy/upgrader 2>/dev/null || true; }
 # The upgrade marker, in the server's format and place (/statbus/tmp is the
 # data volume's statbus-tmp/).
