@@ -52,8 +52,17 @@ func Seal(repo, ageRecipient string, objs []Object) error {
 			continue
 		}
 		path := filepath.Join(dir, base+".sops.json")
-		if old, err := decryptFile(path); err == nil && sameJSON(old, plain) {
-			continue
+		if _, statErr := os.Stat(path); statErr == nil {
+			old, err := decryptFile(path)
+			if err == nil && sameJSON(old, plain) {
+				continue
+			}
+			if err != nil {
+				// Without the age private key the old value cannot be
+				// compared, so the Secret is encrypted afresh: a Git change
+				// even when nothing changed. Said, so it is not a surprise.
+				fmt.Fprintf(os.Stderr, "%s: cannot decrypt the sealed copy to compare (%v); re-encrypting. Set SOPS_AGE_KEY_FILE to keep unchanged Secrets unchanged.\n", o.Name, err)
+			}
 		}
 		cmd := exec.Command("sops", "--encrypt", "--age", ageRecipient,
 			"--encrypted-regex", "^(data|stringData)$",
