@@ -846,9 +846,13 @@ _lxd_fork_from_base() {
     # systemd, containerd or the resolver while StatBus installs (83j2ya). The hardened
     # base installs unattended-upgrades (ops/setup-ubuntu-lts.sh) and every fork is a
     # fresh boot, so its apt timers fire early. Stop them, and wait out an upgrade that
-    # already started, bounded, so the scenario begins on a quiet system.
+    # already started, bounded, so the scenario begins on a quiet system. An upgrade in
+    # progress is apt-daily-upgrade.service (which runs unattended-upgrade) or
+    # apt-daily.service being active; unattended-upgrades.service itself is only the
+    # always-running shutdown helper, so a process-name match would wait on it for good.
     # shellcheck disable=SC2016 # Expanded by the guest's bash, not here.
-    _lxd_host lxc exec "$name" -- bash -c 'systemctl stop apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service 2>/dev/null || true; for i in $(seq 1 300); do pgrep -f "unattended-upgr|apt.systemd.daily" >/dev/null || exit 0; sleep 1; done; echo "unattended upgrade still running after 300 s" >&2; exit 1'
+    _lxd_host lxc exec "$name" -- bash -c 'systemctl stop apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true; for i in $(seq 1 300); do systemctl is-active --quiet apt-daily-upgrade.service apt-daily.service || exit 0; sleep 1; done; echo "unattended upgrade still running after 300 s" >&2; exit 1' \
+        || { echo "REFUSE: $name still runs a package upgrade after 300 s; a scenario must start on a quiet system" >&2; return 1; }
     _lxd_mark "$name apt timers held, no unattended upgrade running"
     if [ "$checkpoint" = hardened-nothing-installed ]; then
         local i
