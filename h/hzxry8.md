@@ -1,15 +1,21 @@
 ---
 id: hzxry8
 title: "A person can stop a running import job at once"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T19:32"
+doing_with: "pprqev"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ import_job_state has no stopped/cancelled state today (waiting_for_upload ... pr
 - [ ] Observed on a slot: a large import stopped mid-processing stops within seconds and the worker takes the next job
 
 ## Notes
+
+
+## History
+- 2026-12-02T19:32 todo -> doing/active (take with pprqev)
