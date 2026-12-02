@@ -68,6 +68,11 @@ SELECT jc.ordinal, jc.column_name, jc.use FROM public.import_job_column AS jc JO
  WHERE j.slug = 'import_446_upload' ORDER BY jc.ordinal;
 SELECT row_id, tax_ident, name FROM public.import_446_upload_upload ORDER BY row_id;
 
+\echo "446.6 a clone carries its source's data source only while it is in use: once census is disabled,"
+\echo "      the clone has none (the job's data source fills every row whose file gives none, bsxvn7)"
+UPDATE public.data_source SET enabled = false WHERE code = 'census';
+SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_disabled_source')).default_data_source_code;
+
 \echo "446.5 the job's former clone function is gone: one name for each way of cloning"
 SELECT count(*) AS import_job_clone_functions FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
  WHERE n.nspname = 'public' AND p.proname = 'import_job_clone';

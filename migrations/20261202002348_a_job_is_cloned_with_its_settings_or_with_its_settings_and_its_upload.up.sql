@@ -34,7 +34,9 @@ BEGIN
         v_source_job.time_frame_ident,
         CASE WHEN v_source_job.time_frame_ident IS NOT NULL THEN NULL ELSE v_source_job.default_valid_from END,
         CASE WHEN v_source_job.time_frame_ident IS NOT NULL THEN NULL ELSE v_source_job.default_valid_to END,
-        v_source_job.default_data_source_code,
+        -- The data source only while it is in use here: a job's data source fills every row whose
+        -- file gives none, so a disabled one would be warned about on every row.
+        (SELECT ds.code FROM public.data_source_enabled AS ds WHERE ds.code = v_source_job.default_data_source_code),
         v_source_job.analysis_batch_size,
         v_source_job.processing_batch_size,
         COALESCE(p_review, v_source_job.review),
@@ -47,7 +49,7 @@ END;
 $import_job_clone_settings$;
 
 COMMENT ON FUNCTION public.import_job_clone_settings(integer, text, public.import_review_mode) IS
-'A new import job with every setting of the source job: definition, description (''Clone of job #N: ...''), note, time frame or dates, data source, batch sizes, review mode (p_review, else the source''s), edit comment and empty cells. It has no rows and waits for an upload. The one list of what a clone carries; public.import_job_clone_settings_and_upload adds the source''s upload. The command palette''s "Clone settings…" calls it.';
+'A new import job with every setting of the source job: definition, description (''Clone of job #N: ...''), note, time frame or dates, data source (while it is enabled), batch sizes, review mode (p_review, else the source''s), edit comment and empty cells. It has no rows and waits for an upload. The one list of what a clone carries; public.import_job_clone_settings_and_upload adds the source''s upload. The command palette''s "Clone settings…" calls it.';
 
 CREATE FUNCTION public.import_job_clone_settings_and_upload(
     p_source_job_id integer,
