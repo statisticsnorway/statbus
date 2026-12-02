@@ -1,7 +1,7 @@
 ---
 id: 4h2hht
 title: "Identifier types validate values by a check function (delivery 2)"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T21:27"
-doing_with: "ck1crs"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-02T23:04"
 ---
 
 ## Goal
@@ -72,3 +70,4 @@ hibiscus review of bf662a388: accepted. mod11_weights_2_7 (2-18 digits) and luhn
 stallion: Fast Tests success on exercised-sha=bf662a388 (and on a187675 which contains c64fb01fa).
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
+- 2026-12-02T23:04 doing/active -> done (done); was doing_since: 2026-12-02T21:27; doing_with: ck1crs
