@@ -32,7 +32,7 @@ Today: public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refre
 ## Depends on
 
 ## Acceptance
-- [ ] A SQL test shows public.user_delete removes a user with no traces (the auth.user row with its sessions and api keys gone), and for a user with an edit_by_user_id trace returns that table and count and leaves the user unchanged; public.user_deactivate then sets deleted_at and revokes the sessions
+- [x] A SQL test shows public.user_delete removes a user with no traces (the auth.user row with its sessions and api keys gone), and for a user with an edit_by_user_id trace returns that table and count and leaves the user unchanged; public.user_deactivate then sets deleted_at and revokes the sessions
 - [ ] On the test slot in Chromium and Firefox, Delete on /admin/users removes a user with no traces, and for a user with traces shows what they left and deactivates on Deactivate; an e2e spec asserts both
 
 ## Notes
@@ -40,5 +40,6 @@ Today: public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refre
 Owner 10:31 on force delete: not built. Editing rows require a user (edit_by_user_id NOT NULL, ON DELETE RESTRICT on 15 tables), so a forced removal would have to hand the user's edits to someone else or delete them; if it is ever truly needed, anonymise the deactivated account by hand instead (clear its name and email, keep the row the edits point to). The app offers Delete (no traces) or Deactivate (traces) only.
 
 
+check 1: b7e03e38d, test/sql/446_deleting_a_user_removes_them_when_they_left_no_traces.sql: a traceless user is removed by public.user_delete (outcome deleted; the auth.user row, its refresh session and its login role gone); a user with an import job gets outcome has_traces with import_job 1 and stays active; public.user_deactivate sets deleted_at and login returns USER_DELETED. Red before the migration (column outcome does not exist, tmp/5vkk2h/red-446.out), green after; fast suite 151/151.
 ## History
 - 2026-12-02T10:32 todo -> doing/active (take)
