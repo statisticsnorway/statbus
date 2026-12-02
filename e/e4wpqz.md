@@ -1,7 +1,7 @@
 ---
 id: e4wpqz
 title: "Manual VM recovery runner fails hardening: SERVER_FQDN unset"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T04:38"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-review_by: "rabbit"
-review_since: "2026-12-02T04:56"
+done_at: "2026-12-02T05:12"
 ---
 
 ## Goal
@@ -45,3 +42,4 @@ check 1: Rerun 04:39 on a fresh VM passed hardening (SERVER_FQDN from HARNESS_SI
 - 2026-12-02T04:56 doing/active -> doing/review (review: snail ticked the last own check)
 - 2026-12-02T04:56 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-02T04:56 review 1 acknowledged by rabbit
+- 2026-12-02T05:12 doing/review -> done (done); was doing_since: 2026-12-02T04:38; review_by: rabbit; review_since: 2026-12-02T04:56
