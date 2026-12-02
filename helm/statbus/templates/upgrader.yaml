@@ -30,7 +30,7 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 8 }}
     spec:
-      {{- include "statbus.podCommon" $ | nindent 6 }}
+      {{- include "statbus.podCommon" (dict "root" $ "name" "upgrader") | nindent 6 }}
       serviceAccountName: statbus-upgrader
       initContainers:
         # statbus-tmp/ beside pgdata/ on the data volume; the marker lives

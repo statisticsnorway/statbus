@@ -70,6 +70,11 @@ for kv in TLS_CERT_FILE=/data/custom-certs/site.crt TLS_KEY_FILE=/data/custom-ce
     if grep -q "^$k=" "$site/.env.config"; then sed -i.bak "s#^$k=.*#$kv#" "$site/.env.config" && rm -f "$site/.env.config.bak"; else echo "$kv" >> "$site/.env.config"; fi
 done
 echo "Certificate for $domain from test CA $ca_dir/ca.crt"
+# Upgrades are signed releases: the site trusts their signer, as
+# `install --trust-github-user` does on a server (UPGRADE_TRUSTED_SIGNER_*
+# in .env.config). STATBUS_K8S_TRUST_GITHUB_USER names the signer.
+grep -q '^UPGRADE_TRUSTED_SIGNER_' "$site/.env.config" ||
+    (cd "$site" && ./sb upgrade trust-key add "${STATBUS_K8S_TRUST_GITHUB_USER:-jhf}")
 (cd "$site" && ./sb config generate)
 
 step "Site repository ($repo): sb k8s seal, version $version"
@@ -78,15 +83,19 @@ if [ ! -d "$repo/.git" ]; then
     git -C "$repo" remote add origin "$push_url"
 fi
 (cd "$site" && ./sb k8s seal "$repo" --age "$SOPS_AGE_RECIPIENTS" --version "$version")
+# Pods run under the runtime's AppArmor profile (chart default
+# RuntimeDefault); an older site file's Unconfined line is dropped.
+sed -i.bak '/^appArmorProfile:/d' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
+# Test boxes are Ubuntu 26.04 nodes, where RuntimeDefault denies PostgreSQL's
+# in-container signals (helm/statbus/values.yaml appArmorProfiles); only
+# the db is proven to need Unconfined there.
+grep -q '^appArmorProfiles:' "$repo/values-site.yaml" || echo 'appArmorProfiles: {db: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
 if [ "$flavour" = argo ]; then
     domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
-    grep -q '^appArmorProfile:' "$repo/values-site.yaml" || cat >> "$repo/values-site.yaml" <<EOF
-appArmorProfile: "Unconfined"   # Ubuntu 26.04 node, see doc/kubernetes-install.md
+    grep -q '^traefikPassthrough:' "$repo/values-site.yaml" || cat >> "$repo/values-site.yaml" <<EOF
 proxy: {serviceType: ClusterIP}
 traefikPassthrough: {enabled: true, domain: "$domain"}
 EOF
-else
-    grep -q '^appArmorProfile:' "$repo/values-site.yaml" || echo 'appArmorProfile: "Unconfined"   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
 fi
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 sed -i.bak -E "s#^(traefikPassthrough: \{enabled: true, domain: \").*(\"\})#\1$domain\2#" "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"

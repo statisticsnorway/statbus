@@ -17,11 +17,16 @@ documents the same defaults for people.
 {{- /* Pod-level settings every StatBus pod shares: registry credentials
 for a site registry that needs them (L9: the registry is the site's). */ -}}
 {{- define "statbus.podCommon" -}}
-{{- with .Values.appArmorProfile }}
+{{- $v := .root.Values -}}
+{{- $profile := default (default "RuntimeDefault" $v.appArmorProfile) (index (default dict $v.appArmorProfiles) .name) }}
+# The container runtime's own AppArmor and seccomp profiles. Unconfined
+# lets a node's path-attached profiles apply instead (Ubuntu 26.04's
+# "tinyproxy" profile denied the egress filter file, task wmjjy4).
+# appArmorProfiles.<name> overrides it per component.
 securityContext:
-  appArmorProfile: {type: {{ . }}}
-{{- end }}
-{{- with .Values.imagePullSecrets }}
+  appArmorProfile: {type: {{ $profile }}}
+  seccompProfile: {type: RuntimeDefault}
+{{- with $v.imagePullSecrets }}
 imagePullSecrets:
 {{- range . }}
   - name: {{ . }}
