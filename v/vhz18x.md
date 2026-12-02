@@ -34,7 +34,7 @@ Scope (owner 2026-12-02 17:09): only what a client could edit through the app. A
 ## Acceptance
 - [ ] A SQL test plants an edited shipped unit_size and data_source row, runs the migration, and finds the edited content as a custom row with the same id and the factory row back as shipped and disabled
 - [ ] In that test, reset to factory defaults run as an admin user succeeds
-- [ ] Released before or with the guard: the RC that carries ca83b676d carries this
+- [ ] ~~Released before or with the guard: the RC that carries ca83b676d carries this~~ (not relevant: Restated: names the guard commit, hibiscus, 2026-12-02)
 - [ ] A SQL test plants an edited shipped status row (code and name, and name only) and an overlap with an existing custom status row, and finds the same end state as for unit_size and data_source
 
 ## Notes
