@@ -59,3 +59,5 @@ Follow-up b6db22bc8 (dromedary): only a roles query answering 'f' marks .statbus
 Scope clarified (hibiscus): the upgrade guarantee in check 2 covers databases whose first initialization finished (they gain the marker); an unfinished cluster refuses. Check 1's 'working database' means all six StatBus roles and the app database.
 
 Real-guest gate PASS (humpback): 0-install-over-v2026-09-0-schema with --from cd47eedcc and TO b6db22bc8 passed on the LXD box in 351s. A v2026.09.0 box was installed to b6db22bc: row completed, health 200. Log: statbus_test tmp/5y6670-scratch/lxd-s2-pinned-b6db22bc/tmp/lxd-stage2-b6db22bc-20261202T233601/0-install-over-v2026-09-0-schema.log
+
+Real-guest gate PASS (humpback 23:46): 0-install-over-v2026-09-0-schema on b6db22bc8 (--from cd47eedcc, no tag) on the LXD fleet box, 351 s: a v2026.09.0 box installed to b6db22bc, upgrade row completed, schema 20261202220054, health 200, CA-verified HTTPS. Log: statbus_test tmp/5y6670-scratch/lxd-s2-pinned-b6db22bc/tmp/lxd-stage2-b6db22bc-20261202T233601/0-install-over-v2026-09-0-schema.log.
