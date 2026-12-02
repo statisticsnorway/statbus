@@ -35,7 +35,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] The five test/k8s gates pass on argo and on flux driven by sb upgrade service
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
-- [ ] sb k8s upgrade is gone; the k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
+- [ ] ~~sb k8s upgrade is gone; the k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests~~ (not relevant: split into checks 10 and 11, snail, 2026-12-02)
 - [ ] sb k8s upgrade is gone from the CLI
 - [ ] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
 
