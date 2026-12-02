@@ -55,5 +55,7 @@ Verification run 46787250662 (after floors, not a calibration run): import job g
 check 1: 287af0ee3: job import-speed (name 'import speed tests 400 and 401') in fast-tests.yaml runs ./dev.sh migrate-and-test 400_import_benchmark 401_import_jobs_for_brreg_selection, needs only classify, runs in parallel with pg_regress fast suite (both started 00:26:47 in run 46778897399)
 check 2: Floors set from CI runs A 46778897399, B 46782842359, C 46782851798 (notes); later run 46787250662 passes them
 check 3: Red run 46787334911: 400 and 401 both not ok on processing_meets_floor f under planted pg_sleep
+landed a7badc8 on master 2026-12-02: ci: run import speed tests 400 and 401 in their own job beside the fast suite…
+landed 287af0e on master 2026-12-02: test: import speed tests 400 and 401 check one-sided rows/s floors set from CI…
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
