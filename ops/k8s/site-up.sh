@@ -36,7 +36,7 @@ ssh_opts=(-i "$keys/admin_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no
 export GIT_SSH_COMMAND="ssh -i $keys/admin_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
 
 step "Soft Serve (site repository server, namespace git)"
-sed "s|ADMIN_KEY|$(cat "$keys/admin_key.pub")|" "$here/soft-serve.yaml" | kubectl apply -f - >/dev/null
+sed "s|@OPERATOR_SSH_PUBLIC_KEY@|$(cat "$keys/admin_key.pub")|" "$here/soft-serve.yaml" | kubectl apply -f - >/dev/null
 kubectl -n git rollout status deploy/soft-serve --timeout=180s >/dev/null
 kubectl -n git port-forward svc/soft-serve 23231:23231 >/dev/null 2>&1 &
 pf=$!
@@ -44,7 +44,7 @@ trap 'kill $pf 2>/dev/null' EXIT
 for _ in $(seq 30); do ssh "${ssh_opts[@]}" localhost info >/dev/null 2>&1 && break; sleep 1; done
 soft() { ssh "${ssh_opts[@]}" localhost "$@"; }
 soft repo info site >/dev/null 2>&1 || soft repo create site >/dev/null
-soft user info upgrader >/dev/null 2>&1 || soft user create upgrader -k "$(cat "$keys/deploy_key.pub")" >/dev/null
+soft user info upgrader >/dev/null 2>&1 || soft user create upgrader -k "'$(cat "$keys/deploy_key.pub")'" >/dev/null
 soft repo collab add site upgrader read-write >/dev/null 2>&1 || true
 
 step "Configuration (sb config generate in $site)"
