@@ -227,20 +227,20 @@ SELECT
 FROM benchmark_results
 GROUP BY phase;
 
--- Floors: each phase must reach at least 5 rows/s on the CI runner
--- (job "import speed tests 400 and 401" in .github/workflows/fast-tests.yaml).
--- These jobs are 4-6 rows each, so the rate measures each job's fixed cost.
--- Set at about half the slowest of three CI runs (v7pn9g, 2026-12-02):
---   analysis 10.2-30.9, processing 10.3-20.0 rows/s.
--- A floor, not a band: a faster runner passes; a slower import fails.
--- A loaded developer machine may fall below it; that is expected.
+-- Time limits per job on the CI runner (job "import speed tests 400 and 401" in
+-- .github/workflows/fast-tests.yaml). Each job here has 4-6 rows, so its time is the fixed cost of
+-- running an import job's steps (setting up each step, its tables, ANALYZE), not a speed per row;
+-- 401 measures speed per row. Every job analyses within 490 ms and processes within 620 ms: the
+-- slowest job on the slowest CI runner (analysis 443 ms, processing 560 ms; 4 runs, v7pn9g,
+-- 2026-12-02) at 90% of its speed (time / 0.9). A faster runner passes; a job whose fixed cost
+-- grows by more than about a tenth fails. A loaded developer machine may exceed them; that is
+-- expected.
 SELECT
-    phase,
-    total_rows,
-    processing_rows_per_sec >= 5 AS processing_meets_floor,
-    analysis_rows_per_sec >= 5 AS analysis_meets_floor
-FROM phase_summary
-ORDER BY phase;
+    job_slug,
+    analysis_ms <= 490 AS analysis_within_limit,
+    processing_ms <= 620 AS processing_within_limit
+FROM benchmark_results
+ORDER BY job_slug;
 
 \echo ''
 \echo 'See test/expected/performance/400_import_benchmark.perf for detailed timing.'

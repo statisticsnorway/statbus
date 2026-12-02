@@ -176,15 +176,15 @@ WITH job_metrics AS (
 )
 -- Floors: each phase must reach at least these rows/s on the CI runner
 -- (job "import speed tests 400 and 401" in .github/workflows/fast-tests.yaml).
--- Set at about half the slowest of three CI runs (v7pn9g, 2026-12-02):
---   LU analysis 1404-2509, processing 614-1046; ES analysis 1407-2231, processing 339-618.
--- A floor, not a band: a faster runner passes; a slower import fails.
+-- Set at 90% of the slowest CI runner, 4 runs (v7pn9g, 2026-12-02), whose rates varied by 1-3%:
+--   LU analysis 1457-1475, processing 597-614; ES analysis 1373-1407, processing 334-340.
+-- A floor, not a band: a faster runner passes; an import more than about a tenth slower fails.
 -- A loaded developer machine may fall below them; that is expected.
 SELECT
     phase,
     total_rows,
-    processing_rows_per_sec >= CASE phase WHEN 'LU' THEN 300 ELSE 170 END AS processing_meets_floor,
-    analysis_rows_per_sec >= 700 AS analysis_meets_floor
+    processing_rows_per_sec >= CASE phase WHEN 'LU' THEN 535 ELSE 300 END AS processing_meets_floor,
+    analysis_rows_per_sec >= CASE phase WHEN 'LU' THEN 1310 ELSE 1235 END AS analysis_meets_floor
 FROM job_metrics
 ORDER BY phase;
 
