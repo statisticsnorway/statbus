@@ -66,6 +66,14 @@ EOF
 else
     grep -q '^appArmorProfile:' "$repo/values-site.yaml" || echo 'appArmorProfile: "Unconfined"   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
 fi
+domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
+grep -q '^upgrader:' "$repo/values-site.yaml" || cat >> "$repo/values-site.yaml" <<EOF
+upgrader:
+  enabled: true
+  repo: "ssh://soft-serve.git.svc.cluster.local:23231/site.git"
+  gitops: "$([ "$flavour" = argo ] && echo argocd || echo flux)"
+  siteURL: "https://$domain"
+EOF
 git -C "$repo" add -A
 git -C "$repo" -c user.name=operator -c user.email=operator@statbus commit -q -m "StatBus $version" || true
 git -C "$repo" push -q -u origin main

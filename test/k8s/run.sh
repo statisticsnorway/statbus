@@ -45,28 +45,39 @@ db() { kubectl -n "$ns" exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_A
 site_code() { curl -s -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
 maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o jsonpath='{.data.active}' 2>/dev/null || true; }
 
-# upgrade_job TARGET JOB [IMAGE_VERSION]: the upgrader runs from the target's
-# db image unless IMAGE_VERSION names another (a target without images).
-upgrade_job() {
-    local version=$1 job=$2 image=${3:-$1}
-    kubectl -n "$ns" delete job "$job" --ignore-not-found >/dev/null
-    sed -e "s/name: upgrade-VERSION/name: $job/" -e "s/statbus-db:VERSION/statbus-db:$image/" -e "s/VERSION/$version/g" \
-        -e "s|ssh://SITE-REPOSITORY-URL|ssh://soft-serve.git.svc.cluster.local:23231/site.git|" \
-        -e "s|https://SITE_DOMAIN|https://$domain|" \
-        -e "s|\"--gitops\", \"argocd\"|\"--gitops\", \"$([ "$flavour" = argo ] && echo argocd || echo flux)\"|" \
-        "$root/ops/k8s/upgrade-job.yaml" | kubectl -n "$ns" apply -f - >/dev/null
+# The upgrader runs in the upgrader pod (helm/statbus upgrader.yaml), as sb
+# runs on a server's host. The upgrade commit replaces that pod; the new
+# pod finishes the upgrade at start. So a scenario starts the upgrade with
+# kubectl exec and judges the outcome by the site's state, not the exec.
+start_upgrade() {
+    kubectl -n "$ns" exec deploy/upgrader -- sb k8s upgrade "$1" >> "$log" 2>&1 &
+    exec_pid=$!
 }
-
-wait_job() {
-    local job=$1
-    for _ in $(seq 240); do
-        local s
-        s=$(kubectl -n "$ns" get job "$job" -o jsonpath='{.status.succeeded}/{.status.failed}')
-        case "$s" in 1/*) kubectl -n "$ns" logs "job/$job" >> "$log"; echo succeeded; return ;;
-                     */1) kubectl -n "$ns" logs "job/$job" >> "$log"; echo failed; return ;; esac
+upgrader_logs() { kubectl -n "$ns" logs deploy/upgrader 2>/dev/null || true; }
+state_file() { kubectl -n "$ns" exec deploy/upgrader -- cat /var/lib/postgresql/backup/k8s-upgrade.json 2>/dev/null || true; }
+# wait_settled: until no upgrade is recorded on the backup volume (the
+# upgrader finished it, either way) and the upgrader pod is ready.
+wait_settled() {
+    # First the upgrade must have begun (its snapshot recorded), or the
+    # empty state before it would read as settled.
+    wait_log "Snapshot of " || { echo "never started"; return; }
+    for _ in $(seq 180); do
+        if kubectl -n "$ns" rollout status deploy/upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
+            upgrader_logs >> "$log"
+            echo settled; return
+        fi
         sleep 10
     done
+    upgrader_logs >> "$log"
     echo timeout
+}
+# wait_log PATTERN: until the running upgrader (exec or pod) logged PATTERN.
+wait_log() {
+    for _ in $(seq 240); do
+        { grep -q "$1" "$log" || upgrader_logs | grep -q "$1"; } && return 0
+        sleep 2
+    done
+    return 1
 }
 
 probe_before() {
@@ -80,8 +91,9 @@ probe_before
 
 case "$scenario" in
 happy-upgrade)
-    upgrade_job "$to" "upgrade-$to"
-    [ "$(wait_job "upgrade-$to")" = succeeded ] || fail "upgrade Job did not succeed"
+    start_upgrade "$to"
+    [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
+    grep -q "Upgraded to $to" "$log" || fail "no upgrader reported the upgrade done"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -89,40 +101,36 @@ happy-upgrade)
     pass "runs $to, data kept, serving"
     ;;
 missing-images)
-    upgrade_job "$to" "upgrade-missing" "$from"
-    [ "$(wait_job "upgrade-missing")" = failed ] || fail "upgrade to a version without images did not fail"
+    start_upgrade "$to"
+    wait "$exec_pid" && fail "upgrade to a version without images did not fail"
     grep -q "preflight: image .* does not exist; nothing changed" "$log" || fail "refusal was not the preflight"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from unchanged"
     [ -z "$(maintenance_key)" ] || fail "maintenance page on after a refusal"
+    [ -z "$(state_file)" ] || fail "an upgrade is recorded after a refusal"
     probe_kept || fail "data changed"
     pass "refused at preflight, site untouched"
     ;;
 killed-after-commit)
-    upgrade_job "$to" "upgrade-$to"
-    for _ in $(seq 120); do
-        kubectl -n "$ns" logs "job/upgrade-$to" 2>/dev/null | grep -q "^.* Committed $to as" && break
-        sleep 2
-    done
-    kubectl -n "$ns" logs "job/upgrade-$to" >> "$log" 2>&1 || true
-    kubectl -n "$ns" delete job "upgrade-$to" --wait=true >/dev/null
-    say "killed the upgrader right after its commit"
-    upgrade_job "$to" "upgrade-$to-rerun"
-    [ "$(wait_job "upgrade-$to-rerun")" = succeeded ] || fail "re-run did not finish the upgrade"
-    grep -q "finishing that upgrade" "$log" || fail "re-run did not recognise the interrupted upgrade"
+    start_upgrade "$to"
+    wait_log "Committed $to as" || fail "the upgrader never committed"
+    kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
+    say "killed the upgrader pod right after its commit"
+    [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
+    grep -q "Resuming the upgrade $from -> $to" "$log" || fail "no upgrader pod resumed the interrupted upgrade"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
     probe_kept || fail "data lost"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
-    pass "re-run finished the interrupted upgrade"
+    pass "a new upgrader pod finished the interrupted upgrade"
     ;;
 failed-migration)
-    upgrade_job "$to" "upgrade-$to"
-    [ "$(wait_job "upgrade-$to")" = failed ] || fail "upgrade with a failing migration did not report failure"
+    start_upgrade "$to"
+    [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
     # The fixture changes the probe row and commits before it fails: the
     # migrate Job's log must show it got that far, or the gate proves only
     # a version rollback, not the snapshot restore.
     kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | tee -a "$log" | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
-    grep -q "was rolled back to $from" "$log" || fail "no rollback in the log"
+    grep -q "Rolled back to $from" "$log" || fail "no rollback in the log"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -130,25 +138,18 @@ failed-migration)
     pass "rolled back to $from with the data of before"
     ;;
 killed-during-rollback)
-    upgrade_job "$to" "upgrade-$to"
-    for _ in $(seq 240); do
-        kubectl -n "$ns" logs "job/upgrade-$to" 2>/dev/null | grep -q "Rolling back to $from" && break
-        sleep 2
-    done
-    kubectl -n "$ns" logs "job/upgrade-$to" >> "$log" 2>&1 || true
+    start_upgrade "$to"
+    wait_log "Rolling back to $from" || fail "no rollback started"
     kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | tee -a "$log" | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
-    kubectl -n "$ns" delete job "upgrade-$to" --wait=true >/dev/null
-    say "killed the upgrader as its rollback started"
-    upgrade_job "$to" "upgrade-$to-rerun"
-    [ "$(wait_job "upgrade-$to-rerun")" = failed ] || fail "re-run did not report the failed upgrade"
-    grep -q "was rolled back to $from" "$log" || fail "re-run did not finish the rollback"
+    kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
+    say "killed the upgrader pod as its rollback started"
+    [ "$(wait_settled)" = settled ] || fail "rollback did not settle"
+    grep -q "Rolled back to $from" "$log" || fail "no upgrader pod finished the rollback"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
-    pass "re-run finished the interrupted rollback"
+    pass "a new upgrader pod finished the interrupted rollback"
     ;;
-*)
-    fail "unknown scenario $scenario"
-    ;;
+*) fail "unknown scenario $scenario" ;;
 esac

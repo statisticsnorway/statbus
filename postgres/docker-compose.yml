@@ -62,9 +62,6 @@ services:
       # migrate up`) reaches the database on the container network
       # (cli/internal/dbroute FromFile).
       STATBUS_DB_HOST: db
-      # Optional: a site upgraded from a release without it starts with the
-      # snapshot API off until config generate writes it (dbsupervise.New).
-      DB_SUPERVISOR_TOKEN: ${DB_SUPERVISOR_TOKEN:-}
       STATBUS_DB_PORT: "5432"
     volumes:
       - statbus-db-data:/var/lib/postgresql/data

@@ -8,8 +8,6 @@ spec:
   selector: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
   ports:
     - {name: postgres, port: 5432}
-    # sb db supervise snapshot/restore API, bearer token DB_SUPERVISOR_TOKEN.
-    - {name: supervisor, port: 5480}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -41,7 +39,6 @@ spec:
             - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
           ports:
             - {name: postgres, containerPort: 5432}
-            - {name: supervisor, containerPort: 5480}
           # PID 1 is sb db supervise (start-postgres.sh re-execs under it):
           # Kubernetes' SIGTERM becomes PostgreSQL's fast shutdown, as
           # Compose's stop_signal SIGINT does.
@@ -55,9 +52,11 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: shm, mountPath: /dev/shm}
-            # Snapshot of the data directory taken before an upgrade and
-            # restored when its migrations fail (L8, sb db supervise). Its
-            # own volume, so a snapshot never shares a disk-full with data.
+            # Shared with the upgrader pod (upgrader.yaml): its hold file
+            # keeps PostgreSQL stopped (sb db supervise), and it holds the
+            # snapshot the upgrader copies before an upgrade and restores
+            # when the migrations fail (L8). Its own volume, so a snapshot
+            # never shares a disk-full with data.
             - {name: backup, mountPath: /var/lib/postgresql/backup}
             - {name: pgconf, mountPath: /etc/postgresql/postgresql.conf, subPath: postgresql.conf}
             - {name: pgconf, mountPath: /etc/postgresql/pg_hba.conf, subPath: pg_hba.conf}
