@@ -58,9 +58,10 @@ state_file() { kubectl -n "$ns" exec deploy/upgrader -- cat /var/lib/postgresql/
 # wait_settled: until no upgrade is recorded on the backup volume (the
 # upgrader finished it, either way) and the upgrader pod is ready.
 wait_settled() {
-    # First the upgrade must have begun (its snapshot recorded), or the
-    # empty state before it would read as settled.
-    wait_log "Snapshot of " || { echo "never started"; return; }
+    # First the upgrade must be committed: the upgrader logs that after the
+    # state file records it, while "Snapshot of" is logged before the state
+    # file exists, so the empty state then would read as settled.
+    wait_log "Committed " || { echo "never started"; return; }
     for _ in $(seq 180); do
         if kubectl -n "$ns" rollout status deploy/upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
             upgrader_logs >> "$log"
