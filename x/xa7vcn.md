@@ -22,7 +22,7 @@ Owner 2026-12-02: job 16 on dev counts 821 warnings, but rows whose only warning
 Display only; the warning rules stay as they are (a location needs a country or a region; a region implies the domestic country; a domestic location without a region is warned). The page reads the same warnings jsonb the download does and leaves nothing out.
 
 ## Details
-Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose value is null or empty; import_analyse_location stores a missing region as {"physical_region_code_raw": null} (doc/db/function/import_analyse_location). Fix: show such an entry as '<column>: missing'. Mark the warned column: its header and the warned row's cell in that column get the warning colour (data page app/src/app/import/jobs/[jobSlug]/data/page.tsx).
+Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose value is null or empty; import_analyse_location stores a missing region as {"physical_region_code_raw": null} (doc/db/function/import_analyse_location). Fix: show such an entry as '<column>: missing'. Mark the cell the warning is about in that row only (warning keys are data columns; the page maps physical_region_code_raw to the Physical Region column). The column header stays as it is: its warning triangle already means a job-level column warning (import_job.warning: a file column that was not imported), so a row warning must not reuse it (owner 2026-12-02 14:15).
 
 ## Depends on
 
