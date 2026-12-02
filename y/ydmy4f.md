@@ -1,7 +1,7 @@
 ---
 id: ydmy4f
 title: "Test 356 sometimes takes 100x its normal time, cancelling Fast Tests"
-state: "doing"
+state: "done"
 type: bug
 priority: ""
 assignee: ["hibiscus"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T04:08"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-02T06:06"
+done_at: "2026-12-02T06:45"
 ---
 
 ## Goal
@@ -52,3 +49,4 @@ CI on c362843e1: Fast Tests success (incl. 356 in the shared suite), Go Test, ap
 - 2026-12-02T06:06 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T06:06 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-02T06:06 review 1 acknowledged by rabbit
+- 2026-12-02T06:45 doing/review -> done (done); was doing_since: 2026-12-02T04:08; review_by: rabbit; review_since: 2026-12-02T06:06
