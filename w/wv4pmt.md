@@ -1,15 +1,21 @@
 ---
 id: wv4pmt
 title: "A unit lists the data sources of the information it shows"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzl"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T18:56"
+doing_with: "pprqev"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ Today: public.timeline_legal_unit_def_for unions the legal unit's own sources (u
 - [ ] The fast suite and the search filter by data source pass
 
 ## Notes
+
+
+## History
+- 2026-12-02T18:56 todo -> doing/active (take with pprqev)
