@@ -233,10 +233,24 @@ func Apply(ns string, manifests [][]byte) error {
 	var list bytes.Buffer
 	list.WriteString(`{"apiVersion":"v1","kind":"List","items":[`)
 	for i, m := range manifests {
+		// The objects belong to the namespace they are applied to, not the
+		// one they were sealed for: a site installed under a namespace its
+		// administrator chose uses the same site repository.
+		var obj map[string]any
+		if err := json.Unmarshal(m, &obj); err != nil {
+			return fmt.Errorf("manifest %d: %w", i, err)
+		}
+		if meta, ok := obj["metadata"].(map[string]any); ok {
+			meta["namespace"] = ns
+		}
+		b, err := json.Marshal(obj)
+		if err != nil {
+			return err
+		}
 		if i > 0 {
 			list.WriteByte(',')
 		}
-		list.Write(bytes.TrimSpace(m))
+		list.Write(b)
 	}
 	list.WriteString("]}")
 	cmd := exec.Command("kubectl", "apply", "-n", ns, "-f", "-")
