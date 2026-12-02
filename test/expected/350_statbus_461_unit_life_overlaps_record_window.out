@@ -15,8 +15,14 @@ BEGIN;
 "anywhere inside the row's window [valid_from, valid_until):"
 \echo "  birth_date >= valid_until  (born on or after the window ends), or"
 "  birth_date >= valid_until  (born on or after the window ends), or"
-\echo "  death_date <= valid_from   (died on or before the window starts)."
-"  death_date <= valid_from   (died on or before the window starts)."
+\echo "  death_date <= valid_from   (died on or before the window starts), or"
+"  death_date <= valid_from   (died on or before the window starts), or"
+\echo "  birth_date >= death_date   (the unit never exists, d1jd65)."
+"  birth_date >= death_date   (the unit never exists, d1jd65)."
+\echo "A death is stated in the row whose window ends at it: death_date > valid_until"
+"A death is stated in the row whose window ends at it: death_date > valid_until"
+\echo "is rejected (d1jd65), death_date = valid_until is the row ending at the death."
+"is rejected (d1jd65), death_date = valid_until is the row ending at the death."
 \echo "birth_date > valid_from and death_date < valid_until stay legal (born or died"
 "birth_date > valid_from and death_date < valid_until stay legal (born or died"
 \echo "inside the window). A rejected row gets state=error, action=skip and an errors"
@@ -164,8 +170,8 @@ SELECT dt.row_id, e.key, e.value
 FROM public.import_461_lu_data AS dt
 CROSS JOIN LATERAL jsonb_each_text(dt.errors) AS e(key, value)
 ORDER BY dt.row_id, e.key;
- row_id |      key       |                                                                                                                                            value                                                                                                                                            
---------+----------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ row_id |      key       |                                                                                                                                                                                                                                                   value                                                                                                                                                                                                                                                   
+--------+----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
       1 | birth_date_raw | Row 1: Legal unit 'C01 Born after window end' (tax_ident 461000001) was born 2024-11-01, on or after the end of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the birth date or the period.
       1 | valid_to_raw   | Row 1: Legal unit 'C01 Born after window end' (tax_ident 461000001) was born 2024-11-01, on or after the end of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the birth date or the period.
       2 | birth_date_raw | Row 2: Legal unit 'C02 Born on valid_until' (tax_ident 461000002) was born 2024-01-01, on or after the end of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the birth date or the period.
@@ -174,8 +180,8 @@ ORDER BY dt.row_id, e.key;
       3 | valid_from_raw | Row 3: Legal unit 'C03 Died before window start' (tax_ident 461000003) died 2022-06-30, on or before the start of this row's validity period 2023-01-01 to infinity (valid until infinity), so the unit cannot exist in that period. Correct the death date or the period.
       4 | death_date_raw | Row 4: Legal unit 'C04 Died on valid_from' (tax_ident 461000004) died 2023-01-01, on or before the start of this row's validity period 2023-01-01 to infinity (valid until infinity), so the unit cannot exist in that period. Correct the death date or the period.
       4 | valid_from_raw | Row 4: Legal unit 'C04 Died on valid_from' (tax_ident 461000004) died 2023-01-01, on or before the start of this row's validity period 2023-01-01 to infinity (valid until infinity), so the unit cannot exist in that period. Correct the death date or the period.
-      5 | birth_date_raw | Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) was born 2024-03-01, on or after the end of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the birth date or the period.
-      5 | death_date_raw | Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) died 2022-12-31, on or before the start of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the death date or the period.
+      5 | birth_date_raw | Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) was born 2024-03-01, on or after the end of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the birth date or the period. Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) was born 2024-03-01, on or after its death 2022-12-31, so the unit never exists. Correct the birth date or the death date.
+      5 | death_date_raw | Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) died 2022-12-31, on or before the start of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the death date or the period. Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) was born 2024-03-01, on or after its death 2022-12-31, so the unit never exists. Correct the birth date or the death date.
       5 | valid_from_raw | Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) died 2022-12-31, on or before the start of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the death date or the period.
       5 | valid_to_raw   | Row 5: Legal unit 'C05 Born after end and died before start' (tax_ident 461000005) was born 2024-03-01, on or after the end of this row's validity period 2023-01-01 to 2023-12-31 (valid until 2024-01-01), so the unit cannot exist in that period. Correct the birth date or the period.
      11 | birth_date_raw | Row 11: Legal unit 'C10b Birth only after end' (tax_ident 461000011) was born 2025-05-05, on or after the end of this row's validity period 2022-01-01 to 2022-12-31 (valid until 2023-01-01), so the unit cannot exist in that period. Correct the birth date or the period.
