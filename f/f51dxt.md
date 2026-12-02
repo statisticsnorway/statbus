@@ -52,3 +52,4 @@ check 2: search-ident-codes.spec.ts green in Chromium and Firefox on test.statbu
 ## History
 - 2026-12-02T19:11 todo -> doing/active (take with pprqev)
 - 2026-12-02T19:31 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T19:31 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
