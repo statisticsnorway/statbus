@@ -56,13 +56,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve the ladder candidate (rc tag, or FROM -> TO commits) before paid side effects
-        id: candidate
-        env:
-          FROM_INPUT: ${{ inputs.from }}
-          TO_INPUT: ${{ inputs.to }}
-        run: bash test/install-recovery/lxd/ladder-candidate.sh '${{ github.ref_name }}' '${{ github.sha }}' "$FROM_INPUT" "$TO_INPUT"
-
       - name: Revalidate orchestrated admission before paid side effects
         uses: ./.github/actions/orchestrator-fleet-admission
         with:
@@ -70,6 +63,13 @@ jobs:
           candidate-ref: ${{ github.ref_name }}
           candidate-sha: ${{ github.sha }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve the ladder candidate (rc tag, or FROM -> TO commits) before paid side effects
+        id: candidate
+        env:
+          FROM_INPUT: ${{ inputs.from }}
+          TO_INPUT: ${{ inputs.to }}
+        run: bash test/install-recovery/lxd/ladder-candidate.sh '${{ github.ref_name }}' '${{ github.sha }}' "$FROM_INPUT" "$TO_INPUT"
 
       - name: Validate install-recovery and upgrade-arc domains
         # Smoke scenarios are install-recovery scenario scripts. The runner's
