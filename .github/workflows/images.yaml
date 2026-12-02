@@ -637,7 +637,13 @@ jobs:
           # The seed image is FROM scratch with no CMD. Supply the same inert
           # placeholder used by `sb db seed fetch`; docker create otherwise fails
           # with "no command specified" before docker cp can read the payload.
-          cid="$(docker create "$tag" /statbus-seed-is-data-only)"
+          # The pull behind docker create retries like the statbus-sb one
+          # above: a ghcr.io token request can end in EOF (run 46926124885).
+          for attempt in 1 2 3 4 5; do
+            cid="$(docker create "$tag" /statbus-seed-is-data-only)" && break
+            [ "$attempt" -lt 5 ] || { echo "::error title=statbus-seed pull failed::5 attempts for $tag" >&2; exit 1; }
+            echo "docker create $tag attempt $attempt/5 failed; retrying in $((attempt * 10))s" >&2; sleep $((attempt * 10))
+          done
           docker cp "$cid:/seed.pg_dump" "$dir/seed.pg_dump"
           docker cp "$cid:/seed.json"    "$dir/seed.json"
           docker rm "$cid"
