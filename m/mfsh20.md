@@ -41,5 +41,6 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 ## Notes
 
 
+Delegated 2026-12-02 20:21 to stallion in statbus_b.
 ## History
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
