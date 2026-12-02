@@ -91,11 +91,20 @@ cut_egress() {
         VM_ROOT_EXEC nft add rule inet statbus_no_egress "$chain" ct state established,related accept
         VM_ROOT_EXEC nft add rule inet statbus_no_egress "$chain" ip daddr '{ 10.0.0.0/8, 127.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 }' accept
         VM_ROOT_EXEC nft add rule inet statbus_no_egress "$chain" ip6 daddr '{ ::1, fc00::/7, fe80::/10 }' accept
+        if [ "$verdict" = reject ]; then
+            # A TCP reset reaches the local socket as a refused connection;
+            # other protocols get the ICMP refusal.
+            VM_ROOT_EXEC nft add rule inet statbus_no_egress "$chain" meta l4proto tcp reject with tcp reset
+        fi
         VM_ROOT_EXEC nft add rule inet statbus_no_egress "$chain" "$verdict"
     done
     VM_EXEC curl -sS --connect-timeout 5 --max-time 8 -o /dev/null https://github.com >/dev/null 2>&1 && probe_rc=0 || probe_rc=$?
     if [ "$verdict" = reject ]; then expect=7; else expect=28; fi
-    [ "$probe_rc" = "$expect" ] || fail "egress cut ($verdict): curl https://github.com rc=$probe_rc, expected $expect"
+    if [ "$probe_rc" != "$expect" ]; then
+        VM_ROOT_EXEC nft list ruleset >&2 || true
+        VM_EXEC curl -v --connect-timeout 5 --max-time 8 -o /dev/null https://github.com >&2 || true
+        fail "egress cut ($verdict): curl https://github.com rc=$probe_rc, expected $expect"
+    fi
     echo "  ✓ https://github.com unreachable (curl rc=$probe_rc)"
 }
 
