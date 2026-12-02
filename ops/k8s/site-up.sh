@@ -181,10 +181,12 @@ step "Waiting for the migrations (upgrader pod) and the site"
 # The first upgrader pod brings the empty database to this version, as sb
 # install does on a server (sb k8s upgrader-serve).
 for _ in $(seq 180); do
-    kubectl -n "$ns" logs deploy/upgrader 2>/dev/null | grep -q "Database at this version" && break
+    # Captured first: grep -q closing the pipe early fails kubectl under pipefail.
+    log=$(kubectl -n "$ns" logs deploy/upgrader -c upgrader 2>/dev/null || true)
+    grep -q "Database at this version" <<<"$log" && break
     sleep 10
 done
-kubectl -n "$ns" logs deploy/upgrader 2>/dev/null | grep -q "Database at this version" || { kubectl -n "$ns" logs deploy/upgrader | tail -20 >&2; echo "the upgrader pod did not migrate the database" >&2; exit 1; }
+grep -q "Database at this version" <<<"$log" || { kubectl -n "$ns" logs deploy/upgrader | tail -20 >&2; echo "the upgrader pod did not migrate the database" >&2; exit 1; }
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 for _ in $(seq 120); do
     code=$(curl -s --cacert "$ca_dir/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
