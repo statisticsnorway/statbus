@@ -1,0 +1,127 @@
+BEGIN;
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+-- cpmwx2 (owner 2026-12-01 22:26): a job is cloned in one of two ways, named by what they copy.
+-- public.import_job_clone_settings makes a new job with every setting of its source and no rows: it
+-- waits for a file. public.import_job_clone_settings_and_upload makes the same job, then states the
+-- source's file columns and copies its uploaded rows, so it runs the same data again. Both make the
+-- same settings, defined once in import_job_clone_settings.
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+SET LOCAL test.upload_columns_default = 'off';
+-- A job's settings, the values a clone carries.
+CREATE FUNCTION pg_temp.settings(p_slug text)
+RETURNS TABLE (slug text, definition text, description text, note text, time_frame_ident text,
+               default_valid_from date, default_valid_to date, data_source text, analysis_batch_size integer,
+               processing_batch_size integer, review public.import_review_mode, edit_comment text,
+               empty_cells public.import_empty_cells, state public.import_job_state, upload_rows bigint)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_rows bigint;
+    v_table text;
+BEGIN
+    SELECT j.upload_table_name INTO v_table FROM public.import_job AS j WHERE j.slug = p_slug;
+    EXECUTE format('SELECT count(*) FROM public.%I', v_table) INTO v_rows;
+    RETURN QUERY
+    SELECT j.slug, d.slug::text, j.description, j.note, j.time_frame_ident, j.default_valid_from, j.default_valid_to,
+           j.default_data_source_code, j.analysis_batch_size, j.processing_batch_size, j.review, j.edit_comment,
+           j.empty_cells, j.state, v_rows
+      FROM public.import_job AS j JOIN public.import_definition AS d ON d.id = j.definition_id
+     WHERE j.slug = p_slug;
+END $$;
+\echo "446.1 a source job with every setting given, its file stated and two rows uploaded"
+"446.1 a source job with every setting given, its file stated and two rows uploaded"
+INSERT INTO public.import_job (definition_id, slug, description, note, default_valid_from, default_valid_to,
+                               default_data_source_code, analysis_batch_size, processing_batch_size, review,
+                               edit_comment, empty_cells)
+SELECT id, 'import_446_source', 'Legal units 446', 'A note for 446', '2025-01-01', 'infinity',
+       'census', 1000, 500, 'always', 'Test 446 source', 'upsert'
+  FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_446_source'),
+    p_column_names => ARRAY['tax_ident', 'name']);
+ columns_stated 
+----------------
+              2
+(1 row)
+
+INSERT INTO public.import_446_source_upload (tax_ident, name) VALUES ('446000001', 'One'), ('446000002', 'Two');
+SELECT * FROM pg_temp.settings('import_446_source');
+       slug        |       definition        |   description   |      note      | time_frame_ident | default_valid_from | default_valid_to | data_source | analysis_batch_size | processing_batch_size | review |  edit_comment   | empty_cells |      state       | upload_rows 
+-------------------+-------------------------+-----------------+----------------+------------------+--------------------+------------------+-------------+---------------------+-----------------------+--------+-----------------+-------------+------------------+-------------
+ import_446_source | legal_unit_job_provided | Legal units 446 | A note for 446 |                  | 2025-01-01         | infinity         | census      |                1000 |                   500 | always | Test 446 source | upsert      | upload_completed |           2
+(1 row)
+
+\echo "446.2 clone settings: every setting of the source, no rows, waiting for a file"
+"446.2 clone settings: every setting of the source, no rows, waiting for a file"
+SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_settings')).slug;
+        slug         
+---------------------
+ import_446_settings
+(1 row)
+
+SELECT * FROM pg_temp.settings('import_446_settings');
+        slug         |       definition        |           description            |      note      | time_frame_ident | default_valid_from | default_valid_to | data_source | analysis_batch_size | processing_batch_size | review |  edit_comment   | empty_cells |       state        | upload_rows 
+---------------------+-------------------------+----------------------------------+----------------+------------------+--------------------+------------------+-------------+---------------------+-----------------------+--------+-----------------+-------------+--------------------+-------------
+ import_446_settings | legal_unit_job_provided | Clone of job #1: Legal units 446 | A note for 446 |                  | 2025-01-01         | infinity         | census      |                1000 |                   500 | always | Test 446 source | upsert      | waiting_for_upload |           0
+(1 row)
+
+SELECT count(*) AS file_columns FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
+ WHERE j.slug = 'import_446_settings';
+ file_columns 
+--------------
+            0
+(1 row)
+
+\echo "446.3 clone settings with a review mode chosen for the new job"
+"446.3 clone settings with a review mode chosen for the new job"
+SELECT (public.import_job_clone_settings((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_settings_never', 'never')).review;
+ review 
+--------
+ never
+(1 row)
+
+\echo "446.4 clone settings and upload: the same settings, the source's file columns and every uploaded row"
+"446.4 clone settings and upload: the same settings, the source's file columns and every uploaded row"
+SELECT (public.import_job_clone_settings_and_upload((SELECT id FROM public.import_job WHERE slug = 'import_446_source'), 'import_446_upload')).slug;
+       slug        
+-------------------
+ import_446_upload
+(1 row)
+
+SELECT * FROM pg_temp.settings('import_446_upload');
+       slug        |       definition        |           description            |      note      | time_frame_ident | default_valid_from | default_valid_to | data_source | analysis_batch_size | processing_batch_size | review |  edit_comment   | empty_cells |      state       | upload_rows 
+-------------------+-------------------------+----------------------------------+----------------+------------------+--------------------+------------------+-------------+---------------------+-----------------------+--------+-----------------+-------------+------------------+-------------
+ import_446_upload | legal_unit_job_provided | Clone of job #1: Legal units 446 | A note for 446 |                  | 2025-01-01         | infinity         | census      |                1000 |                   500 | always | Test 446 source | upsert      | upload_completed |           2
+(1 row)
+
+SELECT jc.ordinal, jc.column_name, jc.use FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
+ WHERE j.slug = 'import_446_upload' ORDER BY jc.ordinal;
+ ordinal | column_name | use  
+---------+-------------+------
+       1 | tax_ident   | used
+       2 | name        | used
+(2 rows)
+
+SELECT row_id, tax_ident, name FROM public.import_446_upload_upload ORDER BY row_id;
+ row_id | tax_ident | name 
+--------+-----------+------
+      1 | 446000001 | One
+      2 | 446000002 | Two
+(2 rows)
+
+\echo "446.5 the job's former clone function is gone: one name for each way of cloning"
+"446.5 the job's former clone function is gone: one name for each way of cloning"
+SELECT count(*) AS import_job_clone_functions FROM pg_proc AS p JOIN pg_namespace AS n ON n.oid = p.pronamespace
+ WHERE n.nspname = 'public' AND p.proname = 'import_job_clone';
+ import_job_clone_functions 
+----------------------------
+                          0
+(1 row)
+
+ROLLBACK;

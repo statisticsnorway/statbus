@@ -104,12 +104,12 @@ ORDER BY kind, valid_from DESC;
  y_2022 | fixed    | Fixed frame (2022)    | 2022-01-01 | 2022-12-31 | 2022-12-31 | 
 (5 rows)
 
-\echo "A clone re-derives a live or relative frame's dates; a fixed frame keeps its year"
-"A clone re-derives a live or relative frame's dates; a fixed frame keeps its year"
+\echo "A clone of a job's settings re-derives a live or relative frame's dates; a fixed frame keeps its year"
+"A clone of a job's settings re-derives a live or relative frame's dates; a fixed frame keeps its year"
 SELECT j.slug AS source,
        (c).time_frame_ident, (c).default_valid_from, (c).default_valid_to
 FROM (
-    SELECT j.slug, public.import_job_clone(j.id, j.slug || '_clone') AS c
+    SELECT j.slug, public.import_job_clone_settings(j.id, j.slug || '_clone') AS c
     FROM public.import_job AS j
     WHERE j.slug LIKE 'tf_606_%'
     ORDER BY j.slug

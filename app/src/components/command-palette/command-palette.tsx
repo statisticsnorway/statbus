@@ -63,6 +63,9 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { ApiKeyDialog } from "./api-key-dialog";
 import { paletteFilter } from "./palette-filter";
 
+/** What a clone of an import job copies: its settings, or its settings and its upload (cpmwx2). */
+type CloneCopies = 'settings' | 'settings_and_upload';
+
 type ImportJobWithDefinition = Tables<'import_job'> & {
   import_definition: Tables<'import_definition'>;
 };
@@ -83,8 +86,11 @@ export function CommandPalette() {
   // The review mode chosen, held while the next page asks what an empty cell does (dbmsxy).
   const [selectedReview, setSelectedReview] = useState<Enums<'import_review_mode'>>('if_warnings_or_errors');
 
-  // Clone-job flow state
+  // Clone-job flow state: the source job and what the clone copies (cpmwx2). "settings" makes a job
+  // that waits for a file (public.import_job_clone_settings); "settings_and_upload" also copies the
+  // source's uploaded rows (public.import_job_clone_settings_and_upload).
   const [cloneSourceJob, setCloneSourceJob] = useState<ImportJobWithDefinition | null>(null);
+  const [cloneCopies, setCloneCopies] = useState<CloneCopies>('settings');
 
   const router = useRouter();
   const { logout } = useAuth();
@@ -236,9 +242,10 @@ export function CommandPalette() {
   };
 
   // --- Clone-job flow ---
-  const handleCloneJob = async () => {
+  const handleCloneJob = async (copies: CloneCopies) => {
     if (!importDownloadContext) return;
     setSearch('');
+    setCloneCopies(copies);
     try {
       const client = await getBrowserRestClient();
       const { data, error } = await client
@@ -260,17 +267,17 @@ export function CommandPalette() {
     resetPages();
     const def = cloneSourceJob.import_definition;
     try {
-      const job = await doCreateJob({
-        definitionId: cloneSourceJob.definition_id,
-        description: cloneSourceJob.description ?? def.name,
-        timeFrameIdent: cloneSourceJob.time_frame_ident,
-        defaultValidFrom: cloneSourceJob.default_valid_from,
-        defaultValidTo: cloneSourceJob.default_valid_to,
-        review,
-        // A clone answers empty cells as its source did.
-        emptyCells: cloneSourceJob.empty_cells,
-      });
-      router.push(getUploadPath(def.mode, job.slug));
+      // The database holds the one list of settings a clone carries; the palette only picks which
+      // clone and the new job's review mode.
+      const client = await getBrowserRestClient();
+      const args = { p_source_job_id: cloneSourceJob.id, p_review: review };
+      const { data, error } = cloneCopies === 'settings'
+        ? await client.rpc('import_job_clone_settings', args)
+        : await client.rpc('import_job_clone_settings_and_upload', args);
+      if (error || !data) throw error ?? new Error('No job returned');
+      const job: Tables<'import_job'> = data;
+      // A clone of the settings waits for a file; a clone with the upload runs, so open its data.
+      router.push(cloneCopies === 'settings' ? getUploadPath(def.mode, job.slug) : `/import/jobs/${job.slug}/data`);
       toast({ title: `Cloned as job ${job.id}` });
     } catch {
       toast({ title: "Failed to clone job", variant: "destructive" });
@@ -355,12 +362,22 @@ export function CommandPalette() {
                         </span>
                       </CommandItem>
                       <CommandItem
-                        onSelect={handleCloneJob}
-                        value="Clone job for re-upload"
-                        keywords={["duplicate", "copy"]}
+                        onSelect={() => handleCloneJob('settings')}
+                        value="Clone settings…"
+                        keywords={["clone", "copy", "new job", "re-upload"]}
                       >
                         <Copy className="mr-2 h-4 w-4" />
-                        <span>Clone job for re-upload...</span>
+                        <span>Clone settings…</span>
+                        <span className="ml-auto text-xs text-muted-foreground">a new job, upload a file</span>
+                      </CommandItem>
+                      <CommandItem
+                        onSelect={() => handleCloneJob('settings_and_upload')}
+                        value="Clone settings and upload…"
+                        keywords={["clone", "copy", "run again", "same file"]}
+                      >
+                        <Copy className="mr-2 h-4 w-4" />
+                        <span>Clone settings and upload…</span>
+                        <span className="ml-auto text-xs text-muted-foreground">runs the same rows again</span>
                       </CommandItem>
                     </CommandGroup>
                     <CommandSeparator />
@@ -779,7 +796,7 @@ export function CommandPalette() {
           {/* ===== CLONE JOB: PICK REVIEW MODE ===== */}
           {page === 'clone-job-review' && cloneSourceJob && (
             <CommandGroup heading={crumbHeading(
-              { label: 'Clone job', goToDepth: 0 },
+              { label: cloneCopies === 'settings' ? 'Clone settings' : 'Clone settings and upload', goToDepth: 0 },
               { label: cloneSourceJob.description ?? cloneSourceJob.import_definition.name },
             )}>
               <CommandItem onSelect={() => handleClone('if_warnings_or_errors')} value="Review if warnings or errors">

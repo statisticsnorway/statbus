@@ -1,4 +1,5 @@
-```sql
+BEGIN;
+
 CREATE OR REPLACE FUNCTION public.import_job_clone(p_source_job_id integer, p_slug text DEFAULT NULL::text)
  RETURNS import_job
  LANGUAGE plpgsql
@@ -83,4 +84,11 @@ BEGIN
     RETURN v_new_job;
 END;
 $function$
-```
+;
+
+GRANT EXECUTE ON FUNCTION public.import_job_clone(integer, text) TO authenticated;
+
+DROP FUNCTION public.import_job_clone_settings_and_upload(integer, text, public.import_review_mode);
+DROP FUNCTION public.import_job_clone_settings(integer, text, public.import_review_mode);
+
+END;
