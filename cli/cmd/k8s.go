@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -313,12 +314,15 @@ On Argo CD it also checks the global sync timeout.`,
 			fmt.Println("(kubectl apply -f " + k8sGrantsOut + "). Until then upgrades wait for the GitOps tool's own poll.")
 		}
 		if k8sGrantsGitOps == "argocd" {
-			out, err := exec.Command("kubectl", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm",
-				"-o", "go-template={{index .data \""+k8s.ArgoSyncTimeoutKey+"\"}}").Output()
-			v := strings.TrimSpace(string(out))
-			if v == "<no value>" {
-				v = ""
+			// A fresh install's ConfigMap has no data at all; that reads as unset.
+			out, err := exec.Command("kubectl", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "json").Output()
+			var cm struct {
+				Data map[string]string `json:"data"`
 			}
+			if err == nil {
+				err = json.Unmarshal(out, &cm)
+			}
+			v := strings.TrimSpace(cm.Data[k8s.ArgoSyncTimeoutKey])
 			if advice := k8s.ArgoSyncTimeoutAdvice(v, err == nil); advice != "" {
 				fmt.Println(advice)
 			} else {

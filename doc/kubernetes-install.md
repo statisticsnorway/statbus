@@ -107,9 +107,28 @@ runs on. Pin it for the cluster node in `.env.config`, with a comment, e.g.
    `valuesFiles`). It deploys db, then the migrate Job runs the migrations,
    then the site answers.
 
-5. Grant the upgrader (once, by the cluster administrator):
-   `kubectl apply -f ops/k8s/upgrader-argocd-grant.yaml` or
-   `ops/k8s/upgrader-flux-grant.yaml`.
+5. Grant the upgrader: `./sb k8s grants --gitops argocd` (or `flux`)
+   `-n <namespace>`. The grant is get and patch on the site's one GitOps
+   object, in the tool's namespace, so the upgrader can ask for a refresh
+   after each push and end a stuck sync. When your credentials may create
+   Roles there (`kubectl auth can-i create roles -n argocd`), it is
+   applied; otherwise it is written to `statbus-upgrader-grant.yaml`:
+   give that file to the cluster administrator. Upgrades work without it:
+   the upgrader logs "No grant on the GitOps object" once, waits for the
+   tool's own poll (Argo CD about 3 minutes, Flux the GitRepository
+   interval), and judges what was applied from the site's own workloads.
+
+   Argo CD global sync timeout: `controller.sync.timeout.seconds` in
+   ConfigMap `argocd-cmd-params-cm` (namespace argocd; the application
+   controller reads it as `ARGOCD_APPLICATION_CONTROLLER_SYNC_TIMEOUT`;
+   unset or `0` means none). It is not `timeout.reconciliation` in
+   `argocd-cm`, which is the repository poll interval. Without it, a sync
+   that waits on a resource that never becomes healthy runs until the
+   upgrader ends it, which needs the grant. `sb k8s grants` reads it and,
+   when unset, prints the setting to add, e.g.
+   `kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'`
+   followed by `kubectl -n argocd rollout restart statefulset argocd-application-controller`.
+   It must exceed the longest migration.
 
 ## Namespace-only access
 
@@ -120,8 +139,8 @@ once: Traefik route objects in the namespace
 the Traefik `postgres` entrypoint
 ([`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml)),
 and the upgrader's grant on the one GitOps object
-([`ops/k8s/upgrader-argocd-grant.yaml`](../ops/k8s/upgrader-argocd-grant.yaml)
-or [`upgrader-flux-grant.yaml`](../ops/k8s/upgrader-flux-grant.yaml)).
+(`sb k8s grants` writes it; source
+[`cli/internal/k8s/grants/`](../cli/internal/k8s/grants/)).
 `sb k8s apply -n <namespace>` places the site's objects in that namespace.
 
 ## Upgrade
