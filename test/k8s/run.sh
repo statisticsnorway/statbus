@@ -53,7 +53,7 @@ start_upgrade() {
     kubectl -n "$ns" exec deploy/upgrader -- sb k8s upgrade "$1" >> "$log" 2>&1 &
     exec_pid=$!
 }
-# Every upgrader pod's log, kept: the pivot and the rollback's last commit
+# Every upgrader pod's log, kept: the handover and the rollback's last commit
 # replace the pod, and the steps a replaced pod logged are evidence too.
 pod_log=$log.pods
 : > "$pod_log"

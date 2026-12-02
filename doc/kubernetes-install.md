@@ -167,7 +167,7 @@ upgrader's, with its names:
 2. Maintenance page on, read-only window on.
 3. `services-off`: commit rest, app, worker off; `db-off`: commit db off.
 4. `snapshot`: copy `pgdata/` to the snapshot volume.
-5. Pivot: commit the version and its chart, everything still off. This
+5. Handover: commit the version and its chart, everything still off. This
    replaces the upgrader pod with the new version's, which goes on.
 6. `db-up`, `migrate-up` (in the upgrader pod), `start-services`,
    `health-check`, `maintenance-off` (and the read-only window lifted),

@@ -1,6 +1,6 @@
 # One upgrader: runtime inventory of `sb upgrade service` (ticket c1b7dx, step 1)
 
-Status: draft for owner review, 2026-12-02. No code changes yet.
+Status: approved 2026-12-02 17:18 (see The interface). No code changes yet.
 
 Goal (owner, 2026-12-02 15:46): one unified upgrade code path for servers and
 Kubernetes; nothing ships until it is sound and every gate passes.
@@ -16,7 +16,7 @@ does it. Counted from the source; each group is one future commit in step 2.
 |---|---|---|---|
 | **Apply** | make a desired state true: which services run, at which version | `docker compose up/stop/start`, `pull` | commit `running:` and `commitShort` to the site repository, push, refresh, wait applied |
 | **Observe** | report the real state: which services run, at which image, healthy or not, logs | `docker compose ps`, `docker inspect`, `docker compose logs` | pods and their images and readiness; GitOps status; pod logs |
-| **Pivot** | hand the rest of the upgrade to the new version's upgrader | swap `./sb`, `exit 42`, systemd restarts it | pivot commit replaces the upgrader pod; the new pod resumes |
+| **Handover** | hand the rest of the upgrade to the new version's upgrader | swap `./sb`, `exit 42`, systemd restarts it | handover commit replaces the upgrader pod; the new pod resumes |
 | **Maintenance** | turn the maintenance page on or off | file `$HOME/statbus-maintenance/active` | key `active` in ConfigMap `statbus-maintenance` |
 
 Not runtime jobs (shared as they are): the database work (read-only window,
@@ -31,8 +31,8 @@ its source and destination are mounted paths.
 
 | File: function | What it does today |
 |---|---|
-| service.go: executeUpgrade (5) | stop app, worker, rest; stop db; the pivot's surroundings |
-| service.go: applyNewSbUpgrading (3) | pull new images; start db; start services (post-pivot steps 8, 9, 12) |
+| service.go: executeUpgrade (5) | stop app, worker, rest; stop db; the handover's surroundings |
+| service.go: applyNewSbUpgrading (3) | pull new images; start db; start services (post-handover steps 8, 9, 12) |
 | exec.go: pullImagesForCommitShort | `docker compose pull` for a version |
 | exec.go: startDatabaseAndItsProxy (2) | `docker compose start db`, `docker start <proxy>` |
 | exec.go: EnsureDBUp | `compose up db` |
@@ -68,7 +68,7 @@ These reduce to: `Observe() -> []ServiceState{name, running, image, healthy}`,
 `Logs(service, n)`, and `KilledForMemory(service)`. The support bundle uses
 the same three.
 
-### Pivot (3 sites)
+### Handover (3 sites)
 
 | File: function | What it does |
 |---|---|
@@ -76,7 +76,7 @@ the same three.
 | service.go: selfUpdate | the same handoff outside an upgrade |
 | service.go: replaceBinaryOnDisk | fetches and swaps the binary |
 
-Reduces to: `Pivot(version)`: after it returns, this process stops and the
+Reduces to: `Handover(version)`: after it returns, this process stops and the
 target version's upgrader resumes from the marker.
 
 ### Maintenance (1 site)
@@ -112,9 +112,12 @@ through the one interface.
 
 ## The interface
 
-`Pivot` keeps the name doc/upgrade-timeline.md already uses for the binary
-swap; it names what both runtimes do (hand the rest of the upgrade to the
-target version's upgrader), not the server's way of doing it.
+`Handover` (owner, 2026-12-02 17:18; used systematically in code, docs and
+diagrams) names what both runtimes do: hand the rest of the upgrade to the
+target version's upgrader. It replaces the earlier word "pivot".
+
+Status: approved by the owner 2026-12-02 17:18 without modification apart
+from that name.
 
 ```go
 type Runtime interface {
@@ -122,7 +125,7 @@ type Runtime interface {
     Observe(ctx) ([]ServiceState, error)   // what runs, at which image, healthy
     Logs(ctx, service string, lines int) (string, error)
     KilledForMemory(ctx, service string) (bool, error)
-    Pivot(ctx, version string) error       // does not return on success
+    Handover(ctx, version string) error       // does not return on success
     SetMaintenance(on bool, note string) error
     DataPaths() (pgdata, snapshots string) // where the snapshot copy reads and writes
 }
@@ -134,7 +137,7 @@ type Runtime interface {
 2. Observe (17 sites): read-only, cannot change behaviour if outputs match; table tests compare old and new outputs.
 3. Apply, stop-and-verify group (rollback, recovery, restore paths).
 4. Apply, start and pull group.
-5. Pivot.
+5. Handover.
 6. Snapshot copy through DataPaths.
 
 Each commit: `go test ./...` green, then the install-recovery scenarios and
@@ -149,5 +152,5 @@ release ladder gates for that release.
 
 ## Open for the owner
 
-1. Is the interface above (Apply, Observe, Logs, KilledForMemory, Pivot, SetMaintenance, DataPaths) the right cut?
+1. Is the interface above (Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance, DataPaths) the right cut?
 2. Is the step-2 order acceptable, starting with Maintenance?
