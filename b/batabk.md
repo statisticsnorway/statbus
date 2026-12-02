@@ -62,3 +62,4 @@ check 5: statistical-variables-total.spec.ts (max and sum, 9e53b684) green in Ch
 ## History
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
 - 2026-12-02T19:41 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T19:41 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
