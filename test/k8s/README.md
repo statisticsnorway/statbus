@@ -24,6 +24,13 @@ ops/k8s/site-up.sh flux <site-dir> <version>  # a site from nothing
 test/k8s/run.sh flux <site-dir> <scenario> <from> <to>
 ```
 
+`up` also prepares a test prerequisite: Soft Serve in namespace `git`
+stands in for the partner's Git host (repository `site`, a deploy key with
+write access), and the env file names it in `STATBUS_SITE_REPO_URL`,
+`STATBUS_SITE_DEPLOY_KEY`, `STATBUS_SITE_KNOWN_HOSTS` and
+`STATBUS_SITE_PUSH_URL` (through the tunnel). `site-up.sh` takes only
+those inputs, as it would a partner's GitLab.
+
 `<site-dir>` is a StatBus checkout holding the site's `.env.config`,
 `.env.credentials` and `.users.yml`. Logs: `tmp/k8s-gate/`.
 
