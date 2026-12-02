@@ -56,3 +56,45 @@ func TestServiceEnvironmentsEqualDockerComposeConfig(t *testing.T) {
 		}
 	}
 }
+
+// A certificate placed by `sb cert install` (caddy/data/custom-certs) is
+// carried as Secret statbus-custom-certs, never as a ConfigMap, so the key
+// is sealed with the other credentials.
+func TestRenderCarriesProvidedCertificateAsSecret(t *testing.T) {
+	projDir := project.Dir()
+	if _, err := os.Stat(filepath.Join(projDir, ".env")); err != nil {
+		t.Skip("no generated .env in the checkout (run ./sb config generate)")
+	}
+	certDir := filepath.Join(projDir, "caddy", "data", "custom-certs")
+	if _, err := os.Stat(certDir); err == nil {
+		t.Skip("checkout already holds custom certs; not touching them")
+	}
+	if err := os.MkdirAll(certDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(certDir) })
+	for name, content := range map[string]string{"cert.crt": "CERT", "cert.key": "KEY"} {
+		if err := os.WriteFile(filepath.Join(certDir, name), []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	objs, err := Render(context.Background(), projDir, "statbus")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range objs {
+		m := o.Manifest["metadata"].(map[string]any)
+		if m["name"] != "statbus-custom-certs" {
+			continue
+		}
+		if !o.Secret || o.Manifest["kind"] != "Secret" {
+			t.Fatalf("custom certs rendered as %v, secret=%v", o.Manifest["kind"], o.Secret)
+		}
+		data := o.Manifest["data"].(map[string]any)
+		if data["cert.key"] != "S0VZ" || data["cert.crt"] != "Q0VSVA==" {
+			t.Fatalf("data %v", data)
+		}
+		return
+	}
+	t.Fatal("no statbus-custom-certs object")
+}
