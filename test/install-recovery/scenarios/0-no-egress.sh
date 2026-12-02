@@ -76,8 +76,10 @@ row_field() { q "SELECT $1 FROM public.upgrade WHERE commit_sha = '$TARGET_SHA'"
 in_progress_count() { q "SELECT count(*) FROM public.upgrade_state_log WHERE new_state = 'in_progress' AND id > $LOG_T0"; }
 discover_at() { q "SELECT coalesce((SELECT value FROM public.system_info WHERE key = 'upgrade_last_discover_at'), '')"; }
 discover_error() { q "SELECT coalesce((SELECT value FROM public.system_info WHERE key = 'upgrade_last_discover_error'), '<absent>')"; }
+# The operator's repair on a server without internet: the installed ./sb,
+# not install.sh, which downloads the release first.
 install_rerun() {
-    VM_EXEC bash -c "export STATBUS_ENV_CONFIG=\"\$HOME/install-input.env\" STATBUS_USERS_FILE=/tmp/users.yml STATBUS_INSTALL_VERSION='$INSTALL_TARGET_TAG'; bash /tmp/statbus-install.sh --non-interactive"
+    VM_EXEC bash -c 'cd ~/statbus && ./sb install --non-interactive'
 }
 
 cut_egress() {
