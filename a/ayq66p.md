@@ -35,3 +35,5 @@ Owner 2026-12-02 19:13. init-db.sh writes PGDATA/.statbus-init-complete as its l
 ## Notes
 
 For hibiscus (owner 2026-12-02 19:58): build on master; feat/k8s-prototype (3rpv14) rebases on it. Also FYI: e4wpqz harness fix landed on master as bb6eae09d.
+
+Delegated 2026-12-02 21:16 to dromedary in statbus_a.
