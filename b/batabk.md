@@ -48,5 +48,6 @@ file:paste-1023-2.png (265515 bytes, sha256:c72c3b34) pasted from the clipboard 
 Owner 2026-12-02 19:02 narrowed the scope: the Links tree stays as it is (max shown when applied, sum plain; the owner rejected hiding the formula there). On the Statistical variables page show the same succinct Σ line under each own value; no contributors list. Design is approved by this decision.
 
 
+Delegated 2026-12-02 19:32 to hog in statbus_test (free after f51dxt), instead of waiting for stallion.
 ## History
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
