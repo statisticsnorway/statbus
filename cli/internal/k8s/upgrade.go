@@ -159,34 +159,48 @@ func (u *Upgrade) Rollback(from string) error {
 	return nil
 }
 
+// converge waits until the GitOps tool has applied rev and the target's
+// migrate Job has succeeded. The Job is watched from the start: on Argo CD
+// it is a Sync hook, so a failing migration keeps the sync from ever being
+// reported applied, and only the Job tells.
 func (u *Upgrade) converge(rev string) error {
-	if err := u.waitApplied(rev); err != nil {
-		return err
-	}
+	_ = u.GitOps.Refresh()
 	job := "migrate-" + u.Target
 	deadline := time.Now().Add(u.Timeout)
+	applied, migrated := false, false
+	last := ""
 	for {
-		var j struct {
-			Status struct {
-				Succeeded int `json:"succeeded"`
-				Failed    int `json:"failed"`
-			} `json:"status"`
-			Spec struct {
-				BackoffLimit int `json:"backoffLimit"`
-			} `json:"spec"`
+		if !applied {
+			ok, state, err := u.GitOps.Applied(rev)
+			if err == nil && ok {
+				applied = true
+				u.logf("Applied: %s", state)
+			} else if state != last {
+				u.logf("Waiting: %s", state)
+				last = state
+			}
 		}
-		err := u.Kube.Get(fmt.Sprintf("/apis/batch/v1/namespaces/%s/jobs/%s", u.Namespace, job), &j)
-		switch {
-		case err == nil && j.Status.Succeeded > 0:
-			u.logf("Migrations of %s applied (job %s)", u.Target, job)
+		if !migrated {
+			var j struct {
+				Status struct {
+					Succeeded int `json:"succeeded"`
+					Failed    int `json:"failed"`
+				} `json:"status"`
+			}
+			if err := u.Kube.Get(fmt.Sprintf("/apis/batch/v1/namespaces/%s/jobs/%s", u.Namespace, job), &j); err == nil {
+				if j.Status.Succeeded > 0 {
+					migrated = true
+					u.logf("Migrations of %s applied (job %s)", u.Target, job)
+				} else if j.Status.Failed > 0 {
+					return fmt.Errorf("migrations of %s failed (job %s; its log says why)", u.Target, job)
+				}
+			}
+		}
+		if applied && migrated {
 			return nil
-		case err == nil && j.Status.Failed > j.Spec.BackoffLimit:
-			return fmt.Errorf("migrations of %s failed (job %s)", u.Target, job)
-		case err == nil && j.Status.Failed > 0:
-			return fmt.Errorf("migrations of %s failed (job %s, %d attempts)", u.Target, job, j.Status.Failed)
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("migrations of %s did not finish within %s", u.Target, u.Timeout)
+			return fmt.Errorf("not converged within %s (applied=%v migrated=%v, last: %s)", u.Timeout, applied, migrated, last)
 		}
 		time.Sleep(5 * time.Second)
 	}

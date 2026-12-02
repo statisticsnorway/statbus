@@ -19,11 +19,14 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
 spec:
-  backoffLimit: 6
+  # A failed migration is a result, not a hiccup: the Job fails at once
+  # (status.failed), the upgrader sees it and rolls back to its snapshot.
+  # The db wait is the init container's, so start order needs no retries.
+  backoffLimit: 0
   template:
     spec:
       {{- include "statbus.podCommon" . | nindent 6 }}
-      restartPolicy: OnFailure
+      restartPolicy: Never
       initContainers:
         - name: wait-db
           image: {{ include "statbus.image" (dict "root" . "name" "db") }}
