@@ -297,9 +297,19 @@ step "Base packages"
 apt-get update -qq
 apt-get install -y -qq curl jq git age >/dev/null
 
-step "k3s (single node; Traefik disabled so the StatBus Caddy LoadBalancer owns 80/443/5432 via ServiceLB, design L10; local-path storage included)"
+# The argo flavour stands for the partner stack: k3s with its Traefik
+# ingress, which passes TLS through to the StatBus Caddy (design 9i). The
+# flux flavour is the minimal stack: no Traefik, the Caddy LoadBalancer owns
+# 80/443/5432 through ServiceLB (design L10).
+if [ "$FLAVOUR" = argo ]; then
+    step "k3s (single node, with Traefik: partner stack; local-path storage included)"
+    k3s_args="--write-kubeconfig-mode 644"
+else
+    step "k3s (single node, no Traefik: Caddy LoadBalancer owns 80/443/5432 via ServiceLB; local-path storage included)"
+    k3s_args="--write-kubeconfig-mode 644 --disable traefik"
+fi
 if ! command -v k3s >/dev/null; then
-    curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" sh -s - --write-kubeconfig-mode 644 --disable traefik
+    curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="$K3S_VERSION" sh -s - $k3s_args
 fi
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 grep -q KUBECONFIG /root/.bashrc || echo 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml' >> /root/.bashrc

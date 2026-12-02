@@ -1,0 +1,18 @@
+# Applied once by the cluster administrator on k3s with its bundled Traefik
+# (design 9i): adds the entrypoint "postgres" on port 5432, so StatBus's
+# IngressRouteTCP can pass PostgreSQL TLS (SNI) through to Caddy. On another
+# Traefik install, add the same entrypoint and port to its Helm values.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    ports:
+      postgres:
+        port: 5432
+        expose:
+          default: true
+        exposedPort: 5432
+        protocol: TCP

@@ -62,6 +62,10 @@ spec:
           volumeMounts:
             - {name: caddy-config, mountPath: /etc/caddy, readOnly: true}
             - {name: data, mountPath: /data}
+            # A provided certificate (TLS_CERT_FILE=/data/custom-certs/...),
+            # from Secret statbus-custom-certs (sb k8s seal); empty with
+            # Let's Encrypt.
+            - {name: custom-certs, mountPath: /data/custom-certs, readOnly: true}
             - {name: logs, mountPath: /var/log/caddy}
             - {name: maintenance-flag, mountPath: /statbus-maintenance, readOnly: true}
             - {name: maintenance-page, mountPath: /maintenance-page, readOnly: true}
@@ -71,6 +75,8 @@ spec:
           configMap: {name: statbus-caddy-config}
         - name: data
           persistentVolumeClaim: {claimName: proxy-data}
+        - name: custom-certs
+          secret: {secretName: statbus-custom-certs, optional: true}
         - name: logs
           emptyDir: {}
         # Today's file contract (maintenance marker, progress log) has no
