@@ -1,7 +1,7 @@
 ---
 id: dbmsxy
 title: "An import can update only the columns a file gives, on existing units"
-state: "doing"
+state: "done"
 type: feature
 priority: "high"
 assignee: ["flamingo"]
@@ -10,12 +10,11 @@ group: ""
 rank: "00000000000s"
 created: 2026-11-21
 updated: 2026-11-21
-doing_since: "2026-11-28T19:34"
-doing_with: "7dw69p"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-02T19:18"
+done_release: "v2026.12.1"
 ---
 
 ## Goal
@@ -86,7 +85,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [x] One merge per job: the source carries only the file's columns plus those analysis supplies; a SQL test on one existing unit asserts patch keeps a blank cell, upsert clears it, and a column absent from the file is unchanged in both, for a legal unit, an establishment and a location; a blank required cell under upsert is refused by analysis
 - [x] Required roles are declared per import step and checked on the header from the strategy: a SQL test asserts an update_only file with one identifier column uploads, an insert-capable file without a name (or, for establishments of a legal unit, without a link column) is refused naming the role, and the rule holds for a second identifier type and a hierarchical one
 - [ ] ~~done when task:m147ge is done (Custom: a job's column mapping is a copy of its definition's, in the same shape and editable through the same REST calls as the definition editor (e334k3); a SQL test asserts that editing the definition afterwards does not change the job, and that a file mapped in Custom (an extra column ignored) uploads)~~ (not relevant: split out as its own task m147ge by the owner 2026-12-02 17:13; not part of dbmsxy, lower priority than the small fixes, rabbit, 2026-12-02)
-- [ ] The replaced fields, type, functions, pass and per-column UI are gone, and replace is folded into update (strategy insert_only, update_only, insert_or_update; operation insert, update); grep finds no reader of the removed names and the fast suite passes
+- [x] The replaced fields, type, functions, pass and per-column UI are gone, and replace is folded into update (strategy insert_only, update_only, insert_or_update; operation insert, update); grep finds no reader of the removed names and the fast suite passes
 - [x] The job's column list (import_job_column) has one row per file column with its use and, when not used, the reason (unknown to the definition, ignored by it, or filled by the job such as dates from the time frame); prepare copies only used columns, so the data table has no column for an unused file column; a SQL test asserts the list and the data table's columns for a file with a used, an unknown, an ignored and a job-filled date column
 
 ## Questions
@@ -257,6 +256,7 @@ check 11: test/sql/435 (435.1-435.12h): one merge per job; patch keeps a blank c
 check 12: test/sql/436: roles declared per import step and checked on the header from the strategy; update_only with one identifier uploads; insert-capable without name, or establishment without link, refused naming the role; holds for a second and a hierarchical identifier type. test/sql/448: per-job strategy, update_only. Green in CI on f86a9389e.
 Check 14 (worker jaguar, branch review/dbmsxy-replace-fold @98dab1778): migration 20261202171404 rebuilds import_strategy {insert_only,update_only,insert_or_update} and import_row_operation_type {insert,update}; every column found via pg_attribute (incl. job data tables) is converted with replace_only->update_only, insert_or_replace->insert_or_update, replace->update; snapshots rewritten; the two Unit Stats Update definitions become update_only. Readers fixed. Helpers renamed: import.columns_whose_empty_cell_clears, import.payload_column_if_file_gives; clearable_unit_columns folded into count_empty_cells_cleared. UI drops replace from the operation filter, and the action filter is now use/skip to match the enum. Test 451: red on master (enum had the replace values, defs replace_only, row op replace; tmp/test-451-red.out), green after. Upgrade checked on a DB with an old job data row holding 'replace': it becomes update, and the job and snapshot become update_only; down restores the old types. Fast suite: 148 ok, and the 3 diffs (300/301/309) were the intended text changes and are re-baselined. Benchmarks: 46 ok, and 426 was re-baselined (replace jobs removed) and passes. tsc and lint pass with 0 errors. grep finds no readers outside migrations and backlog-docs (doc/todo-improve-import.md is a historical todo).
 flamingo 18:35: check 14 landed on master as 95f8f4f9b (jaguar's 3 commits rebased onto vhz18x 2e3d1f706; migration renamed 20261202183429 to follow vhz18x's 20261202173102, test renumbered 451->452 since vhz18x took 451). Fast suite and benchmarks were run by jaguar before rebase (tmp/test-fast-fold.log, test-bench-fold.log in statbus_a). Waiting on CI for 95f8f4f9b before ticking 14.
+check 14: Landed on master as 95f8f4f9b (jaguar's 1dcbffe4f, a84984985, fdb2b5459 rebased onto 2e3d1f706, plus 95f8f4f9b: migration 20261202183429, test 452). CI: Images, Go Test, app build & lint, Harness Selftest success on 95f8f4f9b; Fast Tests success on dfd74fa1a, which contains it (the 95f8f4f9b run was superseded).
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
@@ -286,3 +286,4 @@ flamingo 18:35: check 14 landed on master as 95f8f4f9b (jaguar's 3 commits rebas
 - 2026-12-02T08:57 answered asked (question 5), by rabbit, for rabbit (doing/asked -> doing/active):
   > Locations in one merge: a column the file does not give must stay untouched, so the merge leaves it out, as for units. A location's country is required and has no default, so a file without a country column cannot leave it out: a new location needs one, and under Empty clears a blank would clear the stored country. Shall location.country_id get a column default, the installation's country (settings), as status got the default status? Then a file without a country column leaves stored countries alone and a new location takes the installation's country, which is what analysis does today. The other way is two merges for locations (create, then change). I recommend the default.
   Owner in chat 2026-12-02 08:48-08:56: no column default. Intent must be stated: a row that would create a location must give a region or a country (a region implies the domestic country); otherwise refused naming the columns. A file with neither column never touches a stored country (the merge carries no country column), so locations go in one merge. (a) A region given for a stored foreign location is a mismatch: the row must state the country too. Proposed for (a)/(b), to confirm: under Empty clears an empty country cell with a region filled means the country follows the region (domestic); an empty country cell with no region is refused, unless every column of the location is empty, which removes the location.
+- 2026-12-02T19:18 doing/active -> done (done after flamingo ticked check 14 (release v2026.12.1)); was doing_since: 2026-11-28T19:34; doing_with: 7dw69p
