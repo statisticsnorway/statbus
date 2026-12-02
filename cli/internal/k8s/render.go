@@ -84,6 +84,21 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 // `docker compose --profile all config` does (.env interpolation, all
 // profiles) and returns each chart service's resolved environment.
 func ServiceEnvironments(ctx context.Context, projDir string) (map[string]map[string]string, error) {
+	envs, _, err := loadServices(ctx, projDir)
+	return envs, err
+}
+
+// PostgrestImage is the PostgREST image Compose runs for service rest; the
+// chart runs the same one (written to values-site.yaml by Seal's caller).
+func PostgrestImage(ctx context.Context, projDir string) (string, error) {
+	_, images, err := loadServices(ctx, projDir)
+	if err != nil {
+		return "", err
+	}
+	return images["rest"], nil
+}
+
+func loadServices(ctx context.Context, projDir string) (map[string]map[string]string, map[string]string, error) {
 	opts, err := cli.NewProjectOptions(
 		[]string{filepath.Join(projDir, "docker-compose.yml")},
 		cli.WithWorkingDirectory(projDir),
@@ -92,17 +107,18 @@ func ServiceEnvironments(ctx context.Context, projDir string) (map[string]map[st
 		cli.WithProfiles([]string{"all"}),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("compose options: %w", err)
+		return nil, nil, fmt.Errorf("compose options: %w", err)
 	}
 	project, err := opts.LoadProject(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("load compose project: %w", err)
+		return nil, nil, fmt.Errorf("load compose project: %w", err)
 	}
 	out := map[string]map[string]string{}
+	images := map[string]string{}
 	for _, svc := range Services {
 		s, ok := project.Services[svc]
 		if !ok {
-			return nil, fmt.Errorf("compose service %q not found", svc)
+			return nil, nil, fmt.Errorf("compose service %q not found", svc)
 		}
 		env := map[string]string{}
 		for k, v := range s.Environment {
@@ -111,8 +127,9 @@ func ServiceEnvironments(ctx context.Context, projDir string) (map[string]map[st
 			}
 		}
 		out[svc] = env
+		images[svc] = s.Image
 	}
-	return out, nil
+	return out, images, nil
 }
 
 // projectFiles are the files sb reads from its project directory when it

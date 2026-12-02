@@ -80,6 +80,13 @@ has none). Commit and push the repository yourself.`,
 		if err := k8s.VendorChart(projDir, repo); err != nil {
 			return err
 		}
+		pgrst, err := k8s.PostgrestImage(context.Background(), projDir)
+		if err != nil {
+			return err
+		}
+		if err := k8s.SetValue(repo, "postgrestImage", pgrst); err != nil {
+			return err
+		}
 		version := k8sVersion
 		if version == "" {
 			if _, err := k8s.CommitShort(repo); err == nil {

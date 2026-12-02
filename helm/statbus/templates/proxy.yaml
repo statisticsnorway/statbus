@@ -6,7 +6,7 @@ metadata:
   name: proxy
   labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
 spec:
-  type: {{ .Values.proxy.serviceType }}
+  type: {{ (include "statbus.proxy" . | fromYaml).serviceType }}
   selector: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
   ports:
     - {name: http, port: 80, protocol: TCP}
@@ -31,7 +31,7 @@ metadata:
   name: proxy-data
 spec:
   accessModes: [ReadWriteOnce]
-  resources: {requests: {storage: {{ .Values.proxy.dataStorage }}}}
+  resources: {requests: {storage: {{ (include "statbus.proxy" . | fromYaml).dataStorage }}}}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -47,10 +47,11 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 8 }}
     spec:
+      {{- include "statbus.podCommon" . | nindent 6 }}
       containers:
         - name: proxy
           image: {{ include "statbus.image" (dict "root" . "name" "proxy") }}
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" . }}
           envFrom:
             - secretRef: {name: statbus-env-proxy}
           ports:

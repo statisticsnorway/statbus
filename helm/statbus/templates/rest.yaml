@@ -22,9 +22,10 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 8 }}
     spec:
+      {{- include "statbus.podCommon" . | nindent 6 }}
       containers:
         - name: rest
-          image: {{ .Values.postgrestImage }}
+          image: {{ required "postgrestImage is required (sb k8s seal writes it from docker-compose.rest.yml)" .Values.postgrestImage }}
           command: ["postgrest"]
           envFrom:
             - secretRef: {name: statbus-env-rest}

@@ -1,20 +1,21 @@
-# Prototype values (task 3rpv14). Principle L11: the chart runs exactly what
-# Docker Compose runs. Environment is not re-typed here: the installer renders
-# `docker compose config` from the site's `sb config generate` output and
-# stores each service's environment as a Secret `statbus-env-<service>`.
-# Generated Caddy files and the postgres config files become ConfigMaps.
+# StatBus chart values (task 3rpv14). Principle L11: the chart runs exactly
+# what Docker Compose runs. Environment is not re-typed here: `sb k8s seal`
+# renders each service's Compose environment into Secret statbus-env-<service>
+# and the generated Caddy and postgres files into ConfigMaps, in the site
+# repository. The templates carry these same defaults (_helpers.tpl), so a
+# site values file naming only what it changes renders on Argo CD and Flux.
 
-commitShort: ""          # image tag: COMMIT_SHORT from the generated .env
+commitShort: ""                 # required: the StatBus version (image tag)
+postgrestImage: ""              # required: written by sb k8s seal from docker-compose.rest.yml
 registry: ghcr.io/statisticsnorway
-postgrestImage: postgrest/postgrest:v14.14
 imagePullPolicy: IfNotPresent
+imagePullSecrets: []            # names of docker-registry Secrets for a private site registry
 
 db:
   storage: 20Gi
-  storageClass: ""
+  storageClass: ""              # empty: the cluster's default StorageClass
   shmSize: 1Gi
+  backupStorage: 40Gi           # snapshot volume for upgrade rollback (L8)
 proxy:
-  serviceType: LoadBalancer
+  serviceType: LoadBalancer     # ClusterIP behind an ingress with TLS passthrough
   dataStorage: 1Gi
-migrate:
-  enabled: true
