@@ -64,3 +64,4 @@ check 4: Run 46792276277 on master 287af0ee3 (workflow_run path, images pulled):
 - 2026-12-02T02:27 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T02:27 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-02T02:27 doing/review -> done (done); was doing_since: 2026-12-01T21:21; review_by: rabbit; review_since: 2026-12-02T02:27
+- 2026-12-02T02:38 review 1 acknowledged by rabbit
