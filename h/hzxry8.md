@@ -1,7 +1,7 @@
 ---
 id: hzxry8
 title: "A person can stop a running import job at once"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzk"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T19:32"
-doing_with: "pprqev"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-02T21:09"
 ---
 
 ## Goal
@@ -49,3 +47,4 @@ landed 54c3712 on master 2026-12-02: import: a person stops a running import job
 Reviewed by hibiscus 21:09: 54c3712b4 accepted. Caller identified by the role setting (PostgREST sets it to the user's email), owner or admin may stop; test 455 red/green; e2e Chromium+Firefox; slot a stop at 16000 rows in 0.13 s, next job finished. CI 54c3712b4 all success incl. Fast Tests.
 ## History
 - 2026-12-02T19:32 todo -> doing/active (take with pprqev)
+- 2026-12-02T21:09 doing/active -> done (done); was doing_since: 2026-12-02T19:32; doing_with: pprqev
