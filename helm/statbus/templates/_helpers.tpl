@@ -54,6 +54,16 @@ storage: {{ default "20Gi" $d.storage }}
 storageClass: {{ default "" $d.storageClass | quote }}
 shmSize: {{ default "1Gi" $d.shmSize }}
 backupStorage: {{ default "40Gi" $d.backupStorage }}
+memory: {{ default "8Gi" $d.memory }}
+{{- end }}
+
+{{/* db.memory as DB_MEM_LIMIT: 8Gi -> 8G (sb's unit, 1024-based like Gi). */}}
+{{- define "statbus.dbMemLimit" -}}
+{{- $m := (include "statbus.db" . | fromYaml).memory | toString -}}
+{{- if not (regexMatch "^[1-9][0-9]*(Gi|Mi)$" $m) -}}
+{{- fail (printf "db.memory %q: give whole Gi or Mi, e.g. 8Gi or 12Gi" $m) -}}
+{{- end -}}
+{{- trimSuffix "i" $m -}}
 {{- end }}
 
 {{- define "statbus.proxy" -}}
