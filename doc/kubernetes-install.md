@@ -75,9 +75,14 @@ processes of one container are denied and PostgreSQL hangs at its first start.
 Check with `journalctl -k | grep 'apparmor="DENIED" operation="signal"'`; if
 it shows, set `appArmorProfile: Unconfined` in `values-site.yaml`.
 
-Database memory: `sb config generate` sizes PostgreSQL from the machine it
-runs on. Pin it for the cluster node in `.env.config`, with a comment, e.g.
-`DB_MEM_LIMIT=4G # cluster node`.
+Database memory: `db.memory` in `values-site.yaml` (default `8Gi`, the
+minimum; `12Gi` recommended for production, as a 16 GB server gives the
+database 12G). It is the db pod's memory request and limit, and PostgreSQL
+sizes itself from the same number at start (`sb db memory-env`: shared_buffers
+1/4, effective_cache_size 3/4, as on a server). Whole `Gi` or `Mi` only.
+`DB_MEM_LIMIT` in `.env.config` has no effect on Kubernetes. Check:
+`kubectl -n statbus get pod db-0 -o jsonpath='{.spec.containers[0].resources}'`
+and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'`.
 
 ## Install
 
@@ -142,6 +147,52 @@ and the upgrader's grant on the one GitOps object
 (`sb k8s grants` writes it; source
 [`cli/internal/k8s/grants/`](../cli/internal/k8s/grants/)).
 `sb k8s apply -n <namespace>` places the site's objects in that namespace.
+
+## Restricted outbound traffic (egress proxy)
+
+Optional: `egressProxy.enabled: true` in `values-site.yaml`. The chart then
+runs pod `egress` (tinyproxy, image `statbus-egress`) and NetworkPolicies:
+
+- every StatBus pod reaches only pods of its namespace and cluster DNS;
+- only the `egress` pod leaves the cluster, on TCP 443, and it tunnels HTTPS
+  (CONNECT, no TLS interception) to the allowed hosts only, logging every
+  refusal;
+- the upgrader additionally reaches what `egressProxy.upgraderEgress` lists
+  (NetworkPolicy egress rules by address): the Kube API, the site repository
+  and the registry. Required with the upgrader. Find the Kube API with
+  `kubectl get endpoints kubernetes -n default`.
+
+App, worker, proxy and upgrader get `HTTPS_PROXY=http://egress:8888`;
+`NO_PROXY` keeps in-cluster names, the Kube API and the registry host
+direct. Image pulls are the nodes' (containerd), not the pods', and are not
+affected. The NetworkPolicies need a network plugin that enforces them (k3s
+does; check yours).
+
+Outbound hosts per component:
+
+| Component | Host | Why | Path |
+|---|---|---|---|
+| upgrader | `api.github.com`, `github.com`, `codeload.github.com` | release list, chart and version files | egress proxy |
+| upgrader | site repository (e.g. your GitLab) | upgrade commits | direct, `upgraderEgress` |
+| upgrader | registry (`registry` value, e.g. Harbor or `ghcr.io`) | preflight: the target's images exist | direct, `upgraderEgress` |
+| upgrader | Kube API | refresh and watch the GitOps tool | direct, `upgraderEgress` |
+| app, worker | `statbus.org` and subdomains | opt-in error reports and telemetry, never data | egress proxy |
+| proxy (Caddy) | `acme-v02.api.letsencrypt.org` | Let's Encrypt certificates, only without your own certificate | egress proxy, add to `egressProxy.extraHosts` |
+| nodes | registry, `docker.io` (PostgREST) | image pulls | node network, outside the chart |
+
+More hosts: `egressProxy.extraHosts: [host.example.org, "*.example.org"]`.
+
+Verify it yourself (namespace `statbus`):
+
+```sh
+# Allowed, through the proxy: prints a GitHub zen line.
+kubectl -n statbus exec deploy/upgrader -- curl -sS https://api.github.com/zen
+# Refused by the proxy (403 to CONNECT), and logged:
+kubectl -n statbus exec deploy/upgrader -- curl -sS -o /dev/null -w '%{http_code}\n' https://example.com/
+kubectl -n statbus logs deploy/egress | grep 'refused'
+# No direct way out, bypassing the proxy: times out.
+kubectl -n statbus exec deploy/worker -- sh -c 'curl -sS --noproxy "*" -m 10 https://example.com/ || echo blocked'
+```
 
 ## Upgrade
 
