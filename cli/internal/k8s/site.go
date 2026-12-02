@@ -1,0 +1,220 @@
+package k8s
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
+)
+
+// Site repository layout (design sheet 9b, L2). The site repository is the
+// record of what runs: the chart's values for this site and every object
+// `Render` produces. Secrets are stored SOPS-encrypted for the site's age
+// recipient, so the repository can live in any Git host the site trusts;
+// ConfigMaps are stored as they are.
+//
+//	values-site.yaml          commitShort and the site's chart values
+//	objects/<name>.json       ConfigMaps (plain)
+//	objects/<name>.sops.json  Secrets (data encrypted with SOPS + age)
+//	.sops.yaml                the age recipient, so `sops edit` works
+const (
+	ValuesFile = "values-site.yaml"
+	ObjectsDir = "objects"
+)
+
+// Seal writes objs into the site repository at repo, encrypting Secrets for
+// ageRecipient with the sops binary. Objects already present with the same
+// plaintext keep their ciphertext, so an unchanged Secret is no Git change.
+func Seal(repo, ageRecipient string, objs []Object) error {
+	dir := filepath.Join(repo, ObjectsDir)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	sopsCfg := fmt.Sprintf("creation_rules:\n  - path_regex: \\.sops\\.json$\n    encrypted_regex: ^(data|stringData)$\n    age: %s\n", ageRecipient)
+	if err := os.WriteFile(filepath.Join(repo, ".sops.yaml"), []byte(sopsCfg), 0644); err != nil {
+		return err
+	}
+	for _, o := range objs {
+		plain, err := json.MarshalIndent(o.Manifest, "", "  ")
+		if err != nil {
+			return err
+		}
+		base := strings.TrimSuffix(o.Name, ".json")
+		if !o.Secret {
+			if err := os.WriteFile(filepath.Join(dir, base+".json"), append(plain, '\n'), 0644); err != nil {
+				return err
+			}
+			continue
+		}
+		path := filepath.Join(dir, base+".sops.json")
+		if old, err := decryptFile(path); err == nil && sameJSON(old, plain) {
+			continue
+		}
+		cmd := exec.Command("sops", "--encrypt", "--age", ageRecipient,
+			"--encrypted-regex", "^(data|stringData)$",
+			"--input-type", "json", "--output-type", "json", "/dev/stdin")
+		cmd.Stdin = bytes.NewReader(plain)
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err != nil {
+			return fmt.Errorf("sops encrypt %s: %v: %s", o.Name, err, stderr.String())
+		}
+		if err := os.WriteFile(path, out, 0644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Unseal reads every object of the site repository, decrypting Secrets
+// with the age identity sops finds (SOPS_AGE_KEY_FILE), and returns them
+// as JSON manifests ready for kubectl apply.
+func Unseal(repo string) ([][]byte, error) {
+	entries, err := os.ReadDir(filepath.Join(repo, ObjectsDir))
+	if err != nil {
+		return nil, err
+	}
+	var out [][]byte
+	for _, e := range entries {
+		path := filepath.Join(repo, ObjectsDir, e.Name())
+		var data []byte
+		switch {
+		case strings.HasSuffix(e.Name(), ".sops.json"):
+			data, err = decryptFile(path)
+		case strings.HasSuffix(e.Name(), ".json"):
+			data, err = os.ReadFile(path)
+		default:
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", e.Name(), err)
+		}
+		out = append(out, data)
+	}
+	return out, nil
+}
+
+func decryptFile(path string) ([]byte, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	cmd := exec.Command("sops", "--decrypt", "--input-type", "json", "--output-type", "json", path)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("sops decrypt: %v: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	return out, nil
+}
+
+func sameJSON(a, b []byte) bool {
+	var x, y any
+	if json.Unmarshal(a, &x) != nil || json.Unmarshal(b, &y) != nil {
+		return false
+	}
+	xa, _ := json.Marshal(x)
+	ya, _ := json.Marshal(y)
+	return bytes.Equal(xa, ya)
+}
+
+// SetCommitShort writes the version the site runs into values-site.yaml,
+// keeping every other line the site wrote.
+func SetCommitShort(repo, commitShort string) error {
+	path := filepath.Join(repo, ValuesFile)
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		data = []byte("# The site's chart values. The upgrader changes commitShort to upgrade.\n")
+	} else if err != nil {
+		return err
+	}
+	line := fmt.Sprintf("commitShort: %q", commitShort)
+	var lines []string
+	found := false
+	for _, l := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
+		if strings.HasPrefix(l, "commitShort:") {
+			l, found = line, true
+		}
+		lines = append(lines, l)
+	}
+	if !found {
+		lines = append(lines, line)
+	}
+	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0644)
+}
+
+// CommitShort reads the version from values-site.yaml.
+func CommitShort(repo string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))
+	if err != nil {
+		return "", err
+	}
+	for _, l := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(l, "commitShort:"); ok {
+			return strings.Trim(strings.TrimSpace(v), `"'`), nil
+		}
+	}
+	return "", fmt.Errorf("commitShort missing in %s", ValuesFile)
+}
+
+// SiteRecipient returns the age recipient recorded in the site repository's
+// .sops.yaml by an earlier Seal.
+func SiteRecipient(repo string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(repo, ".sops.yaml"))
+	if err != nil {
+		return "", err
+	}
+	for _, l := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(l), "age:"); ok {
+			return strings.TrimSpace(v), nil
+		}
+	}
+	return "", fmt.Errorf("no age recipient in %s/.sops.yaml", repo)
+}
+
+// EnvCommitShort is the version the checkout's generated .env names.
+func EnvCommitShort(projDir string) (string, error) {
+	f, err := dotenv.Load(filepath.Join(projDir, ".env"))
+	if err != nil {
+		return "", err
+	}
+	v, ok := f.Get("COMMIT_SHORT")
+	if !ok || v == "" {
+		return "", fmt.Errorf("COMMIT_SHORT missing in .env: pass --version")
+	}
+	return v, nil
+}
+
+// Apply applies manifests to namespace ns with kubectl (current context),
+// creating the namespace when the credentials allow it and it is missing.
+func Apply(ns string, manifests [][]byte) error {
+	if exec.Command("kubectl", "get", "namespace", ns).Run() != nil {
+		if out, err := exec.Command("kubectl", "create", "namespace", ns).CombinedOutput(); err != nil {
+			return fmt.Errorf("namespace %s missing and not creatable: %v: %s", ns, err, out)
+		}
+	}
+	var list bytes.Buffer
+	list.WriteString(`{"apiVersion":"v1","kind":"List","items":[`)
+	for i, m := range manifests {
+		if i > 0 {
+			list.WriteByte(',')
+		}
+		list.Write(bytes.TrimSpace(m))
+	}
+	list.WriteString("]}")
+	cmd := exec.Command("kubectl", "apply", "-n", ns, "-f", "-")
+	cmd.Stdin = &list
+	cmd.Stdout = os.Stdout
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("kubectl apply: %v: %s", err, stderr.String())
+	}
+	return nil
+}
