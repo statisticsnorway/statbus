@@ -56,3 +56,4 @@ check 1: 8410dbc35 + 2d22c83ed: test 454: LU with A=nlr (own), B=survey (establi
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
 - 2026-12-02T19:43 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T19:43 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
