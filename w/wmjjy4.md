@@ -33,7 +33,7 @@ Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader r
 - [ ] Level 2 design written and approved by owner
 - [ ] Level 2 on a k8s test box: egress blocked except Zot; install and upgrade pass all gates
 - [ ] Install guide lists outbound domains per component and the Harbor proxy-cache setup
-- [ ] With egressProxy.enabled on a k3s test box: the upgrader reaches GitHub through the proxy, a request to any other host is refused and logged, and pods other than the proxy cannot reach the internet directly
+- [x] With egressProxy.enabled on a k3s test box: the upgrader reaches GitHub through the proxy, a request to any other host is refused and logged, and pods other than the proxy cannot reach the internet directly
 - [ ] The install guide tells an admin how to verify the egress restriction themselves
 
 ## Notes
@@ -43,3 +43,5 @@ Partner input 2026-12-02 (details private): Git host local; pods have no interne
 Owner 2026-12-02 20:34: ship an optional egress proxy in the chart (egressProxy.enabled), tinyproxy in our own published image, hostname allowlist: api.github.com, github.com, codeload.github.com, *.statbus.org; HTTPS CONNECT only, no TLS interception, refused hosts logged. Upgrader gets HTTPS_PROXY automatically; app/worker use it for *.statbus.org when enabled (log/telemetry are opt-in, never data). Chart NetworkPolicies: only the egress pod may leave the cluster (443); upgrader reaches egress, GitLab, Harbor; other pods no internet. Must be runnable and verifiable by us and by the partner: a gate proves allowed hosts pass and others are refused and logged.
 
 2026-12-02 20:51: recommendation sent to the partner (Harbor proxy cache for ghcr.io and docker.io; optional in-chart egress proxy allowing GitHub's three hosts and statbus.org; opt-in error reports/telemetry; registry-only release as a later test). Our own in-chart registry rejected for partners: nodes pull images, so a registry needs node-level containerd config that namespace admins cannot do. Zot stays our test stand-in for Harbor.
+
+check 6: Flux k3s box nbg1 (k3s enforces NetworkPolicy), chart d85041e1, egressProxy.enabled + upgraderEgress (Kube API, Soft Serve, ghcr ranges): upgrader HTTPS_PROXY=http://egress:8888 set automatically; curl https://api.github.com/zen via proxy -> 'Practicality beats purity.', codeload 301; https://example.com -> proxy 403 after CONNECT, egress log 'Proxying refused on filtered url "example.com:443"'; direct (--noproxy) from upgrader -> connection refused; app pod raw TCP to 93.184.215.14:443 -> ECONNREFUSED; app fetch https://www.statbus.org via proxy -> 200. Log tmp/k8s-prototype/guppy-egress-proof.log
