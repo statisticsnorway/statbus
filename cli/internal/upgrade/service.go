@@ -11417,7 +11417,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 			// evidence → empty suffix → today's reason unchanged. NEVER changes the
 			// disposition — the probe is downstream of the failure, only enriches the
 			// reason, and its own failure returns "" (leniency, never a wrong abort).
-			oomEvidence := probeMigrateOOMEvidence(ctx, projDir, displayName, migrateStart)
+			oomEvidence := probeMigrateOOMEvidence(ctx, d.runtime(), displayName, migrateStart)
 			// STATBUS-046 slice 2 (Q5): read the `sb migrate up` exit-code contract
 			// (migrate/exit_codes.go) STRUCTURALLY — 20 = deterministic SQL (B),
 			// 22 = resource/SQLSTATE-class-53 (C) → PARK on FIRST with a class-real
@@ -13245,7 +13245,7 @@ func (d *Service) failUpgradeWithFlagDisposition(ctx context.Context, id int, fa
 // effort: if the docker call hangs or fails, log via progress and move
 // on — capture must NOT block rollback's recovery path. Each per-service
 // command has its own 8s deadline.
-func captureContainerLogs(projDir string, progress *ProgressLog, services []string) {
+func captureContainerLogs(rt Runtime, projDir string, progress *ProgressLog, services []string) {
 	if progress == nil || progress.RelPath() == "" {
 		return
 	}
@@ -13259,16 +13259,16 @@ func captureContainerLogs(projDir string, progress *ProgressLog, services []stri
 
 	for _, svc := range services {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		cmd, buildErr := commandContext(ctx, projDir, "docker", "compose", "logs",
-			"--tail", "500", "--no-color", svc)
+		logs, err := rt.Logs(ctx, svc, 500)
+		out := []byte(logs)
 		path := filepath.Join(dirAbs, svc+".log")
-		if buildErr != nil {
+		var buildErr *logsCommandError
+		if errors.As(err, &buildErr) {
 			cancel()
 			progress.Write("Warning: could not construct container log command for %s: %v", svc, buildErr)
 			_ = os.WriteFile(path, []byte(fmt.Sprintf("# capture failed: %v\n", buildErr)), 0644) // best-effort diagnostic placeholder
 			continue
 		}
-		out, err := cmd.CombinedOutput()
 		cancel()
 		if err != nil && len(out) == 0 {
 			_ = os.WriteFile(path, []byte(fmt.Sprintf("# capture failed: %v\n", err)), 0644) // best-effort diagnostic placeholder
@@ -14447,7 +14447,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	// images, which may replace target-era containers. This snapshot preserves the
 	// REST 5xx body, DB startup output, and app connection-attempt logs that explain
 	// the failure before those containers and logs can disappear.
-	captureContainerLogs(projDir, progress, []string{"rest", "app", "worker", "db"})
+	captureContainerLogs(d.runtime(), projDir, progress, []string{"rest", "app", "worker", "db"})
 
 	// Stop everything before we touch the git tree or restore the DB.
 	//

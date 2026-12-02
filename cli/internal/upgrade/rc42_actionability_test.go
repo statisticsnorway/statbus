@@ -32,7 +32,7 @@ func TestCaptureContainerLogs_PathComputation(t *testing.T) {
 		t.Fatal("NewUpgradeLog returned nil or empty relPath")
 	}
 
-	captureContainerLogs(projDir, progress, []string{"svc-a", "svc-b"})
+	captureContainerLogs(dockerRuntime{projDir: projDir}, projDir, progress, []string{"svc-a", "svc-b"})
 
 	base := strings.TrimSuffix(progress.RelPath(), filepath.Ext(progress.RelPath()))
 	dir := filepath.Join(projDir, "tmp", "upgrade-logs", base+".containers")
@@ -53,7 +53,7 @@ func TestCaptureContainerLogs_PathComputation(t *testing.T) {
 // when progress is nil (no log path → no work to do).
 func TestCaptureContainerLogs_NoProgress(t *testing.T) {
 	projDir := t.TempDir()
-	captureContainerLogs(projDir, nil, []string{"svc-a"})
+	captureContainerLogs(dockerRuntime{projDir: projDir}, projDir, nil, []string{"svc-a"})
 	// Should not have created tmp/upgrade-logs at all.
 	if _, err := os.Stat(filepath.Join(projDir, "tmp", "upgrade-logs")); !os.IsNotExist(err) {
 		t.Errorf("expected no tmp/upgrade-logs created with nil progress; stat err=%v", err)

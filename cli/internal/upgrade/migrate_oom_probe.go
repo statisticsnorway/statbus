@@ -76,22 +76,24 @@ func classifyMigrateOOMEvidence(st dbContainerState, dbLogTail, displayName stri
 // pure classifier. Every failure path (docker unavailable, container gone,
 // unparseable output) returns "" — the probe's own failure NEVER changes the
 // disposition (leniency). Bounded so it cannot stall the failure path.
-func probeMigrateOOMEvidence(ctx context.Context, projDir, displayName string, migrateStart time.Time) string {
+func probeMigrateOOMEvidence(ctx context.Context, rt Runtime, displayName string, migrateStart time.Time) string {
 	pctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	st, ok := inspectDBContainerState(pctx, projDir)
+	st, ok := rt.KilledForMemory(pctx, "db")
 	if !ok {
 		return ""
 	}
-	return classifyMigrateOOMEvidence(st, dbLogTail(pctx, projDir, 200), displayName, migrateStart)
+	return classifyMigrateOOMEvidence(st, dbLogTail(pctx, rt, 200), displayName, migrateStart)
 }
 
-// inspectDBContainerState reads `docker inspect .State` for the db service's
-// container (via `docker compose ps --all --quiet db` — --all so a stopped/killed
-// container is still found). Returns ok=false on any docker/parse failure.
-func inspectDBContainerState(ctx context.Context, projDir string) (dbContainerState, bool) {
+// KilledForMemory is the server form of Runtime.KilledForMemory: it reads
+// `docker inspect .State` for the service's container (via `docker compose ps
+// --all --quiet <service>` — --all so a stopped/killed container is still
+// found). Returns ok=false on any docker/parse failure.
+func (r dockerRuntime) KilledForMemory(ctx context.Context, service string) (dbContainerState, bool) {
+	projDir := r.projDir
 	var st dbContainerState
-	idCmd, buildErr := commandContext(ctx, projDir, "docker", "compose", "ps", "--all", "--quiet", "db")
+	idCmd, buildErr := commandContext(ctx, projDir, "docker", "compose", "ps", "--all", "--quiet", service)
 	if buildErr != nil {
 		return st, false
 	}
@@ -131,17 +133,24 @@ func inspectDBContainerState(ctx context.Context, projDir string) (dbContainerSt
 	return st, true
 }
 
-// dbLogTail returns the last `lines` of the db service's docker logs, or "" on
+// dbLogTail returns the last `lines` of the db service's logs, or "" on
 // failure (the classifier then finds no log signature → leniency).
-func dbLogTail(ctx context.Context, projDir string, lines int) string {
-	cmd, buildErr := commandContext(ctx, projDir, "docker", "compose", "logs",
-		"--tail", fmt.Sprintf("%d", lines), "--no-color", "db")
-	if buildErr != nil {
-		return ""
-	}
-	out, err := cmd.CombinedOutput()
+func dbLogTail(ctx context.Context, rt Runtime, lines int) string {
+	out, err := rt.Logs(ctx, "db", lines)
 	if err != nil && len(out) == 0 {
 		return ""
 	}
-	return string(out)
+	return out
+}
+
+// Logs is the server form of Runtime.Logs: `docker compose logs --tail <n>
+// --no-color <service>`, stdout and stderr combined.
+func (r dockerRuntime) Logs(ctx context.Context, service string, lines int) (string, error) {
+	cmd, buildErr := commandContext(ctx, r.projDir, "docker", "compose", "logs",
+		"--tail", fmt.Sprintf("%d", lines), "--no-color", service)
+	if buildErr != nil {
+		return "", &logsCommandError{err: buildErr}
+	}
+	out, err := cmd.CombinedOutput()
+	return string(out), err
 }
