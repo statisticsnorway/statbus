@@ -353,7 +353,7 @@ const pinnedReexecMarker = "authority:pinned-reexec"
 var allowedDynamicSyscallExecHandoffs = map[string]approvedLaunch{
 	"cmd/psql.go:psqlCmd.RunE":                       {Count: 1, Reason: "psql command hands the process to the resolved database client binary"},
 	"internal/freshness/rebuild.go:RebuildAndReexec": {Count: 1, Reason: "freshness rebuild hands the process to the newly rebuilt sb binary"},
-	"internal/upgrade/service.go:executeUpgrade":     {Count: 1, Reason: "recovery re-exec handoff after binary swap"},
+	"internal/upgrade/exec.go:Handover":              {Count: 1, Reason: "dockerRuntime.Handover recovery re-exec handoff after binary swap (executeUpgrade)"},
 }
 
 // These are pre-existing, explicit user/configuration command facilities rather
@@ -1271,13 +1271,13 @@ func TestTypedComposeAuthorityRejectsRoutingReleaseGoBuildThroughUpgradeRunner(t
 
 func TestTypedComposeAuthorityRejectsSecondDynamicSyscallExecInPinnedFunction(t *testing.T) {
 	cliDir := thisRepoFile(t, "cli")
-	overlay := authorityOverlay(t, cliDir, "internal/upgrade/service.go", func(source string) string {
+	overlay := authorityOverlay(t, cliDir, "internal/upgrade/exec.go", func(source string) string {
 		anchor := "\t// authority:pinned-reexec\n\tif err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {\n"
 		mutation := "\t_ = syscall.Exec(sbPath, os.Args, os.Environ())\n"
 		return strings.Replace(source, anchor, mutation+anchor, 1)
 	})
 	err := typedAuthorityViolation(cliDir, overlay)
-	if err == nil || !strings.Contains(err.Error(), "dynamic syscall.Exec executable at internal/upgrade/service.go:executeUpgrade") {
+	if err == nil || !strings.Contains(err.Error(), "dynamic syscall.Exec executable at internal/upgrade/exec.go:Handover") {
 		t.Fatalf("second dynamic syscall.Exec mutation survived: %v", err)
 	}
 }
@@ -1295,13 +1295,13 @@ func TestTypedComposeAuthorityRejectsMissingPinnedReexecMarker(t *testing.T) {
 
 func TestTypedComposeAuthorityRejectsPinnedMarkerOnRogueCall(t *testing.T) {
 	cliDir := thisRepoFile(t, "cli")
-	overlay := authorityOverlay(t, cliDir, "internal/upgrade/service.go", func(source string) string {
+	overlay := authorityOverlay(t, cliDir, "internal/upgrade/exec.go", func(source string) string {
 		anchor := "\t// authority:pinned-reexec\n\tif err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {\n"
 		mutation := "\t// authority:pinned-reexec\n\t_ = syscall.Exec(\"git\", []string{\"git\", \"status\"}, os.Environ())\n"
 		return strings.Replace(source, anchor, mutation+anchor, 1)
 	})
 	err := typedAuthorityViolation(cliDir, overlay)
-	if err == nil || !strings.Contains(err.Error(), "marker at internal/upgrade/service.go") || !strings.Contains(err.Error(), "is not adjacent to an allowed dynamic syscall.Exec handoff") {
+	if err == nil || !strings.Contains(err.Error(), "marker at internal/upgrade/exec.go") || !strings.Contains(err.Error(), "is not adjacent to an allowed dynamic syscall.Exec handoff") {
 		t.Fatalf("rogue pinned re-exec marker mutation survived: %v", err)
 	}
 }
