@@ -35,6 +35,12 @@ type Runtime interface {
 	// nil when this process has no successor to hand to.
 	Handover(ctx context.Context, plan HandoverPlan) error
 
+	// DataPaths names where the snapshot copy reads the database (pgdata)
+	// and keeps its snapshots. On a server pgdata is the database's Docker
+	// volume, mounted into the copy's helper container; on Kubernetes both
+	// are paths mounted into the upgrader pod.
+	DataPaths() (pgdata, snapshots string)
+
 	// Logs returns the last lines of a service's output. On a failed read it
 	// returns whatever output was captured together with the error; a
 	// *logsCommandError marks a command that could not be constructed.
