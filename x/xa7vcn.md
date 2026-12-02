@@ -1,15 +1,20 @@
 ---
 id: xa7vcn
 title: "Import data page shows every warning, also those with no value"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T14:16"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [ ] On dev job 16, rows 142, 143 and 149 show both their birth-date and their region warning, as in the Excel download
 
 ## Notes
+
+
+## History
+- 2026-12-02T14:16 todo -> doing/active (take)
