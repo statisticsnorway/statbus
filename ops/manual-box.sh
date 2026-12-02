@@ -26,6 +26,12 @@
 #                              an install can start with no certificate to find
 #   ops/manual-box.sh guide    print the test walkthrough (setup, certificate,
 #                              install, health, uninstall)
+#   ops/manual-box.sh offline  cut the box off the internet the way an
+#                              administrator would: a Hetzner Cloud firewall
+#                              that drops all outbound traffic and all inbound
+#                              except SSH on the box's ssh port, so logins
+#                              (and the open tmux session) keep working
+#   ops/manual-box.sh online   remove that firewall: full internet again
 #   ops/manual-box.sh rebuild  wipe it back to a blank Ubuntu 26.04 (same IP)
 #   ops/manual-box.sh down     delete it (billing stops)
 #   ops/manual-box.sh status   (or info) the box: address, live logins, ssh
@@ -152,9 +158,31 @@ Logins now:   ${logins:-none answer yet}
 
 Log in:       ops/manual-box.sh ssh [user]      (logged tmux session, default $login_user)
 Plain ssh:    ssh -p $ssh_port <user>@$ip
+Internet:     $(net_state)
 Session log:  $log
 Walkthrough:  ops/manual-box.sh guide
 EOF
+}
+
+# The firewall 'offline' applies. Hetzner Cloud firewalls are stateful and,
+# per direction, drop whatever no rule allows once that direction has a rule.
+# Inbound: only the ssh port. Outbound: one rule to a documentation address
+# (192.0.2.1, TEST-NET-1, reaches nothing), so every real destination is
+# dropped. Replies to the allowed inbound SSH still flow.
+fw_name="$name-offline"
+net_state() {
+    if hcloud firewall describe "$fw_name" -o json 2>/dev/null \
+        | jq -e '[.applied_to[]? | select(.type == "server")] | length > 0' >/dev/null 2>&1; then
+        echo "OFFLINE (firewall $fw_name: only SSH on port $ssh_port in, nothing out; undo: ops/manual-box.sh online)"
+    else
+        echo "online"
+    fi
+}
+fw_rules() {
+    printf '%s\n' "[
+  {\"direction\": \"in\", \"protocol\": \"tcp\", \"port\": \"$ssh_port\", \"source_ips\": [\"0.0.0.0/0\", \"::/0\"], \"description\": \"SSH only\"},
+  {\"direction\": \"out\", \"protocol\": \"tcp\", \"port\": \"9\", \"destination_ips\": [\"192.0.2.1/32\"], \"description\": \"nothing real: all other egress is dropped\"}
+]"
 }
 
 # The operator walkthrough for a manual test run, so the box carries its own
@@ -376,6 +404,31 @@ REMOTE
 guide)
     guide_text
     ;;
+offline)
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
+    require_ours "$server"
+    if hcloud firewall describe "$fw_name" >/dev/null 2>&1; then
+        hcloud firewall replace-rules "$fw_name" --rules-file <(fw_rules) >/dev/null
+    else
+        hcloud firewall create --name "$fw_name" --label "$label" --rules-file <(fw_rules) >/dev/null
+    fi
+    if [ "$(net_state)" = online ]; then
+        hcloud firewall apply-to-resource "$fw_name" --type server --server "$name" >/dev/null
+    fi
+    echo "Internet: $(net_state)"
+    ;;
+online)
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
+    require_ours "$server"
+    if hcloud firewall describe "$fw_name" >/dev/null 2>&1; then
+        [ "$(net_state)" = online ] \
+            || hcloud firewall remove-from-resource "$fw_name" --type server --server "$name" >/dev/null
+        hcloud firewall delete "$fw_name" >/dev/null
+    fi
+    echo "Internet: $(net_state)"
+    ;;
 rebuild)
     server=$(describe)
     [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
@@ -391,6 +444,7 @@ down)
     require_ours "$server"
     ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
     hcloud server delete "$name" >/dev/null
+    hcloud firewall delete "$fw_name" >/dev/null 2>&1 || true
     ssh-keygen -R "$ip" >/dev/null 2>&1 || true
     ssh-keygen -R "[$ip]:$ssh_port" >/dev/null 2>&1 || true
     echo "Deleted $name ($ip). Billing has stopped."
