@@ -67,5 +67,6 @@ check 2: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rul
 check 3: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 check 4: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 check 5: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
+landed bf662a3 on master 2026-12-02: db: check functions mod11_weights_2_7 and luhn as one inlined expression…
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
