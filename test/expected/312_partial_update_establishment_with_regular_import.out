@@ -150,7 +150,7 @@ state        | processed
 errors       | {                                        +
              | }
 merge_status | {                                        +
-             |     "establishment": "SKIPPED_IDENTICAL",+
+             |     "establishment": "APPLIED",          +
              |     "stat_turnover": "APPLIED"           +
              | }
 -[ RECORD 2 ]+------------------------------------------
@@ -160,7 +160,7 @@ state        | processed
 errors       | {                                        +
              | }
 merge_status | {                                        +
-             |     "establishment": "SKIPPED_IDENTICAL",+
+             |     "establishment": "APPLIED",          +
              |     "stat_turnover": "APPLIED"           +
              | }
 -[ RECORD 3 ]+------------------------------------------
@@ -170,7 +170,7 @@ state        | processed
 errors       | {                                        +
              | }
 merge_status | {                                        +
-             |     "establishment": "SKIPPED_IDENTICAL",+
+             |     "establishment": "APPLIED",          +
              |     "stat_turnover": "APPLIED"           +
              | }
 -[ RECORD 4 ]+------------------------------------------
