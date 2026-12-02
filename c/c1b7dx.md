@@ -27,7 +27,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 ## Depends on
 - 3rpv14
 ## Acceptance
-- [ ] sb upgrade service calls one apply interface with a Docker and a Git implementation
+- [ ] ~~sb upgrade service calls one apply interface with a Docker and a Git implementation~~ (not relevant: replaced by the check naming the Runtime jobs, snail, 2026-12-02)
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
 - [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
