@@ -61,6 +61,9 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | argo | killed-during-rollback | aa8ade9a -> a1769fad | PASS |
 | 2026-12-02 | flux | missing-images (upgrader pod) | 52d606d1 -> deadbeef | PASS |
 | 2026-12-02 | flux | happy-upgrade (upgrader pod) | 52d606d1 -> 3ebeced9 | PASS: snapshot 1 s, commit, the new upgrader pod resumed 5 s later and finished |
+| 2026-12-02 | flux | killed-after-commit (upgrader pod) | 3ebeced9 -> e27f9c08 | PASS |
+| 2026-12-02 | flux | failed-migration (upgrader pod) | e27f9c08 -> cc3289b5 | PASS (fixture changed data, then failed; snapshot restored) |
+| 2026-12-02 | flux | killed-during-rollback (upgrader pod) | e27f9c08 -> cc3289b5 | PASS: the next pod resumed at rolling-back, restored, finished |
 
 ## Not covered yet
 
