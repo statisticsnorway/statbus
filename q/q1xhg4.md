@@ -1,0 +1,34 @@
+---
+id: q1xhg4
+title: "Review approves OK rows only, or OK and warning rows"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+A job in review offers 'Approve OK rows' and 'Approve OK and warning rows', each with its row count, beside Reject.
+
+## Purpose
+Owner 2026-12-02: when reviewing, a person must choose which set goes in; today Approve takes every row without an error, so rows with warnings (a value left empty: a missing region, an unknown code) go in whether or not the person wants them.
+
+## Principle
+The person decides which rows are processed. 'Approve OK and warning rows' is today's Approve. 'Approve OK rows' processes only rows with neither error nor warning; rows with warnings are skipped (action skip), counted and listed as skipped with their warnings, so they can be fixed and loaded again. Rows with errors never go in. Each button shows how many rows it processes. Same choice on the job list and the job's data page.
+
+## Details
+import_data_state: pending, analysing, analysed, processing, processed, error; import_row_action_type: use, skip. Approve today sets import_job.state = 'approved' (app/src/app/import/jobs/page.tsx handleApproveReject, app/src/app/import/jobs/[jobSlug]/data/page.tsx Approve/Reject bar). The choice must be recorded on the job (who chose which) and reach processing in SQL. b06srr (warnings counted on error rows, combined filters) is related.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test: a job with OK, warning and error rows approved as 'OK rows' processes only the OK rows and marks the warning rows skipped; approved as 'OK and warning rows' it processes both; red before, green after
+- [ ] The job list and the data page show both buttons with their row counts, and the job records which was chosen; checked in Chromium and Firefox
+- [ ] A job approved as 'OK rows' shows its skipped warning rows with their warnings, and they can be downloaded to fix and load again
+
+## Notes
