@@ -48,5 +48,6 @@ check 1: test/sql/456: rename custom data source ds456 and sector 9456, data_sou
 check 2: app/src/app/search/__tests__/filter-option-labels.test.tsx: 6 filters render 'Name (CODE)', two rows with one name give two options; 6/6 red before (names only), green after
 check 3: tests/e2e/search-filters-show-current-names.spec.ts on slot b dev server: renamed custom data source e2eds in /admin/data-sources, /search Data Source filter shows 'E2E renamed … (e2eds)'; passed in chromium and firefox
 check 4: Country filter uses countryOptions via countryFilterOptions(rows, settings.country_id): e2e checks first option is 'Morocco (MA)' (domestic) in chromium and firefox; unit test checks order
+d6256d0e8 + d7872e82e. Design: <list>_used_row tables keep only the ids the worker derives (PK id); <list>_used views join them to the list table by PK, reading name/code/enabled live. Chosen over a refresh trigger: the used-row tables are small, a PK join costs what reading the copy did, and no trigger on six list tables. region's in-place rename UPDATE in worker.log_region_change removed (view reads the name). Fast suite 148 ok before doc regen, then 002/015/016 regenerated and green; app jest 756/756, tsc and lint clean.
 ## History
 - 2026-12-02T19:46 todo -> doing/active (take with pprqev)
