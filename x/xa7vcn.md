@@ -32,7 +32,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 ## Depends on
 
 ## Acceptance
-- [ ] A Playwright test imports a row whose only warning is a missing region and sees 'Physical region' with 'missing' in its Warnings cell, failing before the fix
+- [x] A Playwright test imports a row whose only warning is a missing region and sees 'Physical region' with 'missing' in its Warnings cell, failing before the fix
 - [ ] ~~In that test the Physical Region column header and the warned row's region cell carry the warning colour~~ (not relevant: Owner 14:15: the header keeps its meaning (job-level column warning); only the warned row's cell is marked, hibiscus, 2026-12-02)
 - [ ] ~~On dev job 16, rows 142, 143 and 149 show both their birth-date and their region warning, as in the Excel download~~ (not relevant: Restated as post-fix verification, hibiscus, 2026-12-02)
 - [ ] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
@@ -44,5 +44,6 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 Job 38 (Morocco sample on slot test, owner 15:41): the 7 unused columns have no data table columns and no row warnings (tmp/job38-check.txt). Count quirk filed as its own task (owner 15:45: finish what is open first).
 
 
+check 1: b17a010da: e2e import-data-shows-every-warning sees the missing-region warning ('missing', expanded names physical_region_code); red on the old display (tmp/xa7vcn-red.log: expected /missing/), green Chromium+Firefox on f86a9389e (tmp/xa7vcn-green2-*.log)
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
