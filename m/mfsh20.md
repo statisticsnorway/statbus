@@ -43,5 +43,6 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 
 Delegated 2026-12-02 20:21 to stallion in statbus_b.
 stallion 20:21: design sent to hibiscus (tables/columns, external_ident_value_error, ident_check schema + discovery, exemptions keyed by type+value, preview/apply confirm RPCs, trigger + analyse_external_idents, regulex MIT). Waiting for go before building.
+Stallion's design 20:21 (summary): external_ident_type gains value_expression, check_function, rule_message, rule_since; one function public.external_ident_value_error(type_id, value) used by import analysis, the edit guard and the admin tester; schema ident_check with shipped mod11 and luhn, installation functions discovered from pg_proc there, kept by upgrade and reset; exemptions in public.external_ident_exemption keyed by (type, value), unique per type like the identifier itself; preview RPC then apply RPC with the confirmed count; BEFORE trigger on external_ident as last guard; regulex (MIT) or regexp-tree (MIT) only explains, the database decides. Hibiscus review points: store the check function by name (text, validated) rather than regprocedure, since dropping an installation function leaves a dangling oid; measure the row guard on a large import (dynamic EXECUTE per row). Presented to owner.
 ## History
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
