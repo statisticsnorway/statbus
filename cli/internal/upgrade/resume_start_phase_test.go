@@ -65,11 +65,11 @@ func TestRunStartupOrder_B1AndBootMigrateActivePhase(t *testing.T) {
 	bootMigrateIdx := strings.Index(run, `"boot-migrate-up"`)
 
 	for name, idx := range map[string]int{
-		`d.host().Notify("READY=1")`:       readyIdx,
-		"d.recoverStartupFlag(ctx)": recoverIdx,
-		`"LISTEN upgrade_check"`:    listenCheckIdx,
-		`"LISTEN upgrade_apply"`:    listenApplyIdx,
-		`"boot-migrate-up"`:         bootMigrateIdx,
+		`d.host().Notify("READY=1")`: readyIdx,
+		"d.recoverStartupFlag(ctx)":  recoverIdx,
+		`"LISTEN upgrade_check"`:     listenCheckIdx,
+		`"LISTEN upgrade_apply"`:     listenApplyIdx,
+		`"boot-migrate-up"`:          bootMigrateIdx,
 	} {
 		if idx < 0 {
 			t.Fatalf("Service.Run missing %s — test is stale", name)
@@ -140,7 +140,7 @@ func TestBootMigrateWatchdogCover_SourceOrder(t *testing.T) {
 	recoverIdx := strings.Index(run, "d.recoverStartupFlag(ctx)")
 
 	for name, idx := range map[string]int{
-		`d.host().Notify("READY=1")`:                       readyIdx,
+		`d.host().Notify("READY=1")`:                readyIdx,
 		"bootMigrate ticker arm (nil progress)":     tickerArmIdx,
 		`"boot-migrate-up"`:                         bootMigrateIdx,
 		"MigrateUpTimeout at the boot-migrate call": timeoutIdx,
