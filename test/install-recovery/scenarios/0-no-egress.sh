@@ -17,6 +17,8 @@
 #       github.com', the upgrader stays active with NRestarts unchanged;
 #     schedule the candidate --recreate -> the row fails within ~30 s with an
 #       error starting 'Not started: cannot reach';
+#     ./sb install with the upgrader running -> exit 0 in one run, upgrader
+#       active (the owner's refused install);
 #     stop the upgrader, schedule it again (it stays scheduled), run
 #       ./sb install -> exit 0 in one run, the row superseded with error
 #       'Not started: superseded by ./sb install';
@@ -165,6 +167,15 @@ for mode in $NO_EGRESS_MODES; do
     echo "  ✓ row failed fast: $ERR"
     [ "$(active)" = active ] || fail "upgrader not active after the offline schedule"
     [ "$(nrestarts)" = "$R0" ] || fail "upgrader restarted after the offline schedule"
+
+    # The owner's step 6: ./sb install with the upgrader running, right after
+    # a schedule while offline. One run, exit 0, upgrader active afterwards.
+    echo "── ./sb install with the upgrader running, offline ──"
+    INSTALL_OUT=$(mktemp)
+    install_rerun >"$INSTALL_OUT" 2>&1 || { cat "$INSTALL_OUT" >&2; fail "./sb install offline with the upgrader running did not exit 0 in one run"; }
+    rm -f "$INSTALL_OUT"
+    [ "$(active)" = active ] || fail "upgrader not active after ./sb install with the upgrader running"
+    echo "  ✓ ./sb install exit 0 with the upgrader running; upgrader active"
 
     echo "── schedule again with the upgrader stopped, then one ./sb install ──"
     VM_EXEC systemctl --user stop "$UNIT"
