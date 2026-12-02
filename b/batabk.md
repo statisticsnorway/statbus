@@ -12,10 +12,12 @@ created: 2026-11-29
 updated: 2026-11-29
 doing_with: "pprqev"
 doing_since: "2026-12-02T19:31"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-02T19:41"
 ---
 
 ## Goal
@@ -37,7 +39,7 @@ Seen by the owner on BERGEN KOMMUNE, enterprise 775172 (2026 frame). Links page 
 - [ ] ~~The owner has approved the design (layout, which unit types, many contributors, blank own value) before it is built~~ (not relevant: Owner approved the narrowed design 2026-12-02 19:02 (Notes), hibiscus, 2026-12-02)
 - [x] On a legal unit with establishments, the Statistical variables page shows the own value and under it 'Σ N' for a sum variable and 'Σ N = max(own, establishments)' for a max variable, with the same ⓘ popover as the Links tree; a unit test of the display is red before and green after
 - [x] On an enterprise the page shows its Σ for each variable the same way, read-only
-- [ ] Checked in Firefox on a slot with real data (a sum and a max variable)
+- [x] Checked in Firefox on a slot with real data (a sum and a max variable)
 
 ## Notes
 
@@ -56,5 +58,7 @@ Worker 9e53b684f: gap closed. Entered turnover through the app (Playwright UI, t
 landed 9e53b68 on master 2026-12-02: app: e2e checks a sum variable's plain Σ on the Statistical variables page…
 check 3: 6567f5d8: legal unit CHSNOR AS shows own value and 'Σ 26 = max(26, 26)' for employees (max) and 'Σ 1 234' for turnover (sum: 1000 own + 234 establishment) with the Links tree's ⓘ popover; statistical-variables-total.test.tsx 4/4 red before, green after
 check 4: Enterprise page shows its Σ read-only with 'Σ = Σ legal units' popover (tmp/batabk-ent-*.png)
+check 5: statistical-variables-total.spec.ts (max and sum, 9e53b684) green in Chromium and Firefox on test.statbus.org:3031; tmp/batabk-{lu,ent,sum}-{chromium,firefox}.png
 ## History
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
+- 2026-12-02T19:41 doing/active -> doing/review (review: hibiscus ticked the last own check)
