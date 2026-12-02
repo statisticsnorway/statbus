@@ -1,15 +1,21 @@
 ---
 id: mfsh20
 title: "Identifier types validate their values: expression, check function, exemptions"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-02
 updated: 2026-12-02
+doing_with: "pprqev"
+doing_since: "2026-12-02T20:20"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 - [ ] The admin page writes and recognises the simple forms, shows custom expressions in the tester, and the tester's results match import analysis for the same samples; checked in Chromium and Firefox
 
 ## Notes
+
+
+## History
+- 2026-12-02T20:20 todo -> doing/active (take with pprqev)
