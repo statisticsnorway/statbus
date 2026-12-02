@@ -25,6 +25,13 @@ db:
 proxy:
   serviceType: LoadBalancer     # ClusterIP behind an ingress with TLS passthrough
   dataStorage: 1Gi
+# The upgrader pod (templates/upgrader.yaml): where sb runs, as on a
+# server's host. Needs Secret statbus-site-deploy-key (identity, known_hosts).
+upgrader:
+  enabled: false
+  repo: ""                      # site repository URL the upgrader pushes to (ssh://...)
+  gitops: argocd                # argocd or flux: which tool applies the site repository
+  siteURL: ""                   # https://<SITE_DOMAIN>, for the maintenance page check
 # Traefik in front, TLS passed through to Caddy by SNI (partner stack, 9i).
 # Set proxy.serviceType: ClusterIP with it.
 traefikPassthrough:

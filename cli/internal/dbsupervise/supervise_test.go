@@ -2,9 +2,6 @@ package dbsupervise
 
 import (
 	"context"
-	"encoding/json"
-	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,117 +20,124 @@ trap 'echo clean > "$DATA/shutdown"; exit 0' INT
 while :; do sleep 0.05; done
 `
 
-func TestSnapshotAndRestoreKeepTheContainerRunning(t *testing.T) {
-	if _, err := exec.LookPath("rsync"); err != nil {
-		t.Skip("rsync not installed")
-	}
+type rig struct {
+	t            *testing.T
+	data, backup string
+	vol          Volumes
+}
+
+func newRig(t *testing.T) *rig {
 	dir := t.TempDir()
-	data, backup := filepath.Join(dir, "data"), filepath.Join(dir, "backup")
-	for _, d := range []string{data, backup} {
+	r := &rig{t: t, data: filepath.Join(dir, "data"), backup: filepath.Join(dir, "backup")}
+	for _, d := range []string{r.data, r.backup} {
 		if err := os.MkdirAll(d, 0700); err != nil {
 			t.Fatal(err)
 		}
 	}
-	script := filepath.Join(dir, "postgres.sh")
-	if err := os.WriteFile(script, []byte(fakePostgres), 0755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("DATA", data)
-	write := func(name, content string) {
-		if err := os.WriteFile(filepath.Join(data, name), []byte(content), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("PG_VERSION", "18\n")
-	write("table", "before upgrade\n")
+	r.vol = Volumes{DataDir: r.data, BackupDir: r.backup}
+	t.Setenv("DATA", r.data)
+	return r
+}
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+func (r *rig) write(name, content string) {
+	r.t.Helper()
+	if err := os.WriteFile(filepath.Join(r.data, name), []byte(content), 0600); err != nil {
+		r.t.Fatal(err)
 	}
-	addr := ln.Addr().String()
-	ln.Close()
-	token := "0123456789abcdef0123"
-	s, err := New(Config{Command: []string{script}, DataDir: data, BackupDir: backup, Listen: addr, Token: token, StopWait: 5 * time.Second})
-	if err != nil {
-		t.Fatal(err)
+}
+
+func (r *rig) read(name string) string {
+	b, _ := os.ReadFile(filepath.Join(r.data, name))
+	return string(b)
+}
+
+// pid waits for the next start of the fake postgres and consumes its PID.
+func (r *rig) pid() int {
+	r.t.Helper()
+	for i := 0; i < 100; i++ {
+		b, err := os.ReadFile(filepath.Join(r.data, "pid"))
+		if n, cerr := strconv.Atoi(strings.TrimSpace(string(b))); err == nil && cerr == nil {
+			_ = os.Remove(filepath.Join(r.data, "pid"))
+			return n
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	r.t.Fatal("postgres did not start")
+	return 0
+}
+
+func (r *rig) start(ctx context.Context) chan int {
+	script := filepath.Join(filepath.Dir(r.data), "postgres.sh")
+	if err := os.WriteFile(script, []byte(fakePostgres), 0755); err != nil {
+		r.t.Fatal(err)
+	}
+	s, err := New(Config{Command: []string{script}, BackupDir: r.backup, StopWait: 5 * time.Second, Poll: 50 * time.Millisecond})
+	if err != nil {
+		r.t.Fatal(err)
+	}
 	done := make(chan int, 1)
 	go func() { done <- s.Run(ctx) }()
+	return done
+}
 
-	call := func(method, path, tok string) (int, map[string]any) {
-		t.Helper()
-		var resp *http.Response
-		for i := 0; i < 50; i++ {
-			req, _ := http.NewRequest(method, "http://"+addr+path, nil)
-			req.Header.Set("Authorization", "Bearer "+tok)
-			resp, err = http.DefaultClient.Do(req)
-			if err == nil {
-				break
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer resp.Body.Close()
-		var body map[string]any
-		_ = json.NewDecoder(resp.Body).Decode(&body)
-		return resp.StatusCode, body
+// The upgrade's sequence on either runtime: hold, snapshot, release; the
+// failed migration changes data; hold, restore, release. The container
+// stays up throughout and PostgreSQL gets a fast shutdown each time.
+func TestHoldSnapshotRestoreKeepTheContainerRunning(t *testing.T) {
+	if _, err := exec.LookPath("rsync"); err != nil {
+		t.Skip("rsync not installed")
 	}
-	pid := func() int {
-		t.Helper()
-		for i := 0; i < 50; i++ {
-			b, err := os.ReadFile(filepath.Join(data, "pid"))
-			if n, cerr := strconv.Atoi(strings.TrimSpace(string(b))); err == nil && cerr == nil {
-				// Consumed, so the next call waits for the next start.
-				_ = os.Remove(filepath.Join(data, "pid"))
-				return n
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
-		t.Fatal("no pid")
-		return 0
-	}
+	r := newRig(t)
+	r.write("PG_VERSION", "18\n")
+	r.write("table", "before upgrade\n")
+	ctx, cancel := context.WithCancel(context.Background())
+	done := r.start(ctx)
+	first := r.pid()
 
-	if code, _ := call("GET", "/status", "wrong-token-xxxxxxxx"); code != http.StatusUnauthorized {
-		t.Fatalf("wrong token: %d", code)
+	if err := r.vol.Restore(); err == nil {
+		t.Fatal("restore without a snapshot must refuse")
 	}
-	if code, body := call("POST", "/restore", token); code != http.StatusConflict {
-		t.Fatalf("restore without snapshot must refuse, got %d %v", code, body)
+	if err := r.vol.Hold("snapshot before upgrade", 5*time.Second); err != nil {
+		t.Fatal(err)
 	}
-	first := pid()
-
-	if code, body := call("POST", "/snapshot", token); code != 200 || body["path"] != filepath.Join(backup, Active) {
-		t.Fatalf("snapshot: %d %v", code, body)
+	if r.read("shutdown") != "clean\n" {
+		t.Fatal("postgres was not given a fast shutdown before the hold was reported")
 	}
-	if b, _ := os.ReadFile(filepath.Join(data, "shutdown")); string(b) != "clean\n" {
-		t.Fatal("postgres was not given a fast shutdown before the snapshot")
+	if path, err := r.vol.Snapshot(); err != nil || path != filepath.Join(r.backup, Active) {
+		t.Fatalf("snapshot: %q %v", path, err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(backup, Active, "table")); string(b) != "before upgrade\n" {
-		t.Fatalf("snapshot content %q", b)
+	if err := r.vol.Release(); err != nil {
+		t.Fatal(err)
 	}
-	second := pid()
+	second := r.pid()
 	if second == first {
-		t.Fatal("postgres was not started again after the snapshot")
+		t.Fatal("postgres was not started again after the release")
+	}
+	if _, err := os.Stat(filepath.Join(r.backup, HeldFile)); !os.IsNotExist(err) {
+		t.Fatal("held marker left after postgres started again")
 	}
 
-	write("table", "half-migrated\n")
-	write("new-file", "from failed migration\n")
-	if code, body := call("POST", "/restore", token); code != 200 {
-		t.Fatalf("restore: %d %v", code, body)
+	r.write("table", "half-migrated\n")
+	r.write("new-file", "from failed migration\n")
+	if err := r.vol.Hold("rollback", 5*time.Second); err != nil {
+		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(data, "table")); string(b) != "before upgrade\n" {
-		t.Fatalf("restored content %q", b)
+	if err := r.vol.Restore(); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(data, "new-file")); !os.IsNotExist(err) {
+	if r.read("table") != "before upgrade\n" {
+		t.Fatalf("restored content %q", r.read("table"))
+	}
+	if _, err := os.Stat(filepath.Join(r.data, "new-file")); !os.IsNotExist(err) {
 		t.Fatal("restore kept a file the snapshot does not have")
 	}
-	if code, body := call("GET", "/status", token); code != 200 || body["state"] != "running" || body["snapshot"] == "" {
-		t.Fatalf("status after restore: %d %v", code, body)
+	if r.vol.RestoreInterrupted() {
+		t.Fatal("restore marker left after a finished restore")
 	}
-	if pid() == second {
+	if err := r.vol.Release(); err != nil {
+		t.Fatal(err)
+	}
+	if r.pid() == second {
 		t.Fatal("postgres was not started again after the restore")
 	}
 
@@ -148,73 +152,39 @@ func TestSnapshotAndRestoreKeepTheContainerRunning(t *testing.T) {
 	}
 }
 
+// A db container that starts while a hold is set (pod rescheduled or
+// restarted mid-restore) keeps PostgreSQL stopped and says so; PostgreSQL
+// starts only when the upgrader releases.
+func TestHoldSetAtStartKeepsPostgresStopped(t *testing.T) {
+	r := newRig(t)
+	if err := os.WriteFile(filepath.Join(r.backup, HoldFile), []byte("restore in progress\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := r.start(ctx)
+	if err := r.vol.Hold("upgrader re-run", 5*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if _, err := os.Stat(filepath.Join(r.data, "pid")); err == nil {
+		t.Fatal("postgres started while the hold was set")
+	}
+	if err := r.vol.Release(); err != nil {
+		t.Fatal(err)
+	}
+	r.pid()
+	cancel()
+	<-done
+}
+
 func TestContainerExitsWithPostgresExitCode(t *testing.T) {
 	dir := t.TempDir()
-	s, err := New(Config{Command: []string{"sh", "-c", "exit 3"}, DataDir: dir, BackupDir: dir, Listen: "127.0.0.1:0", Token: "0123456789abcdef"})
+	s, err := New(Config{Command: []string{"sh", "-c", "exit 3"}, BackupDir: dir})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if code := s.Run(context.Background()); code != 3 {
 		t.Fatalf("exit code %d, want postgres's own 3", code)
-	}
-}
-
-// A container killed during a restore finishes it when it starts again,
-// before PostgreSQL sees a directory that is part old, part snapshot.
-func TestInterruptedRestoreIsFinishedBeforePostgresStarts(t *testing.T) {
-	if _, err := exec.LookPath("rsync"); err != nil {
-		t.Skip("rsync not installed")
-	}
-	dir := t.TempDir()
-	data, backup := filepath.Join(dir, "data"), filepath.Join(dir, "backup")
-	active := filepath.Join(backup, Active)
-	for _, d := range []string{data, active} {
-		if err := os.MkdirAll(d, 0700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for path, content := range map[string]string{
-		filepath.Join(active, "PG_VERSION"):    "18\n",
-		filepath.Join(active, "table"):         "snapshot\n",
-		filepath.Join(data, "PG_VERSION"):      "18\n",
-		filepath.Join(data, "table"):           "half restored\n",
-		filepath.Join(data, "extra"):           "from the failed upgrade\n",
-		filepath.Join(backup, RestoringMarker): active + "\n",
-	} {
-		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// "postgres" reports what it finds at start, then exits.
-	seen := filepath.Join(dir, "seen")
-	s, err := New(Config{Command: []string{"sh", "-c", "cat " + filepath.Join(data, "table") + " > " + seen + "; ls " + data + " >> " + seen}, DataDir: data, BackupDir: backup, Listen: "127.0.0.1:0", Token: "0123456789abcdef"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if code := s.Run(context.Background()); code != 0 {
-		t.Fatalf("exit %d", code)
-	}
-	got, _ := os.ReadFile(seen)
-	if string(got) != "snapshot\nPG_VERSION\ntable\n" {
-		t.Fatalf("postgres started on:\n%s", got)
-	}
-	if _, err := os.Stat(filepath.Join(backup, RestoringMarker)); !os.IsNotExist(err) {
-		t.Fatal("restore marker left behind")
-	}
-}
-
-// A site whose .env predates DB_SUPERVISOR_TOKEN still starts PostgreSQL;
-// only the API stays closed. A short token is refused.
-func TestStartsWithoutTokenAndRefusesAShortOne(t *testing.T) {
-	dir := t.TempDir()
-	s, err := New(Config{Command: []string{"sh", "-c", "exit 0"}, DataDir: dir, BackupDir: dir, Listen: "127.0.0.1:0"})
-	if err != nil {
-		t.Fatalf("no token must be allowed: %v", err)
-	}
-	if code := s.Run(context.Background()); code != 0 {
-		t.Fatalf("postgres did not run: exit %d", code)
-	}
-	if _, err := New(Config{Command: []string{"true"}, DataDir: dir, BackupDir: dir, Token: "short"}); err == nil {
-		t.Fatal("a short token was accepted")
 	}
 }

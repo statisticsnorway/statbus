@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -13,51 +14,106 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/dbsupervise"
 )
 
 // Upgrade moves a Kubernetes site to a new StatBus version through its site
-// repository (design sheet 9c, D6). It runs inside the cluster as a Job of
-// the target version's db image, so the code that upgrades is the code of
-// the version being installed, as on a standalone server.
+// repository (design sheet 9c, D6). It runs in the upgrader pod: a
+// long-running pod of the site's db image, placed on the db's node with the
+// db's data and backup volumes mounted. That pod is the Kubernetes
+// counterpart of the server host where sb runs: snapshot and restore are
+// the server upgrader's file copy, with PostgreSQL held stopped by sb db
+// supervise (dbsupervise.Volumes).
 //
 // Order, and why:
-//  1. Preflight: every image of the target exists. A missing image would
-//     replace pods that never start (failure test F-i); nothing has changed
-//     yet, so a refusal leaves the site as it was.
-//  2. Maintenance: Caddy serves the maintenance page (marker file, see
+//  1. Preflight: every image of the target exists and its chart can be
+//     fetched. A missing image would replace pods that never start (failure
+//     test F-i); nothing has changed yet, so a refusal leaves the site as
+//     it was.
+//  2. Maintenance: Caddy serves the maintenance page (marker, see
 //     Maintenance), so users see why the site pauses instead of errors.
-//  3. Snapshot: sb db supervise copies the stopped data directory. The
-//     snapshot is the way back if the target's migrations fail.
-//  4. Commit: values-site.yaml gets the target version, pushed to the site
-//     repository (rebase and retry on a concurrent human push). This is
-//     the one change; the GitOps tool rolls it out.
-//  5. Converge: wait until the GitOps tool reports the commit applied and
-//     healthy, and the migrate Job of the target has succeeded.
+//  3. Snapshot: hold PostgreSQL stopped, copy the data directory, release.
+//     The snapshot is the way back if the target's migrations fail.
+//  4. Commit: values-site.yaml gets the target version and the chart of
+//     the target, pushed to the site repository (rebase and retry on a
+//     concurrent human push). This is the one change; the GitOps tool rolls
+//     it out, the upgrader pod included.
+//  5. Converge: the GitOps tool reports the commit applied and healthy, and
+//     the migrate Job of the target has succeeded.
 //  6. Normal: the marker is cleared and the site answers normally.
 //
-// On a failure after the commit, Rollback reverts the commit, ends a stuck
-// sync, replaces pods that a StatefulSet will not replace by itself,
-// restores the snapshot and waits for the old version to be healthy again.
+// The commit replaces the upgrader pod too (its image follows commitShort),
+// so the run that made the commit usually ends there. Progress is recorded
+// in StateFile on the backup volume before each step that cannot be
+// repeated blindly, and every upgrader pod calls Resume when it starts: it
+// finishes the upgrade, or the rollback, from that record. A failed
+// convergence rolls back: revert the commit, end a stuck sync, replace a db
+// pod stuck on the failed version, restore the snapshot, maintenance off.
 type Upgrade struct {
 	Kube      *Kube
 	Namespace string
-	Target    string // commitShort to run
+	Target    string // commitShort to run (Run only)
 	Repo      string // site repository URL (ssh://...)
 	RepoDir   string // working clone
 	GitOps    GitOps
-	Images    []string // every image ref the target runs
-	Super     Supervisor
+	Images    func(version string) []string // every image ref a version runs
+	Vol       dbsupervise.Volumes
 	Maint     Maintenance
 	Timeout   time.Duration
 	Log       io.Writer
-	// ChartFrom writes the chart of version into repo/chart. The upgrader
-	// runs from the target's image, which carries its chart, so the version
-	// and the chart change in one commit. For a rollback to the version
-	// before, the chart comes back from Git history instead (nil here for
-	// that call is not possible; see Rollback).
-	ChartFrom func(version, repo string) error
+	// ChartFrom writes the chart of version into dir/chart, so the version
+	// and the chart change in one commit. A rollback takes the chart back
+	// from Git history instead (the revert).
+	ChartFrom func(version, dir string) error
 
 	upgradeRev string
+}
+
+// StateFile, on the backup volume next to the snapshot it refers to,
+// records an upgrade in progress, so an upgrader pod started after the
+// commit (the commit replaces it) knows what to finish.
+const StateFile = "k8s-upgrade.json"
+
+// State is the content of StateFile.
+type State struct {
+	From       string `json:"from"`
+	To         string `json:"to"`
+	Phase      string `json:"phase"`                 // snapshotted, committed, rolling-back, restored
+	UpgradeRev string `json:"upgrade_rev,omitempty"` // the commit that set To
+}
+
+func (u *Upgrade) statePath() string { return filepath.Join(u.Vol.BackupDir, StateFile) }
+
+func (u *Upgrade) readState() (*State, error) {
+	b, err := os.ReadFile(u.statePath())
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var s State
+	if err := json.Unmarshal(b, &s); err != nil {
+		return nil, fmt.Errorf("%s: %w", u.statePath(), err)
+	}
+	return &s, nil
+}
+
+func (u *Upgrade) writeState(s State) error {
+	b, _ := json.Marshal(s)
+	tmp := u.statePath() + ".tmp"
+	if err := os.WriteFile(tmp, append(b, '\n'), 0600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, u.statePath())
+}
+
+func (u *Upgrade) clearState() error {
+	if err := os.Remove(u.statePath()); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
 }
 
 // GitOps is the tool that applies the site repository (Argo CD or Flux).
@@ -77,10 +133,21 @@ func (u *Upgrade) logf(format string, a ...any) {
 	fmt.Fprintf(u.Log, time.Now().UTC().Format("15:04:05 ")+format+"\n", a...)
 }
 
-// Run performs the upgrade and rolls back on failure after the commit.
+// ErrInProgress means an earlier upgrade is not finished; Resume finishes it.
+var ErrInProgress = errors.New("an upgrade is in progress")
+
+// Run starts the upgrade to u.Target. The commit replaces this pod (its
+// image follows commitShort), so Run normally ends with the pod; the next
+// upgrader pod's Resume carries the upgrade on. Run itself also carries on
+// while it lives, so the outcome is the same whichever pod gets there.
 func (u *Upgrade) Run() error {
 	u.logf("Upgrade of namespace %s to %s", u.Namespace, u.Target)
-	for _, ref := range u.Images {
+	if st, err := u.readState(); err != nil {
+		return err
+	} else if st != nil {
+		return fmt.Errorf("%w (%s -> %s, %s); the upgrader pod finishes it when it starts", ErrInProgress, st.From, st.To, st.Phase)
+	}
+	for _, ref := range u.Images(u.Target) {
 		ok, err := ImageExists(ref)
 		if err != nil {
 			return fmt.Errorf("preflight: %w (nothing changed)", err)
@@ -94,136 +161,213 @@ func (u *Upgrade) Run() error {
 		return fmt.Errorf("clone site repository: %w (nothing changed)", err)
 	}
 	// Everything the commit needs is checked before the site pauses: a
-	// missing chart is found here, not after the maintenance page is on.
-	if u.ChartFrom != nil {
-		if err := u.ChartFrom(u.Target, filepath.Join(os.TempDir(), "chart-check")); err != nil {
-			return fmt.Errorf("chart of %s: %w (nothing changed)", u.Target, err)
-		}
+	// chart that cannot be fetched is found here, not after the
+	// maintenance page is on.
+	check := filepath.Join(os.TempDir(), "chart-check")
+	_ = os.RemoveAll(check)
+	if err := u.ChartFrom(u.Target, check); err != nil {
+		return fmt.Errorf("chart of %s: %w (nothing changed)", u.Target, err)
 	}
 	from, err := CommitShort(u.RepoDir)
 	if err != nil {
 		return err
 	}
-	// A run that died during its rollback left the revert commit, but the
-	// snapshot may not be restored and the maintenance page may be on.
-	// Finish that rollback; never take a new snapshot over the one it
-	// restores from (the data after a failed migration is not a snapshot).
-	// The maintenance page is the rollback's last step to clear, so a
-	// finished rollback (maintenance off) followed by a new attempt at the
-	// same version is a new upgrade, never a second restore.
-	if subject, err := u.git("log", "-1", "--format=%s", "-G^commitShort:", "--", ValuesFile); err == nil &&
-		strings.HasPrefix(subject, "rollback "+u.Target+" -> ") && u.Maint.IsOn() {
-		prev := strings.TrimPrefix(subject, "rollback "+u.Target+" -> ")
-		u.logf("The site repository records an unfinished rollback of %s to %s; finishing it", u.Target, prev)
-		head, err := u.git("rev-parse", "HEAD")
-		if err != nil {
-			return err
-		}
-		if err := u.finishRollback(head, prev); err != nil {
-			return fmt.Errorf("finishing the rollback to %s: %w", prev, err)
-		}
-		return fmt.Errorf("upgrade to %s failed earlier and was rolled back to %s", u.Target, prev)
-	}
 	if from == u.Target {
-		// Re-running the upgrader is the one recovery lever, as re-running
-		// ./sb install is on a server. An earlier run may have died after
-		// its commit: the site repository already names the target, the
-		// maintenance page may still be on. Finish that run: wait for the
-		// target to be applied and migrated, and on failure roll back to
-		// the version before the commit, with the snapshot it took.
-		head, err := u.git("rev-parse", "HEAD")
-		if err != nil {
-			return err
-		}
-		u.logf("Site repository already names %s (at %.8s); finishing that upgrade", u.Target, head)
-		if err := u.converge(head); err != nil {
-			rev, prev, perr := u.lastVersionChange()
-			if perr != nil {
-				return fmt.Errorf("upgrade to %s did not converge (%v) and the version before it is unknown: %w", u.Target, err, perr)
-			}
-			u.upgradeRev = rev
-			if rbErr := u.Rollback(prev); rbErr != nil {
-				return fmt.Errorf("upgrade failed (%v) and rollback failed: %w", err, rbErr)
-			}
-			return fmt.Errorf("upgrade to %s failed and was rolled back to %s: %w", u.Target, prev, err)
-		}
-		if err := u.Maint.Off(); err != nil {
-			return fmt.Errorf("normal page: %w", err)
-		}
-		u.logf("Site runs %s", u.Target)
-		return nil
+		return fmt.Errorf("site already runs %s; nothing to do", u.Target)
 	}
 	if err := u.Maint.On(); err != nil {
 		return fmt.Errorf("maintenance page: %w (nothing changed)", err)
 	}
 	u.logf("Maintenance page on")
-	snap, err := u.Super.Snapshot()
+	began := time.Now()
+	if err := u.Vol.Hold("snapshot before upgrade to "+u.Target, 5*time.Minute); err != nil {
+		_ = u.Vol.Release()
+		_ = u.Maint.Off()
+		return fmt.Errorf("stop the database for the snapshot: %w (nothing changed)", err)
+	}
+	snap, err := u.Vol.Snapshot()
+	if rerr := u.Vol.Release(); rerr != nil && err == nil {
+		err = rerr
+	}
 	if err != nil {
 		_ = u.Maint.Off()
 		return fmt.Errorf("snapshot: %w (nothing changed)", err)
 	}
-	u.logf("Snapshot of %s taken in %ds at %s", from, snap.Seconds, snap.Path)
+	u.logf("Snapshot of %s taken in %s at %s", from, time.Since(began).Truncate(time.Second), snap)
+	st := State{From: from, To: u.Target, Phase: "snapshotted"}
+	if err := u.writeState(st); err != nil {
+		_ = u.Maint.Off()
+		return err
+	}
 	rev, err := u.commitVersion(u.Target, fmt.Sprintf("upgrade %s -> %s", from, u.Target))
 	if err != nil {
+		_ = u.clearState()
 		_ = u.Maint.Off()
 		return fmt.Errorf("commit: %w (nothing changed)", err)
 	}
-	u.upgradeRev = rev
+	st.Phase, st.UpgradeRev = "committed", rev
+	if err := u.writeState(st); err != nil {
+		return err
+	}
 	u.logf("Committed %s as %s", u.Target, rev)
-	if err := u.converge(rev); err != nil {
+	return u.finishUpgrade(st)
+}
+
+// Resume finishes what StateFile records, if anything. Every upgrader pod
+// calls it when it starts, as ./sb install finishes an interrupted upgrade
+// on a server.
+func (u *Upgrade) Resume() error {
+	st, err := u.readState()
+	if err != nil || st == nil {
+		return err
+	}
+	u.logf("Resuming the upgrade %s -> %s (%s)", st.From, st.To, st.Phase)
+	if err := u.clone(); err != nil {
+		return fmt.Errorf("clone site repository: %w", err)
+	}
+	u.Target = st.To
+	switch st.Phase {
+	case "snapshotted":
+		// Died between snapshot and push. If the push happened, the
+		// repository names the target: carry on. If not, nothing changed.
+		v, err := CommitShort(u.RepoDir)
+		if err != nil {
+			return err
+		}
+		if v != st.To {
+			u.logf("The upgrade commit was never pushed; nothing changed")
+			if err := u.Maint.Off(); err != nil {
+				return err
+			}
+			return u.clearState()
+		}
+		rev, _, err := u.lastVersionChange()
+		if err != nil {
+			return err
+		}
+		st.Phase, st.UpgradeRev = "committed", rev
+		if err := u.writeState(*st); err != nil {
+			return err
+		}
+		return u.finishUpgrade(*st)
+	case "committed":
+		return u.finishUpgrade(*st)
+	case "rolling-back":
+		u.upgradeRev = st.UpgradeRev
+		return u.finishRollback(*st)
+	case "restored":
+		head, err := u.git("rev-parse", "HEAD")
+		if err != nil {
+			return err
+		}
+		return u.finishRestored(*st, head)
+	default:
+		return fmt.Errorf("%s: unknown phase %q", StateFile, st.Phase)
+	}
+}
+
+func (u *Upgrade) finishUpgrade(st State) error {
+	u.upgradeRev = st.UpgradeRev
+	if err := u.converge(st.UpgradeRev); err != nil {
 		u.logf("Upgrade failed: %v", err)
-		if rbErr := u.Rollback(from); rbErr != nil {
+		if rbErr := u.Rollback(st); rbErr != nil {
 			return fmt.Errorf("upgrade failed (%v) and rollback failed: %w", err, rbErr)
 		}
-		return fmt.Errorf("upgrade to %s failed and was rolled back to %s: %w", u.Target, from, err)
+		return fmt.Errorf("upgrade to %s failed and was rolled back to %s: %w", st.To, st.From, err)
 	}
 	if err := u.Maint.Off(); err != nil {
 		return fmt.Errorf("normal page after upgrade: %w", err)
 	}
-	u.logf("Upgraded to %s", u.Target)
+	if err := u.clearState(); err != nil {
+		return err
+	}
+	u.logf("Upgraded to %s", st.To)
 	return nil
 }
 
-// Rollback returns the site to version from with the data of the snapshot.
-func (u *Upgrade) Rollback(from string) error {
-	u.logf("Rolling back to %s", from)
+// Rollback returns the site to st.From with the data of the snapshot. The
+// hold is set before the revert is pushed: the revert replaces the db pod
+// and this pod, and the new db pod must start held, never on the data the
+// failed migration left.
+func (u *Upgrade) Rollback(st State) error {
+	u.logf("Rolling back to %s", st.From)
 	if err := u.GitOps.Unstick(); err != nil {
 		u.logf("Ending the stuck sync: %v (continuing)", err)
 	}
-	rev, err := u.revert(fmt.Sprintf("rollback %s -> %s", u.Target, from))
-	if err != nil {
-		return fmt.Errorf("revert commit: %w", err)
+	if err := u.Vol.SetHold("rollback to " + st.From); err != nil {
+		return err
 	}
-	u.logf("Committed %s as %s", from, rev)
-	return u.finishRollback(rev, from)
+	st.Phase = "rolling-back"
+	if err := u.writeState(st); err != nil {
+		return err
+	}
+	return u.finishRollback(st)
 }
 
-// finishRollback brings the site back to version from at revert commit rev:
-// applied, the snapshot restored, the maintenance page off. Each step is
-// safe to repeat, so a re-run upgrader can call it after a run died here.
-func (u *Upgrade) finishRollback(rev, from string) error {
+// finishRollback brings the site back to st.From: the upgrade commit
+// reverted (once), the snapshot restored while PostgreSQL is held, the
+// revert applied, the maintenance page off. Each step is safe to repeat,
+// so the next upgrader pod (the revert replaces this one) calls it again.
+func (u *Upgrade) finishRollback(st State) error {
+	if err := u.Vol.SetHold("rollback to " + st.From); err != nil {
+		return err
+	}
+	v, err := CommitShort(u.RepoDir)
+	if err != nil {
+		return err
+	}
+	if v == st.To {
+		rev, err := u.revert(fmt.Sprintf("rollback %s -> %s", st.To, st.From))
+		if err != nil {
+			return fmt.Errorf("revert commit: %w", err)
+		}
+		u.logf("Committed %s as %s", st.From, rev)
+	}
+	revertRev, err := u.git("rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
 	_ = u.GitOps.Refresh()
 	// A StatefulSet with OrderedReady replaces a pod only once it was Ready,
-	// so a db pod stuck on a broken image stays broken (F-i). Delete it; the
-	// StatefulSet recreates it from the reverted template.
+	// so a db pod stuck on a broken image stays broken (F-i), and one that
+	// is held is not Ready either. Delete it; the StatefulSet recreates it
+	// from the reverted template, held.
 	if err := u.replaceUnready("db-0"); err != nil {
 		u.logf("Replacing db-0: %v (continuing)", err)
 	}
-	if err := u.waitApplied(rev); err != nil {
-		return err
+	if err := u.Vol.WaitHeld(10 * time.Minute); err != nil {
+		return fmt.Errorf("db of %s did not come up held: %w", st.From, err)
 	}
-	if err := u.Super.WaitReachable(5 * time.Minute); err != nil {
-		return err
-	}
-	res, err := u.Super.Restore()
-	if err != nil {
+	began := time.Now()
+	if err := u.Vol.Restore(); err != nil {
 		return fmt.Errorf("restore snapshot: %w", err)
 	}
-	u.logf("Snapshot restored in %ds", res.Seconds)
+	u.logf("Snapshot restored in %s", time.Since(began).Truncate(time.Second))
+	// Recorded before the release: a later upgrader pod must not restore
+	// again over a database that has run since.
+	st.Phase = "restored"
+	if err := u.writeState(st); err != nil {
+		return err
+	}
+	return u.finishRestored(st, revertRev)
+}
+
+// finishRestored ends a rollback whose snapshot is back: PostgreSQL
+// released, the revert applied, the maintenance page off.
+func (u *Upgrade) finishRestored(st State, revertRev string) error {
+	if err := u.Vol.Release(); err != nil {
+		return err
+	}
+	if err := u.waitApplied(revertRev); err != nil {
+		return err
+	}
 	if err := u.Maint.Off(); err != nil {
 		return fmt.Errorf("normal page after rollback: %w", err)
 	}
-	u.logf("Rolled back to %s", from)
+	if err := u.clearState(); err != nil {
+		return err
+	}
+	u.logf("Rolled back to %s", st.From)
 	return nil
 }
 
@@ -426,50 +570,6 @@ func (u *Upgrade) revert(msg string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("push rejected 5 times")
-}
-
-// Supervisor is the client of sb db supervise in the db pod.
-type Supervisor struct {
-	URL   string
-	Token string
-}
-
-type superResult struct {
-	Path    string `json:"path"`
-	Seconds int    `json:"seconds"`
-	Error   string `json:"error"`
-}
-
-func (s Supervisor) call(method, path string) (superResult, error) {
-	req, _ := http.NewRequest(method, s.URL+path, nil)
-	req.Header.Set("Authorization", "Bearer "+s.Token)
-	resp, err := (&http.Client{Timeout: 60 * time.Minute}).Do(req)
-	if err != nil {
-		return superResult{}, err
-	}
-	defer resp.Body.Close()
-	var r superResult
-	_ = json.NewDecoder(resp.Body).Decode(&r)
-	if resp.StatusCode != 200 {
-		return r, fmt.Errorf("supervisor %s: HTTP %d: %s", path, resp.StatusCode, r.Error)
-	}
-	return r, nil
-}
-
-func (s Supervisor) Snapshot() (superResult, error) { return s.call("POST", "/snapshot") }
-func (s Supervisor) Restore() (superResult, error)  { return s.call("POST", "/restore") }
-
-// WaitReachable waits for the supervisor of a (re)started db pod.
-func (s Supervisor) WaitReachable(limit time.Duration) error {
-	deadline := time.Now().Add(limit)
-	for {
-		if _, err := s.call("GET", "/status"); err == nil {
-			return nil
-		} else if time.Now().After(deadline) {
-			return fmt.Errorf("db supervisor not reachable within %s: %w", limit, err)
-		}
-		time.Sleep(3 * time.Second)
-	}
 }
 
 // Maintenance turns the maintenance page on and off through the marker
