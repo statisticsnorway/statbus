@@ -125,7 +125,13 @@ package migrate
 // RETURNING to_jsonb(upgrade.*) decodes into structs without that key, so the
 // daemon operates identically on either side of the drop. The floor moves so
 // the guard stops flagging this migration; the re-decision is this paragraph.
-const DaemonSchemaFloor int64 = 20261118041918
+//
+// 20261201232231 (68sey5): CREATE FUNCTION public.scheduled_by(public.upgrade),
+// a read-only computed column the upgrades page selects. It reads
+// public.upgrade_state_log and changes no relation's shape; no daemon query
+// reads or writes it. The same acknowledged false positive as release_status's
+// RPC above; the floor moves so the guard stops flagging it.
+const DaemonSchemaFloor int64 = 20261201232231
 
 // DaemonRelationNames is the schema surface the daemon's OWN SQL touches — the
 // set whose shape the floor must satisfy. The bump guard flags any migration
