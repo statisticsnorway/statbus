@@ -51,9 +51,19 @@ objects/*.sops.json       Secrets, SOPS-encrypted for the age recipient
 
 Chart values a site may set in `values-site.yaml` (defaults in
 `helm/statbus/values.yaml`): `registry`, `imagePullSecrets`,
-`imagePullPolicy`, `db.storage`, `db.storageClass`, `db.shmSize`,
+`imagePullPolicy`, `appArmorProfile`, `db.storage`, `db.storageClass`, `db.shmSize`,
 `db.backupStorage`, `proxy.serviceType`, `proxy.dataStorage`.
 `commitShort` and `postgrestImage` are written by `sb k8s seal`.
+
+Node prerequisite: on nodes where containerd's AppArmor profile is stacked
+with `unconfined` (seen on Ubuntu 26.04 with kernel 7.0), signals between
+processes of one container are denied and PostgreSQL hangs at its first start.
+Check with `journalctl -k | grep 'apparmor="DENIED" operation="signal"'`; if
+it shows, set `appArmorProfile: Unconfined` in `values-site.yaml`.
+
+Database memory: `sb config generate` sizes PostgreSQL from the machine it
+runs on. Pin it for the cluster node in `.env.config`, with a comment, e.g.
+`DB_MEM_LIMIT=4G # cluster node`.
 
 ## Install
 

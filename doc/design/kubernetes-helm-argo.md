@@ -46,6 +46,31 @@ Should StatBus keep Docker Compose as the standalone runtime and add Kubernetes 
 
 Decided: S-A (above). S-B and S-C are not pursued.
 
+## Built and run, night of 2026-12-01/02 (branch feat/k8s-prototype)
+
+The prototype's stand-ins are replaced by product code, and each piece ran on the Argo box from a clean namespace. The findings tables further down are kept as they were; this section says what changed.
+
+| Piece | What it is now | Evidence |
+|---|---|---|
+| db image | `setpriv` instead of setuid `gosu`; no baked database names or passwords (F-b gone); carries `sb`, `migrations/`, `dbseed/` under `/statbus` (D1: no separate migrate image); `rsync` and `openssh-client` for the supervisor and the upgrader | local probe: postgres runs as postgres without gosu; CI green |
+| Migrations | `docker compose run --rm db sb migrate up` on Compose, the migrate Job on Kubernetes, same image, same command. `STATBUS_DB_HOST/PORT` from the runtime tell `sb` the container-network address (F-c) | Compose: 500 migrations on a fresh volume in 54 s; cluster: migrate Job 500 applied |
+| Configuration (D3) | `sb k8s render` loads the Compose project with the Compose loader and writes each service's environment as Secret `statbus-env-<service>`, plus ConfigMaps. A test compares it with `docker compose config` | parity test passes; byte-equal to the earlier shell render |
+| Secrets (L2) | `sb k8s seal` writes the site repository (chart, `values-site.yaml`, Secrets SOPS-encrypted for an age recipient); `sb k8s apply` decrypts with the operator's age key and applies. No in-cluster operator | 6 sealed Secrets, applied, site healthy |
+| Supervisor (L8, task a968t2) | `sb db supervise` is PID 1 of the db container on both runtimes: PostgreSQL is its child, SIGINT/SIGTERM become a fast shutdown, authenticated API (generated `DB_SUPERVISOR_TOKEN`) for status, snapshot and restore to a backup volume | Compose: snapshot, write, restore removed the write, 0 restarts, clean shutdown; cluster: reachable on Service port 5480 |
+| Maintenance (L12/L13 revised) | the upgrader sets key `active` in ConfigMap `statbus-maintenance`, mounted where Caddy's existing marker matcher looks; the same Caddyfile as Compose, no admin API on the pod network. Survives a Caddy restart; Argo self-heal leaves the key | 503 within 10 s, normal within 48 s |
+| Upgrader (D5, D6) | `sb k8s upgrade <version>`, a Job of the target's db image: image preflight, maintenance on, snapshot, commit+push (rebase and retry), wait applied and migrated, maintenance off; on failure revert, end a stuck sync, replace an unready db pod, restore the snapshot | upgrade 7f7ff1f3 -> 1838df2e: 3 min 50 s, maintenance page for 2 min 43 s, no other errors, probe row kept, login after; a version without images refused at preflight, site untouched |
+| Chart | every default in the templates (Flux values replace, lock-in 1), `imagePullSecrets`, backup volume, PostgREST image taken from Compose, upgrader ServiceAccount and namespace Role; the grant on the GitOps object is an admin manifest in `ops/k8s/` | `helm lint`; both installs |
+| Install guide | [doc/kubernetes-install.md](../kubernetes-install.md): inputs a site keeps (no host `.env`), site repository layout, install and upgrade steps | |
+
+New findings:
+
+| # | Found | Fix |
+|---|---|---|
+| N1 | On Ubuntu 26.04 (kernel 7.0) with k3s, every container process runs under a stacked AppArmor label (containerd's profile stacked with `unconfined`) that **denies signals between processes of the same container**. PostgreSQL wakes backends with SIGURG, so the first start hangs in its init; Caddy and PostgREST log the same denials but tolerate them. The gosu hang (F-a) was one symptom. Same image: default profile hangs, `Unconfined` initializes. | Host issue. Chart value `appArmorProfile` (default empty); set `Unconfined` on such nodes. The partner's node OS decides whether they need it. |
+| N2 | A stop before `init-db.sh` runs (here the hang of N1) leaves a cluster that the next start reports healthy ("Skipping initialization") with no roles: the boundary `start-postgres.sh` documents as not covered, assuming such a stop fails loudly. On Kubernetes it did not. | Open: a sentinel that spans the whole first initialization. Recovery: delete the data volume. |
+| N3 | `sb config generate` sizes database memory from the operator's machine, not the cluster node (F-d still open). | Operator pins `DB_MEM_LIMIT` (with a comment); proper fix: size from chart values. |
+| N4 | On Argo CD the migrate Job is a Sync hook: a failing migration keeps the sync Running, so an upgrader waiting for "applied" never sees the failure. | Upgrader watches the Job from the commit on; the Job fails once (`backoffLimit: 0`). |
+
 ## Prototype findings (2026-12-01, branch feat/k8s-prototype)
 
 Built and run, not reasoned. Branch `feat/k8s-prototype` (never merged to master) holds the chart `helm/statbus/`, the installer `ops/k8s-install.sh`, `postgres/Dockerfile.migrate`, and a branch-only CI trigger so each push publishes images. Boxes: `statbus-k8s-argo` (k3s + Argo CD, fsn1) and `statbus-k8s-flux` (k3s + Flux, hel1), both from `ops/k8s-box.sh`.
