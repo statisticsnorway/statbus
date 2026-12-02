@@ -1,15 +1,21 @@
 ---
 id: batabk
 title: "Statistical variables page shows own values and the summed ones"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzva"
 created: 2026-11-29
 updated: 2026-11-29
+doing_with: "pprqev"
+doing_since: "2026-12-02T19:31"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -40,3 +46,7 @@ file:paste-1023.png (131548 bytes, sha256:a16858b4) pasted from the clipboard in
 file:paste-1023-2.png (265515 bytes, sha256:c72c3b34) pasted from the clipboard in hug tui
 
 Owner 2026-12-02 19:02 narrowed the scope: the Links tree stays as it is (max shown when applied, sum plain; the owner rejected hiding the formula there). On the Statistical variables page show the same succinct Σ line under each own value; no contributors list. Design is approved by this decision.
+
+
+## History
+- 2026-12-02T19:31 todo -> doing/active (take with pprqev)
