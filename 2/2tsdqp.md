@@ -77,6 +77,7 @@ landed 48b52f5 on master 2026-11-28: app: the upload page names the columns a fi
 2026-11-28 22:50: check 6 was ticked on 48b52f522, which is reverted on master (88247581e) because the owner reviews UI before it lands. The work is on branch review/upload-page. Check 6 holds once that branch merges after the review.
 shipped in v2026.12.0 (d8afc17)
 rabbit 2026-12-02 17:23: check 6's upload refusal is on master now (refusedColumns in upload-columns.ts, landed with the dbmsxy upload page de765badf, released in v2026.12.1); checks 2,3,5 shipped in v2026.12.0 (108f3cb03, 366b4e3cc). Only check 4 remains: a clone of job 5 on dev.
+flamingo 18:51: correction to the 22:50 note on 11-28: check 6 holds on master. refusedColumns/refusedColumnsMessage are in app/src/app/import/components/import-job-upload.tsx and the e2e spec import-upload-refuses-legal-unit-columns.spec.ts is on master; the revert was undone when review/upload-page landed.
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
