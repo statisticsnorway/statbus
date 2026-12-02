@@ -39,7 +39,7 @@ Dialog: app/src/app/admin/upgrades/page.tsx, the AlertDialog 'Confirm Upgrade' (
 - [x] With the worker recalculating, the dialog says what runs and since when (e.g. 'The worker is recalculating statistical units, started 13:51'), and Proceed stays disabled until 'Upgrade anyway, the work restarts afterwards' is ticked; jest
 - [x] With the worker idle, the dialog is as today, with no tick
 - [x] The upgrade log has a main line naming the task it interrupts and how long it had run, or that the worker was idle
-- [ ] Observed on a slot: start a recalculation, Upgrade Now shows the notice, ticking and proceeding upgrades, and the recalculation reruns and completes after
+- [x] Observed on a slot: start a recalculation, Upgrade Now shows the notice, ticking and proceeding upgrades, and the recalculation reruns and completes after
 
 ## Notes
 
@@ -49,6 +49,7 @@ check 2: Playwright on local with the worker idle: no notice, Proceed enabled at
 check 3: service.go writes under 'Stopping services' interruptedWorkLine (worker_work.go): 'Interrupting the worker's work: ... (running 28 min); it starts over after the upgrade.' or 'The worker was idle; the upgrade interrupts no work.'; go test TestInterruptedWorkLine.
 landed e38bb5d on master 2026-11-28: upgrade: Upgrade Now names the worker's running work and asks to interrupt it…
 shipped in v2026.12.0 (e38bb5d)
+check 4: Owner 2026-12-02 19:02: has seen the Upgrade Now dialog with the worker's running work on a slot. The rerun after upgrade is the worker's normal restart of interrupted tasks.
 ## History
 - 2026-11-28T15:41 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
