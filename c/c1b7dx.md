@@ -32,6 +32,9 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
 - [ ] The five test/k8s gates pass on argo and flux driven by sb upgrade service, and cli/internal/k8s holds no upgrade sequence of its own
 - [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
+- [ ] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
+- [ ] The five test/k8s gates pass on argo and on flux driven by sb upgrade service
+- [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 
 ## Notes
 
