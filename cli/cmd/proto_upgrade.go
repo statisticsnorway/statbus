@@ -12,7 +12,7 @@ import (
 // commit-per-step sequence on a server, with docker compose as the desired
 // state. Hidden; the real upgrade path (sb upgrade service, its systemd
 // unit) never calls it. Run it under a transient systemd unit that starts
-// ./sb again on exit 42 or a crash, so the pivot and a kill are resumed:
+// ./sb again on exit 42 or a crash, so the handover and a kill are resumed:
 //
 //	systemd-run --user --unit=statbus-proto-upgrade --collect \
 //	  -p WorkingDirectory=$HOME/statbus -p Restart=on-failure \
@@ -23,7 +23,7 @@ var protoUpgradeCmd = &cobra.Command{
 	Short:  "PROTOTYPE: the commit-per-step upgrade sequence on a server (task 3rpv14)",
 	Hidden: true,
 	Args:   cobra.MaximumNArgs(1),
-	// The pivot swaps ./sb and the checkout together; the freshness guard
+	// The handover swaps ./sb and the checkout together; the freshness guard
 	// must not re-procure in between.
 	Annotations: map[string]string{"freshness_probe": "true"},
 	Run: func(cmd *cobra.Command, args []string) {
