@@ -1,0 +1,33 @@
+---
+id: f51dxt
+title: "Search shows each identifier's code while choosing and typing it"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzx"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+On /search a person sees each identifier type's code beside its name while picking and typing, not only once applied.
+
+## Purpose
+Owner 2026-12-02: the applied filter badge already shows the code (e.g. tax_ident), but while searching you only see the name, so you cannot tell which identifier type you are filtering on or match it to an import column.
+
+## Principle
+Show the name with the code in small grey text after it, wherever an identifier is offered for filtering: the filter button, its popover input label and placeholder, and the table header's identifier names. The code is the type's code, as the import column and URL use it. Names stay first; nothing else changes.
+
+## Details
+app/src/app/search/filters/external-ident/external-ident-options.tsx (ConditionalFilter title = externalIdentType.name), external-ident-inputs.tsx (Label and placeholder use identType.name), hierarchical-ident-inputs.tsx, active-external-ident-badges.tsx (already shows code), components/statistical-unit-table-header.tsx line 45 (names joined by ' | ').
+
+## Depends on
+
+## Acceptance
+- [ ] On /search, the identifier filter button, its input label and the table header show each identifier type's name with its code (e.g. 'Organisasjonsnummer tax_ident'); a component test red before, green after
+- [ ] Checked in Chromium and Firefox on a slot with two identifier types
+
+## Notes
