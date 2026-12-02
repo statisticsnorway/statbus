@@ -1,15 +1,21 @@
 ---
 id: me90tg
 title: "Search filters show each list's current names, with codes"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T19:46"
+doing_with: "pprqev"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -35,3 +41,7 @@ Reproduced 2026-12-02 on slot b (rolled back, tmp/ds-used-stale-probe.sql/.out a
 ## Notes
 
 Owner 2026-12-02 19:46: the Country filter on /search should put the installation's domestic country first, for consistency with the physical location form (app/src/components/form/country-options.ts countryOptions(countries, domesticCountryId), used by general-info-form.tsx). The Country filter already labels 'Name (CODE)'; the other filters should match that label form.
+
+
+## History
+- 2026-12-02T19:46 todo -> doing/active (take with pprqev)
