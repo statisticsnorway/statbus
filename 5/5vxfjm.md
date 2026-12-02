@@ -42,7 +42,7 @@ Owner 2026-11-27 (request 1): build it on master in a slot of its own, statbus_a
 - [x] A migration on master makes admin.import_job_process run the analysis and processing phases as the job user's role (as prototype f4aedb8cf), removes set_import_job_user_context, and analyse_edit_info stamps auth.uid(); a SQL test fails on master before it and passes after: rows an import writes carry the job user's id
 - [ ] ~~A full Norway sample import as a regular user and as an admin user stamps every written unit row with that user, with no refusals; import time compared with master on the same sample and recorded here~~ (not relevant: Restated with its baseline as check 9 (task review 2026-11-27), hibiscus, 2026-11-27)
 - [ ] ~~Committed and pushed to master with CI green on its commit, or the failure that stopped it recorded in this task's notes~~ (not relevant: Restated as one done condition (task review 2026-11-27), hibiscus, 2026-11-27)
-- [ ] Committed and pushed to master with CI green on that commit
+- [x] Committed and pushed to master with CI green on that commit
 - [x] A full Norway sample import as a regular user and as an admin user stamps every written unit row with that user, with no refusals; its time is recorded here beside the same import on master without the migration
 
 ## Requests
@@ -66,6 +66,7 @@ check 4: Owner 2026-11-27 11:06 (request 1): build it. 'When either Statbus A or
 check 5: 1df954648: migration 20261202012538 runs analysis+processing as the job user's role (restores caller role after; user-less jobs run as caller), drops set/reset_import_job_user_context, analyse_edit_info stamps auth.uid(). Test 440: master writer=postgres, auth.uid() NULL (tmp/test-440-master.out); with migration writer=auth.uid()=edit_by=test.regular on all unit tables. fast 148/148, 4xx 41/41, go test ok.
 check 9: Full BRREG selection (4924 LU + 24027 ES, 24026 imported, 1 row error on missing country, same on master) as test.regular and test.admin: every enterprise/legal_unit/establishment/external_ident/location/activity/contact/stat_for_unit row stamped with the job user, no refusals. Wall time, quiet machine: branch 78.3s regular / 77.8s admin; master 78.0s / 76.8s. Under heavy load earlier: branch 14m21s/14m53s, master 14m47s/14m50s. No measurable difference. Logs tmp/5vxfjm/norway-timing-round*.log in statbus_a.
 landed 1df9546 on master 2026-12-02: import: an import job writes as its user's role (5vxfjm)
+check 8: Pushed 1df954648 to master. CI on 1df954648: Go Test, Harness Selftest, app build & lint, Images, Push on master all success; its Fast Tests run was cancelled when two commits landed on top (concurrency). Fast Tests and every other workflow on descendant 287af0ee3 (includes 1df954648): all success.
 ## History
 - 2026-11-21T09:49 todo -> doing/active (take)
 - 2026-11-21T20:10 handed to hibiscus: buffalo's session ended (closed 2026-11-21 10:29)
