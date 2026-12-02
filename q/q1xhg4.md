@@ -47,5 +47,6 @@ Decision revised (hibiscus 19:29, owner: fit the existing design): no new state.
 check 1: test/sql/453: red on master (tmp/q1xhg4-test-453-red.log: column approved_rows does not exist); green after (tmp/q1xhg4-test-453-green.log): OK-rows job imports C01 only, W01 action skip/state error/warnings kept, held_back=1, pct 100; OK-and-warning job imports C01+W01; E01 error in both. 347/426/438/452 green; fast: only 002/015/016 snapshots, updated.
 check 2: e2e app/tests/e2e/import-review-approves-ok-rows.spec.ts passes in Chromium (tmp/q1xhg4-e2e-chromium.log) and Firefox (tmp/q1xhg4-e2e-firefox.log): job list menu shows 'Approve OK rows (1)' / 'Approve OK and warning rows (2)', data page shows both beside Reject; job records approved_rows=ok, approved_by=e2e.admin.
 check 3: Same e2e: after 'Approve OK rows', data page '1 held back' filter shows only the warning row with its 'missing' warning; /api/import/download?filter=held_back CSV contains only that row.
+landed 3427ec6 on master 2026-12-02: import: review approves OK rows only, or OK and warning rows (q1xhg4)
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
