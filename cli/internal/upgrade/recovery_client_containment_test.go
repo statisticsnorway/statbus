@@ -138,7 +138,9 @@ func TestFailedSourceRecreateContainmentCoversEverySourceStackCaller(t *testing.
 	}
 
 	boundary := bodies["startSourceApplicationStack"].body
-	if got := strings.Count(boundary, "d.containFailedSourceRecreate(ctx, progress,"); got != 5 {
+	// One for the start/recreate command (both runners share one Apply), one
+	// per post-reinspection failure.
+	if got := strings.Count(boundary, "d.containFailedSourceRecreate(ctx, progress,"); got != 4 {
 		t.Fatalf("source recreation boundary must contain command failure plus every post-reinspection failure; got %d containment calls", got)
 	}
 	contain := bodies["containFailedSourceRecreate"].body

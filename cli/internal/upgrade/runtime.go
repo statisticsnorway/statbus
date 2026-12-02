@@ -85,9 +85,11 @@ type Desired struct {
 type dockerRunMode int
 
 const (
-	dockerRunOutput     dockerRunMode = iota // runPreparedCommandOutput: combined output returned
-	dockerRunLogCtx                          // runPreparedCommandToLogCtx: streamed to File
-	dockerRunLogCapture                      // runPreparedCommandToLogCapture: streamed to File, stderr tail returned
+	dockerRunOutput      dockerRunMode = iota // runPreparedCommandOutput: combined output returned
+	dockerRunLogCtx                           // runPreparedCommandToLogCtx: streamed to File
+	dockerRunLogCapture                       // runPreparedCommandToLogCapture: streamed to File, stderr tail returned
+	dockerRunWithTimeout                      // runPreparedCommandWithTimeout: no output kept
+	dockerRunUnprepared                       // runCommandOutput (resume only): unbounded by Timeout, errors carry their full text
 )
 
 // dockerApply is the server runner detail of a Desired (see Desired.Docker).
@@ -96,6 +98,9 @@ type dockerApply struct {
 	File  io.Writer // progress log the runner streams to (log modes)
 	Label string    // source label of the streamed lines
 	Bump  func()    // called as output advances
+	// RunnerName is the command name the runner reports in timeouts and
+	// logs; empty means "docker compose up".
+	RunnerName string
 	// NoBuild and NoDeps add --no-build and --no-deps to compose up.
 	NoBuild bool
 	NoDeps  bool
@@ -129,6 +134,40 @@ type applyError struct {
 
 func (e *applyError) Error() string { return e.err.Error() }
 func (e *applyError) Unwrap() error { return e.err }
+
+// applyErrorOutput is the failed command's output of an *applyError, or "".
+func applyErrorOutput(err error) string {
+	var ae *applyError
+	if errors.As(err, &ae) {
+		return ae.output
+	}
+	return ""
+}
+
+// applyNotBuilt reports whether err is an *applyError whose command could
+// not be constructed.
+func applyNotBuilt(err error) bool {
+	var ae *applyError
+	return errors.As(err, &ae) && ae.notBuilt
+}
+
+// applyWithProgress applies desired with the server runner the progress
+// log selects: streamed to the log under label with the stderr tail kept
+// when there is a log, combined output otherwise. runnerName is what the
+// runner reports. It returns the command's output with Apply's error.
+func (d *Service) applyWithProgress(ctx context.Context, desired Desired, progress *ProgressLog, label, runnerName string) (string, error) {
+	desired.Docker.RunnerName = runnerName
+	if progress != nil {
+		desired.Docker.Mode = dockerRunLogCapture
+		desired.Docker.File = progress.File()
+		desired.Docker.Label = label
+		desired.Docker.Bump = progress.bump
+	} else {
+		desired.Docker.Mode = dockerRunOutput
+	}
+	err := d.runtime().Apply(ctx, desired)
+	return applyErrorOutput(err), err
+}
 
 // unwrapApplyError returns the underlying error of an *applyError, so a
 // caller that used to hold the stop or verify error directly keeps holding
