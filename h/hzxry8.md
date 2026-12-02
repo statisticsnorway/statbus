@@ -46,5 +46,6 @@ check 3: slot a: 120k-row brreg import stopped at processing_data 16000 rows via
 check 1: 54c3712b4 test 455: red on master (no stop exists, tmp/pprqev/RED-test-454-master.out); green: stopped in analysis (0 rows, 0 queued, worker step ended) and in processing (imported_rows kept = legal units, no later batch), before upload just stopped
 check 2: 54c3712b4: job list menu Stop + Stopped filter + 'Stopped by <name>, <n> rows imported'; job page Stop import + same line; e2e import-job-stop 4/4 in Chromium and Firefox on slot a, screenshots tmp/pprqev/hzxry8-{list,page}-{chromium,firefox}.png
 landed 54c3712 on master 2026-12-02: import: a person stops a running import job at once (hzxry8)
+Reviewed by hibiscus 21:09: 54c3712b4 accepted. Caller identified by the role setting (PostgREST sets it to the user's email), owner or admin may stop; test 455 red/green; e2e Chromium+Firefox; slot a stop at 16000 rows in 0.13 s, next job finished. CI 54c3712b4 all success incl. Fast Tests.
 ## History
 - 2026-12-02T19:32 todo -> doing/active (take with pprqev)
