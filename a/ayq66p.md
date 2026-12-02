@@ -30,6 +30,7 @@ Owner 2026-12-02 19:13. init-db.sh writes PGDATA/.statbus-init-complete as its l
 - [ ] A cluster killed during initdb refuses to start with an error naming ./sb install, and ./sb install brings it to a working database
 - [ ] An existing database without the marker boots after upgrade and gains the marker
 - [ ] A fresh install has the marker
+- [ ] A new install killed after its roles exist but before the marker is not accepted as complete (the .statbus-init-incomplete handling catches it)
 
 ## Notes
 
