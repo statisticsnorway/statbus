@@ -36,6 +36,7 @@ Scope (owner 2026-12-02 17:09): only what a client could edit through the app. A
 - [ ] In that test, reset to factory defaults run as an admin user succeeds
 - [ ] ~~Released before or with the guard: the RC that carries ca83b676d carries this~~ (not relevant: Restated: names the guard commit, hibiscus, 2026-12-02)
 - [ ] A SQL test plants an edited shipped status row (code and name, and name only) and an overlap with an existing custom status row, and finds the same end state as for unit_size and data_source
+- [ ] Released with the guard: the RC that carries the shipped-rows guard (commit ca83b676d, task f2sp06) carries this repair
 
 ## Notes
 
