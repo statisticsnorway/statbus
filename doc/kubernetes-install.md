@@ -192,7 +192,7 @@ kubectl -n statbus exec deploy/upgrader -- curl -sS -o /dev/null -w '%{http_code
 kubectl -n statbus logs deploy/egress | grep 'refused'
 # No direct way out, bypassing the proxy: the connection is refused or times out.
 kubectl -n statbus exec deploy/upgrader -- curl -sS --noproxy '*' -m 10 https://example.com/
-kubectl -n statbus exec deploy/app -- node -e 'require("net").connect({host:"example.com",port:443,timeout:8000}).on("connect",()=>console.log("OPEN: not restricted")).on("error",e=>console.log("blocked",e.code)).on("timeout",()=>{console.log("blocked, timeout");process.exit()})'
+kubectl -n statbus exec deploy/app -- node -e 'require("net").connect({host:"example.com",port:443,timeout:8000}).on("connect",()=>{console.log("OPEN: not restricted");process.exit()}).on("error",e=>{console.log("blocked",e.code);process.exit()}).on("timeout",()=>{console.log("blocked, timeout");process.exit()})'
 ```
 
 ## Upgrade
