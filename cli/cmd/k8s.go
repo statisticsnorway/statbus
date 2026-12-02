@@ -190,6 +190,13 @@ the snapshot, maintenance page off.`,
 			Super:   k8s.Supervisor{URL: "http://db:5480", Token: token},
 			Maint:   k8s.Maintenance{Kube: kube, Namespace: k8sNamespace, SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443"},
 			Timeout: k8sUpgradeTimeout, Log: os.Stdout,
+			// This image is the target's: its chart is at /statbus/helm/statbus.
+			ChartFrom: func(version, repo string) error {
+				if version != target {
+					return fmt.Errorf("this image carries the chart of %s, not %s", target, version)
+				}
+				return k8s.VendorChart(config.ProjectDir(), repo)
+			},
 		}
 		return u.Run()
 	},

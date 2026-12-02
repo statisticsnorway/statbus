@@ -574,4 +574,8 @@ ARG COMMIT=unknown
 COPY --from=sb-build /sb /usr/local/bin/sb
 COPY --from=migrations . /statbus/migrations/
 COPY --from=dbseed . /statbus/dbseed/
+# The Helm chart of this version: the in-cluster upgrader (sb k8s upgrade)
+# runs from the target's db image and commits this chart together with the
+# version, so a site never runs one version's images with another's chart.
+COPY --from=chart . /statbus/helm/statbus/
 RUN touch /statbus/.statbus

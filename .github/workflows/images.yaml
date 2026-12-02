@@ -267,7 +267,7 @@ jobs:
           - {name: app, context: ./app, file: ./app/Dockerfile, contexts: ''}
           - {name: worker, context: ./cli, file: ./cli/Dockerfile, contexts: ''}
           # The db image carries sb, migrations/ and dbseed/ (task 3rpv14).
-          - {name: db, context: ./postgres, file: ./postgres/Dockerfile, contexts: "cli=./cli\nmigrations=./migrations\ndbseed=./dbseed"}
+          - {name: db, context: ./postgres, file: ./postgres/Dockerfile, contexts: "cli=./cli\nmigrations=./migrations\ndbseed=./dbseed\nchart=./helm/statbus"}
           - {name: proxy, context: ./caddy, file: ./caddy/Dockerfile, contexts: ''}
         platform:
           - {runner: ubuntu-24.04, arch: amd64}
