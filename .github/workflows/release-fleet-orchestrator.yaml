@@ -160,6 +160,25 @@ jobs:
         # directories; ./sb release covered-subset repeats this same check
         # against the target commit's own tree as its prerequisite.
         run: ./dev.sh test-install-recovery --print-selected >/dev/null
+      - name: Wait for the candidate's GitHub release and images
+        # Smoke installs the candidate the way an operator does: install.sh downloads sb from the
+        # GitHub release that release.yaml creates. That workflow starts with this one on the tag
+        # push and has taken from 2 to 12 minutes (v2026.12.2-rc.01: smoke's downloads 404'd for
+        # 5 minutes and it failed before the release existed). verify-artifacts passes once every
+        # release asset and image manifest is published.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          for attempt in $(seq 1 60); do
+            if ./sb release verify-artifacts --tag "${{ github.ref_name }}"; then
+              exit 0
+            fi
+            echo "Release ${{ github.ref_name }} not complete yet (check $attempt/60); next check in 30 s."
+            sleep 30
+          done
+          echo "::error title=Release not published::${{ github.ref_name }}'s GitHub release or images were not complete after 30 minutes; see the Release workflow for this tag."
+          exit 1
       - name: "Decision point: which scenarios are uncovered?"
         id: coverage
         env:
