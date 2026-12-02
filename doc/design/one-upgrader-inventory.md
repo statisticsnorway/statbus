@@ -59,7 +59,6 @@ is Apply(off) + Observe until off.
 | service.go: sourceServingRenderedImageReferences | `compose config`: which images the source version would run |
 | exec.go: proxyContainerID, proxyContainerMissing | does the proxy container exist |
 | exec.go: verifyRecoveryClientsStopped | are the clients stopped |
-| exec.go: waitForDBHealthProgress | `compose exec db pg_isready` |
 | migrate_oom_probe.go: inspectDBContainerState (2), dbLogTail | was the db killed for memory; its last log lines |
 | service.go: captureContainerLogs | logs for the failure record |
 | bundle.go: WriteBundleSections (2), bundleJournalctlBody (2) | support bundle: `compose ps`, logs, journal |
@@ -152,14 +151,10 @@ image-identity field then. Each carries the comment "Docker-only, step 3".
 
 | File: function | What it reads |
 |---|---|
-| service.go: dockerContainerImageID | `docker inspect --format {{.Image}}`: the container's immutable image ID |
-| service.go: dockerContainerConfigImage | `docker inspect --format {{.Config.Image}}`: the reference the container was created from |
 | service.go: dockerImageReferenceID | `docker image inspect --format {{.Id}}`: the image ID a reference names |
 | service.go: sourceServingRenderedImageReferences | `docker compose config`: the images the source version would run |
-| containers.go: containersAtFlagTarget | `docker compose ps` (without -a) plus Config.Image: are the containers at the marker's target |
-| exec.go: proxyContainerID | `docker compose ps -a -q proxy`: the proxy container to start; server-only route |
+| exec.go: proxyContainerID | `docker compose ps -a -q proxy`: Kubernetes runs the proxy too (a Caddy Deployment), but starting an existing container by its ID is a Docker mechanism |
 | bundle.go: WriteBundleSections, bundleJournalctlBody | support bundle: `compose ps`, logs (`--no-color --tail`, a different argument order from Logs), journal |
-| exec.go: waitForDBHealthProgress | `docker compose exec db pg_isready`: a SQL connection probe works on both runtimes and replaces it |
 
 `KilledForMemory` returns the container's last exit state (OOMKilled, exit
 code, start time), not a bare bool: the migration OOM classifier tells an
@@ -187,6 +182,14 @@ review:
   mounted into the copy's helper container (`docker run alpine rsync`).
 
 `selfUpdate` (service.go) had no callers and was deleted.
+
+Closed in step 3 (S3.1): container image identity is
+`ServiceState.RequestedImage` and `ServiceState.DaemonImageID`, lazy reads
+the runtime runs only when called (so callers keep their order and error
+texts); `containersAtFlagTarget` and the serving-era checks read them;
+database health is `Observe(ObserveQuery{HealthOf: "db"})` (Docker keeps
+`compose exec db pg_isready`). `ExpectedImages` (what a version would run)
+is added when the Git implementation needs it.
 
 ## Risks seen in the inventory
 

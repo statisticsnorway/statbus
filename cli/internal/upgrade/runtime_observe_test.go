@@ -21,7 +21,7 @@ type fakeObserveRuntime struct {
 	stderr   string
 }
 
-func (f fakeObserveRuntime) Observe(context.Context) ([]ServiceState, error) {
+func (f fakeObserveRuntime) Observe(context.Context, ObserveQuery) ([]ServiceState, error) {
 	if f.buildErr != nil {
 		return nil, &observeError{stage: observeStageBuild, err: f.buildErr}
 	}
@@ -181,7 +181,12 @@ func TestParseObservedServicesKeepsEveryPsField(t *testing.T) {
 	if !reflect.DeepEqual(back, entries) {
 		t.Fatalf("round trip = %+v, want %+v", back, entries)
 	}
-	if n := reflect.TypeOf(compose.PsEntry{}).NumField(); n != reflect.TypeOf(ServiceState{}).NumField() {
-		t.Fatalf("compose.PsEntry has %d fields, ServiceState %d: a new ps field must be carried", n, reflect.TypeOf(ServiceState{}).NumField())
+	// Every compose.PsEntry field has a ServiceState field of the same name.
+	st := reflect.TypeOf(ServiceState{})
+	for i := 0; i < reflect.TypeOf(compose.PsEntry{}).NumField(); i++ {
+		name := reflect.TypeOf(compose.PsEntry{}).Field(i).Name
+		if _, ok := st.FieldByName(name); !ok {
+			t.Fatalf("ServiceState does not carry compose.PsEntry.%s", name)
+		}
 	}
 }

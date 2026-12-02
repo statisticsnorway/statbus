@@ -19,10 +19,11 @@ type Runtime interface {
 	// visitors) or off. Removing an absent flag is success.
 	SetMaintenance(on bool, note string) error
 
-	// Observe lists every container of the installation, running or not,
-	// as the platform reports it. A failure is an *observeError naming the
+	// Observe reports the installation's services as the platform sees
+	// them: the running ones, or every one with q.Stopped; with q.HealthOf
+	// only that service's health. A failure is an *observeError naming the
 	// stage that failed, so callers keep their own error texts.
-	Observe(ctx context.Context) ([]ServiceState, error)
+	Observe(ctx context.Context, q ObserveQuery) ([]ServiceState, error)
 
 	// Apply brings the installation to the desired state and returns when
 	// it is reached or has failed. A failure is an *applyError naming the
@@ -55,16 +56,34 @@ type Runtime interface {
 	KilledForMemory(ctx context.Context, service string) (st dbContainerState, ok bool)
 }
 
+// ObserveQuery selects what Observe reads.
+type ObserveQuery struct {
+	// Stopped includes services that are not running.
+	Stopped bool
+	// HealthOf, when set, reads only that service's health (ServiceState
+	// Healthy) and lists nothing else.
+	HealthOf string
+}
+
 // ServiceState is one container of the installation as the runtime reports
-// it. Image and ImageID are what the runtime displays; the identity checks
-// that decide whether a container really runs a version stay Docker-only
-// until step 3 (doc/design/one-upgrader-inventory.md, "Open for step 3").
+// it. Image and ImageID are what the runtime lists; RequestedImage and
+// DaemonImageID read the container's own identity.
 type ServiceState struct {
 	ID      string
 	Service string
 	State   string
 	Image   string
 	ImageID string
+	// Healthy is set by an Observe with HealthOf.
+	Healthy bool
+	// RequestedImage returns the image reference the container was created
+	// from. It runs the runtime's read only when called, so callers keep
+	// their order and error texts.
+	RequestedImage func(ctx context.Context) (string, error)
+	// DaemonImageID returns the immutable ID of the image the container
+	// runs. It runs the runtime's read only when called, so callers keep
+	// their order and error texts.
+	DaemonImageID func(ctx context.Context) (string, error)
 }
 
 // Desired is the state Apply brings the installation to: Apply stops Stop,
