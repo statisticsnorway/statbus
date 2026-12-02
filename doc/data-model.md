@@ -143,11 +143,11 @@ Enumerated types used across the schema, with their possible values.
 - **`public.import_mode`**: `legal_unit`, `establishment_formal`, `establishment_informal`, `generic_unit`, `legal_relationship`
 - **`public.import_review_mode`**: `if_warnings_or_errors`, `if_errors`, `always`, `never`
 - **`public.import_row_action_type`**: `use`, `skip`
-- **`public.import_row_operation_type`**: `insert`, `replace`, `update`
+- **`public.import_row_operation_type`**: `insert`, `update`
 - **`public.import_source_expression`**: `now`, `default`
 - **`public.import_step_phase`**: `analyse`, `process`
 - **`public.import_step_runs`**: `always`, `when_file_has_its_columns`
-- **`public.import_strategy`**: `insert_or_replace`, `insert_only`, `replace_only`, `insert_or_update`, `update_only`
+- **`public.import_strategy`**: `insert_only`, `update_only`, `insert_or_update`
 - **`public.import_valid_time_from`**: `job_provided`, `source_columns`
 - **`public.location_type`**: `physical`, `postal`
 - **`public.lu_es_rollup`**: `sum`, `max`

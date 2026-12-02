@@ -297,9 +297,9 @@ SAVEPOINT scenario_70_5_file_errors;
 ROLLBACK TO scenario_70_5_file_errors;
 
 
--- Scenario 70.6: Errors in batch_insert_or_replace_generic_valid_time_table
+-- Scenario 70.6: Errors in the legal unit merge
 SAVEPOINT scenario_70_6_batch_replace_errors;
-\echo "Scenario 70.6: Errors in batch_insert_or_replace_generic_valid_time_table"
+\echo "Scenario 70.6: Errors in the legal unit merge"
 -- Sub-Scenario 70.6.1: Unexpected NULL for NOT NULL column (e.g. empty name for LU)
 \echo "Sub-Scenario 70.6.1: LU with empty name (assuming name is NOT NULL in public.legal_unit)"
 DO $$

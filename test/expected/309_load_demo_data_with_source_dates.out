@@ -348,7 +348,7 @@ ORDER BY row_id;
 --------+-------+---------------+----------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
       1 | error | 2212760166    | 1              | {"tax_ident_raw": "Input {\"tax_ident\": \"2212760166\", \"stat_ident\": \"1\"} matches existing unit {\"tax_ident\": \"2212760144\", \"stat_ident\": \"1\"} but attempts to change tax_ident from '2212760144' to '2212760166'", "stat_ident_raw": "Duplicate identifier: stat_ident=1 appears in 2 rows: 1, 2"}
       2 | error | 2212760144    | 1              | {"stat_ident_raw": "Duplicate identifier: stat_ident=1 appears in 2 rows: 1, 2"}
-     15 | error | 3300598       | 22             | {"strategy_mismatch": "Strategy is replace_only but the resolved operation is insert. No matching unit found for the given identifiers, so it cannot be replaced."}
+     15 | error | 3300598       | 22             | {"strategy_mismatch": "No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units."}
 (3 rows)
 
 \echo "Unit counts after turnover update"

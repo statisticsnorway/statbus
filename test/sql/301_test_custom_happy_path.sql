@@ -111,7 +111,7 @@ BEGIN
 
     -- Create Legal Unit Import Definition for Test 71
     INSERT INTO public.import_definition (slug, name, note, strategy, mode, valid_time_from, valid)
-    VALUES ('legal_unit_custom_test71', 'Test 71 LU Custom', 'Imports LUs with NIN and custom stats', 'insert_or_replace', 'legal_unit', 'source_columns', false)
+    VALUES ('legal_unit_custom_test71', 'Test 71 LU Custom', 'Imports LUs with NIN and custom stats', 'insert_or_update', 'legal_unit', 'source_columns', false)
     RETURNING id INTO v_lu_def_id;
 
     INSERT INTO public.import_definition_step (definition_id, step_id)
@@ -133,7 +133,7 @@ BEGIN
 
     -- Create Establishment (for LU) Import Definition for Test 71
     INSERT INTO public.import_definition (slug, name, note, strategy, mode, valid_time_from, valid)
-    VALUES ('establishment_for_lu_custom_test71', 'Test 71 ES for LU Custom', 'Imports ES for LU with NIN and custom stats', 'insert_or_replace', 'establishment_formal', 'source_columns', false)
+    VALUES ('establishment_for_lu_custom_test71', 'Test 71 ES for LU Custom', 'Imports ES for LU with NIN and custom stats', 'insert_or_update', 'establishment_formal', 'source_columns', false)
     RETURNING id INTO v_es_lu_def_id;
 
     INSERT INTO public.import_definition_step (definition_id, step_id)
@@ -155,7 +155,7 @@ BEGIN
 
     -- Create Establishment (without LU) Import Definition for Test 71
     INSERT INTO public.import_definition (slug, name, note, strategy, mode, valid_time_from, valid)
-    VALUES ('establishment_without_lu_custom_test71', 'Test 71 ES no LU Custom', 'Imports ES no LU with NIN and custom stats', 'insert_or_replace', 'establishment_informal', 'source_columns', false)
+    VALUES ('establishment_without_lu_custom_test71', 'Test 71 ES no LU Custom', 'Imports ES no LU with NIN and custom stats', 'insert_or_update', 'establishment_informal', 'source_columns', false)
     RETURNING id INTO v_es_no_lu_def_id;
 
     INSERT INTO public.import_definition_step (definition_id, step_id)
