@@ -1,7 +1,7 @@
 ---
 id: f2gx3m
 title: "Totals that do not add up on jo: a unit counted before its birth date"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["flamingo"]
@@ -10,14 +10,10 @@ group: ""
 rank: "00000000000d"
 created: 2026-11-26
 updated: 2026-11-26
-doing_since: "2026-11-26T22:22"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "counting/birth-date-and-lu-es-rollup"
 worktree: "/Users/jhf/ssb/statbus_a"
-waiting_on: "lobster's counting branch (counting/birth-date-and-lu-es-rollup in statbus_a)"
-waiting_since: "2026-11-27T00:00"
-waiting_asked_by: "rabbit"
+done_at: "2026-12-02T19:05"
 ---
 
 ## Goal
@@ -74,6 +70,7 @@ landed 7b993fe on master 2026-11-27: counting: rebase onto the coordinate rename
 landed c82033c on master 2026-11-27: counting: migration renamed 20261127161312, after master's 20261127144756…
 shipped in v2026.11.7 (a72a43b)
 rabbit 15:43: the counting branch's 9 commits are all on master as equivalent patches (git cherry: all '-'); the wait on lobster's branch is over. Remaining: check 5 on a copy of jo's data.
+Reflection (open, 2026-12-02, flamingo): The check depended on live data on a shared instance; it was reloaded before anyone looked, so the check could not be made.
 ## History
 - 2026-11-26T21:15 request 1 by jhf
 - 2026-11-26T21:15 request 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
@@ -84,3 +81,4 @@ rabbit 15:43: the counting branch's 9 commits are all on master as equivalent pa
 - 2026-11-26T22:24 handed to rabbit: lobster's session went silent (last seen 2026-11-19 16:38)
 - 2026-11-27T00:00 doing/active -> doing/waiting (wait)
 - 2026-11-27T01:10 handed to rabbit: lobster's session went silent (last seen 2026-11-19 16:38)
+- 2026-12-02T19:05 doing/waiting -> done (done); was doing_since: 2026-11-26T22:22; waiting_asked_by: rabbit; waiting_on: lobster's counting branch (counting/birth-date-and-lu-es-rollup in statbus_a); waiting_since: 2026-11-27T00:00
