@@ -43,5 +43,6 @@ Reproduced 2026-12-02 on slot b (rolled back, tmp/ds-used-stale-probe.sql/.out a
 Owner 2026-12-02 19:46: the Country filter on /search should put the installation's domestic country first, for consistency with the physical location form (app/src/components/form/country-options.ts countryOptions(countries, domesticCountryId), used by general-info-form.tsx). The Country filter already labels 'Name (CODE)'; the other filters should match that label form.
 
 
+Delegated 2026-12-02 19:47 to stallion in statbus_b.
 ## History
 - 2026-12-02T19:46 todo -> doing/active (take with pprqev)
