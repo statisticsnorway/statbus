@@ -35,7 +35,7 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 - [x] A CI job in .github/workflows/fast-tests.yaml runs ./dev.sh test 400_import_benchmark 401_import_jobs_for_brreg_selection in a job of its own, in parallel with the fast suite job
 - [x] The speed thresholds in test/sql/400_import_benchmark.sql and 401_import_jobs_for_brreg_selection.sql are set from at least three recorded CI runs (timings in Notes), and a later CI run, not one of those, passes them
 - [x] A planted slowdown (pg_sleep in the import's process step on a branch) fails 400 and 401 in that CI job
-- [ ] The Fast Tests workflow run on master, from start to its last job's end, takes at most 5 minutes longer than the fast suite job in that same run (both timings from gh run view, recorded in Notes)
+- [x] The Fast Tests workflow run on master, from start to its last job's end, takes at most 5 minutes longer than the fast suite job in that same run (both timings from gh run view, recorded in Notes)
 
 ## Notes
 
@@ -58,5 +58,6 @@ check 3: Red run 46787334911: 400 and 401 both not ok on processing_meets_floor 
 landed a7badc8 on master 2026-12-02: ci: run import speed tests 400 and 401 in their own job beside the fast suite…
 landed 287af0e on master 2026-12-02: test: import speed tests 400 and 401 check one-sided rows/s floors set from CI…
 Master run 46792276277 for 287af0ee3 (workflow_run, pulled images + seed): success. Whole run 02:04:43-02:23:12 = 18.5 min; fast suite job 02:05:23-02:23:11 = 17.8 min; import speed job 02:05:05-02:07:42 = 2.6 min. Run exceeds the fast job by 0.7 min (<= 5).
+check 4: Run 46792276277: run 18.5 min vs fast suite job 17.8 min, +0.7 min; import job 2.6 min
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
