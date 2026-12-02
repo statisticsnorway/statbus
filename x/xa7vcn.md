@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T14:16"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+waiting_since: "2026-12-02T17:28"
+waiting_asked_by: "hibiscus"
+waiting_on: "deploy to dev (next RC): check 5 compares dev job 16 rows 142/143/149 with the Excel download"
 ---
 
 ## Goal
@@ -51,3 +54,4 @@ landed b17a010 on master 2026-12-02: app: the import data page shows every warni
 landed 0dcf350 on master 2026-12-02: app: prettier on the import data page change (xa7vcn)
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
+- 2026-12-02T17:28 doing/active -> doing/waiting (wait)
