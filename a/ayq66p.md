@@ -45,3 +45,5 @@ hibiscus review of c8c95994: accepted. Kill after roles exist leaves init-db.sh'
 hibiscus accepted c8c95994. The real-guest check for checks 1-3 comes from tonight's rc.02 ladder (0-happy-upgrade + smoke run); hibiscus ticks them from it. No token copied.
 
 check 4: dromedary's harness tmp/ayq66p/harness.sh on slot a's image, commit c8c95994: init-db killed after roles exist leaves .statbus-init-incomplete; next start wipes and re-initializes (6 roles, marker). Container-level is the level this behaviour lives at; reviewed by hibiscus.
+
+Real-guest regression: LXD fleet 46986349130, 0-install-over-v2026-09-0-schema on a1876753. v2026.09 pre-marker volume: start-postgres.sh socket-only probe fails 'pg_ctl: could not open PID file postmaster.pid: Permission denied' and the db restart-loops (refused). The probe probably runs before docker-entrypoint's chown of PGDATA. Log: statbus_test tmp/5y6670-fleet/lxd-fleet-comparison/*0-install-over-v2026-09*failure*.log (reported by 5y6670)
