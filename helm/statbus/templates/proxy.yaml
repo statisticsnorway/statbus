@@ -76,8 +76,11 @@ spec:
         # Today's file contract (maintenance marker, progress log) has no
         # writer in the cluster yet; L12/L13 replace it with HTTP from the
         # upgrader. Empty dirs keep the generated Caddyfile valid meanwhile.
+        # The upgrader sets key "active" here to turn the maintenance page
+        # on (Caddyfile @maintenance matcher, /statbus-maintenance/active),
+        # the same marker the standalone upgrader writes as a file.
         - name: maintenance-flag
-          emptyDir: {}
+          configMap: {name: statbus-maintenance, optional: true}
         - name: statbus-tmp
           emptyDir: {}
         - name: maintenance-page

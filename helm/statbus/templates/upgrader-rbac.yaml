@@ -1,0 +1,42 @@
+# The in-cluster upgrader's permissions (design D5). It runs `sb k8s
+# upgrade` as a Job of the target version's db image (see doc/kubernetes-
+# install.md, "Upgrade"). Inside the site namespace it may read the pods and
+# Jobs it waits on, delete db-0 when a rollback finds it stuck on a failed
+# version, and set the maintenance marker. Patching the GitOps object lives
+# in that tool's namespace and is granted there by the cluster administrator
+# (ops/k8s/upgrader-argocd-grant.yaml or upgrader-flux-grant.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: statbus-upgrader
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: statbus-upgrader
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods]
+    resourceNames: [db-0]
+    verbs: [delete]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [statbus-maintenance]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: statbus-upgrader
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: statbus-upgrader}
+subjects:
+  - {kind: ServiceAccount, name: statbus-upgrader, namespace: {{ .Release.Namespace }}}

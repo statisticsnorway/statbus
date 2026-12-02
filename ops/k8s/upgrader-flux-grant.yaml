@@ -1,0 +1,22 @@
+# Applied once by the cluster administrator (design D5): lets the StatBus
+# upgrader (ServiceAccount statbus-upgrader in the site namespace) read and
+# annotate (reconcile now) exactly the site's GitRepository and HelmRelease.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: statbus-upgrader-flux, namespace: flux-system}
+rules:
+  - apiGroups: [source.toolkit.fluxcd.io]
+    resources: [gitrepositories]
+    resourceNames: [statbus-site]
+    verbs: [get, patch]
+  - apiGroups: [helm.toolkit.fluxcd.io]
+    resources: [helmreleases]
+    resourceNames: [statbus]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: statbus-upgrader-flux, namespace: flux-system}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: statbus-upgrader-flux}
+subjects:
+  - {kind: ServiceAccount, name: statbus-upgrader, namespace: statbus}
