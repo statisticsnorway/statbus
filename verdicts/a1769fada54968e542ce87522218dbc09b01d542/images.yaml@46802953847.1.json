@@ -1,0 +1,10 @@
+{
+  "sha": "a1769fada54968e542ce87522218dbc09b01d542",
+  "workflow": "images.yaml",
+  "name": "Images",
+  "run_id": 46802953847,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/46802953847",
+  "finished_at": "2026-12-02T03:41:17Z"
+}
