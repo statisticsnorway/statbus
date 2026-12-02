@@ -1,0 +1,36 @@
+---
+id: wmjjy4
+title: "Air gap: run StatBus k8s through a Zot registry mirror"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+A Kubernetes site installs and upgrades with outbound traffic limited to a registry mirror, and at level 1 also GitHub.
+
+## Purpose
+Partners like Morocco run a local Harbor and want limited or no internet. Harbor's proxy cache does what Zot does; testing with Zot proves the path without Harbor's weight.
+
+## Principle
+Same upgrade path on servers and Kubernetes; registry location and pull secret are site values; no partner-specific code. Fail clearly when the mirror lacks an image. Zot is a box prerequisite like Soft Serve, not part of the installer.
+
+## Details
+Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader reaches GitHub. Level 2: nothing reaches GitHub; chart, release list and version files come from the registry (OCI chart per 3rpv14 Q5, release discovery from tags). Known gaps: preflight image check asks ghcr.io directly without credentials; PostgREST is from Docker Hub; HTTPS_PROXY pass-through to the upgrader (Q2 option b). Builds on c1b7dx.
+
+## Depends on
+
+## Acceptance
+- [ ] Level 1 on a k8s test box: node and pod egress blocked except Zot and GitHub; install and upgrade pass all gates; preflight checks the mirror with the pull secret
+- [ ] Level 1 with HTTPS_PROXY (Squid) instead of direct GitHub access passes the same gates
+- [ ] Level 2 design written and approved by owner
+- [ ] Level 2 on a k8s test box: egress blocked except Zot; install and upgrade pass all gates
+- [ ] Install guide lists outbound domains per component and the Harbor proxy-cache setup
+
+## Notes
