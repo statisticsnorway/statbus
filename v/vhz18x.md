@@ -53,5 +53,6 @@ check 4: 451 plants status active renamed (name only, Actif), shipped 'closed' (
 
 Review (hibiscus 18:17): accepted. Correction to the worker's report: 6fdae69f9 is on feat/k8s-prototype, not master; Fast Tests for 2e3d1f706 runs after its Images run. 304/307 failing in statbus_b is that slot's db image (statbus-db:0e2468ca, sql_saga 1.15; master pins 1.16), not this change. Known limit by design: a name-only edit of a shipped row that was disabled becomes a disabled custom row with the factory code, and the factory row is not re-inserted (the (enabled, code) key); reset to factory defaults restores it.
 check 1: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/test-451-red.out; green after): 451.1-451.4 plant edited unit_size (sml->PE, tny 'TPE') and data_source (nlr->DCN, ntr 'DGI'), run the repair; 451.3 every unit shows what it did before (no rows), 451.4 edited content is custom with its old id, 451.5 every shipped row equals its factory row
+check 2: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/test-451-red.out; green after): 451.8 public.reset run as test.admin@statbus.org restores the shipped rows enabled; 142 also resets as test.admin
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
