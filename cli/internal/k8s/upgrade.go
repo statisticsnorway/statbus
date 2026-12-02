@@ -105,7 +105,32 @@ func (u *Upgrade) Run() error {
 		return err
 	}
 	if from == u.Target {
-		u.logf("Site already runs %s; nothing to do", u.Target)
+		// Re-running the upgrader is the one recovery lever, as re-running
+		// ./sb install is on a server. An earlier run may have died after
+		// its commit: the site repository already names the target, the
+		// maintenance page may still be on. Finish that run: wait for the
+		// target to be applied and migrated, and on failure roll back to
+		// the version before the commit, with the snapshot it took.
+		head, err := u.git("rev-parse", "HEAD")
+		if err != nil {
+			return err
+		}
+		u.logf("Site repository already names %s (at %.8s); finishing that upgrade", u.Target, head)
+		if err := u.converge(head); err != nil {
+			rev, prev, perr := u.lastVersionChange()
+			if perr != nil {
+				return fmt.Errorf("upgrade to %s did not converge (%v) and the version before it is unknown: %w", u.Target, err, perr)
+			}
+			u.upgradeRev = rev
+			if rbErr := u.Rollback(prev); rbErr != nil {
+				return fmt.Errorf("upgrade failed (%v) and rollback failed: %w", err, rbErr)
+			}
+			return fmt.Errorf("upgrade to %s failed and was rolled back to %s: %w", u.Target, prev, err)
+		}
+		if err := u.Maint.Off(); err != nil {
+			return fmt.Errorf("normal page: %w", err)
+		}
+		u.logf("Site runs %s", u.Target)
 		return nil
 	}
 	if err := u.Maint.On(); err != nil {
@@ -322,6 +347,30 @@ func (u *Upgrade) commitVersion(version, msg string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("push rejected 5 times")
+}
+
+// lastVersionChange returns the commit that last changed commitShort in
+// values-site.yaml (the upgrade commit, even if people pushed after it) and
+// the commitShort before it.
+func (u *Upgrade) lastVersionChange() (rev, prev string, err error) {
+	out, err := u.git("log", "--format=%H", "-G^commitShort:", "--", ValuesFile)
+	if err != nil {
+		return "", "", err
+	}
+	revs := strings.Fields(out)
+	if len(revs) < 2 {
+		return "", "", fmt.Errorf("no earlier version in the site repository's history")
+	}
+	before, err := u.git("show", revs[0]+"~1:"+ValuesFile)
+	if err != nil {
+		return "", "", err
+	}
+	for _, l := range strings.Split(before, "\n") {
+		if v, ok := strings.CutPrefix(l, "commitShort:"); ok {
+			return revs[0], strings.Trim(strings.TrimSpace(v), `"'`), nil
+		}
+	}
+	return "", "", fmt.Errorf("commitShort missing in %s before %.8s", ValuesFile, revs[0])
 }
 
 // revert undoes the upgrade commit (version and chart together) with a new

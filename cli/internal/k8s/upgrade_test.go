@@ -120,3 +120,27 @@ func TestFluxAppliedMatchesFluxRevisionFormats(t *testing.T) {
 		t.Error("source at another commit taken as applied")
 	}
 }
+
+// A re-run upgrader finds the commit that set the version and the version
+// before it, even when people pushed after the upgrade commit.
+func TestLastVersionChangeSkipsLaterCommits(t *testing.T) {
+	dir := t.TempDir()
+	repo := filepath.Join(dir, "r")
+	gitIn(t, dir, "init", "-q", "-b", "main", repo)
+	commit := func(msg string) string {
+		gitIn(t, repo, "add", "-A")
+		gitIn(t, repo, "commit", "-q", "-m", msg)
+		return gitIn(t, repo, "rev-parse", "HEAD")
+	}
+	_ = SetCommitShort(repo, "aaaa1111")
+	commit("install")
+	_ = SetCommitShort(repo, "bbbb2222")
+	up := commit("upgrade")
+	_ = os.WriteFile(filepath.Join(repo, "note.txt"), []byte("x"), 0644)
+	commit("person")
+	u := &Upgrade{RepoDir: repo, Log: io.Discard}
+	rev, prev, err := u.lastVersionChange()
+	if err != nil || rev != up || prev != "aaaa1111" {
+		t.Fatalf("rev %s prev %s err %v; want %s aaaa1111", rev, prev, err, up)
+	}
+}
