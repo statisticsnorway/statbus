@@ -35,3 +35,5 @@ Seen by the owner on BERGEN KOMMUNE, enterprise 775172 (2026 frame). Links page 
 file:paste-1023.png (131548 bytes, sha256:a16858b4) pasted from the clipboard in hug tui
 
 file:paste-1023-2.png (265515 bytes, sha256:c72c3b34) pasted from the clipboard in hug tui
+
+Owner 2026-12-02 19:02 narrowed the scope: the Links tree stays as it is (max shown when applied, sum plain; the owner rejected hiding the formula there). On the Statistical variables page show the same succinct Σ line under each own value; no contributors list. Design is approved by this decision.
