@@ -10,6 +10,11 @@ DECLARE
     v_old_state public.import_job_state;
     v_error_count_before integer;
     v_warning_count_before integer;
+    -- The job user's database role (auth.user.email); the analysis and processing phases run as it.
+    -- NULL for a job made without a user (as postgres, e.g. by a script): its phases run as the caller.
+    v_job_user_role text;
+    -- The role the caller ran as ('none' for the worker, which is postgres); restored after each phase.
+    v_caller_role text := current_setting('role');
 BEGIN
     -- The job's row is locked before any of its tables, the order a DELETE of the job takes them
     -- (the row, then admin.import_job_cleanup drops the tables). A delete of a running job then
@@ -26,7 +31,7 @@ BEGIN
     v_error_count_before := COALESCE(job.error_count, 0);
     v_warning_count_before := COALESCE(job.warning_count, 0);
 
-    PERFORM admin.set_import_job_user_context(job_id);
+    SELECT u.email INTO v_job_user_role FROM auth.user AS u WHERE u.id = job.user_id;
 
     RAISE DEBUG '[Job %] Processing job in state: %', job_id, job.state;
 
@@ -90,7 +95,15 @@ BEGIN
 
                 v_old_step_code := job.current_step_code;
 
+                -- The phase writes as the job user's role, so auth.uid() stamps edit_by_user_id with
+                -- the real writer and RLS applies as for that user. SET LOCAL ROLE gives stamping and
+                -- RLS, not containment: session_user stays postgres, so code under the role could
+                -- RESET ROLE or SET ROLE back. Bookkeeping around the phase runs as the caller (postgres).
+                IF v_job_user_role IS NOT NULL THEN
+                    PERFORM set_config('role', v_job_user_role, true); -- SET LOCAL ROLE
+                END IF;
                 should_reschedule := admin.import_job_analysis_phase(job);
+                PERFORM set_config('role', v_caller_role, true); -- RESET ROLE, to the caller's role
 
                 SELECT * INTO job FROM public.import_job WHERE id = job.id;
 
@@ -176,7 +189,12 @@ BEGIN
             BEGIN
                 RAISE DEBUG '[Job %] Starting processing phase.', job_id;
 
+                -- As the job user's role: stamping and RLS, not containment (see the analysis phase).
+                IF v_job_user_role IS NOT NULL THEN
+                    PERFORM set_config('role', v_job_user_role, true); -- SET LOCAL ROLE
+                END IF;
                 should_reschedule := admin.import_job_processing_phase(job);
+                PERFORM set_config('role', v_caller_role, true); -- RESET ROLE, to the caller's role
 
                 SELECT * INTO job FROM public.import_job WHERE id = job.id;
 

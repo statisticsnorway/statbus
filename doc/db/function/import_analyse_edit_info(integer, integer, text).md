@@ -42,7 +42,7 @@ BEGIN
 
         v_sql := format($$
             UPDATE public.%1$I dt SET
-                edit_by_user_id = %2$L,
+                edit_by_user_id = auth.uid(), -- the acting role: the job user, set by admin.import_job_process
                 edit_at = statement_timestamp(),
                 edit_comment = %3$s,
                 last_completed_priority = %4$L,

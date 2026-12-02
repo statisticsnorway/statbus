@@ -18,6 +18,10 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- Part A: jobs written while review was boolean keep their meaning.
 -- ═════════════════════════════════════════════════════════════════════════
 \o /dev/null
+-- 20261202012538 also redefines admin.import_job_process, so it is rolled back first and replayed after.
+\set ECHO none
+\i migrations/20261202012538_import_job_writes_as_its_user_s_role.down.sql
+\set ECHO all
 \i migrations/20261201155127_import_review_mode_if_warnings_or_errors.down.sql
 \o
 -- The migration file ends its own transaction, and with it the test user of setup.
@@ -34,6 +38,9 @@ RESET ROLE;
 
 \o /dev/null
 \i migrations/20261201155127_import_review_mode_if_warnings_or_errors.up.sql
+\set ECHO none
+\i migrations/20261202012538_import_job_writes_as_its_user_s_role.up.sql
+\set ECHO all
 \o
 
 \echo "A1 NULL (review if errors) becomes if_errors, true always, false never:"

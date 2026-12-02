@@ -343,8 +343,6 @@ DDL (CREATE/DROP TABLE), session context manipulation.
 - `admin.import_job_cleanup`
 - `admin.import_job_generate`
 - `admin.import_job_state_file_columns`
-- `admin.reset_import_job_user_context`
-- `admin.set_import_job_user_context`
 - `admin.set_optimal_import_session_settings`
 - `import.process_power_group_link`
 - `public.get_import_job_progress`

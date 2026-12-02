@@ -19,6 +19,8 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- Part A: jobs written while review was boolean keep their meaning.
 -- ═════════════════════════════════════════════════════════════════════════
 \o /dev/null
+-- 20261202012538 also redefines admin.import_job_process, so it is rolled back first and replayed after.
+\set ECHO none
 \i migrations/20261201155127_import_review_mode_if_warnings_or_errors.down.sql
 BEGIN;
 CREATE OR REPLACE PROCEDURE admin.import_job_process(IN job_id integer, INOUT p_info jsonb DEFAULT NULL::jsonb)
@@ -532,6 +534,7 @@ END;
 $procedure$
 ;
 END;
+\set ECHO none
 \o
 \echo "A1 NULL (review if errors) becomes if_errors, true always, false never:"
 "A1 NULL (review if errors) becomes if_errors, true always, false never:"
