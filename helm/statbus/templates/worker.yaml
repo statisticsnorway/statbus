@@ -13,7 +13,7 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "worker") | nindent 8 }}
     spec:
-      {{- include "statbus.podCommon" . | nindent 6 }}
+      {{- include "statbus.podCommon" (dict "root" . "name" "worker") | nindent 6 }}
       containers:
         - name: worker
           image: {{ include "statbus.image" (dict "root" . "name" "worker") }}
