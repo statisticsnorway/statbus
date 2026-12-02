@@ -72,6 +72,24 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	}
 	objs = append(objs, Object{Name: "postgres-files.json", Manifest: configMap(ns, "statbus-postgres-files", pg)})
 
+	// A provided certificate (sb cert install puts it in
+	// caddy/data/custom-certs/, Caddy reads /data/custom-certs/) travels as
+	// a Secret mounted at the same path; the key never sits in a ConfigMap.
+	certs := map[string]string{}
+	certDir := filepath.Join(projDir, "caddy", "data", "custom-certs")
+	if entries, err := os.ReadDir(certDir); err == nil {
+		for _, e := range entries {
+			if e.Type().IsRegular() {
+				data, err := os.ReadFile(filepath.Join(certDir, e.Name()))
+				if err != nil {
+					return nil, err
+				}
+				certs[e.Name()] = string(data)
+			}
+		}
+	}
+	objs = append(objs, Object{Name: "custom-certs.json", Manifest: secret(ns, "statbus-custom-certs", certs), Secret: true})
+
 	maint, err := dirFiles(filepath.Join(projDir, "ops", "maintenance"), []string{"maintenance.html", "contact.js"})
 	if err != nil {
 		return nil, err
