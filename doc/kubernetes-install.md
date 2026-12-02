@@ -42,6 +42,20 @@ are SOPS-encrypted; only the age private key opens them.
 
 ## Site repository
 
+The operator provides the site repository: an empty Git repository on the
+site's own Git host (GitLab, Gitea, any host that serves Git over SSH), and
+a deploy key with write access to it. StatBus installs no Git server. Give
+the install three inputs, the same for every Git host:
+
+| Input | What |
+|---|---|
+| `STATBUS_SITE_REPO_URL` | the repository's SSH URL as the cluster reaches it |
+| `STATBUS_SITE_DEPLOY_KEY` | the deploy key's private key file (write access: the upgrader commits each upgrade) |
+| `STATBUS_SITE_KNOWN_HOSTS` | a known_hosts file with the Git host's key |
+
+The GitOps tool reads the repository with the deploy key; the upgrader
+pushes to it with the same key (Secret `statbus-site-deploy-key`).
+
 ```
 values-site.yaml          commitShort (the version) and the site's chart values
 chart/                    helm/statbus of that version (sb k8s seal copies it)

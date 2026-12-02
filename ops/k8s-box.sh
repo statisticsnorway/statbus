@@ -29,6 +29,11 @@
 #   ops/k8s-box.sh <argo|flux> kubeconfig
 #                                       print the kubeconfig path (tunnel up)
 #   ops/k8s-box.sh <argo|flux> rebuild  wipe back to blank Ubuntu and provision
+#   ops/k8s-box.sh <argo|flux> git      test prerequisite, part of up: Soft
+#                                       Serve stands in for the partner's Git
+#                                       host (repository site, deploy key with
+#                                       write access); writes STATBUS_SITE_*
+#                                       to the env file for ops/k8s/site-up.sh
 #   ops/k8s-box.sh <argo|flux> down     delete it (billing stops)
 #   ops/k8s-box.sh <argo|flux> status   address, versions, cluster state
 #
@@ -76,14 +81,15 @@ label=statbus-purpose=k8s-box
 secrets_dir="$ROOT/tmp/$name"
 age_key_file="$secrets_dir/age.key"
 env_file="$secrets_dir/env"
+git_dir="$secrets_dir/git"
 # The laptop reaches the box only through one ssh tunnel, kept alive in a
 # detached tmux session with a fixed name, so scripts and people find it the
 # same way: tmux attach -t statbus-k8s-argo-tunnel. Fixed local ports per
 # flavour let the argo and flux boxes tunnel at the same time.
 tunnel_session=$name-tunnel
 case "$flavour" in
-    argo) api_port=16443 ui_port=18080 ;;
-    flux) api_port=26443 ui_port= ;;
+    argo) api_port=16443 ui_port=18080 git_port=23231 ;;
+    flux) api_port=26443 ui_port= git_port=33231 ;;
 esac
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 unset LANGUAGE
@@ -156,6 +162,14 @@ write_env() {
         printf 'K8S_BOX_API_PORT=%q\n' "$api_port"
         printf 'SOPS_AGE_KEY_FILE=%q\n' "$age_key_file"
         printf 'SOPS_AGE_RECIPIENTS=%q\n' "$(grep -o 'age1[0-9a-z]*' "$age_key_file" | head -1)"
+        if [ -f "$git_dir/deploy_key" ]; then
+            # The site repository's connection inputs (ops/k8s/site-up.sh).
+            printf 'STATBUS_SITE_REPO_URL=%q\n' "ssh://soft-serve.git.svc.cluster.local:23231/site.git"
+            printf 'STATBUS_SITE_PUSH_URL=%q\n' "ssh://localhost:$git_port/site.git"
+            printf 'STATBUS_SITE_DEPLOY_KEY=%q\n' "$git_dir/deploy_key"
+            printf 'STATBUS_SITE_KNOWN_HOSTS=%q\n' "$git_dir/known_hosts"
+            printf 'export STATBUS_SITE_REPO_URL STATBUS_SITE_PUSH_URL STATBUS_SITE_DEPLOY_KEY STATBUS_SITE_KNOWN_HOSTS\n'
+        fi
         [ "$flavour" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
         printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
             "$([ "$flavour" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
@@ -200,7 +214,7 @@ tunnel_alive() {
 # on the port is reported, never killed).
 free_ports() {
     local port pid
-    for port in $api_port $ui_port; do
+    for port in $api_port $ui_port $git_port; do
         pid=$(listener_pid "$port")
         [ -n "$pid" ] || continue
         # ps names a shared-connection master "ssh: <path> [mux]"; it counts.
@@ -226,7 +240,7 @@ tunnel_up() {
     tunnel_alive && return 0
     tmux kill-session -t "=$tunnel_session" 2>/dev/null || true
     free_ports
-    forwards="-L $api_port:127.0.0.1:6443"
+    forwards="-L $api_port:127.0.0.1:6443 -L $git_port:127.0.0.1:30231"
     remote='echo "tunnel up $(date -u +%FT%TZ)"; sleep infinity'
     if [ -n "$ui_port" ]; then
         forwards="$forwards -L $ui_port:127.0.0.1:8080"
@@ -362,6 +376,35 @@ kubectl get pods -A
 REMOTE
 }
 
+# Test prerequisite: stands in for the partner's Git host. A site's
+# operator provides the site repository and a deploy key with write access
+# (doc/kubernetes-install.md); on the box, Soft Serve in namespace git plays
+# that part, reached in the cluster at soft-serve.git.svc.cluster.local:23231
+# and from the laptop through the tunnel (NodePort 30231). StatBus itself
+# installs no Git server: ops/k8s/site-up.sh only takes the URL, key and
+# known_hosts this writes to the env file.
+git_host_up() {
+    local ip=$1 i
+    mkdir -p "$git_dir" && chmod 700 "$git_dir"
+    [ -f "$git_dir/admin_key" ] || ssh-keygen -q -t ed25519 -N '' -C git-admin -f "$git_dir/admin_key"
+    [ -f "$git_dir/deploy_key" ] || ssh-keygen -q -t ed25519 -N '' -C statbus-site-deploy -f "$git_dir/deploy_key"
+    sed "s|@OPERATOR_SSH_PUBLIC_KEY@|$(cat "$git_dir/admin_key.pub")|" "$ROOT/ops/k8s/soft-serve.yaml" \
+        | KUBECONFIG=$secrets_dir/kubeconfig kubectl apply -f - >/dev/null
+    KUBECONFIG=$secrets_dir/kubeconfig kubectl -n git rollout status deploy/soft-serve --timeout=180s >/dev/null
+    local opts=(-i "$git_dir/admin_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ControlMaster=no -o ControlPath=none -p "$git_port")
+    for ((i = 0; i < 60; i++)); do ssh "${opts[@]}" localhost info >/dev/null 2>&1 && break; sleep 2; done
+    soft() { ssh "${opts[@]}" localhost "$@"; }
+    soft repo list | grep -qx site || soft repo create site >/dev/null
+    soft user list | grep -qx upgrader || soft user create upgrader -k "'$(cat "$git_dir/deploy_key.pub")'" >/dev/null
+    soft repo collab add site upgrader read-write >/dev/null 2>&1 || true
+    local key
+    key=$(ssh-keyscan -p "$git_port" localhost 2>/dev/null | awk '/ed25519/ {print $2" "$3}')
+    [ -n "$key" ] || { echo "Soft Serve host key not readable on localhost:$git_port" >&2; return 1; }
+    printf '[soft-serve.git.svc.cluster.local]:23231 %s\n[localhost]:%s %s\n' "$key" "$git_port" "$key" > "$git_dir/known_hosts"
+    write_env "$ip"
+    echo "Git host:   Soft Serve (test prerequisite), repository site, deploy key $git_dir/deploy_key"
+}
+
 show() {
     local ip
     ip=$(ip_of "$1")
@@ -390,7 +433,14 @@ up)
     provision "$(ip_of "$server")"
     save_secrets "$(ip_of "$server")"
     tunnel_up "$(ip_of "$server")"
+    git_host_up "$(ip_of "$server")"
     show "$server"
+    ;;
+git)
+    require_server
+    [ -f "$env_file" ] || save_secrets "$ip" >/dev/null
+    tunnel_up "$ip"
+    git_host_up "$ip"
     ;;
 ssh)
     require_server
@@ -436,6 +486,7 @@ rebuild)
     save_secrets "$ip"
     tunnel_down
     tunnel_up "$ip"
+    git_host_up "$ip"
     show "$server"
     ;;
 down)
