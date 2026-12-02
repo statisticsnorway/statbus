@@ -61,7 +61,8 @@ const (
 	// ConcernConfig is the generated configuration: .env.credentials
 	// loaded into the environment, secrets moved out of .env.config, and
 	// ./sb config generate (.env, Caddyfile), at boot, at the target and on
-	// the way back to the source. On Kubernetes the chart sets the
+	// the way back to the source. The database role passwords are made
+	// equal to .env before the first connection. On Kubernetes the chart sets the
 	// environment.
 	ConcernConfig Concern = iota
 	// ConcernProgram is the program the upgrader runs: the project

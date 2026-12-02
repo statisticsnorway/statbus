@@ -81,3 +81,21 @@ func TestPrepareStatBusCloneAnswersGitInTheProjectDirectory(t *testing.T) {
 		t.Fatalf("tags after a second prepare = %q", out)
 	}
 }
+
+// ./sb in the project directory is this program, and linking again at the
+// next start changes nothing.
+func TestLinkProgramMakesDotSbThisProgram(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "sb"), []byte("stale"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := LinkProgram(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	self, _ := os.Executable()
+	if target, err := os.Readlink(filepath.Join(dir, "sb")); err != nil || target != self {
+		t.Fatalf("./sb -> %q (%v), want %q", target, err, self)
+	}
+}

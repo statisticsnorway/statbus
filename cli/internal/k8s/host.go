@@ -116,3 +116,22 @@ func PrepareStatBusClone(gitDir, projDir, remote, commit string) error {
 	// calls in this process must not see the StatBus clone.
 	return os.WriteFile(filepath.Join(projDir, ".git"), []byte("gitdir: "+gitDir+"\n"), 0o644)
 }
+
+// LinkProgram makes <projDir>/sb this executable, so the upgrader's ./sb
+// calls in the project directory (boot migrate, users) run the image's sb,
+// as they run the installed ./sb on a server.
+func LinkProgram(projDir string) error {
+	self, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("find this program: %w", err)
+	}
+	link := filepath.Join(projDir, "sb")
+	if target, err := os.Readlink(link); err == nil && target == self {
+		return nil
+	}
+	_ = os.Remove(link)
+	if err := os.Symlink(self, link); err != nil {
+		return fmt.Errorf("link %s to %s: %w", link, self, err)
+	}
+	return nil
+}
