@@ -35,7 +35,7 @@ Today: public.timeline_legal_unit_def_for unions the legal unit's own sources (u
 ## Acceptance
 - [x] A SQL test: a legal unit with source A and two establishments, one with statistics from source B and one with only a name and address from source C; the legal unit lists A and B, not C. Red on the code before the change
 - [x] In that test the enterprise lists the primary legal unit's sources of name, activity, sector and address, and the sources of every statistic value that rolls up to it, and no other
-- [ ] A statistic taken by max lists the sources of both values considered
+- [x] A statistic taken by max lists the sources of both values considered
 - [ ] The fast suite and the search filter by data source pass
 
 ## Notes
@@ -44,5 +44,6 @@ Today: public.timeline_legal_unit_def_for unions the legal unit's own sources (u
 Delegated 2026-12-02 18:57 to stallion in statbus_b, after t0fefx.
 check 1: test/sql/453: LU-DS-1 lists {census,nlr,survey} on master (tmp/test-453-red.out), {nlr,survey} after 8410dbc35
 check 2: 453.2: EN-DS {census,mi,nlr,other,survey} before, {mi,nlr,survey} after; 453.4 view (full) = stored (partial refresh)
+check 3: 453.3: turnover by max, LU-MAX and EN-MAX list {ntr,survey} (was +census)
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
