@@ -4,7 +4,7 @@ title: "Shipped rows a user already edited become custom before the guard locks 
 state: "doing"
 type: feature
 priority: ""
-assignee: ["hibiscus"]
+assignee: ["lizard"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzw"
