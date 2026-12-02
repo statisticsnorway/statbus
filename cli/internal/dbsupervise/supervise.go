@@ -73,8 +73,13 @@ func New(cfg Config) (*Supervisor, error) {
 	if cfg.DataDir == "" || cfg.BackupDir == "" {
 		return nil, errors.New("PGDATA and the backup directory must be set")
 	}
-	if len(cfg.Token) < 16 {
-		return nil, errors.New("supervisor token missing or shorter than 16 characters")
+	// No token: PostgreSQL still runs under the supervisor, only the
+	// snapshot/restore API stays closed. A site upgraded from a release
+	// before the token existed starts its db this way until its next
+	// config generate writes DB_SUPERVISOR_TOKEN (then the container is
+	// recreated with it). A token that is set must be a real one.
+	if cfg.Token != "" && len(cfg.Token) < 16 {
+		return nil, errors.New("supervisor token shorter than 16 characters")
 	}
 	if cfg.StopWait == 0 {
 		cfg.StopWait = 120 * time.Second
@@ -95,11 +100,15 @@ func (s *Supervisor) Run(ctx context.Context) int {
 		return 1
 	}
 	srv := &http.Server{Addr: s.cfg.Listen, Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
-	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("supervise: command API: %v", err)
-		}
-	}()
+	if s.cfg.Token == "" {
+		log.Printf("supervise: DB_SUPERVISOR_TOKEN is not set; snapshot and restore are off until ./sb config generate adds it")
+	} else {
+		go func() {
+			if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Printf("supervise: command API: %v", err)
+			}
+		}()
+	}
 	sigs := make(chan os.Signal, 4)
 	// SIGTERM (Kubernetes, docker stop) and SIGINT (Compose stop_signal) both
 	// mean: shut PostgreSQL down fast (SIGINT, end sessions, clean
