@@ -1,0 +1,34 @@
+---
+id: 4wpw0y
+title: "Database image ships sql_saga 1.17"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+StatBus's database image installs sql_saga 1.17 and every database upgrading to the next release runs it.
+
+## Purpose
+Owner 2026-12-02: the next release candidate carries the latest sql_saga. 1.17: temporal_merge INSERT uses each column DEFAULT as PostgreSQL bound it (sql_saga kgv6rm).
+
+## Principle
+Same procedure as the 1.16 bump (973338d95): pin in postgres/Dockerfile, a sqlSagaImagePins row in cli/cmd/db_restore_extensions.go keyed by the first migration after v2026.12.2-rc.01 (the release that ships it), TestSqlSagaImagePinMatchesDockerfile red then green, the extension lifecycle step updates existing databases. Expected test output changes are explained, not accepted blindly.
+
+## Details
+sql_saga v1.17 tag, CI green (30 checks). Compare v1.16...v1.17. 1.16 shipped in v2026.12.2-rc.01.
+
+## Depends on
+
+## Acceptance
+- [ ] postgres/Dockerfile pins v1.17 and the restore pin test is red before the pin row and green after
+- [ ] On a slot with the rebuilt image, an existing database at 1.16 is updated to 1.17 by migrate/upgrade and check_integrity is clean
+- [ ] ./dev.sh test fast passes on the 1.17 image, with 304/307 and the import tests; CI Fast Tests green on the landing commit
+
+## Notes
