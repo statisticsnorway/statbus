@@ -36,7 +36,7 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 - [ ] ~~SQL test: an import with values passing, failing the expression and failing the check function gives errors with the type's messages in the identifier's column; red on master~~ (not relevant: replaced by a regex-only check; the check function part moved to delivery 2, hibiscus, 2026-12-02)
 - [x] SQL test: setting a rule lists the stored failing values without applying; confirming records their exemptions; a new failing value is refused and an exempted one imports unchanged
 - [ ] ~~An installation-written function in the check schema with the fixed signature is listed on the admin page and run by import analysis, and survives an upgrade~~ (not relevant: check functions moved to delivery 2, its own task, hibiscus, 2026-12-02)
-- [ ] The admin page writes and recognises the simple forms, shows custom expressions in the tester, and the tester's results match import analysis for the same samples; checked in Chromium and Firefox
+- [x] The admin page writes and recognises the simple forms, shows custom expressions in the tester, and the tester's results match import analysis for the same samples; checked in Chromium and Firefox
 - [ ] SQL test: an import with values passing and failing the type's expression gives errors with the type's message in the identifier's column; red on master
 - [ ] A large import with a rule set is measured against the same import without one; the cost is recorded
 - [ ] A person editing an identifier to a value failing its type's expression is refused with the type's message; an exemption records who, when and why and is listed on the type's admin page
@@ -51,5 +51,6 @@ stallion: delivery 1 landed f31ae8419 (migration 20261202203858, test 459, admin
 landed f31ae84 on master 2026-12-02: db, app: identifier types validate their values by regular expression, with…
 stallion: CI on f31ae8419 all green (Fast Tests exercised-sha=f31ae841, app build & lint, Go Test, Images, Harness Selftest).
 check 2: Test 459 (f31ae8419): preview lists stored failing values without applying; direct update refused; wrong confirmed count refused; apply exempts with 'present before the rule of <date>'; new 5-digit 45905 refused; exempted 45901 reimports
+check 4: Admin rule editor: digits exactly N / N to M written and recognised; custom explained by regexp-tree, 'cannot explain this part' for PostgreSQL-only; tester pass/fail from external_ident_value_error, the same function import analysis uses; e2e identifier-type-value-rule.spec.ts Chromium+Firefox
 ## History
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
