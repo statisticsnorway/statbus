@@ -1,7 +1,7 @@
 ---
 id: 5vkk2h
 title: "Deleting a user removes them when they left no traces, else offers to deactivate"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T10:32"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-02T11:27"
 ---
 
 ## Goal
@@ -57,3 +56,4 @@ CI green on b7e03e38d: Fast Tests (incl. import speed job), Go Test, Images, app
 - 2026-12-02T11:03 outcome 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-12-02T11:03 answer 1 acknowledged by hibiscus
 - 2026-12-02T11:07 outcome 1 acknowledged by rabbit
+- 2026-12-02T11:27 doing/active -> done (done); was doing_since: 2026-12-02T10:32
