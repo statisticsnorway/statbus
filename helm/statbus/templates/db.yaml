@@ -23,7 +23,7 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "db") | nindent 8 }}
     spec:
-      {{- include "statbus.podCommon" . | nindent 6 }}
+      {{- include "statbus.podCommon" (dict "root" . "name" "db") | nindent 6 }}
       # Compose stop_grace_period: 120s
       terminationGracePeriodSeconds: 120
       {{- if (.Values.upgrader).enabled }}

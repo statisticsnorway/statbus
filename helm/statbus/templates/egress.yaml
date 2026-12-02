@@ -54,11 +54,17 @@ spec:
       annotations:
         checksum/filter: {{ (include "statbus.egress" . | fromYaml).extraHosts | toJson | sha256sum }}
     spec:
-      {{- include "statbus.podCommon" . | nindent 6 }}
+      {{- include "statbus.podCommon" (dict "root" . "name" "egress") | nindent 6 }}
       containers:
         - name: egress
           image: {{ include "statbus.image" (dict "root" . "name" "egress") }}
           imagePullPolicy: {{ include "statbus.pullPolicy" . }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
           ports:
             - {name: proxy, containerPort: 8888}
           readinessProbe:

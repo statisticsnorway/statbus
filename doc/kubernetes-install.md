@@ -69,11 +69,18 @@ Chart values a site may set in `values-site.yaml` (defaults in
 `db.backupStorage`, `proxy.serviceType`, `proxy.dataStorage`.
 `commitShort` and `postgrestImage` are written by `sb k8s seal`.
 
-Node prerequisite: on nodes where containerd's AppArmor profile is stacked
-with `unconfined` (seen on Ubuntu 26.04 with kernel 7.0), signals between
-processes of one container are denied and PostgreSQL hangs at its first start.
-Check with `journalctl -k | grep 'apparmor="DENIED" operation="signal"'`; if
-it shows, set `appArmorProfile: Unconfined` in `values-site.yaml`.
+AppArmor: every StatBus pod runs under the container runtime's profiles
+(`RuntimeDefault` for AppArmor and seccomp). On nodes where containerd's
+AppArmor profile is stacked with `unconfined` (seen on Ubuntu 26.04.1,
+kernel 7.0.0-44, k3s v1.37.2 with containerd 2.3.7), signals between
+processes of one container are denied and PostgreSQL hangs at its first
+start. Check a node before installing, as root on it:
+`journalctl -k | grep 'apparmor="DENIED" operation="signal"' | grep 'cri-containerd'`.
+Any line means: set `appArmorProfiles: {db: Unconfined}` in
+`values-site.yaml` (only the db; the other pods are proven to run under
+`RuntimeDefault`). Leave the global `appArmorProfile` alone: `Unconfined`
+lets the node's own path-attached profiles confine programs in containers
+(Ubuntu's `tinyproxy` profile breaks the egress proxy).
 
 Database memory: `db.memory` in `values-site.yaml` (default `8Gi`, the
 minimum; `12Gi` recommended for production, as a 16 GB server gives the
