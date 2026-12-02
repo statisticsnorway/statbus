@@ -40,5 +40,6 @@ import_job_state has no stopped/cancelled state today (waiting_for_upload ... pr
 ## Notes
 
 
+Delegated 2026-12-02 19:33 to dromedary in statbus_a, after pprqev; reuse worker.stop_work_for_reset's way of ending a task's backend.
 ## History
 - 2026-12-02T19:32 todo -> doing/active (take with pprqev)
