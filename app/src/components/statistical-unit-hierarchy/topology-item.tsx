@@ -19,17 +19,14 @@ import { Badge } from "../ui/badge";
 import { usePermission } from "@/atoms/auth";
 import { SetPrimaryUnit } from "./set-primary-unit";
 import { establishmentValues, legalUnitTotalFormula } from "./total-formula";
-import { TotalRuleInfo, type TotalUnitType } from "./total-rule-info";
+import { type TotalUnitType } from "./total-rule-info";
+import { TotalLine } from "./total-line";
 import type { Enums } from "@/lib/database.types";
 
 interface TopologyItemProps {
   readonly active?: boolean;
   readonly children?: ReactNode;
-  readonly type:
-    | "legal_unit"
-    | "establishment"
-    | "enterprise"
-    | "power_group";
+  readonly type: "legal_unit" | "establishment" | "enterprise" | "power_group";
   readonly id: number;
   readonly primary?: boolean;
   readonly parentName?: string | null;
@@ -141,7 +138,8 @@ export function TopologyItem({
               {statDefinitions.map(
                 (statDefinition: Tables<"stat_definition_enabled">) => {
                   const metric = stats?.stats_summary?.[statDefinition.code];
-                  const statsSum = metric && "sum" in metric ? metric.sum : undefined;
+                  const statsSum =
+                    metric && "sum" in metric ? metric.sum : undefined;
                   const stat = unit.stat_for_unit?.find(
                     (s) => s.stat_definition_id === statDefinition.id
                   );
@@ -155,8 +153,18 @@ export function TopologyItem({
                       ? thousandSeparator(value)
                       : value;
                   const formula =
-                    type === "legal_unit" && typeof value === "number" && typeof statsSum === "number" && statDefinition.id !== null
-                      ? legalUnitTotalFormula(value, statsSum, establishmentValues(unit as LegalUnit, statDefinition.id))
+                    type === "legal_unit" &&
+                    typeof value === "number" &&
+                    typeof statsSum === "number" &&
+                    statDefinition.id !== null
+                      ? legalUnitTotalFormula(
+                          value,
+                          statsSum,
+                          establishmentValues(
+                            unit as LegalUnit,
+                            statDefinition.id
+                          )
+                        )
                       : undefined;
                   return (
                     <TopologyItemInfo
@@ -166,8 +174,12 @@ export function TopologyItem({
                       value={type !== "enterprise" && formattedValue}
                       sum={thousandSeparator(statsSum)}
                       formula={formula}
-                      variableName={statDefinition.name ?? statDefinition.code ?? ""}
-                      totalUnitType={type === "establishment" ? undefined : type}
+                      variableName={
+                        statDefinition.name ?? statDefinition.code ?? ""
+                      }
+                      totalUnitType={
+                        type === "establishment" ? undefined : type
+                      }
                       rule={statDefinition.lu_es_rollup}
                       status={unit.status}
                     />
@@ -234,16 +246,13 @@ const TopologyItemInfo = ({
       {value ?? fallbackValue}
     </span>
     {sum && (
-      <div className="inline-flex items-baseline gap-1 whitespace-nowrap" data-total-formula={formula?.text ?? ""}>
-        {/* Greek capital sigma (U+03A3), a letter on the text's baseline; the n-ary summation sign
-            U+2211 is a large operator that sits below the line beside the number. */}
-        <span className="text-sm font-semibold">&#931;</span>
-        <span className="text-sm font-semibold">{sum}</span>
-        {formula && <span className="text-xs text-gray-500">= {formula.text}</span>}
-        {totalUnitType && (
-          <TotalRuleInfo unitType={totalUnitType} variableName={variableName ?? title} rule={formula?.rule ?? rule ?? null} />
-        )}
-      </div>
+      <TotalLine
+        sum={String(sum)}
+        formula={formula}
+        unitType={totalUnitType}
+        variableName={variableName ?? title}
+        rule={rule}
+      />
     )}
   </div>
 );

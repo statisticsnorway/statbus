@@ -1,6 +1,12 @@
 "use client";
 import { useBaseData } from "@/atoms/base-data";
-import { useStatisticalUnitDetails } from "@/components/statistical-unit-details/use-unit-details";
+import {
+  useStatisticalUnitDetails,
+  useStatisticalUnitHierarchy,
+  useStatisticalUnitStats,
+} from "@/components/statistical-unit-details/use-unit-details";
+import { StatTotalLine } from "@/components/statistical-unit-hierarchy/stat-total-line";
+import { establishmentValues } from "@/components/statistical-unit-hierarchy/total-formula";
 import Loading from "@/components/statistical-unit-details/loading";
 import UnitNotFound from "@/components/statistical-unit-details/unit-not-found";
 import { Tables } from "@/lib/database.types";
@@ -26,6 +32,12 @@ export default function StatisticalVariablesForm({
     "legal_unit"
   );
   const stats = data?.legal_unit?.[0].stat_for_unit;
+  // The totals (Σ) under the own values, and the establishments the Links tree reads them from.
+  const { data: unitStats } = useStatisticalUnitStats(id, "legal_unit");
+  const { hierarchy } = useStatisticalUnitHierarchy(id, "legal_unit");
+  const hierarchyUnit = hierarchy?.enterprise?.legal_unit?.find(
+    (lu) => lu.id === parseInt(id, 10)
+  );
   const [statsState, statsAction] = useActionState(
     updateStatisticalVariables.bind(null, id, "legal_unit"),
     null
@@ -64,27 +76,54 @@ export default function StatisticalVariablesForm({
           );
           const value =
             stat?.value_int ?? stat?.value_float ?? stat?.value_string;
+          const total = unitStats?.stats_summary?.[statDefinition.code!];
+          const own = stat?.value_int ?? stat?.value_float ?? undefined;
           return (
-            <EditableFieldWithMetadata
+            <div
               key={statDefinition.code}
-              label={statDefinition.name ?? statDefinition.code!}
-              fieldId={statDefinition.code!}
-              fieldName={`value_${statDefinition.type}`}
-              value={value || ""}
-              response={statsState}
-              formAction={statsAction}
-              hiddenFields={{ stat_definition_id: statDefinition.id! }}
-              qualityMark={<QualityMark findings={qualityMarks.get(qualityMarkKey({ field: "stat", statDefinitionId: statDefinition.id! }))} />}
-              metadata={stat}
-              editSource={{
-                table: "stat_for_unit",
-                match: {
-                  legal_unit_id: parseInt(id, 10),
-                  stat_definition_id: statDefinition.id!,
-                },
-                column: `value_${statDefinition.type}`,
-              }}
-            />
+              data-stat-variable={statDefinition.code}
+            >
+              <EditableFieldWithMetadata
+                key={statDefinition.code}
+                label={statDefinition.name ?? statDefinition.code!}
+                fieldId={statDefinition.code!}
+                fieldName={`value_${statDefinition.type}`}
+                value={value || ""}
+                response={statsState}
+                formAction={statsAction}
+                hiddenFields={{ stat_definition_id: statDefinition.id! }}
+                qualityMark={
+                  <QualityMark
+                    findings={qualityMarks.get(
+                      qualityMarkKey({
+                        field: "stat",
+                        statDefinitionId: statDefinition.id!,
+                      })
+                    )}
+                  />
+                }
+                metadata={stat}
+                editSource={{
+                  table: "stat_for_unit",
+                  match: {
+                    legal_unit_id: parseInt(id, 10),
+                    stat_definition_id: statDefinition.id!,
+                  },
+                  column: `value_${statDefinition.type}`,
+                }}
+              />
+              <StatTotalLine
+                unitType="legal_unit"
+                statDefinition={statDefinition}
+                own={typeof own === "number" ? own : undefined}
+                total={total && "sum" in total ? total.sum : undefined}
+                establishmentValues={
+                  hierarchyUnit && statDefinition.id !== null
+                    ? establishmentValues(hierarchyUnit, statDefinition.id)
+                    : []
+                }
+              />
+            </div>
           );
         }
       )}

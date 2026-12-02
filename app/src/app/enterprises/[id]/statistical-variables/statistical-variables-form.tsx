@@ -5,6 +5,7 @@ import Loading from "@/components/statistical-unit-details/loading";
 import UnitNotFound from "@/components/statistical-unit-details/unit-not-found";
 import { DisplayFormField } from "@/components/form/display-field";
 import { useClientReady } from "@/hooks/use-client-ready";
+import { StatTotalLine } from "@/components/statistical-unit-hierarchy/stat-total-line";
 
 export default function StatisticalVariablesForm({
   id,
@@ -27,12 +28,21 @@ export default function StatisticalVariablesForm({
         const metric = data?.stats_summary?.[statDefinition.code];
         const value = metric && "sum" in metric ? metric.sum : undefined;
         return (
-          <DisplayFormField
+          <div
             key={statDefinition.code}
-            label={statDefinition.name ?? statDefinition.code!}
-            name={`stats.${statDefinition.code}`}
-            value={value}
-          />
+            data-stat-variable={statDefinition.code}
+          >
+            <DisplayFormField
+              label={statDefinition.name ?? statDefinition.code!}
+              name={`stats.${statDefinition.code}`}
+              value={value}
+            />
+            <StatTotalLine
+              unitType="enterprise"
+              statDefinition={statDefinition}
+              total={value}
+            />
+          </div>
         );
       })}
     </form>
