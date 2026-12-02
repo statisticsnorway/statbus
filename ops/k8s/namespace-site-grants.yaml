@@ -3,7 +3,7 @@
 # "admin" role covers everything the chart creates except Traefik's routes.
 # Replace statbus with the site namespace. The Traefik postgres entrypoint
 # (traefik-postgres-entrypoint.yaml) and the GitOps grant
-# (upgrader-argocd-grant.yaml or upgrader-flux-grant.yaml) are the other two.
+# (sb k8s grants, cli/internal/k8s/grants/) are the other two.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata: {name: statbus-traefik-routes, namespace: statbus}
