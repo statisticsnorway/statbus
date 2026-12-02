@@ -42,8 +42,11 @@ spec:
               if [ -f /statbus/.users.yml ]; then sb users create; fi
               echo "migrate job done"
           env:
-            # In the cluster, sb reaches the database by its Service name.
+            # sb runs psql itself and reaches the database by its Service
+            # name, as on Compose (cli/internal/dbroute FromFile).
             - {name: DOCKER_PSQL, value: "0"}
+            - {name: STATBUS_DB_HOST, value: db}
+            - {name: STATBUS_DB_PORT, value: "5432"}
           volumeMounts:
             - {name: project-files, mountPath: /project-files, readOnly: true}
       volumes:
