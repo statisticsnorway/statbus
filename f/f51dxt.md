@@ -33,7 +33,7 @@ app/src/app/search/filters/external-ident/external-ident-options.tsx (Conditiona
 ## Depends on
 
 ## Acceptance
-- [ ] On /search, the identifier filter button, its input label and the table header show each identifier type's name with its code (e.g. 'Organisasjonsnummer tax_ident'); a component test red before, green after
+- [x] On /search, the identifier filter button, its input label and the table header show each identifier type's name with its code (e.g. 'Organisasjonsnummer tax_ident'); a component test red before, green after
 - [ ] Checked in Chromium and Firefox on a slot with two identifier types
 
 ## Notes
@@ -45,5 +45,6 @@ Delegated 2026-12-02 19:12 to a worker in statbus_test (hibiscus's slot, https:/
 landed d386094 on master 2026-12-02: app: search shows each identifier type's code after its name (f51dxt)
 Worker: d3860948 + follow-up separator commit. IdentTypeName (ident-type-name.tsx) shows name + code in grey (text-xs text-gray-500) in Identifiers popover labels, hierarchical inputs, table header; placeholders 'Search by Name (code)'. Unit test src/app/search/__tests__/ident-type-code.test.tsx: red 4/4 failed before (tmp/f51dxt-red.log), green 4/4 after (tmp/f51dxt-green.log); search jest 140 passed. e2e tests/e2e/search-ident-codes.spec.ts on https://test.statbus.org:3031 (dev :3037 started by worker): Chromium passed, Firefox passed; screenshots tmp/f51dxt-chromium.png, tmp/f51dxt-firefox.png (Tax Identifier tax_ident, Person Identifier person_ident).
 landed d5f4895 on master 2026-12-02: app: space the separator between identifier names in the search header (f51dxt)
+check 1: d3860948a+d5f489580: IdentTypeName shows 'Tax Identifier tax_ident' in the popover label, placeholder, hierarchical inputs and table header; ident-type-code.test.tsx 4/4 red before, green after; app build & lint success on bc7009162
 ## History
 - 2026-12-02T19:11 todo -> doing/active (take with pprqev)
