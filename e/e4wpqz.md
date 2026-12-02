@@ -1,15 +1,20 @@
 ---
 id: e4wpqz
 title: "Manual VM recovery runner fails hardening: SERVER_FQDN unset"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T04:38"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Seen 2026-12-02 (snail, task 3rpv14) on scenario 5-install-seed-on-populated: se
 - [ ] ./dev.sh test-install-recovery 5-install-seed-on-populated passes hardening on a fresh VM (log shows the scenario's install stage)
 
 ## Notes
+
+
+## History
+- 2026-12-02T04:38 todo -> doing/active (take)
