@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T17:29"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+waiting_on: "v2026.12.2-rc.02's LXD fleet: 0-https-only-egress passes (check 2)"
+waiting_since: "2026-12-02T17:29"
+waiting_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -43,3 +46,4 @@ check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red witho
 check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red without the tag case (tmp/regfetch-red.log), green with it; Go Test CI green on 21a25ef3e
 ## History
 - 2026-12-02T17:29 todo -> doing/active (take)
+- 2026-12-02T17:29 doing/active -> doing/waiting (wait)
