@@ -4,7 +4,7 @@ title: "Analysis refuses a row that processing would fail"
 state: "doing"
 type: bug
 priority: "high"
-assignee: ["rabbit"]
+assignee: ["flamingo"]
 labels: []
 group: ""
 rank: "zzzzy"
