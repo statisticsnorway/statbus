@@ -84,10 +84,16 @@ BEGIN
                                                  WHEN %2$L = 'secondary_activity' THEN l.resolved_secondary_activity_category_id
                                                  ELSE dt.secondary_activity_category_id
                                              END,
-            state = 'analysing'::public.import_data_state,
-            errors = dt.errors - %3$L::TEXT[],
+            -- An unknown code under Empty clears refuses the row (owner 2026-12-01 22:02): the merge
+            -- would clear the stored activity. Under Empty keeps it is a warning.
+            state = CASE WHEN %7$L::boolean AND (%4$s) THEN 'error'::public.import_data_state
+                         ELSE 'analysing'::public.import_data_state END,
+            action = CASE WHEN %7$L::boolean AND (%4$s) THEN 'skip'::public.import_row_action_type ELSE dt.action END,
+            errors = CASE WHEN %7$L::boolean AND (%4$s)
+                          THEN (dt.errors - %3$L::TEXT[]) || jsonb_build_object(%8$L, %9$s)
+                          ELSE dt.errors - %3$L::TEXT[] END,
             warnings = CASE
-                                WHEN (%4$s) THEN
+                                WHEN NOT %7$L::boolean AND (%4$s) THEN
                                     dt.warnings || jsonb_strip_nulls(%5$s)
                                 ELSE
                                     dt.warnings - %3$L::TEXT[]
@@ -101,7 +107,12 @@ BEGIN
         v_error_keys_to_clear_arr,
         v_lookup_failed_condition_sql,
         v_warning_json_expr_sql,
-        v_step.priority
+        v_step.priority,
+        -- The columns this job clears (Empty clears): an unknown code in this one refuses the row.
+        v_source_code_col_name = ANY (import.empty_cell_clear_columns(v_job)),  -- %7$L
+        v_json_key,  -- %8$L
+        -- The error naming the unknown code (the activity category column of this step).
+        format($msg$'The activity category ''' || dt.%1$I || ''' is not a activity category in use. Fix the code, or leave the cell empty to clear the stored activity category (this job clears what a cell leaves empty, "Empty clears").'$msg$, v_source_code_col_name)  -- %9$s
     );
 
     RAISE DEBUG '[Job %] analyse_activity: Single-pass batch update for non-skipped rows for step % (activity issues now non-fatal for all modes): %', p_job_id, p_step_code, v_sql;

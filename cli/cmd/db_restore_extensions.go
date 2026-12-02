@@ -45,6 +45,10 @@ var sqlSagaImagePins = []struct {
 	// sql_saga 1.15 (1nsdwj): first shipped by the release after
 	// v2026.11.7-rc.01, whose first migration is 20261124114235.
 	{"20261124114235", "1.15"},
+	// sql_saga 1.16 (dbmsxy, sql_saga 4e3hxk: new time compared with its neighbours as
+	// stored, column defaults included): first shipped by the release after v2026.12.0,
+	// whose first migration is 20261201231001.
+	{"20261201231001", "1.16"},
 }
 
 // dumpSqlSagaVersion returns the sql_saga version a dump was made with, read

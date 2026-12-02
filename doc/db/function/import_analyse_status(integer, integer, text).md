@@ -57,38 +57,47 @@ BEGIN
             LEFT JOIN resolved_codes rc ON bd.status_code = rc.code
         )
         UPDATE public.%1$I dt SET
+            -- dbmsxy 1b: the status the row gives. No code: none, and the merge leaves status out, so
+            -- a new unit or an added stretch takes the column default (public.status_assigned_by_default)
+            -- and an existing unit keeps its stored statuses. A blank cell in a status column under
+            -- Empty clears gives the default, as an insert without the column would (owner 2026-12-01 15:25).
             status_id = CASE
-                            WHEN NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NOT NULL THEN sl.resolved_status_id_by_code
-                            WHEN NULLIF(dt.status_code_raw, '') IS NULL THEN %2$L::INTEGER -- Use default if no code provided
-                            WHEN NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL THEN %2$L::INTEGER -- Use default if code provided but not found/inactive
-                            ELSE dt.status_id -- Keep existing if no condition met (should not happen if logic is complete)
+                            WHEN NULLIF(dt.status_code_raw, '') IS NOT NULL THEN COALESCE(sl.resolved_status_id_by_code, %2$L::INTEGER)
+                            WHEN %5$L::boolean THEN %2$L::INTEGER
                         END,
             action = CASE
-                        WHEN (NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NULL) OR
-                             (NULLIF(dt.status_code_raw, '') IS NULL AND %2$L::INTEGER IS NULL)
+                        WHEN (NULLIF(dt.status_code_raw, '') IS NOT NULL OR %5$L::boolean)
+                             AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NULL
+                        THEN 'skip'::public.import_row_action_type
+                        WHEN %5$L::boolean AND NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL
                         THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
             state = CASE
-                        WHEN (NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NULL) OR
-                             (NULLIF(dt.status_code_raw, '') IS NULL AND %2$L::INTEGER IS NULL)
+                        WHEN (NULLIF(dt.status_code_raw, '') IS NOT NULL OR %5$L::boolean)
+                             AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NULL
+                        THEN 'error'::public.import_data_state
+                        WHEN %5$L::boolean AND NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL
                         THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
+            -- A status given must be valid. Under Empty keeps an unknown code takes the default status
+            -- with a warning naming it; under Empty clears it refuses the row (owner 2026-12-01 22:02),
+            -- as would no default status.
             errors = CASE
-                        WHEN NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NULL THEN
-                            dt.errors || jsonb_build_object('status_code_raw', 'Provided status_code ''' || dt.status_code_raw || ''' not found/active and no default available')
-                        WHEN NULLIF(dt.status_code_raw, '') IS NULL AND %2$L::INTEGER IS NULL THEN
-                            dt.errors || jsonb_build_object('status_code_raw', 'Status code not provided and no active default status found')
+                        WHEN %5$L::boolean AND NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL THEN
+                            dt.errors || jsonb_build_object('status_code_raw', 'The status ''' || dt.status_code_raw || ''' is not a status in use. Fix the code, or leave the cell empty to clear the stored status (this job clears what a cell leaves empty, "Empty clears").')
+                        WHEN (NULLIF(dt.status_code_raw, '') IS NOT NULL OR %5$L::boolean)
+                             AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NULL THEN
+                            dt.errors || jsonb_build_object('status_code_raw',
+                                'No status is marked as the default, and this row gives '
+                                || COALESCE('the unknown status ''' || NULLIF(dt.status_code_raw, '') || '''', 'an empty status') || '. Give one of the statuses in use.')
                         ELSE
                             dt.errors - %3$L::TEXT[]
                     END,
-            warnings =
-                CASE
-                    -- Soft error: Invalid code provided, but default is available and used.
-                    WHEN NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NOT NULL THEN
+            warnings = CASE
+                    WHEN NOT %5$L::boolean AND NULLIF(dt.status_code_raw, '') IS NOT NULL AND sl.resolved_status_id_by_code IS NULL AND %2$L::INTEGER IS NOT NULL THEN
                         dt.warnings || jsonb_build_object('status_code_raw', dt.status_code_raw)
-                    -- Default case: clear 'status_code_raw' from warnings if it exists (e.g. if code is valid or hard error occurs for status_code).
                     ELSE
                         dt.warnings - 'status_code_raw'
                 END,
@@ -99,7 +108,11 @@ BEGIN
         v_data_table_name /* %1$I */,            -- Table used in both CTE and UPDATE
         v_default_status_id /* %2$L */,          -- Default status_id (reused in many places)
         v_error_keys_to_clear_arr /* %3$L */,    -- Keys to clear from error JSON
-        v_step.priority /* %4$L */               -- last_completed_priority
+        v_step.priority /* %4$L */,              -- last_completed_priority
+        -- An empty status cell returns the unit to the default only under Empty clears, in a file with a status column.
+        v_job.empty_cells = 'upsert' AND EXISTS (
+            SELECT 1 FROM public.import_job_column AS jc
+             WHERE jc.job_id = v_job.id AND jc.use = 'used' AND jc.data_column = 'status_code_raw') /* %5$L */
     );
 
     RAISE DEBUG '[Job %] analyse_status: Single-pass batch update for non-skipped rows: %', p_job_id, v_sql;

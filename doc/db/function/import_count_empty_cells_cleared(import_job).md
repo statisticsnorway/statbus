@@ -38,6 +38,20 @@ BEGIN
         EXECUTE format('SELECT COALESCE(sum(n), 0)::integer FROM (%s) AS parts(n)', v_parts) INTO v_count;
     END IF;
 
+    -- dbmsxy 1b: an empty status cell under Empty clears returns the unit to the default status, as an
+    -- insert without the column would (owner 2026-12-01 15:25): counted where the unit's stored status
+    -- differs from the default during the row's period.
+    IF 'status_code_raw' = ANY (v_clear_raw) THEN
+        EXECUTE format($$
+            SELECT %3$s + count(*)::integer FROM public.%1$I AS dt
+             WHERE dt.action = 'use' AND dt.%2$I IS NOT NULL AND dt.status_code_raw IS NULL
+               AND EXISTS (SELECT 1 FROM %4$s AS u
+                            WHERE u.id = dt.%2$I AND u.status_id IS DISTINCT FROM public.status_assigned_by_default()
+                              AND public.from_until_overlaps(u.valid_from, u.valid_until, dt.valid_from, dt.valid_until))$$,
+            job.data_table_name /* %1$I */, v_id_column /* %2$I */, v_count /* %3$s */, v_target /* %4$s */)
+        INTO v_count;
+    END IF;
+
     -- dbmsxy: and the stored location values a blank cell clears (import.process_location's second
     -- pass): per location type and clearable column the job clears, a blank in a row where the
     -- unit's location of that type holds a value during the row's period. The country is never cleared.

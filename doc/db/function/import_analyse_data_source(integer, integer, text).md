@@ -44,11 +44,20 @@ BEGIN
         )
         UPDATE public.%1$I dt SET
             data_source_id = COALESCE(l.resolved_data_source_id, dt.data_source_id), -- Only update if resolved, don't nullify
+            -- An unknown code under Empty clears refuses the row (owner 2026-12-01 22:02): the merge
+            -- would clear the stored data source. Under Empty keeps it is a warning.
+            state = CASE WHEN %3$L::boolean AND NULLIF(dt.data_source_code_raw, '') IS NOT NULL AND l.resolved_data_source_id IS NULL
+                         THEN 'error'::public.import_data_state ELSE dt.state END,
+            action = CASE WHEN %3$L::boolean AND NULLIF(dt.data_source_code_raw, '') IS NOT NULL AND l.resolved_data_source_id IS NULL
+                          THEN 'skip'::public.import_row_action_type ELSE dt.action END,
+            errors = (dt.errors - 'data_source_code_raw') || jsonb_strip_nulls(jsonb_build_object('data_source_code_raw',
+                CASE WHEN %3$L::boolean AND NULLIF(dt.data_source_code_raw, '') IS NOT NULL AND l.resolved_data_source_id IS NULL
+                     THEN 'The data source ''' || dt.data_source_code_raw || ''' is not a data source in use. Fix the code, or leave the cell empty to clear the stored data source (this job clears what a cell leaves empty, "Empty clears").' END)),
             warnings = jsonb_strip_nulls(
                 (COALESCE(dt.warnings, '{}'::jsonb) - 'data_source_code_raw') ||
                 jsonb_build_object('data_source_code_raw',
                     CASE
-                        WHEN NULLIF(dt.data_source_code_raw, '') IS NOT NULL AND l.resolved_data_source_id IS NULL THEN dt.data_source_code_raw
+                        WHEN NOT %3$L::boolean AND NULLIF(dt.data_source_code_raw, '') IS NOT NULL AND l.resolved_data_source_id IS NULL THEN dt.data_source_code_raw
                         ELSE NULL
                     END
                 )
@@ -56,7 +65,8 @@ BEGIN
             last_completed_priority = %2$L
         FROM lookups l
         WHERE dt.row_id = l.row_id;
-    $SQL$, v_job.data_table_name, v_step.priority);
+    $SQL$, v_job.data_table_name, v_step.priority,
+        'data_source_code_raw' = ANY (import.empty_cell_clear_columns(v_job)) /* %3$L: the job clears the data source */);
 
     RAISE DEBUG '[Job %] analyse_data_source (Batch): Updating non-skipped rows with SQL: %', p_job_id, v_sql;
     BEGIN
