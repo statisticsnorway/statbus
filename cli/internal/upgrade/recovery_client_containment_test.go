@@ -109,10 +109,14 @@ func TestRollbackFailureNarrationRequiresContainmentEvidence(t *testing.T) {
 		t.Fatalf("containment evidence order must be verify -> truthful success or narrow containment; verify=%d narrative=%d contain=%d", verifyIdx, successNarrativeIdx, containIdx)
 	}
 	contain := extractFuncBody(t, source, "func (d *Service) stopAndVerifyRecoveryClients(")
-	stopIdx := strings.Index(contain, `"compose", "stop"`)
-	postVerifyIdx := strings.Index(contain, "compose.VerifyStopped(")
+	if !strings.Contains(contain, "Desired{Stop: sourceServingClientServices, VerifyStoppedWithin: preRestoreStopVerifyBudget}") {
+		t.Fatalf("narrow containment must ask Apply to stop the client services and positively re-verify them:\n%s", contain)
+	}
+	apply := extractFuncBody(t, string(packageGoSources(t)["exec.go"]), "func (r dockerRuntime) Apply(")
+	stopIdx := strings.Index(apply, `"compose", "stop"`)
+	postVerifyIdx := strings.Index(apply, "compose.VerifyStopped(")
 	if stopIdx < 0 || postVerifyIdx < stopIdx {
-		t.Fatalf("narrow containment must stop then positively re-verify; stop=%d postVerify=%d", stopIdx, postVerifyIdx)
+		t.Fatalf("Apply must stop then positively re-verify; stop=%d postVerify=%d", stopIdx, postVerifyIdx)
 	}
 }
 
