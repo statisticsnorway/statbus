@@ -147,9 +147,9 @@ SELECT pg_temp.state_header('import_436_lu_insert', ARRAY['tax_ident', 'employee
 (1 row)
 
 SELECT pg_temp.state_header_hint('import_436_lu_insert', ARRAY['tax_ident', 'employees']);
-                                                            state_header_hint                                                            
------------------------------------------------------------------------------------------------------------------------------------------
- Add the columns to the file, or, to change only units that exist, import it with a definition that only updates (strategy update_only).
+                                                    state_header_hint                                                    
+-------------------------------------------------------------------------------------------------------------------------
+ Add the columns to the file, or, to change only units that exist, choose Update only under Advanced on the upload page.
 (1 row)
 
 \echo "436.5 with the name it is taken"
