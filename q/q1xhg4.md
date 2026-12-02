@@ -48,5 +48,6 @@ check 1: test/sql/453: red on master (tmp/q1xhg4-test-453-red.log: column approv
 check 2: e2e app/tests/e2e/import-review-approves-ok-rows.spec.ts passes in Chromium (tmp/q1xhg4-e2e-chromium.log) and Firefox (tmp/q1xhg4-e2e-firefox.log): job list menu shows 'Approve OK rows (1)' / 'Approve OK and warning rows (2)', data page shows both beside Reject; job records approved_rows=ok, approved_by=e2e.admin.
 check 3: Same e2e: after 'Approve OK rows', data page '1 held back' filter shows only the warning row with its 'missing' warning; /api/import/download?filter=held_back CSV contains only that row.
 landed 3427ec6 on master 2026-12-02: import: review approves OK rows only, or OK and warning rows (q1xhg4)
+Reviewed by hibiscus 20:11: 3427ec64e accepted (test reads the owner's decision: OK rows only holds W01 back as skip/error with warnings and no error; held_back count; approved_by). CI 3427ec64e success. Test number collides with 453_reset_stops_the_workers_running_work (pprqev); poodle renumbers to 457, then done.
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
