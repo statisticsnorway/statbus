@@ -50,5 +50,6 @@ check 2: b60ce4d62: test 453 green 3x: after reset mid-import and mid-recalculat
 check 4: slot a b60ce4d62: 120k-row brreg import at processing_data 16000 rows, reset as admin (lock_timeout 8s) took 0.67s, register empty (tmp/pprqev/fix-big-*); then a 47034-row import finished: 47034 LU, 94072 statistical units, 0 failed tasks (tmp/pprqev/fix-after-import.txt)
 check 3 built, not yet browser-observed: reset dialog reads public.worker_task when opened (readInterruptedWork shared with Upgrade Now) and shows 'The worker is <work>, started HH:MM. Reset stops it first, and that work is discarded with the data.' No tick required (principle: name it, then go ahead). jest resetStopsWorkText. Also: doc/db import_analyse_enterprise_link_* are stale from 1dcbffe4f's migration (not regenerated), left uncommitted.
 landed b60ce4d on master 2026-12-02: db: reset stops the worker's running work first (pprqev)
+Review (hibiscus 19:32): accepted b60ce4d62 (stop_work_for_reset reuses migrate up's turn-taking; test 453 red/green; slot a 120k import reset in 0.67s). No tick box on reset: its confirmation already is the deliberate step, and the owner's principle is name the work, then go ahead. Check 3 needs a browser look: dromedary does it first on slot a. Fast Tests on bc7009162 pending.
 ## History
 - 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
