@@ -14,6 +14,11 @@ type Runtime interface {
 	// visitors) or off. Removing an absent flag is success.
 	SetMaintenance(on bool, note string) error
 
+	// Observe lists every container of the installation, running or not,
+	// as the platform reports it. A failure is an *observeError naming the
+	// stage that failed, so callers keep their own error texts.
+	Observe(ctx context.Context) ([]ServiceState, error)
+
 	// Logs returns the last lines of a service's output. On a failed read it
 	// returns whatever output was captured together with the error; a
 	// *logsCommandError marks a command that could not be constructed.
@@ -27,6 +32,43 @@ type Runtime interface {
 	// migration (migrate_oom_probe.go).
 	KilledForMemory(ctx context.Context, service string) (st dbContainerState, ok bool)
 }
+
+// ServiceState is one container of the installation as the runtime reports
+// it. Image and ImageID are what the runtime displays; the identity checks
+// that decide whether a container really runs a version stay Docker-only
+// until step 3 (doc/design/one-upgrader-inventory.md, "Open for step 3").
+type ServiceState struct {
+	ID      string
+	Service string
+	State   string
+	Image   string
+	ImageID string
+}
+
+// observeStage names where an Observe call failed.
+type observeStage int
+
+const (
+	observeStageBuild observeStage = iota // the command could not be constructed
+	observeStageRun                       // the command ran and failed
+	observeStageParse                     // the output could not be parsed
+)
+
+// observeError is an Observe failure. err is the underlying error and stderr
+// the command's stderr for observeStageRun.
+type observeError struct {
+	stage  observeStage
+	err    error
+	stderr string
+}
+
+func (e *observeError) Error() string {
+	if e.stage == observeStageRun {
+		return "docker compose ps -a: " + e.err.Error() + " (stderr: " + e.stderr + ")"
+	}
+	return e.err.Error()
+}
+func (e *observeError) Unwrap() error { return e.err }
 
 // dockerRuntime is the server Runtime: Docker Compose and host files under
 // the service's project directory and $HOME.
@@ -43,11 +85,18 @@ type logsCommandError struct{ err error }
 func (e *logsCommandError) Error() string { return e.err.Error() }
 func (e *logsCommandError) Unwrap() error { return e.err }
 
+// docker returns the server runtime for the Docker-only reads that have no
+// place in Runtime yet (listed under "Open for step 3" in
+// doc/design/one-upgrader-inventory.md).
+func (d *Service) docker() dockerRuntime {
+	return dockerRuntime{projDir: d.projDir, removePath: d.removePath}
+}
+
 // runtime returns the Runtime the service drives. A Service with no runtime
 // set (NewService and test literals) uses the server runtime.
 func (d *Service) runtime() Runtime {
 	if d.rt != nil {
 		return d.rt
 	}
-	return dockerRuntime{projDir: d.projDir, removePath: d.removePath}
+	return d.docker()
 }
