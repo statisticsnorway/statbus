@@ -1,7 +1,7 @@
 ---
 id: kxq0mr
 title: "A shipped row with an empty description still refuses a rename"
-state: todo
+state: "dropped"
 type: feature
 priority: "high"
 assignee: []
@@ -11,6 +11,8 @@ rank: "00000000000l"
 created: 2026-12-02
 updated: 2026-12-02
 parent: "mna899"
+dropped_reason: "Superseded 2026-12-02: the owner chose a BEFORE row trigger over the foreign key to a factory twin; an empty description no longer lets a rename through (the trigger compares whole rows). f2sp06's tests cover a shipped row with an empty description."
+dropped_at: "2026-12-02T13:23"
 ---
 
 ## Goal
@@ -40,3 +42,7 @@ Promoted from item 3 of task:mna899.
 - [ ] A shipped row with an empty description is still refused a rename; a test asserts it
 
 ## Notes
+
+
+## History
+- 2026-12-02T13:23 todo -> dropped (drop)
