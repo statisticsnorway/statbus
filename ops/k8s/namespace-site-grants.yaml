@@ -1,0 +1,22 @@
+# Applied once by the cluster administrator for a site installed with
+# namespace-only rights (design 9h; verified on k3s 2026-12-02): the default
+# "admin" role covers everything the chart creates except Traefik's routes.
+# Replace statbus with the site namespace. The Traefik postgres entrypoint
+# (traefik-postgres-entrypoint.yaml) and the GitOps grant
+# (upgrader-argocd-grant.yaml or upgrader-flux-grant.yaml) are the other two.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: statbus-traefik-routes, namespace: statbus}
+rules:
+  - apiGroups: [traefik.io]
+    resources: [ingressroutes, ingressroutetcps]
+    verbs: [get, list, watch, create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: statbus-traefik-routes, namespace: statbus}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: statbus-traefik-routes}
+subjects:
+  # The identity that installs the site (the site administrator's group or
+  # account); for Argo CD, its application controller already has rights.
+  - {kind: Group, name: statbus-site-admins, apiGroup: rbac.authorization.k8s.io}
