@@ -262,9 +262,15 @@ func (u *Upgrade) replaceUnready(pod string) error {
 	return u.Kube.Delete(path)
 }
 
+// git runs git in the working clone as the upgrader: every commit it makes
+// (version, revert, amend) carries this identity, whatever the container's
+// git configuration (a Job has none).
 func (u *Upgrade) git(args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = u.RepoDir
+	cmd.Env = append(os.Environ(),
+		"GIT_AUTHOR_NAME=statbus-upgrader", "GIT_AUTHOR_EMAIL=upgrader@statbus",
+		"GIT_COMMITTER_NAME=statbus-upgrader", "GIT_COMMITTER_EMAIL=upgrader@statbus")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return "", fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
@@ -303,7 +309,7 @@ func (u *Upgrade) commitVersion(version, msg string) (string, error) {
 		if _, err := u.git(append([]string{"add", "-A", "--"}, paths...)...); err != nil {
 			return "", err
 		}
-		if _, err := u.git("-c", "user.name=statbus-upgrader", "-c", "user.email=upgrader@statbus", "commit", "-q", "-m", msg); err != nil {
+		if _, err := u.git("commit", "-q", "-m", msg); err != nil {
 			return "", err
 		}
 		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
@@ -328,7 +334,7 @@ func (u *Upgrade) revert(msg string) (string, error) {
 		if _, err := u.git("pull", "-q", "--rebase"); err != nil {
 			return "", err
 		}
-		if _, err := u.git("-c", "user.name=statbus-upgrader", "-c", "user.email=upgrader@statbus", "revert", "--no-edit", u.upgradeRev); err != nil {
+		if _, err := u.git("revert", "--no-edit", u.upgradeRev); err != nil {
 			return "", err
 		}
 		if _, err := u.git("commit", "--amend", "-q", "-m", msg); err != nil {

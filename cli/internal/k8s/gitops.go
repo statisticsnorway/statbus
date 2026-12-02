@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -130,12 +131,19 @@ func (f Flux) Applied(rev string) (bool, string, error) {
 	gitRev := g.Status.Artifact.Revision // "main@sha1:<sha>"
 	hrReady, reason := h.ready()
 	state := fmt.Sprintf("flux git=%s helmrelease ready=%v (%s) attempted=%s", gitRev, hrReady, reason, h.Status.LastAttemptedRevision)
-	ok := hasSuffix(gitRev, rev) && hrReady && h.Status.LastAttemptedRevision != "" && hasSuffix(h.Status.LastAttemptedRevision, rev[:8])
+	ok := fluxApplied(gitRev, h.Status.LastAttemptedRevision, rev, hrReady)
 	return ok, state, nil
 }
 
-func hasSuffix(s, suffix string) bool {
-	return len(s) >= len(suffix) && s[len(s)-len(suffix):] == suffix
+// fluxApplied: the GitRepository artifact is "<branch>@sha1:<full sha>"; a
+// HelmRelease built from a Git chart records the chart version as
+// "<chart version>+<first 12 hex of the commit>.<n>". Both must name rev,
+// and the release must be Ready.
+func fluxApplied(gitRev, attempted, rev string, ready bool) bool {
+	if !ready || len(rev) < 12 {
+		return false
+	}
+	return strings.HasSuffix(gitRev, ":"+rev) && strings.Contains(attempted, "+"+rev[:12]+".")
 }
 
 // Unstick is not needed with Flux: a HelmRelease takes the next revision
