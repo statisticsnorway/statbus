@@ -17,6 +17,10 @@ documents the same defaults for people.
 {{- /* Pod-level settings every StatBus pod shares: registry credentials
 for a site registry that needs them (L9: the registry is the site's). */ -}}
 {{- define "statbus.podCommon" -}}
+{{- with .Values.appArmorProfile }}
+securityContext:
+  appArmorProfile: {type: {{ . }}}
+{{- end }}
 {{- with .Values.imagePullSecrets }}
 imagePullSecrets:
 {{- range . }}

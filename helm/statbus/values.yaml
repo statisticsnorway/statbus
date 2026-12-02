@@ -10,6 +10,12 @@ postgrestImage: ""              # required: written by sb k8s seal from docker-c
 registry: ghcr.io/statisticsnorway
 imagePullPolicy: IfNotPresent
 imagePullSecrets: []            # names of docker-registry Secrets for a private site registry
+# AppArmor profile type for every StatBus pod; empty keeps the node's
+# default. Set Unconfined on nodes where containerd's default profile is
+# stacked with "unconfined" (seen on Ubuntu 26.04, kernel 7.0, k3s 1.37):
+# it denies signals between processes of one container, so PostgreSQL's
+# backends never wake (SIGURG) and the database hangs at its first start.
+appArmorProfile: ""
 
 db:
   storage: 20Gi
