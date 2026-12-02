@@ -2,6 +2,7 @@
 // tasks of the analytics and import queues, and says nothing when the worker is idle.
 import {
   interruptedWork,
+  resetStopsWorkText,
   startedAtText,
   type RunningWorkerTask,
 } from "./interrupted-work";
@@ -71,6 +72,25 @@ describe("startedAtText", () => {
     expect(startedAtText(new Date(2026, 10, 28, 13, 51), now)).toBe("13:51");
     expect(startedAtText(new Date(2026, 10, 27, 23, 5), now)).toBe(
       "27 Nov 23:05"
+    );
+  });
+});
+
+describe("resetStopsWorkText", () => {
+  it("names the work reset stops, and that it is discarded", () => {
+    const now = new Date("2026-11-28T15:00:00Z");
+    const work = interruptedWork([
+      task({}),
+      task({
+        id: 2,
+        command: "import_job",
+        queue: "import",
+        state: "processing",
+      }),
+    ]);
+    expect(work).not.toBeNull();
+    expect(resetStopsWorkText(work!, now)).toBe(
+      `The worker is recalculating statistical units and reports and an import, started ${startedAtText(work!.startedAt, now)}. Reset stops it first, and that work is discarded with the data.`
     );
   });
 });

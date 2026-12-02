@@ -29,6 +29,12 @@ BEGIN
         RAISE EXCEPTION 'Action not confirmed.';
     END IF;
 
+    -- Reset stops the worker's work before it deletes, so it works whenever it is pressed:
+    -- worker.stop_work_for_reset ends the running task (it rolls back), holds back new tasks until
+    -- this transaction ends, and removes the import and recalculation work this reset voids.
+    -- result names the work it stopped.
+    result := jsonb_build_object('stopped_work', worker.stop_work_for_reset());
+
     -- Scope: units (and every broader scope): the statistical units and the import jobs that made them
     -- ================================================================
 
@@ -83,6 +89,7 @@ BEGIN
             public.timepoints,
             public.timesegments,
             public.timesegments_years,
+            public.statistical_unit_staging,
             public.statistical_unit_facet,
             public.statistical_unit_facet_staging,
             public.statistical_unit_facet_dirty_hash_slots,

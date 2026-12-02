@@ -32,8 +32,9 @@ import {
 } from "./interrupted-work";
 
 /** The work the worker is doing now, or null when idle or when it cannot be read: a failed read
- *  must not block an upgrade, which is often the repair. */
-async function readInterruptedWork(): Promise<InterruptedWork | null> {
+ *  must not block an upgrade, which is often the repair, nor a reset (pprqev), which stops the work
+ *  itself. */
+export async function readInterruptedWork(): Promise<InterruptedWork | null> {
   const client = await getBrowserRestClient();
   const { data, error } = await client
     .from("worker_task")

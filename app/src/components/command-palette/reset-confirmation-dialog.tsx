@@ -25,8 +25,16 @@ import { Enums } from "@/lib/database.types";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { useSetAtom } from "jotai";
 import { RESET } from "jotai/utils";
-import { gettingStartedUIStateAtom, refreshGettingStartedAtom } from "@/atoms/getting-started";
+import {
+  gettingStartedUIStateAtom,
+  refreshGettingStartedAtom,
+} from "@/atoms/getting-started";
 import { refreshBaseDataAtom, selectedTimeFrameAtom } from "@/atoms/base-data";
+import { readInterruptedWork } from "@/app/admin/upgrades/upgrade-now-confirm";
+import {
+  resetStopsWorkText,
+  type InterruptedWork,
+} from "@/app/admin/upgrades/interrupted-work";
 
 export function ResetConfirmationDialog() {
   const router = useRouter();
@@ -37,11 +45,21 @@ export function ResetConfirmationDialog() {
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<Enums<"reset_scope">>("units");
   const [isLoading, setIsLoading] = useState(false);
+  // The work reset stops (pprqev), read when the dialog opens so it is what runs at the moment
+  // of the decision; null when the worker is idle or its work cannot be read.
+  const [stoppedWork, setStoppedWork] = useState<InterruptedWork | null>(null);
+
+  const onOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) return;
+    setStoppedWork(null);
+    void readInterruptedWork().then(setStoppedWork);
+  };
 
   useGuardedEffect(
     () => {
       const showDialog = () => {
-        setOpen(true);
+        onOpenChange(true);
       };
 
       document.addEventListener("show-reset-dialog", showDialog);
@@ -95,7 +113,7 @@ export function ResetConfirmationDialog() {
   };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Are you sure?</AlertDialogTitle>
@@ -104,6 +122,14 @@ export function ResetConfirmationDialog() {
             selected data.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {stoppedWork && (
+          <div
+            className="rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+            data-reset-stops=""
+          >
+            {resetStopsWorkText(stoppedWork)}
+          </div>
+        )}
         <div className="py-4">
           <Select
             value={scope}

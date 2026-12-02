@@ -1751,6 +1751,8 @@ NOTICE:  Created indices for stat_definition turnover
      "power_group": {               +
          "deleted_count": 0         +
      },                             +
+     "stopped_work": [              +
+     ],                             +
      "tag_for_unit": {              +
          "deleted_count": 0         +
      },                             +

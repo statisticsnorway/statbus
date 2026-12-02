@@ -3219,6 +3219,8 @@ reset_units
     "power_group": {
         "deleted_count": 0
     },
+    "stopped_work": [
+    ],
     "tag_for_unit": {
         "deleted_count": 0
     },
@@ -3300,6 +3302,8 @@ reset_getting_started
     "power_group": {
         "deleted_count": 0
     },
+    "stopped_work": [
+    ],
     "tag_for_unit": {
         "deleted_count": 0
     },
@@ -3480,6 +3484,8 @@ reset_customisation
     "power_group": {
         "deleted_count": 0
     },
+    "stopped_work": [
+    ],
     "tag_for_unit": {
         "deleted_count": 0
     },

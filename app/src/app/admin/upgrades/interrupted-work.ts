@@ -80,3 +80,15 @@ export function startedAtText(startedAt: Date, now: Date = new Date()): string {
   });
   return `${day} ${time}`;
 }
+
+/**
+ * What the reset dialog says before the person confirms (pprqev). Reset stops the worker's running
+ * work first (public.reset, worker.stop_work_for_reset): the running task rolls back and the import
+ * or recalculation is discarded with the data it worked on.
+ */
+export function resetStopsWorkText(
+  work: InterruptedWork,
+  now: Date = new Date()
+): string {
+  return `The worker is ${work.description}, started ${startedAtText(work.startedAt, now)}. Reset stops it first, and that work is discarded with the data.`;
+}
