@@ -95,11 +95,11 @@ func (d *Service) stampUnitFloorAtStartup(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	stamp := StampUnitFloor
 	if d.stampUnitFloorForTest != nil {
-		stamp = d.stampUnitFloorForTest
+		d.stampUnitFloorForTest(ctx, conn, d.projDir, d.interval)
+		return
 	}
-	stamp(ctx, conn, d.projDir, d.interval)
+	d.host().StampFloor(ctx, conn, d.interval)
 }
 
 // announceUnitFloor writes a floor breach to the journal (STATBUS-308).

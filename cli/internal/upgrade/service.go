@@ -167,6 +167,7 @@ var step11RestartServices = []string{"app", "worker", "rest", "proxy"}
 // Service is the long-running upgrader.
 type Service struct {
 	rt         Runtime // platform the upgrade drives; nil means the server runtime (runtime.go)
+	hst        Host    // machine the upgrader runs on; nil means a server (host.go)
 	projDir    string
 	version    string    // compiled-in version from ldflags (e.g., v2026.03.0-rc.11)
 	listenConn *pgx.Conn // dedicated to LISTEN/NOTIFY — never use for queries
@@ -3409,7 +3410,7 @@ func (d *Service) recoverStartupFlag(ctx context.Context) error {
 func (d *Service) Run(ctx context.Context) error {
 	d.runningAsService = true
 	// Only this process talks to systemd; see takeNotifySocket.
-	takeNotifySocket()
+	d.host().TakeNotify()
 	// Before anything opens a run log: bring what an earlier release left for
 	// Caddy into the maintenance folder, keeping the old paths for the Caddy
 	// that still has the earlier mounts (see maintenance.MoveIntoFolder).
@@ -3464,7 +3465,7 @@ func (d *Service) Run(ctx context.Context) error {
 	// so they cannot disagree about what "correct" means.
 	//
 	// Detection only: this logs. It never rewrites the unit or restarts itself.
-	d.announceUnitFloor()
+	d.host().AnnounceFloor()
 
 	// Load trusted commit signers for signature verification
 	if err := d.loadTrustedSigners(); err != nil {
@@ -3689,7 +3690,7 @@ func (d *Service) Run(ctx context.Context) error {
 	// longer than the unit's TimeoutStartSec budget. Activated by
 	// STATBUS_INJECT_AT=service-startup-slower-than-systemd-unit-timeout and
 	// held by STATBUS_INJECT_STALL_UNTIL_REMOVED_FILE. Fires in the unit's
-	// `activating` phase — BEFORE the sdNotify("READY=1") below. After plan
+	// `activating` phase — BEFORE the d.host().Notify("READY=1") below. After plan
 	// piece #2 (upgrade-resume-structural-whole.md) the only work that runs
 	// pre-READY=1 is the cheap init (EnsureDBUp → connect → advisory lock), so
 	// this is the genuine remaining start-phase window; if it exceeds the
@@ -3730,7 +3731,7 @@ func (d *Service) Run(ctx context.Context) error {
 	// serialise a genuine crash; "active while it works" is more honest than a
 	// unit stuck `activating` until a start-timeout kill.
 	fmt.Printf("Upgrader started (channel=%s, interval=%s)\n", d.channel, d.interval)
-	sdNotify("READY=1") // Tell systemd we're initialized
+	d.host().Notify("READY=1") // Tell systemd we're initialized
 
 	// Schema-skew guard (rc.65 structural fix). The binary's column-name
 	// expectations must match the running schema before any service-level
@@ -3798,7 +3799,7 @@ func (d *Service) Run(ctx context.Context) error {
 		bootMigrateTickerDone := make(chan struct{})
 		go runGatedWatchdogTicker(bootMigrateTickerCtx, nil,
 			applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-			func() { sdNotify("WATCHDOG=1") }, bootMigrateTickerDone)
+			func() { d.host().Notify("WATCHDOG=1") }, bootMigrateTickerDone)
 		// runCommandToLogCapture (not runCommandToLog) so a DETERMINISTIC failure's
 		// verbose tail is available as DATA for the STATBUS-144 operator report
 		// below (contract-blessed: exit_codes.go — "a stderr tail is text-as-DATA;
@@ -4110,7 +4111,7 @@ func (d *Service) Run(ctx context.Context) error {
 			// transition. Catches a unit that drifts under a long-running service
 			// (an install writes a new template while this process keeps running
 			// the old definition) without turning the journal into noise.
-			d.announceUnitFloorIfChanged()
+			d.host().AnnounceFloorIfChanged()
 			// The STAMP fires every tick, unlike the announce above. That is
 			// deliberate and is what makes the missing-unit case observable at
 			// all: the admin UI reads system_info.updated_at, so a box whose
@@ -4118,7 +4119,7 @@ func (d *Service) Run(ctx context.Context) error {
 			// is the report. Stamping only on change would leave a healthy-looking
 			// row frozen at its last transition forever.
 			if stampConn, stampErr := d.queryConnOrErr("stamp unit floor"); stampErr == nil {
-				StampUnitFloor(ctx, stampConn, d.projDir, d.interval)
+				d.host().StampFloor(ctx, stampConn, d.interval)
 			}
 			if !d.upgrading {
 				// Belt: reconcile any in_progress row whose final UPDATE was
@@ -5254,7 +5255,7 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	healTickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(healTickerCtx, appendLog,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, healTickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, healTickerDone)
 	defer func() {
 		healTickerCancel()
 		<-healTickerDone
@@ -5927,7 +5928,7 @@ func (d *Service) connectWithBudget(ctx context.Context, budget time.Duration) e
 		// The attempt finished — that is the progress this heartbeat attests to.
 		// Emitted BEFORE the budget check so the final attempt of a failing phase
 		// still reports liveness on its way out.
-		sdNotify("WATCHDOG=1")
+		d.host().Notify("WATCHDOG=1")
 
 		if connectCtx.Err() != nil {
 			return fmt.Errorf("connect: %d attempt(s) within %s budget, last error: %w",
@@ -8072,7 +8073,7 @@ func (d *Service) applyClaimObligationSchemaFloor(ctx context.Context) error {
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, tickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
 	tail, runErr := runCommandToLogCapture(d.projDir, MigrateUpTimeout, io.Discard, "claim-floor-migrate-up", nil,
 		"./sb", "migrate", "up", "--to", strconv.FormatInt(migrate.DaemonSchemaFloor, 10), "--verbose")
 	tickerCancel()
@@ -9379,7 +9380,7 @@ func (d *Service) parkServiceRecovery(ctx context.Context, id int, restoreTarget
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, tickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
 	defer func() {
 		tickerCancel()
 		<-tickerDone
@@ -10973,7 +10974,7 @@ func (d *Service) convergeUnchangedSourceServices(ctx context.Context, progress 
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, progress,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, tickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
 	defer func() {
 		tickerCancel()
 		<-tickerDone
@@ -11153,7 +11154,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	applyTickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(applyExtendCtx, progress,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, applyTickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, applyTickerDone)
 	defer func() {
 		applyExtendCancel()
 		<-applyTickerDone
@@ -14456,7 +14457,7 @@ func (d *Service) ReattemptRestore(ctx context.Context, rowID int64) error {
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, tickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
 	defer func() { tickerCancel(); <-tickerDone }()
 
 	// The target tree and target ./sb are intentionally retained through the
@@ -14554,7 +14555,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	rollbackTickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(rollbackTickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { sdNotify("WATCHDOG=1") }, rollbackTickerDone)
+		func() { d.host().Notify("WATCHDOG=1") }, rollbackTickerDone)
 	defer func() { rollbackTickerCancel(); <-rollbackTickerDone }()
 
 	progress.Write("Rolling back to the previous version:")
