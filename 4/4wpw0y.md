@@ -35,7 +35,7 @@ sql_saga v1.17 tag, CI green (30 checks). Compare v1.16...v1.17. 1.16 shipped in
 - [x] On a slot with the rebuilt image, an existing database at 1.16 is updated to 1.17 by migrate/upgrade and check_integrity is clean
 - [x] ./dev.sh test fast passes on the 1.17 image, with 304/307 and the import tests; CI Fast Tests green on the landing commit
 - [x] ./dev.sh test fast (148 tests, including 304 and 307, the sql_saga temporal_merge tests, and the 4xx import tests) passes on the 1.17 image
-- [ ] CI Fast Tests is green on a master commit containing the pin (9e98d4d94)
+- [x] CI Fast Tests is green on a master commit containing the pin (9e98d4d94)
 
 ## Notes
 
@@ -47,6 +47,7 @@ landed 9e98d4d on master 2026-12-02: postgres: sql_saga 1.17, temporal_merge INS
 hibiscus review of 9e98d4d94: accepted. Pin v1.17, restore pin 20261202134447 -> 1.17 (red then green), slot and seed 1.16 -> 1.17 via the extension lifecycle step, check_integrity clean, fast 148/148 with 304/307 green, no expected output changes. Waiting: CI Images + Fast Tests on a SHA containing it.
 check 3: Nautilus: ./dev.sh test fast 148/148 on the 1.17 image (304/307 green). CI Fast Tests success on bf662a388, which contains 9e98d4d94 (the landing commit's own run was cancelled by the next push).
 check 4: nautilus: fast 148/148 on the 1.17 image, 304/307 green, no expected output changes (9e98d4d94 message)
+check 5: Fast Tests success on bf662a388, which contains 9e98d4d94; 9e98d4d94's own run was cancelled by the next push
 ## History
 - 2026-12-02T21:49 todo -> doing/active (take with ck1crs)
 - 2026-12-02T23:04 doing/active -> doing/review (review: hibiscus ticked the last own check)
