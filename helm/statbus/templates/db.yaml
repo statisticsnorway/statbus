@@ -42,13 +42,22 @@ spec:
         - name: db
           image: {{ include "statbus.image" (dict "root" . "name" "db") }}
           imagePullPolicy: {{ include "statbus.pullPolicy" . }}
-          # Compose entrypoint override.
-          command: ["/usr/local/bin/start-postgres.sh"]
+          # Compose entrypoint override. db.memory is DB_MEM_LIMIT: sb
+          # derives the PostgreSQL memory settings from it (computeDbMemory,
+          # as `sb config generate` does on a server), then start-postgres.sh
+          # replaces the shell, so PostgreSQL stays the main process.
+          command: ["/bin/sh", "-c", "mem=$(sb db memory-env \"$DB_MEM_LIMIT\") && eval \"$mem\" && exec /usr/local/bin/start-postgres.sh"]
           envFrom:
             - secretRef: {name: statbus-env-db}
           env:
             # initdb refuses a mount point that holds lost+found (field report P6).
             - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - {name: DB_MEM_LIMIT, value: {{ include "statbus.dbMemLimit" . | quote }}}
+          # Kubernetes enforces db.memory; request = limit, so the node keeps
+          # what PostgreSQL was sized for.
+          resources:
+            requests: {memory: {{ (include "statbus.db" . | fromYaml).memory }}}
+            limits: {memory: {{ (include "statbus.db" . | fromYaml).memory }}}
           ports:
             - {name: postgres, containerPort: 5432}
           # PostgreSQL is the main process (start-postgres.sh execs it); the

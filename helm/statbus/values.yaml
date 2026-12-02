@@ -21,6 +21,10 @@ db:
   storage: 20Gi
   storageClass: ""              # empty: the cluster's default StorageClass
   shmSize: 1Gi
+  # The db pod's memory request and limit, and the DB_MEM_LIMIT PostgreSQL
+  # sizes itself from (shared_buffers 1/4, effective_cache_size 3/4).
+  # 8Gi minimum; 12Gi recommended for production (servers give 12G of 16 GB).
+  memory: 8Gi
   backupStorage: 40Gi           # snapshot volume for upgrade rollback (L8)
 proxy:
   serviceType: LoadBalancer     # ClusterIP behind an ingress with TLS passthrough

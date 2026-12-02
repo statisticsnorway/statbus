@@ -167,3 +167,27 @@ func formatGiBAmount(bytes int64) string {
 	}
 	return fmt.Sprintf("%.1f GiB", float64(bytes)/float64(dbMemGiB))
 }
+
+// DbMemoryEnv returns the PostgreSQL memory settings start-postgres.sh reads,
+// computed from dbMemLimit by computeDbMemory, as ordered KEY/value pairs.
+// Kubernetes uses it: the chart's db.memory is the pod's memory limit and
+// this DB_MEM_LIMIT, so one number drives both (task 3rpv14), exactly as
+// `./sb config generate` derives the same keys into a server's .env.
+func DbMemoryEnv(dbMemLimit string) ([][2]string, error) {
+	m, err := computeDbMemory(dbMemLimit)
+	if err != nil {
+		return nil, err
+	}
+	return [][2]string{
+		{"DB_MEM_LIMIT", m.DbMemLimit},
+		{"DB_SHARED_BUFFERS", m.DbSharedBuffers},
+		{"DB_MAINTENANCE_WORK_MEM", m.DbMaintenanceWorkMem},
+		{"DB_EFFECTIVE_CACHE_SIZE", m.DbEffectiveCacheSize},
+		{"DB_WORK_MEM", m.DbWorkMem},
+		{"DB_TEMP_BUFFERS", m.DbTempBuffers},
+		{"DB_WAL_BUFFERS", m.DbWalBuffers},
+		{"DB_MAX_CONNECTIONS", strconv.FormatInt(m.DbMaxConnections, 10)},
+		{"DB_MAX_WAL_SIZE", m.DbMaxWalSize},
+		{"DB_MIN_WAL_SIZE", m.DbMinWalSize},
+	}, nil
+}
