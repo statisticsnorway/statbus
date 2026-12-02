@@ -40,5 +40,6 @@ import_data_state: pending, analysing, analysed, processing, processed, error; i
 ## Notes
 
 
+Delegated 2026-12-02 19:26 to a worker in ~/ssb/statbus (local slot, local.statbus.org; freed by flamingo).
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
