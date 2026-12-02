@@ -1,7 +1,7 @@
 ---
 id: q1xhg4
 title: "Review approves OK rows only, or OK and warning rows"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzm"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T19:25"
-doing_with: "pprqev"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-02T20:32"
 ---
 
 ## Goal
@@ -51,3 +49,4 @@ landed 3427ec6 on master 2026-12-02: import: review approves OK rows only, or OK
 Reviewed by hibiscus 20:11: 3427ec64e accepted (test reads the owner's decision: OK rows only holds W01 back as skip/error with warnings and no error; held_back count; approved_by). CI 3427ec64e success. Test number collides with 453_reset_stops_the_workers_running_work (pprqev); poodle renumbers to 457, then done.
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
+- 2026-12-02T20:32 doing/active -> done (done); was doing_since: 2026-12-02T19:25; doing_with: pprqev
