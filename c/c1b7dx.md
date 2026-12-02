@@ -35,3 +35,5 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 ## Notes
 
 Step 1 draft: doc/design/one-upgrader-inventory.md (owner review pending).
+
+Owner 2026-12-02 17:18: inventory plan approved without modification, with one naming decision: the step is called 'handover' systematically (not pivot): Handover in the interface, handover in docs, diagrams, code and test names.
