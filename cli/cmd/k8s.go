@@ -77,6 +77,9 @@ has none). Commit and push the repository yourself.`,
 		if err := k8s.Seal(repo, recipient, objs); err != nil {
 			return err
 		}
+		if err := k8s.VendorChart(projDir, repo); err != nil {
+			return err
+		}
 		version := k8sVersion
 		if version == "" {
 			if _, err := k8s.CommitShort(repo); err == nil {

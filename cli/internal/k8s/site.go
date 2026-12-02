@@ -163,6 +163,22 @@ func CommitShort(repo string) (string, error) {
 	return "", fmt.Errorf("commitShort missing in %s", ValuesFile)
 }
 
+// VendorChart replaces <repo>/chart with the chart of the StatBus version
+// being installed (projDir/helm/statbus). The GitOps tool deploys the chart
+// from the site repository, so one commit changes the version and the chart
+// together, and Argo CD and Flux read the same path.
+func VendorChart(projDir, repo string) error {
+	src := filepath.Join(projDir, "helm", "statbus")
+	if _, err := os.Stat(filepath.Join(src, "Chart.yaml")); err != nil {
+		return fmt.Errorf("chart not found: %w", err)
+	}
+	dst := filepath.Join(repo, "chart")
+	if err := os.RemoveAll(dst); err != nil {
+		return err
+	}
+	return os.CopyFS(dst, os.DirFS(src))
+}
+
 // SiteRecipient returns the age recipient recorded in the site repository's
 // .sops.yaml by an earlier Seal.
 func SiteRecipient(repo string) (string, error) {
