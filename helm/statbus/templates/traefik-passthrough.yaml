@@ -1,0 +1,50 @@
+{{- /*
+Traefik in front of Caddy, TLS passed through (design 9i, partner stack).
+Caddy keeps the certificate and terminates TLS for the site and for
+PostgreSQL; Traefik routes by SNI only, so it never holds a key. The proxy
+Service is then ClusterIP (values: proxy.serviceType).
+
+  web (80)        -> Caddy 80   (ACME http-01 and the redirect to https)
+  websecure (443) -> Caddy 443  (SNI = the site's domain)
+  postgres (5432) -> Caddy 5432 (SNI = the site's domain; Traefik needs this
+                    entrypoint, see ops/k8s/traefik-postgres-entrypoint.yaml)
+*/ -}}
+{{- with .Values.traefikPassthrough }}
+{{- if .enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: statbus-https
+  labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+spec:
+  entryPoints: [{{ default "websecure" .httpsEntryPoint }}]
+  routes:
+    - match: HostSNI(`{{ required "traefikPassthrough.domain is required" .domain }}`)
+      services: [{name: proxy, port: 443}]
+  tls: {passthrough: true}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: statbus-postgres
+  labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+spec:
+  entryPoints: [{{ default "postgres" .postgresEntryPoint }}]
+  routes:
+    - match: HostSNI(`{{ .domain }}`)
+      services: [{name: proxy, port: 5432}]
+  tls: {passthrough: true}
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: statbus-http
+  labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
+spec:
+  entryPoints: [{{ default "web" .httpEntryPoint }}]
+  routes:
+    - kind: Rule
+      match: Host(`{{ .domain }}`)
+      services: [{name: proxy, port: 80}]
+{{- end }}
+{{- end }}

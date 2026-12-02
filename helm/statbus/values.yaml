@@ -25,3 +25,11 @@ db:
 proxy:
   serviceType: LoadBalancer     # ClusterIP behind an ingress with TLS passthrough
   dataStorage: 1Gi
+# Traefik in front, TLS passed through to Caddy by SNI (partner stack, 9i).
+# Set proxy.serviceType: ClusterIP with it.
+traefikPassthrough:
+  enabled: false
+  domain: ""                    # SITE_DOMAIN
+  httpEntryPoint: web
+  httpsEntryPoint: websecure
+  postgresEntryPoint: postgres  # ops/k8s/traefik-postgres-entrypoint.yaml
