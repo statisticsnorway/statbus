@@ -1,0 +1,63 @@
+# Egress restriction when egressProxy.enabled (task wmjjy4). NetworkPolicies
+# add up: a pod may reach what any policy selecting it allows.
+#   every pod: the namespace's own pods and cluster DNS, nothing outside
+#   egress:    additionally anywhere on TCP 443 (the only way out)
+#   upgrader:  additionally egressProxy.upgraderEgress, the site's own
+#              endpoints it reaches directly: Kube API, site repository,
+#              registry (NetworkPolicy matches addresses, not names)
+# The egress pod accepts connections only from this namespace.
+{{- $e := include "statbus.egress" . | fromYaml }}
+{{- if $e.enabled }}
+{{- if and (.Values.upgrader).enabled (empty $e.upgraderEgress) }}
+{{- fail "egressProxy.upgraderEgress is required with the upgrader: NetworkPolicy egress rules for the Kube API, site repository and registry" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: statbus-egress-default
+  labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {}
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: statbus-egress-out
+  labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "egress") | nindent 6 }}
+  policyTypes: [Egress, Ingress]
+  egress:
+    - ports:
+        - {protocol: TCP, port: 443}
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - {protocol: TCP, port: 8888}
+{{- if (.Values.upgrader).enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: statbus-egress-upgrader
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 6 }}
+  policyTypes: [Egress]
+  egress: {{- toYaml $e.upgraderEgress | nindent 4 }}
+{{- end }}
+{{- end }}
