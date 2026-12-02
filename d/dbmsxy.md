@@ -251,6 +251,7 @@ b8cb60264 (review/import-columns): per-job strategy (owner 13:44). import_job.st
 Owner 14:00 in Firefox, job 257 (local): 'I like it!' Legal Units (Job Provided Time) with Advanced: Update only + Empty clears on tmp/w3/sector-demo.csv: row 1 (sector 9999) refused naming the code, row 2 analysed for use; job waits for review. Approves the 1b review (one merge, unknown codes under Empty clears) and the per-job strategy under Advanced (b8cb60264).
 b8cb60264 suites in statbus_a: fast 146/148 (002, 015 generated docs listing import_job.strategy), 4xx 41/42 (436: intended hint wording). Blessed in the next commit.
 landed 973338d on master 2026-12-02: db, postgres: an import job merges each unit once in its answer to empty cells…
+Owner 2026-12-02 17:13: check 13 (Custom) is split out as its own task m147ge, not done yet: more important than the definition editor e334k3, less important than the owner's small fixes. dbmsxy closes without it.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
