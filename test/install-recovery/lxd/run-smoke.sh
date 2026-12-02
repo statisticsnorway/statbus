@@ -2,14 +2,28 @@
 # Smoke owns the checkpoint catalog consumed by fault forks and upgrade arcs.
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-TAG=${1:?usage: run-smoke.sh <candidate-rc-tag> <hardened-base|0-happy-install|0-happy-upgrade>}
-SCENARIO=${2:?smoke scenario required}
-[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || exit 2
+# TO is the candidate (an rc tag, or any commit with per-commit images); an
+# optional --from pins the upgrade leg's starting ref (candidate-ref.sh).
+source "$ROOT/test/install-recovery/lib/candidate-ref.sh"
+candidate_ref_args "$@" || { echo 'usage: run-smoke.sh [--from REF] <candidate-rc-tag|commit> <hardened-base|0-happy-install|0-happy-upgrade>' >&2; exit 2; }
+shift "$CANDIDATE_REF_SHIFT"
+SCENARIO=${1:?smoke scenario required}
 case "$SCENARIO" in hardened-base|0-happy-install|0-happy-upgrade) ;; *) echo "Unknown smoke scenario: $SCENARIO" >&2; exit 2 ;; esac
+if [ -z "$RUNNER_FROM" ] && [[ "$RUNNER_TO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
+    # The release ladder's own run: unchanged.
+    TAG=$RUNNER_TO
+    export INSTALL_TARGET_TAG=$TAG
+else
+    candidate_ref_preflight "$ROOT" "$RUNNER_FROM" "$RUNNER_TO" || exit 2
+    [ "$CANDIDATE_TO_KIND" = commit ] || [[ "$RUNNER_TO" =~ -rc\.[0-9]+$ ]] || { echo "REFUSE: smoke's tag candidate must be an rc tag, got $RUNNER_TO" >&2; exit 2; }
+    TAG=$CANDIDATE_TO_LABEL
+    export HARNESS_FROM_REF=$CANDIDATE_FROM_LABEL
+    if [ "$CANDIDATE_TO_KIND" = commit ]; then export INSTALL_TARGET_COMMIT=$CANDIDATE_TO_SHA; else export INSTALL_TARGET_TAG=$TAG; fi
+fi
 [ "$(git -C "$ROOT" rev-parse HEAD)" = "$(git -C "$ROOT" rev-parse "$TAG^{commit}")" ] || {
     echo "REFUSE: smoke checkout must be pinned to $TAG" >&2; exit 2;
 }
-export LXD_CANDIDATE=$TAG HARNESS_LXD_BACKEND=1 INSTALL_TARGET_TAG=$TAG
+export LXD_CANDIDATE=$TAG HARNESS_LXD_BACKEND=1
 source "$ROOT/test/install-recovery/lib/lxd-backend.sh"
 source "$ROOT/ops/lxd-fleet/marker.sh"
 source "$ROOT/ops/lxd-fleet/admission.sh"

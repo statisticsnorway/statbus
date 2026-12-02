@@ -20,9 +20,20 @@
 # documents for its own duplicate-check loop).
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-TAG=${1:?usage: run-arcs.sh <tag> [--arc slug ...]}
-shift
-[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || exit 2
+# TO is the candidate A every arc forks and builds its B/C fixtures on: an rc
+# tag, or any commit with per-commit images. --from is accepted for the same
+# FROM TO interface as smoke and the fault fleet, and checked by preflight;
+# the arcs' own upgrade starts at A=TO (candidate-ref.sh).
+source "$ROOT/test/install-recovery/lib/candidate-ref.sh"
+candidate_ref_args "$@" || { echo 'usage: run-arcs.sh [--from REF] <tag|commit> [--arc slug ...]' >&2; exit 2; }
+shift "$CANDIDATE_REF_SHIFT"
+if [ -z "$RUNNER_FROM" ] && [[ "$RUNNER_TO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
+    TAG=$RUNNER_TO
+else
+    candidate_ref_preflight "$ROOT" "$RUNNER_FROM" "$RUNNER_TO" || exit 2
+    [ "$CANDIDATE_TO_KIND" = commit ] || [[ "$RUNNER_TO" =~ -rc\.[0-9]+$ ]] || { echo "REFUSE: the arcs' tag candidate must be an rc tag, got $RUNNER_TO" >&2; exit 2; }
+    TAG=$CANDIDATE_TO_LABEL
+fi
 export LXD_CANDIDATE=$TAG HARNESS_LXD_BACKEND=1
 source "$ROOT/test/install-recovery/lib/lxd-backend.sh"
 source "$ROOT/ops/lxd-fleet/marker.sh"

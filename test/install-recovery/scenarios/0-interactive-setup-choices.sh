@@ -87,11 +87,18 @@ PROGRESS_TIMEOUT_S="${PROGRESS_TIMEOUT_S:-1800}"
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 REPO_ROOT="$(cd "$LIB_DIR/../../.." && pwd)"
 source "$LIB_DIR/release-baseline.sh"
+source "$LIB_DIR/candidate-ref.sh"
+# A commit run of the ladder names its target by INSTALL_TARGET_COMMIT; the
+# target's label (INSTALL_TARGET_TAG) is then the commit's 8-hex version.
+if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
+    resolve_commit_install_target "$REPO_ROOT" 0-interactive-setup-choices || exit 1
+else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 INSTALL_TARGET_TAG="${INSTALL_TARGET_TAG:-$(printf '%s\n' "$TARGET_TAGS" | select_release_baseline_from_tags v9999.99.999999)}"
 _release_tag_parts "$INSTALL_TARGET_TAG" >/dev/null
 TARGET_SHA=$(git -C "$REPO_ROOT" rev-parse "${INSTALL_TARGET_TAG}^{commit}")
 [ "$TARGET_SHA" = "$(git -C "$REPO_ROOT" rev-parse HEAD)" ] || { echo 'candidate tag must point at HEAD' >&2; exit 1; }
+fi
 
 # The country the installer will suggest for the domain's first label, read
 # from the same list the installer uses. Exactly one row must carry the code.
@@ -159,7 +166,7 @@ REMOTE
 
 echo ""
 echo "── stage the PTY driver (expect) and its runner on the guest ──"
-VM_SCRIPT_INLINE setup-choices-prepare "$INSTALL_TARGET_TAG" "$SETUP_DOMAIN" "$COUNTRY_NAME" "$COUNTRY_CODE" "$TRUSTED_SIGNER" "$QUESTION_TIMEOUT_S" "$PROGRESS_TIMEOUT_S" <<'REMOTE'
+VM_SCRIPT_INLINE setup-choices-prepare "$INSTALL_TARGET_TAG" "$SETUP_DOMAIN" "$COUNTRY_NAME" "$COUNTRY_CODE" "$TRUSTED_SIGNER" "$QUESTION_TIMEOUT_S" "$PROGRESS_TIMEOUT_S" "$TARGET_SHA" <<'REMOTE'
 #!/usr/bin/env bash
 set -euo pipefail
 rm -f "$HOME/setup-choices-transcript.txt" "$HOME/setup-choices-prompts.txt"
@@ -206,7 +213,11 @@ proc record {what text} {
 }
 
 set timeout $question_timeout
-spawn -noecho bash $installer
+# A commit target passes install.sh --commit <sha>; a tag passes nothing
+# (STATBUS_INSTALL_VERSION names it).
+set installer_args {}
+if {[info exists env(SETUP_CHOICES_INSTALLER_ARGS)]} { set installer_args $env(SETUP_CHOICES_INSTALLER_ARGS) }
+spawn -noecho bash $installer {*}$installer_args
 expect {
     -re {Deployment mode \(development/standalone/private\) \[([^]\r\n]*)\]: } {
         incr asked(mode)
@@ -358,7 +369,11 @@ chmod 0600 "$HOME/setup-choices.exp"
     # The optional certificate offer is answered with its default "no" below;
     # the harness certificate is then installed explicitly with ./sb cert install.
     printf 'unset STATBUS_ENV_CONFIG\n'
+    if [[ "$1" =~ ^[0-9a-f]{8}$ ]]; then
+        printf 'export SETUP_CHOICES_INSTALLER_ARGS=%q STATBUS_USERS_FILE=/tmp/users.yml STATBUS_MIN_DISK_GB=5 GIT_TERMINAL_PROMPT=0\n' "--commit $8"
+    else
     printf 'export STATBUS_INSTALL_VERSION=%q STATBUS_USERS_FILE=/tmp/users.yml STATBUS_MIN_DISK_GB=5 GIT_TERMINAL_PROMPT=0\n' "$1"
+    fi
     printf 'export STATBUS_HARNESS_CERT_STAGING="$HOME/harness-certs"\n'
     printf 'exec expect "$HOME/setup-choices.exp" %q %q %q %q %q %q\n' "$2" "$3" "$4" "$5" "$6" "$7"
 } > "$HOME/setup-choices-run.sh"

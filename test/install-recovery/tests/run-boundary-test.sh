@@ -15,6 +15,7 @@ FAKEBIN="$TMP_ROOT/fakebin"
 TRACE_LOG="$TMP_ROOT/trace.log"
 mkdir -p "$SCENARIOS_DIR" "$ARCS_DIR" "$FAKEBIN" "$TMP_ROOT/tmp"
 cp "$RUNNER" "$HARNESS_DIR/run.sh"
+mkdir -p "$HARNESS_DIR/lib" && cp "$(dirname "$RUNNER")/lib/candidate-ref.sh" "$HARNESS_DIR/lib/"
 chmod +x "$HARNESS_DIR/run.sh"
 
 cat > "$SCENARIOS_DIR/scenario-a.sh" <<'EOF'

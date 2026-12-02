@@ -9,11 +9,18 @@ HARNESS_INSTALL_PRERELEASE_CHANNEL=1
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 REPO_ROOT="$(cd "$LIB_DIR/../../.." && pwd)"
 source "$LIB_DIR/release-baseline.sh"
+source "$LIB_DIR/candidate-ref.sh"
+# A commit run of the ladder names its target by INSTALL_TARGET_COMMIT; the
+# target's label (INSTALL_TARGET_TAG) is then the commit's 8-hex version.
+if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
+    resolve_commit_install_target "$REPO_ROOT" 4-install-port-80-taken || exit 1
+else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 INSTALL_TARGET_TAG="${INSTALL_TARGET_TAG:-$(printf '%s\n' "$TARGET_TAGS" | select_release_baseline_from_tags v9999.99.999999)}"
 _release_tag_parts "$INSTALL_TARGET_TAG" >/dev/null
 TARGET_SHA=$(git -C "$REPO_ROOT" rev-parse "${INSTALL_TARGET_TAG}^{commit}")
 [ "$TARGET_SHA" = "$(git -C "$REPO_ROOT" rev-parse HEAD)" ] || { echo 'candidate tag must point at HEAD' >&2; exit 1; }
+fi
 source "$LIB_DIR/vm-bootstrap.sh"
 source "$LIB_DIR/assertions.sh"
 trap 'rc=$?; cleanup_vm "$VM_NAME"; exit $rc' EXIT
@@ -43,7 +50,11 @@ RERUN_COMMAND=$(printf '%s\n' "$REFUSAL_LINE" | sed 's/^.*Then run the same inst
 echo "rerun command: $RERUN_COMMAND"
 [[ "$RERUN_COMMAND" == *'curl -fsSL https://statbus.org/install.sh | env '* && "$RERUN_COMMAND" == *'STATBUS_ENV_CONFIG='* && "$RERUN_COMMAND" == *'STATBUS_USERS_FILE='* && "$RERUN_COMMAND" == *'bash -s -- --channel prerelease --non-interactive'* ]] || { cat "$FIRST_LOG" >&2; exit 1; }
 VM_EXEC bash -c "cd ~ && $RERUN_COMMAND"
+if [ "${INSTALL_TARGET_KIND:-tag}" = commit ]; then
+    VM_EXEC bash -c "cd ~/statbus && test \"\$(git rev-parse HEAD)\" = '$TARGET_SHA'"
+else
 VM_EXEC bash -c "cd ~/statbus && test \"\$(git describe --tags --exact-match HEAD)\" = '$INSTALL_TARGET_TAG'"
+fi
 assert_health_passes "$VM_NAME"
 rm -f "$FIRST_LOG"
 echo 'PASS: Apache port conflict refused before service start and saved-answer rerun is healthy'

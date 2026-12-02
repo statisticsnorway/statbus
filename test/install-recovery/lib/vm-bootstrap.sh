@@ -1450,6 +1450,15 @@ install_statbus_in_vm() {
     local install_version="${2:-}"
     local extra_args="${SB_INSTALL_EXTRA_ARGS:-}"
     _check_name_safety "$vm_name" || return 1
+    # A commit label (8 hex, a ladder commit FROM, candidate-ref.sh) has no
+    # release asset: install that exact commit from its per-commit sb image
+    # with the same pre-placed config, as the arc A install does.
+    if [[ "$install_version" =~ ^[0-9a-f]{8}$ ]]; then
+        local commit_sha
+        commit_sha=$(git -C "$HARNESS_ROOT" rev-parse "${install_version}^{commit}") || return 1
+        install_statbus_at_sha "$vm_name" "$commit_sha"
+        return
+    fi
 
     local ip
     ip=$(_hcloud_server_ip "$vm_name") || return 1
@@ -1648,20 +1657,29 @@ install_statbus_at_sha() {
     local users_export='export STATBUS_USERS_FILE=/tmp/users.yml'
     local fresh_install_command='bash /tmp/statbus-install.sh --non-interactive'
     local install_version_export="export STATBUS_INSTALL_VERSION=${release_tag}"
+    # A commit label (8 hex, candidate-ref.sh) takes the same FRESH path
+    # through install.sh --commit <sha>; no release asset exists for it.
+    local commit_label=0
+    if [[ "$release_tag" =~ ^[0-9a-f]{8}$ ]]; then
+        commit_label=1
+        fresh_install_command="bash /tmp/statbus-install.sh --commit ${sha} --non-interactive"
+        install_version_export='unset STATBUS_INSTALL_VERSION'
+    fi
     if [ "${HARNESS_INSTALL_PRERELEASE_CHANNEL:-0}" = 1 ]; then
-        [ -n "$release_tag" ] && [[ "$release_tag" == *-rc.* ]] || { echo 'prerelease channel requires an rc candidate tag' >&2; return 1; }
+        [ "$commit_label" = 0 ] && [ -n "$release_tag" ] && [[ "$release_tag" == *-rc.* ]] || { echo 'prerelease channel requires an rc candidate tag' >&2; return 1; }
         fresh_install_command='bash /tmp/statbus-install.sh --channel prerelease --non-interactive'
         install_version_export='unset STATBUS_INSTALL_VERSION'
     fi
     if [ "${HARNESS_INTERACTIVE_ADMIN:-0}" = 1 ]; then
         users_export='unset STATBUS_USERS_FILE'
         fresh_install_command='expect /tmp/statbus-admin.exp'
+        [ "$commit_label" = 0 ] || fresh_install_command="expect /tmp/statbus-admin.exp --commit ${sha}"
     fi
     if [ -n "$release_tag" ]; then
         # STATBUS-369: a tagged fresh-install proof uses the candidate's REAL
         # install.sh and sb-linux-<arch> release asset, not the image's /sb.
         # Refuse a mismatched tag before any VM interaction.
-        if [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] ||
+        if { [[ ! "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] && [ "$commit_label" = 0 ]; } ||
             [ "$(git -C "$HARNESS_ROOT" rev-parse "${release_tag}^{commit}")" != "$sha" ]; then
             echo "ERROR: release tag '$release_tag' must identify commit '$sha'" >&2
             return 1

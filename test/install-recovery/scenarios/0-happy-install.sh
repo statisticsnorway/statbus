@@ -44,18 +44,25 @@ HARNESS_CERT_THROUGH_INSTALLER=1
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 REPO_ROOT="$(cd "$LIB_DIR/../../.." && pwd)"
 source "$LIB_DIR/release-baseline.sh"
-# Validate the candidate BEFORE provisioning. Untagged commits cannot prove a
-# release-asset install. An old INSTALL_VERSION override must not select a baseline.
+source "$LIB_DIR/candidate-ref.sh"
+# Validate the candidate BEFORE provisioning. A tag target proves the
+# release-asset install; a commit target (INSTALL_TARGET_COMMIT, a commit run
+# of the ladder) proves install.sh --commit through the same FRESH path.
+# An old INSTALL_VERSION override must not select a baseline.
+if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
+    resolve_commit_install_target "$REPO_ROOT" 0-happy-install || exit 1
+else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 INSTALL_TARGET_TAG="${INSTALL_TARGET_TAG:-$(printf '%s\n' "$TARGET_TAGS" | select_release_baseline_from_tags v9999.99.999999)}"
 _release_tag_parts "$INSTALL_TARGET_TAG" >/dev/null || {
-    echo "ERROR: 0-happy-install needs a release-shaped INSTALL_TARGET_TAG at HEAD" >&2
+    echo "ERROR: 0-happy-install needs a release-shaped INSTALL_TARGET_TAG at HEAD (or INSTALL_TARGET_COMMIT for a commit run)" >&2
     exit 1
 }
 TARGET_SHA=$(git -C "$REPO_ROOT" rev-parse "${INSTALL_TARGET_TAG}^{commit}")
 if [ "$TARGET_SHA" != "$(git -C "$REPO_ROOT" rev-parse HEAD)" ]; then
     echo "ERROR: INSTALL_TARGET_TAG '$INSTALL_TARGET_TAG' does not point at HEAD" >&2
     exit 1
+fi
 fi
 if [ -n "${INSTALL_VERSION:-}" ] && [ "$INSTALL_VERSION" != "$INSTALL_TARGET_TAG" ]; then
     echo "ERROR: 0-happy-install installs the candidate, not INSTALL_VERSION=$INSTALL_VERSION" >&2
@@ -148,10 +155,20 @@ assert_service_images_pulled_from_registry "$VM_NAME"
 
 echo "── green-box rerun is entirely quiet ──"
 RERUN_LOG=$(mktemp)
+if [ "${INSTALL_TARGET_KIND:-tag}" = commit ]; then
+    VM_EXEC bash -c "export STATBUS_ENV_CONFIG=\"\$HOME/install-input.env\" STATBUS_USERS_FILE=/tmp/users.yml; bash /tmp/statbus-install.sh --commit '$TARGET_SHA' --non-interactive" >"$RERUN_LOG" 2>&1 || {
+        cat "$RERUN_LOG" >&2
+        exit 1
+    }
+    # install.sh --commit procures sb from the commit's image before handing
+    # over to ./sb install; the quiet-rerun contract below is ./sb install's.
+    awk 'found; /^Installed program: /{found=1}' "$RERUN_LOG" > "$RERUN_LOG.sb" && mv "$RERUN_LOG.sb" "$RERUN_LOG"
+else
 VM_EXEC bash -c "export STATBUS_ENV_CONFIG=\"\$HOME/install-input.env\" STATBUS_USERS_FILE=/tmp/users.yml STATBUS_INSTALL_VERSION='$INSTALL_TARGET_TAG'; bash /tmp/statbus-install.sh --non-interactive" >"$RERUN_LOG" 2>&1 || {
     cat "$RERUN_LOG" >&2
     exit 1
 }
+fi
 # The step total is derived from the rerun's own output, never hardcoded:
 # STATBUS-431 added the Directories step (17 → 18) and rc.05's run 36913891287
 # failed here on the stale 17 pin while every step was OK. The invariants are

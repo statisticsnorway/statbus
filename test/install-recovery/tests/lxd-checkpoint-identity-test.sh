@@ -22,6 +22,7 @@ REPO="$TMP/repo"
 mkdir -p "$REPO/test/install-recovery/lib" "$REPO/test/install-recovery/scenarios"
 cp "$ROOT/test/install-recovery/lib/lxd-backend.sh" "$REPO/test/install-recovery/lib/"
 cp "$ROOT/test/install-recovery/lib/release-baseline.sh" "$REPO/test/install-recovery/lib/"
+cp "$ROOT/test/install-recovery/lib/candidate-ref.sh" "$REPO/test/install-recovery/lib/"
 
 # Fixture scenario matching the real 0-happy-upgrade.sh's baseline-selector
 # shape (lxd_checkpoint_for_scenario resolves on FILE CONTENT, never

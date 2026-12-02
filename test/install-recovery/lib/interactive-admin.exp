@@ -5,7 +5,8 @@ set timeout 1200
 set matched 0
 set mismatch 0
 set password "test-install-password-2026"
-spawn -noecho bash /tmp/statbus-install.sh
+# Arguments pass through (a commit run adds --commit <sha>); none for a tag.
+spawn -noecho bash /tmp/statbus-install.sh {*}$argv
 expect {
     -re {Email \[\]: } { send -- "interactive-admin@statbus.org\r"; incr matched; exp_continue }
     -re {Name \[\]: } { send -- "Interactive Admin\r"; incr matched; exp_continue }

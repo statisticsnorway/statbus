@@ -84,8 +84,21 @@ TICK_WAIT_S="${TICK_WAIT_S:-1500}"
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 REPO_ROOT="$(cd "$LIB_DIR/../../.." && pwd)"
 source "$LIB_DIR/release-baseline.sh"
-# An explicit environment pin wins. The default is computed at run time so
-# this smoke never fossilises around an archaeological release.
+source "$LIB_DIR/candidate-ref.sh"
+# A commit run of the ladder (INSTALL_TARGET_COMMIT) judges that commit at
+# HEAD, upgraded from the runner's FROM (HARNESS_FROM_REF), registered and
+# scheduled by SHA. Otherwise: an explicit environment pin wins. The default
+# is computed at run time so this smoke never fossilises around an
+# archaeological release.
+UPGRADE_TARGET_REF=""
+if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
+    resolve_commit_install_target "$REPO_ROOT" 0-happy-upgrade || exit 1
+    [ -n "${INSTALL_VERSION:-}${HARNESS_FROM_REF:-}" ] || {
+        echo "ERROR: 0-happy-upgrade on commit $INSTALL_TARGET_TAG needs FROM (HARNESS_FROM_REF or INSTALL_VERSION)" >&2
+        exit 1
+    }
+    UPGRADE_TARGET_REF=$TARGET_SHA
+else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 if [ -z "${INSTALL_TARGET_TAG:-}" ]; then
     if [ -z "$TARGET_TAGS" ]; then
@@ -106,6 +119,8 @@ HEAD_LOCAL=$(git -C "$REPO_ROOT" rev-parse HEAD)
 if [ "$TARGET_SHA" != "$HEAD_LOCAL" ]; then
     echo "ERROR: INSTALL_TARGET_TAG '$INSTALL_TARGET_TAG' does not point at HEAD; cross-version proof must judge the candidate at HEAD" >&2
     exit 1
+fi
+UPGRADE_TARGET_REF=$INSTALL_TARGET_TAG
 fi
 INSTALL_VERSION="${INSTALL_VERSION:-$(select_release_baseline_from_repo "$REPO_ROOT" "$INSTALL_TARGET_TAG")}"
 source "$LIB_DIR/vm-bootstrap.sh"
@@ -191,7 +206,7 @@ echo "── keeping $INSTALL_VERSION binary as judge of $INSTALL_TARGET_TAG ─
 # ─────────────────────────────────────────────────────────────────────────
 echo ""
 echo "── registering $INSTALL_TARGET_TAG as an upgrade candidate ──"
-VM_EXEC bash -c "cd ~/statbus && ./sb upgrade register $INSTALL_TARGET_TAG 2>&1 | tail -20"
+VM_EXEC bash -c "cd ~/statbus && ./sb upgrade register $UPGRADE_TARGET_REF 2>&1 | tail -20"
 
 echo ""
 echo "── waiting for the candidate to reach 'ready' (register → ready) ──"
@@ -213,7 +228,7 @@ VM_EXEC bash -c "cd ~/statbus && ./sb psql -v ON_ERROR_STOP=1 -c \"INSERT INTO p
 # ─────────────────────────────────────────────────────────────────────────
 echo ""
 echo "── scheduling the upgrade (./sb upgrade schedule) ──"
-VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $INSTALL_TARGET_TAG 2>&1 | tail -20"
+VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $UPGRADE_TARGET_REF 2>&1 | tail -20"
 
 # Wait for the row to transition to in_progress, then to a terminal state.
 echo ""

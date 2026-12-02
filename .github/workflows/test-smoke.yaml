@@ -17,6 +17,16 @@ on:
         required: false
         default: ''
         type: string
+      from:
+        description: 'Ladder FROM ref (tag or commit) the upgrade leg starts at; blank on an rc tag = newest release below it. Required for a commit run.'
+        required: false
+        default: ''
+        type: string
+      to:
+        description: 'Ladder TO ref; blank = the dispatched ref. A commit run dispatches with --ref at TO (test/install-recovery/lxd/ladder-candidate.sh).'
+        required: false
+        default: ''
+        type: string
 
 # Smoke builds the checkpoints; faults and arcs start only after the
 # orchestrator sees smoke's marks and dev is green, then run concurrently on
@@ -38,11 +48,20 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
+      candidate: ${{ steps.candidate.outputs.candidate }}
+      runner_args: ${{ steps.candidate.outputs.runner_args }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Resolve the ladder candidate (rc tag, or FROM -> TO commits) before paid side effects
+        id: candidate
+        env:
+          FROM_INPUT: ${{ inputs.from }}
+          TO_INPUT: ${{ inputs.to }}
+        run: bash test/install-recovery/lxd/ladder-candidate.sh '${{ github.ref_name }}' '${{ github.sha }}' "$FROM_INPUT" "$TO_INPUT"
 
       - name: Revalidate orchestrated admission before paid side effects
         uses: ./.github/actions/orchestrator-fleet-admission
@@ -138,7 +157,7 @@ jobs:
         # copy this checkpoint; nothing else runs setup.
         env:
           LXD_HOST: root@${{ steps.ramp.outputs.ip }}
-        run: bash test/install-recovery/lxd/run-smoke.sh '${{ github.ref_name }}' hardened-base
+        run: bash test/install-recovery/lxd/run-smoke.sh ${{ needs.select.outputs.runner_args }} hardened-base
 
   smoke:
     name: ${{ matrix.scenario }}
@@ -166,7 +185,7 @@ jobs:
         id: freshness
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ github.ref_name }}
+          candidate-ref: ${{ needs.select.outputs.candidate }}
           scenario: ${{ matrix.scenario }}
 
       - name: Install LXD fleet box key
@@ -186,7 +205,7 @@ jobs:
         env:
           SCENARIO: ${{ matrix.scenario }}
         run: |
-          bash test/install-recovery/lxd/run-smoke.sh '${{ github.ref_name }}' "$SCENARIO"
+          bash test/install-recovery/lxd/run-smoke.sh ${{ needs.select.outputs.runner_args }} "$SCENARIO"
 
       - name: Cat install log on failure
         if: ${{ failure() && steps.freshness.outputs.superseded != 'true' }}
@@ -230,13 +249,13 @@ jobs:
         if: ${{ always() && steps.freshness.outputs.superseded != 'true' }}
         run: |
           [ -n "${LXD_HOST:-}" ] || exit 0
-          vm="s2-${{ github.ref_name }}-${{ matrix.scenario }}"
+          vm="s2-${{ needs.select.outputs.candidate }}-${{ matrix.scenario }}"
           vm="${vm//[^a-zA-Z0-9-]/-}"
           ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$LXD_HOST" '
             if lxc info "'"$vm"'" >/dev/null 2>&1; then lxc delete "'"$vm"'" --force; fi
           ' || true
           if [ "${{ matrix.scenario }}" = "0-happy-install" ]; then
-            base="s2-base-${{ github.ref_name }}-installed-${{ github.ref_name }}-standalone"
+            base="s2-base-${{ needs.select.outputs.candidate }}-installed-${{ needs.select.outputs.candidate }}-standalone"
             base="${base//[^a-zA-Z0-9-]/-}"
             ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$LXD_HOST" '
               flock /root/fleet-run.lock bash -c '\''

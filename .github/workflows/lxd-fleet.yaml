@@ -1,7 +1,18 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: LXD Fork Fleet
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      from:
+        description: 'Ladder FROM ref (tag or commit) every baseline scenario starts at; blank on an rc tag = the release baseline. Required for a commit run.'
+        required: false
+        default: ''
+        type: string
+      to:
+        description: 'Ladder TO ref; blank = the dispatched ref. A commit run dispatches with --ref at TO (test/install-recovery/lxd/ladder-candidate.sh).'
+        required: false
+        default: ''
+        type: string
 permissions:
   contents: read
   actions: read
@@ -38,11 +49,17 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           printf 'HCLOUD_TOKEN=%q\n' "$HCLOUD_TOKEN" > "$STATBUS_CREDENTIALS_FILE"
           chmod 600 "$STATBUS_CREDENTIALS_FILE"
+      - name: Resolve the ladder candidate (rc tag, or FROM -> TO commits) before paid side effects
+        id: candidate
+        env:
+          FROM_INPUT: ${{ inputs.from }}
+          TO_INPUT: ${{ inputs.to }}
+        run: bash test/install-recovery/lxd/ladder-candidate.sh '${{ github.ref_name }}' '${{ github.sha }}' "$FROM_INPUT" "$TO_INPUT"
       - name: Check freshness before any paid operation
         id: freshness
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ github.ref_name }}
+          candidate-ref: ${{ steps.candidate.outputs.candidate }}
           scenario: lxd-fleet
       - name: Wait only for a DIFFERENT candidate on the box (bounded 20 minutes)
         id: drain
@@ -55,7 +72,7 @@ jobs:
             exit 0
           fi
           ip=$(hcloud server describe statbus-lxd-fleet -o json | jq -er '.public_net.ipv4.ip')
-          safe=$(printf '%s' "${{ github.ref_name }}" | tr -c 'a-zA-Z0-9\n-' '-')
+          safe=$(printf '%s' "${{ steps.candidate.outputs.candidate }}" | tr -c 'a-zA-Z0-9\n-' '-')
           # STATBUS-425 M4: this candidate's smoke and arc jobs run on the box
           # AT THE SAME TIME as these faults. Only another candidate's live
           # marker/guest (younger than the stale bound) or a hardening pass
@@ -78,7 +95,7 @@ jobs:
         if: steps.freshness.outputs.superseded != 'true'
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ github.ref_name }}
+          candidate-ref: ${{ steps.candidate.outputs.candidate }}
           scenario: lxd-fleet-after-wait
       - name: Ramp warm box
         id: ramp
@@ -113,11 +130,11 @@ jobs:
           # shellcheck source=../../ops/lxd-fleet/marker.sh
           source ops/lxd-fleet/marker.sh
           source ops/lxd-fleet/admission.sh
-          MARKER_ID=$(lxd_marker_id "${{ github.ref_name }}" faultfleet)
+          MARKER_ID=$(lxd_marker_id "${{ steps.candidate.outputs.candidate }}" faultfleet)
           lxd_marker_acquire_wait "$LXD_HOST" "$MARKER_ID"
           export LXD_MARKER_ID=$MARKER_ID
           trap 'lxd_marker_release "$LXD_HOST" "$MARKER_ID"' EXIT
-          test/install-recovery/lxd/run-forks.sh "${{ github.ref_name }}"
+          test/install-recovery/lxd/run-forks.sh ${{ steps.candidate.outputs.runner_args }}
       - name: Collect workflow phase outcome
         if: always()
         env:
@@ -125,7 +142,7 @@ jobs:
           AFTER_WAIT: ${{ steps.after-wait.outputs.superseded }}
           CHECKOUT: ${{ steps.checkout.outcome }}
           TOOLING: ${{ steps.tooling.outcome }}
-          SETUP: ${{ steps.freshness.outcome }}
+          SETUP: ${{ steps.candidate.outcome == 'failure' && 'failure' || steps.freshness.outcome }}
           DRAIN: ${{ steps.drain.outcome }}
           RECHECK: ${{ steps.after-wait.outcome }}
           RAMP: ${{ steps.ramp.outcome }}

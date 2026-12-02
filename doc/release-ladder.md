@@ -30,6 +30,10 @@ Rungs 4 and 5 share one selected LXD scenario matrix run and one fleet lease (ST
 owns the tag. A failure at any rung stops the chain before the next, more
 expensive rung is rented.
 
+## Climbing the ladder from any commit (5y6670)
+
+Rungs 4, 5, 7 and 8 (smoke, fault fleet, arcs) and the manual Hetzner runner also run between two commits, FROM -> TO, with no tag, release, canary or channel move: dispatch the workflow at TO with `-f from=<ref>`. A branch can thus pass the paid rungs before it is cut. TO's per-commit images and FROM's must exist and FROM must be TO's ancestor, or the run refuses before any paid work. An rc tag run is unchanged. A commit run is evidence at its own commit only; promotion still reads the rc's own runs. How it works and the exact commands: [install-recovery README](../test/install-recovery/README.md#any-commit-pair-from---to-5y6670).
+
 ## What a rung may skip, and why that is safe
 
 Rung 6 never skips: the product is proven on a real slot every time.

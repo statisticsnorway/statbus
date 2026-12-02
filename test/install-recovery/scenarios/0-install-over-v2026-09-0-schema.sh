@@ -41,8 +41,15 @@ LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 REPO_ROOT="$(cd "$LIB_DIR/../../.." && pwd)"
 source "$LIB_DIR/release-baseline.sh"
 
+source "$LIB_DIR/candidate-ref.sh"
 # The candidate is the release-shaped tag at HEAD, exactly as the smoke
-# upgrade proves it; an untagged HEAD is not a candidate.
+# upgrade proves it, or a commit run's INSTALL_TARGET_COMMIT (install.sh
+# --commit over the same v2026.09.0 box).
+INSTALL_TARGET_ARGS=()
+if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
+    resolve_commit_install_target "$REPO_ROOT" 0-install-over-v2026-09-0-schema || exit 1
+    INSTALL_TARGET_ARGS=(--commit "$TARGET_SHA")
+else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 if [ -z "${INSTALL_TARGET_TAG:-}" ]; then
     if [ -z "$TARGET_TAGS" ]; then
@@ -55,15 +62,17 @@ _release_tag_parts "$INSTALL_TARGET_TAG" >/dev/null || {
     echo "ERROR: INSTALL_TARGET_TAG '$INSTALL_TARGET_TAG' is not a release-shaped stable/RC tag" >&2
     exit 1
 }
-_release_tag_parts "$INSTALL_BASE_VERSION" >/dev/null || {
-    echo "ERROR: INSTALL_BASE_VERSION '$INSTALL_BASE_VERSION' is not a release-shaped stable/RC tag" >&2
-    exit 1
-}
 TARGET_SHA=$(git -C "$REPO_ROOT" rev-parse "${INSTALL_TARGET_TAG}^{commit}")
 if [ "$TARGET_SHA" != "$(git -C "$REPO_ROOT" rev-parse HEAD)" ]; then
     echo "ERROR: INSTALL_TARGET_TAG '$INSTALL_TARGET_TAG' does not point at HEAD" >&2
     exit 1
 fi
+INSTALL_TARGET_ARGS=(--version "$INSTALL_TARGET_TAG")
+fi
+_release_tag_parts "$INSTALL_BASE_VERSION" >/dev/null || {
+    echo "ERROR: INSTALL_BASE_VERSION '$INSTALL_BASE_VERSION' is not a release-shaped stable/RC tag" >&2
+    exit 1
+}
 
 # Derive each release's last migration from its own tree; never hard-code a
 # version that a backport could silently invalidate. :(top) anchors the
@@ -137,7 +146,7 @@ INSTALL_SCRIPT_WITH_ENV=$(mktemp)
     printf '#!/bin/bash\nexport STATBUS_MIN_DISK_GB=5\n'
     cat "$REPO_ROOT/install.sh"
 } > "$INSTALL_SCRIPT_WITH_ENV"
-VM_SCRIPT "$INSTALL_SCRIPT_WITH_ENV" --version "$INSTALL_TARGET_TAG" --non-interactive --trust-github-user jhf >"$UPGRADE_LOG" 2>&1 || {
+VM_SCRIPT "$INSTALL_SCRIPT_WITH_ENV" "${INSTALL_TARGET_ARGS[@]}" --non-interactive --trust-github-user jhf >"$UPGRADE_LOG" 2>&1 || {
     rm -f "$INSTALL_SCRIPT_WITH_ENV"
     cat "$UPGRADE_LOG" >&2
     echo "✗ install.sh --version $INSTALL_TARGET_TAG failed over an $INSTALL_BASE_VERSION box" >&2

@@ -5,6 +5,13 @@ LXD_HOST=${LXD_HOST:-root@65.108.241.95}
 LXD_CANDIDATE=${LXD_CANDIDATE:-v2026.09.3-rc.05}
 HARNESS_LIB_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 HARNESS_ROOT=$(git -C "$HARNESS_LIB_DIR" rev-parse --show-toplevel)
+# LXD_CANDIDATE is a ladder ref label (candidate-ref.sh): a release tag or a
+# commit's 8-hex label. The runners' shadow trees link this file from the
+# driver checkout while sibling libs come from the candidate's tree, which for
+# an older tag predates candidate-ref.sh; load it from beside THIS file.
+_lxd_backend_self=${BASH_SOURCE[0]}
+[ ! -L "$_lxd_backend_self" ] || _lxd_backend_self=$(readlink "$_lxd_backend_self")
+source "$(cd "$(dirname "$_lxd_backend_self")" && pwd)/candidate-ref.sh"
 LXD_LOG_DIR=${LXD_LOG_DIR:-$HARNESS_ROOT/tmp}
 mkdir -p "$LXD_LOG_DIR"
 LXD_SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ServerAliveInterval=30)
@@ -171,6 +178,12 @@ _lxd_bases_to_prune() {
 }
 _lxd_prune_other_bases() {
     local tag=$1 selector
+    # Commit runs have no release order to call another candidate older;
+    # their bases age out through the reaper, never through this prune.
+    if candidate_ref_is_commit_label "$tag"; then
+        _lxd_mark "commit candidate $tag: no superseded-base prune (release-order only)"
+        return 0
+    fi
     [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || return 2
     # CI/driver acquired an occupancy marker (marker.sh) before entering here.
     # The flock serializes this destructive catalog maintenance with reaper
@@ -519,7 +532,7 @@ _lxd_harden_fresh_guest() {
 }
 _lxd_build_base_for_candidate() {
     local tag=$1 checkpoint=${2:-installed-$1-standalone} base start fixture channel host_staging
-    [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || { echo "Invalid candidate tag: $tag" >&2; return 2; }
+    [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || candidate_ref_is_commit_label "$tag" || { echo "Invalid candidate tag: $tag" >&2; return 2; }
     # The historical-baseline install (below) must match what the calling
     # scenario declares (0-happy-upgrade.sh sets HARNESS_UPGRADE_CHANNEL=
     # prerelease; the fault fleet's own fallback build leaves the harness
@@ -575,7 +588,7 @@ _lxd_build_base_for_candidate() {
     # same as it always has.
     install_tag=${install_tag%-pre}
     install_tag=${install_tag%-standalone}
-    [[ "$install_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || { echo "Invalid checkpoint $checkpoint" >&2; return 2; }
+    [[ "$install_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]] || candidate_ref_is_commit_label "$install_tag" || { echo "Invalid checkpoint $checkpoint" >&2; return 2; }
     fixture=$(mktemp "$LXD_LOG_DIR/s2-users-XXXXXX")
     printf '%s\n' '- email: test@statbus.org' '  password: test-install-password-2026' '  role: admin_user' '  display_name: Admin' > "$fixture"
     host_staging="/root/s2-users-${LXD_STAGE_ID}.yml"
@@ -589,7 +602,15 @@ _lxd_build_base_for_candidate() {
     _lxd_mark "REAL tagged installer start $tag $base"
     local installer_url=https://statbus.org/install.sh
     local staging=STATBUS_HARNESS_CERT_STAGING=/home/statbus/harness-certs
-    if [ "$install_tag" != "$tag" ]; then
+    if candidate_ref_is_commit_label "$install_tag"; then
+        # A commit (the candidate or a commit FROM) installs through that
+        # commit's own install.sh --commit: its per-commit images, the same
+        # answer file and certificate staging as the tagged installer below.
+        local install_sha
+        install_sha=$(git -C "$HARNESS_ROOT" rev-parse "$install_tag^{commit}") || { echo "Checkpoint commit $install_tag does not resolve" >&2; return 2; }
+        _lxd_mark "commit $install_tag via its own install.sh --commit $install_sha"
+        _lxd_host lxc exec "$base" -- sudo -i -u statbus bash -lc "set -o pipefail; curl -fsSL https://raw.githubusercontent.com/statisticsnorway/statbus/$install_sha/install.sh | env $staging STATBUS_ENV_CONFIG=/home/statbus/install-input.env STATBUS_USERS_FILE=/home/statbus/users.yml STATBUS_MIN_DISK_GB=5 GIT_NETWORK_MAX_ATTEMPTS=8 GIT_NETWORK_RETRY_DELAY_S=45 DOCKER_PULL_MAX_ATTEMPTS=5 DOCKER_PULL_RETRY_DELAY_S=30 bash -s -- --commit $install_sha --non-interactive" || { _lxd_mark "INSTALL FAILED $install_tag after $(($(date +%s)-start))s"; lxd_capture_failure "$base"; return 1; }
+    elif [ "$install_tag" != "$tag" ]; then
         # A historical baseline is installed the way vm-bootstrap.sh's
         # install_statbus_at_sha release-tag path installs it: that release's
         # own sb-linux asset, a checkout at its tag, pre-placed .env.config /
@@ -1408,7 +1429,12 @@ VM_SCRIPT_INLINE() {
 upload_sb_to_vm() {
     local name=$1
     [ "$name" = "$VM_NAME" ] || return 2
+    if candidate_ref_is_commit_label "$LXD_CANDIDATE"; then
+        # A commit has no release asset; its sb is the per-commit image's.
+        _lxd_host lxc exec "$name" -- sudo -i -u statbus bash -lc "set -e; docker pull -q ghcr.io/statisticsnorway/statbus-sb:$LXD_CANDIDATE >/dev/null; cid=\$(docker create ghcr.io/statisticsnorway/statbus-sb:$LXD_CANDIDATE); docker cp \$cid:/sb /home/statbus/sb-candidate; docker rm \$cid >/dev/null; chmod 0755 /home/statbus/sb-candidate"
+    else
     _lxd_host lxc exec "$name" -- sudo -i -u statbus bash -lc "curl -fL --retry 3 -o /home/statbus/sb-candidate https://github.com/statisticsnorway/statbus/releases/download/$LXD_CANDIDATE/sb-linux-amd64 && chmod 0755 /home/statbus/sb-candidate"
+    fi
     _lxd_mark "candidate binary downloaded for $name"
     _lxd_host lxc exec "$name" -- bash -c 'cp /home/statbus/sb-candidate /tmp/sb; chmod 0755 /tmp/sb'
     _lxd_mark "candidate binary staged for $name"
@@ -1563,7 +1589,9 @@ install_statbus_at_sha() {
         }
         VM_EXEC test ! -e /home/statbus/statbus || { echo 'FRESH checkout already exists' >&2; return 70; }
         _lxd_stage_candidate_install
-        VM_SCRIPT_INLINE tagged-install "$tag" "${HARNESS_DEPLOYMENT_MODE:-standalone}" "${HARNESS_SITE_DOMAIN:-statbus-test.local}" "${HARNESS_NO_CUSTOM_CERT:-0}" "${HARNESS_INSTALL_PRERELEASE_CHANNEL:-0}" "${HARNESS_INTERACTIVE_ADMIN:-0}" "$VM_NAME" "${HARNESS_CERT_THROUGH_INSTALLER:-0}" <<'REMOTE' 2>&1 | tee -a "$log"
+        # A commit label ($tag = 8 hex, candidate-ref.sh) takes the same FRESH
+        # path through install.sh --commit <sha> ($9) instead of a version.
+        VM_SCRIPT_INLINE tagged-install "$tag" "${HARNESS_DEPLOYMENT_MODE:-standalone}" "${HARNESS_SITE_DOMAIN:-statbus-test.local}" "${HARNESS_NO_CUSTOM_CERT:-0}" "${HARNESS_INSTALL_PRERELEASE_CHANNEL:-0}" "${HARNESS_INTERACTIVE_ADMIN:-0}" "$VM_NAME" "${HARNESS_CERT_THROUGH_INSTALLER:-0}" "$sha" <<'REMOTE' 2>&1 | tee -a "$log"
 #!/usr/bin/env bash
 set -e
 [ ! -e "$HOME/statbus" ] || { echo 'harness: FRESH requires absent ~/statbus'; exit 70; }
@@ -1588,6 +1616,15 @@ if [ "$2" = standalone ] && [ "$4" != 1 ]; then
     else
         export STATBUS_HARNESS_CERT_STAGING="$HOME/harness-certs"
     fi
+fi
+if [[ "$1" =~ ^[0-9a-f]{8}$ ]]; then
+    [ "$5" != 1 ] || { echo 'harness: the prerelease channel installs a release, not commit '"$1"; exit 70; }
+    if [ "$6" = 1 ]; then
+        unset STATBUS_USERS_FILE
+        exec expect /tmp/statbus-admin.exp --commit "$9"
+    fi
+    export STATBUS_USERS_FILE=/tmp/users.yml
+    exec bash /tmp/statbus-install.sh --commit "$9" --non-interactive
 fi
 export STATBUS_INSTALL_VERSION="$1"
 if [ "$6" = 1 ]; then

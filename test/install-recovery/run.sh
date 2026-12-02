@@ -137,9 +137,15 @@ PRINT_SELECTED=0
 EXACT_MODE=0
 EXACT_SLUG=""
 SELECTORS=()
+LADDER_FROM=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --keep-vm) KEEP_VM=1 ;;
+        --from)
+            [ $# -ge 2 ] || { echo "--from requires a ref (release tag or commit)" >&2; exit 2; }
+            LADDER_FROM="$2"
+            shift
+            ;;
         --list)    LIST_ONLY=1 ;;
         --print-selected) PRINT_SELECTED=1 ;;
         --exact)
@@ -175,6 +181,10 @@ Flags:
                      or inspect sibling scenarios. Cannot be mixed with selectors,
                      --list, --print-selected, or --keep-vm.
   --keep-vm          Leave VMs running on failure (debug)
+  --from REF         Ladder FROM: the tag or commit every baseline scenario
+                     upgrades from (default: the newest release below the
+                     target). HEAD is TO: its release tag, or on an untagged
+                     commit HEAD itself (needs its per-commit images).
   --help, -h         This message
 
 Examples:
@@ -364,6 +374,30 @@ preflight_head_on_origin() {
     exit 3
 }
 preflight_head_on_origin
+
+# ── Ladder FROM -> TO (candidate-ref.sh) ─────────────────────────────────────
+# TO is HEAD. A release tag at HEAD keeps the tagged scenarios' own target
+# resolution. An untagged HEAD is a commit target: the scenarios that install
+# "the candidate" (0-happy-*, 0-interactive-*, 4-install-*, 0-https-only-egress,
+# 0-install-over-*) read INSTALL_TARGET_COMMIT and install it via
+# install.sh --commit. --from pins every baseline scenario's starting ref.
+source "$HARNESS_DIR/lib/candidate-ref.sh"
+preflight_ladder_refs() {
+    local head head_tags
+    head="$(git -C "$HARNESS_ROOT" rev-parse HEAD)"
+    head_tags="$(git -C "$HARNESS_ROOT" tag --points-at HEAD | grep -E "$CANDIDATE_REF_TAG_RE" || true)"
+    if [ -z "$head_tags" ] && [ -z "${INSTALL_TARGET_TAG:-}" ] && [ -z "${INSTALL_TARGET_COMMIT:-}" ]; then
+        # Its images are checked with FROM below, or by install.sh --commit,
+        # which refuses an unpublished image by name.
+        export INSTALL_TARGET_COMMIT="$head"
+        echo "── TO: commit ${head:0:8} (untagged HEAD; installs via install.sh --commit)"
+    fi
+    if [ -n "$LADDER_FROM" ]; then
+        candidate_ref_preflight "$HARNESS_ROOT" "$LADDER_FROM" "$head" || exit 3
+        export HARNESS_FROM_REF="$CANDIDATE_FROM_LABEL"
+    fi
+}
+preflight_ladder_refs
 
 # The one rule for install/upgrade work (printed on every run by design):
 # you cannot reason out whether these paths work — the only way to know is to

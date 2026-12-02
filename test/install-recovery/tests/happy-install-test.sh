@@ -8,6 +8,7 @@ HARNESS="$TMP_ROOT/test/install-recovery"
 mkdir -p "$HARNESS/lib" "$HARNESS/scenarios"
 cp "$TEST_DIR/../scenarios/0-happy-install.sh" "$HARNESS/scenarios/"
 cp "$TEST_DIR/../lib/release-baseline.sh" "$HARNESS/lib/"
+cp "$TEST_DIR/../lib/candidate-ref.sh" "$HARNESS/lib/"
 cat > "$HARNESS/lib/vm-bootstrap.sh" <<'MOCK'
 bootstrap_install_test_vm() { echo "bootstrap:$*" >> "$TRACE"; }
 install_statbus_in_vm() { echo "WRONG:baseline-install:$*" >> "$TRACE"; }

@@ -89,6 +89,14 @@ select_release_baseline_from_tags() {
 # reachable ledger without accidentally taking a tag from another branch.
 select_release_baseline_from_repo() {
     local repo="$1" target="${2:-}" tags baseline exact_targets
+    # A runner given an explicit FROM (lxd/run-*.sh --from, HARNESS_FROM_REF)
+    # pins the baseline: the ladder then upgrades exactly FROM -> TO, a tag or
+    # a commit label, instead of the newest release below TO.
+    if [ -n "${HARNESS_FROM_REF:-}" ]; then
+        echo "  Baseline selection: FROM pinned by the runner to $HARNESS_FROM_REF" >&2
+        printf '%s\n' "$HARNESS_FROM_REF"
+        return 0
+    fi
     if [ -n "$target" ]; then
         tags=$(git -C "$repo" tag --list)
     else
@@ -145,6 +153,16 @@ rank_release_baselines_from_tags() {
 # select_release_baseline_from_repo.
 select_release_baseline_with_migration_delta_from_repo() {
     local repo="$1" target="${2:-}" tags target_commit exact_targets candidate added
+    if [ -n "${HARNESS_FROM_REF:-}" ]; then
+        target_commit=$(git -C "$repo" rev-parse --verify --quiet "${target:-HEAD}^{commit}") || {
+            echo "ERROR: target '${target:-HEAD}' does not resolve in $repo" >&2; return 1; }
+        added=$(git -C "$repo" diff --name-only --diff-filter=A "$HARNESS_FROM_REF" "$target_commit" -- ':(top)migrations/*.up.sql' | wc -l | tr -d ' ')
+        [ "$added" -gt 0 ] || {
+            echo "ERROR: FROM $HARNESS_FROM_REF has no migration delta to ${target:-HEAD}; this scenario needs one to stall in" >&2; return 1; }
+        echo "  Baseline selection: FROM pinned by the runner to $HARNESS_FROM_REF ($added migration(s) to apply)" >&2
+        printf '%s\n' "$HARNESS_FROM_REF"
+        return 0
+    fi
     if [ -n "$target" ]; then
         tags=$(git -C "$repo" tag --list)
         target_commit=$(git -C "$repo" rev-parse --verify --quiet "$target^{commit}") || {

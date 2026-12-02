@@ -90,6 +90,14 @@ on:
         description: 'Release Fleet Orchestrator parent run ID; leave blank for deliberate manual runs.'
         required: false
         default: ''
+      from:
+        description: 'Ladder FROM ref, checked by preflight (ancestor of TO, images present); the arcs themselves start at A=TO. Required for a commit run.'
+        required: false
+        default: ''
+      to:
+        description: 'Ladder TO ref, the candidate A; blank = the dispatched ref. A commit run dispatches with --ref at TO (test/install-recovery/lxd/ladder-candidate.sh).'
+        required: false
+        default: ''
 
 # STATBUS-425 M4: arcs run on the shared LXD fleet box, concurrently with the
 # LXD fault fleet of the same candidate. Box capacity is bounded on the HOST
@@ -522,14 +530,23 @@ jobs:
       # JSON array of arc scenario names (the matrix domain) + its length.
       matrix: ${{ steps.scenarios.outputs.matrix }}
       count: ${{ steps.scenarios.outputs.count }}
+      candidate: ${{ steps.candidate.outputs.candidate }}
     steps:
       - name: Checkout
         # ref: github.sha — pin to the run's commit so the arc set matches the
         # construct/run-arc checkouts (same invariant as install-recovery discover).
+        # Full history: the candidate preflight checks FROM is TO's ancestor.
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 1
+          fetch-depth: 0
+
+      - name: Resolve the ladder candidate (rc tag, or FROM -> TO commits) before paid side effects
+        id: candidate
+        env:
+          FROM_INPUT: ${{ inputs.from }}
+          TO_INPUT: ${{ inputs.to }}
+        run: bash test/install-recovery/lxd/ladder-candidate.sh '${{ github.ref_name }}' '${{ github.sha }}' "$FROM_INPUT" "$TO_INPUT"
 
       - name: "Infrastructure preflight: procure sb and validate scenario domains"
         # Reuse run.sh's authoritative global validator before this free job can
@@ -720,7 +737,7 @@ jobs:
         id: freshness
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ github.ref_name }}
+          candidate-ref: ${{ needs.discover.outputs.candidate }}
           scenario: ${{ matrix.scenario }}
 
       - name: Install LXD fleet box key
@@ -863,7 +880,7 @@ jobs:
         env:
           LXD_HOST: root@${{ needs.ramp.outputs.ip }}
           HARNESS_LXD_BACKEND: "1"
-          LXD_CANDIDATE: ${{ github.ref_name }}
+          LXD_CANDIDATE: ${{ needs.discover.outputs.candidate }}
           # Recovery machinery is the subject of these arcs; avoid anonymous
           # GitHub rate-limit noise inside their guests.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -924,7 +941,7 @@ jobs:
         env:
           SCENARIO: ${{ matrix.scenario }}
           LXD_HOST: root@${{ needs.ramp.outputs.ip }}
-          LXD_CANDIDATE: ${{ github.ref_name }}
+          LXD_CANDIDATE: ${{ needs.discover.outputs.candidate }}
         run: |
           set -euo pipefail
           source test/install-recovery/lib/lxd-backend.sh

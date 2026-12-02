@@ -2,11 +2,24 @@
 # STATBUS-417 manual parallel parity driver. --scenario slug may be repeated.
 set -euo pipefail
 ROOT=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-TAG=${1:?usage: run-forks.sh <tag> [--scenario slug ...]}
-shift
-[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || exit 2
+# TO is the candidate (an rc tag, or any commit with per-commit images); an
+# optional --from pins every baseline scenario's starting ref (candidate-ref.sh).
+source "$ROOT/test/install-recovery/lib/candidate-ref.sh"
+candidate_ref_args "$@" || { echo 'usage: run-forks.sh [--from REF] <tag|commit> [--scenario slug ...]' >&2; exit 2; }
+shift "$CANDIDATE_REF_SHIFT"
+CANDIDATE_KIND=tag
+if [ -z "$RUNNER_FROM" ] && [[ "$RUNNER_TO" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
+    # The release ladder's own run: unchanged.
+    TAG=$RUNNER_TO
+    export INSTALL_TARGET_TAG=$TAG
+else
+    candidate_ref_preflight "$ROOT" "$RUNNER_FROM" "$RUNNER_TO" || exit 2
+    [ "$CANDIDATE_TO_KIND" = commit ] || [[ "$RUNNER_TO" =~ -rc\.[0-9]+$ ]] || { echo "REFUSE: the fault fleet's tag candidate must be an rc tag, got $RUNNER_TO" >&2; exit 2; }
+    TAG=$CANDIDATE_TO_LABEL CANDIDATE_KIND=$CANDIDATE_TO_KIND
+    export HARNESS_FROM_REF=$CANDIDATE_FROM_LABEL
+    if [ "$CANDIDATE_KIND" = commit ]; then export INSTALL_TARGET_COMMIT=$CANDIDATE_TO_SHA; else export INSTALL_TARGET_TAG=$TAG; fi
+fi
 export LXD_CANDIDATE=$TAG
-export INSTALL_TARGET_TAG=$TAG
 source "$ROOT/test/install-recovery/lib/lxd-backend.sh"
 source "$ROOT/test/install-recovery/lxd/verdict.sh"
 source "$ROOT/test/install-recovery/lxd/fleet-status.sh"
@@ -57,6 +70,8 @@ fi
 # read from the checkout made when this workflow started.
 fresh_fork_batch() {
     local tags newest
+    # A newer RC supersedes an RC; nothing supersedes a commit run.
+    [ "$CANDIDATE_KIND" = tag ] || return 0
     if ! tags=$(git -C "$ROOT" ls-remote --tags --refs origin 'v*-rc.*'); then
         echo '::warning title=RC freshness unknown::remote lookup failed; proceeding' >&2
         return 0

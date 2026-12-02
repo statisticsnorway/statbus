@@ -328,6 +328,25 @@ The release fault gate is `.github/workflows/lxd-fleet.yaml`, dispatched by `rel
 
 `test-smoke.yaml` and `upgrade-arc-harness.yaml` also run on the LXD host (M4). Each candidate-A arc forks smoke's `installed-<candidate>-standalone` with the demo dataset already loaded (the `-demo` layer below; missing or unproven fails loud, never a pristine reinstall); a historical base forks an exact-SHA checkpoint (`lxd_arc_a_ensure`); `LXD_ARC_A_REUSE=0` restores a fresh per-arc install and `LXD_ARC_DEMO_LAYER=0` a per-arc demo load, both for diagnosis only; host capacity is bounded by slots (`ops/lxd-fleet/admission.sh`), and `run-arcs.sh` and the workflow's `run-arc` job share `lxd/arc-job.sh`. The local runner and `lib/vm-bootstrap.sh` are retained for manual diagnosis. Each candidate needs its per-commit images built by `images.yaml` before the LXD base build.
 
+### Any commit pair: FROM -> TO (5y6670)
+
+The ladder's paid rungs run from FROM to TO, each a release tag or a commit SHA, so a branch climbs smoke, the fault fleet and the arcs before any release exists. `lib/candidate-ref.sh` owns the ref: a tag keeps its name, a commit is labelled by its first 8 hex (its per-commit image tag and the version its `sb` reports), and that label stands in every LXD name, checkpoint provenance and the scenarios' `INSTALL_TARGET_TAG`. A commit TO installs through `install.sh --commit` (the same FRESH answers and certificate staging); a commit FROM is pinned as every baseline scenario's starting release (`HARNESS_FROM_REF`, read by both `release-baseline.sh` selectors); 0-happy-upgrade registers and schedules TO by SHA, so its row is release_status `commit`.
+
+```bash
+# Workflows: dispatch at TO (a branch whose tip is TO), name FROM.
+gh workflow run test-smoke.yaml   --ref my-branch -f from=cd47eedcc
+gh workflow run lxd-fleet.yaml    --ref my-branch -f from=cd47eedcc
+gh workflow run upgrade-arc-harness.yaml --ref my-branch -f from=cd47eedcc -f scenarios=working
+# Local drivers: same arguments.
+test/install-recovery/lxd/run-smoke.sh --from cd47eedcc <to-sha> 0-happy-upgrade
+test/install-recovery/lxd/run-forks.sh --from cd47eedcc <to-sha> --scenario 1-boot-startup-timeout
+test/install-recovery/lxd/run-arcs.sh  --from cd47eedcc <to-sha> --arc working
+# Manual Hetzner runner: HEAD is TO; an untagged HEAD is a commit target.
+./dev.sh test-install-recovery --from cd47eedcc 0-happy-install
+```
+
+An rc tag dispatched with no `from`/`to` is the release ladder's own run, unchanged. Everything else passes `lxd/ladder-candidate.sh` (workflows) or `candidate_ref_preflight` (drivers, manual runner) before any paid side effect, which refuses: a commit TO with no FROM, a FROM that is not an ancestor of TO, a ref with any of statbus-{sb,app,worker,db,proxy} missing at its 8-hex tag, and (workflows) a TO other than the dispatched commit, so the run's head_sha is the commit it proves. A commit run creates no tag or release and moves no canary or channel. Its bases are never pruned as superseded (release order does not apply); the reaper removes them with the box. TO must carry this harness (5y6670 or later), since the workflows run TO's scripts.
+
 ### Checkpoint tree (STATBUS-517)
 
 Each state is built once per candidate and forked by every test that starts from it. `lxd_checkpoint_for_scenario` reads the choice from the scenario file itself.

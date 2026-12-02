@@ -28,6 +28,7 @@ check() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2' 
 R="$WORK/repo"
 mkdir -p "$R/test/install-recovery/lxd" "$R/test/install-recovery/lib" "$R/test/install-recovery/arcs" "$R/ops/lxd-fleet"
 cp "$SRC/test/install-recovery/lxd/run-arcs.sh" "$SRC/test/install-recovery/lxd/proc-tree.sh" "$SRC/test/install-recovery/lxd/arc-job.sh" "$R/test/install-recovery/lxd/"
+cp "$SRC/test/install-recovery/lib/candidate-ref.sh" "$R/test/install-recovery/lib/"
 # Slot admission is tested by lxd-admission-test.sh; here it is a no-op stub.
 cat > "$R/ops/lxd-fleet/admission.sh" <<'EOS'
 lxd_marker_id() { printf '%s.manual-%s-%s' "${1//[^a-zA-Z0-9-]/-}" "$2" "$$"; }
