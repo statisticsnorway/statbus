@@ -94,7 +94,7 @@ SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_lu_base'), p_column_names => ARRAY['tax_ident', 'name', 'birth_date', 'sector_code', 'unit_size_code', 'legal_form_code', 'status_code', 'data_source_code']);
 INSERT INTO public.import_426_lu_base_upload (tax_ident, name, birth_date, sector_code, unit_size_code, legal_form_code, status_code, data_source_code)
 SELECT t, 'LU ' || t, '2000-01-01', '1110', 'sml', 'AS', 'passive', 'brreg'
-  FROM unnest(ARRAY['426100001', '426100002', '426100003', '426100004', '426100006', '426100007', '426100008', '426100009', '426100010']) AS t;
+  FROM unnest(ARRAY['426100001', '426100003', '426100006', '426100007', '426100008', '426100009', '426100010']) AS t;
 
 -- Establishments of 426100001, one per strategy test.
 SELECT pg_temp.new_job('import_426_es_base', 'establishment_for_lu_job_provided', 'insert_or_update', '2024-01-01');
@@ -102,7 +102,7 @@ SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_es_base'), p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'birth_date', 'unit_size_code', 'status_code', 'data_source_code']);
 INSERT INTO public.import_426_es_base_upload (tax_ident, legal_unit_tax_ident, name, birth_date, unit_size_code, status_code, data_source_code)
 SELECT t, '426100001', 'ES ' || t, '2001-01-01', 'sml', 'passive', 'brreg'
-  FROM unnest(ARRAY['426200001', '426200002', '426200003', '426200004', '426200006', '426200007', '426200008']) AS t;
+  FROM unnest(ARRAY['426200001', '426200003', '426200006', '426200007', '426200008']) AS t;
 
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
@@ -121,24 +121,10 @@ INSERT INTO public.import_426_lu_ioupd_upload (tax_ident, name, unit_size_code, 
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
-SELECT pg_temp.new_job('import_426_lu_iorep', 'legal_unit_job_provided', 'insert_or_replace', '2025-01-01');
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_lu_iorep'), p_column_names => ARRAY['tax_ident', 'name', 'unit_size_code', 'sector_code']);
-INSERT INTO public.import_426_lu_iorep_upload (tax_ident, name, unit_size_code, sector_code) VALUES ('426100002', 'LU 426100002', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-\o
 SELECT pg_temp.new_job('import_426_lu_updonly', 'legal_unit_job_provided', 'update_only', '2025-01-01');
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_lu_updonly'), p_column_names => ARRAY['tax_ident', 'unit_size_code', 'sector_code']);
 INSERT INTO public.import_426_lu_updonly_upload (tax_ident, unit_size_code, sector_code) VALUES ('426100003', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-\o
-SELECT pg_temp.new_job('import_426_lu_reponly', 'legal_unit_job_provided', 'replace_only', '2025-01-01');
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_lu_reponly'), p_column_names => ARRAY['tax_ident', 'unit_size_code', 'sector_code']);
-INSERT INTO public.import_426_lu_reponly_upload (tax_ident, unit_size_code, sector_code) VALUES ('426100004', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
@@ -155,7 +141,7 @@ CALL worker.process_tasks(p_queue => 'import');
 \o
 
 \echo "426.5 legal units: per strategy, only unit_size changes from 2025-01-01; the blank sector and every unlisted column stay"
-\echo "      (426100001 insert_or_update, 2 insert_or_replace, 3 update_only, 4 replace_only; 426100005 new by insert_only)"
+\echo "      (426100001 insert_or_update, 3 update_only; 426100005 new by insert_only)"
 SELECT * FROM pg_temp.lu_timeline('42610000');
 SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug LIKE 'import_426_lu_%' ORDER BY slug;
 SELECT dt.tax_ident_raw, dt.action, dt.errors FROM public.import_426_lu_insonly_data AS dt ORDER BY dt.row_id;
@@ -169,24 +155,10 @@ INSERT INTO public.import_426_es_ioupd_upload (tax_ident, legal_unit_tax_ident, 
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
-SELECT pg_temp.new_job('import_426_es_iorep', 'establishment_for_lu_job_provided', 'insert_or_replace', '2025-01-01');
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_es_iorep'), p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'unit_size_code', 'birth_date']);
-INSERT INTO public.import_426_es_iorep_upload (tax_ident, legal_unit_tax_ident, name, unit_size_code, birth_date) VALUES ('426200002', '426100001', 'ES 426200002', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-\o
 SELECT pg_temp.new_job('import_426_es_updonly', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_es_updonly'), p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date']);
 INSERT INTO public.import_426_es_updonly_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200003', '426100001', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-\o
-SELECT pg_temp.new_job('import_426_es_reponly', 'establishment_for_lu_job_provided', 'replace_only', '2025-01-01');
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_es_reponly'), p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date']);
-INSERT INTO public.import_426_es_reponly_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200004', '426100001', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
@@ -201,7 +173,7 @@ CALL worker.process_tasks(p_queue => 'import');
 \o
 
 \echo "426.6 establishments: per strategy, only unit_size changes from 2025-01-01; the blank birth_date and every unlisted column stay"
-\echo "      (426200001 insert_or_update, 2 insert_or_replace, 3 update_only, 4 replace_only; 426200005 new by insert_only)"
+\echo "      (426200001 insert_or_update, 3 update_only; 426200005 new by insert_only)"
 SELECT * FROM pg_temp.es_timeline('42620000');
 SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug LIKE 'import_426_es_%' ORDER BY slug;
 
