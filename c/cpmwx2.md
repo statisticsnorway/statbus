@@ -36,7 +36,7 @@ Owner decision 2026-12-01 22:26 (check 1, note of that time). Build: a migration
 - [x] [Owner] Decides whether the palette's 'Clone job for re-upload' is import_job_clone (same file again) or a new job for the same settings (upload a new file), and what it carries
 - [ ] ~~The palette clone carries what was decided; a Playwright test asserts the clone's comment, data source and review~~ (not relevant: replaced by checks 5-7 naming the decided functions and labels, rabbit, 2026-12-01)
 - [ ] ~~A SQL test asserts import_job_clone_settings copies every setting and leaves the job waiting_for_upload with no rows, and clone_settings_and_upload's job has the source's file columns and rows~~ (not relevant: split into checks 5 and 6, rabbit, 2026-12-01)
-- [ ] A SQL test asserts public.import_job_clone_settings gives a job with the source's definition, time frame, empty_cells, review, data source, edit comment, note and batch sizes, in state waiting_for_upload with no upload rows
+- [x] A SQL test asserts public.import_job_clone_settings gives a job with the source's definition, time frame, empty_cells, review, data source, edit comment, note and batch sizes, in state waiting_for_upload with no upload rows
 - [ ] A SQL test asserts public.import_job_clone_settings_and_upload gives a job with those settings plus the source's stated file columns and every upload row, and public.import_job_clone no longer exists
 - [ ] The palette offers 'Clone settings…' and 'Clone settings and upload…', each calling its SQL function; a Playwright test asserts each clone's comment, data source and review (and rows for the second), then deletes the clones
 
@@ -51,5 +51,6 @@ e2e stall diagnosed: import-data-view job stayed upload_completed because the ow
 Fixes committed 990925ed5 on review/import-columns (data page waits for table with spinner, PGRST205 retried quietly; palette 'Cloning job N…' toast; clone keeps data source only while enabled, 446.6). e2e 44/44, tsc clean, jest 6/6. Local review clones 208-211 deleted. Awaiting owner's second Firefox look.
 Owner 12:08 in Firefox: Clone settings and Clone settings and upload both work well (spinner while cloning, data page waits). Asked: the review-mode step should open with the job's default review mode highlighted, so Enter takes it without arrowing down.
 f93f08671: review step opens on the suggested mode (new job: if warnings or errors; clone: the source's mode, marked 'as job N'), Enter takes it. e2e command-palette-clone red on old palette (no option selected, tmp/cpmwx2/e2e-highlight-red.log), green after (2 passed); tsc, eslint, jest 240/240.
+check 4: test/sql/446 (446.1-446.6): clone_settings copies definition, time frame, empty_cells, review, data source (while enabled), edit comment, note, batch sizes; waiting_for_upload, no rows. Green on 990925ed5.
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
