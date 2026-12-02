@@ -61,7 +61,10 @@ import {
   skippedStepsLine,
   type JobColumnPlan,
 } from "@/app/import/jobs/[jobSlug]/data/job-columns";
-import { dataNotReadyMessage, isTableNotLoadedYet } from "@/app/import/jobs/[jobSlug]/data/data-readiness";
+import {
+  dataNotReadyMessage,
+  isTableNotLoadedYet,
+} from "@/app/import/jobs/[jobSlug]/data/data-readiness";
 import { Spinner } from "@/components/ui/spinner";
 
 const formatNumber = (num: number | null | undefined): string => {
@@ -288,7 +291,8 @@ export default function ImportJobDataPage() {
       keepPreviousData: true,
       // A data table the REST API has not loaded yet is a moment away from readable: ask again soon.
       onErrorRetry: (error, _key, _config, revalidate, { retryCount }) => {
-        if (isTableNotLoadedYet(error) && retryCount < 20) setTimeout(() => revalidate({ retryCount }), 500);
+        if (isTableNotLoadedYet(error) && retryCount < 20)
+          setTimeout(() => revalidate({ retryCount }), 500);
       },
     },
     "ImportJobDataPage:tableData"
