@@ -66,7 +66,7 @@ BEGIN
         FROM lookups l
         WHERE dt.row_id = l.row_id;
     $SQL$, v_job.data_table_name, v_step.priority,
-        'data_source_code_raw' = ANY (import.empty_cell_clear_columns(v_job)) /* %3$L: the job clears the data source */);
+        'data_source_code_raw' = ANY (import.columns_whose_empty_cell_clears(v_job)) /* %3$L: the job clears the data source */);
 
     RAISE DEBUG '[Job %] analyse_data_source (Batch): Updating non-skipped rows with SQL: %', p_job_id, v_sql;
     BEGIN

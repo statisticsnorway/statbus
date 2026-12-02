@@ -1,5 +1,5 @@
 ```sql
-CREATE OR REPLACE FUNCTION import.empty_cell_clear_columns(job import_job)
+CREATE OR REPLACE FUNCTION import.columns_whose_empty_cell_clears(job import_job)
  RETURNS text[]
  LANGUAGE sql
  STABLE

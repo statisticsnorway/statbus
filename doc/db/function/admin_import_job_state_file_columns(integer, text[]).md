@@ -48,7 +48,7 @@ BEGIN
 
     -- What the job's strategy requires of a file, per step (import_data_column.file_requires):
     -- a step is missing when the header has none of the source columns that meet it.
-    v_inserting := v_job.strategy IN ('insert_only', 'insert_or_update', 'insert_or_replace');
+    v_inserting := v_job.strategy IN ('insert_only', 'insert_or_update');
     WITH required AS (
         SELECT (item.target_data_column->>'step_id')::integer AS step_id,
                item.target_data_column->>'file_requires' AS file_requires,

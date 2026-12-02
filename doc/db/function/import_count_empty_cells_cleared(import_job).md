@@ -8,7 +8,7 @@ DECLARE
     v_mode public.import_mode := (job.definition_snapshot->'import_definition'->>'mode')::public.import_mode;
     v_target regclass;
     v_id_column text;
-    v_clear_raw text[] := import.empty_cell_clear_columns(job);
+    v_clear_raw text[] := import.columns_whose_empty_cell_clears(job);
     v_parts text;
     v_count integer;
 BEGIN
@@ -27,11 +27,16 @@ BEGIN
                         WHERE u.id = dt.%2$I AND u.%5$I IS NOT NULL
                           AND public.from_until_overlaps(u.valid_from, u.valid_until, dt.valid_from, dt.valid_until))$$,
             job.data_table_name /* %1$I */, v_id_column /* %2$I */,
-            (SELECT string_agg(format('dt.%I IS NULL', r), ' AND ') FROM jsonb_array_elements_text(c.value) AS r) /* %3$s */,
-            v_target /* %4$s */, c.key /* %5$I */), ' UNION ALL ')
+            format('dt.%I IS NULL', c.raw) /* %3$s */,
+            v_target /* %4$s */, c.col /* %5$I */), ' UNION ALL ')
       INTO v_parts
-      FROM jsonb_each(import.clearable_unit_columns(v_target)) AS c
-     WHERE EXISTS (SELECT 1 FROM jsonb_array_elements_text(c.value) AS r WHERE r = ANY (v_clear_raw));
+      -- The unit columns a blank cell may clear, with the raw column that fills each. Name, status and the
+      -- unit's links are required or counted apart, so they are not here; legal_form is a legal unit's only.
+      FROM (VALUES ('birth_date', 'birth_date_raw'), ('death_date', 'death_date_raw'), ('sector_id', 'sector_code_raw'),
+                   ('unit_size_id', 'unit_size_code_raw'), ('legal_form_id', 'legal_form_code_raw'),
+                   ('data_source_id', 'data_source_code_raw')) AS c(col, raw)
+     WHERE c.raw = ANY (v_clear_raw)
+       AND (c.col <> 'legal_form_id' OR v_target = 'public.legal_unit'::regclass);
 
     v_count := 0;
     IF v_parts IS NOT NULL THEN

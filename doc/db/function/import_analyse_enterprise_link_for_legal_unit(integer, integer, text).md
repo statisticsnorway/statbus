@@ -59,7 +59,7 @@ BEGIN
         RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Identified external_idents source_input columns: %', p_job_id, v_external_ident_source_columns;
     END IF;
 
-    -- Create a temporary table to hold analysis results for 'replace' actions
+    -- Create a temporary table to hold analysis results for 'update' actions
     IF to_regclass('pg_temp.temp_enterprise_analysis_results') IS NOT NULL THEN DROP TABLE temp_enterprise_analysis_results; END IF;
     CREATE TEMP TABLE temp_enterprise_analysis_results (
         row_id INTEGER PRIMARY KEY,
@@ -69,7 +69,7 @@ BEGIN
         error_details JSONB DEFAULT NULL
     ) ON COMMIT DROP;
 
-    -- Populate the temp table for 'replace' actions.
+    -- Populate the temp table for 'update' actions.
     -- This handles potential fan-out if dt.legal_unit_id is a conceptual ID that maps to multiple
     -- temporal slices in public.legal_unit. It selects the latest temporally overlapping slice.
     v_sql := format($$
@@ -77,7 +77,7 @@ BEGIN
         BatchLUs AS (
             -- This procedure should not depend on the `operation` column.
             -- An action of 'use' on a row with a non-null legal_unit_id implies
-            -- that the operation is either 'replace' or 'update'.
+            -- that the operation is 'update'.
             SELECT dt.row_id, dt.legal_unit_id
             FROM public.%1$I dt
             WHERE dt.batch_seq = $1
@@ -144,7 +144,7 @@ BEGIN
         RAISE DEBUG '[Job %] analyse_enterprise_link_for_legal_unit: Updated % rows in _data table from temp table.', p_job_id, v_processed_non_skip_count;
 
         -- Update priority for rows not processed by the temp table logic
-        -- This includes 'insert' and 'replace' rows where legal_unit_id was NULL. Skipped rows are not touched.
+        -- This includes 'insert' and 'update' rows where legal_unit_id was NULL. Skipped rows are not touched.
         -- These rows are considered successful for this step's analysis phase.
         v_sql := format($$
             UPDATE public.%1$I dt SET

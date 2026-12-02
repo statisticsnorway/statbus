@@ -49,17 +49,17 @@ BEGIN
     -- imports, we only affect legal_unit_id links, and for 'informal' imports, we only affect
     -- enterprise_id links. This prevents temporal_merge from overwriting existing links with NULLs,
     -- which would violate the check constraint on the 'establishment' table.
-    -- The payload is the columns the file gives (import.patch_source_column); a column the file does
+    -- The payload is the columns the file gives (import.payload_column_if_file_gives); a column the file does
     -- not give is left out of the source, so the merge leaves it untouched.
     v_listed := import.listed_raw_columns(v_job);
     v_payload := COALESCE(NULLIF(concat_ws(', ',
-        import.patch_source_column('name', 'establishment_id', ARRAY['name_raw'], v_listed),
-        import.patch_source_column('birth_date', 'establishment_id', ARRAY['birth_date_raw'], v_listed),
-        import.patch_source_column('death_date', 'establishment_id', ARRAY['death_date_raw'], v_listed),
-        import.patch_source_column('sector_id', 'establishment_id', ARRAY['sector_code_raw'], v_listed),
-        import.patch_source_column('unit_size_id', 'establishment_id', ARRAY['unit_size_code_raw'], v_listed),
-        import.patch_source_column('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed),
-        import.patch_source_column('data_source_id', 'establishment_id', ARRAY['data_source_code_raw'], v_listed)), '') || ',', '');
+        import.payload_column_if_file_gives('name', 'establishment_id', ARRAY['name_raw'], v_listed),
+        import.payload_column_if_file_gives('birth_date', 'establishment_id', ARRAY['birth_date_raw'], v_listed),
+        import.payload_column_if_file_gives('death_date', 'establishment_id', ARRAY['death_date_raw'], v_listed),
+        import.payload_column_if_file_gives('sector_id', 'establishment_id', ARRAY['sector_code_raw'], v_listed),
+        import.payload_column_if_file_gives('unit_size_id', 'establishment_id', ARRAY['unit_size_code_raw'], v_listed),
+        import.payload_column_if_file_gives('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed),
+        import.payload_column_if_file_gives('data_source_id', 'establishment_id', ARRAY['data_source_code_raw'], v_listed)), '') || ',', '');
     IF v_job_mode = 'establishment_formal' THEN
         v_select_list := format($$
             dt.row_id AS data_row_id, dt.founding_row_id,
@@ -72,8 +72,8 @@ BEGIN
             dt.merge_status
         $$,
             COALESCE(NULLIF(concat_ws(', ',
-                import.patch_source_column('legal_unit_id', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed),
-                import.patch_source_column('primary_for_legal_unit', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed)), '') || ',', '') /* %1$s */,
+                import.payload_column_if_file_gives('legal_unit_id', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed),
+                import.payload_column_if_file_gives('primary_for_legal_unit', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed)), '') || ',', '') /* %1$s */,
             v_payload /* %2$s */);
     ELSIF v_job_mode = 'establishment_informal' THEN
         v_select_list := format($$
@@ -173,14 +173,14 @@ BEGIN
         -- Main data merge operation
         -- dbmsxy 1b: one merge per batch in the job's answer to empty cells (public.import_job.empty_cells):
         -- patch ("Empty keeps") ignores a NULL in the source, upsert ("Empty clears") writes it. The source
-        -- carries only the columns the file gives (import.patch_source_column), so a column absent from
-        -- the file is untouched in both. Strategies that may insert merge the entity; update_only and
-        -- replace_only act on the portion of time of units that exist.
+        -- carries only the columns the file gives (import.payload_column_if_file_gives), so a column absent from
+        -- the file is untouched in both. Strategies that may insert merge the entity; update_only
+        -- acts on the portion of time of units that exist.
         v_merge_mode := CASE
-            WHEN v_job.strategy IN ('update_only', 'replace_only') AND v_job.empty_cells = 'upsert' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
-            WHEN v_job.strategy IN ('update_only', 'replace_only') THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN v_job.strategy = 'update_only' AND v_job.empty_cells = 'upsert' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN v_job.strategy = 'update_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
             WHEN v_job.empty_cells = 'upsert' THEN 'MERGE_ENTITY_UPSERT'::sql_saga.temporal_merge_mode
-            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_replace, insert_or_update, insert_only
+            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_update, insert_only
         END;
         RAISE DEBUG '[Job %] process_establishment: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_job.strategy;
 

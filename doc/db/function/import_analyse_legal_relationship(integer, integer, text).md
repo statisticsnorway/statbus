@@ -180,11 +180,7 @@ BEGIN
                   OR l.invalid_percentage
                 THEN NULL
                 WHEN l.existing_legal_relationship_id IS NOT NULL
-                THEN CASE %4$L::public.import_strategy
-                    WHEN 'insert_or_update' THEN 'update'::public.import_row_operation_type
-                    WHEN 'update_only' THEN 'update'::public.import_row_operation_type
-                    ELSE 'replace'::public.import_row_operation_type
-                END
+                THEN 'update'::public.import_row_operation_type
                 ELSE 'insert'::public.import_row_operation_type
             END,
             errors = (dt.errors - %2$L::TEXT[])

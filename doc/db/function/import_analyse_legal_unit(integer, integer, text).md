@@ -225,7 +225,7 @@ BEGIN
             SELECT 1 FROM public.import_job_column AS jc
              WHERE jc.job_id = v_job.id AND jc.use = 'used' AND jc.data_column = 'name_raw'),  -- %4$L
         -- The columns this job clears (Empty clears): an unknown code in one of them refuses the row.
-        import.empty_cell_clear_columns(v_job)  -- %5$L
+        import.columns_whose_empty_cell_clears(v_job)  -- %5$L
     );
 
     BEGIN

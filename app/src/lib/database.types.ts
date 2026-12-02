@@ -16718,16 +16718,11 @@ export type Database = {
           | "always"
           | "never",
       import_row_action_type: "use" | "skip",
-      import_row_operation_type: "insert" | "replace" | "update",
+      import_row_operation_type: "insert" | "update",
       import_source_expression: "now" | "default",
       import_step_phase: "analyse" | "process",
       import_step_runs: "always" | "when_file_has_its_columns",
-      import_strategy: 
-          | "insert_or_replace"
-          | "insert_only"
-          | "replace_only"
-          | "insert_or_update"
-          | "update_only",
+      import_strategy: "insert_only" | "update_only" | "insert_or_update",
       import_valid_time_from: "job_provided" | "source_columns",
       location_type: "physical" | "postal",
       lu_es_rollup: "sum" | "max",
@@ -16996,17 +16991,11 @@ export const Constants = {
         "never"
       ],
       import_row_action_type: ["use", "skip"],
-      import_row_operation_type: ["insert", "replace", "update"],
+      import_row_operation_type: ["insert", "update"],
       import_source_expression: ["now", "default"],
       import_step_phase: ["analyse", "process"],
       import_step_runs: ["always", "when_file_has_its_columns"],
-      import_strategy: [
-        "insert_or_replace",
-        "insert_only",
-        "replace_only",
-        "insert_or_update",
-        "update_only"
-      ],
+      import_strategy: ["insert_only", "update_only", "insert_or_update"],
       import_valid_time_from: ["job_provided", "source_columns"],
       location_type: ["physical", "postal"],
       lu_es_rollup: ["sum", "max"],
