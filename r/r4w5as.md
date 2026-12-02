@@ -22,7 +22,7 @@ Owner 2026-12-02 13:18: updating units is its own task, not a mode hidden in a d
 Each choice is a shipped update-only definition (strategy update_only): a twin per unit definition, and the combined generic_unit one for both. The screen reuses the upload page's Simple and Advanced choices. No unit is created.
 
 ## Details
-Twins: legal_unit_update_{job_provided,source_dates}, establishment_for_lu_update_*, establishment_without_lu_update_*; combined: generic_unit_stats_update_* (today replace_only, becomes update_only per 11-29). Unit pages also offer 'Create and update | Update only' (owner 12:49). Prototype on local first with the owner in Firefox before any migration. Prototype twin: tmp/w3/proto-twin.sql/.log.
+Owner 13:44 replaced the twin plan: one definition per unit type, strategy chosen per job under Advanced (b8cb60264). Remaining here: the 'Update information' entry (legal units, establishments or both); the combined 'Both' needs the generic_unit definition. Shape it with the owner in Firefox first.
 
 ## Depends on
 
