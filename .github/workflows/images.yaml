@@ -228,7 +228,7 @@ jobs:
             echo "ghcr.io login attempt $attempt/5 failed; retrying in $((attempt * 10))s" >&2; sleep $((attempt * 10))
           done
           missing=""
-          for svc in app worker db proxy; do
+          for svc in app worker db proxy egress; do
             ref="ghcr.io/statisticsnorway/statbus-${svc}:${PARENT_SHORT}"
             if ! docker manifest inspect "$ref" >/dev/null 2>&1; then
               missing="${missing} statbus-${svc}:${PARENT_SHORT}"
@@ -269,6 +269,8 @@ jobs:
           # The db image carries sb, migrations/ and dbseed/ (task 3rpv14).
           - {name: db, context: ./postgres, file: ./postgres/Dockerfile, contexts: "cli=./cli\nmigrations=./migrations\ndbseed=./dbseed\nchart=./helm/statbus"}
           - {name: proxy, context: ./caddy, file: ./caddy/Dockerfile, contexts: ''}
+          # The chart's optional egress proxy (egress/, task wmjjy4).
+          - {name: egress, context: ./egress, file: ./egress/Dockerfile, contexts: ''}
         platform:
           - {runner: ubuntu-24.04, arch: amd64}
           - {runner: ubuntu-24.04-arm, arch: arm64}
@@ -382,7 +384,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        service: [app, worker, db, proxy]
+        service: [app, worker, db, proxy, egress]
     # Anchored so manifest-sb below runs the identical steps.
     steps: &image-manifest-steps
       - uses: actions/checkout@v4
@@ -458,7 +460,7 @@ jobs:
       matrix:
         # sb is deliberately absent: it is built for every commit by
         # build-sb, never copied from the parent (STATBUS-547).
-        service: [app, worker, db, proxy]
+        service: [app, worker, db, proxy, egress]
     steps:
       - uses: actions/checkout@v4
         with:

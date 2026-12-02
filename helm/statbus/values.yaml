@@ -44,6 +44,18 @@ upgrader:
   repo: ""                      # site repository URL the upgrader pushes to (ssh://...)
   gitops: argocd                # argocd or flux: which tool applies the site repository
   siteURL: ""                   # https://<SITE_DOMAIN>, for the maintenance page check
+# Optional egress proxy (templates/egress.yaml, networkpolicy.yaml): only
+# its pod leaves the cluster, on 443, to GitHub and *.statbus.org; every
+# other pod gets HTTPS_PROXY to it and NetworkPolicies deny the internet.
+egressProxy:
+  enabled: false
+  extraHosts: []                # more allowed hosts, e.g. acme-v02.api.letsencrypt.org or "*.example.org"
+  # NetworkPolicy egress rules for what the upgrader reaches directly:
+  # Kube API (kubectl get endpoints kubernetes -n default), the site
+  # repository and the registry. Required with upgrader.enabled.
+  upgraderEgress: []
+  #  - to: [{ipBlock: {cidr: 10.0.0.1/32}}]
+  #    ports: [{protocol: TCP, port: 6443}]
 # Traefik in front, TLS passed through to Caddy by SNI (partner stack, 9i).
 # Set proxy.serviceType: ClusterIP with it.
 traefikPassthrough:

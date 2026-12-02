@@ -1,0 +1,4 @@
+^api\.github\.com:443$
+^github\.com:443$
+^codeload\.github\.com:443$
+^([a-z0-9-]+\.)*statbus\.org:443$

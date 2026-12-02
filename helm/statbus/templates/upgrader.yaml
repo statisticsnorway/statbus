@@ -66,6 +66,7 @@ spec:
             - {name: DOCKER_PSQL, value: "0"}
             - {name: STATBUS_DB_HOST, value: db}
             - {name: STATBUS_DB_PORT, value: "5432"}
+            {{- include "statbus.egressEnv" $ | nindent 12 }}
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: data, mountPath: /statbus/tmp, subPath: statbus-tmp}

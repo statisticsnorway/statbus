@@ -20,3 +20,6 @@ spec:
           imagePullPolicy: {{ include "statbus.pullPolicy" . }}
           envFrom:
             - secretRef: {name: statbus-env-worker}
+          {{- with include "statbus.egressEnv" . }}
+          env: {{- . | nindent 12 }}
+          {{- end }}
