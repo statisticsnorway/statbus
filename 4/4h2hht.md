@@ -31,7 +31,6 @@ Delivery 2 of identifier validation (owner 2026-12-02). 1. A check function is (
 Norwegian organisation number: regular expression ^[0-9]{9}$ plus mod11_weights_2_7 (weights 2..7 repeating from the right, = 3 2 7 6 5 4 3 2 on the first 8 digits; check = 11 - sum mod 11, 11 -> 0, 10 -> no valid number): 123456785 passes, 123456789 fails 'tax_ident: last digit is not a valid check digit'. Moroccan ICE: ^[0-9]{15}$ plus mod97_divisible (whole number a multiple of 97, last two digits not 00): 003976749000084 and 001534931000016 pass, 003976749000085 fails. Store the function by name, not regprocedure (a dropped installation function must give a clear error, not a dangling oid). Release: goes into v2026.12.2-rc.02.
 
 ## Depends on
-
 - mfsh20
 ## Acceptance
 - [ ] SQL test: an import with values failing the chosen check function gives errors with the function's reason in the identifier's column; red before
@@ -57,5 +56,8 @@ Moroccan ICE (Identifiant Commun de l'Entreprise), found 2026-12-02 by hibiscus:
 Terminology (owner): the ICE's 9 'entreprise' digits identify what StatBus calls the legal unit; the next 4 the establishment. COMMENT and messages say legal unit/establishment.
 Owner 21:40: check functions are named after the algorithm: mod11, luhn, mod97. The type's regular expression carries length/format (e.g. ^[0-9]{15}$ for ICE), the function only the check digits. The COMMENT says the variant and where it is used (mod11 weights 3 2 7 6 5 4 3 2, Norwegian organisation number; mod97 whole number divisible by 97, Moroccan ICE). Supersedes the ma_ice name in the earlier note.
 Owner 21:42 naming principle (Lego): the regular expression gives length/format; the check function is the algorithm, named by its standard name, or by its parameters when it has variants; country names only when the algorithm is truly country-specific. Shipped: luhn; mod11_weights_2_7 (weights 2..7 repeating from the right, = 3 2 7 6 5 4 3 2 on 8 digits; 10 -> invalid; Norwegian organisation number); mod97_divisible (whole number a multiple of 97; Moroccan ICE). COMMENT says what it covers and where it is used.
+
+
+stallion: landed c64fb01fa. Migration 20261202212929, test 460 (+459 updated). Shipped ident_check.luhn, mod11_weights_2_7, mod97_divisible (owner naming); ICE 003976749000084/001534931000016 pass, 003976749000085 fails. Red before: test 460 calls ident_check_test/ident_check_function/ident_check.* which do not exist on master. 460.4: all 73,824 organisation numbers (40,983 distinct, >30 files) in samples/norway pass ^[0-9]{9}$ + mod11_weights_2_7; mistyped 123456789/460000002 fail with reason and comment. 460.5-8: installation function ident_check.even_digit_sum listed with comment, chosen, run by import (error in stat_ident_raw with reason + comment); 460.12 survives reset customisation (types' rules cleared, function still listed). 460.9: value_error and ident_check_test equal import messages. 460.11: dropped function errors naming it. Upgrade: migrations only create/replace shipped names, never drop ident_check. Perf 50k LU import: no function 48.5/43.4 s, mod11 43.9/49.4 s (no measurable difference). e2e (check function picker + tester) Chromium+Firefox pass. Functions kept in ident_check (not public) per 'not exposed through PostgREST'.
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
