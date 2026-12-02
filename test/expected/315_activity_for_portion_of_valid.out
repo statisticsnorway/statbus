@@ -73,7 +73,7 @@ ORDER BY row_id
 LIMIT 5;
  row_id |   state   | errors | stat_ident_raw |         name_raw         | data_source_code_raw |                       merge_status                       
 --------+-----------+--------+----------------+--------------------------+----------------------+----------------------------------------------------------
-      1 | processed | {}     | 1              | ENTEBBE FUEL ENTERPRISES |                      | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
+      1 | processed | {}     | 1              | ENTEBBE FUEL ENTERPRISES | nlr                  | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
 (1 row)
 
 \echo "Checking import job status for import_315_lu_era"

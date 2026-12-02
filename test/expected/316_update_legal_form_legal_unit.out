@@ -77,9 +77,9 @@ ORDER BY row_id
 LIMIT 5;
  row_id |   state   | errors | stat_ident_raw |          name_raw          | data_source_code_raw |                       merge_status                       
 --------+-----------+--------+----------------+----------------------------+----------------------+----------------------------------------------------------
-      1 | processed | {}     | 2              | EQUATOR GLOBE SOLUTIONS    |                      | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
-      2 | processed | {}     | 2              | EQUATOR GLOBE SOLUTIONS #2 |                      | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
-      3 | processed | {}     | 2              | EQUATOR GLOBE SOLUTIONS #2 |                      | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
+      1 | processed | {}     | 2              | EQUATOR GLOBE SOLUTIONS    | nlr                  | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
+      2 | processed | {}     | 2              | EQUATOR GLOBE SOLUTIONS #2 | nlr                  | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
+      3 | processed | {}     | 2              | EQUATOR GLOBE SOLUTIONS #2 | nlr                  | {"legal_unit": "APPLIED", "primary_activity": "APPLIED"}
 (3 rows)
 
 \echo "Checking import job status for import_316_lu_era"

@@ -112,10 +112,14 @@ BEGIN
         RAISE EXCEPTION 'Cannot set unique_units=FALSE for a job_provided import (definition %). All rows share the same time period, so duplicate units are nonsensical.', definition.name;
     END IF;
 
+    -- The job's data source fills every row whose file gives none (bsxvn7, admin.import_job_prepare),
+    -- so a job takes its definition's data source only when it is in use here: a definition shipped
+    -- with a data source the installation has replaced (data_source_custom disables the shipped ones)
+    -- gives no data source, rather than one every row would be warned about.
     IF NEW.default_data_source_code IS NULL AND definition.data_source_id IS NOT NULL THEN
         SELECT ds.code
         INTO NEW.default_data_source_code
-        FROM public.data_source ds
+        FROM public.data_source_enabled AS ds
         WHERE ds.id = definition.data_source_id;
     END IF;
 

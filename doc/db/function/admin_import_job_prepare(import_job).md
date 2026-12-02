@@ -85,6 +85,13 @@ BEGIN
                 ' | '
             );
 
+            -- bsxvn7 (owner 2026-12-01 22:37): the file's data source wins; the job's chosen data source
+            -- (import_job.default_data_source_code) fills an empty cell, as the job's dates fill an empty
+            -- valid_from. A file without the column is empty in every row (the upload table has every
+            -- source column of the definition), so every row takes the job's choice.
+            IF current_target_data_column->>'column_name' = 'data_source_code_raw' AND job.default_data_source_code IS NOT NULL THEN
+                null_case_expr := format('COALESCE(%s, %L)', null_case_expr, job.default_data_source_code);
+            END IF;
             select_expressions_list := array_append(select_expressions_list, null_case_expr);
         ELSE
             RAISE EXCEPTION '[Job %] Mapping ID % for target data column % (ID: %) has no valid source (column/value/expression). This should not happen.', job.id, current_mapping->>'id', current_target_data_column->>'column_name', current_target_data_column->>'id';
