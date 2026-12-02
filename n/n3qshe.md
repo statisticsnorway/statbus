@@ -26,6 +26,7 @@ Storage today: external_ident_type.labels ltree (surveyor_ident = region.distric
 
 ## Depends on
 
+- mfsh20
 ## Acceptance
 - [ ] SQL test: with a prefix list, values matching, failing at the first level and failing at a lower level give the expected per-level errors; red before
 - [ ] The admin page edits the list as a table and round-trips it as CSV; checked in Chromium and Firefox
