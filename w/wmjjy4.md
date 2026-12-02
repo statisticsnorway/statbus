@@ -35,3 +35,5 @@ Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader r
 - [ ] Install guide lists outbound domains per component and the Harbor proxy-cache setup
 
 ## Notes
+
+Partner input 2026-12-02 (details private): Git host local; pods have no internet today; images pushed by hand to a local Harbor; proxy not yet decided. Partner open to our recommendation.
