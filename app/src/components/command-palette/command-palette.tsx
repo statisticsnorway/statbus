@@ -71,6 +71,21 @@ type ImportJobWithDefinition = Tables<'import_job'> & {
   import_definition: Tables<'import_definition'>;
 };
 
+/**
+ * The review modes the palette offers, in order, each with the label that is also its palette value.
+ * A review page opens with one of them highlighted, so Enter takes it: a new job's default
+ * (public.import_job.review's column default), or the mode of the job being cloned.
+ */
+const REVIEW_MODES: readonly { mode: Enums<'import_review_mode'>; label: string; keywords?: string[] }[] = [
+  { mode: 'if_warnings_or_errors', label: 'Review if warnings or errors' },
+  { mode: 'if_errors', label: 'Review if errors' },
+  { mode: 'always', label: 'Always review' },
+  { mode: 'never', label: 'Never review', keywords: ['skip'] },
+];
+const DEFAULT_REVIEW_MODE: Enums<'import_review_mode'> = 'if_warnings_or_errors';
+const reviewLabel = (mode: Enums<'import_review_mode'>) =>
+  REVIEW_MODES.find((r) => r.mode === mode)?.label ?? REVIEW_MODES[0].label;
+
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [pages, setPages] = useState<string[]>([]);
@@ -85,13 +100,24 @@ export function CommandPalette() {
   const [selectedDefinition, setSelectedDefinition] = useState<Tables<'import_definition'> | null>(null);
   const [selectedTimeFrameIdent, setSelectedTimeFrameIdent] = useState<string | null>(null);
   // The review mode chosen, held while the next page asks what an empty cell does (dbmsxy).
-  const [selectedReview, setSelectedReview] = useState<Enums<'import_review_mode'>>('if_warnings_or_errors');
+  const [selectedReview, setSelectedReview] = useState<Enums<'import_review_mode'>>(DEFAULT_REVIEW_MODE);
+  // The highlighted item (cmdk's value), set when a page opens on a suggested choice: Enter takes it.
+  const [highlighted, setHighlighted] = useState('');
 
   // Clone-job flow state: the source job and what the clone copies (cpmwx2). "settings" makes a job
   // that waits for a file (public.import_job_clone_settings); "settings_and_upload" also copies the
   // source's uploaded rows (public.import_job_clone_settings_and_upload).
   const [cloneSourceJob, setCloneSourceJob] = useState<ImportJobWithDefinition | null>(null);
   const [cloneCopies, setCloneCopies] = useState<CloneCopies>('settings');
+  // A review page suggests a new job's default review mode, or the cloned job's own; any other page
+  // starts on its first item (cmdk does that when the value is empty).
+  const suggestedItem =
+    page === 'create-job-review' ? reviewLabel(DEFAULT_REVIEW_MODE)
+    : page === 'clone-job-review' && cloneSourceJob ? reviewLabel(cloneSourceJob.review)
+    : '';
+  useGuardedEffect(() => {
+    setHighlighted(suggestedItem);
+  }, [page, suggestedItem], 'CommandPalette:highlightSuggested');
 
   const router = useRouter();
   const { logout } = useAuth();
@@ -333,7 +359,8 @@ export function CommandPalette() {
 
   return (
     <>
-      <CommandDialog open={open} onOpenChange={handleOpenChange} filter={paletteFilter}>
+      <CommandDialog open={open} onOpenChange={handleOpenChange} filter={paletteFilter}
+        value={highlighted} onValueChange={setHighlighted}>
         <VisuallyHidden>
           <DialogTitle>Command Palette</DialogTitle>
         </VisuallyHidden>
@@ -771,18 +798,12 @@ export function CommandPalette() {
               { label: selectedDefinition?.name ?? 'Definition', goToDepth: 1 },
               { label: 'Review mode' },
             )}>
-              <CommandItem onSelect={() => { setSelectedReview('if_warnings_or_errors'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Review if warnings or errors">
-                Review if warnings or errors
-              </CommandItem>
-              <CommandItem onSelect={() => { setSelectedReview('if_errors'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Review if errors">
-                Review if errors
-              </CommandItem>
-              <CommandItem onSelect={() => { setSelectedReview('always'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Always review">
-                Always review
-              </CommandItem>
-              <CommandItem onSelect={() => { setSelectedReview('never'); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }} value="Never review" keywords={["skip"]}>
-                Never review
-              </CommandItem>
+              {REVIEW_MODES.map((r) => (
+                <CommandItem key={r.mode} value={r.label} keywords={r.keywords}
+                  onSelect={() => { setSelectedReview(r.mode); setPages([...pages, 'create-job-empty-cells']); setSearch(''); }}>
+                  {r.label}
+                </CommandItem>
+              ))}
             </CommandGroup>
           )}
 
@@ -814,18 +835,14 @@ export function CommandPalette() {
               { label: cloneCopies === 'settings' ? 'Clone settings' : 'Clone settings and upload', goToDepth: 0 },
               { label: cloneSourceJob.description ?? cloneSourceJob.import_definition.name },
             )}>
-              <CommandItem onSelect={() => handleClone('if_warnings_or_errors')} value="Review if warnings or errors">
-                Review if warnings or errors
-              </CommandItem>
-              <CommandItem onSelect={() => handleClone('if_errors')} value="Review if errors">
-                Review if errors
-              </CommandItem>
-              <CommandItem onSelect={() => handleClone('always')} value="Always review">
-                Always review
-              </CommandItem>
-              <CommandItem onSelect={() => handleClone('never')} value="Never review" keywords={["skip"]}>
-                Never review
-              </CommandItem>
+              {REVIEW_MODES.map((r) => (
+                <CommandItem key={r.mode} value={r.label} keywords={r.keywords} onSelect={() => handleClone(r.mode)}>
+                  {r.label}
+                  {r.mode === cloneSourceJob.review && (
+                    <span className="ml-auto text-xs text-muted-foreground">as job {cloneSourceJob.id}</span>
+                  )}
+                </CommandItem>
+              ))}
             </CommandGroup>
           )}
 
