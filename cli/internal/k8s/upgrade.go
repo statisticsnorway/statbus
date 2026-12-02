@@ -127,6 +127,10 @@ type GitOps interface {
 	// Unstick ends a sync that waits on resources that will never become
 	// healthy, so a reverting commit can be applied.
 	Unstick() error
+	// Targets reports whether the tool's current or last operation is for
+	// revision, so nothing of an older revision (such as a retried sync of
+	// a failed upgrade and its migrate hook) can still run.
+	Targets(revision string) (bool, error)
 }
 
 func (u *Upgrade) logf(format string, a ...any) {
@@ -355,6 +359,9 @@ func (u *Upgrade) finishRollback(st State) error {
 // finishRestored ends a rollback whose snapshot is back: PostgreSQL
 // released, the revert applied, the maintenance page off.
 func (u *Upgrade) finishRestored(st State, revertRev string) error {
+	if err := u.waitTargets(revertRev); err != nil {
+		return err
+	}
 	if err := u.Vol.Release(); err != nil {
 		return err
 	}
@@ -369,6 +376,28 @@ func (u *Upgrade) finishRestored(st State, revertRev string) error {
 	}
 	u.logf("Rolled back to %s", st.From)
 	return nil
+}
+
+// waitTargets keeps PostgreSQL held until the GitOps tool works on the
+// revert. Argo CD retries a failed sync (syncPolicy retry), and each retry
+// recreates the failed version's migrate hook; released too early, that
+// hook runs the failing migration again over the restored data.
+func (u *Upgrade) waitTargets(rev string) error {
+	deadline := time.Now().Add(u.Timeout)
+	for {
+		ok, err := u.GitOps.Targets(rev)
+		if err == nil && ok {
+			return nil
+		}
+		if err := u.GitOps.Unstick(); err != nil {
+			u.logf("Ending the stale sync: %v (continuing)", err)
+		}
+		_ = u.GitOps.Refresh()
+		if time.Now().After(deadline) {
+			return fmt.Errorf("the GitOps tool did not take up %.8s within %s (err=%v)", rev, u.Timeout, err)
+		}
+		time.Sleep(5 * time.Second)
+	}
 }
 
 // converge waits until the GitOps tool has applied rev and the target's

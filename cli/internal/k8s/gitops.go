@@ -50,6 +50,25 @@ func (a ArgoCD) Applied(rev string) (bool, string, error) {
 	return ok, state, nil
 }
 
+// Targets: the operation Argo CD runs, or ran last, syncs rev.
+func (a ArgoCD) Targets(rev string) (bool, error) {
+	var app struct {
+		Status struct {
+			OperationState struct {
+				Operation struct {
+					Sync struct {
+						Revision string `json:"revision"`
+					} `json:"sync"`
+				} `json:"operation"`
+			} `json:"operationState"`
+		} `json:"status"`
+	}
+	if err := a.Kube.Get(a.path(), &app); err != nil {
+		return false, err
+	}
+	return app.Status.OperationState.Operation.Sync.Revision == rev, nil
+}
+
 // Unstick terminates a running sync operation. Argo CD will not start a
 // new sync (the revert) while one waits for resources that never become
 // healthy (failure test F-i).
@@ -149,3 +168,7 @@ func fluxApplied(gitRev, attempted, rev string, ready bool) bool {
 // Unstick is not needed with Flux: a HelmRelease takes the next revision
 // once its remediation (timeout) ends; the upgrader waits on Applied.
 func (f Flux) Unstick() error { return nil }
+
+// Targets is always true with Flux: hooks run inside a Helm release, and a
+// failed release is not retried with the old revision once Git moved on.
+func (f Flux) Targets(string) (bool, error) { return true, nil }
