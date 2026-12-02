@@ -76,6 +76,7 @@ check 6: 48b52f522: import-job-upload.tsx refuses sector_code and legal_form_cod
 landed 48b52f5 on master 2026-11-28: app: the upload page names the columns a file changes and what its empty cells…
 2026-11-28 22:50: check 6 was ticked on 48b52f522, which is reverted on master (88247581e) because the owner reviews UI before it lands. The work is on branch review/upload-page. Check 6 holds once that branch merges after the review.
 shipped in v2026.12.0 (d8afc17)
+rabbit 2026-12-02 17:23: check 6's upload refusal is on master now (refusedColumns in upload-columns.ts, landed with the dbmsxy upload page de765badf, released in v2026.12.1); checks 2,3,5 shipped in v2026.12.0 (108f3cb03, 366b4e3cc). Only check 4 remains: a clone of job 5 on dev.
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
