@@ -92,6 +92,8 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | flux | killed-after-commit (commit per step) | 47bcecfe -> 798e32fa | PASS |
 | 2026-12-02 | flux | failed-migration (commit per step) | 798e32fa -> 3021c834 | PASS |
 | 2026-12-02 | flux | killed-during-rollback (commit per step) | 798e32fa -> 3021c834 | PASS |
+| 2026-12-02 | flux | happy-upgrade, sb db supervise removed | 798e32fa -> 01775065 | FAIL, rolled back cleanly: db-0 ran the installed version's start-postgres.sh from a ConfigMap (re-exec into the removed supervisor). Fixed in 534d4f9e: the db image carries its own server files |
+| 2026-12-02 | flux | happy-upgrade, PostgreSQL as PID 1 | 798e32fa -> 534d4f9e | PASS; deleting db-0 then logs "database system was shut down" (STOPSIGNAL SIGINT honoured, no crash recovery) |
 
 ## Not covered yet
 
