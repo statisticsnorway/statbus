@@ -934,12 +934,16 @@ USERS
     ssh "${SSH_OPTS[@]}" root@"$ip" 'chmod 0644 /tmp/users.yml'
     rm -f "$users_file"
 
-    ssh "${SSH_OPTS[@]}" root@"$ip" 'cat > /root/.setup-ubuntu.env << EOF
-ADMIN_EMAIL="test@statbus.org"
-GITHUB_USERS="jhf"
-EXTRA_LOCALES=""
-CADDY_PLUGINS=""
-EOF'
+    # SERVER_FQDN: setup-ubuntu-lts.sh refuses an unattended run on a host
+    # without a dotted name (b89b0782f); the harness names the server after
+    # the site domain the scenario installs, as an operator would.
+    ssh "${SSH_OPTS[@]}" root@"$ip" "cat > /root/.setup-ubuntu.env << EOF
+ADMIN_EMAIL=\"test@statbus.org\"
+GITHUB_USERS=\"jhf\"
+EXTRA_LOCALES=\"\"
+CADDY_PLUGINS=\"\"
+SERVER_FQDN=\"${HARNESS_SITE_DOMAIN:-statbus-test.local}\"
+EOF"
 
     echo "  === Stage: Hardening (detached tmux for survivability) ==="
     local logfile="$HARNESS_ROOT/tmp/install-recovery-${VM_NAME:-unknown}-bootstrap.log"
