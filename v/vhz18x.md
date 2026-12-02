@@ -35,7 +35,7 @@ Scope (owner 2026-12-02 17:09): only what a client could edit through the app. A
 - [x] A SQL test plants an edited shipped unit_size and data_source row, runs the migration, and finds the edited content as a custom row with the same id and the factory row back as shipped and disabled
 - [x] In that test, reset to factory defaults run as an admin user succeeds
 - [ ] ~~Released before or with the guard: the RC that carries ca83b676d carries this~~ (not relevant: Restated: names the guard commit, hibiscus, 2026-12-02)
-- [ ] A SQL test plants an edited shipped status row (code and name, and name only) and an overlap with an existing custom status row, and finds the same end state as for unit_size and data_source
+- [x] A SQL test plants an edited shipped status row (code and name, and name only) and an overlap with an existing custom status row, and finds the same end state as for unit_size and data_source
 - [ ] Released with the guard: the RC that carries the shipped-rows guard (commit ca83b676d, task f2sp06) carries this repair
 
 ## Notes
@@ -48,5 +48,6 @@ check 1: test/sql/451 (2e3d1f706): planted edited code/name/overlap/untouched on
 check 2: 451.8 reset(true,'customisation') as test.admin succeeds and restores factory rows; 142 now runs resets as admin; 451.9 regular user denied
 landed 2e3d1f7 on master 2026-12-02: db: shipped rows a user edited before the guard become custom; reset runs as an…
 CI 2e3d1f706: Harness Selftest success, app build & lint success, Go Test in progress; Fast Tests superseded by newer master push 6fdae69f9 (which contains this commit). Check 3 awaits cutting v2026.12.2-rc.02 from master >= 2e3d1f706.
+check 4: 451 plants status active renamed (name only, Actif), shipped 'closed' (code not in factory), passive overlap with existing custom passive; 451.4/451.5 same end state as unit_size/data_source
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
