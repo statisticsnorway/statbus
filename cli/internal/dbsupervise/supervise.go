@@ -86,6 +86,10 @@ func New(cfg Config) (*Supervisor, error) {
 // container should end with: PostgreSQL's own, when it exits without being
 // asked to, or 0 after a forwarded shutdown signal.
 func (s *Supervisor) Run(ctx context.Context) int {
+	if err := s.resumeRestore(); err != nil {
+		log.Printf("supervise: finishing an interrupted restore: %v", err)
+		return 1
+	}
 	if err := s.start(); err != nil {
 		log.Printf("supervise: start postgres: %v", err)
 		return 1
@@ -219,11 +223,39 @@ func (s *Supervisor) Restore() (Result, error) {
 		return Result{}, fmt.Errorf("no complete snapshot at %s: %v", active, err)
 	}
 	return s.whileStopped("restoring", func() (Result, error) {
-		if err := rsync(active+"/", s.cfg.DataDir+"/"); err != nil {
-			return Result{}, err
-		}
-		return Result{Path: active}, nil
+		return Result{Path: active}, s.restoreFiles()
 	})
+}
+
+// RestoringMarker, in the backup volume, means a restore began and has not
+// finished: PGDATA may be part old, part snapshot. It is written before the
+// copy and removed after it, so a container killed in between (pod
+// eviction, node restart) finishes the restore when it starts again,
+// before PostgreSQL ever sees the mixed directory.
+const RestoringMarker = "restore-in-progress"
+
+func (s *Supervisor) restoreFiles() error {
+	active := filepath.Join(s.cfg.BackupDir, Active)
+	marker := filepath.Join(s.cfg.BackupDir, RestoringMarker)
+	if err := os.WriteFile(marker, []byte(active+"\n"), 0600); err != nil {
+		return err
+	}
+	if err := rsync(active+"/", s.cfg.DataDir+"/"); err != nil {
+		return err
+	}
+	if out, err := exec.Command("sync").CombinedOutput(); err != nil {
+		return fmt.Errorf("sync: %v: %s", err, out)
+	}
+	return os.Remove(marker)
+}
+
+// resumeRestore finishes a restore an earlier container did not finish.
+func (s *Supervisor) resumeRestore() error {
+	if _, err := os.Stat(filepath.Join(s.cfg.BackupDir, RestoringMarker)); err != nil {
+		return nil
+	}
+	log.Printf("supervise: a restore was interrupted; finishing it before PostgreSQL starts")
+	return s.restoreFiles()
 }
 
 // Result reports a finished snapshot or restore.

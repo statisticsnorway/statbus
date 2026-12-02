@@ -158,3 +158,47 @@ func TestContainerExitsWithPostgresExitCode(t *testing.T) {
 		t.Fatalf("exit code %d, want postgres's own 3", code)
 	}
 }
+
+// A container killed during a restore finishes it when it starts again,
+// before PostgreSQL sees a directory that is part old, part snapshot.
+func TestInterruptedRestoreIsFinishedBeforePostgresStarts(t *testing.T) {
+	if _, err := exec.LookPath("rsync"); err != nil {
+		t.Skip("rsync not installed")
+	}
+	dir := t.TempDir()
+	data, backup := filepath.Join(dir, "data"), filepath.Join(dir, "backup")
+	active := filepath.Join(backup, Active)
+	for _, d := range []string{data, active} {
+		if err := os.MkdirAll(d, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, content := range map[string]string{
+		filepath.Join(active, "PG_VERSION"):    "18\n",
+		filepath.Join(active, "table"):         "snapshot\n",
+		filepath.Join(data, "PG_VERSION"):      "18\n",
+		filepath.Join(data, "table"):           "half restored\n",
+		filepath.Join(data, "extra"):           "from the failed upgrade\n",
+		filepath.Join(backup, RestoringMarker): active + "\n",
+	} {
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// "postgres" reports what it finds at start, then exits.
+	seen := filepath.Join(dir, "seen")
+	s, err := New(Config{Command: []string{"sh", "-c", "cat " + filepath.Join(data, "table") + " > " + seen + "; ls " + data + " >> " + seen}, DataDir: data, BackupDir: backup, Listen: "127.0.0.1:0", Token: "0123456789abcdef"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := s.Run(context.Background()); code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	got, _ := os.ReadFile(seen)
+	if string(got) != "snapshot\nPG_VERSION\ntable\n" {
+		t.Fatalf("postgres started on:\n%s", got)
+	}
+	if _, err := os.Stat(filepath.Join(backup, RestoringMarker)); !os.IsNotExist(err) {
+		t.Fatal("restore marker left behind")
+	}
+}
