@@ -1,0 +1,207 @@
+// Package k8s turns a site's generated configuration into the Kubernetes
+// objects the StatBus Helm chart (helm/statbus) reads.
+//
+// Principle (task 3rpv14, L11): the cluster runs exactly what Docker Compose
+// runs. Configuration is generated once, by `sb config generate`, into .env,
+// .env.credentials and caddy/config/. This package does not re-type any of
+// it: it loads the project's Compose files with the Compose loader itself
+// and stores each service's resolved environment as Secret
+// statbus-env-<service>, so a key added to a Compose file reaches the
+// cluster with no change here.
+package k8s
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+
+	"github.com/compose-spec/compose-go/v2/cli"
+	"github.com/statisticsnorway/statbus/cli/internal/config"
+	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
+)
+
+// Services are the Compose services the chart runs, one workload each.
+var Services = []string{"db", "rest", "app", "worker", "proxy"}
+
+// Object is one Kubernetes manifest, written as JSON (valid YAML).
+type Object struct {
+	Name     string // file name in the output directory
+	Manifest map[string]any
+	Secret   bool // holds credentials; never committed unencrypted
+}
+
+// Render returns the objects for the site in projDir, for namespace ns.
+func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
+	for _, rel := range []string{".env", ".env.credentials", "caddy/config"} {
+		if _, err := os.Stat(filepath.Join(projDir, rel)); err != nil {
+			return nil, fmt.Errorf("%s missing in %s: run ./sb config generate first", rel, projDir)
+		}
+	}
+	envs, err := ServiceEnvironments(ctx, projDir)
+	if err != nil {
+		return nil, err
+	}
+	var objs []Object
+	for _, svc := range Services {
+		objs = append(objs, Object{
+			Name:     "env-" + svc + ".json",
+			Manifest: secret(ns, "statbus-env-"+svc, envs[svc]),
+			Secret:   true,
+		})
+	}
+
+	files, err := projectFiles(projDir)
+	if err != nil {
+		return nil, err
+	}
+	objs = append(objs, Object{Name: "project-files.json", Manifest: secret(ns, "statbus-project-files", files), Secret: true})
+
+	caddy, err := dirFiles(filepath.Join(projDir, "caddy", "config"), config.CaddyConfigFiles)
+	if err != nil {
+		return nil, err
+	}
+	objs = append(objs, Object{Name: "caddy-config.json", Manifest: configMap(ns, "statbus-caddy-config", caddy)})
+
+	pg, err := dirFiles(filepath.Join(projDir, "postgres"), []string{"postgresql.conf", "pg_hba.conf", "init-db.sh", "start-postgres.sh"})
+	if err != nil {
+		return nil, err
+	}
+	objs = append(objs, Object{Name: "postgres-files.json", Manifest: configMap(ns, "statbus-postgres-files", pg)})
+
+	maint, err := dirFiles(filepath.Join(projDir, "ops", "maintenance"), []string{"maintenance.html", "contact.js"})
+	if err != nil {
+		return nil, err
+	}
+	objs = append(objs, Object{Name: "maintenance-page.json", Manifest: configMap(ns, "statbus-maintenance-page", maint)})
+	return objs, nil
+}
+
+// ServiceEnvironments loads the project's Compose files the way
+// `docker compose --profile all config` does (.env interpolation, all
+// profiles) and returns each chart service's resolved environment.
+func ServiceEnvironments(ctx context.Context, projDir string) (map[string]map[string]string, error) {
+	opts, err := cli.NewProjectOptions(
+		[]string{filepath.Join(projDir, "docker-compose.yml")},
+		cli.WithWorkingDirectory(projDir),
+		cli.WithEnvFiles(filepath.Join(projDir, ".env")),
+		cli.WithDotEnv,
+		cli.WithProfiles([]string{"all"}),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("compose options: %w", err)
+	}
+	project, err := opts.LoadProject(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load compose project: %w", err)
+	}
+	out := map[string]map[string]string{}
+	for _, svc := range Services {
+		s, ok := project.Services[svc]
+		if !ok {
+			return nil, fmt.Errorf("compose service %q not found", svc)
+		}
+		env := map[string]string{}
+		for k, v := range s.Environment {
+			if v != nil {
+				env[k] = *v
+			}
+		}
+		out[svc] = env
+	}
+	return out, nil
+}
+
+// projectFiles are the files sb reads from its project directory when it
+// runs in the cluster (the migrate Job): .env, .env.credentials and the
+// optional .users.yml. The Job's process environment names the database
+// endpoint (STATBUS_DB_HOST/PORT), so .env is stored unchanged.
+func projectFiles(projDir string) (map[string]string, error) {
+	files := map[string]string{}
+	for _, rel := range []string{".env", ".env.credentials", ".users.yml"} {
+		data, err := os.ReadFile(filepath.Join(projDir, rel))
+		if os.IsNotExist(err) && rel == ".users.yml" {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		files[rel] = string(data)
+	}
+	if _, err := dotenv.Load(filepath.Join(projDir, ".env")); err != nil {
+		return nil, err
+	}
+	return files, nil
+}
+
+// dirFiles reads the named files of dir; a missing optional file
+// (contact.js exists only when an administrator contact is configured)
+// is left out.
+func dirFiles(dir string, names []string) (map[string]string, error) {
+	files := map[string]string{}
+	for _, name := range names {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if os.IsNotExist(err) && name == "contact.js" {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		files[name] = string(data)
+	}
+	return files, nil
+}
+
+func meta(ns, name string) map[string]any {
+	return map[string]any{
+		"name":      name,
+		"namespace": ns,
+		"labels":    map[string]any{"app.kubernetes.io/part-of": "statbus"},
+	}
+}
+
+func secret(ns, name string, data map[string]string) map[string]any {
+	enc := map[string]any{}
+	for _, k := range sortedKeys(data) {
+		enc[k] = base64.StdEncoding.EncodeToString([]byte(data[k]))
+	}
+	return map[string]any{"apiVersion": "v1", "kind": "Secret", "type": "Opaque", "metadata": meta(ns, name), "data": enc}
+}
+
+func configMap(ns, name string, data map[string]string) map[string]any {
+	d := map[string]any{}
+	for k, v := range data {
+		d[k] = v
+	}
+	return map[string]any{"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta(ns, name), "data": d}
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// Write stores the objects in dir, one JSON file each, readable only by
+// the owner because Secrets hold credentials.
+func Write(dir string, objs []Object) error {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	for _, o := range objs {
+		data, err := json.MarshalIndent(o.Manifest, "", "  ")
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dir, o.Name), append(data, '\n'), 0600); err != nil {
+			return err
+		}
+	}
+	return nil
+}
