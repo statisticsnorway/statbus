@@ -53,6 +53,8 @@ each role can see and modify.
   - Policies: `establishment_admin_user_manage` (ALL → admin_user), `establishment_authenticated_read` (SELECT → authenticated), `establishment_regular_user_manage` (ALL → regular_user)
 - **`external_ident`** — RLS ON
   - Policies: `external_ident_admin_user_manage` (ALL → admin_user), `external_ident_authenticated_read` (SELECT → authenticated), `external_ident_regular_user_manage` (ALL → regular_user)
+- **`external_ident_exemption`** — RLS ON
+  - Policies: `external_ident_exemption_admin_user_manage` (ALL → admin_user), `external_ident_exemption_authenticated_read` (SELECT → authenticated), `external_ident_exemption_regular_user_read` (SELECT → regular_user)
 - **`external_ident_type`** — RLS ON
   - Policies: `external_ident_type_admin_user_manage` (ALL → admin_user), `external_ident_type_authenticated_read` (SELECT → authenticated), `external_ident_type_regular_user_read` (SELECT → regular_user)
 - **`external_ident_type_factory_default`** — RLS ON

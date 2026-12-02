@@ -24,6 +24,13 @@ const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
     header: "Labels",
     render: (record) => record.labels ?? "",
   },
+  {
+    key: "value_expression",
+    header: "Value rule",
+    render: (record) => (
+      <code className="font-mono text-xs">{record.value_expression ?? ""}</code>
+    ),
+  },
   { key: "priority", header: "Priority" },
   {
     key: "enabled",
@@ -67,6 +74,7 @@ export default function ExternalIdentTypesPage() {
           onOpenChange={handleOpenChange}
           externalIdentType={selectedRecord}
           onSuccess={handleSuccess}
+          onRuleApplied={() => refreshExternalIdentTypes()}
         />
       </div>
       <div className="rounded-md border overflow-hidden">

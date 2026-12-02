@@ -106,6 +106,7 @@ DECLARE
             '{"schema": "public", "name": "data_source", "class": "classification"}'::jsonb,
             '{"schema": "public", "name": "power_group_type", "class": "classification"}'::jsonb,
             '{"schema": "public", "name": "external_ident_type", "class": "configuration"}'::jsonb,
+            '{"schema": "public", "name": "external_ident_exemption", "class": "configuration"}'::jsonb,
 
             '{"schema": "public", "name": "foreign_participation", "class": "classification"}'::jsonb,
             '{"schema": "public", "name": "legal_form", "class": "classification"}'::jsonb,

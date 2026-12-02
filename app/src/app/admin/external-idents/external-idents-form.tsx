@@ -18,17 +18,20 @@ import { SwitchField } from "@/components/form/switch-field";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
+import { ValueRuleEditor } from "./value-rule-editor";
 
 export function ExternalIdentTypeForm({
   externalIdentType,
   isOpen,
   onOpenChange,
   onSuccess,
+  onRuleApplied,
 }: {
   readonly externalIdentType: Tables<"external_ident_type"> | null;
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
   readonly onSuccess: () => void;
+  readonly onRuleApplied: () => void;
 }) {
   const isEdit = !!externalIdentType;
   const action = isEdit
@@ -134,6 +137,12 @@ export function ExternalIdentTypeForm({
                   &quot;region.province.city&quot;
                 </span>
               </div>
+            )}
+            {isEdit && shape === "regular" && (
+              <ValueRuleEditor
+                externalIdentType={externalIdentType}
+                onApplied={onRuleApplied}
+              />
             )}
             <FormField
               label="Priority"

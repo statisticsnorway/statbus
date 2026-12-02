@@ -69,6 +69,7 @@ BEGIN
             public.contact,
             public.stat_for_unit,
             public.external_ident,
+            public.external_ident_exemption,
             public.person_for_unit,
             public.person,
             public.tag_for_unit,
@@ -564,15 +565,17 @@ BEGIN
     CASE WHEN scope = 'customisation' THEN
         -- external_ident_type: rows not shipped removed; shipped rows restored as shipped
         -- (public.external_ident_type_factory_default): edited ones updated, missing ones added.
+        -- A shipped type has no value rule, so restoring it removes the installation's rule.
         WITH deleted AS (
             DELETE FROM public.external_ident_type AS t
              WHERE NOT EXISTS (SELECT 1 FROM public.external_ident_type_factory_default AS fd WHERE fd.code = t.code)
             RETURNING 1
         ), restored AS (
             UPDATE public.external_ident_type AS t
-               SET name = fd.name, description = fd.description, priority = fd.priority, enabled = fd.enabled
+               SET name = fd.name, description = fd.description, priority = fd.priority, enabled = fd.enabled,
+                   value_expression = NULL, rule_message = NULL
               FROM public.external_ident_type_factory_default AS fd
-             WHERE t.code = fd.code AND (t.name IS DISTINCT FROM fd.name OR t.description IS DISTINCT FROM fd.description OR t.priority IS DISTINCT FROM fd.priority OR t.enabled IS DISTINCT FROM fd.enabled)
+             WHERE t.code = fd.code AND (t.name IS DISTINCT FROM fd.name OR t.description IS DISTINCT FROM fd.description OR t.priority IS DISTINCT FROM fd.priority OR t.enabled IS DISTINCT FROM fd.enabled OR t.value_expression IS NOT NULL OR t.rule_message IS NOT NULL)
             RETURNING 1
         ), added AS (
             INSERT INTO public.external_ident_type(code, name, description, priority, enabled)

@@ -401,6 +401,24 @@ BEGIN
     RAISE DEBUG '[Job %] analyse_external_idents: Populating temp_raw_unpivoted_idents with SQL: %', p_job_id, v_sql;
     EXECUTE v_sql;
 
+    -- Step 1a': each regular identifier value must pass its type's rule
+    -- (public.external_ident_value_error), unless the value carries an exemption
+    -- (public.external_ident_exemption). A failing value is an error in its own column with
+    -- the type's message. The errors join the per-row validation errors, which are gathered
+    -- per type in temp_hierarchical_validation and merged into the row's errors in Step 2b.
+    INSERT INTO temp_hierarchical_validation (data_row_id, type_code, error_jsonb)
+    SELECT raw.data_row_id, raw.ident_type_code, jsonb_build_object(raw.source_ident_code, failure.message)
+      FROM temp_raw_unpivoted_idents AS raw
+      JOIN public.external_ident_type AS eit
+        ON eit.code = raw.ident_type_code AND eit.value_expression IS NOT NULL
+     CROSS JOIN LATERAL (SELECT public.external_ident_value_error(eit, raw.ident_value) AS message) AS failure
+     WHERE NOT raw.is_hierarchical
+       AND failure.message IS NOT NULL
+       AND NOT EXISTS (
+           SELECT 1 FROM public.external_ident_exemption AS ex
+            WHERE ex.type_id = eit.id AND ex.ident = raw.ident_value
+       );
+
     -- Now, perform the lookup on only the unique identifiers from the batch.
     -- For regular identifiers: lookup by ident field
     -- For hierarchical identifiers: lookup by idents field (ltree)

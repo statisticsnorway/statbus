@@ -1052,6 +1052,62 @@ export type Database = {
           }
         ]
       },
+      external_ident_exemption: {
+        Row: {
+          edit_at: string
+          edit_by_user_id: number
+          id: number
+          ident: string
+          reason: string
+          type_id: number
+        },
+        Insert: {
+          edit_at?: string
+          edit_by_user_id?: number
+          id?: never
+          ident: string
+          reason: string
+          type_id: number
+        },
+        Update: {
+          edit_at?: string
+          edit_by_user_id?: number
+          id?: never
+          ident?: string
+          reason?: string
+          type_id?: number
+        },
+        Relationships: [
+          {
+            foreignKeyName: "external_ident_exemption_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "external_ident_type"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_ident_exemption_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "external_ident_type_enabled"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_ident_exemption_type_id_fkey"
+            columns: ["type_id"]
+            isOneToOne: false
+            referencedRelation: "external_ident_type_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "external_ident_exemption_edit_by_user_id_fkey"
+            columns: ["edit_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "user"
+            referencedColumns: ["id"]
+          }
+        ]
+      },
       external_ident_type: {
         Row: {
           code: string
@@ -1061,7 +1117,10 @@ export type Database = {
           labels: string | null
           name: string | null
           priority: number | null
+          rule_message: string | null
+          rule_since: string | null
           shape: Database["public"]["Enums"]["external_ident_shape"]
+          value_expression: string | null
         },
         Insert: {
           code: string
@@ -1071,7 +1130,10 @@ export type Database = {
           labels?: string | null
           name?: string | null
           priority?: number | null
+          rule_message?: string | null
+          rule_since?: string | null
           shape?: Database["public"]["Enums"]["external_ident_shape"]
+          value_expression?: string | null
         },
         Update: {
           code?: string
@@ -1081,7 +1143,10 @@ export type Database = {
           labels?: string | null
           name?: string | null
           priority?: number | null
+          rule_message?: string | null
+          rule_since?: string | null
           shape?: Database["public"]["Enums"]["external_ident_shape"]
+          value_expression?: string | null
         },
         Relationships: []
       },
@@ -13083,6 +13148,47 @@ export type Database = {
       external_ident_derive_shape_labels: {
         Args: Record<string, never>
         Returns: unknown
+      },
+      external_ident_type_rule_apply: {
+        Args: {
+          type_code?: string
+          value_expression?: string
+          rule_message?: string
+          confirmed_count?: number
+        }
+        Returns: number
+      },
+      external_ident_type_rule_preview: {
+        Args: {
+          type_code?: string
+          value_expression?: string
+          rule_message?: string
+        }
+        Returns: Record<string, unknown>[]
+      },
+      external_ident_type_rule_test: {
+        Args: {
+          type_code?: string
+          value_expression?: string
+          rule_message?: string
+          samples?: string[]
+        }
+        Returns: Record<string, unknown>[]
+      },
+      external_ident_type_with_rule: {
+        Args: {
+          type_code?: string
+          value_expression?: string
+          rule_message?: string
+        }
+        Returns: Database["public"]["Tables"]["external_ident_type"]["Row"]
+      },
+      external_ident_value_error: {
+        Args: {
+          ident_type?: Database["public"]["Tables"]["external_ident_type"]["Row"]
+          value?: string
+        }
+        Returns: string
       },
       external_idents_hierarchy: {
         Args: {

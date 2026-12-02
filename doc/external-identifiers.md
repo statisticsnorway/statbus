@@ -172,6 +172,38 @@ The system includes triggers that automatically:
 2. **Validate SUM type consistency** - ensures only appropriate fields are populated
 3. **Enforce depth matching** for hierarchical identifiers
 
+### Value Rules
+
+A regular identifier type may carry a rule, `external_ident_type.value_expression`: a
+PostgreSQL regular expression its values must match, stored as written. `rule_message` is the
+error shown for a failing value; when empty it is generated, e.g.
+`tax_ident: does not match ^[0-9]{9}$`.
+
+- One function decides: `public.external_ident_value_error(type, value)` returns NULL or the
+  message. Import analysis (`import.analyse_external_idents`), the guard on `external_ident`
+  (edits through the forms or `/rest`) and the admin page's tester all call it.
+- A failing value in an import is an error on its row, in its own column (e.g. `tax_ident_raw`).
+- A stored value that fails a rule set later stays only with an exemption
+  (`external_ident_exemption`: type, value, reason, who, when). An exempted value imports again
+  unchanged. Exemptions are emptied with the units by `public.reset`.
+- Setting a rule: `external_ident_type_rule_preview(code, expression, message)` lists the stored
+  values that would fail. `external_ident_type_rule_apply(code, expression, message, confirmed_count)`
+  exempts them with the reason `present before the rule of <date>` and sets the rule; a
+  different count than the preview showed is refused. Setting `value_expression` directly while
+  stored values fail it is refused.
+- The admin page (Admin, External Identifier Types, edit a regular type) writes the simple forms
+  "digits exactly N" (`^[0-9]{N}$`) and "digits N to M" (`^[0-9]{N,M}$`) and recognises them
+  again. Anything else is a custom expression, explained in plain English with regexp-tree where
+  it reads the syntax. PostgreSQL-only constructs such as `[[:digit:]]` or `\m` are shown as
+  written. Pass or fail always comes from the database, because PostgreSQL's regular
+  expressions differ from JavaScript's.
+- A rule checks the full value. Hierarchical types have no rule yet.
+
+```sql
+SELECT * FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$');
+SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 2);
+```
+
 ## ltree Features and Capabilities
 
 PostgreSQL's ltree extension provides powerful hierarchical query capabilities for hierarchical identifiers:

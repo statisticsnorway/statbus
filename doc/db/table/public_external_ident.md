@@ -64,6 +64,8 @@ Triggers:
     external_ident_derive_shape_labels BEFORE INSERT OR UPDATE OF type_id ON external_ident FOR EACH ROW EXECUTE FUNCTION external_ident_derive_shape_labels()
     external_ident_establishment_id_check AFTER INSERT OR UPDATE ON external_ident FROM establishment DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION sql_saga.regular_fk_check_c('external_ident_establishment_id_fkey', 'public', 'external_ident', '{establishment_id}', '', '', '', 'public', 'establishment', '{id}', 'valid', 'valid_from', 'valid_until', 'SIMPLE', 'NO ACTION', 'NO ACTION', 'regular_to_temporal')
     external_ident_legal_unit_id_check AFTER INSERT OR UPDATE ON external_ident FROM legal_unit DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION sql_saga.regular_fk_check_c('external_ident_legal_unit_id_fkey', 'public', 'external_ident', '{legal_unit_id}', '', '', '', 'public', 'legal_unit', '{id}', 'valid', 'valid_from', 'valid_until', 'SIMPLE', 'NO ACTION', 'NO ACTION', 'regular_to_temporal')
+    external_ident_value_guard_insert AFTER INSERT ON external_ident REFERENCING NEW TABLE AS written_rows FOR EACH STATEMENT EXECUTE FUNCTION admin.external_ident_value_guard()
+    external_ident_value_guard_update AFTER UPDATE ON external_ident REFERENCING NEW TABLE AS written_rows FOR EACH STATEMENT EXECUTE FUNCTION admin.external_ident_value_guard()
     trigger_prevent_external_ident_id_update BEFORE UPDATE OF id ON external_ident FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 

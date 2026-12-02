@@ -235,6 +235,14 @@ erDiagram
 		timestamp_with_time_zone edit_at
 		integer person_id
 	}
+	external_ident_exemption["external_ident_exemption"] {
+		integer id
+		integer type_id
+		text ident
+		text reason
+		integer edit_by_user_id
+		timestamp_with_time_zone edit_at
+	}
 	external_ident_type["external_ident_type"] {
 		integer id
 		character_varying(128) code
@@ -244,6 +252,9 @@ erDiagram
 		text description
 		integer priority
 		boolean enabled
+		text value_expression
+		text rule_message
+		timestamp_with_time_zone rule_since
 	}
 	external_ident_type_factory_default["external_ident_type_factory_default"] {
 		character_varying(128) code
@@ -1737,6 +1748,8 @@ erDiagram
 	external_ident }|--|| external_ident_type : external_ident_type_id_fkey
 	external_ident }o--o| person : external_ident_person_id_fkey
 	external_ident }o--o| power_group : external_ident_power_group_id_fkey
+	external_ident_exemption }o--|| auth_user : external_ident_exemption_edit_by_user_id_fkey
+	external_ident_exemption }|--|| external_ident_type : external_ident_exemption_type_id_fkey
 	image }o--o| auth_user : image_uploaded_by_user_id_fkey
 	import_data_column }|--|| import_step : import_data_column_step_id_fkey
 	import_definition }o--o| auth_user : import_definition_user_id_fkey

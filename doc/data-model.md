@@ -112,8 +112,10 @@ These tables typically store codes, names, and flags for `custom` and `enabled` 
 
 - `data_source(id, code, name, created_at, updated_at, enabled, custom)` — **classification**
 - `power_group_type(id, code, name, created_at, updated_at, enabled, custom)` — **classification**
-- `external_ident_type(id, code, name, labels, enabled, shape, description, priority)` — **configuration**
+- `external_ident_type(id, code, name, labels, value_expression, enabled, shape, description, priority, rule_message, rule_since)` — **configuration**
   - Enums: `shape` (`public.external_ident_shape`).
+- `external_ident_exemption(id, type_id, ident, edit_by_user_id, edit_at, reason)` — **configuration**
+  - Key FKs: edit_by_user_id, type_id.
 - `foreign_participation(id, code, name, created_at, updated_at, enabled, custom)` — **classification**
 - `legal_form(id, code, name, created_at, updated_at, enabled, custom)` — **classification**
 - `legal_reorg_type(id, code, name, created_at, updated_at, enabled, description, custom)` — **classification**
