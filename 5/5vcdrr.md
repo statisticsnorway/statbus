@@ -27,7 +27,9 @@ Fixed in 21a25ef3e (ensureRegisterTargetLocal in cli/internal/upgrade/service.go
 ## Depends on
 
 ## Acceptance
-- [ ] Go test TestRegisterTargetLocal_FetchesUnfetchedReleaseTag fails without the fix and passes with it
+- [x] Go test TestRegisterTargetLocal_FetchesUnfetchedReleaseTag fails without the fix and passes with it
 - [ ] The LXD fleet of the RC that carries 21a25ef3e passes 0-https-only-egress
 
 ## Notes
+
+check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red without the tag case (tmp/regfetch-red.log), green with it; Go Test CI green on 21a25ef3e
