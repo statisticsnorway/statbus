@@ -54,9 +54,15 @@ maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o jsonpath='{.d
 # The upgrader pod runs sb upgrade service, as a server runs it under
 # systemd; a scenario asks it for an upgrade the way an operator does on a
 # server (sb upgrade apply registers and schedules; the service runs it).
+# apply takes the full commit SHA, as a server's does for a commit the box
+# has not fetched (register fetches a full SHA, never a commit_short).
 start_upgrade() {
-    kubectl -n "$ns" exec deploy/upgrader -- sb upgrade apply "$1" >> "$log" 2>&1
+    local sha
+    sha=$(git -C "$root" rev-parse --verify -q "$1^{commit}" 2>/dev/null || echo "$1")
+    kubectl -n "$ns" exec deploy/upgrader -- sb upgrade apply "$sha" >> "$log" 2>&1
 }
+# upgrade_error VERSION: why the newest public.upgrade row for VERSION failed.
+upgrade_error() { db "select coalesce(failure_code::text, '') || ': ' || coalesce(error, '') from public.upgrade where left(commit_sha, 8) = '${1:0:8}' order by id desc limit 1"; }
 # upgrade_state VERSION: the state of the newest public.upgrade row for
 # VERSION (a commit_short), as the admin page shows it.
 upgrade_state() { db "select state from public.upgrade where left(commit_sha, 8) = '${1:0:8}' order by id desc limit 1"; }
@@ -164,7 +170,8 @@ missing-images)
         case "$(upgrade_state "$to")" in failed|"") ;; *) sleep 5; continue ;; esac
         break
     done
-    [ "$(upgrade_state "$to")" != completed ] || fail "an upgrade to a version without images completed"
+    [ "$(upgrade_state "$to")" = failed ] || fail "upgrade row is '$(upgrade_state "$to")', want failed (refused)"
+    upgrade_error "$to" | grep -q "does not exist" || fail "refused for another reason than the missing images: $(upgrade_error "$to")"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from unchanged"
     [ -z "$(maintenance_key)" ] || fail "maintenance page on after a refusal"
     [ -z "$(state_file)" ] || fail "an upgrade is recorded after a refusal"
