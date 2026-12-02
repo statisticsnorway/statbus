@@ -121,7 +121,7 @@ failed-migration)
     # The fixture changes the probe row and commits before it fails: the
     # migrate Job's log must show it got that far, or the gate proves only
     # a version rollback, not the snapshot restore.
-    kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
+    kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | tee -a "$log" | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     grep -q "was rolled back to $from" "$log" || fail "no rollback in the log"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
@@ -136,7 +136,7 @@ killed-during-rollback)
         sleep 2
     done
     kubectl -n "$ns" logs "job/upgrade-$to" >> "$log" 2>&1 || true
-    kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
+    kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | tee -a "$log" | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     kubectl -n "$ns" delete job "upgrade-$to" --wait=true >/dev/null
     say "killed the upgrader as its rollback started"
     upgrade_job "$to" "upgrade-$to-rerun"
