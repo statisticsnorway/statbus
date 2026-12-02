@@ -1,15 +1,21 @@
 ---
 id: 4wpw0y
 title: "Database image ships sql_saga 1.17"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T21:49"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ sql_saga v1.17 tag, CI green (30 checks). Compare v1.16...v1.17. 1.16 shipped in
 - [ ] ./dev.sh test fast passes on the 1.17 image, with 304/307 and the import tests; CI Fast Tests green on the landing commit
 
 ## Notes
+
+
+## History
+- 2026-12-02T21:49 todo -> doing/active (take with ck1crs)
