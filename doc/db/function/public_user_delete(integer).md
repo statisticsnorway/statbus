@@ -1,34 +1,25 @@
 ```sql
 CREATE OR REPLACE FUNCTION public.user_delete(p_user_id integer)
- RETURNS TABLE(id integer, email text, deleted_at timestamp with time zone)
+ RETURNS TABLE(outcome text, trace_table text, trace_rows bigint)
  LANGUAGE plpgsql
 AS $function$
 DECLARE
-    _user_delete record;
+    _deleted_id integer;
 BEGIN
-    UPDATE auth."user" AS u
-       SET deleted_at = now()
-     WHERE u.id = p_user_id
-       AND u.deleted_at IS NULL
-    RETURNING u.id, u.email, u.deleted_at INTO _user_delete;
-
-    -- No row means either no such user, or one RLS would not show this caller,
-    -- or one already deleted. Idempotent-but-honest: say nothing happened
-    -- rather than claim a deletion that did not occur.
-    IF _user_delete.id IS NULL THEN
+    IF EXISTS (SELECT 1 FROM public.user_traces(p_user_id)) THEN
+        RETURN QUERY SELECT 'has_traces'::text, t.trace_table, t.trace_rows FROM public.user_traces(p_user_id) AS t;
         RETURN;
     END IF;
 
-    -- Revoke the target's refresh sessions so the deletion takes effect on
-    -- their NEXT request rather than whenever their current token expires.
-    --
-    -- NOT public.revoke_session: that function resolves its target from the
-    -- CALLER's own JWT sub and can only revoke the caller's own session — it
-    -- is the "log myself out" primitive, not an admin one. A direct delete is
-    -- what the admin_all_refresh_sessions policy exists for.
-    DELETE FROM auth.refresh_session WHERE user_id = p_user_id;
+    -- The guards are the triggers: auth.prevent_self_removal, auth.prevent_removal_of_last_admin; RLS decides
+    -- who may delete another user's row. auth.drop_user_role drops the user's login role after the delete.
+    DELETE FROM auth."user" AS u WHERE u.id = p_user_id RETURNING u.id INTO _deleted_id;
 
-    RETURN QUERY SELECT _user_delete.id, _user_delete.email::text, _user_delete.deleted_at;
+    -- No row means no such user, or one RLS would not show this caller: say nothing happened.
+    IF _deleted_id IS NULL THEN
+        RETURN;
+    END IF;
+    RETURN QUERY SELECT 'deleted'::text, NULL::text, NULL::bigint;
 END;
 $function$
 ```

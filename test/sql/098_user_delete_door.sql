@@ -1,4 +1,6 @@
--- STATBUS-309: the user-deletion door, and the three layers that guard it.
+-- STATBUS-309: the user-deactivation door, and the three layers that guard it.
+-- (Named user_delete until 5vkk2h, which gave that name to the delete of a user who left no traces,
+-- tested in 446; the soft delete tested here is public.user_deactivate.)
 --
 -- WHY THIS TEST EXISTS. The database already refused every case the product
 -- cared about — except the ones nobody had asked it about. deleted_at, the
@@ -9,7 +11,7 @@
 --
 -- THE THREE LAYERS, each asserted separately, because each fails differently:
 --   1. RLS (admin_all_access) decides WHO may touch another user's row.
---   2. auth.prevent_self_soft_delete refuses a caller removing THEMSELVES.
+--   2. auth.prevent_self_removal refuses a caller removing THEMSELVES.
 --   3. auth.prevent_removal_of_last_admin holds the floor: the last active
 --      admin cannot be removed by anyone.
 --
@@ -40,7 +42,7 @@ BEGIN;
 -- prevent_removal_of_last_admin only engages for admin targets.
 SELECT p.proname, p.prosecdef AS security_definer
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
- WHERE n.nspname = 'public' AND p.proname IN ('user_delete', 'user_restore')
+ WHERE n.nspname = 'public' AND p.proname IN ('user_deactivate', 'user_delete', 'user_restore', 'user_traces')
  ORDER BY p.proname;
 
 \echo
@@ -56,7 +58,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT (id = (SELECT u.id FROM auth."user" AS u
                WHERE u.email = 'test.regular@statbus.org')) AS returned_target_row,
        email
-  FROM public.user_delete(
+  FROM public.user_deactivate(
     (SELECT id FROM auth."user" WHERE email = 'test.regular@statbus.org'));
 SELECT email, (deleted_at IS NOT NULL) AS deleted
   FROM auth."user" WHERE email = 'test.regular@statbus.org';
@@ -73,7 +75,7 @@ ROLLBACK TO SAVEPOINT a;
 SAVEPOINT b;
 \set ON_ERROR_STOP off
 CALL test.set_user_from_email('test.regular@statbus.org');
-SELECT public.user_delete((SELECT id FROM auth."user" WHERE email = 'test.regular@statbus.org'));
+SELECT public.user_deactivate((SELECT id FROM auth."user" WHERE email = 'test.regular@statbus.org'));
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT b;
 
@@ -86,7 +88,7 @@ ROLLBACK TO SAVEPOINT b;
 SAVEPOINT c;
 \set ON_ERROR_STOP off
 CALL test.set_user_from_email('test.admin@statbus.org');
-SELECT public.user_delete((SELECT id FROM auth."user" WHERE email = 'test.admin@statbus.org'));
+SELECT public.user_deactivate((SELECT id FROM auth."user" WHERE email = 'test.admin@statbus.org'));
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT c;
 
@@ -106,7 +108,7 @@ SELECT count(*) AS rows_a_regular_user_can_modify
  WHERE email = 'test.admin@statbus.org';
 -- count(*), not id: the claim is that the call transitioned NOTHING. A count
 -- states that directly and cannot drift with the seed's id allocation.
-SELECT count(*) AS rows_the_call_deleted FROM public.user_delete(
+SELECT count(*) AS rows_the_call_deleted FROM public.user_deactivate(
     (SELECT id FROM auth."user" WHERE email = 'test.admin@statbus.org'));
 SET LOCAL ROLE postgres;
 SELECT email, (deleted_at IS NULL) AS still_active
@@ -122,7 +124,7 @@ DELETE FROM auth."user"
 CALL test.set_user_from_email('test.admin@statbus.org');
 \set ON_ERROR_STOP off
 -- Refused twice over: self-delete AND last-admin. The first trigger to fire wins.
-SELECT public.user_delete((SELECT id FROM auth."user" WHERE email = 'test.admin@statbus.org'));
+SELECT public.user_deactivate((SELECT id FROM auth."user" WHERE email = 'test.admin@statbus.org'));
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT e;
 
@@ -134,7 +136,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- about the door acting on the row we named, not about which id that row got.
 SELECT (id = (SELECT u.id FROM auth."user" AS u
                WHERE u.email = 'test.regular@statbus.org')) AS deleted_target_row
-  FROM public.user_delete(
+  FROM public.user_deactivate(
     (SELECT id FROM auth."user" WHERE email = 'test.regular@statbus.org'));
 SELECT email, (deleted_at IS NOT NULL) AS deleted
   FROM auth."user" WHERE email = 'test.regular@statbus.org';
@@ -148,13 +150,13 @@ ROLLBACK TO SAVEPOINT f;
 
 \echo
 \echo === SCENARIO G: deleting twice is honest about the second attempt ===
--- user_delete returns no row when nothing transitioned, rather than reporting a
+-- user_deactivate returns no row when nothing transitioned, rather than reporting a
 -- deletion that did not happen.
 SAVEPOINT g;
 CALL test.set_user_from_email('test.admin@statbus.org');
-SELECT count(*) AS first_call_rows FROM public.user_delete(
+SELECT count(*) AS first_call_rows FROM public.user_deactivate(
     (SELECT id FROM auth."user" WHERE email = 'test.regular@statbus.org'));
-SELECT count(*) AS second_call_rows FROM public.user_delete(
+SELECT count(*) AS second_call_rows FROM public.user_deactivate(
     (SELECT id FROM auth."user" WHERE email = 'test.regular@statbus.org'));
 ROLLBACK TO SAVEPOINT g;
 

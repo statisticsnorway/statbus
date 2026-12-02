@@ -84,10 +84,10 @@ export default function UsersPage() {
       ?.toLowerCase()
       .includes(searchQuery.toLowerCase());
     const roleMatch = roleFilter === "all" || user.statbus_role === roleFilter;
-    const isDeleted = user.deleted_at !== null;
+    const isDeactivated = user.deleted_at !== null;
     const statusMatch =
       statusFilter === "all" ||
-      (statusFilter === "deleted" ? isDeleted : !isDeleted);
+      (statusFilter === "deactivated" ? isDeactivated : !isDeactivated);
     return nameMatch && roleMatch && statusMatch;
   });
 
@@ -123,7 +123,7 @@ export default function UsersPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="current">Current Users</SelectItem>
-              <SelectItem value="deleted">Deleted Users</SelectItem>
+              <SelectItem value="deactivated">Deactivated Users</SelectItem>
               <SelectItem value="all">All Users</SelectItem>
             </SelectContent>
           </Select>

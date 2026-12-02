@@ -17,19 +17,28 @@ import {
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { Tables } from "@/lib/database.types";
 
+/** A table holding rows that refer to a user, and how many (public.user_traces). */
+export type UserTrace = { trace_table: string; trace_rows: number };
+
 /**
- * Delete / Restore for one user row (STATBUS-309).
+ * The traces as the dialog reads them: "import_job (3)". Table names are shown as the database
+ * names them, so an admin sees exactly what refers to the user.
+ */
+export const describeTraces = (traces: readonly UserTrace[]): string =>
+  traces.map((t) => `${t.trace_table} (${t.trace_rows})`).join(", ");
+
+/**
+ * Delete / Deactivate / Restore for one user row (STATBUS-309, 5vkk2h).
  *
- * The rules are NOT here. `user_delete` is SECURITY INVOKER, so RLS decides who
- * may act and database triggers decide which transitions are legal. This
- * component's only jobs are to ask for confirmation by name and to show what
- * the database said.
+ * Delete removes the account for good when the user left no traces (public.user_delete); a user
+ * who left traces cannot be deleted, so the dialog names what refers to them and offers Deactivate
+ * (public.user_deactivate), which ends their access and keeps the account the rows point to. A
+ * deactivated user can be restored (public.user_restore), and deleted too if they left no traces.
  *
- * Errors are surfaced VERBATIM. The trigger messages are already written for
- * the person reading them — "Admins cannot remove themselves (x@y)", "Cannot
- * remove the last active admin user (x@y)" — and each carries a HINT naming the
- * way forward. Rewording them here would lose that and risk describing a rule
- * this component does not own.
+ * The rules are NOT here. The functions are SECURITY INVOKER, so RLS decides who may act and
+ * database triggers decide which transitions are legal. This component asks for confirmation by
+ * name and shows what the database said. Errors are surfaced VERBATIM: the trigger messages are
+ * written for the person reading them, and each carries a HINT naming the way forward.
  */
 export function UserDeleteAction({
   user,
@@ -41,23 +50,68 @@ export function UserDeleteAction({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The user's traces, read when the dialog opens; null until read.
+  const [traces, setTraces] = useState<UserTrace[] | null>(null);
 
-  const isDeleted = user.deleted_at !== null;
+  const isDeactivated = user.deleted_at !== null;
   const label = user.display_name ?? user.email ?? `user ${user.id}`;
+  const hasTraces = traces !== null && traces.length > 0;
 
-  const run = async () => {
+  const open = async () => {
+    setError(null);
+    setTraces(null);
+    setConfirming(true);
+    if (user.id === null) return;
+    const client = await getBrowserRestClient();
+    const { data, error: rpcError } = await client.rpc("user_traces", {
+      p_user_id: user.id,
+    });
+    if (rpcError) {
+      setError(
+        rpcError.hint
+          ? `${rpcError.message} — ${rpcError.hint}`
+          : rpcError.message
+      );
+      return;
+    }
+    setTraces((data ?? []) as UserTrace[]);
+  };
+
+  const run = async (
+    action: "user_delete" | "user_deactivate" | "user_restore"
+  ) => {
     if (user.id === null) return;
     setBusy(true);
     setError(null);
     try {
       const client = await getBrowserRestClient();
-      const { error: rpcError } = isDeleted
-        ? await client.rpc("user_restore", { p_user_id: user.id })
-        : await client.rpc("user_delete", { p_user_id: user.id });
-
+      const { data, error: rpcError } = await client.rpc(action, {
+        p_user_id: user.id,
+      });
       if (rpcError) {
         // Verbatim, hint included when PostgREST supplies one.
-        setError(rpcError.hint ? `${rpcError.message} — ${rpcError.hint}` : rpcError.message);
+        setError(
+          rpcError.hint
+            ? `${rpcError.message} — ${rpcError.hint}`
+            : rpcError.message
+        );
+        return;
+      }
+      // A delete the database refused because the user left traces (written since the dialog
+      // opened) changes nothing: show those traces and offer Deactivate instead.
+      const rows = (data ?? []) as Array<
+        { outcome?: string } & Partial<UserTrace>
+      >;
+      if (
+        action === "user_delete" &&
+        rows.some((r) => r.outcome === "has_traces")
+      ) {
+        setTraces(
+          rows.map((r) => ({
+            trace_table: r.trace_table ?? "",
+            trace_rows: r.trace_rows ?? 0,
+          }))
+        );
         return;
       }
       setConfirming(false);
@@ -71,21 +125,18 @@ export function UserDeleteAction({
 
   return (
     <>
-      {isDeleted && (
+      {isDeactivated && (
         <Badge variant="secondary" className="mr-2 align-middle">
-          Deleted
+          Deactivated
         </Badge>
       )}
       <Button
         variant="ghost"
         className="inline-block"
-        title={isDeleted ? `Restore ${label}` : `Delete ${label}`}
-        onClick={() => {
-          setError(null);
-          setConfirming(true);
-        }}
+        title={isDeactivated ? `Restore or delete ${label}` : `Delete ${label}`}
+        onClick={() => void open()}
       >
-        {isDeleted ? (
+        {isDeactivated ? (
           <Undo2 className="w-4 h-4" />
         ) : (
           <Trash2 className="w-4 h-4" />
@@ -96,20 +147,37 @@ export function UserDeleteAction({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {isDeleted ? "Restore this user?" : "Delete this user?"}
+              {isDeactivated
+                ? "Restore or delete this user?"
+                : "Delete this user?"}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isDeleted ? (
-                <>
-                  <strong>{label}</strong> will be able to sign in again.
-                </>
-              ) : (
-                <>
-                  <strong>{label}</strong> will no longer be able to sign in,
-                  and their active sessions end immediately. The account is kept
-                  and can be restored.
-                </>
-              )}
+            <AlertDialogDescription asChild>
+              <div className="space-y-2" data-user-delete-dialog="">
+                {traces === null && !error && (
+                  <p>Checking what this user left in the register…</p>
+                )}
+                {traces !== null && !hasTraces && (
+                  <p>
+                    <strong>{label}</strong> left nothing in the register.
+                    Deleting removes the account for good, with its sessions and
+                    api keys.
+                    {isDeactivated && " Restoring lets them sign in again."}
+                  </p>
+                )}
+                {hasTraces && (
+                  <>
+                    <p data-user-traces="">
+                      <strong>{label}</strong> cannot be deleted, because rows
+                      in the register refer to them: {describeTraces(traces)}.
+                    </p>
+                    <p>
+                      {isDeactivated
+                        ? "They are deactivated: they cannot sign in, and the rows keep naming them. Restoring lets them sign in again."
+                        : "Deactivating ends their access: they can no longer sign in, their sessions end at once, and the rows keep naming them. A deactivated user can be restored."}
+                    </p>
+                  </>
+                )}
+              </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
 
@@ -119,16 +187,38 @@ export function UserDeleteAction({
 
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={busy}
-              onClick={(e) => {
-                // Keep the dialog open so a refusal is readable; it closes on success.
-                e.preventDefault();
-                void run();
-              }}
-            >
-              {busy ? "Working…" : isDeleted ? "Restore" : "Delete"}
-            </AlertDialogAction>
+            {isDeactivated && (
+              <Button
+                variant="outline"
+                disabled={busy || traces === null}
+                onClick={() => void run("user_restore")}
+              >
+                Restore
+              </Button>
+            )}
+            {traces !== null && !hasTraces && (
+              <AlertDialogAction
+                disabled={busy}
+                onClick={(e) => {
+                  // Keep the dialog open so a refusal is readable; it closes on success.
+                  e.preventDefault();
+                  void run("user_delete");
+                }}
+              >
+                {busy ? "Working…" : "Delete"}
+              </AlertDialogAction>
+            )}
+            {hasTraces && !isDeactivated && (
+              <AlertDialogAction
+                disabled={busy}
+                onClick={(e) => {
+                  e.preventDefault();
+                  void run("user_deactivate");
+                }}
+              >
+                {busy ? "Working…" : "Deactivate"}
+              </AlertDialogAction>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

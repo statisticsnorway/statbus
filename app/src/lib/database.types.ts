@@ -16576,6 +16576,12 @@ export type Database = {
         }
         Returns: Record<string, unknown>[]
       },
+      user_deactivate: {
+        Args: {
+          p_user_id?: number
+        }
+        Returns: Record<string, unknown>[]
+      },
       user_delete: {
         Args: {
           p_user_id?: number
@@ -16583,6 +16589,12 @@ export type Database = {
         Returns: Record<string, unknown>[]
       },
       user_restore: {
+        Args: {
+          p_user_id?: number
+        }
+        Returns: Record<string, unknown>[]
+      },
+      user_traces: {
         Args: {
           p_user_id?: number
         }
