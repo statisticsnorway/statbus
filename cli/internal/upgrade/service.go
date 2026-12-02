@@ -734,13 +734,13 @@ func (f *UpgradeFlag) IsServiceNewSbRecovery() bool {
 // flagFilePath returns the canonical flag file location under projDir.
 // Package-level (vs. method on Service) so the install path — which has
 // no Service instance — uses the same path computation.
-// FlagFilePath is flagFilePath for the Kubernetes upgrader, which keeps the
-// same marker at the same path under its project directory.
-func FlagFilePath(projDir string) string { return flagFilePath(projDir) }
-
 func flagFilePath(projDir string) string {
 	return filepath.Join(projDir, "tmp", "upgrade-in-progress.json")
 }
+
+// FlagFilePath is flagFilePath for the Kubernetes upgrader, which keeps the
+// same marker at the same path under its project directory.
+func FlagFilePath(projDir string) string { return flagFilePath(projDir) }
 
 func (d *Service) flagPath() string {
 	return flagFilePath(d.projDir)

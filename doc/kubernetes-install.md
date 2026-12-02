@@ -12,13 +12,12 @@ Others on request.
 
 | Compose service | Kubernetes object | Notes |
 |---|---|---|
-| db | StatefulSet `db` (PVCs `data`, `backup`) | PID 1 is `sb db supervise`; keeps PostgreSQL stopped while the upgrader holds it |
-| (upgrader) | Deployment `upgrader` | `sb k8s upgrader-serve` from the db image, on the db's node with its volumes: where sb runs, as on a server's host |
+| db | StatefulSet `db` (PVC `db-data`) | PID 1 is `sb db supervise` (fast shutdown on SIGTERM); follows the upgrader pod's node |
+| (upgrader) | Deployment `upgrader` (PVCs `db-data`, `db-snapshots`) | `sb k8s upgrader-serve` from the db image: where sb runs, as on a server's host. Never switched off; migrates the database at install and in each upgrade |
 | rest | Deployment `rest` | PostgREST image taken from `docker-compose.rest.yml` |
 | app | Deployment `app` | |
 | worker | Deployment `worker` | |
 | proxy | Deployment `proxy`, Service `proxy` (80, 443, 5432) | Caddy holds the TLS certificate |
-| (one-off) | Job `migrate-<version>` | `sb migrate up` from the db image |
 
 Each workload's environment is exactly the environment Compose gives that
 service, in Secret `statbus-env-<service>`. No configuration is typed into
@@ -104,8 +103,9 @@ runs on. Pin it for the cluster node in `.env.config`, with a comment, e.g.
 
 4. Point the GitOps tool at the site repository, path `chart`, values file
    `../values-site.yaml` (Argo CD `helm.valueFiles`, Flux HelmRelease
-   `valuesFiles`). It deploys db, then the migrate Job runs the migrations,
-   then the site answers.
+   `valuesFiles`). It deploys the upgrader pod and db; the first upgrader
+   pod runs `sb migrate up` and `sb users create` on the empty database,
+   as `sb install` does on a server, then the site answers.
 
 5. Grant the upgrader: `./sb k8s grants --gitops argocd` (or `flux`)
    `-n <namespace>`. The grant is get and patch on the site's one GitOps
@@ -146,8 +146,10 @@ and the upgrader's grant on the one GitOps object
 ## Upgrade
 
 The upgrader pod (Deployment `upgrader`, values `upgrader.*`) is where
-`sb` runs, as the host is on a server. It runs the site's db image on the
-db's node, mounts the db's data and backup volumes, uses ServiceAccount
+`sb` runs, as the host is on a server. It runs the db image of the site's
+version, mounts volume `db-data` (PostgreSQL's `pgdata/`, and
+`statbus-tmp/` as `/statbus/tmp`) and `db-snapshots` (at
+`$HOME/statbus-upgrade-snapshots`, as on a server), uses ServiceAccount
 `statbus-upgrader` and the site repository's deploy key from Secret
 `statbus-site-deploy-key`. Start an upgrade in it:
 
@@ -155,24 +157,37 @@ db's node, mounts the db's data and backup volumes, uses ServiceAccount
 kubectl -n statbus exec deploy/upgrader -- sb k8s upgrade <version>
 ```
 
-It checks every image of the version exists and fetches the version's
-chart (refuses otherwise, nothing changed), turns on the maintenance page,
-holds PostgreSQL stopped and copies its data directory to the snapshot,
-commits the new version and chart to the site repository, waits for it to
-be applied and migrated, and turns the maintenance page off. If anything
-after the commit fails, it holds PostgreSQL, reverts the commit, replaces
-a db pod stuck on the failed version, restores the snapshot, releases
-PostgreSQL and turns the maintenance page off.
+Every change of what runs is a commit to the site repository, applied by
+the GitOps tool: the values `running: {db, rest, app, worker, proxy}`
+(false runs no pod) and `commitShort`. The steps are the server
+upgrader's, with its names:
 
-The commit replaces the upgrader pod. Progress is recorded in
-`k8s-upgrade.json` on the backup volume, and every upgrader pod finishes a
-recorded upgrade or rollback when it starts, so the exec may end early;
+1. Preflight: every image of the version exists and its chart can be
+   fetched (refuses otherwise, nothing changed).
+2. Maintenance page on, read-only window on.
+3. `services-off`: commit rest, app, worker off; `db-off`: commit db off.
+4. `snapshot`: copy `pgdata/` to the snapshot volume.
+5. Pivot: commit the version and its chart, everything still off. This
+   replaces the upgrader pod with the new version's, which goes on.
+6. `db-up`, `migrate-up` (in the upgrader pod), `start-services`,
+   `health-check`, `maintenance-off` (and the read-only window lifted),
+   `complete`.
+
+If a step after the snapshot fails, the upgrader rolls back: a commit puts
+the old version back with everything off (the newer upgrader stays in
+charge, value `upgraderVersion`), it restores `pgdata/`, commits
+everything on, turns maintenance off, and hands the upgrader back to the
+old version in a last commit.
+
+Progress is the server's marker, `/statbus/tmp/upgrade-in-progress.json`
+on the data volume. Every upgrader pod finishes a recorded upgrade or
+rollback when it starts, so the exec may end early;
 `kubectl -n statbus logs deploy/upgrader` shows the rest.
 
 ## Recovery by hand
 
 The upgrader's log names the step that failed; deleting the upgrader pod
-makes the next one resume from `k8s-upgrade.json`. The snapshot is
-`pre-upgrade-active` on the backup volume. The file `hold` there keeps
-PostgreSQL stopped; removing it starts PostgreSQL again. Git
+makes the next one resume from the marker. The snapshot is
+`pre-upgrade-active` on volume `db-snapshots`. Each step is a commit, so
+Git
 history of the site repository is the record of what ran when.
