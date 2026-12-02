@@ -123,6 +123,9 @@ func (r containerCheckResult) String() string { return fmt.Sprintf("%s: %s", r.S
 //
 // Failure modes are absorbed into the (false, [...]) result — the caller
 // falls through to the existing rollback path when this returns false.
+// Docker-only, step 3: image identity; Git impl decides what at-target means
+// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+// It reads `docker compose ps` without -a, so it does not go through Observe.
 func (d *Service) containersAtFlagTarget(ctx context.Context, flag UpgradeFlag) (bool, []containerCheckResult) {
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "--format", "json")
 	if buildErr != nil {

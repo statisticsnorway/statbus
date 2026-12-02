@@ -143,6 +143,23 @@ type Runtime interface {
 Each commit: `go test ./...` green, then the install-recovery scenarios and
 release ladder gates for that release.
 
+## Open for step 3
+
+Docker-only reads that stay outside `Runtime` after step 2 group 2b. Each
+decides or reports which image a container really runs; the Git
+implementation decides what "at target" means, and `ServiceState` grows an
+image-identity field then. Each carries the comment "Docker-only, step 3".
+
+| File: function | What it reads |
+|---|---|
+| service.go: dockerContainerImageID | `docker inspect --format {{.Image}}`: the container's immutable image ID |
+| service.go: dockerContainerConfigImage | `docker inspect --format {{.Config.Image}}`: the reference the container was created from |
+| service.go: dockerImageReferenceID | `docker image inspect --format {{.Id}}`: the image ID a reference names |
+| service.go: sourceServingRenderedImageReferences | `docker compose config`: the images the source version would run |
+| containers.go: containersAtFlagTarget | `docker compose ps` (without -a) plus Config.Image: are the containers at the marker's target |
+| exec.go: proxyContainerID | `docker compose ps -a -q proxy`: the proxy container to start; server-only route |
+| bundle.go: WriteBundleSections, bundleJournalctlBody | support bundle: `compose ps`, logs (`--no-color --tail`, a different argument order from Logs), journal |
+
 ## Risks seen in the inventory
 
 - **Observe is where recovery decides direction.** Its outputs drive forward-or-rollback. A Git implementation must report "at target" only when the pods really run the target images, never from Git alone.

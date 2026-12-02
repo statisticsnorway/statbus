@@ -10129,6 +10129,13 @@ func extractImageDigest(image string) string {
 }
 
 func (d *Service) dockerContainerImageID(ctx context.Context, containerID string) (string, error) {
+	return d.docker().dockerContainerImageID(ctx, containerID)
+}
+
+// Docker-only, step 3: image identity; Git impl decides what at-target means
+// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+func (r dockerRuntime) dockerContainerImageID(ctx context.Context, containerID string) (string, error) {
+	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "inspect", "--format", "{{.Image}}", containerID)
 	if buildErr != nil {
 		return "", fmt.Errorf("construct docker inspect for container %q: %w", containerID, buildErr)
@@ -10144,6 +10151,13 @@ func (d *Service) dockerContainerImageID(ctx context.Context, containerID string
 // dockerContainerConfigImage returns the image reference the container was
 // created from (Config.Image), unaffected by compose ps display fallbacks.
 func (d *Service) dockerContainerConfigImage(ctx context.Context, containerID string) (string, error) {
+	return d.docker().dockerContainerConfigImage(ctx, containerID)
+}
+
+// Docker-only, step 3: image identity; Git impl decides what at-target means
+// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+func (r dockerRuntime) dockerContainerConfigImage(ctx context.Context, containerID string) (string, error) {
+	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "inspect", "--format", "{{.Config.Image}}", containerID)
 	if buildErr != nil {
 		return "", fmt.Errorf("construct docker inspect for container %q: %w", containerID, buildErr)
@@ -10157,6 +10171,13 @@ func (d *Service) dockerContainerConfigImage(ctx context.Context, containerID st
 }
 
 func (d *Service) dockerImageReferenceID(ctx context.Context, reference string) (string, error) {
+	return d.docker().dockerImageReferenceID(ctx, reference)
+}
+
+// Docker-only, step 3: image identity; Git impl decides what at-target means
+// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+func (r dockerRuntime) dockerImageReferenceID(ctx context.Context, reference string) (string, error) {
+	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "image", "inspect", "--format", "{{.Id}}", reference)
 	if buildErr != nil {
 		return "", fmt.Errorf("construct docker image inspect for %q: %w", reference, buildErr)
@@ -10174,6 +10195,8 @@ func (d *Service) dockerImageReferenceID(ctx context.Context, reference string) 
 // name HEAD. Capture uses this raw model as corroboration because installer
 // inline dispatch can check out Target while the generated environment still
 // renders the running Source references.
+// Docker-only, step 3: image identity; Git impl decides what at-target means
+// (doc/design/one-upgrader-inventory.md, "Open for step 3").
 func (d *Service) sourceServingRenderedImageReferences(ctx context.Context) (map[string]string, string, error) {
 	shaOut, err := runCommandOutput(d.projDir, "git", "rev-parse", "--short=8", "HEAD")
 	if err != nil {
@@ -10481,18 +10504,24 @@ func (d *Service) ServingEra(ctx context.Context) (ServingEra, error) {
 }
 
 func (d *Service) sourceServingContainerEntries(ctx context.Context) ([]compose.PsEntry, error) {
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "-a", "--format", "json")
-	if buildErr != nil {
-		return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("construct serving container inspection: %v", buildErr)}
-	}
-	prepareCmd(cmd)
-	out, stderr, err := commandOutputWithStderr(cmd)
+	states, err := d.runtime().Observe(ctx)
 	if err != nil {
-		return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("inspect serving containers: docker compose ps -a: %v (stderr: %s)", err, stderr)}
+		var oe *observeError
+		if !errors.As(err, &oe) {
+			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("inspect serving containers: %v", err)}
+		}
+		switch oe.stage {
+		case observeStageBuild:
+			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("construct serving container inspection: %v", oe.err)}
+		case observeStageRun:
+			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("inspect serving containers: docker compose ps -a: %v (stderr: %s)", oe.err, oe.stderr)}
+		default:
+			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("parse serving container identities: %v", oe.err)}
+		}
 	}
-	entries, err := compose.ParsePsJSON(out)
-	if err != nil {
-		return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("parse serving container identities: %v", err)}
+	entries := make([]compose.PsEntry, len(states))
+	for i, s := range states {
+		entries[i] = compose.PsEntry{ID: s.ID, Service: s.Service, State: s.State, Image: s.Image, ImageID: s.ImageID}
 	}
 	serving := make(map[string]bool, len(sourceServingServices))
 	for _, service := range sourceServingServices {

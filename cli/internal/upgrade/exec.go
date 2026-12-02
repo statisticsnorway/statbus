@@ -1554,6 +1554,13 @@ func (d *Service) startDatabaseAndItsProxy(ctx context.Context) error {
 }
 
 func (d *Service) proxyContainerID(ctx context.Context) (string, error) {
+	return d.docker().proxyContainerID(ctx)
+}
+
+// Docker-only, step 3: proxy container identity, a server-only route; Git impl has no proxy container
+// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+func (r dockerRuntime) proxyContainerID(ctx context.Context) (string, error) {
+	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "-a", "-q", "proxy")
 	if buildErr != nil {
 		return "", buildErr
@@ -1587,18 +1594,20 @@ func (e *RecoveryClientsLiveError) Error() string {
 // checked product invariant. Absence and Docker's terminal/non-running states are
 // safe; every live or unknown state fails closed and names the offending service.
 func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "-a", "--format", "json")
-	if buildErr != nil {
-		return buildErr
-	}
-	prepareCmd(cmd)
-	out, stderr, err := commandOutputWithStderr(cmd)
+	entries, err := d.runtime().Observe(ctx)
 	if err != nil {
-		return fmt.Errorf("verify application services remain stopped during recovery: docker compose ps -a: %w (stderr: %s)", err, stderr)
-	}
-	entries, err := compose.ParsePsJSON(out)
-	if err != nil {
-		return fmt.Errorf("verify application services remain stopped during recovery: %w", err)
+		var oe *observeError
+		if !errors.As(err, &oe) {
+			return fmt.Errorf("verify application services remain stopped during recovery: %w", err)
+		}
+		switch oe.stage {
+		case observeStageBuild:
+			return oe.err
+		case observeStageRun:
+			return fmt.Errorf("verify application services remain stopped during recovery: docker compose ps -a: %w (stderr: %s)", oe.err, oe.stderr)
+		default:
+			return fmt.Errorf("verify application services remain stopped during recovery: %w", oe.err)
+		}
 	}
 	var live []string
 	for _, entry := range entries {
@@ -1618,6 +1627,38 @@ func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
 	return nil
 }
 
+// Observe is the server form of Runtime.Observe: `docker compose ps -a
+// --format json`, every container of the project including stopped ones.
+func (r dockerRuntime) Observe(ctx context.Context) ([]ServiceState, error) {
+	cmd, buildErr := commandContext(ctx, r.projDir, "docker", "compose", "ps", "-a", "--format", "json")
+	if buildErr != nil {
+		return nil, &observeError{stage: observeStageBuild, err: buildErr}
+	}
+	prepareCmd(cmd)
+	out, stderr, err := commandOutputWithStderr(cmd)
+	if err != nil {
+		return nil, &observeError{stage: observeStageRun, err: err, stderr: stderr}
+	}
+	return parseObservedServices(out)
+}
+
+// parseObservedServices turns `docker compose ps --format json` output into
+// ServiceStates, field for field.
+func parseObservedServices(out []byte) ([]ServiceState, error) {
+	entries, err := compose.ParsePsJSON(out)
+	if err != nil {
+		return nil, &observeError{stage: observeStageParse, err: err}
+	}
+	if entries == nil {
+		return nil, nil
+	}
+	states := make([]ServiceState, len(entries))
+	for i, e := range entries {
+		states[i] = ServiceState{ID: e.ID, Service: e.Service, State: e.State, Image: e.Image, ImageID: e.ImageID}
+	}
+	return states, nil
+}
+
 // proxyContainerMissing reports whether the proxy service has NO container at
 // all — removed, not merely stopped (the STATBUS-143 severed-route case). Uses
 // `docker compose ps -a` (includes stopped containers) so a STOPPED proxy is NOT
@@ -1625,17 +1666,15 @@ func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
 // down, no project) returns (false, err): inconclusive, so the caller proceeds
 // to the start attempt rather than falsely refusing.
 func (d *Service) proxyContainerMissing(ctx context.Context) (bool, error) {
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "-a", "--format", "json")
-	if buildErr != nil {
-		return false, buildErr
-	}
-	prepareCmd(cmd)
-	out, stderr, err := commandOutputWithStderr(cmd)
+	entries, err := d.runtime().Observe(ctx)
 	if err != nil {
-		return false, fmt.Errorf("docker compose ps -a: %w (stderr: %s)", err, stderr)
-	}
-	entries, err := compose.ParsePsJSON(out)
-	if err != nil {
+		var oe *observeError
+		if errors.As(err, &oe) && oe.stage == observeStageRun {
+			return false, fmt.Errorf("docker compose ps -a: %w (stderr: %s)", oe.err, oe.stderr)
+		}
+		if errors.As(err, &oe) {
+			return false, oe.err
+		}
 		return false, err
 	}
 	for _, e := range entries {
