@@ -239,6 +239,7 @@ rabbit 01:54: committed 83efedcfc on review/import-columns: 1b one merge per uni
 Owner 2026-12-02 09:34 agreed the location rules (question 5): no country default; a row that would create a location must give region or country (region implies domestic), else refused; a file with neither column never touches a stored country; one merge. Region for a stored foreign location needs the country too (no country column, or Empty keeps with an empty cell: refused). Empty clears, empty country cell: region filled -> country follows region (domestic); region empty and other columns left -> refused 'The country can't be emptied'; every column empty -> location removed. Country SE with a domestic region: refused (as today).
 shipped in v2026.12.1 (7bdb524)
 handed on after v2026.12.1: check 6 open, rabbit's active work
+b2 design (journal 10:55): 'would create a location' includes a row whose period the stored location does not fully cover (prototype: NOT NULL on country_id for a stretch before the stored start); analysis tests coverage with range_agg. Region implies domestic country in analysis; source carries country_id only when the file has a country or region column. Norway samples: 0 addressed rows lack region/country.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
