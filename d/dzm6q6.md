@@ -1,7 +1,7 @@
 ---
 id: dzm6q6
 title: "Postgres sizes its memory from the container's limit"
-state: todo
+state: "dropped"
 type: feature
 priority: "high"
 assignee: ["hibiscus"]
@@ -10,6 +10,8 @@ group: ""
 rank: "zzzzzzzzzzzs"
 created: 2026-12-02
 updated: 2026-12-02
+dropped_reason: "Owner 2026-12-02 20:59: not needed. On both runtimes one number (DB_MEM_LIMIT) drives both the container limit and the Postgres settings; on Kubernetes the chart's db.memory becomes that number (3rpv14 check 10). Reading the cgroup would change server startup for a case the design rules out."
+dropped_at: "2026-12-02T20:59"
 ---
 
 ## Goal
@@ -33,3 +35,7 @@ Owner 2026-12-02 18:14. start-postgres.sh reads /sys/fs/cgroup/memory.max and de
 ## Notes
 
 For hibiscus (owner 2026-12-02 19:58): build on master; feat/k8s-prototype (3rpv14) rebases on it. Also FYI: e4wpqz harness fix landed on master as bb6eae09d.
+
+
+## History
+- 2026-12-02T20:59 todo -> dropped (drop)
