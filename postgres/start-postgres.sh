@@ -1,6 +1,15 @@
 #!/bin/sh
 set -e
 
+# A one-off container of the db image runs its command instead of the
+# server: `docker compose run --rm db sb migrate up` (and the Kubernetes
+# migrate Job) execute sb against the running database and exit. Only no
+# command, or `postgres`, starts the server, so a one-off container never
+# opens a second postmaster on the data volume.
+if [ "$#" -gt 0 ] && [ "$1" != "postgres" ]; then
+    exec "$@"
+fi
+
 # Arguments for the postgres command, not including "postgres" itself.
 # These will be passed to the original docker-entrypoint.sh.
 PG_PARAMS=""

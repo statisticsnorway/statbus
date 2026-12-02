@@ -41,3 +41,17 @@ func TestResolveIgnoresSiteDomainAndRequiresInternalEndpoint(t *testing.T) {
 		})
 	}
 }
+
+func TestFromFileUsesContainerNetworkEndpointWhenRuntimeSetsIt(t *testing.T) {
+	file := dotenv.FromString("CADDY_DB_BIND_ADDRESS=127.0.0.1\nCADDY_DB_PORT=3914\n")
+	t.Setenv("STATBUS_DB_HOST", "db")
+	t.Setenv("STATBUS_DB_PORT", "5432")
+	host, port, err := FromFile(file)
+	if err != nil || host != "db" || port != "5432" {
+		t.Fatalf("container endpoint: %s:%s, %v", host, port, err)
+	}
+	t.Setenv("STATBUS_DB_PORT", "")
+	if _, _, err := FromFile(file); err == nil || !strings.Contains(err.Error(), "together") {
+		t.Fatalf("half-set endpoint must fail, got %v", err)
+	}
+}
