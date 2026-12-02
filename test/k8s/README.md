@@ -83,8 +83,8 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | argo | happy-upgrade, upgrader grant applied by `sb k8s grants` | cfa03a54 -> 8052fd67 | PASS (4 min) |
 | 2026-12-02 | argo | happy-upgrade, grant removed (403 on the Application) | 8052fd67 -> 5f56d953 | PASS (6 min): "No grant" logged per upgrader pod, applied judged from the workloads |
 | 2026-12-02 | argo | missing-images (commit per step, D6) | 798e32fa -> deadbeef | PASS |
-| 2026-12-02 | argo | happy-upgrade (commit per step) | 798e32fa -> 47bcecfe | PASS: services-off, db-off, snapshot, pivot, the new upgrader pod resumed at db-up, migrate-up in the pod, start-services, health, maintenance-off (2.5 min) |
-| 2026-12-02 | argo | killed-after-commit (commit per step) | 47bcecfe -> 798e32fa | PASS: pod killed after the pivot, the next resumed at db-up |
+| 2026-12-02 | argo | happy-upgrade (commit per step) | 798e32fa -> 47bcecfe | PASS: services-off, db-off, snapshot, handover, the new upgrader pod resumed at db-up, migrate-up in the pod, start-services, health, maintenance-off (2.5 min) |
+| 2026-12-02 | argo | killed-after-commit (commit per step) | 47bcecfe -> 798e32fa | PASS: pod killed after the handover, the next resumed at db-up |
 | 2026-12-02 | argo | failed-migration (commit per step) | 798e32fa -> 3021c834 | PASS: migrate-up failed in the pod, rollback (old version all off, upgrader pinned), restore, all on, upgrader handed back. A first run was judged by a log follower that missed a pod still starting; run.sh now follows only running pods |
 | 2026-12-02 | argo | killed-during-rollback (commit per step) | 798e32fa -> 3021c834 | PASS: the next pod resumed at step rollback, restored, finished |
 | 2026-12-02 | flux | missing-images (commit per step) | 798e32fa -> deadbeef | PASS |
@@ -106,8 +106,13 @@ scenario is not written yet).
 `sb proto-upgrade <commit>` (hidden, `cli/internal/protoupgrade`, a
 PROTOTYPE) runs the same steps and marker on a Compose server, with
 `docker compose stop`/`up` as "apply desired state" and sb's binary swap
-plus exit 42 as the pivot. The real `sb upgrade service` never calls it.
+plus exit 42 as the handover. The real `sb upgrade service` never calls it.
 Run on the manual box (`ops/manual-box.sh`) under a transient unit:
 `systemd-run --user --unit=statbus-proto-upgrade -p WorkingDirectory=$HOME/statbus
 -p Restart=on-failure -p RestartForceExitStatus=42 -p SuccessExitStatus=42
 $HOME/statbus/sb proto-upgrade <commit>`.
+
+Results on the manual box (Ubuntu 26.04, setup.sh then install.sh
+--commit a5978195), 2026-12-02: a5978195 -> c5c1caa4 PASS (1 min); the
+new ./sb killed (SIGKILL) at db-up right after the handover, systemd
+restarted it, it resumed and finished, data kept, site 200.

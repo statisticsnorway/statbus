@@ -15,7 +15,7 @@
 // up for the services that should run, at the version the checkout and
 // .env name. Docker is the desired state; there is no other state file.
 //
-// The pivot is the server's: check out the target, put the target's ./sb in
+// The handover is the server's: check out the target, put the target's ./sb in
 // place, record Phase new-sb-swapped, exit 42; systemd starts the new ./sb,
 // which resumes from the marker. A rollback is led by the new ./sb to its
 // end and hands ./sb back to the old version last.
@@ -45,8 +45,8 @@ import (
 // Holder marks the marker as the prototype's.
 const Holder = "proto-upgrader"
 
-// ExitPivot asks systemd to start the new ./sb (RestartForceExitStatus=42).
-const ExitPivot = 42
+// ExitHandover asks systemd to start the new ./sb (RestartForceExitStatus=42).
+const ExitHandover = 42
 
 // AppServices are switched off first and on last; the proxy stays up to
 // serve the maintenance page.
@@ -72,7 +72,7 @@ func (u *Upgrade) logf(format string, a ...any) {
 }
 
 // Run starts the upgrade to target, or resumes the one the marker records.
-// It returns the process exit code: 0 done (or rolled back), ExitPivot to
+// It returns the process exit code: 0 done (or rolled back), ExitHandover to
 // have systemd start the new ./sb, 1 on an error left for the operator.
 func (u *Upgrade) Run(target string) int {
 	f, err := upgrade.ReadFlagFile(u.ProjDir)
@@ -150,11 +150,11 @@ func (u *Upgrade) resume(f *upgrade.UpgradeFlag) int {
 		if err := u.preSwap(f); err != nil {
 			return u.fail(f, err)
 		}
-		if err := u.pivot(f); err != nil {
+		if err := u.handover(f); err != nil {
 			return u.fail(f, err)
 		}
-		u.logf("Pivot done: exit %d, systemd starts the new ./sb", ExitPivot)
-		return ExitPivot
+		u.logf("Handover done: exit %d, systemd starts the new ./sb", ExitHandover)
+		return ExitHandover
 	}
 	if err := u.postSwap(f); err != nil {
 		return u.fail(f, err)
@@ -204,8 +204,8 @@ func (u *Upgrade) preSwap(f *upgrade.UpgradeFlag) error {
 	return fmt.Errorf("pre-swap: unknown step %q", f.Step)
 }
 
-// pivot: the target's checkout and ./sb, the marker says new-sb-swapped.
-func (u *Upgrade) pivot(f *upgrade.UpgradeFlag) error {
+// handover: the target's checkout and ./sb, the marker says new-sb-swapped.
+func (u *Upgrade) handover(f *upgrade.UpgradeFlag) error {
 	if err := u.checkout(f.CommitSHA); err != nil {
 		return err
 	}
@@ -217,7 +217,7 @@ func (u *Upgrade) pivot(f *upgrade.UpgradeFlag) error {
 	if err := u.writeMarker(f); err != nil {
 		return err
 	}
-	u.logf("Pivot: checkout and ./sb at %s", short(f.CommitSHA))
+	u.logf("Handover: checkout and ./sb at %s", short(f.CommitSHA))
 	return nil
 }
 
@@ -366,7 +366,7 @@ func (u *Upgrade) rollback(f *upgrade.UpgradeFlag) int {
 		u.logf("./sb back to %s: %v", f.Source, err)
 		return 1
 	}
-	return ExitPivot
+	return ExitHandover
 }
 
 // --- the server's "apply a desired state" ---
