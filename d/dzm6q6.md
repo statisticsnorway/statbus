@@ -3,8 +3,8 @@ id: dzm6q6
 title: "Postgres sizes its memory from the container's limit"
 state: todo
 type: feature
-priority: ""
-assignee: []
+priority: "high"
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
