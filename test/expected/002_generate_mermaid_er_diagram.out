@@ -373,6 +373,7 @@ erDiagram
 		jsonb warning
 		import_empty_cells empty_cells
 		integer empty_cells_cleared_count
+		import_strategy strategy
 	}
 	import_job_column["import_job_column"] {
 		integer job_id
