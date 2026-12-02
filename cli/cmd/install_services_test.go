@@ -665,3 +665,55 @@ func captureStdout(t *testing.T, fn func()) string {
 	os.Stdout = orig
 	return fmt.Sprint(<-done)
 }
+
+// ayq66p: a database volume whose first initialization never finished is
+// refused by start-postgres.sh and never turns healthy. Step 8 plants the
+// init-incomplete sentinel in that volume, starts the stack again and goes on
+// once the re-initialized database is healthy.
+func TestRunStartServicesReinitializesRefusedDatabase(t *testing.T) {
+	dir := t.TempDir()
+	oldHealthy, oldBudget, oldShell, oldStop := checkDBHealthyFn, servicesDBHealthyBudget, dbVolumeShell, stopDBService
+	t.Cleanup(func() {
+		checkDBHealthyFn, servicesDBHealthyBudget, dbVolumeShell, stopDBService = oldHealthy, oldBudget, oldShell, oldStop
+	})
+	servicesDBHealthyBudget = 10 * time.Millisecond
+	withShortServiceBudgets(t)
+	volume := map[string]bool{dbInitRefusedFile: true}
+	healthy := false
+	checkDBHealthyFn = func(string) bool { return healthy }
+	var stops int
+	stopDBService = func(string) { stops++ }
+	dbVolumeShell = func(_ string, script string) (bool, error) {
+		switch {
+		case strings.HasPrefix(script, "test -f"):
+			return volume[dbInitRefusedFile], nil
+		case strings.HasPrefix(script, "touch"):
+			volume[dbInitIncompleteFile] = true
+			return true, nil
+		}
+		t.Fatalf("unexpected volume command %q", script)
+		return false, nil
+	}
+	f := &fakeStack{
+		statuses:       []serviceStatus{running("app"), running("db"), running("proxy"), running("rest"), running("worker")},
+		passwordsAgree: true,
+		onUp: func(f *fakeStack) {
+			// The second start finds the sentinel: the wipe and init succeed.
+			if volume[dbInitIncompleteFile] {
+				healthy = true
+			}
+		},
+	}
+	installFakeStack(t, f)
+	out := captureStdout(t, func() {
+		if err := runStartServices(dir); err != nil {
+			t.Fatalf("runStartServices: %v", err)
+		}
+	})
+	if !volume[dbInitIncompleteFile] || stops != 1 || f.upCalls != 2 {
+		t.Fatalf("sentinel=%v stops=%d up=%d", volume[dbInitIncompleteFile], stops, f.upCalls)
+	}
+	if !strings.Contains(out, "first initialization never finished") {
+		t.Fatalf("output:\n%s", out)
+	}
+}

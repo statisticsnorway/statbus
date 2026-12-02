@@ -87,17 +87,60 @@ PG_PARAMS="$PG_PARAMS -c log_min_duration_statement=${LOG_MIN_DURATION_STATEMENT
 # healthy cluster is UNWIPEABLE. A hand-planted sentinel is deliberate intent
 # (no-wrong-without-intent).
 #
-# BOUNDARY (named, not covered — by design): a kill during initdb ITSELF, before
-# the initdb.d hooks (thus before init-db.sh writes the sentinel), leaves a partial
-# PGDATA with NO sentinel. That is NOT the silent-healthy class this guards — an
-# incomplete initdb cluster fails postgres startup LOUDLY rather than reporting
-# healthy — so it needs no sentinel.
+# A kill during initdb itself, or between initdb and the init-db.sh hook, leaves
+# a cluster without the sentinel. The completion marker check below covers it.
 STATBUS_PGDATA="${PGDATA:-/var/lib/postgresql/data}"
 if [ -n "$STATBUS_PGDATA" ] && [ -f "$STATBUS_PGDATA/.statbus-init-incomplete" ]; then
     echo "FATAL-RECOVERY: a previous database initialization NEVER COMPLETED (sentinel $STATBUS_PGDATA/.statbus-init-incomplete present)." >&2
     echo "  A half-initialized cluster would otherwise boot 'healthy' but be missing roles/schema (STATBUS-151)." >&2
     echo "  Wiping the partial PGDATA and re-running initialization from scratch — the original failure repeats loudly until its cause is fixed." >&2
     find "$STATBUS_PGDATA" -mindepth 1 -delete
+fi
+
+# COMPLETION MARKER (ayq66p): init-db.sh writes $PGDATA/.statbus-init-complete as
+# its last act. It is positive proof that StatBus initialization finished. A
+# non-empty PGDATA without it is either a cluster initialized before the marker
+# existed, or one whose first start was killed (during initdb, or before or
+# inside the init-db.sh hook). The official entrypoint would boot either as
+# healthy ("Skipping initialization"), so tell them apart here: start postgres
+# on its socket only and look for the roles and database init-db.sh creates.
+# Present: an older complete cluster, so write the marker and boot. Absent or
+# unstartable: refuse, leaving .statbus-init-refused for ./sb install, which
+# re-plants .statbus-init-incomplete so the wipe above re-initializes. Data is
+# never deleted here; deletion stays behind the sentinel.
+STATBUS_INIT_COMPLETE="$STATBUS_PGDATA/.statbus-init-complete"
+STATBUS_INIT_REFUSED="$STATBUS_PGDATA/.statbus-init-refused"
+statbus_refuse() {
+    touch "$STATBUS_INIT_REFUSED" 2>/dev/null || true
+    echo "FATAL: the database in $STATBUS_PGDATA never finished its first initialization ($1)." >&2
+    echo "  It is refused so it cannot run as an empty database. Run ./sb install to re-initialize it." >&2
+    exit 1
+}
+if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_INIT_COMPLETE" ] && [ -n "$(ls -A "$STATBUS_PGDATA" 2>/dev/null)" ]; then
+    if [ ! -s "$STATBUS_PGDATA/PG_VERSION" ]; then
+        statbus_refuse "no PG_VERSION, initdb did not finish"
+    fi
+    echo "No completion marker in $STATBUS_PGDATA; checking for the StatBus roles on a socket-only start."
+    STATBUS_PROBE_LOG=$(gosu postgres mktemp)
+    if ! gosu postgres pg_ctl -D "$STATBUS_PGDATA" -w -t 300 -l "$STATBUS_PROBE_LOG" \
+        -o "$PG_PARAMS -c listen_addresses=''" start >/dev/null; then
+        cat "$STATBUS_PROBE_LOG" >&2
+        statbus_refuse "postgres could not start on it"
+    fi
+    STATBUS_FOUND=$(gosu postgres psql -X -U postgres -d postgres -tA \
+        -v app_db="${POSTGRES_APP_DB:-}" -v app_user="${POSTGRES_APP_USER:-}" -v notify_user="${POSTGRES_NOTIFY_USER:-}" <<'EOSQL' || echo error
+SELECT (SELECT count(*) FROM pg_roles WHERE rolname IN ('authenticator', 'anon', 'authenticated', 'notify_reader', :'app_user', :'notify_user')) = 6
+   AND EXISTS (SELECT FROM pg_database WHERE datname = :'app_db');
+EOSQL
+)
+    gosu postgres pg_ctl -D "$STATBUS_PGDATA" -m fast -w stop >/dev/null
+    rm -f "$STATBUS_PROBE_LOG"
+    if [ "$STATBUS_FOUND" != "t" ]; then
+        statbus_refuse "the StatBus roles and database are missing"
+    fi
+    echo "The StatBus roles and database exist; this cluster predates the completion marker. Writing it."
+    touch "$STATBUS_INIT_COMPLETE"
+    rm -f "$STATBUS_INIT_REFUSED"
 fi
 
 echo "Handing off to /usr/local/bin/docker-entrypoint.sh postgres $PG_PARAMS"

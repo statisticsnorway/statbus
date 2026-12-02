@@ -498,6 +498,63 @@ func waitForServicesRunning(dir string, budget, interval time.Duration) ([]servi
 	}
 }
 
+// dbInitRefusedFile is written by postgres/start-postgres.sh when the database
+// volume holds a cluster whose first initialization never finished (no
+// .statbus-init-complete marker and no StatBus roles). That container refuses
+// to start, so the database never becomes healthy.
+const dbInitRefusedFile = ".statbus-init-refused"
+
+// dbInitIncompleteFile is the sentinel start-postgres.sh acts on by wiping the
+// volume and initializing it again. Planting it is how install asks for that.
+const dbInitIncompleteFile = ".statbus-init-incomplete"
+
+// dbVolumeShell runs a shell command in a one-off db container that mounts the
+// database volume without starting postgres. It reports the command's success.
+var dbVolumeShell = func(dir, script string) (bool, error) {
+	cmd, err := compose.CommandContext(context.Background(), dir, "run", "--rm", "--no-deps", "-T",
+		"--entrypoint", "sh", "db", "-c", script)
+	if err != nil {
+		return false, err
+	}
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == 1 {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("%w: %s", err, strings.TrimSpace(string(out)))
+	}
+	return true, nil
+}
+
+// stopDBService stops the crash-looping db container so its restarts do not
+// race the sentinel being planted. A failure leaves the restart to recover.
+var stopDBService = func(dir string) {
+	if cmd, err := compose.CommandContext(context.Background(), dir, "stop", "db"); err == nil {
+		_ = cmd.Run()
+	}
+}
+
+// reinitializeRefusedDB handles a database that start-postgres.sh refused
+// because its first initialization never finished. Such a volume holds no
+// StatBus data, so install plants the init-incomplete sentinel; the next start
+// wipes the volume and initializes it from scratch. It reports whether it did.
+func reinitializeRefusedDB(dir string) (bool, error) {
+	refused, err := dbVolumeShell(dir, `test -f "$PGDATA/`+dbInitRefusedFile+`"`)
+	if err != nil {
+		return false, fmt.Errorf("could not inspect the database volume: %w", err)
+	}
+	if !refused {
+		return false, nil
+	}
+	fmt.Println("  The database volume holds a database whose first initialization never finished; initializing it again ...")
+	stopDBService(dir)
+	if _, err := dbVolumeShell(dir, `touch "$PGDATA/`+dbInitIncompleteFile+`"`); err != nil {
+		return false, fmt.Errorf("could not mark the unfinished database for re-initialization: %w", err)
+	}
+	return true, nil
+}
+
 // runStartServices is step 8's action. `up -d` is idempotent: it creates what
 // is missing, recreates what changed and leaves the rest alone. Once the DB
 // is healthy, make role passwords equal to .env over its local socket and
@@ -512,7 +569,18 @@ func runStartServices(dir string) (result error) {
 	}()
 	fmt.Println("  Starting every service: database, web server, API, web app, background worker ...")
 	upErr := composeUpAll(dir)
-	if !waitForInstallDBHealth(dir, time.Now().Add(servicesDBHealthyBudget), servicesPollInterval) {
+	healthy := waitForInstallDBHealth(dir, time.Now().Add(servicesDBHealthyBudget), servicesPollInterval)
+	if !healthy {
+		reinitialized, err := reinitializeRefusedDB(dir)
+		if err != nil {
+			return err
+		}
+		if reinitialized {
+			upErr = composeUpAll(dir)
+			healthy = waitForInstallDBHealth(dir, time.Now().Add(servicesDBHealthyBudget), servicesPollInterval)
+		}
+	}
+	if !healthy {
 		if upErr != nil {
 			return fmt.Errorf("the database did not start: %w", upErr)
 		}

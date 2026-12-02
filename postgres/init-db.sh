@@ -230,6 +230,9 @@ echo "init-db [8/8]: done" >&2
 # means every section committed, so the cluster is complete and must NOT be wiped
 # on the next boot. (set -euo pipefail guarantees we only get here on full success;
 # any earlier abort leaves the sentinel for start-postgres.sh to act on.)
+# The completion marker is written before the sentinel goes: a kill between the
+# two leaves both, and the sentinel wins (wipe and re-init). See start-postgres.sh.
+touch "${PGDATA:-/var/lib/postgresql/data}/.statbus-init-complete"
 rm -f "$STATBUS_INIT_SENTINEL"
 
 echo "Database initialization completed successfully."
