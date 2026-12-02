@@ -44,6 +44,7 @@ Owner 10:31 on force delete: not built. Editing rows require a user (edit_by_use
 
 check 1: b7e03e38d, test/sql/446_deleting_a_user_removes_them_when_they_left_no_traces.sql: a traceless user is removed by public.user_delete (outcome deleted; the auth.user row, its refresh session and its login role gone); a user with an import job gets outcome has_traces with import_job 1 and stays active; public.user_deactivate sets deleted_at and login returns USER_DELETED. Red before the migration (column outcome does not exist, tmp/5vkk2h/red-446.out), green after; fast suite 151/151.
 check 2: b7e03e38d, app/tests/e2e/admin-users-delete.spec.ts on :3031: Delete on a traceless user shows 'left nothing in the register' and removes the account; for a user with an import job the dialog says 'import_job (1)' and Deactivate sets deleted_at. Red on the old page (dialog not found), green in Chromium and Firefox; the spec deletes its users afterwards.
+landed b7e03e3 on master 2026-12-02: db, app: deleting a user removes them when they left no traces, else they can be…
 ## History
 - 2026-12-02T10:32 todo -> doing/active (take)
 - 2026-12-02T10:54 doing/active -> doing/review (review: hibiscus ticked the last own check)
