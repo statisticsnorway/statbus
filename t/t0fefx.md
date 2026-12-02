@@ -39,5 +39,6 @@ app/src/app/search/export/export-columns.ts (EXPORT_COLUMN_GROUPS, presets), exp
 ## Notes
 
 
+Delegated 2026-12-02 18:43 to a worker in statbus_b (slot b, free after lizard). Owner 18:42: persons are not a unit column (they belong to the owner's person-handling work, linking persons to units with roles like owner); the establishment's legal unit identifier is not shown as a search column and may come out another way, no task yet.
 ## History
 - 2026-12-02T18:42 todo -> doing/active (take)
