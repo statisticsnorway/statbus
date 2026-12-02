@@ -1,0 +1,35 @@
+---
+id: ck1crs
+title: "Upgrade check on a server without internet says so, and never wedges"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+On a server that loses internet, Check for upgrades and Schedule upgrade report that the internet cannot be reached, and nothing wedges.
+
+## Purpose
+Owner 2026-12-02, at an installation: after a clean full install the administrator cut all internet access. The upgrade service then wedged and took two ./sb install runs and a ./sb stop to recover, after which a pending upgrade ran by itself and the next upgrade showed an old log. An operator has two actions, schedule an upgrade or run ./sb install; one of them must heal any state, and losing the network must not need either.
+
+## Principle
+Replicate first, then fix, then double-check the fix, then encode it as a release gate. Replicate on a manual VM the owner can connect to and watch, one step at a time, observing each state (the upgrade table rows, the service's journal, the page). No upgrade starts unless a person scheduled it in the current state; a check that cannot reach GitHub records that and changes nothing else. Each upgrade shows its own log. ./sb install heals in one run.
+
+## Details
+Timeline as the owner recalls it (to be confirmed by replication): (1) full install on a regular server, recommended setup; (2) all internet access cut; (3) Check for upgrades pressed: the upgrade service (not the worker) failed and the page showed a hard error; Check again and restoring the network did not clear it; (4) ./sb install unwedged it and the page worked again; (5) an upgrade was scheduled, expecting it to clear the state: nothing happened; (6) ./sb install refused: another upgrade was already running; (7) ./sb stop, then ./sb install: unwedged; (8) the services came back and the scheduled upgrade started by itself, from a state tied to the version installed before; (9) the next scheduled upgrade's page showed the log of the earlier failed ./sb install, not its own. Code: cli/internal/upgrade/service.go (check, register, schedule, executeScheduled, the upgrade row states and their log), ./sb install's recovery contract (doc/upgrade-recovery-model.md, doc/upgrade-timeline.md). Related gate: the LXD fleet scenario 0-https-only-egress (6d8av9) covers HTTPS-only egress, not no egress. Manual VM runner: test/install-recovery/README.md.
+
+## Depends on
+
+## Acceptance
+- [ ] [Owner] watches the replication on a manual VM: steps 1-9 replayed with no internet after install, each observed state (upgrade rows, service journal, page) recorded in Notes, the owner connected and confirming each step
+- [ ] The cause of each wrong state is named in Notes with the code that produced it: the hard error on check, the running upgrade that blocked ./sb install, the upgrade that started by itself, the old log on the next upgrade
+- [ ] After the fix, on a VM with no internet: Check for upgrades shows that the internet cannot be reached and the service stays healthy; restoring the network and checking again lists releases; no upgrade starts unless scheduled; each upgrade shows its own log; recorded on the VM
+- [ ] A release gate scenario runs this on the LXD fleet (install, cut all egress, check, schedule, restore, check, upgrade) and is green on the RC that carries the fix
+
+## Notes
