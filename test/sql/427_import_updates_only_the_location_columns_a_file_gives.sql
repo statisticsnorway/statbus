@@ -56,13 +56,15 @@ CALL worker.process_tasks(p_queue => 'import');
 
 SELECT pg_temp.new_job('import_427_es', 'establishment_for_lu_job_provided', '2024-01-01',
        ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'physical_address_part1', 'physical_postcode', 'physical_postplace',
-             'physical_region_code', 'latitude', 'longitude', 'postal_address_part1', 'postal_postcode', 'postal_postplace'],
+             'physical_region_code', 'latitude', 'longitude', 'postal_address_part1', 'postal_postcode', 'postal_postplace',
+             'postal_country_iso_2'],
        'Test 427 base');
 INSERT INTO public.import_427_es_upload (tax_ident, legal_unit_tax_ident, name, physical_address_part1, physical_postcode, physical_postplace,
-                                         physical_region_code, latitude, longitude, postal_address_part1, postal_postcode, postal_postplace) VALUES
-    ('427000101', '427000001', 'Erdvig', 'Erdvig', '4770', 'HØVÅG', '42', NULL, NULL, 'Postboks 1', '4770', 'HØVÅG'),
-    ('427000102', '427000001', 'Bryggen', 'Bryggen 1', '5003', 'BERGEN', '46', '60.397000', '5.324000', 'Postboks 2', '5003', 'BERGEN'),
-    ('427000103', '427000001', 'No address', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+                                         physical_region_code, latitude, longitude, postal_address_part1, postal_postcode, postal_postplace,
+                                         postal_country_iso_2) VALUES
+    ('427000101', '427000001', 'Erdvig', 'Erdvig', '4770', 'HØVÅG', '42', NULL, NULL, 'Postboks 1', '4770', 'HØVÅG', 'NO'),
+    ('427000102', '427000001', 'Bryggen', 'Bryggen 1', '5003', 'BERGEN', '46', '60.397000', '5.324000', 'Postboks 2', '5003', 'BERGEN', 'NO'),
+    ('427000103', '427000001', 'No address', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 CALL worker.process_tasks(p_queue => 'import');
 
 \echo "427.1 the stored locations before Erik's file"

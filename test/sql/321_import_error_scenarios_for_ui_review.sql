@@ -78,26 +78,26 @@ INSERT INTO public.errors_lu_analysis_upload(
     sector_code, legal_form_code, primary_activity_category_code, 
     birth_date, death_date,
     secondary_activity_category_code, 
-    physical_address_part1, physical_region_code, physical_country_iso_2, latitude,
+    physical_address_part1, physical_region_code, physical_country_iso_2, latitude, longitude,
     postal_address_part1, postal_region_code, postal_country_iso_2,
     status_code, data_source_code, unit_size_code,
     employees, turnover
 ) VALUES
 -- === VALID ROWS (for comparison) ===
-('VALID001', 'Valid Company Alpha', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2020-01-15', NULL, NULL, 'Main Street 1', '0301', 'NO', '59.9139', NULL, NULL, NULL, 'active', NULL, NULL, 50, 1000000),
-('VALID002', 'Valid Company Beta', '2023-01-01', '2023-12-31', '2100', 'ENK', '47.110', '2019-06-01', NULL, NULL, 'Market Square 5', '1103', 'NO', '58.9700', NULL, NULL, NULL, 'active', NULL, NULL, 10, 250000),
+('VALID001', 'Valid Company Alpha', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2020-01-15', NULL, NULL, 'Main Street 1', '0301', 'NO', '59.9139', '10.7522', NULL, NULL, NULL, 'active', NULL, NULL, 50, 1000000),
+('VALID002', 'Valid Company Beta', '2023-01-01', '2023-12-31', '2100', 'ENK', '47.110', '2019-06-01', NULL, NULL, 'Market Square 5', '1103', 'NO', '58.9700', '5.7331', NULL, NULL, NULL, 'active', NULL, NULL, 10, 250000),
 
 -- === HARD ERRORS: Invalid Codes ===
-('ERR_SEC', 'Invalid Sector Code', '2023-01-01', '2023-12-31', 'INVALID_SECTOR', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_LF', 'Invalid Legal Form', '2023-01-01', '2023-12-31', '2100', 'INVALID_LF', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_ACT1', 'Invalid Primary Activity', '2023-01-01', '2023-12-31', '2100', 'AS', '99.999', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_ACT2', 'Invalid Secondary Activity', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, '88.888', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_SEC', 'Invalid Sector Code', '2023-01-01', '2023-12-31', 'INVALID_SECTOR', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_LF', 'Invalid Legal Form', '2023-01-01', '2023-12-31', '2100', 'INVALID_LF', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_ACT1', 'Invalid Primary Activity', '2023-01-01', '2023-12-31', '2100', 'AS', '99.999', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_ACT2', 'Invalid Secondary Activity', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, '88.888', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
 
 -- === HARD ERRORS: Malformed Dates ===
-('ERR_VF', 'Malformed ValidFrom', 'NOT_A_DATE', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_VT', 'Malformed ValidTo', '2023-01-01', 'ALSO_NOT_DATE', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_BD', 'Malformed BirthDate', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-13-45', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_DD', 'Malformed DeathDate', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', '2023-02-30', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'inactive', NULL, NULL, NULL, NULL),
+('ERR_VF', 'Malformed ValidFrom', 'NOT_A_DATE', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_VT', 'Malformed ValidTo', '2023-01-01', 'ALSO_NOT_DATE', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_BD', 'Malformed BirthDate', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-13-45', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_DD', 'Malformed DeathDate', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', '2023-02-30', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'inactive', NULL, NULL, NULL, NULL),
 
 -- === HARD ERRORS: Invalid Period ===
 -- NOTE: Commented out because this causes a batch-level exception during
@@ -106,32 +106,35 @@ INSERT INTO public.errors_lu_analysis_upload(
 -- ('ERR_PER', 'Invalid Period (from > to)', '2023-12-31', '2023-01-01', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
 
 -- === HARD ERRORS: Missing Required Dates ===
-('ERR_NVF', 'Missing ValidFrom', NULL, '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_NVT', 'Missing ValidTo', '2023-01-01', NULL, '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_NVF', 'Missing ValidFrom', NULL, '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_NVT', 'Missing ValidTo', '2023-01-01', NULL, '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
 
 -- === HARD ERRORS: Location Errors ===
-('ERR_REG', 'Invalid Region Code', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Street 1', 'INVALID_REG', 'NO', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_CTY', 'Invalid Country Code', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Street 1', '0301', 'ZZ', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_LAT', 'Invalid Latitude Format', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, 'NO', 'not_a_number', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-('ERR_LATR', 'Latitude Out of Range', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, 'NO', '95.0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_REG', 'Invalid Region Code', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Street 1', 'INVALID_REG', 'NO', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_CTY', 'Invalid Country Code', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Street 1', '0301', 'ZZ', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_LAT', 'Invalid Latitude Format', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, 'NO', 'not_a_number', '10.0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('ERR_LATR', 'Latitude Out of Range', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, 'NO', '95.0', '10.0', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+-- A latitude without its longitude: a point is a pair, so the row is refused on the missing longitude
+-- instead of failing the batch at the location's "coordinates require both" check.
+('ERR_LON', 'Latitude Without Longitude', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, 'NO', '59.9', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
 
 -- === HARD ERRORS: Other Invalid Codes ===
-('ERR_DS', 'Invalid DataSource', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'INVALID_DS', NULL, NULL, NULL),
-('ERR_US', 'Invalid UnitSize', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'HUGE', NULL, NULL),
+('ERR_DS', 'Invalid DataSource', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'INVALID_DS', NULL, NULL, NULL),
+('ERR_US', 'Invalid UnitSize', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'HUGE', NULL, NULL),
 
 -- === HARD ERRORS: Invalid Statistical Variables ===
-('ERR_EMP', 'Invalid Employees (not integer)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'fifty', NULL),
-('ERR_TUR', 'Invalid Turnover (not numeric)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'one million'),
+('ERR_EMP', 'Invalid Employees (not integer)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'fifty', NULL),
+('ERR_TUR', 'Invalid Turnover (not numeric)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'one million'),
 
 -- === SOFT ERRORS: Invalid Codes with Fallback (warnings column) ===
-('WARN_STS', 'Invalid Status (uses default)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'sleeping_unknown', NULL, NULL, 25, 500000),
-('WARN_PREG', 'Invalid Postal Region', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Office Park 10', '0301', 'NO', NULL, 'PO Box 123', 'INVALID_POSTAL', NULL, 'active', NULL, NULL, 15, 300000),
-('WARN_PCTY', 'Invalid Postal Country', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Harbor Street 7', '1103', 'NO', NULL, 'Overseas Box', NULL, 'XX', 'active', NULL, NULL, 8, 150000),
+('WARN_STS', 'Invalid Status (uses default)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'sleeping_unknown', NULL, NULL, 25, 500000),
+('WARN_PREG', 'Invalid Postal Region', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Office Park 10', '0301', 'NO', NULL, NULL, 'PO Box 123', 'INVALID_POSTAL', NULL, 'active', NULL, NULL, 15, 300000),
+('WARN_PCTY', 'Invalid Postal Country', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Harbor Street 7', '1103', 'NO', NULL, NULL, 'Overseas Box', NULL, 'XX', 'active', NULL, NULL, 8, 150000),
 
 -- === SOFT ERRORS: Missing Region Warnings ===
-('WARN_NREG', 'Domestic Missing Region (warning)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Unknown Location', NULL, 'NO', NULL, NULL, NULL, NULL, 'active', NULL, NULL, 5, 100000),
-('OK_FREG', 'Foreign Missing Region (ok)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'International HQ', NULL, 'SE', NULL, NULL, NULL, NULL, 'active', NULL, NULL, 100, 5000000),
-('WARN_FDREG', 'Foreign with Domestic Region (error)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Mixed Location', '0301', 'SE', NULL, NULL, NULL, NULL, 'active', NULL, NULL, 20, 400000);
+('WARN_NREG', 'Domestic Missing Region (warning)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Unknown Location', NULL, 'NO', NULL, NULL, NULL, NULL, NULL, 'active', NULL, NULL, 5, 100000),
+('OK_FREG', 'Foreign Missing Region (ok)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'International HQ', NULL, 'SE', NULL, NULL, NULL, NULL, NULL, 'active', NULL, NULL, 100, 5000000),
+('WARN_FDREG', 'Foreign with Domestic Region (error)', '2023-01-01', '2023-12-31', '2100', 'AS', '01.110', '2023-01-01', NULL, NULL, 'Mixed Location', '0301', 'SE', NULL, NULL, NULL, NULL, NULL, 'active', NULL, NULL, 20, 400000);
 
 \echo 'Upload complete. Row count:'
 SELECT COUNT(*) as uploaded_rows FROM public.errors_lu_analysis_upload;

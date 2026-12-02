@@ -159,9 +159,9 @@ SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.impo
 (1 row)
 
 SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_442_coords_data ORDER BY row_id;
- row_id | tax_ident_raw | state | action |                                                       errors                                                        
---------+---------------+-------+--------+---------------------------------------------------------------------------------------------------------------------
-      1 | 442000101     | error | skip   | {"latitude_raw": "The coordinates need a country: add physical_region_code or physical_country_iso_2 to the file."}
+ row_id | tax_ident_raw | state | action |                                                                                      errors                                                                                       
+--------+---------------+-------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      1 | 442000101     | error | skip   | {"physical_country_iso_2_raw": "This row adds a physical location for a period the unit has none, which needs its country: give physical_country_iso_2 or physical_region_code."}
 (1 row)
 
 SELECT * FROM pg_temp.establishments('4420001');
