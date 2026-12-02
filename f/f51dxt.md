@@ -1,15 +1,21 @@
 ---
 id: f51dxt
 title: "Search shows each identifier's code while choosing and typing it"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T19:11"
+doing_with: "pprqev"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ app/src/app/search/filters/external-ident/external-ident-options.tsx (Conditiona
 ## Notes
 
 Owner 2026-12-02 19:06 screenshot: the Identifiers button's applied badge reads 'tax_ident: asdfasdf', but the popover's input labels read 'Tax Identifier', 'Statistical Identifier' with no code. The labels in that popover are the main place to add the code.
+
+
+## History
+- 2026-12-02T19:11 todo -> doing/active (take with pprqev)
