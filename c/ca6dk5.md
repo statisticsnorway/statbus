@@ -41,7 +41,7 @@ Rule (covers): legal unit total = greatest(own value, sum of its establishments'
 - [x] Quality check 'establishments above their legal unit' lists exactly the legal units where the establishments' sum exceeds the legal unit's value (17 on the Norway copy at 2026-11-24), and its dashboard card's count equals its list
 - [x] Quality check 'legal unit above its establishments' lists exactly the legal units larger than their establishments' sum while every establishment has a value (5 on the Norway copy at 2026-11-24), and its dashboard card's count equals its list
 - [x] doc/METHODOLOGICAL_GUIDELINE.md explains how a legal unit's values relate to its establishments (covers), with references to the UN Guidelines on Statistical Business Registers and the Eurostat Business Registers Recommendations Manual, and the statistical variables admin page and the import of statistical variables link to that explanation
-- [ ] The next release candidate after v2026.11.7-rc.01 contains the covers rule and both quality checks; its tag and commit are recorded here
+- [x] The next release candidate after v2026.11.7-rc.01 contains the covers rule and both quality checks; its tag and commit are recorded here
 
 ## Requests
 - 2026-11-27T11:07 request 1 by jhf:
@@ -77,6 +77,7 @@ Design agreed with owner 2026-11-24 19:19 (merges 217dx5 for Data quality): one 
 2026-11-27 16:08 rabbit: superseded design, as merged. The single 'covers' rule became a per-variable choice in s465ff (owner 2026-11-26): stat_definition.lu_es_rollup sum|max, default sum for every installation; Norway sets employees to max in its setup script samples/norway/getting-started.sql (owner 2026-11-27, own commit after the merge). The Links tree shows Σ with its formula and an ⓘ in the words sum and max (owner approved 2026-11-27). The covers result (3,892,227 on the Norway copy) holds for a variable set to max; the two quality checks apply only under max. Branch: lobster's counting work, rebased by rooster and rabbit, now origin/counting/birth-date-and-lu-es-rollup; merging to master after the pre-merge suite (owner OK 2026-11-27 16:05). Check 6 stays open until a release candidate carries it.
 shipped in v2026.11.7 (6561172)
 rabbit 15:43: the counting work is on master (git cherry origin/master counting/...: all applied); remaining is check 6, the RC that carries it.
+check 6: v2026.11.7-rc.02 (tag at 97d83aa94, released 2026-11-27) is the next RC after rc.01 and contains the covers rule as per-variable lu_es_rollup (a72a43b6a) and both quality checks (0651e5592); promoted to stable v2026.11.7.
 ## History
 - 2026-11-24T11:13 todo -> doing/active (take with pkne34)
 - 2026-11-27T00:00 doing/active -> doing/waiting (wait)
