@@ -61,6 +61,7 @@ Master run 46792276277 for 287af0ee3 (workflow_run, pulled images + seed): succe
 check 4: Run 46792276277: run 18.5 min vs fast suite job 17.8 min, +0.7 min; import job 2.6 min
 check 4: Run 46792276277 on master 287af0ee3 (workflow_run path, images pulled): whole run 02:04:43-02:23:12 = 18.5 min; fast suite job 02:05:23-02:23:11 = 17.8 min; import speed job 02:05:05-02:07:42 = 2.6 min, in parallel. The run takes 0.7 min more than the fast suite job, under the 5 min limit. All jobs success.
 shipped in v2026.12.1 (a7badc8)
+2026-12-02 12:34 (hibiscus, owner's request): limits tightened to 90% of the slowest CI runner (5ff848316). 10 green CI runs fall into three runner speeds; within the slowest (4 runs) rates vary 1-3%. 401 floors: LU proc 535, ES proc 300, analysis LU 1310 / ES 1235 rows/s. 400 now checks ms per job (4-6 rows each, so rows/s was fixed cost upside down): analysis <= 490 ms, processing <= 620 ms (slowest seen 443/560 ms, /0.9). Data: tmp/v7pn9g-floors/perjob.txt. Presented to the owner 12:05.
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
 - 2026-12-02T02:27 doing/active -> doing/review (review: hibiscus ticked the last own check)
