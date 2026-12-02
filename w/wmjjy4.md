@@ -33,6 +33,8 @@ Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader r
 - [ ] Level 2 design written and approved by owner
 - [ ] Level 2 on a k8s test box: egress blocked except Zot; install and upgrade pass all gates
 - [ ] Install guide lists outbound domains per component and the Harbor proxy-cache setup
+- [ ] With egressProxy.enabled on a k3s test box: the upgrader reaches GitHub through the proxy, a request to any other host is refused and logged, and pods other than the proxy cannot reach the internet directly
+- [ ] The install guide tells an admin how to verify the egress restriction themselves
 
 ## Notes
 
