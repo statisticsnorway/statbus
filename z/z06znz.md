@@ -1,7 +1,7 @@
 ---
 id: z06znz
 title: "Tests 401, 402, 406, 412 have stale expected output on master"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,12 +10,11 @@ group: ""
 rank: "zzzzzzzzzzyq"
 created: 2026-11-30
 updated: 2026-11-30
-doing_since: "2026-11-30T03:54"
-doing_with: "afs5jm"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "review/afs5jm-download-columns"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-02T00:00"
+done_release: "v2026.12.0"
 ---
 
 ## Goal
@@ -34,7 +33,7 @@ Seen 2026-11-30 00:05 by rabbit (tmp/dbmsxy-one-merge/test-4xx.log), diagnosed 0
 
 - 98gg49
 ## Acceptance
-- [ ] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
+- [x] ./dev.sh test 401 402 406 412 all ok on master, with a note mapping each changed hunk to its cause
 - [x] 406: whether a regular user's partial-period edit of another user's activity is refused or written, decided and asserted
 - [x] [Owner] jhf decides 402's sample: bless the refusals or align the sample's birth dates to the history years; answer recorded in Notes, then done that way
 
@@ -64,6 +63,7 @@ CI green for 7a2e2325b (Fast Tests @ exercised-sha=7a2e2325b success; app build 
 shipped in v2026.12.0 (9c81167)
 handed on after v2026.12.0: check 1 open, rabbit's active work
 landed 9974cb8 on master 2026-12-01: test: 401 passes again at its benchmark speed; ES processing 55.8 s (98gg49…
+check 1: On master 96c1526f7 (2026-12-02 00:00): ./dev.sh test 401 402 406 412 all ok (tmp/land/z06znz.log; 401 114 s, 402 27 s). Changed hunks: 401 98gg49 (ES processing 812 s -> 55.8 s, a6f525e4e, now migration 20261201231007) and the tags step skipped (105->99 import tasks); 401 echo of master's named \copy column list; 402 eight brreg_*_2024 jobs skip the tags step their files lack (400->376 import_job_process tasks, 408->384 import tasks; probe tmp/land/402-skip.sql); 406 and 412 unchanged.
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)
@@ -74,3 +74,4 @@ landed 9974cb8 on master 2026-12-01: test: 401 passes again at its benchmark spe
 - 2026-12-01T14:11 answer 1 acknowledged by rabbit
 - 2026-12-01T14:54 rabbit read the answer: hug task note z06znz "7a2e2325b on master: history sample birth dates fit their years (files + generator create.sql); 402 blessed with every …"
 - 2026-12-01T23:58 doing/depends -> doing/active (dependency 98gg49)
+- 2026-12-02T00:00 doing/active -> done (done after rabbit ticked check 1 (release v2026.12.0)); was doing_since: 2026-11-30T03:54; doing_with: afs5jm
