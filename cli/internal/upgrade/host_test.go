@@ -2,6 +2,7 @@ package upgrade
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -114,5 +115,76 @@ func TestConfigStepsRunOnlyWhereTheHostKeepsConfig(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "calls")); !os.IsNotExist(err) {
 		t.Fatal("a platform-kept configuration still ran config generate")
+	}
+}
+
+func (h *recordingHost) Instead(c Concern) string {
+	if c == ConcernConfig {
+		return "the chart sets the environment"
+	}
+	return "the upgrader image is the program"
+}
+
+// Where the platform keeps a concern, each step for it logs one line naming
+// the step and what keeps it instead, and runs nothing.
+func TestPlatformKeptStepsLogWhatKeepsThemInstead(t *testing.T) {
+	dir := t.TempDir()
+	d := &Service{projDir: dir}
+	d.UseHost(&recordingHost{})
+	out := captureStdout(t, func() {
+		_ = d.loadOperatorCredentials()
+		_, _ = d.migrateSecrets(dir)
+		_, _ = d.configGenerateOutput()
+		_ = d.configGenerateToLog(dir, io.Discard, "rollback-config-generate", nil, "./sb.old")
+		_, _ = d.checkoutTarget("abc")
+		_, _ = d.pinPreUpgrade(dir)
+		d.dropPreUpgrade()
+		_ = d.restoreGitState("v1", nil)
+		d.restoreBinary(nil)
+	})
+	want := []string{
+		"Load .env.credentials: not run here, the chart sets the environment",
+		"Move secrets to .env.credentials: not run here, the chart sets the environment",
+		"./sb config generate: not run here, the chart sets the environment",
+		"./sb.old config generate (rollback-config-generate): not run here, the chart sets the environment",
+		"git checkout of the target: not run here, the upgrader image is the program",
+		"Pin the pre-upgrade branch: not run here, the upgrader image is the program",
+		"Delete the pre-upgrade branch: not run here, the upgrader image is the program",
+		"Restore the git checkout: not run here, the upgrader image is the program",
+		"Restore ./sb from ./sb.old: not run here, the upgrader image is the program",
+	}
+	if got := strings.Split(strings.TrimSpace(out), "\n"); strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("logged:\n%s\nwant:\n%s", out, strings.Join(want, "\n"))
+	}
+}
+
+// On a server the program steps run git in the project directory as before:
+// pin pre-upgrade, check out the target, delete the branch.
+func TestProgramStepsRunGitOnServer(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) string {
+		out, err := runCommandOutput(dir, "git", args...)
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(out)
+	}
+	git("init", "-q", "-b", "master")
+	git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one")
+	first := git("rev-parse", "HEAD")
+	git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "two")
+	d := &Service{projDir: dir}
+	if out, err := d.pinPreUpgrade(dir); err != nil {
+		t.Fatalf("pin: %v %s", err, out)
+	}
+	if out, err := d.checkoutTarget(first); err != nil {
+		t.Fatalf("checkout: %v %s", err, out)
+	}
+	if git("rev-parse", "HEAD") != first || git("rev-parse", "pre-upgrade") == first {
+		t.Fatal("checkout or pin did not happen")
+	}
+	d.dropPreUpgrade()
+	if _, err := runCommandOutput(dir, "git", "rev-parse", "--verify", "pre-upgrade"); err == nil {
+		t.Fatal("pre-upgrade branch still exists")
 	}
 }
