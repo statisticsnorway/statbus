@@ -318,3 +318,32 @@ func Apply(ns string, manifests [][]byte) error {
 	}
 	return nil
 }
+
+// EgressProxyEnabled reports whether values-site.yaml switches the egress
+// proxy on (egressProxy.enabled: true; the chart's default is off), so the
+// upgrader's image check includes statbus-egress.
+func EgressProxyEnabled(repo string) bool {
+	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))
+	if err != nil {
+		return false
+	}
+	in := false
+	for _, l := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(l, "egressProxy:") {
+			in = true
+			if strings.Contains(l, "enabled: true") {
+				return true
+			}
+			continue
+		}
+		if in && strings.HasPrefix(l, "  ") {
+			k, v, _ := strings.Cut(strings.TrimSpace(l), ":")
+			if k == "enabled" && strings.TrimSpace(v) == "true" {
+				return true
+			}
+			continue
+		}
+		in = false
+	}
+	return false
+}
