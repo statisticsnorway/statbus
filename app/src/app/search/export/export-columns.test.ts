@@ -44,3 +44,24 @@ describe("download presets (afs5jm)", () => {
     expect(columnsOf("statistics").slice(-2)).toEqual(["employees", "turnover"]);
   });
 });
+
+describe("import columns in the download (t0fefx)", () => {
+  it("All columns gives data_source_code, postal_region_code and tag_path", () => {
+    expect(all).toEqual(expect.arrayContaining(["data_source_code", "postal_region_code", "tag_path"]));
+    expect(all.indexOf("postal_region_code")).toBe(all.indexOf("postal_postplace") + 1);
+  });
+
+  it("the dialog's groups hold them: postal region in Postal address, data source and tags in their own", () => {
+    const groupOf = (key: ExportColumnGroupKey) => EXPORT_COLUMN_GROUPS.find((g) => g.key === key)!.columns(codes);
+    expect(groupOf("postal_address")).toContain("postal_region_code");
+    expect(groupOf("data_source")).toEqual(["data_source_code"]);
+    expect(groupOf("tags")).toEqual(["tag_path"]);
+  });
+
+  it("several data sources or tags are one comma-separated cell", () => {
+    const sql = (name: string) => exportColumns(codes, new URLSearchParams()).find((c) => c.name === name)!.sql;
+    expect(sql("data_source_code")).toBe(`array_to_string(su."data_source_codes", ',')`);
+    expect(sql("tag_path")).toBe(`array_to_string(su."tag_paths", ',')`);
+    expect(sql("postal_region_code")).toBe(`su."postal_region_code"`);
+  });
+});

@@ -484,6 +484,11 @@ function singleUnitType(params: URLSearchParams): string | null {
   return types.length === 1 ? types[0] : null;
 }
 
+/** An array column of statistical_unit as one comma-separated cell, empty for an empty array. */
+function listCell(column: string): string {
+  return `array_to_string(su.${quoteIdent(column)}, ',')`;
+}
+
 interface SelectColumn {
   name: string;
   sql: string;
@@ -573,6 +578,7 @@ function allExportColumns(
     plain("postal_address_part3"),
     plain("postal_postcode"),
     plain("postal_postplace"),
+    plain("postal_region_code"),
     plain("postal_country_iso_2"),
     plain("web_address"),
     plain("email_address"),
@@ -582,6 +588,10 @@ function allExportColumns(
     plain("fax_number"),
     plain("status_code"),
     plain("unit_size_code"),
+    // The import's column names (legal_unit_source_dates): a unit with several data sources or tags
+    // gives them as one comma-separated cell, which the import reads as one (unknown) code.
+    { name: "data_source_code", sql: listCell("data_source_codes") },
+    { name: "tag_path", sql: listCell("tag_paths") },
     ...config.statCodes.map((code) => ({
       name: code,
       sql: `su.stats_summary->${quoteLiteral(code)}->'sum'`,

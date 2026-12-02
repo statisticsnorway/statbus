@@ -32,6 +32,8 @@ export type ExportColumnGroupKey =
   | "postal_address"
   | "contact"
   | "status_and_size"
+  | "data_source"
+  | "tags"
   | "statistics";
 
 /** The groups, in export order. Every export column is in exactly one. */
@@ -77,6 +79,7 @@ export const EXPORT_COLUMN_GROUPS: readonly ExportColumnGroup[] = [
       "postal_address_part3",
       "postal_postcode",
       "postal_postplace",
+      "postal_region_code",
       "postal_country_iso_2",
     ],
   },
@@ -86,6 +89,8 @@ export const EXPORT_COLUMN_GROUPS: readonly ExportColumnGroup[] = [
     columns: () => ["web_address", "email_address", "phone_number", "landline", "mobile_number", "fax_number"],
   },
   { key: "status_and_size", label: "Status and size", columns: () => ["status_code", "unit_size_code"] },
+  { key: "data_source", label: "Data source", columns: () => ["data_source_code"] },
+  { key: "tags", label: "Tags", columns: () => ["tag_path"] },
   { key: "statistics", label: "Statistics", columns: (codes) => [...codes.statCodes] },
 ];
 
