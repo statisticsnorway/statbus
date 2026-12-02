@@ -14,6 +14,9 @@
 #                        re-running the upgrader finishes the upgrade
 #   failed-migration     <to> carries a migration that fails; the upgrader
 #                        rolls back to <from> with the data of before
+#   killed-during-rollback  as failed-migration, but the upgrade Job is killed
+#                        as its rollback starts; re-running the upgrader for
+#                        <to> finishes the rollback
 #
 # The site must run <from> when a scenario starts (site-up.sh or an earlier
 # scenario). Prerequisite as for the install-recovery harness: <to>'s images
@@ -121,6 +124,24 @@ failed-migration)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "rolled back to $from with the data of before"
+    ;;
+killed-during-rollback)
+    upgrade_job "$to" "upgrade-$to"
+    for _ in $(seq 240); do
+        kubectl -n "$ns" logs "job/upgrade-$to" 2>/dev/null | grep -q "Rolling back to $from" && break
+        sleep 2
+    done
+    kubectl -n "$ns" logs "job/upgrade-$to" >> "$log" 2>&1 || true
+    kubectl -n "$ns" delete job "upgrade-$to" --wait=true >/dev/null
+    say "killed the upgrader as its rollback started"
+    upgrade_job "$to" "upgrade-$to-rerun"
+    [ "$(wait_job "upgrade-$to-rerun")" = failed ] || fail "re-run did not report the failed upgrade"
+    grep -q "was rolled back to $from" "$log" || fail "re-run did not finish the rollback"
+    [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
+    probe_kept || fail "data not restored to before the upgrade"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "re-run finished the interrupted rollback"
     ;;
 *)
     fail "unknown scenario $scenario"
