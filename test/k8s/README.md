@@ -80,6 +80,8 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | argo | killed-during-rollback (upgrader pod) | f94f2d25 -> 2600fe59 | PASS |
 | 2026-12-02 | argo | failed-migration (upgrader pod) | f94f2d25 -> 2600fe59 | PASS (a first run read "settled" before the state file existed; run.sh now waits for "Committed") |
 | 2026-12-02 | argo | happy-upgrade (site repository given as URL, deploy key, known_hosts; box-prepared Soft Serve, fresh namespaces) | f94f2d25 -> cfa03a54 | PASS |
+| 2026-12-02 | argo | happy-upgrade, upgrader grant applied by `sb k8s grants` | cfa03a54 -> 8052fd67 | PASS (4 min) |
+| 2026-12-02 | argo | happy-upgrade, grant removed (403 on the Application) | 8052fd67 -> 5f56d953 | PASS (6 min): "No grant" logged per upgrader pod, applied judged from the workloads |
 
 ## Not covered yet
 
