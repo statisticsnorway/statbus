@@ -1,0 +1,35 @@
+---
+id: pprqev
+title: "Reset works whenever it is pressed, also while the worker is busy"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzq"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+Reset at any moment stops the worker's running work first, then deletes, and leaves the system clean and consistent.
+
+## Purpose
+Owner 2026-12-02: an installation (Mozambique, local or cloud) ran reset while the worker was in the middle of work and was left in a bad state. Nobody should have to time a reset right.
+
+## Principle
+Reset coordinates with the worker, never races it: it stops import jobs and recalculations in progress (an interrupted task rolls back), deletes in one consistent step, and leaves no queued task that refers to deleted rows. The person is told what was stopped. Follow the interrupt pattern of Upgrade Now (tbs0cr): name the running work, then go ahead.
+
+## Details
+public.reset(confirmed, scope) (SECURITY DEFINER since vhz18x, admin only) today never checks worker.tasks or import_job state; it deletes import_job WHERE id > 0 among others. ppy1eb fixed a deadlock deleting one job while the worker processes it; worker_tasks, worker.base_change_log, statistical_unit facet state are involved. Reproduce first: a test that starts an import (or recalculation), runs reset mid-way, and shows the bad state.
+
+## Depends on
+
+## Acceptance
+- [ ] A test reproduces today's bad state: reset during a running import (and during a recalculation) leaves inconsistent rows or failed tasks; red on master
+- [ ] After the fix, the same test ends with an empty, consistent register: no import jobs, no units, no pending task that refers to deleted rows, and the worker idle and healthy
+- [ ] The reset page names the work it stops before the person confirms
+- [ ] Observed on a slot: start a large import, press reset mid-processing, then a new import runs to completion
+
+## Notes
