@@ -118,6 +118,18 @@ func TestDumpSqlSagaVersion(t *testing.T) {
 				"990\t20261201231001\tv.up.sql\tv\t2026-12-02\n\\.\n",
 			want: "1.16",
 		},
+		{
+			// Created on an image pinned at sql_saga 1.17 (4wpw0y): no receipt, ledger
+			// reaches the first migration of the release that ships 1.17.
+			name: "ledger at the 1.17-era release without a sql_saga receipt is 1.17",
+			audit: auditCopy +
+				"1\tjsonb_stats\t\\N\t3.1.0\t2026-12-02\n\\.\n",
+			migration: migrationCopy +
+				"900\t20261027221500\ty.up.sql\ty\t2026-12-02\n" +
+				"950\t20261201231001\tv.up.sql\tv\t2026-12-02\n" +
+				"990\t20261202134447\tu.up.sql\tu\t2026-12-02\n\\.\n",
+			want: "1.17",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

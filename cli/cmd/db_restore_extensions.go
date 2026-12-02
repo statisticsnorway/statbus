@@ -49,6 +49,10 @@ var sqlSagaImagePins = []struct {
 	// stored, column defaults included): first shipped by the release after v2026.12.0,
 	// whose first migration is 20261201231001.
 	{"20261201231001", "1.16"},
+	// sql_saga 1.17 (4wpw0y, sql_saga kgv6rm: temporal_merge INSERT uses each column
+	// DEFAULT as PostgreSQL bound it): first shipped by the release after
+	// v2026.12.2-rc.01, whose first migration is 20261202134447.
+	{"20261202134447", "1.17"},
 }
 
 // dumpSqlSagaVersion returns the sql_saga version a dump was made with, read
