@@ -50,5 +50,6 @@ Owner 2026-12-02 19:02 narrowed the scope: the Links tree stays as it is (max sh
 
 Delegated 2026-12-02 19:32 to hog in statbus_test (free after f51dxt), instead of waiting for stallion.
 Worker 6567f5d8: StatTotalLine under each own value on legal unit and enterprise Statistical variables pages; TotalLine extracted from topology-item so the Links tree and the page render the same Σ line + TotalRuleInfo; max formula shown only when rule max decided. Unit test statistical-variables-total.test.tsx red 4/4 failed before (tmp/batabk-red.log), green 4/4 after; full jest 750 passed. e2e tests/e2e/statistical-variables-total.spec.ts passed Chromium and Firefox on test.statbus.org:3031 (LU CHSNOR AS: 'Σ 26 = max(26, 26)' + ⓘ; its enterprise: Σ with 'Σ = Σ legal units'). Screenshots tmp/batabk-{lu,ent}-{chromium,firefox}.png. Gap: no unit in this slot has turnover (stats_summary has no turnover anywhere), so the sum variable's plain 'Σ N' is only covered by the unit test.
+landed 6567f5d on master 2026-12-02: app: Statistical variables page shows each variable's Σ as the Links tree does…
 ## History
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
