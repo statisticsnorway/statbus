@@ -46,5 +46,6 @@ Job 38 (Morocco sample on slot test, owner 15:41): the 7 unused columns have no 
 
 check 1: b17a010da: e2e import-data-shows-every-warning sees the missing-region warning ('missing', expanded names physical_region_code); red on the old display (tmp/xa7vcn-red.log: expected /missing/), green Chromium+Firefox on f86a9389e (tmp/xa7vcn-green2-*.log)
 check 4: b17a010da: same e2e: the Without Region row's Physical Region cell has data-cell-warning, the With Region row's has none; green Chromium+Firefox
+Check 5 needs the fix deployed to dev (next RC); then compare job 16 rows 142/143/149 with the Excel download.
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
