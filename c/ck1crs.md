@@ -44,5 +44,6 @@ Replication runs on the manual box, ops/manual-box.sh (Hetzner cx33, Ubuntu 26.0
 
 
 Delegated 2026-12-02 19:25 to a worker from statbus_test: prepare the manual box up to step 1 (full install on the stable channel by the guide) and add offline/online to ops/manual-box.sh, then stop and report ready; the owner watches from cutting the internet on, hibiscus takes over driving then.
+landed bc70091 on master 2026-12-02: ops: manual box offline/online cut and restore internet via a Hetzner firewall…
 ## History
 - 2026-12-02T19:24 todo -> doing/active (take with pprqev)
