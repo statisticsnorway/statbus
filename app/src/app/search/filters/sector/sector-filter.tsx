@@ -1,19 +1,14 @@
 "use client";
 import SectorOptions from "@/app/search/filters/sector/sector-options";
 import { useSearchPageData } from "@/atoms/search";
+import { sectorFilterOptions } from "@/app/search/filters/filter-options";
 
 export default function SectorFilter() {
   const { allSectors } = useSearchPageData();
 
   return (
     <SectorOptions
-      options={
-        allSectors?.map(({ code, path, name }) => ({
-          label: code ? `${code} ${name}` : `${name}`,
-          value: path as string,
-          humanReadableValue: code ? `${code} ${name}` : `${name}`,
-        })) ?? []
-      }
+      options={sectorFilterOptions(allSectors ?? [])}
     />
   );
 }

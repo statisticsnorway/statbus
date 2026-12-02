@@ -1,6 +1,7 @@
 "use client";
 import DataSourceOptions from "@/app/search/filters/data-source/data-source-options";
 import { useSearchPageData } from "@/atoms/search";
+import { dataSourceFilterOptions } from "@/app/search/filters/filter-options";
 
 export default function DataSourceFilter() {
   const { allDataSources } = useSearchPageData();
@@ -8,13 +9,7 @@ export default function DataSourceFilter() {
   return (
     <DataSourceOptions
       dataSources={allDataSources ?? []}
-      options={
-        allDataSources?.map(({ code, name }) => ({
-          label: name!,
-          value: code!,
-          humanReadableValue: name!,
-        })) ?? []
-      }
+      options={dataSourceFilterOptions(allDataSources ?? [])}
     />
   );
 }

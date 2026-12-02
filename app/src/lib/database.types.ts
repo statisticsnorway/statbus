@@ -95,6 +95,13 @@ export type Database = {
             foreignKeyName: "activity_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
             referencedRelation: "activity_category_used_def"
             referencedColumns: ["id"]
           },
@@ -110,6 +117,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -235,6 +249,20 @@ export type Database = {
             foreignKeyName: "activity_category_parent_id_fkey"
             columns: ["parent_id"]
             isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_category_standard_id_fkey"
+            columns: ["standard_id"]
+            isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_category_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
             referencedRelation: "activity_category_used_def"
             referencedColumns: ["id"]
           },
@@ -276,6 +304,13 @@ export type Database = {
             columns: ["activity_category_id"]
             isOneToOne: false
             referencedRelation: "activity_category_enabled"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_category_access_activity_category_id_fkey"
+            columns: ["activity_category_id"]
+            isOneToOne: false
+            referencedRelation: "activity_category_used"
             referencedColumns: ["id"]
           },
           {
@@ -351,36 +386,15 @@ export type Database = {
         },
         Relationships: []
       },
-      activity_category_used: {
+      activity_category_used_row: {
         Row: {
-          code: string | null
-          description: string | null
-          id: number | null
-          label: string | null
-          name: string | null
-          parent_path: string | null
-          path: string | null
-          standard_code: string | null
+          id: number
         },
         Insert: {
-          code?: string | null
-          description?: string | null
-          id?: number | null
-          label?: string | null
-          name?: string | null
-          parent_path?: string | null
-          path?: string | null
-          standard_code?: string | null
+          id?: number
         },
         Update: {
-          code?: string | null
-          description?: string | null
-          id?: number | null
-          label?: string | null
-          name?: string | null
-          parent_path?: string | null
-          path?: string | null
-          standard_code?: string | null
+          id?: number
         },
         Relationships: []
       },
@@ -482,6 +496,13 @@ export type Database = {
             foreignKeyName: "contact_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -550,21 +571,15 @@ export type Database = {
         },
         Relationships: []
       },
-      country_used: {
+      country_used_row: {
         Row: {
-          id: number | null
-          iso_2: string | null
-          name: string | null
+          id: number
         },
         Insert: {
-          id?: number | null
-          iso_2?: string | null
-          name?: string | null
+          id?: number
         },
         Update: {
-          id?: number | null
-          iso_2?: string | null
-          name?: string | null
+          id?: number
         },
         Relationships: []
       },
@@ -613,21 +628,15 @@ export type Database = {
         },
         Relationships: []
       },
-      data_source_used: {
+      data_source_used_row: {
         Row: {
-          code: string | null
-          id: number | null
-          name: string | null
+          id: number
         },
         Insert: {
-          code?: string | null
-          id?: number | null
-          name?: string | null
+          id?: number
         },
         Update: {
-          code?: string | null
-          id?: number | null
-          name?: string | null
+          id?: number
         },
         Relationships: []
       },
@@ -804,6 +813,13 @@ export type Database = {
             foreignKeyName: "establishment_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "establishment_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -826,6 +842,13 @@ export type Database = {
             columns: ["sector_id"]
             isOneToOne: false
             referencedRelation: "sector_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "establishment_sector_id_fkey"
+            columns: ["sector_id"]
+            isOneToOne: false
+            referencedRelation: "sector_used"
             referencedColumns: ["id"]
           },
           {
@@ -1303,6 +1326,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_definition_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -1802,21 +1832,15 @@ export type Database = {
         },
         Relationships: []
       },
-      legal_form_used: {
+      legal_form_used_row: {
         Row: {
-          code: string | null
-          id: number | null
-          name: string | null
+          id: number
         },
         Insert: {
-          code?: string | null
-          id?: number | null
-          name?: string | null
+          id?: number
         },
         Update: {
-          code?: string | null
-          id?: number | null
-          name?: string | null
+          id?: number
         },
         Relationships: []
       },
@@ -2264,6 +2288,13 @@ export type Database = {
             foreignKeyName: "legal_unit_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_unit_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -2299,6 +2330,13 @@ export type Database = {
             foreignKeyName: "legal_unit_legal_form_id_fkey"
             columns: ["legal_form_id"]
             isOneToOne: false
+            referencedRelation: "legal_form_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_unit_legal_form_id_fkey"
+            columns: ["legal_form_id"]
+            isOneToOne: false
             referencedRelation: "legal_form_used_def"
             referencedColumns: ["id"]
           },
@@ -2314,6 +2352,13 @@ export type Database = {
             columns: ["sector_id"]
             isOneToOne: false
             referencedRelation: "sector_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_unit_sector_id_fkey"
+            columns: ["sector_id"]
+            isOneToOne: false
+            referencedRelation: "sector_used"
             referencedColumns: ["id"]
           },
           {
@@ -2511,6 +2556,13 @@ export type Database = {
             foreignKeyName: "location_country_id_fkey"
             columns: ["country_id"]
             isOneToOne: false
+            referencedRelation: "country_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
             referencedRelation: "country_used_def"
             referencedColumns: ["id"]
           },
@@ -2539,6 +2591,13 @@ export type Database = {
             foreignKeyName: "location_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -2554,6 +2613,20 @@ export type Database = {
             columns: ["legal_unit_id", "valid_range"]
             isOneToOne: false
             referencedRelation: "legal_unit__for_portion_of_valid"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_region_dual_fk"
+            columns: ["region_id", "region_version_id"]
+            isOneToOne: false
+            referencedRelation: "region_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "region_used"
             referencedColumns: ["id"]
           },
           {
@@ -2677,6 +2750,13 @@ export type Database = {
             foreignKeyName: "person_country_id_fkey"
             columns: ["country_id"]
             isOneToOne: false
+            referencedRelation: "country_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
             referencedRelation: "country_used_def"
             referencedColumns: ["id"]
           },
@@ -2790,6 +2870,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_for_unit_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -2950,6 +3037,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "power_group_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -3321,6 +3415,20 @@ export type Database = {
             foreignKeyName: "quality_establishment_activit_establishment_activity_categ_fkey"
             columns: ["establishment_activity_category_id"]
             isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_establishment_activit_legal_unit_activity_category_fkey"
+            columns: ["legal_unit_activity_category_id"]
+            isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quality_establishment_activit_establishment_activity_categ_fkey"
+            columns: ["establishment_activity_category_id"]
+            isOneToOne: false
             referencedRelation: "activity_category_used_def"
             referencedColumns: ["id"]
           },
@@ -3568,6 +3676,13 @@ export type Database = {
             foreignKeyName: "region_parent_id_fkey"
             columns: ["parent_id"]
             isOneToOne: false
+            referencedRelation: "region_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "region_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
             referencedRelation: "region_used_def"
             referencedColumns: ["id"]
           },
@@ -3615,6 +3730,13 @@ export type Database = {
             foreignKeyName: "region_access_region_id_fkey"
             columns: ["region_id"]
             isOneToOne: false
+            referencedRelation: "region_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "region_access_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
             referencedRelation: "region_used_def"
             referencedColumns: ["id"]
           },
@@ -3627,30 +3749,15 @@ export type Database = {
           }
         ]
       },
-      region_used: {
+      region_used_row: {
         Row: {
-          code: string | null
-          id: number | null
-          label: string | null
-          level: number | null
-          name: string | null
-          path: string | null
+          id: number
         },
         Insert: {
-          code?: string | null
-          id?: number | null
-          label?: string | null
-          level?: number | null
-          name?: string | null
-          path?: string | null
+          id?: number
         },
         Update: {
-          code?: string | null
-          id?: number | null
-          label?: string | null
-          level?: number | null
-          name?: string | null
-          path?: string | null
+          id?: number
         },
         Relationships: []
       },
@@ -3747,27 +3854,15 @@ export type Database = {
         },
         Relationships: []
       },
-      sector_used: {
+      sector_used_row: {
         Row: {
-          code: string | null
-          id: number | null
-          label: string | null
-          name: string | null
-          path: string | null
+          id: number
         },
         Insert: {
-          code?: string | null
-          id?: number | null
-          label?: string | null
-          name?: string | null
-          path?: string | null
+          id?: number
         },
         Update: {
-          code?: string | null
-          id?: number | null
-          label?: string | null
-          name?: string | null
-          path?: string | null
+          id?: number
         },
         Relationships: []
       },
@@ -3881,6 +3976,20 @@ export type Database = {
             foreignKeyName: "settings_activity_category_standard_enabled_fk"
             columns: ["activity_category_standard_id", "required_to_be_enabled"]
             isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settings_activity_category_standard_id_fkey"
+            columns: ["activity_category_standard_id"]
+            isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settings_activity_category_standard_enabled_fk"
+            columns: ["activity_category_standard_id", "required_to_be_enabled"]
+            isOneToOne: false
             referencedRelation: "activity_category_used_def"
             referencedColumns: ["id"]
           },
@@ -3903,6 +4012,13 @@ export type Database = {
             columns: ["country_id"]
             isOneToOne: false
             referencedRelation: "country_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "settings_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
+            referencedRelation: "country_used"
             referencedColumns: ["id"]
           },
           {
@@ -4114,6 +4230,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stat_for_unit_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -6789,6 +6912,13 @@ export type Database = {
             foreignKeyName: "activity_category_id_fkey"
             columns: ["category_id"]
             isOneToOne: false
+            referencedRelation: "activity_category_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
             referencedRelation: "activity_category_used_def"
             referencedColumns: ["id"]
           },
@@ -6804,6 +6934,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -7004,6 +7141,39 @@ export type Database = {
         },
         Relationships: []
       },
+      activity_category_used: {
+        Row: {
+          code: string | null
+          description: string | null
+          id: number | null
+          label: string | null
+          name: string | null
+          parent_path: string | null
+          path: string | null
+          standard_code: string | null
+        },
+        Insert: {
+          code?: string | null
+          description?: string | null
+          id?: number | null
+          label?: string | null
+          name?: string | null
+          parent_path?: string | null
+          path?: string | null
+          standard_code?: string | null
+        },
+        Update: {
+          code?: string | null
+          description?: string | null
+          id?: number | null
+          label?: string | null
+          name?: string | null
+          parent_path?: string | null
+          path?: string | null
+          standard_code?: string | null
+        },
+        Relationships: []
+      },
       activity_category_used_def: {
         Row: {
           code: string | null
@@ -7176,6 +7346,13 @@ export type Database = {
             foreignKeyName: "contact_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -7271,6 +7448,24 @@ export type Database = {
           iso_num?: string | null
           name?: string | null
           updated_at?: string | null
+        },
+        Relationships: []
+      },
+      country_used: {
+        Row: {
+          id: number | null
+          iso_2: string | null
+          name: string | null
+        },
+        Insert: {
+          id?: number | null
+          iso_2?: string | null
+          name?: string | null
+        },
+        Update: {
+          id?: number | null
+          iso_2?: string | null
+          name?: string | null
         },
         Relationships: []
       },
@@ -7408,6 +7603,24 @@ export type Database = {
         },
         Update: {
           code?: string | null
+          name?: string | null
+        },
+        Relationships: []
+      },
+      data_source_used: {
+        Row: {
+          code: string | null
+          id: number | null
+          name: string | null
+        },
+        Insert: {
+          code?: string | null
+          id?: number | null
+          name?: string | null
+        },
+        Update: {
+          code?: string | null
+          id?: number | null
           name?: string | null
         },
         Relationships: []
@@ -7595,6 +7808,13 @@ export type Database = {
             foreignKeyName: "establishment_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "establishment_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -7617,6 +7837,13 @@ export type Database = {
             columns: ["sector_id"]
             isOneToOne: false
             referencedRelation: "sector_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "establishment_sector_id_fkey"
+            columns: ["sector_id"]
+            isOneToOne: false
+            referencedRelation: "sector_used"
             referencedColumns: ["id"]
           },
           {
@@ -8014,6 +8241,24 @@ export type Database = {
         },
         Update: {
           code?: string | null
+          name?: string | null
+        },
+        Relationships: []
+      },
+      legal_form_used: {
+        Row: {
+          code: string | null
+          id: number | null
+          name: string | null
+        },
+        Insert: {
+          code?: string | null
+          id?: number | null
+          name?: string | null
+        },
+        Update: {
+          code?: string | null
+          id?: number | null
           name?: string | null
         },
         Relationships: []
@@ -8597,6 +8842,13 @@ export type Database = {
             foreignKeyName: "legal_unit_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_unit_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -8632,6 +8884,13 @@ export type Database = {
             foreignKeyName: "legal_unit_legal_form_id_fkey"
             columns: ["legal_form_id"]
             isOneToOne: false
+            referencedRelation: "legal_form_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_unit_legal_form_id_fkey"
+            columns: ["legal_form_id"]
+            isOneToOne: false
             referencedRelation: "legal_form_used_def"
             referencedColumns: ["id"]
           },
@@ -8647,6 +8906,13 @@ export type Database = {
             columns: ["sector_id"]
             isOneToOne: false
             referencedRelation: "sector_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "legal_unit_sector_id_fkey"
+            columns: ["sector_id"]
+            isOneToOne: false
+            referencedRelation: "sector_used"
             referencedColumns: ["id"]
           },
           {
@@ -8883,6 +9149,13 @@ export type Database = {
             foreignKeyName: "location_country_id_fkey"
             columns: ["country_id"]
             isOneToOne: false
+            referencedRelation: "country_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_country_id_fkey"
+            columns: ["country_id"]
+            isOneToOne: false
             referencedRelation: "country_used_def"
             referencedColumns: ["id"]
           },
@@ -8911,6 +9184,13 @@ export type Database = {
             foreignKeyName: "location_data_source_id_fkey"
             columns: ["data_source_id"]
             isOneToOne: false
+            referencedRelation: "data_source_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
             referencedRelation: "data_source_used_def"
             referencedColumns: ["id"]
           },
@@ -8926,6 +9206,20 @@ export type Database = {
             columns: ["legal_unit_id", "valid_range"]
             isOneToOne: false
             referencedRelation: "legal_unit__for_portion_of_valid"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_region_dual_fk"
+            columns: ["region_id", "region_version_id"]
+            isOneToOne: false
+            referencedRelation: "region_used"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "location_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "region_used"
             referencedColumns: ["id"]
           },
           {
@@ -9059,6 +9353,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "person_for_unit_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {
@@ -9671,6 +9972,33 @@ export type Database = {
         },
         Relationships: []
       },
+      region_used: {
+        Row: {
+          code: string | null
+          id: number | null
+          label: string | null
+          level: number | null
+          name: string | null
+          path: string | null
+        },
+        Insert: {
+          code?: string | null
+          id?: number | null
+          label?: string | null
+          level?: number | null
+          name?: string | null
+          path?: string | null
+        },
+        Update: {
+          code?: string | null
+          id?: number | null
+          label?: string | null
+          level?: number | null
+          name?: string | null
+          path?: string | null
+        },
+        Relationships: []
+      },
       region_used_def: {
         Row: {
           code: string | null
@@ -9944,6 +10272,30 @@ export type Database = {
         },
         Relationships: []
       },
+      sector_used: {
+        Row: {
+          code: string | null
+          id: number | null
+          label: string | null
+          name: string | null
+          path: string | null
+        },
+        Insert: {
+          code?: string | null
+          id?: number | null
+          label?: string | null
+          name?: string | null
+          path?: string | null
+        },
+        Update: {
+          code?: string | null
+          id?: number | null
+          label?: string | null
+          name?: string | null
+          path?: string | null
+        },
+        Relationships: []
+      },
       sector_used_def: {
         Row: {
           code: string | null
@@ -10139,6 +10491,13 @@ export type Database = {
             columns: ["data_source_id"]
             isOneToOne: false
             referencedRelation: "data_source_ordered"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stat_for_unit_data_source_id_fkey"
+            columns: ["data_source_id"]
+            isOneToOne: false
+            referencedRelation: "data_source_used"
             referencedColumns: ["id"]
           },
           {

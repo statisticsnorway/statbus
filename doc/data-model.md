@@ -317,6 +317,7 @@ The schema includes numerous helper views, often for UI dropdowns or specific da
 - `*_data*`: Intermediate data table for an import job, holding source data and analysis results. Transient.
 - `*_def*`: The definition of a view, often used as a building block for other views.
 - `*_used*`: Views showing distinct classification values currently in use.
+- `*_used_row*`: The classification rows statistical units use, as ids the worker derives; the matching `_used` view reads their current names.
 - `*_enabled*`: Views listing all enabled classification codes (system-defined + custom).
 - `*_custom*`: Writable views for inserting new custom classification codes.
 - `*_system*`: Writable views for inserting new system-defined classification codes (typically used during initial setup).

@@ -33,19 +33,19 @@ each role can see and modify.
   - Policies: `activity_category_standard_admin_user_manage` (ALL → admin_user), `activity_category_standard_authenticated_read` (SELECT → authenticated), `activity_category_standard_regular_user_read` (SELECT → regular_user)
 - **`activity_category_standard_factory_default`** — RLS ON
   - Policies: `activity_category_standard_factory_default_admin_user_read` (SELECT → admin_user), `activity_category_standard_factory_default_authenticated_read` (SELECT → authenticated), `activity_category_standard_factory_default_regular_user_read` (SELECT → regular_user)
-- **`activity_category_used`** — RLS ON
+- **`activity_category_used_row`** — RLS ON
   - Policies: `activity_category_used_admin_user_manage` (ALL → admin_user), `activity_category_used_authenticated_read` (SELECT → authenticated), `activity_category_used_regular_user_read` (SELECT → regular_user)
 - **`contact`** — RLS ON
   - Policies: `contact_admin_user_manage` (ALL → admin_user), `contact_authenticated_read` (SELECT → authenticated), `contact_regular_user_manage` (ALL → regular_user)
 - **`country`** — RLS ON
   - Policies: `country_admin_user_manage` (ALL → admin_user), `country_authenticated_read` (SELECT → authenticated), `country_regular_user_read` (SELECT → regular_user)
-- **`country_used`** — RLS ON
+- **`country_used_row`** — RLS ON
   - Policies: `country_used_admin_user_manage` (ALL → admin_user), `country_used_authenticated_read` (SELECT → authenticated), `country_used_regular_user_read` (SELECT → regular_user)
 - **`data_source`** — RLS ON
   - Policies: `data_source_admin_user_manage` (ALL → admin_user), `data_source_authenticated_read` (SELECT → authenticated), `data_source_regular_user_read` (SELECT → regular_user)
 - **`data_source_factory_default`** — RLS ON
   - Policies: `data_source_factory_default_admin_user_read` (SELECT → admin_user), `data_source_factory_default_authenticated_read` (SELECT → authenticated), `data_source_factory_default_regular_user_read` (SELECT → regular_user)
-- **`data_source_used`** — RLS ON
+- **`data_source_used_row`** — RLS ON
   - Policies: `data_source_used_admin_user_manage` (ALL → admin_user), `data_source_used_authenticated_read` (SELECT → authenticated), `data_source_used_regular_user_read` (SELECT → regular_user)
 - **`enterprise`** — RLS ON
   - Policies: `enterprise_admin_user_manage` (ALL → admin_user), `enterprise_authenticated_read` (SELECT → authenticated), `enterprise_regular_user_manage` (ALL → regular_user)
@@ -85,7 +85,7 @@ each role can see and modify.
   - Policies: `legal_form_admin_user_manage` (ALL → admin_user), `legal_form_authenticated_read` (SELECT → authenticated), `legal_form_regular_user_read` (SELECT → regular_user)
 - **`legal_form_factory_default`** — RLS ON
   - Policies: `legal_form_factory_default_admin_user_read` (SELECT → admin_user), `legal_form_factory_default_authenticated_read` (SELECT → authenticated), `legal_form_factory_default_regular_user_read` (SELECT → regular_user)
-- **`legal_form_used`** — RLS ON
+- **`legal_form_used_row`** — RLS ON
   - Policies: `legal_form_used_admin_user_manage` (ALL → admin_user), `legal_form_used_authenticated_read` (SELECT → authenticated), `legal_form_used_regular_user_read` (SELECT → regular_user)
 - **`legal_rel_type`** — RLS ON
   - Policies: `legal_rel_type_admin_user_manage` (ALL → admin_user), `legal_rel_type_authenticated_read` (SELECT → authenticated), `legal_rel_type_regular_user_read` (SELECT → regular_user)
@@ -125,7 +125,7 @@ each role can see and modify.
   - Policies: `region_admin_user_manage` (ALL → admin_user), `region_authenticated_read` (SELECT → authenticated), `region_regular_user_read` (SELECT → regular_user)
 - **`region_access`** — RLS ON
   - Policies: `region_access_admin_policy` (ALL → admin_user), `region_access_read_policy` (SELECT → authenticated)
-- **`region_used`** — RLS ON
+- **`region_used_row`** — RLS ON
   - Policies: `region_used_admin_user_manage` (ALL → admin_user), `region_used_authenticated_read` (SELECT → authenticated), `region_used_regular_user_read` (SELECT → regular_user)
 - **`region_version`** — RLS ON
   - Policies: `region_version_admin_user_manage` (ALL → admin_user), `region_version_authenticated_read` (SELECT → authenticated), `region_version_regular_user_read` (SELECT → regular_user)
@@ -133,7 +133,7 @@ each role can see and modify.
   - Policies: `sector_admin_user_manage` (ALL → admin_user), `sector_authenticated_read` (SELECT → authenticated), `sector_regular_user_read` (SELECT → regular_user)
 - **`sector_factory_default`** — RLS ON
   - Policies: `sector_factory_default_admin_user_read` (SELECT → admin_user), `sector_factory_default_authenticated_read` (SELECT → authenticated), `sector_factory_default_regular_user_read` (SELECT → regular_user)
-- **`sector_used`** — RLS ON
+- **`sector_used_row`** — RLS ON
   - Policies: `sector_used_admin_user_manage` (ALL → admin_user), `sector_used_authenticated_read` (SELECT → authenticated), `sector_used_regular_user_read` (SELECT → regular_user)
 - **`settings`** — RLS ON
   - Policies: `settings_admin_user_manage` (ALL → admin_user), `settings_authenticated_read` (SELECT → authenticated), `settings_regular_user_read` (SELECT → regular_user)
@@ -218,16 +218,19 @@ auto-updatable) also require INSERT.
 - **`activity_category_nace_v2_1`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`activity_category_standard_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`activity_category_standard_ordered`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
+- **`activity_category_used`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`activity_category_used_def`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`api_key`**: admin_user: INSERT, SELECT; authenticated: DELETE, INSERT, SELECT; regular_user: INSERT, SELECT
 - **`country_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`country_ordered`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
+- **`country_used`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`country_used_def`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`country_view`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`data_source_custom`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`data_source_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`data_source_ordered`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`data_source_system`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
+- **`data_source_used`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`data_source_used_def`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`enterprise_external_idents`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`external_ident_type_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
@@ -244,6 +247,7 @@ auto-updatable) also require INSERT.
 - **`legal_form_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`legal_form_ordered`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`legal_form_system`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
+- **`legal_form_used`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`legal_form_used_def`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`legal_rel_type_custom`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`legal_rel_type_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
@@ -273,6 +277,7 @@ auto-updatable) also require INSERT.
 - **`quality_establishment_activity_differs_def`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`quality_legal_unit_establishment_stat_def`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`region_upload`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
+- **`region_used`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`region_used_def`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`region_version_custom`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`region_version_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
@@ -283,6 +288,7 @@ auto-updatable) also require INSERT.
 - **`sector_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`sector_ordered`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`sector_system`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
+- **`sector_used`**: admin_user: SELECT; authenticated: SELECT; regular_user: SELECT
 - **`sector_used_def`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`stat_definition_enabled`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT
 - **`stat_definition_ordered`**: admin_user: INSERT, SELECT; authenticated: INSERT, SELECT; regular_user: INSERT, SELECT

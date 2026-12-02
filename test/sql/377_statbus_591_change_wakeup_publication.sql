@@ -129,9 +129,9 @@ SELECT (SELECT count(*) FROM worker.base_change_log)=0,
        (SELECT has_pending FROM worker.base_change_log_has_pending)=false,
        (SELECT count(*) FROM worker.tasks WHERE command='collect_changes')=0;
 -- Units carry their region's path and code, not its name or centre (5yxn4w): renaming or
--- moving the centre of a region with units logs no unit and sets the name in region_used.
-INSERT INTO public.region_used(id,path,level,label,code,name)
-SELECT id,path,level,label,code,name FROM public.region
+-- moving the centre of a region with units logs no unit, and region_used reads the new name from region.
+INSERT INTO public.region_used_row(id)
+SELECT id FROM public.region
 WHERE id=(SELECT region_id FROM public.location WHERE legal_unit_id=(SELECT id FROM public.legal_unit WHERE name='T377 region unit'));
 UPDATE public.region SET name=name||' renamed',latitude=59.9,longitude=10.7,altitude=12
 WHERE id=(SELECT region_id FROM public.location WHERE legal_unit_id=(SELECT id FROM public.legal_unit WHERE name='T377 region unit'));

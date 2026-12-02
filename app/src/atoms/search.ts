@@ -122,6 +122,8 @@ export interface SearchPageData {
   allSectors: Tables<"sector_used">[];
   /** The countries units are located in, for the Country filter. */
   allCountries: Tables<"country_used">[];
+  /** settings.country_id: the installation's own country, listed first in the Country filter. */
+  domesticCountryId: number | null;
 }
 
 export const searchPageDataAtom = atom<SearchPageData>({
@@ -134,6 +136,7 @@ export const searchPageDataAtom = atom<SearchPageData>({
   allLegalForms: [],
   allSectors: [],
   allCountries: [],
+  domesticCountryId: null,
 });
 
 // Tracks whether searchPageDataAtom has been populated with lookup data.
@@ -181,6 +184,7 @@ export const fetchSearchPageDataAtom = atom(
         { data: legalForms, error: legalFormsError },
         { data: sectors, error: sectorsError },
         { data: countries, error: countriesError },
+        { data: settings, error: settingsError },
       ] = await Promise.all([
         client.from("region_used").select().order("path"),
         client.from("activity_category_used").select().order("path"),
@@ -195,6 +199,7 @@ export const fetchSearchPageDataAtom = atom(
           .order("code"),
         client.from("sector_used").select().order("path"),
         client.from("country_used").select().order("name"),
+        client.from("settings").select("country_id").limit(1),
       ]);
 
       // Log any errors
@@ -207,6 +212,7 @@ export const fetchSearchPageDataAtom = atom(
       if (legalFormsError) console.error('[fetchSearchPageDataAtom] Error fetching legal forms:', legalFormsError);
       if (sectorsError) console.error('[fetchSearchPageDataAtom] Error fetching sectors:', sectorsError);
       if (countriesError) console.error('[fetchSearchPageDataAtom] Error fetching countries:', countriesError);
+      if (settingsError) console.error('[fetchSearchPageDataAtom] Error fetching settings:', settingsError);
 
       const newData = {
         allRegions: regions || [],
@@ -218,6 +224,7 @@ export const fetchSearchPageDataAtom = atom(
         allLegalForms: legalForms || [],
         allSectors: sectors || [],
         allCountries: countries || [],
+        domesticCountryId: settings?.[0]?.country_id ?? null,
       };
       set(searchPageDataAtom, newData);
 

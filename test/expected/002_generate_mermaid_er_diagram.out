@@ -134,15 +134,8 @@ erDiagram
 		boolean enabled
 		date lasts_to
 	}
-	activity_category_used["activity_category_used"] {
-		character_varying(16) standard_code
+	activity_category_used_row["activity_category_used_row"] {
 		integer id
-		ltree path
-		ltree parent_path
-		character_varying code
-		character_varying label
-		character_varying(512) name
-		text description
 	}
 	contact["contact"] {
 		integer id
@@ -176,10 +169,8 @@ erDiagram
 		numeric(9_6) latitude
 		numeric(9_6) longitude
 	}
-	country_used["country_used"] {
+	country_used_row["country_used_row"] {
 		integer id
-		text iso_2
-		text name
 	}
 	data_source["data_source"] {
 		integer id
@@ -194,10 +185,8 @@ erDiagram
 		text code
 		text name
 	}
-	data_source_used["data_source_used"] {
+	data_source_used_row["data_source_used_row"] {
 		integer id
-		text code
-		text name
 	}
 	enterprise["enterprise"] {
 		integer id
@@ -438,10 +427,8 @@ erDiagram
 		text code
 		text name
 	}
-	legal_form_used["legal_form_used"] {
+	legal_form_used_row["legal_form_used_row"] {
 		integer id
-		text code
-		text name
 	}
 	legal_rel_type["legal_rel_type"] {
 		integer id
@@ -677,13 +664,8 @@ erDiagram
 		integer user_id
 		integer region_id
 	}
-	region_used["region_used"] {
+	region_used_row["region_used_row"] {
 		integer id
-		ltree path
-		integer level
-		character_varying label
-		character_varying code
-		text name
 	}
 	region_version["region_version"] {
 		integer id
@@ -713,12 +695,8 @@ erDiagram
 		ltree path
 		text name
 	}
-	sector_used["sector_used"] {
+	sector_used_row["sector_used_row"] {
 		integer id
-		ltree path
-		character_varying label
-		character_varying code
-		text name
 	}
 	settings["settings"] {
 		integer id
