@@ -1,4 +1,4 @@
-NOTICE:  identifier "pg_regress/451_import_strategy_is_insert_only_update_only_or_insert_or_update" will be truncated to "pg_regress/451_import_strategy_is_insert_only_update_only_or_in"
+NOTICE:  identifier "pg_regress/452_import_strategy_is_insert_only_update_only_or_insert_or_update" will be truncated to "pg_regress/452_import_strategy_is_insert_only_update_only_or_in"
 BEGIN;
 \i test/setup.sql
 \echo -- test/setup.sql output suppressed for cleaner test output
@@ -11,8 +11,8 @@ BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 \o /dev/null
 \set ECHO none
-\echo "451.1 the strategies and row operations"
-"451.1 the strategies and row operations"
+\echo "452.1 the strategies and row operations"
+"452.1 the strategies and row operations"
 SELECT enum_range(NULL::public.import_strategy) AS strategies;
                  strategies                 
 --------------------------------------------
@@ -25,8 +25,8 @@ SELECT enum_range(NULL::public.import_row_operation_type) AS operations;
  {insert,update}
 (1 row)
 
-\echo "451.2 the shipped Unit Stats Update definitions update units that exist"
-"451.2 the shipped Unit Stats Update definitions update units that exist"
+\echo "452.2 the shipped Unit Stats Update definitions update units that exist"
+"452.2 the shipped Unit Stats Update definitions update units that exist"
 SELECT slug, strategy FROM public.import_definition WHERE slug LIKE 'generic_unit_stats_update%' ORDER BY slug;
                   slug                  |  strategy   
 ----------------------------------------+-------------
@@ -38,17 +38,17 @@ CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-    SELECT id, p_slug, '2025-01-01', 'infinity', 'Test 451 ' || p_slug, 'never'
+    SELECT id, p_slug, '2025-01-01', 'infinity', 'Test 452 ' || p_slug, 'never'
       FROM public.import_definition WHERE slug = p_definition;
 END $$;
-SELECT pg_temp.new_job('import_451_lu', 'legal_unit_job_provided');
+SELECT pg_temp.new_job('import_452_lu', 'legal_unit_job_provided');
  new_job 
 ---------
  
 (1 row)
 
 SELECT column_name, use FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_451_lu'),
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_452_lu'),
     p_column_names => ARRAY['tax_ident', 'name', 'sector_code', 'employees']);
  column_name | use  
 -------------+------
@@ -58,24 +58,24 @@ SELECT column_name, use FROM public.import_job_accept_upload_columns(
  employees   | used
 (4 rows)
 
-INSERT INTO public.import_451_lu_upload (tax_ident, name, sector_code, employees) VALUES ('451000001', 'Unit One', '1110', '3');
+INSERT INTO public.import_452_lu_upload (tax_ident, name, sector_code, employees) VALUES ('452000001', 'Unit One', '1110', '3');
 CALL worker.process_tasks(p_queue => 'import');
-\echo "451.3 a Unit Stats Update job changes the employees of the existing unit and refuses an unknown one"
-"451.3 a Unit Stats Update job changes the employees of the existing unit and refuses an unknown one"
-SELECT pg_temp.new_job('import_451_stats', 'generic_unit_stats_update_job_provided');
+\echo "452.3 a Unit Stats Update job changes the employees of the existing unit and refuses an unknown one"
+"452.3 a Unit Stats Update job changes the employees of the existing unit and refuses an unknown one"
+SELECT pg_temp.new_job('import_452_stats', 'generic_unit_stats_update_job_provided');
  new_job 
 ---------
  
 (1 row)
 
-SELECT slug, strategy FROM public.import_job WHERE slug = 'import_451_stats';
+SELECT slug, strategy FROM public.import_job WHERE slug = 'import_452_stats';
        slug       |  strategy   
 ------------------+-------------
- import_451_stats | update_only
+ import_452_stats | update_only
 (1 row)
 
 SELECT column_name, use FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_451_stats'),
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_452_stats'),
     p_column_names => ARRAY['tax_ident', 'employees']);
  column_name | use  
 -------------+------
@@ -83,43 +83,43 @@ SELECT column_name, use FROM public.import_job_accept_upload_columns(
  employees   | used
 (2 rows)
 
-INSERT INTO public.import_451_stats_upload (tax_ident, employees) VALUES ('451000001', '7'), ('451000099', '9');
+INSERT INTO public.import_452_stats_upload (tax_ident, employees) VALUES ('452000001', '7'), ('452000099', '9');
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_451_stats';
+SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_452_stats';
        slug       |  state   | error_count 
 ------------------+----------+-------------
- import_451_stats | finished |           1
+ import_452_stats | finished |           1
 (1 row)
 
-SELECT tax_ident_raw, operation, action, errors FROM public.import_451_stats_data ORDER BY row_id;
+SELECT tax_ident_raw, operation, action, errors FROM public.import_452_stats_data ORDER BY row_id;
  tax_ident_raw | operation | action |                                                                          errors                                                                          
 ---------------+-----------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------
- 451000001     | update    | use    | {}
- 451000099     | insert    | skip   | {"strategy_mismatch": "No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units."}
+ 452000001     | update    | use    | {}
+ 452000099     | insert    | skip   | {"strategy_mismatch": "No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units."}
 (2 rows)
 
 SELECT sfu.valid_from, sfu.value_int AS employees
   FROM public.stat_for_unit AS sfu
   JOIN public.stat_definition AS sd ON sd.id = sfu.stat_definition_id AND sd.code = 'employees'
-  JOIN public.external_ident AS ei ON ei.legal_unit_id = sfu.legal_unit_id AND ei.ident = '451000001'
+  JOIN public.external_ident AS ei ON ei.legal_unit_id = sfu.legal_unit_id AND ei.ident = '452000001'
  ORDER BY sfu.valid_from;
  valid_from | employees 
 ------------+-----------
  2025-01-01 |         7
 (1 row)
 
-SELECT count(*) AS units_451000099 FROM public.external_ident WHERE ident = '451000099';
- units_451000099 
+SELECT count(*) AS units_452000099 FROM public.external_ident WHERE ident = '452000099';
+ units_452000099 
 -----------------
                0
 (1 row)
 
-\echo "451.4 a job's data table holds its row operation in import_row_operation_type"
-"451.4 a job's data table holds its row operation in import_row_operation_type"
+\echo "452.4 a job's data table holds its row operation in import_row_operation_type"
+"452.4 a job's data table holds its row operation in import_row_operation_type"
 SELECT a.atttypid::regtype AS operation_type
   FROM pg_attribute AS a
- WHERE a.attrelid = 'public.import_451_stats_data'::regclass AND a.attname = 'operation';
+ WHERE a.attrelid = 'public.import_452_stats_data'::regclass AND a.attname = 'operation';
       operation_type       
 ---------------------------
  import_row_operation_type
