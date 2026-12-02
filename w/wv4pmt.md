@@ -41,5 +41,6 @@ Today: public.timeline_legal_unit_def_for unions the legal unit's own sources (u
 ## Notes
 
 
+Delegated 2026-12-02 18:57 to stallion in statbus_b, after t0fefx.
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
