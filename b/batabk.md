@@ -1,7 +1,7 @@
 ---
 id: batabk
 title: "Statistical variables page shows own values and the summed ones"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzva"
 created: 2026-11-29
 updated: 2026-11-29
-doing_with: "pprqev"
-doing_since: "2026-12-02T19:31"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-02T19:41"
+done_at: "2026-12-02T19:41"
 ---
 
 ## Goal
@@ -63,3 +59,4 @@ check 5: statistical-variables-total.spec.ts (max and sum, 9e53b684) green in Ch
 - 2026-12-02T19:31 todo -> doing/active (take with pprqev)
 - 2026-12-02T19:41 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T19:41 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-02T19:41 doing/review -> done (done); was doing_since: 2026-12-02T19:31; doing_with: pprqev; review_by: rabbit; review_since: 2026-12-02T19:41
