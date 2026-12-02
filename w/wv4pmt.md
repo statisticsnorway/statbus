@@ -46,5 +46,6 @@ check 1: test/sql/453: LU-DS-1 lists {census,nlr,survey} on master (tmp/test-453
 check 2: 453.2: EN-DS {census,mi,nlr,other,survey} before, {mi,nlr,survey} after; 453.4 view (full) = stored (partial refresh)
 check 3: 453.3: turnover by max, LU-MAX and EN-MAX list {ntr,survey} (was +census)
 check 4: fast 151/151 on sql_saga 1.16 image (slot b db moved to statbus-db:dfd74fa1); 107 expected updated (dead LU day no longer lists brreg: stats not rolled); 4xx data-source tests 404..451 pass; slot db filter data_source_ids && '{2}' returns units
+8410dbc35. Helpers public.stat_data_source_ids, unit_value_data_source_ids, data_source_codes. Contact source now counted for ES and LU. Full refresh timing on slot b (99k LU): LU 8.7s->7.8s, EN 21.1s->23.0s. Open case decided, not asked: enterprise with both primary LU and primary informal ES lists only the LU's values (principle's 'or').
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
