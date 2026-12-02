@@ -40,5 +40,6 @@ Fixed in 21a25ef3e (ensureRegisterTargetLocal in cli/internal/upgrade/service.go
 check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red without the tag case (tmp/regfetch-red.log), green with it; Go Test CI green on 21a25ef3e
 
 
+check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red without the tag case (tmp/regfetch-red.log), green with it; Go Test CI green on 21a25ef3e
 ## History
 - 2026-12-02T17:29 todo -> doing/active (take)
