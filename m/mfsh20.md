@@ -1,7 +1,7 @@
 ---
 id: mfsh20
 title: "Identifier types validate values by regular expression, with exemptions"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-02
 updated: 2026-12-02
-doing_with: "pprqev"
-doing_since: "2026-12-02T20:20"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-02T21:27"
+done_at: "2026-12-02T21:27"
 ---
 
 ## Goal
@@ -61,3 +57,4 @@ check 7: Test 459: person edit to a failing value refused with the type's messag
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
 - 2026-12-02T21:27 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T21:27 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-02T21:27 doing/review -> done (done); was doing_since: 2026-12-02T20:20; doing_with: pprqev; review_by: rabbit; review_since: 2026-12-02T21:27
