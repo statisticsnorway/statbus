@@ -1,15 +1,21 @@
 ---
 id: pprqev
 title: "Reset works whenever it is pressed, also while the worker is busy"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzq"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T18:53"
+doing_with: "t0fefx"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ public.reset(confirmed, scope) (SECURITY DEFINER since vhz18x, admin only) today
 - [ ] Observed on a slot: start a large import, press reset mid-processing, then a new import runs to completion
 
 ## Notes
+
+
+## History
+- 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
