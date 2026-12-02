@@ -415,9 +415,12 @@ COPY init-db.sh /docker-entrypoint-initdb.d/init-db.sh
 # Set up the entrypoint
 # rsync: sb db supervise copies PGDATA to the backup volume for an upgrade
 # snapshot and back for a rollback (cli/internal/dbsupervise).
+# openssh-client: sb k8s upgrade, run from this image inside the cluster,
+# pushes the version commit to the site repository over SSH.
 RUN apt-get update && apt-get install -y --no-install-recommends \
   wget \
   rsync \
+  openssh-client \
   && rm -rf /var/lib/apt/lists/*
 
 # The official entrypoint drops from root to the postgres user with the
