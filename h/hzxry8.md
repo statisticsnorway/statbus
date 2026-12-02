@@ -1,0 +1,34 @@
+---
+id: hzxry8
+title: "A person can stop a running import job at once"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzv"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+A user stops an import job at any stage with one action; it stops at once and is marked stopped.
+
+## Purpose
+Owner 2026-12-02: someone importing a million units who sees a huge mistake must be able to stop right now, not wait for it to finish.
+
+## Principle
+Stopping is immediate and final: the job's running task is interrupted (rolls back its current batch) and no further batch runs. What was already written stays; the person undoes it by reset or a new import. Before processing, stopping just ends the job with nothing written. The job page says the job was stopped, by whom, and how many rows it had processed.
+
+## Details
+import_job_state has no stopped/cancelled state today (waiting_for_upload ... processing_data, failed, finished). Worker tasks per job in worker.tasks. Related: ppy1eb (deleting a job while the worker processes it), the reset task (reset stops running jobs the same way).
+
+## Depends on
+
+## Acceptance
+- [ ] A test stops a job during analysis and one during processing: each ends in a stopped state, no task for it remains queued, and the rows processed before the stop stay while no later batch is written; red on master
+- [ ] The job list and the job page offer Stop on a running job and show stopped jobs with who stopped them and the processed count
+- [ ] Observed on a slot: a large import stopped mid-processing stops within seconds and the worker takes the next job
+
+## Notes
