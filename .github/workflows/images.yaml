@@ -613,7 +613,15 @@ jobs:
           # Put the sb binary on the runner. It lives at /sb in the distroless
           # statbus-sb:<commit_short> image (postgres/Dockerfile), which this seed
           # job already depends on (build-context, below). docker create + cp — no run.
-          cid="$(docker create "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-sb:${{ needs.describe.outputs.commit_short }}")"
+          # Retried like the ghcr.io login: ghcr can drop the connection on the
+          # first manifest request ("Head .../manifests/<tag>: EOF", run for
+          # 70115746), and one miss would otherwise fail the whole seed job.
+          sb_ref="${{ env.REGISTRY }}/${{ env.ORG }}/statbus-sb:${{ needs.describe.outputs.commit_short }}"
+          for attempt in 1 2 3 4 5; do
+            cid="$(docker create "$sb_ref")" && break
+            [ "$attempt" -lt 5 ] || { echo "::error title=statbus-sb pull failed::5 attempts for $sb_ref" >&2; exit 1; }
+            echo "docker create $sb_ref attempt $attempt/5 failed; retrying in $((attempt * 10))s" >&2; sleep $((attempt * 10))
+          done
           docker cp "$cid:/sb" ./sb
           docker rm "$cid"
           chmod +x ./sb
