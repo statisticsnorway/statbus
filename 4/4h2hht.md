@@ -34,7 +34,7 @@ Norwegian organisation number: regular expression ^[0-9]{9}$ plus mod11_weights_
 - mfsh20
 ## Acceptance
 - [x] SQL test: an import with values failing the chosen check function gives errors with the function's reason in the identifier's column; red before
-- [ ] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
+- [x] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
 - [ ] StatBus ships mod11, Luhn and mod97 (last two digits are the check digits of the rest); each has a SQL test with a passing and a failing value
 - [ ] Norway: with the shipped Norwegian organisation number check chosen for tax_ident, every legal unit and establishment number in samples/norway passes, and a mistyped one fails with the reason and the function's comment
 - [ ] The computed field value_error(external_ident) and the RPC ident_check_test give the same answer as import analysis for the same values
@@ -63,5 +63,6 @@ landed c64fb01 on master 2026-12-02: db, app: identifier types validate values b
 hibiscus review of c64fb01fa: accepted. Functions in schema ident_check (not exposed by PostgREST, per principle 4). mod11_weights_2_7 and luhn use generate_series+sum (variable length); timing over ~1M asked of stallion. Lands in rc.02.
 stallion: perf follow-up. 1M generated 9-digit numbers, regex ^[0-9]{9}$ only 0.5-1.1 s; regex + mod11_weights_2_7 as landed in c64fb01fa (generate_series+sum sublink, not inlined) 53-84 s: far over 10 s/M. Fixed in bf662a388 (migration 20261202220054): mod11 and luhn spelled out per digit position (up to 18/19 digits), one inlinable expression: 5.1 s per million (mod97_divisible already one expression). Tests 459/460 green after; Fast Tests on c64fb01fa was cancelled (superseded by later pushes); Harness Selftest on c64 failed in its sb build fallback (manifest unknown), passing on later SHAs.
 check 1: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
+check 2: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
