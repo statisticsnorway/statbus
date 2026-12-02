@@ -37,6 +37,8 @@ Timeline as the owner recalls it (to be confirmed by replication): (1) full inst
 - [x] The cause of each wrong state is named in Notes with the code that produced it: the hard error on check, the running upgrade that blocked ./sb install, the upgrade that started by itself, the old log on the next upgrade
 - [ ] After the fix, on a VM with no internet: Check for upgrades shows that the internet cannot be reached and the service stays healthy; restoring the network and checking again lists releases; no upgrade starts unless scheduled; each upgrade shows its own log; recorded on the VM
 - [ ] A release gate scenario runs this on the LXD fleet (install, cut all egress, check, schedule, restore, check, upgrade) and is green on the RC that carries the fix
+- [ ] ./sb install heals a scheduled row in one run (the row superseded, recorded in upgrade_state_log), and an upgrade scheduled while offline fails at once with the reason on its row
+- [ ] After the fix, the release card shows no stale ./sb install log: its 'Last ./sb install' line matches install_last_at and each upgrade row links only its own log
 
 ## Notes
 
