@@ -159,6 +159,13 @@ image-identity field then. Each carries the comment "Docker-only, step 3".
 | containers.go: containersAtFlagTarget | `docker compose ps` (without -a) plus Config.Image: are the containers at the marker's target |
 | exec.go: proxyContainerID | `docker compose ps -a -q proxy`: the proxy container to start; server-only route |
 | bundle.go: WriteBundleSections, bundleJournalctlBody | support bundle: `compose ps`, logs (`--no-color --tail`, a different argument order from Logs), journal |
+| exec.go: waitForDBHealthProgress | `docker compose exec db pg_isready`: a SQL connection probe works on both runtimes and replaces it |
+
+`KilledForMemory` returns the container's last exit state (OOMKilled, exit
+code, start time), not a bare bool: the migration OOM classifier tells an
+OS memory kill from a plain SIGKILL exit (137) and a restart during the
+migration. Kubernetes reports the same facts in the pod's
+`lastState.terminated` (reason `OOMKilled`, `exitCode` 137, `startedAt`).
 
 ## Risks seen in the inventory
 
