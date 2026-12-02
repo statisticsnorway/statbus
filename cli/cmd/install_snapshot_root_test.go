@@ -118,7 +118,7 @@ func TestDbCommandsNameBackupsAndSnapshots(t *testing.T) {
 	for _, c := range found.Commands() {
 		dbSubs = append(dbSubs, c.Name())
 	}
-	wantDB := []string{"backup", "download", "restore", "snapshot", "status", "with-seed-lock"}
+	wantDB := []string{"backup", "download", "memory-env", "restore", "snapshot", "status", "with-seed-lock"}
 	var gotDB []string
 	for _, name := range dbSubs {
 		if name != "seed" {

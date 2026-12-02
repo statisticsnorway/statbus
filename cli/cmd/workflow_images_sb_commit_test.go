@@ -36,13 +36,13 @@ func TestImagesSbBuiltForEveryPush_STATBUS547(t *testing.T) {
 		jobs[name] = job
 	}
 
-	// (a) The retag path copies the four services whose code is identical to
+	// (a) The retag path copies the five services whose code is identical to
 	// the parent's. sb must not be among them: a copied sb names the parent.
 	retag, ok := jobs["retag"]
 	if !ok {
 		t.Fatalf("%s has no retag job — the exempt-only shortcut lost its subject", path)
 	}
-	if got, want := jobMatrixServices(t, path, "retag", retag), []string{"app", "worker", "db", "proxy"}; !slices.Equal(got, want) {
+	if got, want := jobMatrixServices(t, path, "retag", retag), []string{"app", "worker", "db", "proxy", "egress"}; !slices.Equal(got, want) {
 		t.Errorf("retag copies %v, want exactly %v — sb must be built for its own commit, never retagged", got, want)
 	}
 
