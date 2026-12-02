@@ -60,3 +60,4 @@ check 7: Test 459: person edit to a failing value refused with the type's messag
 ## History
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
 - 2026-12-02T21:27 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T21:27 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
