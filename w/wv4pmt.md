@@ -12,10 +12,12 @@ created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T18:56"
 doing_with: "pprqev"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-02T19:43"
 ---
 
 ## Goal
@@ -50,5 +52,7 @@ check 4: fast 151/151 on sql_saga 1.16 image (slot b db moved to statbus-db:dfd7
 landed 8410dbc on master 2026-12-02: db: a unit lists the data sources of the values it shows (wv4pmt)
 Review (hibiscus 19:41): 8410dbc35 accepted (test red on master, green after; fast 151/151 on sql_saga 1.16; LU {census,nlr,survey} -> {nlr,survey}, enterprise drops sources of what it does not show; partial and full refresh agree). Primary legal unit over primary establishment for an enterprise is right. Fix pending: test number 453 collides with pprqev's 453; stallion renumbers to 454.
 Test renumbered 453->454 (453 taken by dromedary's reset test) in f8953ca65; 454 passes.
+check 1: 8410dbc35 + 2d22c83ed: test 454: LU with A=nlr (own), B=survey (establishment statistics), C=census (establishment name/address only) lists {nlr,survey}, was {census,nlr,survey}; red on master (tmp/test-453-red.out in statbus_b), green after
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
+- 2026-12-02T19:43 doing/active -> doing/review (review: hibiscus ticked the last own check)
