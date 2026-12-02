@@ -44,5 +44,6 @@ dfd74fa1a (statbus_b). Red: 3 new tests in export-columns.test.ts fail on 2e3d1f
 check 1: CSV and xlsx of All columns from slot b db: enterprise 7860 data_source_code 'nlr,survey', LU 1 postal_region_code 1, tag_path t0fefx.child (dfd74fa1a)
 check 2: EXPORT_COLUMN_GROUPS: postal_region_code in postal_address, new groups data_source (Data source) and tags (Tags); unit test asserts it
 check 3: job t0fefx_reimport3 legal_unit_source_dates: finished, 3/3 imported, no row errors; data_source_id, tag_id, postal_region_id resolved
+landed dfd74fa on master 2026-12-02: app: search download gives data_source_code, postal_region_code and tag_path…
 ## History
 - 2026-12-02T18:42 todo -> doing/active (take)
