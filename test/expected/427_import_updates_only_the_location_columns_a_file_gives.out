@@ -238,4 +238,53 @@ SELECT count(*) AS locations_of_unknown_unit FROM pg_temp.locations('427000199')
                          0
 (1 row)
 
+-- Under Empty clears an empty region cell clears the stored region from the job's date.
+SELECT pg_temp.new_job('import_427_region_clear', 'establishment_for_lu_job_provided', '2026-09-01',
+       ARRAY['tax_ident', 'physical_region_code'], 'Test 427 region clear');
+ new_job 
+---------
+ 
+(1 row)
+
+UPDATE public.import_job SET empty_cells = 'upsert' WHERE slug = 'import_427_region_clear';
+INSERT INTO public.import_427_region_clear_upload (tax_ident, physical_region_code) VALUES ('427000101', '');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+\echo "427.8 under Empty clears an empty region cell clears the region (and its region version) from 2026-09-01;"
+"427.8 under Empty clears an empty region cell clears the region (and its region version) from 2026-09-01;"
+\echo "      the address and country stay"
+"      the address and country stay"
+SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_427_region_clear';
+  state   | has_job_error | imported_rows 
+----------+---------------+---------------
+ finished | f             |             1
+(1 row)
+
+SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_427_region_clear_data ORDER BY row_id;
+ row_id | tax_ident_raw |   state   | action | errors 
+--------+---------------+-----------+--------+--------
+      1 | 427000101     | processed | use    | {}
+(1 row)
+
+SELECT * FROM pg_temp.locations('427000101');
+ tax_ident |   type   | valid_from | valid_until | address_part1 | postcode | postplace | region | country | latitude  | longitude |     edit_comment      
+-----------+----------+------------+-------------+---------------+----------+-----------+--------+---------+-----------+-----------+-----------------------
+ 427000101 | physical | 2024-01-01 | 2025-01-01  | Erdvig        | 4770     | HØVÅG     | 42     | NO      |           |           | Test 427 base
+ 427000101 | physical | 2025-01-01 | 2026-09-01  | Erdvig        | 4770     | HØVÅG     | 42     | NO      | 58.123456 |  8.234567 | Test 427 coordinates
+ 427000101 | physical | 2026-09-01 | infinity    | Erdvig        | 4770     | HØVÅG     |        | NO      | 58.123456 |  8.234567 | Test 427 region clear
+ 427000101 | postal   | 2024-01-01 | 2026-06-01  | Postboks 1    | 4770     | HØVÅG     |        | NO      |           |           | Test 427 base
+ 427000101 | postal   | 2026-06-01 | infinity    | Postboks 1    | 4771     | HØVÅG     |        | NO      |           |           | Test 427 postal
+(5 rows)
+
+SELECT l.valid_from, l.region_version_id IS NULL AS no_region_version
+  FROM public.location AS l
+  JOIN public.external_ident AS ei ON ei.establishment_id = l.establishment_id AND ei.ident = '427000101'
+ WHERE l.type = 'physical' ORDER BY l.valid_from;
+ valid_from | no_region_version 
+------------+-------------------
+ 2024-01-01 | f
+ 2025-01-01 | f
+ 2026-09-01 | t
+(3 rows)
+
 ROLLBACK;

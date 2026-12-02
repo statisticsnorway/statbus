@@ -131,4 +131,21 @@ CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, tax_ident_raw, state, action FROM public.import_427_unknown_data ORDER BY row_id;
 SELECT count(*) AS locations_of_unknown_unit FROM pg_temp.locations('427000199');
 
+-- Under Empty clears an empty region cell clears the stored region from the job's date.
+SELECT pg_temp.new_job('import_427_region_clear', 'establishment_for_lu_job_provided', '2026-09-01',
+       ARRAY['tax_ident', 'physical_region_code'], 'Test 427 region clear');
+UPDATE public.import_job SET empty_cells = 'upsert' WHERE slug = 'import_427_region_clear';
+INSERT INTO public.import_427_region_clear_upload (tax_ident, physical_region_code) VALUES ('427000101', '');
+CALL worker.process_tasks(p_queue => 'import');
+
+\echo "427.8 under Empty clears an empty region cell clears the region (and its region version) from 2026-09-01;"
+\echo "      the address and country stay"
+SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_427_region_clear';
+SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_427_region_clear_data ORDER BY row_id;
+SELECT * FROM pg_temp.locations('427000101');
+SELECT l.valid_from, l.region_version_id IS NULL AS no_region_version
+  FROM public.location AS l
+  JOIN public.external_ident AS ei ON ei.establishment_id = l.establishment_id AND ei.ident = '427000101'
+ WHERE l.type = 'physical' ORDER BY l.valid_from;
+
 ROLLBACK;

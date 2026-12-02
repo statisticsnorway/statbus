@@ -197,7 +197,13 @@ BEGIN
         -- NULL for the row's period, over only those columns (as import.clear_empty_cells does for
         -- units). It reads the data table, so a row that only clears takes no part in the merge
         -- above. The country is required and never cleared.
-        SELECT string_agg(format('CASE WHEN dt.%1$I IS NULL THEN NULL ELSE dt.%2$I END AS %3$I', c.value->>1, c.value->>0, c.key), ', ' ORDER BY c.key),
+        -- A region cleared takes its region version with it (location_region_version_consistency:
+        -- a location has both or neither).
+        SELECT string_agg(format('CASE WHEN dt.%1$I IS NULL THEN NULL ELSE dt.%2$I END AS %3$I', c.value->>1, c.value->>0, c.key)
+                          || CASE WHEN c.key = 'region_id'
+                                  THEN format(', CASE WHEN dt.%1$I IS NULL THEN NULL ELSE (SELECT r.version_id FROM public.region AS r WHERE r.id = dt.%2$I) END AS region_version_id',
+                                              c.value->>1, c.value->>0)
+                                  ELSE '' END, ', ' ORDER BY c.key),
                string_agg(format('dt.%I IS NULL', c.value->>1), ' OR ' ORDER BY c.key)
           INTO v_clear_select, v_clear_blank
           FROM jsonb_each(v_columns) AS c
