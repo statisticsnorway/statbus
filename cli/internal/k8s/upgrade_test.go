@@ -31,6 +31,15 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", dir)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("EMAIL", "")
+	for _, k := range []string{"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"} {
+		t.Setenv(k, "")
+		os.Unsetenv(k)
+	}
+	// Refuse git's fallback identity (user@hostname) as a container without
+	// a resolvable host name does.
+	if err := os.WriteFile(filepath.Join(dir, ".gitconfig"), []byte("[user]\n\tuseConfigOnly = true\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
 	bare := filepath.Join(dir, "site.git")
 	gitIn(t, dir, "init", "-q", "--bare", "-b", "main", bare)
 	person := filepath.Join(dir, "person")
