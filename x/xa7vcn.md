@@ -33,7 +33,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 
 ## Acceptance
 - [ ] A Playwright test imports a row whose only warning is a missing region and sees 'Physical region' with 'missing' in its Warnings cell, failing before the fix
-- [ ] In that test the Physical Region column header and the warned row's region cell carry the warning colour
+- [ ] ~~In that test the Physical Region column header and the warned row's region cell carry the warning colour~~ (not relevant: Owner 14:15: the header keeps its meaning (job-level column warning); only the warned row's cell is marked, hibiscus, 2026-12-02)
 - [ ] On dev job 16, rows 142, 143 and 149 show both their birth-date and their region warning, as in the Excel download
 
 ## Notes
