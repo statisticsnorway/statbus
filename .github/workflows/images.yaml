@@ -327,6 +327,7 @@ jobs:
           build-args: |
             VERSION=${{ needs.describe.outputs.commit_short }}
             COMMIT=${{ matrix.service.name == 'app' && steps.app-provenance.outputs.commit_sha || github.sha }}
+            BUILD=published
           cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.ORG }}/statbus-${{ matrix.service.name }}:buildcache-${{ matrix.platform.arch }}
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.ORG }}/statbus-${{ matrix.service.name }}:buildcache-${{ matrix.platform.arch }},mode=max
 

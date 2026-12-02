@@ -23,6 +23,9 @@ FROM golang:1.25.5 AS build
 
 ARG VERSION=dev
 ARG COMMIT=unknown
+# images.yaml passes BUILD=published for the per-commit image; a local
+# docker build stays a source build (cmd.build, isReleaseBuild).
+ARG BUILD=source
 
 WORKDIR /src
 
@@ -55,7 +58,8 @@ RUN --mount=type=cache,id=go-build-sb,target=/root/.cache/go-build \
       -trimpath \
       -ldflags "-s -w \
         -X 'github.com/statisticsnorway/statbus/cli/cmd.version=${VERSION}' \
-        -X 'github.com/statisticsnorway/statbus/cli/cmd.commit=${COMMIT}'" \
+        -X 'github.com/statisticsnorway/statbus/cli/cmd.commit=${COMMIT}' \
+        -X 'github.com/statisticsnorway/statbus/cli/cmd.build=${BUILD}'" \
       -o /sb \
       .
 

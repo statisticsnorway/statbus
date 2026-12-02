@@ -21,9 +21,22 @@ func isReleaseBuildVersion(v string) bool {
 	return releaseTagPattern.MatchString(v)
 }
 
+// isPublishedBuild is the decision for a binary: a release tag, or the
+// per-commit statbus-sb image (build "published", version = the commit's
+// 8-hex image label) that install.sh --commit installs. Both run the images
+// CI published for their version. A source build never carries "published",
+// so a shallow clone whose git describe falls back to a bare short SHA still
+// builds from the code on disk (5y6670 follow-up).
+func isPublishedBuild(version, build, sha string) bool {
+	if isReleaseBuildVersion(version) {
+		return true
+	}
+	return build == "published" && len(sha) >= 8 && version == sha[:8]
+}
+
 // isReleaseBuild reports the identity of THIS binary.
 func isReleaseBuild() bool {
-	return isReleaseBuildVersion(string(commitVersion))
+	return isPublishedBuild(string(commitVersion), build, string(commitSHA))
 }
 
 // Command groups drawn by ./sb --help (cobra AddGroup/GroupID).

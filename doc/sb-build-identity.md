@@ -36,7 +36,10 @@ All our services declare both `image:` and `build:`. Checked locally (tmp/392-co
 The `sb` binary carries the version it was built with:
 
 - `v2026.10.3-rc.01` (a tag) means a **release build**
-- `v2026.10.3-23-g34cd535ea` (a commit between tags) means a **source build**
+- `bbfbfb11` built by images.yaml (`cmd.build=published`, the per-commit `statbus-sb` image that
+  `install.sh --commit` installs) is treated like a release build: it runs that commit's published images
+- `v2026.10.3-23-g34cd535ea` (a commit between tags), or any build without `cmd.build=published`, means a
+  **source build**
 
 One function answers "release build or source build?", and every command that cares uses it: start,
 restart, and command visibility.

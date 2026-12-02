@@ -24,6 +24,12 @@ import (
 var (
 	version = "dev"
 	commit  = "unknown"
+	// build names where the binary was built. Only images.yaml's per-commit
+	// statbus-sb image passes "published" (cli/Dockerfile.sb BUILD); every
+	// source build (dev.sh, Makefile, go build) keeps "source". It lets a
+	// box installed with install.sh --commit, whose sb reports the bare
+	// commit label, run the published images of that commit (isReleaseBuild).
+	build = "source"
 )
 
 // Typed runtime build identity. Names mirror DB columns commit_sha /
