@@ -461,7 +461,17 @@ func maintenanceFlagContainerPath() string {
 // directory. The shared container repair fixes ownership without sudo.
 var ensureHostDirWritable = hostrepair.EnsureWritable
 
+// setMaintenance turns the maintenance page on or off through the upgrade's
+// Runtime (runtime.go). Call sites keep this name; the Docker runtime holds
+// the server implementation unchanged.
 func (d *Service) setMaintenance(active bool, content string) error {
+	return d.runtime().SetMaintenance(active, content)
+}
+
+// SetMaintenance is the server form of Runtime.SetMaintenance: it writes or
+// removes the flag file $HOME/statbus-maintenance/active.
+func (r dockerRuntime) SetMaintenance(active bool, content string) error {
+	d := r.d
 	// The flag file lives under $HOME/statbus-maintenance/ — the host directory
 	// bind-mounted into the proxy container at /statbus-maintenance. Caddy's
 	// @maintenance matcher checks `file /statbus-maintenance/active`; when this
