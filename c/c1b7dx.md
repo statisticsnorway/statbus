@@ -33,3 +33,5 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
 
 ## Notes
+
+Step 1 draft: doc/design/one-upgrader-inventory.md (owner review pending).
