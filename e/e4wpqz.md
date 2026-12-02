@@ -43,3 +43,4 @@ check 1: Rerun 04:39 on a fresh VM passed hardening (SERVER_FQDN from HARNESS_SI
 ## History
 - 2026-12-02T04:38 todo -> doing/active (take)
 - 2026-12-02T04:56 doing/active -> doing/review (review: snail ticked the last own check)
+- 2026-12-02T04:56 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
