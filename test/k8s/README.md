@@ -95,8 +95,6 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 
 ## Not covered yet
 
-The db pod killed during a snapshot or a restore, and a node restart during
-the migrate Job. A db pod that starts while the hold is set keeps
-PostgreSQL stopped (unit test in cli/internal/dbsupervise), and the
-resuming upgrader restores again; the cluster scenario for it is not
-written yet.
+A node restart during an upgrade step, and the upgrader pod killed during
+the snapshot or the restore copy (its resume repeats the copy; the
+scenario is not written yet).

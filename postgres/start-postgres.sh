@@ -2,21 +2,12 @@
 set -e
 
 # A one-off container of the db image runs its command instead of the
-# server: `docker compose run --rm db sb migrate up` (and the Kubernetes
-# migrate Job) execute sb against the running database and exit. Only no
-# command, or `postgres`, starts the server, so a one-off container never
-# opens a second postmaster on the data volume.
-if [ "$#" -gt 0 ] && [ "$1" != "postgres" ] && [ "$1" != "--serve" ]; then
+# server: `docker compose run --rm db sb migrate up` executes sb against the
+# running database and exits. Only no command, or `postgres`, starts the
+# server, so a one-off container never opens a second postmaster on the
+# data volume.
+if [ "$#" -gt 0 ] && [ "$1" != "postgres" ]; then
     exec "$@"
-fi
-
-# The server runs under sb db supervise (cli/internal/dbsupervise): sb is
-# the container's main process and runs this script again, with --serve, as
-# its child. The container stays up while PostgreSQL is stopped for an
-# upgrade snapshot or restore; SIGINT/SIGTERM reach sb, which gives
-# PostgreSQL a fast shutdown.
-if [ "${1:-}" != "--serve" ]; then
-    exec /usr/local/bin/sb db supervise -- "$0" --serve
 fi
 
 # Arguments for the postgres command, not including "postgres" itself.

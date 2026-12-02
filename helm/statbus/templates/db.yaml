@@ -51,9 +51,8 @@ spec:
             - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
           ports:
             - {name: postgres, containerPort: 5432}
-          # PID 1 is sb db supervise (start-postgres.sh re-execs under it):
-          # Kubernetes' SIGTERM becomes PostgreSQL's fast shutdown, as
-          # Compose's stop_signal SIGINT does.
+          # PostgreSQL is the main process (start-postgres.sh execs it); the
+          # image's STOPSIGNAL SIGINT makes a pod deletion its fast shutdown.
           readinessProbe:
             exec: {command: ["pg_isready", "-U", "postgres", "-h", "localhost"]}
             periodSeconds: 5
