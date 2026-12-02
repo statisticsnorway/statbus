@@ -1,7 +1,7 @@
 ---
 id: 4wpw0y
 title: "Database image ships sql_saga 1.17"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T21:49"
-doing_with: "ck1crs"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-02T23:04"
+done_at: "2026-12-02T23:04"
 ---
 
 ## Goal
@@ -52,3 +48,4 @@ check 3: Nautilus: ./dev.sh test fast 148/148 on the 1.17 image (304/307 green).
 - 2026-12-02T21:49 todo -> doing/active (take with ck1crs)
 - 2026-12-02T23:04 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T23:04 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-02T23:04 doing/review -> done (done); was doing_since: 2026-12-02T21:49; doing_with: ck1crs; review_by: rabbit; review_since: 2026-12-02T23:04
