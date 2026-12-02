@@ -1,6 +1,6 @@
 ---
 id: kxq0mr
-title: "A shipped row with an empty description is still refused a rename; a test asser…"
+title: "A shipped row with an empty description still refuses a rename"
 state: todo
 type: feature
 priority: "high"
