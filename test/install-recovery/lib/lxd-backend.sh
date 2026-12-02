@@ -842,6 +842,14 @@ _lxd_fork_from_base() {
     # Earlier prototype snapshots wrote /run/user/0 by expanding $(id -u) as
     # root. Append the actual statbus UID so nested login shells reach its bus.
     _lxd_host lxc exec "$name" -- bash -c 'echo "export XDG_RUNTIME_DIR=/run/user/1001" >> /home/statbus/.profile'
+    # A scenario owns the fork: the system's own package upgrades must not restart
+    # systemd, containerd or the resolver while StatBus installs (83j2ya). The hardened
+    # base installs unattended-upgrades (ops/setup-ubuntu-lts.sh) and every fork is a
+    # fresh boot, so its apt timers fire early. Stop them, and wait out an upgrade that
+    # already started, bounded, so the scenario begins on a quiet system.
+    # shellcheck disable=SC2016 # Expanded by the guest's bash, not here.
+    _lxd_host lxc exec "$name" -- bash -c 'systemctl stop apt-daily.timer apt-daily-upgrade.timer apt-daily.service apt-daily-upgrade.service 2>/dev/null || true; for i in $(seq 1 300); do pgrep -f "unattended-upgr|apt.systemd.daily" >/dev/null || exit 0; sleep 1; done; echo "unattended upgrade still running after 300 s" >&2; exit 1'
+    _lxd_mark "$name apt timers held, no unattended upgrade running"
     if [ "$checkpoint" = hardened-nothing-installed ]; then
         local i
         for ((i=0;i<90;i++)); do
@@ -905,6 +913,12 @@ lxd_capture_failure() {
         # the candidate row left no trace. Read the system journal by UID.
         echo "[capture] ==== statbus user units (system journal, _UID=1001) ===="
         _lxd_host lxc exec "$name" -- journalctl --no-pager -n 5000 _UID=1001 || true
+        # The fork's own system services that can restart systemd, containerd or the
+        # resolver under a scenario (83j2ya: rc.01's fleet lost DNS at 127.0.0.53 and
+        # containerd at once, 1.5 min after boot, with no StatBus cause in view).
+        echo "[capture] ==== system services that restart others (apt, unattended-upgrades, needrestart, resolved, containerd) ===="
+        _lxd_host lxc exec "$name" -- journalctl --no-pager -n 3000 -u apt-daily.service -u apt-daily-upgrade.service -u unattended-upgrades.service -u systemd-resolved.service -u containerd.service -u snapd.service || true
+        _lxd_host lxc exec "$name" -- bash -c 'tail -n 200 /var/log/unattended-upgrades/unattended-upgrades.log /var/log/apt/history.log 2>/dev/null' || true
         # The rows and every transition, with the actor that wrote it: this is
         # what says WHO moved a row, independently of any log line.
         echo "[capture] ==== public.upgrade and upgrade_state_log ===="
