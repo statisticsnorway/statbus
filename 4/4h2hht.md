@@ -69,5 +69,6 @@ check 4: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rul
 check 5: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 landed bf662a3 on master 2026-12-02: db: check functions mod11_weights_2_7 and luhn as one inlined expression…
 hibiscus review of bf662a388: accepted. mod11_weights_2_7 (2-18 digits) and luhn (2-19) spelled out per position so the planner inlines them: 5.1 s per million vs 53-84 s with the scalar subquery; regex alone 0.5 s. Positions beyond the value read '' -> 0 (substr with start <= 0). Waiting: Fast Tests on a SHA containing it.
+stallion: Fast Tests success on exercised-sha=bf662a388 (and on a187675 which contains c64fb01fa).
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
