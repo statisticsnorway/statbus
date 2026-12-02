@@ -41,5 +41,6 @@ app/src/app/search/filters/external-ident/external-ident-options.tsx (Conditiona
 Owner 2026-12-02 19:06 screenshot: the Identifiers button's applied badge reads 'tax_ident: asdfasdf', but the popover's input labels read 'Tax Identifier', 'Statistical Identifier' with no code. The labels in that popover are the main place to add the code.
 
 
+Delegated 2026-12-02 19:12 to a worker in statbus_test (hibiscus's slot, https://test.statbus.org:3031, next dev :3037); app-only change.
 ## History
 - 2026-12-02T19:11 todo -> doing/active (take with pprqev)
