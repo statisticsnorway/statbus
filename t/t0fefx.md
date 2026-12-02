@@ -1,7 +1,7 @@
 ---
 id: t0fefx
 title: "Search download gives data source, postal region and tags"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzh"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T18:42"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-02T18:56"
 ---
 
 ## Goal
@@ -48,3 +47,4 @@ landed dfd74fa on master 2026-12-02: app: search download gives data_source_code
 Review (hibiscus 18:56): accepted. dfd74fa1a: postal_region_code in Postal address, Data source and Tags as own groups, array columns as one comma-separated cell named as the import names them. Red 3 tests on 2e3d1f706, green 741/741.
 ## History
 - 2026-12-02T18:42 todo -> doing/active (take)
+- 2026-12-02T18:56 doing/active -> done (done); was doing_since: 2026-12-02T18:42
