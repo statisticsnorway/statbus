@@ -43,5 +43,6 @@ Timeline as the owner recalls it (to be confirmed by replication): (1) full inst
 Replication runs on the manual box, ops/manual-box.sh (Hetzner cx33, Ubuntu 26.04, stock 'ubuntu' login): up, then setup and install by the guide (ops/manual-box.sh guide), the driver's commands in the logged tmux session that ops/manual-box.sh ssh reattaches, so the owner connects to the same session and watches. manual-box.sh has no way to cut internet yet: add one (for example 'offline' / 'online' via a Hetzner firewall that drops all egress except the operator's SSH, the way an administrator cuts a server off) as part of this task. No manual box is running now (hcloud server list). down when the session ends.
 
 
+Delegated 2026-12-02 19:25 to a worker from statbus_test: prepare the manual box up to step 1 (full install on the stable channel by the guide) and add offline/online to ops/manual-box.sh, then stop and report ready; the owner watches from cutting the internet on, hibiscus takes over driving then.
 ## History
 - 2026-12-02T19:24 todo -> doing/active (take with pprqev)
