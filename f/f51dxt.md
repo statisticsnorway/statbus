@@ -31,3 +31,5 @@ app/src/app/search/filters/external-ident/external-ident-options.tsx (Conditiona
 - [ ] Checked in Chromium and Firefox on a slot with two identifier types
 
 ## Notes
+
+Owner 2026-12-02 19:06 screenshot: the Identifiers button's applied badge reads 'tax_ident: asdfasdf', but the popover's input labels read 'Tax Identifier', 'Statistical Identifier' with no code. The labels in that popover are the main place to add the code.
