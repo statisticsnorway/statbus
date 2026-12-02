@@ -145,3 +145,18 @@ resolve_commit_install_target() {
     INSTALL_TARGET_TAG=${TARGET_SHA:0:8}
     INSTALL_TARGET_KIND=commit
 }
+
+# How a scenario's own install.sh call selects its target. A tag is
+# STATBUS_INSTALL_VERSION (the operator's form); a commit is --commit SHA,
+# which install.sh accepts only as an argument. Scenarios splice
+# INSTALL_SELECT_ENV into their `export` list and INSTALL_SELECT_ARGS after
+# --non-interactive; both are safe inside single and double quotes.
+set_install_select() {
+    if [ "${INSTALL_TARGET_KIND:-tag}" = commit ]; then
+        INSTALL_SELECT_ENV="STATBUS_HARNESS_TARGET_COMMIT=$TARGET_SHA"
+        INSTALL_SELECT_ARGS="--commit $TARGET_SHA"
+    else
+        INSTALL_SELECT_ENV="STATBUS_INSTALL_VERSION=$INSTALL_TARGET_TAG"
+        INSTALL_SELECT_ARGS=""
+    fi
+}

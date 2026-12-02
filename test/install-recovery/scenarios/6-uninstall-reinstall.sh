@@ -7,10 +7,17 @@ VM_NAME="${1:-statbus-recovery-6-uninstall-reinstall}"
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 REPO_ROOT="$(cd "$LIB_DIR/../../.." && pwd)"
 source "$LIB_DIR/release-baseline.sh"
+source "$LIB_DIR/candidate-ref.sh"
+# A commit run names its target by INSTALL_TARGET_COMMIT (label: 8 hex).
+if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
+    resolve_commit_install_target "$REPO_ROOT" 6-uninstall-reinstall || exit 1
+else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 INSTALL_TARGET_TAG="${INSTALL_TARGET_TAG:-$(printf '%s\n' "$TARGET_TAGS" | select_release_baseline_from_tags v9999.99.999999)}"
 _release_tag_parts "$INSTALL_TARGET_TAG" >/dev/null
 TARGET_SHA=$(git -C "$REPO_ROOT" rev-parse "${INSTALL_TARGET_TAG}^{commit}")
+fi
+set_install_select
 [[ $TARGET_SHA == "$(git -C "$REPO_ROOT" rev-parse HEAD)" ]] || { echo 'Candidate tag must point at HEAD' >&2; exit 1; }
 source "$LIB_DIR/vm-bootstrap.sh"
 source "$LIB_DIR/assertions.sh"

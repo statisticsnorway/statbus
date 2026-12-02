@@ -14,12 +14,16 @@ source "$LIB_DIR/candidate-ref.sh"
 # target's label (INSTALL_TARGET_TAG) is then the commit's 8-hex version.
 if [ -n "${INSTALL_TARGET_COMMIT:-}" ]; then
     resolve_commit_install_target "$REPO_ROOT" 4-install-port-80-taken || exit 1
+    # A commit has no channel; the operator's command names it by --commit.
+    HARNESS_INSTALL_PRERELEASE_CHANNEL=0
+    EXPECTED_SELECT="--commit $TARGET_SHA --non-interactive"
 else
 TARGET_TAGS=$(git -C "$REPO_ROOT" tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$' || true)
 INSTALL_TARGET_TAG="${INSTALL_TARGET_TAG:-$(printf '%s\n' "$TARGET_TAGS" | select_release_baseline_from_tags v9999.99.999999)}"
 _release_tag_parts "$INSTALL_TARGET_TAG" >/dev/null
 TARGET_SHA=$(git -C "$REPO_ROOT" rev-parse "${INSTALL_TARGET_TAG}^{commit}")
 [ "$TARGET_SHA" = "$(git -C "$REPO_ROOT" rev-parse HEAD)" ] || { echo 'candidate tag must point at HEAD' >&2; exit 1; }
+EXPECTED_SELECT='--channel prerelease --non-interactive'
 fi
 source "$LIB_DIR/vm-bootstrap.sh"
 source "$LIB_DIR/assertions.sh"
@@ -48,7 +52,7 @@ VM_ROOT_EXEC systemctl disable --now apache2
 # Paste the exact command emitted in the refusal, including channel and answer paths.
 RERUN_COMMAND=$(printf '%s\n' "$REFUSAL_LINE" | sed 's/^.*Then run the same install command again: //')
 echo "rerun command: $RERUN_COMMAND"
-[[ "$RERUN_COMMAND" == *'curl -fsSL https://statbus.org/install.sh | env '* && "$RERUN_COMMAND" == *'STATBUS_ENV_CONFIG='* && "$RERUN_COMMAND" == *'STATBUS_USERS_FILE='* && "$RERUN_COMMAND" == *'bash -s -- --channel prerelease --non-interactive'* ]] || { cat "$FIRST_LOG" >&2; exit 1; }
+[[ "$RERUN_COMMAND" == *'curl -fsSL https://statbus.org/install.sh | env '* && "$RERUN_COMMAND" == *'STATBUS_ENV_CONFIG='* && "$RERUN_COMMAND" == *'STATBUS_USERS_FILE='* && "$RERUN_COMMAND" == *"bash -s -- $EXPECTED_SELECT"* ]] || { cat "$FIRST_LOG" >&2; exit 1; }
 VM_EXEC bash -c "cd ~ && $RERUN_COMMAND"
 if [ "${INSTALL_TARGET_KIND:-tag}" = commit ]; then
     VM_EXEC bash -c "cd ~/statbus && test \"\$(git rev-parse HEAD)\" = '$TARGET_SHA'"

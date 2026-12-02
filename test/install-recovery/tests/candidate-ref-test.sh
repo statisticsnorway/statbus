@@ -122,4 +122,17 @@ for runner in run-smoke run-forks run-arcs; do
     [ "$rc" = 2 ] && [[ "$err" == *"name FROM"* ]] || fail "$runner commit without FROM: rc=$rc $err"
 done
 pass "run-smoke, run-forks, run-arcs refuse a backward pair and a FROM-less commit before the host"
+
+# A scenario's own install.sh call names a commit by --commit and a tag by
+# STATBUS_INSTALL_VERSION.
+(
+    source "$ROOT/test/install-recovery/lib/candidate-ref.sh"
+    INSTALL_TARGET_KIND=commit TARGET_SHA=$HEAD_SHA INSTALL_TARGET_TAG=${HEAD_SHA:0:8}
+    set_install_select
+    [ "$INSTALL_SELECT_ARGS" = "--commit $HEAD_SHA" ] || exit 1
+    INSTALL_TARGET_KIND=tag INSTALL_TARGET_TAG=v2026.12.0-rc.2
+    set_install_select
+    [ "$INSTALL_SELECT_ENV" = STATBUS_INSTALL_VERSION=v2026.12.0-rc.2 ] && [ -z "$INSTALL_SELECT_ARGS" ]
+) || fail "set_install_select: commit -> --commit SHA, tag -> STATBUS_INSTALL_VERSION"
+pass "set_install_select: commit -> --commit SHA, tag -> STATBUS_INSTALL_VERSION"
 echo "candidate-ref-test: all passed"

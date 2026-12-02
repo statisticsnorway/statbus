@@ -1431,7 +1431,9 @@ upload_sb_to_vm() {
     [ "$name" = "$VM_NAME" ] || return 2
     if candidate_ref_is_commit_label "$LXD_CANDIDATE"; then
         # A commit has no release asset; its sb is the per-commit image's.
-        _lxd_host lxc exec "$name" -- sudo -i -u statbus bash -lc "set -e; docker pull -q ghcr.io/statisticsnorway/statbus-sb:$LXD_CANDIDATE >/dev/null; cid=\$(docker create ghcr.io/statisticsnorway/statbus-sb:$LXD_CANDIDATE); docker cp \$cid:/sb /home/statbus/sb-candidate; docker rm \$cid >/dev/null; chmod 0755 /home/statbus/sb-candidate"
+        # A fixed container name, not $(docker create): sudo -i re-quotes the
+        # command and a command substitution never reaches the guest shell.
+        _lxd_host lxc exec "$name" -- sudo -i -u statbus bash -lc "set -e; docker pull -q ghcr.io/statisticsnorway/statbus-sb:$LXD_CANDIDATE >/dev/null; docker rm -f s2-sb-candidate >/dev/null 2>&1 || true; docker create --name s2-sb-candidate ghcr.io/statisticsnorway/statbus-sb:$LXD_CANDIDATE >/dev/null; docker cp s2-sb-candidate:/sb /home/statbus/sb-candidate; docker rm s2-sb-candidate >/dev/null; chmod 0755 /home/statbus/sb-candidate"
     else
     _lxd_host lxc exec "$name" -- sudo -i -u statbus bash -lc "curl -fL --retry 3 -o /home/statbus/sb-candidate https://github.com/statisticsnorway/statbus/releases/download/$LXD_CANDIDATE/sb-linux-amd64 && chmod 0755 /home/statbus/sb-candidate"
     fi
