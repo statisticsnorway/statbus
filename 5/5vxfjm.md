@@ -1,7 +1,7 @@
 ---
 id: 5vxfjm
 title: "An import job writes as its user's role"
-state: "doing"
+state: "done"
 type: spike
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzq"
 created: 2026-11-21
 updated: 2026-11-21
-doing_since: "2026-11-21T09:49"
-stage: "waiting"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_on: "a free slot of its own (statbus_a or statbus_b) to build it on master, independent of the map work; owner request 1, 2026-11-27"
-waiting_since: "2026-11-27T11:07"
-waiting_asked_by: "hibiscus"
+done_at: "2026-12-02T02:23"
 ---
 
 ## Goal
@@ -67,6 +63,7 @@ check 5: 1df954648: migration 20261202012538 runs analysis+processing as the job
 check 9: Full BRREG selection (4924 LU + 24027 ES, 24026 imported, 1 row error on missing country, same on master) as test.regular and test.admin: every enterprise/legal_unit/establishment/external_ident/location/activity/contact/stat_for_unit row stamped with the job user, no refusals. Wall time, quiet machine: branch 78.3s regular / 77.8s admin; master 78.0s / 76.8s. Under heavy load earlier: branch 14m21s/14m53s, master 14m47s/14m50s. No measurable difference. Logs tmp/5vxfjm/norway-timing-round*.log in statbus_a.
 landed 1df9546 on master 2026-12-02: import: an import job writes as its user's role (5vxfjm)
 check 8: Pushed 1df954648 to master. CI on 1df954648: Go Test, Harness Selftest, app build & lint, Images, Push on master all success; its Fast Tests run was cancelled when two commits landed on top (concurrency). Fast Tests and every other workflow on descendant 287af0ee3 (includes 1df954648): all success.
+Reflection (open, 2026-12-02, turkey): The brief said 'SET LOCAL ROLE, RESET ROLE inside the transaction, as the prototype showed'; RESET was wrong for callers already under a role (tests, scripts), and jobs without a user_id exist. Restoring the caller's saved role fixed it. Otherwise nothing.
 ## History
 - 2026-11-21T09:49 todo -> doing/active (take)
 - 2026-11-21T20:10 handed to hibiscus: buffalo's session ended (closed 2026-11-21 10:29)
@@ -76,3 +73,4 @@ check 8: Pushed 1df954648 to master. CI on 1df954648: Go Test, Harness Selftest,
 - 2026-11-27T11:07 request 1 acknowledged by hibiscus
 - 2026-11-27T11:07 request 1 in progress by hibiscus: hug task check 5vxfjm 4 "Owner 2026-11-27 11:06 (request 1): build it. 'When either Statbus A or Statbus B is available, maybe this one could be…"
 - 2026-11-27T11:07 resolved request 1 by hibiscus
+- 2026-12-02T02:23 doing/waiting -> done (done); was doing_since: 2026-11-21T09:49; waiting_asked_by: hibiscus; waiting_on: a free slot of its own (statbus_a or statbus_b) to build it on master, independent of the map work; owner request 1, 2026-11-27; waiting_since: 2026-11-27T11:07
