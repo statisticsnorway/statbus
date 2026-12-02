@@ -550,7 +550,20 @@ func SetDatabaseReadOnly(ctx context.Context, conn *pgx.Conn, readOnly bool) (st
 // dbVolumeName returns the Docker named volume for PostgreSQL data.
 // Derived from COMPOSE_INSTANCE_NAME in .env (e.g., "statbus-speed-db-data").
 func (d *Service) dbVolumeName() string {
-	envPath := filepath.Join(d.projDir, ".env")
+	pgdata, _ := d.runtime().DataPaths()
+	return pgdata
+}
+
+// DataPaths is the server form of Runtime.DataPaths: pgdata is the Docker
+// volume holding the database (<COMPOSE_INSTANCE_NAME>-db-data), which the
+// snapshot copy mounts through a helper container; snapshots is
+// $HOME/statbus-upgrade-snapshots.
+func (r dockerRuntime) DataPaths() (pgdata, snapshots string) {
+	return r.dbVolumeName(), SnapshotRoot(os.Getenv("HOME"))
+}
+
+func (r dockerRuntime) dbVolumeName() string {
+	envPath := filepath.Join(r.projDir, ".env")
 	if f, err := dotenv.Load(envPath); err == nil {
 		if name, ok := f.Get("COMPOSE_INSTANCE_NAME"); ok {
 			return name + "-db-data"
@@ -565,7 +578,8 @@ func (d *Service) dbVolumeName() string {
 // dirs from before the migration may still be present and are reaped by the
 // reconcile orphan pass.
 func (d *Service) backupRoot() string {
-	return SnapshotRoot(os.Getenv("HOME"))
+	_, snapshots := d.runtime().DataPaths()
+	return snapshots
 }
 
 // Managed backup dir names (CHANGE 2 / task #12). The persistent rsync snapshot
