@@ -63,10 +63,6 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: shm, mountPath: /dev/shm}
-            - {name: pgconf, mountPath: /etc/postgresql/postgresql.conf, subPath: postgresql.conf}
-            - {name: pgconf, mountPath: /etc/postgresql/pg_hba.conf, subPath: pg_hba.conf}
-            - {name: pgconf, mountPath: /docker-entrypoint-initdb.d/init-db.sh, subPath: init-db.sh}
-            - {name: pgconf, mountPath: /usr/local/bin/start-postgres.sh, subPath: start-postgres.sh}
       volumes:
         # PVC db-data (upgrader.yaml): a plain claim, not a claim template,
         # so the upgrader pod that anchors it exists before the db does.
@@ -74,5 +70,3 @@ spec:
           persistentVolumeClaim: {claimName: db-data}
         - name: shm
           emptyDir: {medium: Memory, sizeLimit: {{ (include "statbus.db" . | fromYaml).shmSize }}}
-        - name: pgconf
-          configMap: {name: statbus-postgres-files, defaultMode: 0755}

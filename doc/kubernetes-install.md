@@ -58,7 +58,7 @@ pushes to it with the same key (Secret `statbus-site-deploy-key`).
 ```
 values-site.yaml          commitShort (the version) and the site's chart values
 chart/                    helm/statbus of that version (sb k8s seal copies it)
-objects/*.json            ConfigMaps (Caddy, postgres files, maintenance page)
+objects/*.json            ConfigMaps (Caddy, maintenance page); PostgreSQL's files are the db image's own
 objects/*.sops.json       Secrets, SOPS-encrypted for the age recipient
 .sops.yaml                the age recipient
 ```
