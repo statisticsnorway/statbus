@@ -35,7 +35,7 @@ import_data_state: pending, analysing, analysed, processing, processed, error; i
 ## Acceptance
 - [x] A SQL test: a job with OK, warning and error rows approved as 'OK rows' processes only the OK rows and marks the warning rows skipped; approved as 'OK and warning rows' it processes both; red before, green after
 - [x] The job list and the data page show both buttons with their row counts, and the job records which was chosen; checked in Chromium and Firefox
-- [ ] A job approved as 'OK rows' shows its skipped warning rows with their warnings, and they can be downloaded to fix and load again
+- [x] A job approved as 'OK rows' shows its skipped warning rows with their warnings, and they can be downloaded to fix and load again
 
 ## Notes
 
@@ -46,5 +46,6 @@ Decision revised (hibiscus 19:29, owner: fit the existing design): no new state.
 3427ec64e (claude-opus-5-5): migration 20261202192742 adds import_job.approved_rows (import_job_approved_rows ok|ok_and_warning), approved_by_user_id (set by state_change_before from auth.uid()), held_back_warning_row_count; import_job_process 'approved' holds back analysed use-rows with warnings as action=skip,state=error (no new state, per hibiscus). App: two approve buttons with counts on job list menu and data page; data page 'held back' filter + download filter=held_back. Logs tmp/q1xhg4-*.
 check 1: test/sql/453: red on master (tmp/q1xhg4-test-453-red.log: column approved_rows does not exist); green after (tmp/q1xhg4-test-453-green.log): OK-rows job imports C01 only, W01 action skip/state error/warnings kept, held_back=1, pct 100; OK-and-warning job imports C01+W01; E01 error in both. 347/426/438/452 green; fast: only 002/015/016 snapshots, updated.
 check 2: e2e app/tests/e2e/import-review-approves-ok-rows.spec.ts passes in Chromium (tmp/q1xhg4-e2e-chromium.log) and Firefox (tmp/q1xhg4-e2e-firefox.log): job list menu shows 'Approve OK rows (1)' / 'Approve OK and warning rows (2)', data page shows both beside Reject; job records approved_rows=ok, approved_by=e2e.admin.
+check 3: Same e2e: after 'Approve OK rows', data page '1 held back' filter shows only the warning row with its 'missing' warning; /api/import/download?filter=held_back CSV contains only that row.
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
