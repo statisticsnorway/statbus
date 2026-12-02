@@ -39,6 +39,7 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 - [ ] The admin page writes and recognises the simple forms, shows custom expressions in the tester, and the tester's results match import analysis for the same samples; checked in Chromium and Firefox
 - [ ] SQL test: an import with values passing and failing the type's expression gives errors with the type's message in the identifier's column; red on master
 - [ ] A large import with a rule set is measured against the same import without one; the cost is recorded
+- [ ] A person editing an identifier to a value failing its type's expression is refused with the type's message; an exemption records who, when and why and is listed on the type's admin page
 
 ## Notes
 
