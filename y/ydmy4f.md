@@ -38,5 +38,6 @@ test/sql/356_statbus_614_full_refresh_batch_size.sql builds 3000 enterprises + 3
 ## Notes
 
 
+hibiscus 04:13: 30 isolated runs of 356 on fresh template clones, load 15-19: all 6-7 s (tmp/ydmy4f/times.log), so 356 alone is not slow. In the three slow local suites 357 and 358 were slow too (357: 506-515 s vs 13 s; 358: 103-109 s vs 9 s), all in the shared fast-suite DB after 354/355, so the cause is the shared DB's state built by earlier tests (dead tuples, missing analyze, or a session-level setting), not 356's own SQL. Now running the fast suite with 5 s samples of activity, dead tuples and autovacuum from 355 on (tmp/ydmy4f/suite.sh).
 ## History
 - 2026-12-02T04:08 todo -> doing/active (take)
