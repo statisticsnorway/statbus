@@ -1,15 +1,20 @@
 ---
 id: ydmy4f
 title: "Test 356 sometimes takes 100x its normal time, cancelling Fast Tests"
-state: todo
+state: "doing"
 type: bug
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T04:08"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ test/sql/356_statbus_614_full_refresh_batch_size.sql builds 3000 enterprises + 3
 - [ ] After the fix, 356 run 30 times in a row on a loaded machine stays under 30 s every time (log in tmp/)
 
 ## Notes
+
+
+## History
+- 2026-12-02T04:08 todo -> doing/active (take)
