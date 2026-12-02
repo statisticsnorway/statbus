@@ -42,6 +42,14 @@ func dispatchInstallStateWithLock(projDir string, state install.State, detail *i
 		}
 		return true, fmt.Errorf("upgrade in progress; wait for it to finish")
 	case install.StateScheduledUpgrade:
+		// ck1crs: without internet the scheduled upgrade cannot download its
+		// ./sb and images. The install repairs the box as it is instead, and
+		// its completion supersedes the scheduled row with that reason
+		// (completeInstallUpgradeRow), so ./sb install heals in one run.
+		if err := probeScheduledUpgradeUpstream(); err != nil {
+			fmt.Printf("The scheduled upgrade cannot run: %v.\nRepairing this installation as it is; the scheduled upgrade will be superseded. Schedule it again once the internet is back.\n", err)
+			return false, nil
+		}
 		return true, runInlineUpgradeScheduledWithLock(projDir, detail, adopted)
 	case install.StateRestoreReattemptable:
 		return true, runInlineRestoreReattemptWithLock(projDir, detail, adopted)
@@ -834,4 +842,11 @@ func upgradeUnitCrashLooping(projDir string) (string, bool) {
 		return instance, true
 	}
 	return instance, false
+}
+
+// probeScheduledUpgradeUpstream reports whether a scheduled upgrade could
+// download its ./sb and images right now (upgrade.ProbeUpstream). Tests
+// replace it.
+var probeScheduledUpgradeUpstream = func() error {
+	return upgrade.ProbeUpstream(context.Background(), upgrade.UpstreamReleaseHost, upgrade.UpstreamImageHost)
 }

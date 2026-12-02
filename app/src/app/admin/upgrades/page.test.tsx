@@ -13,7 +13,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { Provider, createStore } from "jotai";
 import { SWRConfig } from "swr";
-import UpgradesPage, { type Upgrade } from "./page";
+import UpgradesPage, {
+  type Upgrade,
+  installIsLatestChange,
+  installLogPath,
+} from "./page";
 import { artifactSHAAtom, runningIdentityAtom } from "@/atoms/running-identity";
 import type { RunningIdentity } from "@/lib/running-identity";
 import type { SystemInfoRow } from "./install-failure-banner";
@@ -110,7 +114,7 @@ const systemInfoRows: SystemInfoRow[] = [
   { key: "upgrade_channel", value: "prerelease", updated_at: "2026-10-07" },
   {
     key: "install_last_at",
-    value: "2026-10-06T08:30:49Z",
+    value: "2026-10-08T08:30:49Z",
     updated_at: "2026-10-06",
   },
   {
@@ -365,4 +369,50 @@ test("the serving card and an upgrade card name who scheduled the upgrade", () =
   });
   expect(html).toMatch(/Scheduled: [^<]+ by erik@example\.org</);
   expect(html).toMatch(/Scheduled: [^<]+ by operator-445</);
+});
+
+// ck1crs: an upgrade completed after the last ./sb install has its own log;
+// the install's line leaves the serving card then, and an install that came
+// later stays on it.
+test("the last ./sb install shows on the serving card only when it came after that release", () => {
+  const upgradedLater = makeUpgrade({
+    ...runningRow,
+    completed_at: "2026-10-09T09:52:00Z",
+  });
+  expect(
+    renderPage({ currentRows: [upgradedLater], rows: [upgradedLater] })
+  ).not.toContain("Last ./sb install invocation:");
+  expect(installIsLatestChange("2026-10-08T08:30:49Z", upgradedLater)).toBe(
+    false
+  );
+  expect(installIsLatestChange("2026-10-10T00:00:00Z", upgradedLater)).toBe(
+    true
+  );
+  expect(installIsLatestChange("2026-10-06T08:30:49Z", undefined)).toBe(true);
+});
+
+test("an install log is named in the folder it was written to", () => {
+  expect(installLogPath("0-v2026.12.2-rc.01-20261202T210149Z.log")).toBe(
+    "tmp/upgrade-logs/0-v2026.12.2-rc.01-20261202T210149Z.log"
+  );
+  expect(installLogPath("v2026.10.0-rc.16-20261006T083000Z.log")).toBe(
+    "tmp/install-logs/v2026.10.0-rc.16-20261006T083000Z.log"
+  );
+});
+
+test("a check that could not reach GitHub says so in the header", () => {
+  systemInfoRows.push({
+    key: "upgrade_last_discover_error",
+    value:
+      "cannot reach github.com: this server has no connection to the internet (connection refused)",
+    updated_at: "2026-10-07",
+  });
+  try {
+    const html = renderPage({ currentRows: [runningRow], rows: [runningRow] });
+    expect(html).toContain(
+      "Check failed: cannot reach github.com: this server has no connection to the internet"
+    );
+  } finally {
+    systemInfoRows.pop();
+  }
 });

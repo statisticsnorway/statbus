@@ -350,7 +350,10 @@ func apiRuleOracle(releases []apiRelease, channel string) (string, error) {
 func TestEveryDiscoveryPathFiltersByChannel_STATBUS291(t *testing.T) {
 	src := readUpgradeServiceSource(t)
 
-	discoverers := functionsCalling(t, src, "DiscoverTagsViaGit(")
+	// discover reaches git through fetchReleaseTags (upstream.go), which adds
+	// the reachability probe in front of DiscoverTagsViaGit.
+	discoverers := append(functionsCalling(t, src, "DiscoverTagsViaGit("),
+		functionsCalling(t, src, "fetchReleaseTags(")...)
 	if len(discoverers) < 2 {
 		// Zero-scope guard: a scan that finds nothing must fail rather than
 		// pass. Both known discoverers (discover, RunCheck) must be found, or

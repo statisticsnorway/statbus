@@ -4125,11 +4125,27 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 	if err != nil {
 		return fmt.Errorf("retire interrupted attempts after successful install: %w", err)
 	}
+	// ck1crs: a successful ./sb install is the operator's repair of this box in
+	// its current state. An upgrade still scheduled from before it (the install
+	// could not run it, e.g. without internet) is superseded and says so, so it
+	// never starts later by itself; the operator schedules it again if wanted.
+	supersededScheduled, err := tx.Exec(ctx, `UPDATE public.upgrade
+		SET state = 'superseded',
+		    superseded_at = clock_timestamp(),
+		    error = $2
+		WHERE state = 'scheduled' AND commit_sha <> $1`, sha,
+		fmt.Sprintf("Not started: superseded by the install of %s that ran while it waited. Schedule it again to run it.", version))
+	if err != nil {
+		return fmt.Errorf("supersede scheduled upgrades after successful install: %w", err)
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
 	if retired.RowsAffected() > 0 {
 		fmt.Printf("  Superseded %d interrupted upgrade attempt(s) after successful install\n", retired.RowsAffected())
+	}
+	if supersededScheduled.RowsAffected() > 0 {
+		fmt.Printf("  Superseded %d scheduled upgrade(s) this install did not run; schedule again to run one\n", supersededScheduled.RowsAffected())
 	}
 	if unchanged {
 		fmt.Printf("  Installed version %s already recorded in upgrade table (no change)\n", version)

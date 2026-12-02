@@ -223,6 +223,18 @@ var rewindAudit = map[siteKey]rewindDisposition{
 			"snapshot restore follows this success bookkeeping. Any later upgrade captures these dispositions " +
 			"in its own new snapshot.",
 	},
+	{"cli/cmd/install.go", "UPDATE", "error,state,superseded_at"}: {
+		Class: classSuccessPathOnly, Count: 1,
+		Why: "ck1crs: supersedes upgrades still scheduled when a normal install succeeds, in the same " +
+			"successful install transaction, under its owned filesystem mutex after all ordinary install " +
+			"steps succeeded. A scheduled row has no snapshot; failed/dev/bypass paths do not enter this hook, " +
+			"and no snapshot restore follows this success bookkeeping.",
+	},
+	{"cli/internal/upgrade/upstream.go", "UPDATE", "error,started_at,state"}: {
+		Class: classOutsideWindow, Count: 1,
+		Why: "ck1crs: a scheduled upgrade that cannot reach the internet fails before its claim, so before " +
+			"any flag, maintenance window or snapshot exists; no restore can follow it.",
+	},
 	{"cli/cmd/install_ledger_repair.go", "UPDATE", "completed_at,state,superseded_at"}: {
 		Class: classSuccessPathOnly, Count: 1,
 		Why: "D retracts an attributed overtaken completion in the same normal-success install transaction as B, " +

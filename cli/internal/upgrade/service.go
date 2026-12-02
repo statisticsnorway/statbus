@@ -6163,7 +6163,20 @@ func (d *Service) discover(ctx context.Context) {
 	// continuously following master, which no box should do unattended.)
 
 	// Use git fetch for discovery — no API rate limit, no GITHUB_TOKEN needed.
-	tags, err := DiscoverTagsViaGit(d.projDir)
+	// fetchReleaseTags probes github.com first, so a server without internet
+	// answers in seconds, and keeps the watchdog heartbeat going while the
+	// fetch runs (ck1crs: a dropped fetch used to block this goroutine past
+	// WatchdogSec and systemd killed the service in a loop).
+	tags, err := fetchReleaseTags(ctx, d.projDir, func() { emitHeartbeat(d.projDir) })
+	if err != nil {
+		d.stampDiscoverOutcome(ctx, err)
+	}
+	var unreachable *UpstreamUnreachableError
+	if errors.As(err, &unreachable) {
+		// Registry checks need the same internet; nothing else changes.
+		fmt.Printf("Discovery: %v\n", err)
+		return
+	}
 	if err != nil {
 		fmt.Printf("Discovery error: %v\n", err)
 		// STATBUS-345 (rc.10 forensics): a GitHub tag-fetch failure must not
@@ -6396,16 +6409,11 @@ func (d *Service) discover(ctx context.Context) {
 	d.supersedeBelowInstalled(ctx)
 
 	// Record last-discover timestamp for the admin UI "Last checked" display.
-	// Best-effort — ignore error so observability noise never blocks the main path.
 	// WRITTEN BEFORE the background pre-download: the admin-UI check resolves on
 	// this timestamp, so the pre-download must not delay it. Previously the
 	// (synchronous, oldest-first, 3-at-a-time) pre-download ran first and pushed
 	// this write minutes later — the "Checking…" spin (STATBUS-047 B1).
-	_ = d.execObserved(ctx, "discover: stamp upgrade_last_discover_at",
-		`INSERT INTO public.system_info (key, value, updated_at)
-		 VALUES ('upgrade_last_discover_at', now()::text, now())
-		 ON CONFLICT (key) DO UPDATE
-		   SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`)
+	d.stampDiscoverOutcome(ctx, nil)
 
 	// Background pre-download runs LAST, after the check has answered. It pulls
 	// only the single newest candidate newer than installed (preDownloadImages).
@@ -8289,6 +8297,18 @@ func (d *Service) executeScheduled(ctx context.Context, artifactsChecked ...bool
 	if IsFlockHeld(d.projDir) {
 		fmt.Printf("Scheduled upgrade id=%d: another live actor holds the upgrade marker flock; leaving it scheduled.\n", id)
 		return
+	}
+
+	// ck1crs: an upgrade downloads its ./sb and images from the internet. On a
+	// server without it the upgrade fails here, at once, with the reason on its
+	// row, instead of waiting scheduled until the network returns and then
+	// starting by itself long after the person who scheduled it moved on.
+	// A local-channel box builds its own images and needs no internet.
+	if d.channel != "local" {
+		if err := ProbeUpstream(ctx, UpstreamReleaseHost, UpstreamImageHost); err != nil {
+			d.failScheduledUnreachable(ctx, id, err)
+			return
+		}
 	}
 
 	// Claim immediately: mark started_at + state='in_progress' so the UI

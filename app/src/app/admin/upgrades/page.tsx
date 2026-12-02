@@ -385,6 +385,12 @@ export default function UpgradesPage() {
   const lastDiscoverAt = systemInfo?.find(
     (s) => s.key === "upgrade_last_discover_at"
   )?.value;
+  // Why the last check could not finish, e.g. "cannot reach github.com: ...".
+  // The upgrade service writes it with upgrade_last_discover_at and removes it
+  // when a check succeeds, so its presence is the current answer.
+  const lastDiscoverError = systemInfo?.find(
+    (s) => s.key === "upgrade_last_discover_error"
+  )?.value;
 
   // Schedule-check completion-detection effect (SSE-driven). When
   // `lastDiscoverAt` updates past the value captured at click time, the
@@ -549,6 +555,14 @@ export default function UpgradesPage() {
               {new Date(lastDiscoverAt).toLocaleString()}
             </strong>
           </span>
+        )}
+        {lastDiscoverError && (
+          <Badge
+            className="bg-red-100 text-red-800"
+            data-testid="discover-error"
+          >
+            Check failed: {lastDiscoverError}
+          </Badge>
         )}
         {diskFree !== null && diskFree > 10 && (
           <span>
@@ -1071,30 +1085,32 @@ function RunningCard({
           </p>
         )}
 
-        <p className="text-xs text-muted-foreground">
-          {installLastAt ? (
-            <>
-              <span className="font-medium text-foreground">
-                Last ./sb install invocation:
-              </span>{" "}
-              {new Date(installLastAt).toLocaleString()}
-              {installLastLogRelativeFilePath && (
-                <>
-                  {" "}
-                  (log:{" "}
-                  <span className="font-mono">
-                    tmp/install-logs/{installLastLogRelativeFilePath}
-                  </span>
-                  )
-                </>
-              )}
-            </>
-          ) : (
-            <span className="italic">
-              (no ./sb install invocation recorded)
-            </span>
-          )}
-        </p>
+        {!(installLastAt && !installIsLatestChange(installLastAt, row)) && (
+          <p className="text-xs text-muted-foreground">
+            {installLastAt ? (
+              <>
+                <span className="font-medium text-foreground">
+                  Last ./sb install invocation:
+                </span>{" "}
+                {new Date(installLastAt).toLocaleString()}
+                {installLastLogRelativeFilePath && (
+                  <>
+                    {" "}
+                    (log:{" "}
+                    <span className="font-mono">
+                      {installLogPath(installLastLogRelativeFilePath)}
+                    </span>
+                    )
+                  </>
+                )}
+              </>
+            ) : (
+              <span className="italic">
+                (no ./sb install invocation recorded)
+              </span>
+            )}
+          </p>
+        )}
 
         {/* The serving release's log opens by itself only when its upgrade
             failed or was rolled back, the same rule as history cards; a healthy
@@ -1121,6 +1137,28 @@ function RunningCard({
       </CardContent>
     </Card>
   );
+}
+
+/** The last ./sb install belongs on the serving release's card only when it
+ *  came after that release was installed. An upgrade completed since then has
+ *  its own log, and an older install's log beside it would read as that
+ *  upgrade's (ck1crs). */
+export function installIsLatestChange(
+  installLastAt: string,
+  row: Pick<Upgrade, "completed_at"> | null | undefined
+): boolean {
+  if (!row?.completed_at) return true;
+  return new Date(installLastAt) >= new Date(row.completed_at);
+}
+
+/** Where an install's log file lives. An install that found an upgrade row
+ *  writes an upgrade log named "0-<version>-<time>.log" under
+ *  tmp/upgrade-logs/; a plain install writes under tmp/install-logs/
+ *  (cli/internal/upgrade/progress.go NewUpgradeLog / NewInstallLog). */
+export function installLogPath(relPath: string): string {
+  return relPath.startsWith("0-")
+    ? `tmp/upgrade-logs/${relPath}`
+    : `tmp/install-logs/${relPath}`;
 }
 
 /** Fetches the upgrade's log file from Caddy (/upgrade-logs/<relPath>) when
