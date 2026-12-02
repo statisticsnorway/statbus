@@ -4,13 +4,6 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect, rest, startImportJob } from "./fixtures";
 
-const definition = "establishment_for_lu_job_provided";
-
-async function setStrategy(page: Page, strategy: string) {
-  const r = await page.request.patch(`/rest/import_definition?slug=eq.${definition}`, { data: { strategy } });
-  expect(r.ok(), `set strategy ${strategy}: ${r.status()}`).toBeTruthy();
-}
-
 // dbmsxy check 7: the job's data view shows the data columns of the steps that ran for the job,
 // and names the skipped steps with their reason in one line above the table. A file of tax_ident,
 // latitude and longitude runs the physical location step and skips postal location, activities,
@@ -20,15 +13,7 @@ test("the data view of a coordinates-only job shows the columns of the steps tha
   e2eMarker,
 }) => {
   test.setTimeout(240_000);
-  // As test 442: the definition updates existing units only, so a file without name or link is
-  // accepted. The definition's strategy is restored afterwards.
-  const [before] = await rest<{ strategy: string }[]>(page, `import_definition?select=strategy&slug=eq.${definition}`);
-  await setStrategy(page, "update_only");
-  try {
-    await checkDataView(page, e2eMarker);
-  } finally {
-    await setStrategy(page, before.strategy);
-  }
+  await checkDataView(page, e2eMarker);
 });
 
 async function checkDataView(page: Page, e2eMarker: string) {
@@ -37,6 +22,10 @@ async function checkDataView(page: Page, e2eMarker: string) {
   const file = join(mkdtempSync(join(tmpdir(), "dbmsxy-")), "coordinates.csv");
   writeFileSync(file, "tax_ident,latitude,longitude\n811545082,58.123456,8.234567\n");
   await page.locator("#file-upload").setInputFiles(file);
+  // As test 442: the job updates existing units only, so a file without name or link is accepted.
+  // Which units a job may touch is its own choice, under Advanced (owner 2026-12-02 13:44).
+  await page.locator('[data-upload-mode-option="advanced"]').click();
+  await page.locator('[data-units-option="update_only"]').check();
   const upload = page.waitForResponse((r) => r.url().includes("/api/import/upload"));
   await page.getByRole("button", { name: /^Upload/ }).click();
   expect((await upload).status()).toBe(200);
