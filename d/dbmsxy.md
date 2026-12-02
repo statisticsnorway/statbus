@@ -4,7 +4,7 @@ title: "An import can update only the columns a file gives, on existing units"
 state: "doing"
 type: feature
 priority: "high"
-assignee: ["rabbit"]
+assignee: ["flamingo"]
 labels: []
 group: ""
 rank: "00000000000s"
