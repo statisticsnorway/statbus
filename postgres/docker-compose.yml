@@ -61,9 +61,12 @@ services:
       # migrate up`) reaches the database on the container network
       # (cli/internal/dbroute FromFile).
       STATBUS_DB_HOST: db
+      DB_SUPERVISOR_TOKEN: ${DB_SUPERVISOR_TOKEN:?DB_SUPERVISOR_TOKEN must be set in the generated .env}
       STATBUS_DB_PORT: "5432"
     volumes:
       - statbus-db-data:/var/lib/postgresql/data
+      # Pre-upgrade snapshots taken by sb db supervise.
+      - statbus-db-backup:/var/lib/postgresql/backup
       - ./postgresql.conf:/etc/postgresql/postgresql.conf:ro
       - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
       - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
@@ -93,3 +96,7 @@ volumes:
     # On Linux: identical performance to bind mount (same kernel bind mount syscall).
     # Backup: upgrade service uses docker run alpine rsync from this volume to backup dir.
     name: ${COMPOSE_INSTANCE_NAME:?}-db-data
+  statbus-db-backup:
+    # Pre-upgrade snapshot of statbus-db-data (sb db supervise). Its own
+    # volume, so a snapshot never shares a disk-full with the live data.
+    name: ${COMPOSE_INSTANCE_NAME:?}-db-backup
