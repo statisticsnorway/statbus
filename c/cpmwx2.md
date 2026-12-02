@@ -47,5 +47,6 @@ check 1: Owner 2026-12-01 22:26: two literal functions. public.import_job_clone_
 Check 1 answered by the owner in chat 2026-12-01 22:26: SQL public.import_job_clone_settings and public.import_job_clone_settings_and_upload; palette labels 'Clone settings…' and 'Clone settings and upload…'. 'Clone' alone and public.import_job_clone go away.
 
 
+e2e stall diagnosed: import-data-view job stayed upload_completed because the owner's clone job 211 sat in waiting_for_review, which holds later jobs in the queue by design. Rejected 211 (review clone, to be cleaned); data-view spec then passed. Clone spec: toast title appears twice (live region), assertion uses .first().
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
