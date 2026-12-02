@@ -48,6 +48,18 @@ Decided: S-A (above). S-B and S-C are not pursued.
 
 ## Built and run, night of 2026-12-01/02 (branch feat/k8s-prototype)
 
+**Morning summary.** Branch `feat/k8s-prototype` is rebased on master. Its 59 commits (none reach master) take a site from nothing to serving, upgrade it, and recover it, on both supported stacks, with one CLI (`sb k8s render|seal|apply|upgrade`), one chart, and the same images and generated configuration as Compose. The Kubernetes gate scenarios in [test/k8s](../../test/k8s/README.md) pass on k3s+Flux and k3s+Traefik+Argo CD: happy upgrade, missing images, upgrader killed after its commit, failed migration with data restored, upgrader killed during its rollback. Compose keeps working: Go suite green, fast SQL suite 150/150 on the new db image.
+
+Ready to merge after review (changes Compose too, so it needs the release gates):
+- db image: `setpriv`, no baked credentials, carries `sb`, migrations, dbseed and the chart; `sb db supervise` as PID 1 (Compose and Kubernetes).
+- `start-postgres.sh` runs a given command instead of a second server (`docker compose run --rm db sb ...`).
+- `dbroute`: container-network endpoint from `STATBUS_DB_HOST/PORT`.
+- New credential `DB_SUPERVISOR_TOKEN`; Compose gets a `<instance>-db-backup` volume.
+
+Kubernetes-only, additive (no effect on Compose sites): `cli/internal/k8s`, `cli/cmd/k8s.go`, `helm/statbus`, `ops/k8s/*`, `test/k8s`, the install guide.
+
+Open for the owner (one question each, asked on the tickets): D4 repository location (built against a URL, tested with in-cluster Soft Serve); D5 the GitOps grant as an admin-applied manifest (as built); D6 the upgrade order (as built, section below); whether the standalone upgrader moves its snapshot to the supervisor (a968t2); N2 below.
+
 The prototype's stand-ins are replaced by product code, and each piece ran on the Argo box from a clean namespace. The findings tables further down are kept as they were; this section says what changed.
 
 | Piece | What it is now | Evidence |
@@ -58,7 +70,7 @@ The prototype's stand-ins are replaced by product code, and each piece ran on th
 | Secrets (L2) | `sb k8s seal` writes the site repository (chart, `values-site.yaml`, Secrets SOPS-encrypted for an age recipient); `sb k8s apply` decrypts with the operator's age key and applies. No in-cluster operator | 6 sealed Secrets, applied, site healthy |
 | Supervisor (L8, task a968t2) | `sb db supervise` is PID 1 of the db container on both runtimes: PostgreSQL is its child, SIGINT/SIGTERM become a fast shutdown, authenticated API (generated `DB_SUPERVISOR_TOKEN`) for status, snapshot and restore to a backup volume | Compose: snapshot, write, restore removed the write, 0 restarts, clean shutdown; cluster: reachable on Service port 5480 |
 | Maintenance (L12/L13 revised) | the upgrader sets key `active` in ConfigMap `statbus-maintenance`, mounted where Caddy's existing marker matcher looks; the same Caddyfile as Compose, no admin API on the pod network. Survives a Caddy restart; Argo self-heal leaves the key | 503 within 10 s, normal within 48 s |
-| Upgrader (D5, D6) | `sb k8s upgrade <version>`, a Job of the target's db image: image preflight, maintenance on, snapshot, commit+push (rebase and retry), wait applied and migrated, maintenance off; on failure revert, end a stuck sync, replace an unready db pod, restore the snapshot | upgrade 7f7ff1f3 -> 1838df2e: 3 min 50 s, maintenance page for 2 min 43 s, no other errors, probe row kept, login after; a version without images refused at preflight, site untouched; gates in test/k8s (results there) |
+| Upgrader (D5, D6) | `sb k8s upgrade <version>`, a Job of the target's db image: image and chart preflight, maintenance on, snapshot, one commit with version and chart (rebase and retry), wait applied and migrated, maintenance off; on failure revert that commit, end a stuck sync, replace an unready db pod, restore the snapshot. Re-running it finishes an interrupted upgrade or rollback | upgrade 7f7ff1f3 -> 1838df2e: 3 min 50 s, maintenance page for 2 min 43 s, no other errors, probe row kept, login after; a version without images refused at preflight, site untouched; gates in test/k8s (results there) |
 | Chart | every default in the templates (Flux values replace, lock-in 1), `imagePullSecrets`, backup volume, PostgREST image taken from Compose, upgrader ServiceAccount and namespace Role; the grant on the GitOps object is an admin manifest in `ops/k8s/` | `helm lint`; both installs |
 | Install guide | [doc/kubernetes-install.md](../kubernetes-install.md): inputs a site keeps (no host `.env`), site repository layout, install and upgrade steps | |
 
@@ -70,6 +82,9 @@ New findings:
 | N2 | A stop before `init-db.sh` runs (here the hang of N1) leaves a cluster that the next start reports healthy ("Skipping initialization") with no roles: the boundary `start-postgres.sh` documents as not covered, assuming such a stop fails loudly. On Kubernetes it did not. | Open: a sentinel that spans the whole first initialization. Recovery: delete the data volume. |
 | N3 | `sb config generate` sizes database memory from the operator's machine, not the cluster node (F-d still open). | Operator pins `DB_MEM_LIMIT` (with a comment); proper fix: size from chart values. |
 | N4 | On Argo CD the migrate Job is a Sync hook: a failing migration keeps the sync Running, so an upgrader waiting for "applied" never sees the failure. | Upgrader watches the Job from the commit on; the Job fails once (`backoffLimit: 0`). |
+| N5 | Found by running the gates: Flux writes the release revision as `<chart version>+<12 hex>.<n>`; a Job has no git identity for the rollback's commit; a re-run upgrader treated a half-done rollback as a new upgrade and asked for a new snapshot. | Fixed, each with a test that fails without the fix. |
+| N6 | The first failed-migration evidence was void: the fixture's `UPDATE` had no `WHERE`, `pg_safeupdate` refused it, so no data changed before the failure. | Fixture fixed; the gate now asserts the migration reached its deliberate failure. |
+| N7 | A namespace `admin` can install and run the site; the cluster administrator grants three things: Traefik route objects in the namespace, Traefik's `postgres` entrypoint, and the upgrader's get/patch on the one GitOps object. | `ops/k8s/namespace-site-grants.yaml` and the two grant files; install guide. |
 
 ## Prototype findings (2026-12-01, branch feat/k8s-prototype)
 
