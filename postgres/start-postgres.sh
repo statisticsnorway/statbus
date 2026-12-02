@@ -150,9 +150,18 @@ EOSQL
 )
     gosu postgres pg_ctl -D "$STATBUS_PGDATA" -m fast -w stop >/dev/null
     rm -f "$STATBUS_PROBE_LOG"
-    if [ "$STATBUS_FOUND" != "t" ]; then
-        statbus_refuse "the StatBus roles and database are missing"
-    fi
+    # Only a query that ran and answered 'f' proves the roles are missing.
+    # Any other outcome (psql failed, timed out, could not log in) says
+    # nothing about the data, so the cluster is left untouched.
+    case "$STATBUS_FOUND" in
+        t) ;;
+        f) statbus_refuse "the StatBus roles and database are missing" ;;
+        *)
+            echo "FATAL: could not check $STATBUS_PGDATA for the StatBus roles (psql answered: $STATBUS_FOUND)." >&2
+            echo "  The data is left untouched. Fix the cause, then start the database again." >&2
+            exit 1
+            ;;
+    esac
     echo "The StatBus roles and database exist; this cluster predates the completion marker. Writing it."
     touch "$STATBUS_INIT_COMPLETE"
     rm -f "$STATBUS_INIT_REFUSED"
