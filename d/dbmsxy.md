@@ -78,7 +78,7 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
 - [x] The same file dated before a unit existed finishes with no processing error and stores no row before the unit's first date; a SQL test asserts the job state and the unit's rows
 - [x] The upload page has Simple | Advanced: Advanced chooses "Empty keeps" or "Empty clears" for the job, and the preview shows what happens to each column; a file with a column the mapping does not know, or missing a role the strategy requires, is refused naming it; a Playwright test asserts the job's behaviour and both refusals
 - [x] Analysis runs only the steps whose columns the file carries; a test with a 3-column file asserts which steps ran
-- [ ] The job records which analysis steps ran and why the others were skipped (no column in the file); the job page shows it and a test asserts the record for a 3-column file
+- [x] The job records which analysis steps ran and why the others were skipped (no column in the file); the job page shows it and a test asserts the record for a 3-column file
 - [x] The job's data view shows only the columns of steps that ran for that job; a Playwright test on a 3-column job asserts the shown columns
 - [x] An upload into a job whose upload_columns is not set is refused with a message naming how to set it; a SQL test asserts the refusal and that rows go in once the columns are set
 - [x] For every strategy, a column not in upload_columns is never written: a SQL test per strategy, for a legal unit and an establishment, asserts the stored value is unchanged
@@ -252,6 +252,7 @@ Owner 14:00 in Firefox, job 257 (local): 'I like it!' Legal Units (Job Provided 
 b8cb60264 suites in statbus_a: fast 146/148 (002, 015 generated docs listing import_job.strategy), 4xx 41/42 (436: intended hint wording). Blessed in the next commit.
 landed 973338d on master 2026-12-02: db, postgres: an import job merges each unit once in its answer to empty cells…
 Owner 2026-12-02 17:13: check 13 (Custom) is split out as its own task m147ge, not done yet: more important than the definition editor e334k3, less important than the owner's small fixes. dbmsxy closes without it.
+check 6: test/sql/442 (442.1-442.3): public.import_job_step records each step run or skipped with its reason; Erik's 3-column file (tax_ident, latitude, longitude) runs physical location and skips the rest. Job page: e2e app/tests/e2e/import-data-view-shows-the-steps-that-ran.spec.ts asserts the 'Not run' line. Green in CI on f86a9389e.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
