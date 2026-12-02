@@ -57,5 +57,6 @@ check 2: Floors set from CI runs A 46778897399, B 46782842359, C 46782851798 (no
 check 3: Red run 46787334911: 400 and 401 both not ok on processing_meets_floor f under planted pg_sleep
 landed a7badc8 on master 2026-12-02: ci: run import speed tests 400 and 401 in their own job beside the fast suite…
 landed 287af0e on master 2026-12-02: test: import speed tests 400 and 401 check one-sided rows/s floors set from CI…
+Master run 46792276277 for 287af0ee3 (workflow_run, pulled images + seed): success. Whole run 02:04:43-02:23:12 = 18.5 min; fast suite job 02:05:23-02:23:11 = 17.8 min; import speed job 02:05:05-02:07:42 = 2.6 min. Run exceeds the fast job by 0.7 min (<= 5).
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
