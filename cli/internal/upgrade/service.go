@@ -8917,7 +8917,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 
 	// Step 3: Stop application services (proxy stays running for maintenance page).
 	// Hard error: running services during backup risk inconsistent state.
-	if err := runCommand(projDir, "docker", "compose", "stop", "app", "worker", "rest"); err != nil {
+	if err := unwrapApplyError(d.runtime().Apply(ctx, Desired{Stop: []string{"app", "worker", "rest"}})); err != nil {
 		errMsg := fmt.Sprintf("could not stop application services before backup: %v", err)
 		progress.Write("  Stopping app, worker, rest ... failed: %s", errMsg)
 		errMsg = d.abortFailedPreBackupStop(ctx, id, "application-stop", errMsg, []string{"app", "worker", "rest"}, progress)
@@ -8927,7 +8927,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 
 	// Step 4: Stop database for consistent backup.
 	// Hard error: rsync of a running Postgres data dir is NOT crash-consistent.
-	if err := runCommand(projDir, "docker", "compose", "stop", "db"); err != nil {
+	if err := unwrapApplyError(d.runtime().Apply(ctx, Desired{Stop: []string{"db"}})); err != nil {
 		errMsg := fmt.Sprintf("could not stop database for consistent backup: %v", err)
 		progress.Write("  Stopping database ... failed: %s", errMsg)
 		errMsg = d.abortFailedPreBackupStop(ctx, id, "database-stop", errMsg, []string{"app", "worker", "rest", "db"}, progress)

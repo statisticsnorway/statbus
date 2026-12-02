@@ -1392,7 +1392,8 @@ exit 0
 func TestSourceStackRecoveryPreconditionStopsWithoutRemovingContainers(t *testing.T) {
 	source := readUpgradeServiceSource(t)
 	body := extractFuncBody(t, source, "func (d *Service) executeUpgrade(")
-	if !strings.Contains(body, `runCommand(projDir, "docker", "compose", "stop", "app", "worker", "rest")`) {
+	// Apply with Stop runs `docker compose stop`, which keeps the containers.
+	if !strings.Contains(body, `d.runtime().Apply(ctx, Desired{Stop: []string{"app", "worker", "rest"}})`) {
 		t.Fatal("executeUpgrade must preserve app/worker/rest containers with compose stop so recovery can start them in place")
 	}
 }
