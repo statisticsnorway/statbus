@@ -1,5 +1,5 @@
 ```sql
-CREATE OR REPLACE FUNCTION import.patch_source_column(p_column text, p_id_column text, p_raw_columns text[], p_listed text[])
+CREATE OR REPLACE FUNCTION import.payload_column_if_file_gives(p_column text, p_id_column text, p_raw_columns text[], p_listed text[])
  RETURNS text
  LANGUAGE sql
  IMMUTABLE

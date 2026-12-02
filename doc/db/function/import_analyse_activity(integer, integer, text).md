@@ -109,7 +109,7 @@ BEGIN
         v_warning_json_expr_sql,
         v_step.priority,
         -- The columns this job clears (Empty clears): an unknown code in this one refuses the row.
-        v_source_code_col_name = ANY (import.empty_cell_clear_columns(v_job)),  -- %7$L
+        v_source_code_col_name = ANY (import.columns_whose_empty_cell_clears(v_job)),  -- %7$L
         v_json_key,  -- %8$L
         -- The error naming the unknown code (the activity category column of this step).
         format($msg$'The activity category ''' || dt.%1$I || ''' is not a activity category in use. Fix the code, or leave the cell empty to clear the stored activity category (this job clears what a cell leaves empty, "Empty clears").'$msg$, v_source_code_col_name)  -- %9$s

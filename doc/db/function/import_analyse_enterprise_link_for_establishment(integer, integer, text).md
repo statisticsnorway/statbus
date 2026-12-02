@@ -29,7 +29,7 @@ BEGIN
                 ON (step_elem.value->>'code') = 'external_idents' AND (idc_elem.value->>'step_id')::int = (step_elem.value->>'id')::int
             WHERE idc_elem.value->>'purpose' = 'source_input';
 
-            -- For 'replace' or 'update' actions, validate that the existing establishment is informal and has an enterprise link.
+            -- For 'update' actions, validate that the existing establishment is informal and has an enterprise link.
             -- This step is crucial to ensure that when a new historical slice is created for an existing establishment,
             -- it correctly inherits the enterprise_id, preventing a check constraint violation in the 'process_establishment' step.
             v_sql := format($$
@@ -42,7 +42,7 @@ BEGIN
                     FROM public.%1$I dt
                     LEFT JOIN public.establishment est ON dt.establishment_id = est.id
                     WHERE dt.batch_seq = $1
-                      AND dt.operation IN ('replace', 'update')
+                      AND dt.operation = 'update'
                       AND dt.establishment_id IS NOT NULL -- This check should only apply to establishments that existed before this job.
                       AND dt.action IS DISTINCT FROM 'skip'
                 )
@@ -66,7 +66,7 @@ BEGIN
                 FROM validation v
                 WHERE dt.row_id = v.row_id;
             $$, v_data_table_name, v_external_ident_source_columns);
-            RAISE DEBUG '[Job %] analyse_enterprise_link_for_establishment (batch_seq=%): Validating "replace" and "update" rows for informal establishments.', p_job_id, p_batch_seq;
+            RAISE DEBUG '[Job %] analyse_enterprise_link_for_establishment (batch_seq=%): Validating "update" rows for informal establishments.', p_job_id, p_batch_seq;
             EXECUTE v_sql USING p_batch_seq;
         END IF;
     EXCEPTION WHEN OTHERS THEN

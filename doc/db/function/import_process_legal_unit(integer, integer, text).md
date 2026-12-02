@@ -45,7 +45,7 @@ BEGIN
 
     -- Create an updatable view over the batch data. This avoids copying data to a temp table
     -- and allows sql_saga to write feedback and generated IDs directly back to the main data table.
-    -- The payload is the columns the file gives (import.patch_source_column); a column the file does
+    -- The payload is the columns the file gives (import.payload_column_if_file_gives); a column the file does
     -- not give is left out of the source, so the merge leaves it untouched.
     v_listed := import.listed_raw_columns(v_job);
     IF to_regclass('pg_temp.temp_lu_source_view') IS NOT NULL THEN DROP VIEW pg_temp.temp_lu_source_view; END IF;
@@ -70,14 +70,14 @@ BEGIN
         WHERE dt.batch_seq = %2$L AND dt.action = 'use';
     $$, v_data_table_name /* %1$I */, p_batch_seq /* %2$L */,
         COALESCE(NULLIF(concat_ws(', ',
-            import.patch_source_column('name', 'legal_unit_id', ARRAY['name_raw'], v_listed),
-            import.patch_source_column('birth_date', 'legal_unit_id', ARRAY['birth_date_raw'], v_listed),
-            import.patch_source_column('death_date', 'legal_unit_id', ARRAY['death_date_raw'], v_listed),
-            import.patch_source_column('sector_id', 'legal_unit_id', ARRAY['sector_code_raw'], v_listed),
-            import.patch_source_column('unit_size_id', 'legal_unit_id', ARRAY['unit_size_code_raw'], v_listed),
-            import.patch_source_column('status_id', 'legal_unit_id', ARRAY['status_code_raw'], v_listed),
-            import.patch_source_column('legal_form_id', 'legal_unit_id', ARRAY['legal_form_code_raw'], v_listed),
-            import.patch_source_column('data_source_id', 'legal_unit_id', ARRAY['data_source_code_raw'], v_listed)), '') || ',', '') /* %3$s */);
+            import.payload_column_if_file_gives('name', 'legal_unit_id', ARRAY['name_raw'], v_listed),
+            import.payload_column_if_file_gives('birth_date', 'legal_unit_id', ARRAY['birth_date_raw'], v_listed),
+            import.payload_column_if_file_gives('death_date', 'legal_unit_id', ARRAY['death_date_raw'], v_listed),
+            import.payload_column_if_file_gives('sector_id', 'legal_unit_id', ARRAY['sector_code_raw'], v_listed),
+            import.payload_column_if_file_gives('unit_size_id', 'legal_unit_id', ARRAY['unit_size_code_raw'], v_listed),
+            import.payload_column_if_file_gives('status_id', 'legal_unit_id', ARRAY['status_code_raw'], v_listed),
+            import.payload_column_if_file_gives('legal_form_id', 'legal_unit_id', ARRAY['legal_form_code_raw'], v_listed),
+            import.payload_column_if_file_gives('data_source_id', 'legal_unit_id', ARRAY['data_source_code_raw'], v_listed)), '') || ',', '') /* %3$s */);
     RAISE DEBUG '[Job %] process_legal_unit: Creating temp view with SQL: %', p_job_id, v_sql;
     EXECUTE v_sql;
 
@@ -152,14 +152,14 @@ BEGIN
         -- Main data merge operation
         -- dbmsxy 1b: one merge per batch in the job's answer to empty cells (public.import_job.empty_cells):
         -- patch ("Empty keeps") ignores a NULL in the source, upsert ("Empty clears") writes it. The source
-        -- carries only the columns the file gives (import.patch_source_column), so a column absent from
-        -- the file is untouched in both. Strategies that may insert merge the entity; update_only and
-        -- replace_only act on the portion of time of units that exist.
+        -- carries only the columns the file gives (import.payload_column_if_file_gives), so a column absent from
+        -- the file is untouched in both. Strategies that may insert merge the entity; update_only
+        -- acts on the portion of time of units that exist.
         v_merge_mode := CASE
-            WHEN v_job.strategy IN ('update_only', 'replace_only') AND v_job.empty_cells = 'upsert' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
-            WHEN v_job.strategy IN ('update_only', 'replace_only') THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN v_job.strategy = 'update_only' AND v_job.empty_cells = 'upsert' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN v_job.strategy = 'update_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
             WHEN v_job.empty_cells = 'upsert' THEN 'MERGE_ENTITY_UPSERT'::sql_saga.temporal_merge_mode
-            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_replace, insert_or_update, insert_only
+            ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_update, insert_only
         END;
         RAISE DEBUG '[Job %] process_legal_unit: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_job.strategy;
 

@@ -91,7 +91,7 @@ BEGIN
 
     RAISE DEBUG '[Job %] process_enterprise_link_for_establishment: Created % new enterprises.', p_job_id, v_created_enterprise_count;
 
-    -- Step 3: Update _data table for newly created enterprises (action = 'insert') and their related 'replace' rows
+    -- Step 3: Update _data table for newly created enterprises (action = 'insert') and their related 'update' rows
     -- For new informal ESTs linked to new Enterprises, all their initial slices are primary.
     v_sql := format($$
         UPDATE public.%1$I dt SET -- v_data_table_name
@@ -107,15 +107,15 @@ BEGIN
     EXECUTE v_sql USING p_batch_seq;
     GET DIAGNOSTICS v_update_count = ROW_COUNT;
 
-    -- Step 4: Update rows that were already processed by analyse step (existing ESTs, action = 'replace') - just advance priority
+    -- Step 4: Update rows that were already processed by analyse step (existing ESTs, operation = 'update') - just advance priority
     v_sql := format($$
         UPDATE public.%1$I dt SET
             state = %2$L
         WHERE dt.batch_seq = $1
-          AND dt.operation = 'replace' -- Only update rows for existing ESTs (mode 'establishment_informal' implies no LU link in data)
+          AND dt.operation = 'update' -- Only update rows for existing ESTs (mode 'establishment_informal' implies no LU link in data)
           AND dt.action = 'use'; -- Only update usable rows
     $$, v_data_table_name /* %1$I */, 'processing' /* %2$L */);
-    RAISE DEBUG '[Job %] process_enterprise_link_for_establishment (batch_seq=%): Updating existing ESTs (action=replace, priority only): %', p_job_id, p_batch_seq, v_sql;
+    RAISE DEBUG '[Job %] process_enterprise_link_for_establishment (batch_seq=%): Updating existing ESTs (operation=update, priority only): %', p_job_id, p_batch_seq, v_sql;
     EXECUTE v_sql USING p_batch_seq;
 
     -- Step 5: Update skipped rows (action = 'skip') - no LCP update needed in processing phase.

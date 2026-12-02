@@ -284,13 +284,13 @@ BEGIN
     -- dbmsxy 1b: an unknown region or country code under Empty clears refuses the row (owner
     -- 2026-12-01 22:02): the merge would clear the stored region or country because of a typo. Under
     -- Empty keeps it is a warning (v_error_condition_sql). The columns a job clears are
-    -- import.empty_cell_clear_columns.
+    -- import.columns_whose_empty_cell_clears.
     v_unknown_cleared_code_sql := format($$(
         (%1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL)
         OR (%2$L::boolean AND NULLIF(dt.%4$I, '') IS NOT NULL AND l.%6$I IS NULL)
     )$$,
-        replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.empty_cell_clear_columns(v_job)),
-        replace(p_step_code, '_location', '') || '_country_iso_2_raw' = ANY (import.empty_cell_clear_columns(v_job)),
+        replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.columns_whose_empty_cell_clears(v_job)),
+        replace(p_step_code, '_location', '') || '_country_iso_2_raw' = ANY (import.columns_whose_empty_cell_clears(v_job)),
         replace(p_step_code, '_location', '') || '_region_code_raw',
         replace(p_step_code, '_location', '') || '_country_iso_2_raw',
         'resolved_' || replace(p_step_code, '_location', '') || '_region_id',
@@ -300,8 +300,8 @@ BEGIN
                    THEN 'The region ''' || dt.%3$I || ''' is not a region in use. Fix the code, or leave the cell empty to clear the stored region (this job clears what a cell leaves empty, "Empty clears").' END,
         %4$L, CASE WHEN %2$L::boolean AND NULLIF(dt.%4$I, '') IS NOT NULL AND l.%6$I IS NULL
                    THEN 'The country ''' || dt.%4$I || ''' is not a country in use. Fix the code, or leave the cell empty to clear the stored country (this job clears what a cell leaves empty, "Empty clears").' END))$$,
-        replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.empty_cell_clear_columns(v_job)),
-        replace(p_step_code, '_location', '') || '_country_iso_2_raw' = ANY (import.empty_cell_clear_columns(v_job)),
+        replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.columns_whose_empty_cell_clears(v_job)),
+        replace(p_step_code, '_location', '') || '_country_iso_2_raw' = ANY (import.columns_whose_empty_cell_clears(v_job)),
         replace(p_step_code, '_location', '') || '_region_code_raw',
         replace(p_step_code, '_location', '') || '_country_iso_2_raw',
         'resolved_' || replace(p_step_code, '_location', '') || '_region_id',

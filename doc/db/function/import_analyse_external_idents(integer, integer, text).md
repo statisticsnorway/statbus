@@ -940,17 +940,9 @@ BEGIN
                     WHEN awo.final_lu_id IS NULL AND awo.final_est_id IS NULL THEN
                         CASE
                             WHEN awo.rn_in_batch_for_entity = 1 THEN 'insert'::public.import_row_operation_type
-                            ELSE
-                                CASE
-                                    WHEN %2$L::public.import_strategy IN ('insert_or_update', 'update_only') THEN 'update'::public.import_row_operation_type
-                                    ELSE 'replace'::public.import_row_operation_type
-                                END
+                            ELSE 'update'::public.import_row_operation_type
                         END
-                    ELSE
-                        CASE
-                            WHEN %2$L::public.import_strategy IN ('insert_or_update', 'update_only') THEN 'update'::public.import_row_operation_type
-                            ELSE 'replace'::public.import_row_operation_type
-                        END
+                    ELSE 'update'::public.import_row_operation_type
                 END as operation,
                 -- Pre-compute final_error_jsonb: simple concatenation since keys are mutually exclusive
                 (COALESCE(awo.base_error_jsonb, '{}'::jsonb) || COALESCE(awo.unstable_identifier_errors_jsonb, '{}'::jsonb)) as final_error_jsonb,
@@ -982,14 +974,11 @@ BEGIN
                              )
                     END
                 -- Strategy mismatch: row operation doesn't match the required strategy.
-                -- E.g. replace_only strategy but the unit doesn't exist (operation=insert),
-                -- or update_only but the unit doesn't exist (operation=update not possible).
+                -- E.g. insert_only but the unit exists (operation=update),
+                -- or update_only but the unit doesn't exist (operation=insert).
                 WHEN %2$L::public.import_strategy = 'insert_only' AND pe.operation != 'insert'::public.import_row_operation_type THEN
                     pe.final_error_jsonb || jsonb_build_object('strategy_mismatch',
                         'Strategy is ' || %2$L || ' but the resolved operation is ' || pe.operation || '. The unit already exists so it cannot be inserted.')
-                WHEN %2$L::public.import_strategy = 'replace_only' AND pe.operation != 'replace'::public.import_row_operation_type THEN
-                    pe.final_error_jsonb || jsonb_build_object('strategy_mismatch',
-                        'Strategy is ' || %2$L || ' but the resolved operation is ' || pe.operation || '. No matching unit found for the given identifiers, so it cannot be replaced.')
                 WHEN %2$L::public.import_strategy = 'update_only' AND pe.operation != 'update'::public.import_row_operation_type THEN
                     pe.final_error_jsonb || jsonb_build_object('strategy_mismatch',
                         'No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units.')
@@ -1001,7 +990,6 @@ BEGIN
             CASE
                 WHEN pe.entity_has_error THEN 'skip'::public.import_row_action_type
                 WHEN %2$L::public.import_strategy = 'insert_only' AND pe.operation != 'insert'::public.import_row_operation_type THEN 'skip'::public.import_row_action_type
-                WHEN %2$L::public.import_strategy = 'replace_only' AND pe.operation != 'replace'::public.import_row_operation_type THEN 'skip'::public.import_row_action_type
                 WHEN %2$L::public.import_strategy = 'update_only' AND pe.operation != 'update'::public.import_row_operation_type THEN 'skip'::public.import_row_action_type
                 ELSE 'use'::public.import_row_action_type
             END as action,
