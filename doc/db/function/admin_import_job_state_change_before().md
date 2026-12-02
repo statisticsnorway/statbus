@@ -58,12 +58,12 @@ BEGIN
 
     -- When a job is finished, waiting, or rejected, it is no longer actively processing a step.
     -- Clear the current step tracking fields.
-    IF NEW.state IN ('waiting_for_review', 'finished', 'rejected') THEN
+    IF NEW.state IN ('waiting_for_review', 'finished', 'rejected', 'stopped') THEN
         NEW.current_step_code := NULL;
         NEW.current_step_priority := NULL;
 
         -- When a job is finished or rejected, it's done. The performance index will be dropped with the table.
-        IF NEW.state IN ('finished', 'rejected') THEN
+        IF NEW.state IN ('finished', 'rejected', 'stopped') THEN
             RAISE DEBUG '[Job %] State is now %, performance index will be dropped with table.', NEW.id, NEW.state;
         END IF;
     END IF;

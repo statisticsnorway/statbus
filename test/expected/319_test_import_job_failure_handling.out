@@ -34,7 +34,8 @@ ORDER BY state;
  processing_data
  failed
  finished
-(10 rows)
+ stopped
+(11 rows)
 
 \echo "=== Test 2: Verify constraint on failed state requiring error ==="
 "=== Test 2: Verify constraint on failed state requiring error ==="

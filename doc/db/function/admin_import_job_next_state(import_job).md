@@ -32,6 +32,9 @@ BEGIN
         WHEN 'finished' THEN
             RETURN job.state; -- Terminal state
 
+        WHEN 'stopped' THEN
+            RETURN job.state; -- Terminal state, set by public.import_job_stop
+
         ELSE
             RAISE EXCEPTION 'Unknown import job state: %', job.state;
     END CASE;

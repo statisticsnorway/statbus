@@ -1425,6 +1425,8 @@ export type Database = {
           review: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state: Database["public"]["Enums"]["import_job_state"]
+          stopped_at: string | null
+          stopped_by_user_id: number | null
           strategy: Database["public"]["Enums"]["import_strategy"]
           time_frame_ident: string | null
           total_analysis_steps_weighted: number | null
@@ -1480,6 +1482,8 @@ export type Database = {
           review?: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state?: Database["public"]["Enums"]["import_job_state"]
+          stopped_at?: string | null
+          stopped_by_user_id?: number | null
           strategy: Database["public"]["Enums"]["import_strategy"]
           time_frame_ident?: string | null
           total_analysis_steps_weighted?: number | null
@@ -1535,6 +1539,8 @@ export type Database = {
           review?: Database["public"]["Enums"]["import_review_mode"]
           slug?: string
           state?: Database["public"]["Enums"]["import_job_state"]
+          stopped_at?: string | null
+          stopped_by_user_id?: number | null
           strategy?: Database["public"]["Enums"]["import_strategy"]
           time_frame_ident?: string | null
           total_analysis_steps_weighted?: number | null
@@ -1558,6 +1564,13 @@ export type Database = {
           {
             foreignKeyName: "import_job_approved_by_user_id_fkey"
             columns: ["approved_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "user"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_job_stopped_by_user_id_fkey"
+            columns: ["stopped_by_user_id"]
             isOneToOne: false
             referencedRelation: "user"
             referencedColumns: ["id"]
@@ -15330,6 +15343,12 @@ export type Database = {
         }
         Returns: Record<string, unknown>[]
       },
+      import_job_stop: {
+        Args: {
+          job_id?: number
+        }
+        Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
       in_use: {
         Args: {
           arg0?: Database["public"]["Tables"]["quality_check"]["Row"]
@@ -17105,7 +17124,8 @@ export type Database = {
           | "rejected"
           | "processing_data"
           | "failed"
-          | "finished",
+          | "finished"
+          | "stopped",
       import_mode: 
           | "legal_unit"
           | "establishment_formal"
@@ -17376,7 +17396,8 @@ export const Constants = {
         "rejected",
         "processing_data",
         "failed",
-        "finished"
+        "finished",
+        "stopped"
       ],
       import_mode: [
         "legal_unit",

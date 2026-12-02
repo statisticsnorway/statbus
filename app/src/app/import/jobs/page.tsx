@@ -38,6 +38,7 @@ import {
   ThumbsUp,
   Trash2,
   ChevronRight,
+  CircleStop,
 } from "lucide-react";
 import { JobErrorDisplay } from "@/components/import/ErrorDisplay";
 import {
@@ -47,7 +48,7 @@ import {
   useReviewRowCounts,
   type ApprovedRows,
 } from "@/components/import/ApproveRows";
-import { Tables } from "@/lib/database.types";
+import { Enums, Tables } from "@/lib/database.types";
 import { useDataTable } from "@/hooks/use-data-table";
 import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
@@ -80,6 +81,11 @@ import { useDetailsPageData } from "@/atoms/edits";
 import { summarizeJob } from "@/lib/import-job-summary";
 import { InfoPopover } from "@/components/info-popover";
 import { statbusConfig } from "@/lib/statbus-config";
+import {
+  canStopImportJob,
+  stopImportJobQuestion,
+  stoppedJobText,
+} from "./stop-job";
 
 const SWR_KEY_IMPORT_JOBS = "/api/import-jobs";
 
@@ -114,6 +120,7 @@ const jobStatuses = [
   { value: "approved", label: "Approved", icon: ThumbsUp },
   { value: "finished", label: "Finished", icon: CheckCircle },
   { value: "rejected", label: "Rejected", icon: ThumbsDown },
+  { value: "stopped", label: "Stopped", icon: CircleStop },
 ] as const;
 
 type JobStatusValue = (typeof jobStatuses)[number]["value"];
@@ -386,6 +393,20 @@ export default function ImportJobsPage() {
     [mutate]
   );
 
+  const handleStopJob = React.useCallback(
+    async (jobId: number, state: Enums<"import_job_state">) => {
+      if (!window.confirm(stopImportJobQuestion(state))) return;
+      const client = await getBrowserRestClient();
+      const { error } = await client.rpc("import_job_stop", { job_id: jobId });
+      if (error) {
+        console.error("Failed to stop import job:", error);
+        alert(`Error stopping the job: ${error.message}`);
+      }
+      mutate(swrKeyRef.current);
+    },
+    [mutate]
+  );
+
   const columns = useMemo<ColumnDef<ImportJob>[]>(
     () => [
       {
@@ -450,21 +471,26 @@ export default function ImportJobsPage() {
           const job = row.original;
           // The job's comment, from the import page (lib/import-job-summary.ts), under its description.
           const comment = summarizeJob(job, timeFrames, dataSources).comment;
-          const title = job.state === "waiting_for_upload" ? (
-            <Link
-              href={getUploadPathForJob(job)}
-              className="font-medium hover:underline"
-            >
-              {job.description}
-            </Link>
-          ) : (
-            <div className="font-medium">{job.description}</div>
-          );
+          const title =
+            job.state === "waiting_for_upload" ? (
+              <Link
+                href={getUploadPathForJob(job)}
+                className="font-medium hover:underline"
+              >
+                {job.description}
+              </Link>
+            ) : (
+              <div className="font-medium">{job.description}</div>
+            );
           return (
             <div className="min-w-0">
               {title}
               {comment && (
-                <div className="max-w-xs truncate text-xs text-zinc-500" title={comment} data-job-comment>
+                <div
+                  className="max-w-xs truncate text-xs text-zinc-500"
+                  title={comment}
+                  data-job-comment
+                >
                   {comment}
                 </div>
               )}
@@ -485,9 +511,16 @@ export default function ImportJobsPage() {
         cell: ({ row }) => {
           const s = summarizeJob(row.original, timeFrames, dataSources);
           return (
-            <div className="text-xs" data-job-time-frame={row.original.time_frame_ident ?? undefined}>
+            <div
+              className="text-xs"
+              data-job-time-frame={row.original.time_frame_ident ?? undefined}
+            >
               <div className="font-medium whitespace-nowrap">{s.timeFrame}</div>
-              {s.period && <div className="text-zinc-500 whitespace-nowrap">{s.period}</div>}
+              {s.period && (
+                <div className="text-zinc-500 whitespace-nowrap">
+                  {s.period}
+                </div>
+              )}
             </div>
           );
         },
@@ -500,14 +533,23 @@ export default function ImportJobsPage() {
           const job = row.original;
           const s = summarizeJob(job, timeFrames, dataSources);
           return (
-            <span className="inline-flex items-center gap-1 text-xs whitespace-nowrap" data-job-source={job.default_data_source_code ?? undefined}>
+            <span
+              className="inline-flex items-center gap-1 text-xs whitespace-nowrap"
+              data-job-source={job.default_data_source_code ?? undefined}
+            >
               {job.default_data_source_code ? (
-                <span className="font-mono">{job.default_data_source_code}</span>
+                <span className="font-mono">
+                  {job.default_data_source_code}
+                </span>
               ) : (
                 <span className="text-zinc-400">From file</span>
               )}
-              <InfoPopover label={`About the data source of job ${job.id}`} title="Data source">
-                {s.dataSource ?? "The job names no source: each row's own source is used, or the import definition's."}
+              <InfoPopover
+                label={`About the data source of job ${job.id}`}
+                title="Data source"
+              >
+                {s.dataSource ??
+                  "The job names no source: each row's own source is used, or the import definition's."}
               </InfoPopover>
             </span>
           );
@@ -577,6 +619,15 @@ export default function ImportJobsPage() {
             processingDetails = (
               <div className="text-xs text-gray-500">
                 Processing data in batches...
+              </div>
+            );
+          } else if (job.state === "stopped") {
+            const stoppedBy = statbusUsers.find(
+              (user: Tables<"user">) => user.id === job.stopped_by_user_id
+            )?.display_name;
+            processingDetails = (
+              <div className="text-xs text-gray-500" data-job-stopped="">
+                {stoppedJobText(stoppedBy, job.imported_rows)}
               </div>
             );
           }
@@ -1057,6 +1108,16 @@ export default function ImportJobsPage() {
                     </DropdownMenuItem>
                   </>
                 )}
+                {canStopImportJob(job.state) && (
+                  <DropdownMenuItem
+                    className="text-red-600"
+                    data-job-stop=""
+                    onClick={() => handleStopJob(job.id, job.state)}
+                  >
+                    <CircleStop className="mr-2 h-4 w-4" />
+                    Stop
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   className="text-red-600"
                   onClick={async () => {
@@ -1074,7 +1135,16 @@ export default function ImportJobsPage() {
         },
       },
     ],
-    [setErrorToShow, isDeleting, handleDeleteJobs, statbusUsers, mutate, timeFrames, dataSources]
+    [
+      setErrorToShow,
+      isDeleting,
+      handleDeleteJobs,
+      handleStopJob,
+      statbusUsers,
+      mutate,
+      timeFrames,
+      dataSources,
+    ]
   );
 
   const pageCount = useMemo(() => {

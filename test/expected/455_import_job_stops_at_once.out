@@ -1,0 +1,227 @@
+-- hzxry8: a person stops an import job at once, at any stage. public.import_job_stop ends the
+-- worker's running task for the job (its current batch rolls back), removes the job's queued tasks,
+-- and marks the job stopped with who stopped it; the rows already written stay, and the worker
+-- takes the next job. Before processing, stopping just ends the job.
+-- Sessions: this one stops as an admin; "worker" runs the import queue through dblink.
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+\set ON_ERROR_STOP on
+SET client_min_messages TO WARNING;
+CREATE EXTENSION IF NOT EXISTS dblink;
+RESET client_min_messages;
+CREATE PROCEDURE test_455_new_job(p_slug text, p_rows integer) LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
+  SELECT id, p_slug, '2025-01-01', 'infinity', 'Test 455 (hzxry8)', 'never'
+    FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+  PERFORM public.import_job_accept_upload_columns(
+      p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug),
+      p_column_names => ARRAY['tax_ident', 'name']);
+  IF p_rows > 0 THEN
+    EXECUTE format($sql$INSERT INTO public.%I (tax_ident, name)
+                   SELECT %L || lpad(g::text, 7, '0'), %L || g FROM generate_series(1, %s) AS g$sql$,
+                   p_slug || '_upload', (10 + length(p_slug))::text, p_slug || ' ', p_rows);
+  END IF;
+END;
+$$;
+-- Waits until the job is in the state with at least the imported rows, then a little into its task.
+CREATE PROCEDURE test_455_wait_for(p_slug text, p_state public.import_job_state, p_imported integer) LANGUAGE plpgsql AS $$
+BEGIN
+  FOR i IN 1..3000 LOOP
+    EXIT WHEN EXISTS (SELECT 1 FROM public.import_job WHERE slug = p_slug AND state = p_state
+                       AND COALESCE(imported_rows, 0) >= p_imported);
+    PERFORM pg_sleep(0.02);
+  END LOOP;
+  PERFORM pg_sleep(0.2);
+END;
+$$;
+CREATE VIEW test_455_job AS
+SELECT j.slug, j.state, j.imported_rows
+     , (SELECT u.email FROM auth.user AS u WHERE u.id = j.stopped_by_user_id) AS stopped_by
+     , j.stopped_at IS NOT NULL AS has_stopped_at
+     , (SELECT count(*) FROM worker.tasks AS t
+         WHERE t.command IN ('import_job', 'import_job_process') AND (t.payload->>'job_id')::int = j.id
+           AND t.state NOT IN ('completed', 'failed')) AS queued_tasks
+  FROM public.import_job AS j;
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+CALL test_455_new_job('import_455_analysing', 20000);
+COMMIT;
+\echo "455.1 a job stopped during analysis is stopped at once, with nothing written and nothing queued"
+"455.1 a job stopped during analysis is stopped at once, with nothing written and nothing queued"
+SELECT dblink_connect('worker', 'dbname=' || current_database() || ' application_name=worker') AS worker_connected;
+ worker_connected 
+------------------
+ OK
+(1 row)
+
+SELECT dblink_send_query('worker', $$CALL worker.process_tasks(p_queue => 'import')$$) AS worker_started;
+ worker_started 
+----------------
+              1
+(1 row)
+
+CALL test_455_wait_for('import_455_analysing', 'analysing_data', 0);
+SELECT pid AS worker_pid FROM pg_stat_activity WHERE application_name = 'worker' AND datname = current_database() \gset
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+SET LOCAL lock_timeout = '8s';
+SELECT state FROM public.import_job_stop((SELECT id FROM public.import_job WHERE slug = 'import_455_analysing'));
+  state  
+---------
+ stopped
+(1 row)
+
+COMMIT;
+SELECT count(*) AS worker_session_left FROM pg_stat_activity WHERE pid = :worker_pid;
+ worker_session_left 
+---------------------
+                   0
+(1 row)
+
+SELECT dblink_disconnect('worker');
+ dblink_disconnect 
+-------------------
+ OK
+(1 row)
+
+SELECT * FROM test_455_job WHERE slug = 'import_455_analysing';
+         slug         |  state  | imported_rows |       stopped_by       | has_stopped_at | queued_tasks 
+----------------------+---------+---------------+------------------------+----------------+--------------
+ import_455_analysing | stopped |             0 | test.admin@statbus.org | t              |            0
+(1 row)
+
+SELECT count(*) AS legal_units FROM public.legal_unit;
+ legal_units 
+-------------
+           0
+(1 row)
+
+\echo "455.2 a job stopped during processing keeps the batches it committed, and no later batch is written"
+"455.2 a job stopped during processing keeps the batches it committed, and no later batch is written"
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+CALL test_455_new_job('import_455_processing', 20000);
+COMMIT;
+SELECT dblink_connect('worker', 'dbname=' || current_database() || ' application_name=worker') AS worker_connected;
+ worker_connected 
+------------------
+ OK
+(1 row)
+
+SELECT dblink_send_query('worker', $$CALL worker.process_tasks(p_queue => 'import')$$) AS worker_started;
+ worker_started 
+----------------
+              1
+(1 row)
+
+CALL test_455_wait_for('import_455_processing', 'processing_data', 1);
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+SET LOCAL lock_timeout = '8s';
+SELECT state FROM public.import_job_stop((SELECT id FROM public.import_job WHERE slug = 'import_455_processing'));
+  state  
+---------
+ stopped
+(1 row)
+
+COMMIT;
+SELECT dblink_disconnect('worker');
+ dblink_disconnect 
+-------------------
+ OK
+(1 row)
+
+SELECT slug, state, stopped_by, has_stopped_at, queued_tasks, imported_rows > 0 AS some_rows_imported
+     , imported_rows < 20000 AS stopped_before_the_end
+  FROM test_455_job WHERE slug = 'import_455_processing';
+         slug          |  state  |       stopped_by       | has_stopped_at | queued_tasks | some_rows_imported | stopped_before_the_end 
+-----------------------+---------+------------------------+----------------+--------------+--------------------+------------------------
+ import_455_processing | stopped | test.admin@statbus.org | t              |            0 | t                  | t
+(1 row)
+
+SELECT (SELECT count(*) FROM public.legal_unit) = (SELECT imported_rows FROM public.import_job WHERE slug = 'import_455_processing')
+       AS legal_units_are_the_imported_rows;
+ legal_units_are_the_imported_rows 
+-----------------------------------
+ t
+(1 row)
+
+-- Nothing more runs for the stopped job.
+CALL worker.process_tasks(p_queue => 'import');
+SELECT (SELECT count(*) FROM public.legal_unit) = (SELECT imported_rows FROM public.import_job WHERE slug = 'import_455_processing')
+       AS no_later_batch_written;
+ no_later_batch_written 
+------------------------
+ t
+(1 row)
+
+\echo "455.3 a job stopped before processing just ends"
+"455.3 a job stopped before processing just ends"
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+CALL test_455_new_job('import_455_waiting', 0);
+SELECT state FROM public.import_job_stop((SELECT id FROM public.import_job WHERE slug = 'import_455_waiting'));
+  state  
+---------
+ stopped
+(1 row)
+
+COMMIT;
+SELECT slug, state, imported_rows, stopped_by, queued_tasks FROM test_455_job WHERE slug = 'import_455_waiting';
+        slug        |  state  | imported_rows |       stopped_by       | queued_tasks 
+--------------------+---------+---------------+------------------------+--------------
+ import_455_waiting | stopped |             0 | test.admin@statbus.org |            0
+(1 row)
+
+\echo "455.4 a finished or stopped job cannot be stopped"
+"455.4 a finished or stopped job cannot be stopped"
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+SAVEPOINT s;
+\set ON_ERROR_STOP off
+SELECT state FROM public.import_job_stop((SELECT id FROM public.import_job WHERE slug = 'import_455_waiting'));
+ERROR:  Import job 3 is already stopped; only a running job can be stopped.
+CONTEXT:  PL/pgSQL function import_job_stop(integer) line 25 at RAISE
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT s;
+COMMIT;
+\echo "455.5 the worker takes the next job, which runs to completion"
+"455.5 the worker takes the next job, which runs to completion"
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+CALL test_455_new_job('import_455_next', 200);
+COMMIT;
+\echo "455.4b a user cannot stop another user's job"
+"455.4b a user cannot stop another user's job"
+BEGIN;
+CALL test.set_user_from_email('test.regular@statbus.org');
+SAVEPOINT s;
+\set ON_ERROR_STOP off
+SELECT state FROM public.import_job_stop((SELECT id FROM public.import_job WHERE slug = 'import_455_next'));
+ERROR:  Only the user who made import job 4 or an admin can stop it.
+CONTEXT:  PL/pgSQL function import_job_stop(integer) line 21 at RAISE
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT s;
+COMMIT;
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, imported_rows, queued_tasks FROM test_455_job WHERE slug = 'import_455_next';
+      slug       |  state   | imported_rows | queued_tasks 
+-----------------+----------+---------------+--------------
+ import_455_next | finished |           200 |            0
+(1 row)
+
+\echo "455.6 the state stopped is a final state, explained on the type"
+"455.6 the state stopped is a final state, explained on the type"
+SELECT 'stopped' = ANY (enum_range(NULL::public.import_job_state)::text[]) AS has_stopped;
+ has_stopped 
+-------------
+ t
+(1 row)
+

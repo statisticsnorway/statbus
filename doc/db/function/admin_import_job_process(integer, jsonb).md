@@ -236,6 +236,12 @@ BEGIN
             RAISE DEBUG '[Job %] Job has failed.', job_id;
             should_reschedule := FALSE;
 
+        WHEN 'stopped' THEN
+            -- A person stopped the job (public.import_job_stop): a step queued or waiting for the
+            -- job's row before the stop committed has nothing to do.
+            RAISE DEBUG '[Job %] Stopped by a person.', job_id;
+            should_reschedule := FALSE;
+
         ELSE
             RAISE EXCEPTION 'Unexpected job state: %', job.state;
     END CASE;

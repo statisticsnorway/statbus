@@ -155,7 +155,11 @@ DECLARE
         'public.image_note_released',
         -- vhz18x: reset to factory defaults restores shipped rows, which admin.shipped_row_guard
         -- refuses to a writer under RLS. Executable by admin_user only.
-        'public.reset'
+        'public.reset',
+        -- hzxry8: stopping an import job ends the worker's backend running its step
+        -- (pg_terminate_backend) and removes its worker.tasks; it checks itself that the
+        -- caller made the job or is an admin.
+        'public.import_job_stop'
     ];
 
     -- Upgrade: Trigger functions and RPC for upgrade service notifications

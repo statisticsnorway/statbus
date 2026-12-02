@@ -66,6 +66,8 @@
  approved_rows                     | import_job_approved_rows |           |          |                                             | plain    |             |              | Which rows the review approved (public.import_job_approved_rows); NULL until the job is approved. An approval that names no rows approves ok_and_warning.
  approved_by_user_id               | integer                  |           |          |                                             | plain    |             |              | The user who approved the job, and with it chose approved_rows.
  held_back_warning_row_count       | integer                  |           |          |                                             | plain    |             |              | Rows with a warning held back because the job was approved for its OK rows only (action skip, state error, no error, warnings kept in its data table); 0 when approved for OK and warning rows, NULL before approval. error_count does not include them.
+ stopped_at                        | timestamp with time zone |           |          |                                             | plain    |             |              | When a person stopped the job (state stopped, public.import_job_stop); NULL for a job not stopped.
+ stopped_by_user_id                | integer                  |           |          |                                             | plain    |             |              | The user who stopped the job (public.import_job_stop); NULL when not stopped or when that user was deleted.
 Indexes:
     "import_job_pkey" PRIMARY KEY, btree (id)
     "import_job_slug_key" UNIQUE CONSTRAINT, btree (slug)
@@ -76,6 +78,7 @@ Indexes:
 Check constraints:
     "import_job_default_valid_from_to_consistency_check" CHECK (default_valid_from IS NULL AND default_valid_to IS NULL OR default_valid_from IS NOT NULL AND default_valid_to IS NOT NULL AND default_valid_from <= default_valid_to)
     "import_job_failed_requires_error" CHECK (state <> 'failed'::import_job_state OR error IS NOT NULL)
+    "import_job_stopped_has_stopped_at" CHECK ((state::text = 'stopped'::text) = (stopped_at IS NOT NULL))
     "job_parameters_must_match_valid_time_from_mode" CHECK (
 CASE (definition_snapshot -> 'import_definition'::text) ->> 'valid_time_from'::text
     WHEN 'job_provided'::text THEN default_valid_from IS NOT NULL AND default_valid_to IS NOT NULL
@@ -90,6 +93,7 @@ END)
 Foreign-key constraints:
     "import_job_approved_by_user_id_fkey" FOREIGN KEY (approved_by_user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
     "import_job_definition_id_fkey" FOREIGN KEY (definition_id) REFERENCES import_definition(id) ON DELETE CASCADE
+    "import_job_stopped_by_user_id_fkey" FOREIGN KEY (stopped_by_user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
     "import_job_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
 Referenced by:
     TABLE "import_job_column" CONSTRAINT "import_job_column_job_id_fkey" FOREIGN KEY (job_id) REFERENCES import_job(id) ON DELETE CASCADE
