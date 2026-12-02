@@ -101,6 +101,7 @@ Before touching these paths, read [install/upgrade testing](doc/install-upgrade-
 
 - Validate released-image behavior by committing, pushing, waiting for the per-commit image, then running it in a real guest. Local reasoning or unit tests alone do not establish install/upgrade success.
 - Deploy named release candidates, never master's untagged tip. Register the version, schedule it, then let the service run or invoke `./sb install` to dispatch immediately. Check the remote working tree is clean first.
+- Every release candidate gets hand-written release notes, never generated ones. Whoever cuts it reads every commit and ticket since the previous stable, writes a plain-language summary for the people who try it, and publishes it on the RC. Stable copies the RC's notes. See [release notes](doc/releases.md#release-notes).
 - `./sb install` is the unified first-install, repair, and pending-upgrade entrypoint. Follow its recovery contract rather than inventing manual recovery steps.
 - Dev is the automatic canary. Norway is the human-operated prerelease canary and must not receive automated pushes. Demo and ordinary production slots follow the stable channel.
 - Deployment mode controls Caddy behavior. Deployment slot controls instance isolation and port allocation. Do not conflate them.

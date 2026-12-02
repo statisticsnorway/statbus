@@ -39,9 +39,10 @@ need to know. The people who try the candidate read them, so the notes are
 reviewed with the candidate, and the stable release carries the same notes.
 
 1. After `./sb release prerelease` tags the candidate (it prints this reminder),
-   the agent drafts the notes from the tickets and commits since the previous
-   stable into `tmp/release-notes-<tag>.md`, and publishes them once
-   release.yaml has created the release:
+   the agent reads every commit and ticket since the previous stable
+   (`git log <previous stable>..<tag>`), writes a human-friendly summary into
+   `tmp/release-notes-<tag>.md`, and publishes it once release.yaml has
+   created the release. Notes are never generated:
 
    ```bash
    gh release edit v2026.12.2-rc.01 --notes-file tmp/release-notes-v2026.12.2-rc.01.md
@@ -50,8 +51,8 @@ reviewed with the candidate, and the stable release carries the same notes.
    A later candidate of the same version carries the notes of the earlier one,
    updated with what it adds.
 2. `./sb release stable` refuses while the latest candidate's release body is
-   only GitHub's generated notes (the "Full Changelog" link and pull-request
-   list).
+   empty or only what GitHub generates (a "Full Changelog" link and
+   pull-request list).
 3. release.yaml's step "Stable release takes its release candidate's notes"
    copies the notes of the candidate at the stable commit to the stable
    release, with the candidate's tag replaced by the stable tag.
@@ -74,7 +75,7 @@ That is it. Pushing a `v*` tag triggers the `release.yaml` workflow, which build
 1. Four Docker images are built and pushed to `ghcr.io` (app, worker, db, proxy).
 2. Four cross-platform `sb` binaries are compiled (linux/amd64, linux/arm64, darwin/amd64, darwin/arm64).
 3. A `release-manifest.json` is generated with image references, binary URLs, SHA-256 checksums, and migration metadata.
-4. A GitHub Release is created with auto-generated notes, all binaries, checksums, and the manifest attached.
+4. A GitHub Release is created with all binaries, checksums, and the manifest attached, and an empty body for the hand-written release notes.
 
 ## Release Workflow Details
 
@@ -114,7 +115,7 @@ Binaries are named `sb-<os>-<arch>` and built with `CGO_ENABLED=0` and ldflags e
    - `version`, `commit_sha`, `prerelease`, `has_migrations`
    - `images`: full `ghcr.io` paths for all four services
    - `binaries`: download URLs and SHA-256 hashes for all four platforms
-3. **GitHub Release**: Created via `gh release create` with `--generate-notes`. Pre-release tags get the `--prerelease` flag. A stable release then takes the hand-written notes of its release candidate (see Release notes).
+3. **GitHub Release**: Created via `gh release create` with an empty body; notes are never generated. Pre-release tags get the `--prerelease` flag. A stable release then takes the hand-written notes of its release candidate (see Release notes), and the workflow fails if there are none.
 
 ## CI Images
 

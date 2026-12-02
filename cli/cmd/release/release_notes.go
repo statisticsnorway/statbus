@@ -30,7 +30,7 @@ func checkRCReleaseNotesGate(rcTag string) gateVerdict {
 		fmt.Printf("  ✗ RC %s release notes could not be read: %v\n", rcTag, err)
 		return gateFailed
 	case !notes.Written:
-		fmt.Printf("  ✗ RC %s has no release notes, only GitHub's generated list\n", rcTag)
+		fmt.Printf("  ✗ RC %s has no hand-written release notes\n", rcTag)
 		fmt.Printf("    Write %s and publish it: gh release edit %s --notes-file %s\n", file, rcTag, file)
 		return gateFailed
 	}

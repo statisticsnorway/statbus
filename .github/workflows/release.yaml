@@ -284,7 +284,11 @@ jobs:
         run: |
           ARGS=(
             "${{ needs.metadata.outputs.version_tag }}"
-            --generate-notes
+            # Release notes are hand-written, never generated (07334c, doc/releases.md): an RC is
+            # created with an empty body for its notes to be published on, and a stable release
+            # takes its RC's notes in the next step.
+            --title "${{ needs.metadata.outputs.version_tag }}"
+            --notes ""
             dist/sb-linux-amd64
             dist/sb-linux-arm64
             dist/sb-darwin-amd64
@@ -313,13 +317,13 @@ jobs:
           commit=$(git rev-list -n 1 "$STABLE_TAG")
           rc=$(git tag --points-at "$commit" --list 'v*-rc.*' --sort=-version:refname | head -n 1)
           if [ -z "$rc" ]; then
-            echo "::warning title=No release candidate::$STABLE_TAG points at no RC tag; its notes stay generated"
-            exit 0
+            echo "::error title=No release candidate::$STABLE_TAG points at no RC tag, so there are no reviewed notes to publish; write them and run gh release edit $STABLE_TAG --notes-file <file>"
+            exit 1
           fi
           gh release view "$rc" --json body --jq .body > rc-notes.md
           if ! grep -qvE '^\s*$|^\*\*Full Changelog\*\*' rc-notes.md; then
-            echo "::warning title=RC has no release notes::$rc carries only generated notes; $STABLE_TAG keeps its generated notes"
-            exit 0
+            echo "::error title=RC has no release notes::$rc has no hand-written notes; write them, publish them on $rc and $STABLE_TAG with gh release edit"
+            exit 1
           fi
           sed "s/${rc//./\\.}/$STABLE_TAG/g" rc-notes.md > stable-notes.md
           gh release edit "$STABLE_TAG" --notes-file stable-notes.md
