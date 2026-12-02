@@ -22,10 +22,11 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "app") | nindent 8 }}
     spec:
+      {{- include "statbus.podCommon" . | nindent 6 }}
       containers:
         - name: app
           image: {{ include "statbus.image" (dict "root" . "name" "app") }}
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" . }}
           envFrom:
             - secretRef: {name: statbus-env-app}
           ports:

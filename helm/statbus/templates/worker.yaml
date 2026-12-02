@@ -13,9 +13,10 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "worker") | nindent 8 }}
     spec:
+      {{- include "statbus.podCommon" . | nindent 6 }}
       containers:
         - name: worker
           image: {{ include "statbus.image" (dict "root" . "name" "worker") }}
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" . }}
           envFrom:
             - secretRef: {name: statbus-env-worker}
