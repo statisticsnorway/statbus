@@ -50,5 +50,6 @@ Check 1 answered by the owner in chat 2026-12-01 22:26: SQL public.import_job_cl
 e2e stall diagnosed: import-data-view job stayed upload_completed because the owner's clone job 211 sat in waiting_for_review, which holds later jobs in the queue by design. Rejected 211 (review clone, to be cleaned); data-view spec then passed. Clone spec: toast title appears twice (live region), assertion uses .first().
 Fixes committed 990925ed5 on review/import-columns (data page waits for table with spinner, PGRST205 retried quietly; palette 'Cloning job N…' toast; clone keeps data source only while enabled, 446.6). e2e 44/44, tsc clean, jest 6/6. Local review clones 208-211 deleted. Awaiting owner's second Firefox look.
 Owner 12:08 in Firefox: Clone settings and Clone settings and upload both work well (spinner while cloning, data page waits). Asked: the review-mode step should open with the job's default review mode highlighted, so Enter takes it without arrowing down.
+f93f08671: review step opens on the suggested mode (new job: if warnings or errors; clone: the source's mode, marked 'as job N'), Enter takes it. e2e command-palette-clone red on old palette (no option selected, tmp/cpmwx2/e2e-highlight-red.log), green after (2 passed); tsc, eslint, jest 240/240.
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
