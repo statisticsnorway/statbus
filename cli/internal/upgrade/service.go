@@ -3432,7 +3432,7 @@ func (d *Service) Run(ctx context.Context) error {
 		// source's keys, matching the rollback direction.
 		fmt.Printf("Recovery boot (service-held flag phase=%q, upgrade id=%d, target=%s) — restoring target tree + regenerating config before db up\n",
 			flag.Phase, flag.ID, flag.Label())
-		if out, err := runCommandOutput(d.projDir, "git", "-c", "advice.detachedHead=false", "checkout", flag.CommitSHA); err != nil {
+		if out, err := d.checkoutTarget(flag.CommitSHA); err != nil {
 			return fmt.Errorf("recovery boot: git checkout target %s: %w (%s)", ShortForDisplay(flag.CommitSHA), err, strings.TrimSpace(out))
 		}
 	}
@@ -8932,7 +8932,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// pruning — restoreGitState falls back to it if `restoreTargetSHA`
 	// (a tag or describe-string) won't resolve later. Best-effort: log
 	// failure, don't abort the upgrade.
-	if out, err := runCommandOutput(projDir, "git", "branch", "-f", "pre-upgrade", "HEAD"); err != nil {
+	if out, err := d.pinPreUpgrade(projDir); err != nil {
 		progress.Write("Pinning the pre-upgrade source revision ... failed (continuing): %v\n%s", err, out)
 	}
 
@@ -11583,7 +11583,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// means we're committed to the new version. Best-effort delete; if
 	// the branch is missing (best-effort create at the start failed),
 	// the -D returns non-zero and we just move on.
-	_ = runCommand(d.projDir, "git", "branch", "-D", "pre-upgrade")
+	d.dropPreUpgrade()
 
 	// Now the row is truly `completed`; run the post-success fixup and emit the
 	// canonical completion line only if every finishing boundary also succeeded.
@@ -14472,6 +14472,9 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 // restoreGitState is the *Service-bound wrapper around restoreGitStateFn,
 // adapting progress.Write to the free function's plain logger.
 func (d *Service) restoreGitState(previousVersion string, progress *ProgressLog) error {
+	if !d.keeps(ConcernProgram, "Restore the git checkout") {
+		return nil
+	}
 	return restoreGitStateFn(d.projDir, previousVersion, func(format string, args ...interface{}) {
 		progress.Write(format, args...)
 	}, progress.File())
@@ -14840,6 +14843,9 @@ func (d *Service) deleteRollbackBinaryOnCompletion() {
 }
 
 func (d *Service) restoreBinary(progress *ProgressLog) {
+	if !d.keeps(ConcernProgram, "Restore ./sb from ./sb.old") {
+		return
+	}
 	// SQL compatibility boundary for the source binary (STATBUS-354): migration
 	// 20260907120000 is additive. rollback_finish_pending_at and both audit
 	// columns are nullable; old named-column INSERT/UPDATE statements omit them;

@@ -2,6 +2,7 @@ package upgrade
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"time"
 
@@ -24,6 +25,11 @@ import (
 // serves discovery and commit signature verification only: migrations always
 // come from the running program's own tree (the image is built from that
 // commit), never from the clone.
+//
+// The install holder (the upgrade flag and its flock under the project
+// directory's tmp/) needs no Host method: in the pod tmp/ is the data
+// volume's statbus-tmp/, and flock works there as on a server (ext4 on
+// local-path and Ceph RBD volumes).
 type Host interface {
 	// TakeNotify claims the supervisor's notify channel for this process,
 	// so the children it starts do not inherit it.
@@ -42,6 +48,9 @@ type Host interface {
 	// step that keeps c runs only where Manages(c) is true; where it is
 	// false the platform keeps c and the host logs what does instead.
 	Manages(c Concern) bool
+	// Instead says in one line what keeps c on this host when the upgrader
+	// does not (Manages(c) is false), e.g. "the chart sets the environment".
+	Instead(c Concern) string
 }
 
 // Concern is a part of an installation that a server's upgrader keeps
@@ -55,6 +64,12 @@ const (
 	// the way back to the source. On Kubernetes the chart sets the
 	// environment.
 	ConcernConfig Concern = iota
+	// ConcernProgram is the program the upgrader runs: the project
+	// directory's git checkout (at the target on a recovery boot, the
+	// pre-upgrade branch, restoreGitState on a rollback) and the sb binary
+	// (sb.old restored on a rollback). On Kubernetes the program is the
+	// upgrader image; the handover commit moves it.
+	ConcernProgram
 )
 
 // serverHost is the Host of a server: systemd and the unit file.
@@ -72,6 +87,21 @@ func (h serverHost) StampFloor(ctx context.Context, conn *pgx.Conn, interval tim
 
 // Manages: a server's upgrader keeps every concern itself.
 func (h serverHost) Manages(Concern) bool { return true }
+
+// Instead: nothing, as a server keeps every concern.
+func (h serverHost) Instead(Concern) string { return "" }
+
+// keeps reports whether the upgrader runs step for c on this host; where it
+// does not, it logs one line naming the step and what keeps c instead, so a
+// step the platform covers is never skipped silently.
+func (d *Service) keeps(c Concern, step string) bool {
+	h := d.host()
+	if h.Manages(c) {
+		return true
+	}
+	fmt.Printf("%s: not run here, %s\n", step, h.Instead(c))
+	return false
+}
 
 // host returns the Host the service runs on. A Service with no host set
 // (NewService and test literals) runs on a server.
@@ -91,14 +121,14 @@ func (d *Service) UseHost(h Host) { d.hst = h }
 // handling, so a server runs exactly the commands and messages it ran before.
 
 func (d *Service) loadOperatorCredentials() error {
-	if !d.host().Manages(ConcernConfig) {
+	if !d.keeps(ConcernConfig, "Load .env.credentials") {
 		return nil
 	}
 	return loadOperatorCredentials(d.projDir)
 }
 
 func (d *Service) migrateSecrets(projDir string) ([]string, error) {
-	if !d.host().Manages(ConcernConfig) {
+	if !d.keeps(ConcernConfig, "Move secrets to .env.credentials") {
 		return nil, nil
 	}
 	return config.MigrateSecrets(projDir)
@@ -106,7 +136,7 @@ func (d *Service) migrateSecrets(projDir string) ([]string, error) {
 
 // configGenerateOutput is ./sb config generate with its output returned.
 func (d *Service) configGenerateOutput() (string, error) {
-	if !d.host().Manages(ConcernConfig) {
+	if !d.keeps(ConcernConfig, "./sb config generate") {
 		return "", nil
 	}
 	return runCommandOutput(d.projDir, "./sb", "config", "generate")
@@ -116,11 +146,39 @@ func (d *Service) configGenerateOutput() (string, error) {
 // progress log under source; sb is "./sb" (this version) or "./sb.old" (the
 // source version's binary, kept for a rollback).
 func (d *Service) configGenerateToLog(projDir string, logWriter io.Writer, source string, onAdvance func(), sb string) error {
-	if !d.host().Manages(ConcernConfig) {
+	if !d.keeps(ConcernConfig, sb+" config generate ("+source+")") {
 		return nil
 	}
 	if sb == "./sb.old" {
 		return runCommandToLog(projDir, 2*time.Minute, logWriter, source, onAdvance, "./sb.old", "config", "generate")
 	}
 	return runCommandToLog(projDir, 2*time.Minute, logWriter, source, onAdvance, "./sb", "config", "generate")
+}
+
+// The program steps below run where the host keeps ConcernProgram.
+
+// checkoutTarget moves the project directory's checkout to the upgrade
+// target on a recovery boot.
+func (d *Service) checkoutTarget(commitSHA string) (string, error) {
+	if !d.keeps(ConcernProgram, "git checkout of the target") {
+		return "", nil
+	}
+	return runCommandOutput(d.projDir, "git", "-c", "advice.detachedHead=false", "checkout", commitSHA)
+}
+
+// pinPreUpgrade pins the source revision as branch pre-upgrade, the
+// fallback restoreGitState returns to.
+func (d *Service) pinPreUpgrade(projDir string) (string, error) {
+	if !d.keeps(ConcernProgram, "Pin the pre-upgrade branch") {
+		return "", nil
+	}
+	return runCommandOutput(projDir, "git", "branch", "-f", "pre-upgrade", "HEAD")
+}
+
+// dropPreUpgrade deletes branch pre-upgrade after a completed upgrade.
+func (d *Service) dropPreUpgrade() {
+	if !d.keeps(ConcernProgram, "Delete the pre-upgrade branch") {
+		return
+	}
+	_ = runCommand(d.projDir, "git", "branch", "-D", "pre-upgrade")
 }
