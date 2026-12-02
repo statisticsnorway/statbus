@@ -27,7 +27,7 @@ Seen by the owner on BERGEN KOMMUNE, enterprise 775172 (2026 frame). Links page 
 ## Depends on
 
 ## Acceptance
-- [ ] On a legal unit with establishments, and on an enterprise, the Statistical variables page shows each variable's own value and its Σ total, and names the units that contribute to the total; checked in Firefox on test.statbus.org with BERGEN KOMMUNE
+- [ ] ~~On a legal unit with establishments, and on an enterprise, the Statistical variables page shows each variable's own value and its Σ total, and names the units that contribute to the total; checked in Firefox on test.statbus.org with BERGEN KOMMUNE~~ (not relevant: Owner 2026-12-02 19:02 narrowed scope: no contributors list; replaced by checks 3-5, hibiscus, 2026-12-02)
 - [ ] The owner has approved the design (layout, which unit types, many contributors, blank own value) before it is built
 - [ ] On a legal unit with establishments, the Statistical variables page shows the own value and under it 'Σ N' for a sum variable and 'Σ N = max(own, establishments)' for a max variable, with the same ⓘ popover as the Links tree; a unit test of the display is red before and green after
 - [ ] On an enterprise the page shows its Σ for each variable the same way, read-only
