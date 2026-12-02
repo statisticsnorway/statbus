@@ -85,6 +85,7 @@ var allowedComposeUpCalls = map[string]approvedLaunch{
 // the specific combination is reviewed.
 var allowedProcessLaunches = map[string]approvedLaunch{
 	"internal/dbsupervise/supervise.go:Snapshot|os/exec|sync":                                         {Count: 1, Reason: "sb db supervise flushes the copied snapshot to disk before publishing it as pre-upgrade-active (a968t2)"},
+	"internal/dbsupervise/supervise.go:restoreFiles|os/exec|sync":                                     {Count: 1, Reason: "sb db supervise flushes a restored PGDATA to disk before clearing its restore-in-progress marker (a968t2)"},
 	"internal/dbsupervise/supervise.go:rsync|os/exec|rsync":                                           {Count: 1, Reason: "sb db supervise copies PGDATA to the backup volume and back while PostgreSQL is stopped (a968t2)"},
 	"internal/k8s/site.go:Apply|os/exec|kubectl":                                                      {Count: 3, Reason: "sb k8s apply checks or creates the site namespace and applies the decrypted objects (3rpv14)"},
 	"internal/k8s/site.go:Seal|os/exec|sops":                                                          {Count: 1, Reason: "sb k8s seal encrypts each Secret for the site's age recipient (3rpv14)"},
