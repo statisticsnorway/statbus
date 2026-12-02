@@ -43,3 +43,37 @@ test("a legal unit's and its enterprise's Statistical variables show the Σ line
     path: `../tmp/batabk-ent-${test.info().project.name}.png`,
   });
 });
+
+// A sum variable's total reads plainly, "Σ N" with no formula. It runs on a legal unit whose turnover
+// (a sum variable) and its establishments' turnover are both set, as entered through the app.
+test("a legal unit's sum variable shows a plain Σ with the sum rule's ⓘ", async ({
+  signedIn: page,
+}) => {
+  const [lu] = await rest<{ unit_id: number; turnover: number }[]>(
+    page,
+    "statistical_unit?select=unit_id,turnover:stats_summary->turnover->sum" +
+      "&unit_type=eq.legal_unit&included_establishment_count=gt.0&stats->turnover=not.is.null" +
+      "&stats_summary->turnover->sum=not.is.null&limit=1"
+  );
+  test.skip(
+    !lu,
+    "no legal unit with an own and a summed turnover in this slot"
+  );
+  await page.goto(`/legal-units/${lu.unit_id}/statistical-variables`);
+  const turnover = page.locator(
+    '[data-stat-variable="turnover"] [data-total-formula]'
+  );
+  await expect(turnover).toHaveText(
+    `Σ${lu.turnover.toLocaleString("en-US").replace(/,/g, " ")}`
+  );
+  await expect(turnover).toHaveAttribute("data-total-formula", "");
+  await turnover
+    .getByRole("button", { name: "How this Turnover total is made" })
+    .click();
+  await expect(
+    page.getByText("Turnover: Σ = legal unit + Σ establishments")
+  ).toBeVisible();
+  await page.screenshot({
+    path: `../tmp/batabk-sum-${test.info().project.name}.png`,
+  });
+});
