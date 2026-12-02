@@ -29,7 +29,7 @@ On 2026-12-02 the Fast Tests run for v2026.12.1-rc.01 (46797421522) hit its 30-m
 Find the cause and fix it; a slow run is a real plan or locking defect until shown otherwise, never retried away or given a longer timeout.
 
 ## Details
-test/sql/356_statbus_614_full_refresh_batch_size.sql builds 3000 enterprises + 3000 legal units, runs analytics, then worker.enqueue_derive_statistical_unit_all() and the analytics queue again. Suspects: a plan flip on the fresh tables (statistics not yet analysed when the full refresh runs), or waiting on a lock. The slow CI run's log: tmp/rc01-fast-cancel.log (job 'pg_regress fast suite', 356 at 03:09:34 after 987484 ms). Reproduce with auto_explain (log_min_duration) or by running 356 repeatedly; compare the slow run's plan with a fast one.
+test/sql/356_statbus_614_full_refresh_batch_size.sql builds 3000 enterprises + 3000 legal units, runs analytics, then a full recalculation and a timeline_enterprise_refresh of the whole batch. Cause and fix in Notes; landed c362843e1 (migration 20261202051121).
 
 ## Depends on
 
