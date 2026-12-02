@@ -45,6 +45,21 @@ function formatFieldName(field: string): string {
 }
 
 /**
+ * A warning's or error's value as shown. Analysis stores a missing value with an empty value: an
+ * establishment in the home country without a region is warned as {"physical_region_code_raw":
+ * null} (import_analyse_location). The key names the column; the value is what was wrong.
+ */
+export function issueValueText(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "missing";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+/** One warning as a line of text: its column and its value. */
+export function warningText(field: string, value: unknown): string {
+  return `${formatFieldName(field)}: ${issueValueText(value)}`;
+}
+
+/**
  * Displays import errors or warnings in a readable format.
  *
  * - Compact by default, showing truncated error message
@@ -80,13 +95,12 @@ export function ErrorDisplay({
     }
   }
 
-  const entries = Object.entries(parsedErrors).filter(([key, value]) => {
-    // Skip the "context" key which contains SQL stack traces
-    if (key === "context") return false;
-    // Skip empty values
-    if (value === null || value === undefined || value === "") return false;
-    return true;
-  });
+  // Every stored entry is shown, as the Excel download of the same table shows it; an entry
+  // with an empty value reads "missing" (issueValueText). Only "context", the SQL stack trace of
+  // a batch error, is left out.
+  const entries = Object.entries(parsedErrors).filter(
+    ([key]) => key !== "context"
+  );
 
   if (entries.length === 0) {
     return null;
@@ -101,7 +115,7 @@ export function ErrorDisplay({
 
   // Build copyable text
   const copyText = entries
-    .map(([field, value]) => `${formatFieldName(field)}: ${String(value)}`)
+    .map(([field, value]) => warningText(field, value))
     .join("\n");
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -113,7 +127,7 @@ export function ErrorDisplay({
 
   // Get first error for compact view
   const firstEntry = entries[0];
-  const firstError = extractMainError(String(firstEntry[1]));
+  const firstError = extractMainError(issueValueText(firstEntry[1]));
   const hasMore = entries.length > 1;
 
   return (
@@ -177,7 +191,7 @@ export function ErrorDisplay({
                   {formatFieldName(field)}
                 </div>
                 <div className={cn("font-medium break-words", textColor)}>
-                  {String(value)}
+                  {issueValueText(value)}
                 </div>
               </div>
             ))}

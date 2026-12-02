@@ -11,6 +11,7 @@ import { DataTable } from "@/components/data-table/data-table";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { DataTableColumnHeader } from "@/components/data-table/data-table-column-header";
 import {
+  Column,
   ColumnDef,
   PaginationState,
   SortingState,
@@ -46,7 +47,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { externalIdentTypesAtom } from "@/atoms/base-data";
 import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
-import { ErrorDisplay } from "@/components/import/ErrorDisplay";
+import { ErrorDisplay, warningText } from "@/components/import/ErrorDisplay";
 import {
   useSWRWithAuthRefresh,
   isJwtExpiredError,
@@ -509,9 +510,9 @@ export default function ImportJobDataPage() {
       const columnWarning =
         jobColumnWarnings[rawKey] ?? jobColumnWarnings[baseKey];
 
-      const columnDef: ColumnDef<ImportJobDataRow> = {
+      const columnBase = {
         id: baseKey, // Default ID, will be overridden for filters
-        header: ({ column }) =>
+        header: ({ column }: { column: Column<ImportJobDataRow, unknown> }) =>
           columnWarning ? (
             <div className="flex items-center gap-1">
               <DataTableColumnHeader column={column} title={headerText} />
@@ -533,144 +534,189 @@ export default function ImportJobDataPage() {
           ) : (
             <DataTableColumnHeader column={column} title={headerText} />
           ),
-        cell: ({ row }) => {
-          // An ignored column's values were not imported: show them in the
-          // warning style, with the column warning as tooltip.
-          if (columnWarning) {
-            const ignoredValue = row.original[rawKey as keyof ImportJobDataRow];
-            if (
-              ignoredValue === undefined ||
-              ignoredValue === null ||
-              ignoredValue === ""
-            ) {
-              return null;
-            }
-            return (
-              <span
-                className="inline-block rounded border border-amber-300 bg-amber-50 px-1.5 text-xs text-amber-700"
-                title={columnWarning}
-              >
-                {String(ignoredValue)}
-              </span>
-            );
+      };
+
+      // The data columns this table column shows: a row warning keyed by one of them is about
+      // this column (warnings are keyed by data column, e.g. physical_region_code_raw).
+      const columnDataKeys = [
+        baseKey,
+        rawKey,
+        codeRawKey,
+        idKey,
+        pathKey,
+        pathRawKey,
+        activityCategoryCodeRawKey,
+        activityCategoryIdKey,
+      ];
+
+      const cellContent = (row: Row<ImportJobDataRow>) => {
+        // An ignored column's values were not imported: show them in the
+        // warning style, with the column warning as tooltip.
+        if (columnWarning) {
+          const ignoredValue = row.original[rawKey as keyof ImportJobDataRow];
+          if (
+            ignoredValue === undefined ||
+            ignoredValue === null ||
+            ignoredValue === ""
+          ) {
+            return null;
           }
-          const plainValue = hasPlain
-            ? row.original[baseKey as keyof ImportJobDataRow]
-            : undefined;
-          const rawValue = hasRaw
-            ? row.original[rawKey as keyof ImportJobDataRow]
-            : undefined;
-          const codeRawValue = hasCodeRaw
-            ? row.original[codeRawKey as keyof ImportJobDataRow]
-            : undefined;
-          const idValue = hasId
-            ? row.original[idKey as keyof ImportJobDataRow]
-            : undefined;
-          const pathValue = hasPath
-            ? row.original[pathKey as keyof ImportJobDataRow]
-            : undefined;
-          const pathRawValue = hasPathRaw
-            ? row.original[pathRawKey as keyof ImportJobDataRow]
-            : undefined;
-          const activityCategoryCodeRawValue = hasActivityCategoryCodeRaw
-            ? row.original[activityCategoryCodeRawKey as keyof ImportJobDataRow]
-            : undefined;
-          const activityCategoryIdValue = hasActivityCategoryId
-            ? row.original[activityCategoryIdKey as keyof ImportJobDataRow]
-            : undefined;
-
-          const renderSingleValue = (val: unknown, className: string = "") => {
-            if (val === undefined || val === null) return null;
-            let displayValue;
-            if (typeof val === "object") {
-              displayValue = JSON.stringify(val);
-            } else {
-              displayValue = String(val);
-            }
-            return (
-              <div
-                className={`text-xs truncate ${className}`}
-                title={displayValue}
-              >
-                {displayValue}
-              </div>
-            );
-          };
-
-          // Special handling for errors and warnings columns
-          if (baseKey === "errors") {
-            const errorsValue = row.original.errors;
-            if (
-              !errorsValue ||
-              (typeof errorsValue === "object" &&
-                Object.keys(errorsValue).length === 0)
-            ) {
-              return <span className="text-gray-400 text-xs">-</span>;
-            }
-            return <ErrorDisplay errors={errorsValue} variant="errors" />;
-          }
-
-          if (baseKey === "warnings") {
-            const warningsValue = row.original.warnings;
-            if (
-              !warningsValue ||
-              (typeof warningsValue === "object" &&
-                Object.keys(warningsValue).length === 0)
-            ) {
-              return <span className="text-gray-400 text-xs">-</span>;
-            }
-            return <ErrorDisplay errors={warningsValue} variant="warnings" />;
-          }
-
-          if (hasActivityCategoryCodeRaw) {
-            return (
-              <div className="flex items-center space-x-2">
-                <div>
-                  {renderSingleValue(activityCategoryCodeRawValue)}
-                  {renderSingleValue(activityCategoryIdValue, "text-gray-500")}
-                </div>
-                <div>{renderSingleValue(idValue, "text-gray-500")}</div>
-              </div>
-            );
-          }
-
-          if (hasPathRaw) {
-            return (
-              <div>
-                {renderSingleValue(pathRawValue)}
-                {renderSingleValue(pathValue, "text-gray-500")}
-                {renderSingleValue(idValue, "text-gray-500")}
-              </div>
-            );
-          }
-
-          if (hasCodeRaw) {
-            return (
-              <div>
-                {renderSingleValue(codeRawValue)}
-                {renderSingleValue(idValue, "text-gray-500")}
-              </div>
-            );
-          }
-
-          if (!hasRaw && !hasPlain) return null;
-
-          if (!hasRaw) return renderSingleValue(plainValue);
-          if (!hasPlain) return renderSingleValue(rawValue);
-
-          // If values are the same, show only one.
-          if (String(rawValue) === String(plainValue)) {
-            return renderSingleValue(rawValue);
-          }
-
-          // Paired field: raw over processed, processed is gray
           return (
-            <div>
-              {renderSingleValue(rawValue)}
-              {renderSingleValue(plainValue, "text-gray-500")}
+            <span
+              className="inline-block rounded border border-amber-300 bg-amber-50 px-1.5 text-xs text-amber-700"
+              title={columnWarning}
+            >
+              {String(ignoredValue)}
+            </span>
+          );
+        }
+        const plainValue = hasPlain
+          ? row.original[baseKey as keyof ImportJobDataRow]
+          : undefined;
+        const rawValue = hasRaw
+          ? row.original[rawKey as keyof ImportJobDataRow]
+          : undefined;
+        const codeRawValue = hasCodeRaw
+          ? row.original[codeRawKey as keyof ImportJobDataRow]
+          : undefined;
+        const idValue = hasId
+          ? row.original[idKey as keyof ImportJobDataRow]
+          : undefined;
+        const pathValue = hasPath
+          ? row.original[pathKey as keyof ImportJobDataRow]
+          : undefined;
+        const pathRawValue = hasPathRaw
+          ? row.original[pathRawKey as keyof ImportJobDataRow]
+          : undefined;
+        const activityCategoryCodeRawValue = hasActivityCategoryCodeRaw
+          ? row.original[activityCategoryCodeRawKey as keyof ImportJobDataRow]
+          : undefined;
+        const activityCategoryIdValue = hasActivityCategoryId
+          ? row.original[activityCategoryIdKey as keyof ImportJobDataRow]
+          : undefined;
+
+        const renderSingleValue = (val: unknown, className: string = "") => {
+          if (val === undefined || val === null) return null;
+          let displayValue;
+          if (typeof val === "object") {
+            displayValue = JSON.stringify(val);
+          } else {
+            displayValue = String(val);
+          }
+          return (
+            <div
+              className={`text-xs truncate ${className}`}
+              title={displayValue}
+            >
+              {displayValue}
             </div>
           );
-        },
+        };
+
+        // Special handling for errors and warnings columns
+        if (baseKey === "errors") {
+          const errorsValue = row.original.errors;
+          if (
+            !errorsValue ||
+            (typeof errorsValue === "object" &&
+              Object.keys(errorsValue).length === 0)
+          ) {
+            return <span className="text-gray-400 text-xs">-</span>;
+          }
+          return <ErrorDisplay errors={errorsValue} variant="errors" />;
+        }
+
+        if (baseKey === "warnings") {
+          const warningsValue = row.original.warnings;
+          if (
+            !warningsValue ||
+            (typeof warningsValue === "object" &&
+              Object.keys(warningsValue).length === 0)
+          ) {
+            return <span className="text-gray-400 text-xs">-</span>;
+          }
+          return <ErrorDisplay errors={warningsValue} variant="warnings" />;
+        }
+
+        if (hasActivityCategoryCodeRaw) {
+          return (
+            <div className="flex items-center space-x-2">
+              <div>
+                {renderSingleValue(activityCategoryCodeRawValue)}
+                {renderSingleValue(activityCategoryIdValue, "text-gray-500")}
+              </div>
+              <div>{renderSingleValue(idValue, "text-gray-500")}</div>
+            </div>
+          );
+        }
+
+        if (hasPathRaw) {
+          return (
+            <div>
+              {renderSingleValue(pathRawValue)}
+              {renderSingleValue(pathValue, "text-gray-500")}
+              {renderSingleValue(idValue, "text-gray-500")}
+            </div>
+          );
+        }
+
+        if (hasCodeRaw) {
+          return (
+            <div>
+              {renderSingleValue(codeRawValue)}
+              {renderSingleValue(idValue, "text-gray-500")}
+            </div>
+          );
+        }
+
+        if (!hasRaw && !hasPlain) return null;
+
+        if (!hasRaw) return renderSingleValue(plainValue);
+        if (!hasPlain) return renderSingleValue(rawValue);
+
+        // If values are the same, show only one.
+        if (String(rawValue) === String(plainValue)) {
+          return renderSingleValue(rawValue);
+        }
+
+        // Paired field: raw over processed, processed is gray
+        return (
+          <div>
+            {renderSingleValue(rawValue)}
+            {renderSingleValue(plainValue, "text-gray-500")}
+          </div>
+        );
+      };
+
+      // A row's warnings are keyed by the data column they are about; a missing value has an
+      // empty value (import_analyse_location stores a missing region as
+      // {"physical_region_code_raw": null}). That column's cell is marked in that row. The header
+      // is not: its triangle is the job's column warning (a file column not imported).
+      const columnCell = ({ row }: { row: Row<ImportJobDataRow> }) => {
+        const content = cellContent(row);
+        if (baseKey === "warnings" || baseKey === "errors") return content;
+        const rowWarnings = row.original.warnings;
+        const warned =
+          rowWarnings && typeof rowWarnings === "object"
+            ? columnDataKeys.filter((k) => k in rowWarnings)
+            : [];
+        if (warned.length === 0) return content;
+        return (
+          <div
+            data-cell-warning
+            className="-mx-1 min-h-5 rounded border border-amber-300 bg-amber-50 px-1"
+            title={warned
+              .map((k) => warningText(k, rowWarnings![k]))
+              .join("\n")}
+          >
+            {content ?? <span className="text-xs text-amber-700">missing</span>}
+          </div>
+        );
+      };
+
+      const columnDef: ColumnDef<ImportJobDataRow> = {
+        ...columnBase,
+        cell: columnCell,
         enableSorting: true,
         enableHiding: baseKey !== "row_id",
         ...(baseKey === "row_id" ? { size: 80 } : {}),
@@ -937,7 +983,12 @@ export default function ImportJobDataPage() {
           <ChevronRight className="h-6 w-6 text-gray-400" />
           <h1 className="text-2xl font-semibold">Data for Job: {job.id}</h1>
         </div>
-        <ImportJobDetails job={job} definition={job.import_definition ?? null} className="mt-1" showTable />
+        <ImportJobDetails
+          job={job}
+          definition={job.import_definition ?? null}
+          className="mt-1"
+          showTable
+        />
       </div>
 
       {/* Approve/Reject bar for review workflow */}
