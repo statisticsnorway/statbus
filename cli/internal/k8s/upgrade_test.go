@@ -1,0 +1,89 @@
+package k8s
+
+import (
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func gitIn(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("git %v: %v: %s", args, err, out)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// The upgrader changes the version and the chart in one commit, survives a
+// concurrent push by a person, and its rollback returns both to what they
+// were while keeping the person's change.
+func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
+	dir := t.TempDir()
+	bare := filepath.Join(dir, "site.git")
+	gitIn(t, dir, "init", "-q", "--bare", "-b", "main", bare)
+	person := filepath.Join(dir, "person")
+	gitIn(t, dir, "clone", "-q", bare, person)
+	if err := SetCommitShort(person, "aaaa1111"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(person, "chart"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(person, "chart", "Chart.yaml"), []byte("version: old\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "add", "-A")
+	gitIn(t, person, "commit", "-q", "-m", "install")
+	gitIn(t, person, "push", "-q", "origin", "main")
+
+	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Target: "bbbb2222", Log: io.Discard,
+		ChartFrom: func(version, repo string) error {
+			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0644)
+		}}
+	if err := u.clone(); err != nil {
+		t.Fatal(err)
+	}
+	// A person pushes after the upgrader cloned: the upgrader's push must
+	// rebase onto it, not lose it.
+	if err := os.WriteFile(filepath.Join(person, "note.txt"), []byte("site note\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "add", "-A")
+	gitIn(t, person, "commit", "-q", "-m", "person")
+	gitIn(t, person, "push", "-q", "origin", "main")
+
+	rev, err := u.commitVersion(u.Target, "upgrade")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.upgradeRev = rev
+	check := func(wantVersion, wantChart string) {
+		t.Helper()
+		gitIn(t, person, "pull", "-q")
+		if v, _ := CommitShort(person); v != wantVersion {
+			t.Errorf("version %q, want %q", v, wantVersion)
+		}
+		if b, _ := os.ReadFile(filepath.Join(person, "chart", "Chart.yaml")); string(b) != wantChart {
+			t.Errorf("chart %q, want %q", b, wantChart)
+		}
+		if _, err := os.Stat(filepath.Join(person, "note.txt")); err != nil {
+			t.Error("the person's concurrent change was lost")
+		}
+	}
+	check("bbbb2222", "version: bbbb2222\n")
+	if files := gitIn(t, person, "show", "--name-only", "--format=", rev); files != "chart/Chart.yaml\nvalues-site.yaml" {
+		t.Errorf("upgrade commit changed %q, want chart and values together", files)
+	}
+
+	if _, err := u.revert("rollback"); err != nil {
+		t.Fatal(err)
+	}
+	check("aaaa1111", "version: old\n")
+}

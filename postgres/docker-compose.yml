@@ -12,6 +12,7 @@ services:
         cli: ../cli
         migrations: ../migrations
         dbseed: ../dbseed
+        chart: ../helm/statbus
       args:
         APT_USE_HTTPS_ONLY: ${APT_USE_HTTPS_ONLY:-false}
     # Rc.63: images are pulled by commit_short, not version_tag.
