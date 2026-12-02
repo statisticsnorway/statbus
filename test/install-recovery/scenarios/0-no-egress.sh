@@ -12,7 +12,8 @@
 # Shape, on the installed candidate (its upgrader is the one judged):
 #   for each cut in REJECT (fast refusal) and DROP (silent, connect hangs):
 #     cut all public egress (loopback and private destinations stay open, so
-#       Docker and the LXD/Hetzner gateway's DNS keep working);
+#       Docker keeps working; on Hetzner DNS uses public resolvers and is cut
+#       too, as on a server whose administrator cut all internet access);
 #     Check -> system_info upgrade_last_discover_error starts 'cannot reach
 #       github.com', the upgrader stays active with NRestarts unchanged;
 #     schedule the candidate --recreate -> the row fails within ~30 s with an
@@ -99,11 +100,14 @@ cut_egress() {
         VM_ROOT_EXEC nft add rule inet statbus_no_egress "$chain" "$verdict"
     done
     VM_EXEC curl -sS --connect-timeout 5 --max-time 8 -o /dev/null https://github.com >/dev/null 2>&1 && probe_rc=0 || probe_rc=$?
-    if [ "$verdict" = reject ]; then expect=7; else expect=28; fi
-    if [ "$probe_rc" != "$expect" ]; then
+    # DNS goes to public resolvers on Hetzner, so the cut takes name
+    # resolution too: curl fails resolving (6, or 28 while the resolver
+    # retries) or connecting (7, 28). Any of these proves github.com is cut off.
+    expect="6 7 28"
+    if ! [[ " $expect " == *" $probe_rc "* ]]; then
         VM_ROOT_EXEC nft list ruleset >&2 || true
         VM_EXEC curl -v --connect-timeout 5 --max-time 8 -o /dev/null https://github.com >&2 || true
-        fail "egress cut ($verdict): curl https://github.com rc=$probe_rc, expected $expect"
+        fail "egress cut ($verdict): curl https://github.com rc=$probe_rc, expected one of $expect"
     fi
     echo "  ✓ https://github.com unreachable (curl rc=$probe_rc)"
 }
