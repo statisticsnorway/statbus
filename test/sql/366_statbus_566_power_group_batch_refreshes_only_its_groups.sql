@@ -37,7 +37,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.legal_rel_type (code, name, description, primary_influencer_only, enabled, custom)
-SELECT 'parent_company', 'Parent Company', 'Parent-subsidiary relationship', TRUE, true, false
+SELECT 'parent_company', 'Parent Company', 'Parent-subsidiary relationship', TRUE, true, true
 WHERE NOT EXISTS (SELECT 1 FROM public.legal_rel_type WHERE code = 'parent_company');
 
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)

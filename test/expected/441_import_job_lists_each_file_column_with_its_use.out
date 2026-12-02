@@ -19,11 +19,14 @@ SET client_min_messages = warning;
 UPDATE public.stat_definition SET enabled = false WHERE code = 'employees';
 RESET client_min_messages;
 -- The definition names a column it ignores on purpose, as BRREG's definitions do.
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 WITH d AS (SELECT id FROM public.import_definition WHERE slug = 'establishment_for_lu_job_provided'),
      sc AS (INSERT INTO public.import_source_column (definition_id, column_name, priority)
             SELECT d.id, 'remarks', 999 FROM d RETURNING id, definition_id)
 INSERT INTO public.import_mapping (definition_id, source_column_id, is_ignored)
 SELECT sc.definition_id, sc.id, true FROM sc;
+CALL test.set_user_from_email('test.admin@statbus.org');
 -- The legal unit the establishment belongs to.
 INSERT INTO public.import_job (definition_id, slug, time_frame_ident, edit_comment, review)
 SELECT id, 'import_441_lu', 'live', 'Test 441 legal unit', 'never'

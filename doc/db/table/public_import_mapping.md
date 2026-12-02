@@ -41,6 +41,7 @@ Not-null constraints:
     "import_mapping_created_at_not_null" NOT NULL "created_at"
     "import_mapping_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
+    shipped_import_definition_part_guard BEFORE INSERT OR DELETE OR UPDATE ON import_mapping FOR EACH ROW EXECUTE FUNCTION admin.shipped_import_definition_part_guard()
     trg_validate_import_mapping_after_change AFTER INSERT OR DELETE OR UPDATE ON import_mapping FOR EACH ROW EXECUTE FUNCTION admin.trigger_validate_import_definition()
 Access method: heap
 

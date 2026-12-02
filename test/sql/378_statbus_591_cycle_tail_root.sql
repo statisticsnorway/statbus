@@ -11,8 +11,8 @@ FROM public.import_definition WHERE slug = 'legal_relationship_source_dates';
 SELECT id AS job_id FROM public.import_job WHERE slug = 'import_378_rels' \gset
 
 INSERT INTO public.legal_rel_type (code, name, primary_influencer_only, enabled, custom)
-VALUES ('T378_a', 'Test 378 parent A', true, true, false),
-       ('T378_b', 'Test 378 parent B', true, true, false);
+VALUES ('T378_a', 'Test 378 parent A', true, true, true),
+       ('T378_b', 'Test 378 parent B', true, true, true);
 INSERT INTO public.enterprise (short_name, edit_by_user_id)
 SELECT 'T378_' || n, auth.uid() FROM generate_series(1,12) AS n;
 INSERT INTO public.legal_unit (valid_from, name, enterprise_id, primary_for_enterprise, status_id, edit_by_user_id)

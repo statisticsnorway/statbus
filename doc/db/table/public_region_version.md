@@ -41,6 +41,8 @@ Not-null constraints:
     "region_version_custom_not_null" NOT NULL "custom"
     "region_version_created_at_not_null" NOT NULL "created_at"
     "region_version_updated_at_not_null" NOT NULL "updated_at"
+Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON region_version FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard()
 Access method: heap
 
 ```

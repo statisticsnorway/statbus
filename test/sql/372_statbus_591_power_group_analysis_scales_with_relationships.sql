@@ -27,7 +27,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 INSERT INTO public.legal_rel_type (code, name, description, primary_influencer_only, enabled, custom)
-SELECT 'HFOR', 'Hovedforetak', 'Main enterprise / parent company', TRUE, true, false
+SELECT 'HFOR', 'Hovedforetak', 'Main enterprise / parent company', TRUE, true, true
 WHERE NOT EXISTS (SELECT 1 FROM public.legal_rel_type WHERE code = 'HFOR');
 
 INSERT INTO public.enterprise (short_name, edit_by_user_id, edit_comment)

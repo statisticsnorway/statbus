@@ -74,9 +74,12 @@ SELECT slug, state, imported_rows, empty_cells_cleared_count FROM public.import_
 SELECT * FROM pg_temp.lu_values('433');
 
 \echo "433.5 a clone made after the definition dropped a column lists it as unknown, and does not read it"
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 DELETE FROM public.import_source_column AS sc
  USING public.import_definition AS d
  WHERE d.id = sc.definition_id AND d.slug = 'legal_unit_job_provided' AND sc.column_name = 'sector_code';
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_base'), 'import_433_late_clone')).slug;
 SELECT jc.ordinal, jc.column_name, jc.use
   FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id

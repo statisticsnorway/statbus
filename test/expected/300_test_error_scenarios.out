@@ -191,7 +191,10 @@ FROM public.import_70_01_01_lu_analysis_errors_data d ORDER BY row_id;
 SAVEPOINT before_no_default_status_test_70_1_1;
 \echo "Temporarily disabling default status for analyse_status tests..."
 "Temporarily disabling default status for analyse_status tests..."
+-- A shipped status row is changed only by migrations (admin.shipped_row_guard), so this fixture runs as postgres.
+RESET ROLE;
 UPDATE public.status SET assigned_by_default = false WHERE code = 'active'; -- Assuming 'active' is the default
+CALL test.set_user_from_email('test.admin@statbus.org');
 DO $$
 DECLARE v_definition_id INT; v_definition_slug TEXT := 'legal_unit_source_dates';
 BEGIN

@@ -66,6 +66,7 @@ Not-null constraints:
     "import_definition_unique_units_not_null" NOT NULL "unique_units"
     "import_definition_empty_cells_not_null" NOT NULL "empty_cells"
 Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON import_definition FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard('valid', 'validation_error')
     trg_validate_import_definition_after_change AFTER INSERT OR DELETE OR UPDATE OF slug, data_source_id, strategy, mode, valid_time_from, default_retention_period, unique_units ON import_definition FOR EACH ROW EXECUTE FUNCTION admin.trigger_validate_import_definition()
 Access method: heap
 

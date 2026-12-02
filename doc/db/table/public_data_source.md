@@ -45,6 +45,7 @@ Not-null constraints:
     "data_source_created_at_not_null" NOT NULL "created_at"
     "data_source_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON data_source FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard()
     trigger_prevent_data_source_id_update BEFORE UPDATE OF id ON data_source FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 

@@ -27,10 +27,10 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- HFOR: Hovedforetak (parent company), structurally 1:1 → TRUE
 -- DTPR: Deltaker med proratarisk ansvar (partner, pro-rata), 1:N → FALSE
 INSERT INTO public.legal_rel_type (code, name, description, primary_influencer_only, enabled, custom)
-SELECT 'HFOR', 'Hovedforetak', 'Main enterprise / parent company (structurally 1:1)', TRUE, true, false
+SELECT 'HFOR', 'Hovedforetak', 'Main enterprise / parent company (structurally 1:1)', TRUE, true, true
 WHERE NOT EXISTS (SELECT 1 FROM public.legal_rel_type WHERE code = 'HFOR');
 INSERT INTO public.legal_rel_type (code, name, description, primary_influencer_only, enabled, custom)
-SELECT 'DTPR', 'Partner (proratarisk)', 'Partner with pro-rata liability (multiple per entity)', FALSE, true, false
+SELECT 'DTPR', 'Partner (proratarisk)', 'Partner with pro-rata liability (multiple per entity)', FALSE, true, true
 WHERE NOT EXISTS (SELECT 1 FROM public.legal_rel_type WHERE code = 'DTPR');
 -- ============================================================================
 \echo "=== Phase 1: Import Legal Units ==="

@@ -62,9 +62,12 @@ INSERT INTO public.sector_custom(path, name) VALUES ('9000', 'Custom sector');
 INSERT INTO public.legal_form_custom(code, name) VALUES ('XX', 'Custom legal form');
 INSERT INTO public.activity_category_enabled_custom(path, name) VALUES ('A.01.1', 'Custom A.01.1');
 UPDATE public.activity_category_standard SET code_pattern = 'digits' WHERE code = 'nace_v2.1';
-UPDATE public.unit_size SET name = 'Teeny' WHERE code = 'tny';
 UPDATE public.data_source SET enabled = false WHERE code = 'census';
+-- Shipped rows edited as databases from before admin.shipped_row_guard may hold them; users can no longer, so postgres stands in.
+RESET ROLE;
+UPDATE public.unit_size SET name = 'Teeny' WHERE code = 'tny';
 UPDATE public.status SET name = 'Live', priority = 5 WHERE code = 'active';
+CALL test.set_user_from_email('test.admin@statbus.org');
 UPDATE public.stat_definition SET name = 'Staff' WHERE code = 'employees';
 DELETE FROM public.stat_definition WHERE code = 'turnover';
 UPDATE public.external_ident_type SET enabled = true, priority = 3 WHERE code = 'person_ident';

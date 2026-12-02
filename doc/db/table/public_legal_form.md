@@ -38,6 +38,7 @@ Not-null constraints:
     "legal_form_created_at_not_null" NOT NULL "created_at"
     "legal_form_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON legal_form FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard()
     trigger_prevent_legal_form_id_update BEFORE UPDATE OF id ON legal_form FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 

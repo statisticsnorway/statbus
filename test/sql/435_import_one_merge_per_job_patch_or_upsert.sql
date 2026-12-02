@@ -80,7 +80,10 @@ SELECT slug, empty_cells FROM public.import_job WHERE slug IN ('import_435_lu', 
 \echo "435.2 a file of identifier, unit size and a blank sector, from 2025-01-01; no birth date, name or status column"
 -- Files that only change units that exist use update-only definitions from here on (a file without
 -- a name, or an establishment's legal unit, cannot create units: dbmsxy rule 3).
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 UPDATE public.import_definition SET strategy = 'update_only' WHERE slug IN ('legal_unit_job_provided', 'establishment_for_lu_job_provided');
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT pg_temp.new_job('import_435_lu_patch', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'patch');
 INSERT INTO public.import_435_lu_patch_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000001', '', 'lrg');
 SELECT pg_temp.new_job('import_435_lu_upsert', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'upsert');
@@ -124,7 +127,10 @@ SELECT errors FROM public.import_435_es_name_upsert_data;
 SELECT valid_from, name, unit_size FROM pg_temp.es('435000102');
 
 \echo "435.6 a job created without an answer takes its definition's: here upsert"
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 UPDATE public.import_definition SET empty_cells = 'upsert' WHERE slug = 'legal_unit_job_provided';
+CALL test.set_user_from_email('test.admin@statbus.org');
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
 SELECT id, 'import_435_from_definition', '2026-01-01', 'infinity', 'Test 435 from definition', 'never'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';

@@ -83,7 +83,10 @@ SELECT * FROM pg_temp.locations('4270001');
 -- Erik's file: tax_ident, latitude and longitude only, from 2025-01-01, on establishments that
 -- exist; a file without names or legal units only updates (dbmsxy rule 3), so its definition is
 -- update_only from here on. 427000102 has a blank latitude and longitude, kept by default.
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT pg_temp.new_job('import_427_coords', 'establishment_for_lu_job_provided', '2025-01-01',
        ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 427 coordinates');
  new_job 

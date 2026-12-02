@@ -39,6 +39,7 @@ Not-null constraints:
     "foreign_participation_created_at_not_null" NOT NULL "created_at"
     "foreign_participation_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON foreign_participation FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard()
     trigger_prevent_foreign_participation_id_update BEFORE UPDATE OF id ON foreign_participation FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 

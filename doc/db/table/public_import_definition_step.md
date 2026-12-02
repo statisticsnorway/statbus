@@ -24,6 +24,7 @@ Not-null constraints:
     "import_definition_step_definition_id_not_null" NOT NULL "definition_id"
     "import_definition_step_step_id_not_null" NOT NULL "step_id"
 Triggers:
+    shipped_import_definition_part_guard BEFORE INSERT OR DELETE OR UPDATE ON import_definition_step FOR EACH ROW EXECUTE FUNCTION admin.shipped_import_definition_part_guard()
     trg_validate_import_definition_step_after_change AFTER INSERT OR DELETE OR UPDATE ON import_definition_step FOR EACH ROW EXECUTE FUNCTION admin.trigger_validate_import_definition()
 Access method: heap
 

@@ -79,7 +79,10 @@ SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.impo
 SELECT * FROM pg_temp.establishments('4420001');
 
 -- Erik's file: tax_ident, latitude and longitude only, on an update-only definition.
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT pg_temp.new_job('import_442_coords', 'establishment_for_lu_job_provided', '2025-01-01',
        ARRAY['tax_ident', 'latitude', 'longitude'], 'Test 442 coordinates');
 

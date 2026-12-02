@@ -39,6 +39,7 @@ Not-null constraints:
     "legal_reorg_type_created_at_not_null" NOT NULL "created_at"
     "legal_reorg_type_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON legal_reorg_type FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard()
     trigger_prevent_legal_reorg_type_id_update BEFORE UPDATE OF id ON legal_reorg_type FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 

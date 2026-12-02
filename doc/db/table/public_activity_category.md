@@ -56,6 +56,7 @@ Not-null constraints:
     "activity_category_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
     lookup_parent_and_derive_code_before_insert_update BEFORE INSERT OR UPDATE ON activity_category FOR EACH ROW EXECUTE FUNCTION lookup_parent_and_derive_code()
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON activity_category FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard('code', 'parent_id')
     trigger_prevent_activity_category_id_update BEFORE UPDATE OF id ON activity_category FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 

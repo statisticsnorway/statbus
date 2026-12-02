@@ -57,7 +57,10 @@ $$;
 -- A job on a job-provided definition, with its strategy, valid from p_from.
 CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_strategy public.import_strategy, p_from date)
 RETURNS void LANGUAGE sql AS $$
+    -- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+    SELECT set_config('test.user_role_426', current_user, true), set_config('role', 'postgres', true);
     UPDATE public.import_definition SET strategy = p_strategy WHERE slug = p_definition;
+    SELECT set_config('role', current_setting('test.user_role_426'), true);
     -- This test states each job's columns itself, as production does; test/setup.sql would list them all.
     SELECT set_config('test.upload_columns_default', 'off', true);
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)

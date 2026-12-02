@@ -61,7 +61,10 @@ EXCEPTION WHEN check_violation THEN
 END $$;
 
 -- An update-only legal unit definition: a file that only changes units it names.
+-- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
+RESET ROLE;
 UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'legal_unit_source_dates';
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT pg_temp.new_job('import_436_lu_update', 'legal_unit_source_dates');
 SELECT pg_temp.new_job('import_436_lu_insert', 'legal_unit_job_provided');
 SELECT pg_temp.new_job('import_436_es_insert', 'establishment_for_lu_job_provided');

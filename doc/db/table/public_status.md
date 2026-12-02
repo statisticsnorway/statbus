@@ -46,6 +46,7 @@ Not-null constraints:
     "status_created_at_not_null" NOT NULL "created_at"
     "status_updated_at_not_null" NOT NULL "updated_at"
 Triggers:
+    shipped_row_guard BEFORE INSERT OR DELETE OR UPDATE ON status FOR EACH ROW EXECUTE FUNCTION admin.shipped_row_guard()
     trigger_prevent_status_id_update BEFORE UPDATE OF id ON status FOR EACH ROW EXECUTE FUNCTION admin.prevent_id_update()
 Access method: heap
 
