@@ -104,6 +104,26 @@ func (u *Upgrade) Run() error {
 	if err != nil {
 		return err
 	}
+	// A run that died during its rollback left the revert commit, but the
+	// snapshot may not be restored and the maintenance page may be on.
+	// Finish that rollback; never take a new snapshot over the one it
+	// restores from (the data after a failed migration is not a snapshot).
+	// The maintenance page is the rollback's last step to clear, so a
+	// finished rollback (maintenance off) followed by a new attempt at the
+	// same version is a new upgrade, never a second restore.
+	if subject, err := u.git("log", "-1", "--format=%s", "-G^commitShort:", "--", ValuesFile); err == nil &&
+		strings.HasPrefix(subject, "rollback "+u.Target+" -> ") && u.Maint.IsOn() {
+		prev := strings.TrimPrefix(subject, "rollback "+u.Target+" -> ")
+		u.logf("The site repository records an unfinished rollback of %s to %s; finishing it", u.Target, prev)
+		head, err := u.git("rev-parse", "HEAD")
+		if err != nil {
+			return err
+		}
+		if err := u.finishRollback(head, prev); err != nil {
+			return fmt.Errorf("finishing the rollback to %s: %w", prev, err)
+		}
+		return fmt.Errorf("upgrade to %s failed earlier and was rolled back to %s", u.Target, prev)
+	}
 	if from == u.Target {
 		// Re-running the upgrader is the one recovery lever, as re-running
 		// ./sb install is on a server. An earlier run may have died after
@@ -175,6 +195,13 @@ func (u *Upgrade) Rollback(from string) error {
 		return fmt.Errorf("revert commit: %w", err)
 	}
 	u.logf("Committed %s as %s", from, rev)
+	return u.finishRollback(rev, from)
+}
+
+// finishRollback brings the site back to version from at revert commit rev:
+// applied, the snapshot restored, the maintenance page off. Each step is
+// safe to repeat, so a re-run upgrader can call it after a run died here.
+func (u *Upgrade) finishRollback(rev, from string) error {
 	_ = u.GitOps.Refresh()
 	// A StatefulSet with OrderedReady replaces a pod only once it was Ready,
 	// so a db pod stuck on a broken image stays broken (F-i). Delete it; the
@@ -490,6 +517,18 @@ func (m Maintenance) wait(want503 bool) error {
 		}
 		time.Sleep(3 * time.Second)
 	}
+}
+
+// IsOn reports whether the maintenance marker is set.
+func (m Maintenance) IsOn() bool {
+	var cm struct {
+		Data map[string]string `json:"data"`
+	}
+	if err := m.Kube.Get(fmt.Sprintf("/api/v1/namespaces/%s/configmaps/statbus-maintenance", m.Namespace), &cm); err != nil {
+		return false
+	}
+	_, on := cm.Data["active"]
+	return on
 }
 
 func (m Maintenance) On() error {
