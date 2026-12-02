@@ -137,8 +137,6 @@ func TestPlatformKeptStepsLogWhatKeepsThemInstead(t *testing.T) {
 		_, _ = d.configGenerateOutput()
 		_ = d.configGenerateToLog(dir, io.Discard, "rollback-config-generate", nil, "./sb.old")
 		_, _ = d.checkoutTarget("abc")
-		_, _ = d.pinPreUpgrade(dir)
-		d.dropPreUpgrade()
 		_ = d.restoreGitState("v1", nil)
 		d.restoreBinary(nil)
 		d.syncRolePasswordsBeforeConnect(context.Background())
@@ -149,8 +147,6 @@ func TestPlatformKeptStepsLogWhatKeepsThemInstead(t *testing.T) {
 		"./sb config generate: not run here, the chart sets the environment",
 		"./sb.old config generate (rollback-config-generate): not run here, the chart sets the environment",
 		"git checkout of the target: not run here, the upgrader image is the program",
-		"Pin the pre-upgrade branch: not run here, the upgrader image is the program",
-		"Delete the pre-upgrade branch: not run here, the upgrader image is the program",
 		"Restore the git checkout: not run here, the upgrader image is the program",
 		"Restore ./sb from ./sb.old: not run here, the upgrader image is the program",
 		"Compare the database role passwords with .env: not run here, the chart sets the environment",
@@ -188,5 +184,48 @@ func TestProgramStepsRunGitOnServer(t *testing.T) {
 	d.dropPreUpgrade()
 	if _, err := runCommandOutput(dir, "git", "rev-parse", "--verify", "pre-upgrade"); err == nil {
 		t.Fatal("pre-upgrade branch still exists")
+	}
+}
+
+type returningHost struct {
+	recordingHost
+	returnedTo string
+}
+
+func (h *returningHost) ReturnToSource(_ context.Context, sha string) error {
+	h.returnedTo = sha
+	return nil
+}
+
+// Where the host keeps the program, a rollback's restore of the source tree
+// returns the site to the commit pinned as pre-upgrade, which the host does
+// (the pod commits the source version); the git checkout is not touched.
+func TestRollbackReturnsAProgramKeepingHostToThePinnedSource(t *testing.T) {
+	dir := t.TempDir()
+	git := func(args ...string) string {
+		out, err := runCommandOutput(dir, "git", args...)
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(out)
+	}
+	git("init", "-q", "-b", "master")
+	git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "source")
+	source := git("rev-parse", "HEAD")
+	d := &Service{projDir: dir}
+	h := &returningHost{}
+	d.UseHost(h)
+	if out, err := d.pinPreUpgrade(dir); err != nil {
+		t.Fatalf("pin in the clone: %v %s", err, out)
+	}
+	git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "target")
+	if err := d.restoreGitState("", nil); err != nil {
+		t.Fatal(err)
+	}
+	if h.returnedTo != source {
+		t.Fatalf("returned to %q, want the pinned source %s", h.returnedTo, source)
+	}
+	if git("rev-parse", "HEAD") == source {
+		t.Fatal("the git checkout was moved; the host returns the program")
 	}
 }

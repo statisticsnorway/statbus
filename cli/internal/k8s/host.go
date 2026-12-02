@@ -22,6 +22,8 @@ import (
 // the platform does instead.
 type PodHost struct {
 	Log io.Writer
+	// Runtime returns the site to the source version on a rollback.
+	Runtime *GitRuntime
 
 	once sync.Map // one line per message
 }
@@ -71,6 +73,17 @@ func (h *PodHost) Instead(c upgrade.Concern) string {
 	}
 	return "the platform keeps it"
 }
+
+// ReturnToSource: on a rollback the site goes back to the source version by
+// a commit to the site repository (GitRuntime.ReturnToSource).
+func (h *PodHost) ReturnToSource(ctx context.Context, sourceSHA string) error {
+	if h.Runtime == nil {
+		return fmt.Errorf("pod host has no Git runtime to return the site to %s", sourceSHA)
+	}
+	return h.Runtime.ReturnToSource(ctx, sourceSHA)
+}
+
+var _ upgrade.SourceReturner = (*PodHost)(nil)
 
 // PrepareStatBusClone points git in the project directory at a StatBus
 // clone on the data volume (a .git file naming gitDir, whose worktree is

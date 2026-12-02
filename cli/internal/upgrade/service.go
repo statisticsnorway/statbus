@@ -14472,8 +14472,8 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 // restoreGitState is the *Service-bound wrapper around restoreGitStateFn,
 // adapting progress.Write to the free function's plain logger.
 func (d *Service) restoreGitState(previousVersion string, progress *ProgressLog) error {
-	if !d.keeps(ConcernProgram, "Restore the git checkout") {
-		return nil
+	if !d.host().Manages(ConcernProgram) {
+		return d.returnToSource(previousVersion, progress)
 	}
 	return restoreGitStateFn(d.projDir, previousVersion, func(format string, args ...interface{}) {
 		progress.Write(format, args...)

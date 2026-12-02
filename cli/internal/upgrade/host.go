@@ -169,17 +169,41 @@ func (d *Service) checkoutTarget(commitSHA string) (string, error) {
 
 // pinPreUpgrade pins the source revision as branch pre-upgrade, the
 // fallback restoreGitState returns to.
+//
+// It runs on every host: in the upgrader pod the branch lives in the StatBus
+// clone on the data volume, where the target's pod finds it on a rollback.
 func (d *Service) pinPreUpgrade(projDir string) (string, error) {
-	if !d.keeps(ConcernProgram, "Pin the pre-upgrade branch") {
-		return "", nil
-	}
 	return runCommandOutput(projDir, "git", "branch", "-f", "pre-upgrade", "HEAD")
 }
 
 // dropPreUpgrade deletes branch pre-upgrade after a completed upgrade.
 func (d *Service) dropPreUpgrade() {
-	if !d.keeps(ConcernProgram, "Delete the pre-upgrade branch") {
-		return
-	}
 	_ = runCommand(d.projDir, "git", "branch", "-D", "pre-upgrade")
+}
+
+// SourceReturner is a Host that keeps the program itself (Manages
+// ConcernProgram is false) and returns the site to the source version on a
+// rollback where a server checks out the source tree (restoreGitState):
+// after the snapshot restore, before anything starts the source services.
+// The Kubernetes host commits the source's version and chart; the source's
+// upgrader then takes over and resumes the rollback.
+type SourceReturner interface {
+	ReturnToSource(ctx context.Context, sourceSHA string) error
+}
+
+// returnToSource is restoreGitState where the host keeps the program: the
+// source commit is the pre-upgrade branch (or previousVersion) in the
+// project directory's git, as on a server.
+func (d *Service) returnToSource(previousVersion string, progress *ProgressLog) error {
+	r, ok := d.host().(SourceReturner)
+	if !ok {
+		d.keeps(ConcernProgram, "Restore the git checkout")
+		return nil
+	}
+	resolved, sha, err := resolveGitRestoreTarget(d.projDir, previousVersion)
+	if err != nil {
+		return fmt.Errorf("find the source version: %w", err)
+	}
+	progress.Write("Returning the site to the source version %s (%s) ...", ShortForDisplay(sha), resolved)
+	return r.ReturnToSource(context.Background(), sha)
 }

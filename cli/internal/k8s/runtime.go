@@ -321,16 +321,25 @@ func (g *GitRuntime) Handover(ctx context.Context, plan upgrade.HandoverPlan) er
 			return upgrade.HandoverFailed(upgrade.HandoverStageCommit, err)
 		}
 	}
-	rev, err := g.commit(fmt.Sprintf("upgrade -> %s: handover", target), func() error {
-		if err := SetCommitShort(g.RepoDir, target); err != nil {
+	return upgrade.HandoverFailed(upgrade.HandoverStageTransfer, g.moveVersion(ctx, target, "handover"))
+}
+
+// moveVersion commits version's commitShort and chart to the site
+// repository, keeping every other value (the running switches, maintenance)
+// as they are, and waits until the deadline for that version's upgrader pod
+// to replace this one. It returns only on failure: the replacement ends this
+// process. Handover moves to the target; ReturnToSource back to the source.
+func (g *GitRuntime) moveVersion(ctx context.Context, version, why string) error {
+	rev, err := g.commit(fmt.Sprintf("upgrade -> %s: %s", version, why), func() error {
+		if err := SetCommitShort(g.RepoDir, version); err != nil {
 			return err
 		}
-		return g.ChartFrom(target, g.RepoDir)
+		return g.ChartFrom(version, g.RepoDir)
 	})
 	if err != nil {
-		return upgrade.HandoverFailed(upgrade.HandoverStageTransfer, err)
+		return err
 	}
-	g.logf("Committed %s as %.8s; waiting for the upgrader of %s to replace this pod", target, rev, target)
+	g.logf("Committed %s as %.8s; waiting for the upgrader of %s to replace this pod", version, rev, version)
 	deadline := g.HandoverDeadline
 	if deadline == 0 {
 		deadline = g.Timeout
@@ -346,6 +355,33 @@ func (g *GitRuntime) Handover(ctx context.Context, plan upgrade.HandoverPlan) er
 			state = s
 		}
 	}
-	return upgrade.HandoverFailed(upgrade.HandoverStageTransfer,
-		fmt.Errorf("the upgrader of %s did not replace this pod within %s (GitOps: %s)", target, deadline, state))
+	return fmt.Errorf("the upgrader of %s did not replace this pod within %s (GitOps: %s)", version, deadline, state)
+}
+
+// ReturnToSource puts the site back at the source version during a
+// rollback, after the snapshot restore and before anything starts the source
+// services: one commit of the source's commitShort and chart that keeps the
+// running switches (app, worker and rest off) and the maintenance page as
+// they are, so the GitOps tool starts no source service before the source
+// upgrader does. That upgrader replaces this pod, resumes the rollback from
+// the marker and finds the site at the source, where this returns at once.
+func (g *GitRuntime) ReturnToSource(ctx context.Context, sourceSHA string) error {
+	source := sourceSHA
+	if len(source) > 8 {
+		source = source[:8]
+	}
+	if err := g.ensureClone(); err != nil {
+		return fmt.Errorf("clone site repository: %w", err)
+	}
+	if _, err := g.git("fetch", "-q", "origin"); err != nil {
+		return fmt.Errorf("update site repository: %w", err)
+	}
+	if _, err := g.git("reset", "-q", "--hard", "@{u}"); err != nil {
+		return fmt.Errorf("update site repository: %w", err)
+	}
+	if current, err := CommitShort(g.RepoDir); err == nil && current == source {
+		g.logf("The site runs the source version %s", source)
+		return nil
+	}
+	return g.moveVersion(ctx, source, "rollback to the source")
 }

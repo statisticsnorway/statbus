@@ -284,3 +284,57 @@ func TestGitRuntimeHandoverOrderAndDeadline(t *testing.T) {
 		t.Fatalf("a failed Commit still moved the version to %q", v)
 	}
 }
+
+// A rollback returns the site to the source with one commit of commitShort
+// and chart that keeps the running switches off, so the GitOps tool starts
+// no source service before the source upgrader does; at the source already
+// it commits nothing; a replacement that does not come ends at the deadline.
+func TestGitRuntimeReturnToSourceKeepsServicesOff(t *testing.T) {
+	g, _, person := newGitRuntime(t)
+	ctx := context.Background()
+	g.HandoverDeadline = 200 * time.Millisecond
+	// The upgrade had switched services off and moved to the target.
+	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker"}}); err != nil {
+		t.Fatal(err)
+	}
+	g.ImageExists = func(string) (bool, error) { return true, nil }
+	_ = g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "bbbb2222"})
+	gitIn(t, person, "pull", "-q")
+	before := gitIn(t, person, "rev-parse", "HEAD")
+
+	err := g.ReturnToSource(ctx, "aaaa1111ffffffff")
+	if err == nil || !strings.Contains(err.Error(), "did not replace this pod within") {
+		t.Fatalf("return err = %v", err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if v, _ := CommitShort(person); v != "aaaa1111" {
+		t.Fatalf("version %q, want the source aaaa1111", v)
+	}
+	if files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD"); files != "chart/Chart.yaml\nvalues-site.yaml" {
+		t.Fatalf("return commit changed %q", files)
+	}
+	var changed []string
+	for _, l := range strings.Split(gitIn(t, person, "diff", "--unified=0", before, "HEAD", "--", ValuesFile), "\n") {
+		if (strings.HasPrefix(l, "+") || strings.HasPrefix(l, "-")) && !strings.HasPrefix(l, "+++") && !strings.HasPrefix(l, "---") {
+			changed = append(changed, l)
+		}
+	}
+	if strings.Join(changed, "\n") != "-commitShort: \"bbbb2222\"\n+commitShort: \"aaaa1111\"" {
+		t.Fatalf("return commit changed values lines %q, want only commitShort", changed)
+	}
+	data, _ := os.ReadFile(filepath.Join(person, ValuesFile))
+	for _, off := range []string{"  rest: false", "  app: false", "  worker: false"} {
+		if !strings.Contains(string(data), off) {
+			t.Fatalf("values lack %q after the return:\n%s", off, data)
+		}
+	}
+	// The source pod resumes the rollback: the site is at the source, no commit.
+	head := gitIn(t, person, "rev-parse", "HEAD")
+	if err := g.ReturnToSource(ctx, "aaaa1111ffffffff"); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if gitIn(t, person, "rev-parse", "HEAD") != head {
+		t.Fatal("a return at the source committed again")
+	}
+}
