@@ -32,3 +32,5 @@ Twins: legal_unit_update_{job_provided,source_dates}, establishment_for_lu_updat
 - [ ] A Playwright test updates a legal unit's coordinates through Update information
 
 ## Notes
+
+Prototype on local for the owner (13:21, uncommitted): legal_unit_update_job_provided and legal_unit_update_source_dates rows on statbus_local (tmp/w3/proto-twin-apply.sql; undo tmp/w3/proto-twin-undo.sql). Legal Units page shows 'Units: Create and update | Update only' (app/src/app/import/components/time-frame-selector.tsx) when the page's mode has an update_only definition; the default stays create-and-update; Update only selects the twin with the same time choice; demo files keep the create definitions. Rolled-back DB prototype with the 1b demo: tmp/w3/proto-twin.log.
