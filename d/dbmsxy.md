@@ -228,6 +228,7 @@ landed 4c502e1 on master 2026-12-01: db, app, samples: the branch's migrations f
 landed 9991e67 on master 2026-12-01: app: the branch's e2e specs start jobs with master's startImportJob and…
 landed 96c1526 on master 2026-12-01: test: 401 echoes master's named \copy column list; 402 runs 24 fewer import…
 rabbit 00:11: defect on master found by new test 435.10: under Empty clears an empty region cell on a unit with a stored location fails the batch (clear pass nulls region_id, not region_version_id; location_region_version_consistency). Fixed with b2 (process_location one merge) in the 1b migration.
+rabbit 00:57: landed 9d4718113 on master: an import that clears a location's region also clears its region version (defect found by 435.10 on master: Empty clears + empty region cell failed the batch, location_region_version_consistency). Test 427.8 red on 96c1526f7 (tmp/r2/427-8-red.out), green after; fast + 4xx 39/39. The 1b one-merge work (with the owner's unknown-code rule built and 435.9/435.10 green on it) is parked: stash 'rabbit dbmsxy 1b units + unknown codes WIP' + tmp/r2/wip2.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
