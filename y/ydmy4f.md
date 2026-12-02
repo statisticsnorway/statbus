@@ -1,0 +1,33 @@
+---
+id: ydmy4f
+title: "Test 356 sometimes takes 100x its normal time, cancelling Fast Tests"
+state: todo
+type: bug
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+Test 356 (full refresh batch size) finishes in its normal 6-9 s every run, so Fast Tests stays within its 30-minute job limit.
+
+## Purpose
+On 2026-12-02 the Fast Tests run for v2026.12.1-rc.01 (46797421522) hit its 30-minute job timeout and was cancelled: 356 alone took 987 s, where master's run of the same commit took 9 s. Local logs show the same outlier: 36 runs of 356 range 6.2-13.8 s except four at 366-987 s (tmp/68sey5/fast.log, tmp/50bwaz-fast.log, tmp/50bwaz-fast3.log).
+
+## Principle
+Find the cause and fix it; a slow run is a real plan or locking defect until shown otherwise, never retried away or given a longer timeout.
+
+## Details
+test/sql/356_statbus_614_full_refresh_batch_size.sql builds 3000 enterprises + 3000 legal units, runs analytics, then worker.enqueue_derive_statistical_unit_all() and the analytics queue again. Suspects: a plan flip on the fresh tables (statistics not yet analysed when the full refresh runs), or waiting on a lock. The slow CI run's log: tmp/rc01-fast-cancel.log (job 'pg_regress fast suite', 356 at 03:09:34 after 987484 ms). Reproduce with auto_explain (log_min_duration) or by running 356 repeatedly; compare the slow run's plan with a fast one.
+
+## Depends on
+
+## Acceptance
+- [ ] The cause of the slow 356 runs is shown by a captured plan or lock wait from a slow run, recorded in Notes
+- [ ] After the fix, 356 run 30 times in a row on a loaded machine stays under 30 s every time (log in tmp/)
+
+## Notes
