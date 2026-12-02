@@ -1,0 +1,44 @@
+# In-cluster Git server for the site repository (design 9d, decision D4
+# open): Soft Serve in namespace git, reached by Argo CD / Flux and the
+# upgrader at ssh://soft-serve.git.svc.cluster.local:23231/<repo>.git. A
+# site with its own Git (GitLab, ...) skips this and uses that URL.
+# ADMIN_KEY is replaced with the operator's SSH public key at apply time
+# (ops/k8s/site-up.sh).
+apiVersion: v1
+kind: Namespace
+metadata: {name: git}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: soft-data, namespace: git}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: soft-serve, namespace: git}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: soft-serve}}
+  template:
+    metadata: {labels: {app: soft-serve}}
+    spec:
+      containers:
+        - name: soft-serve
+          image: charmcli/soft-serve:v0.12.4
+          env:
+            - {name: SOFT_SERVE_INITIAL_ADMIN_KEYS, value: "ADMIN_KEY"}
+          ports: [{containerPort: 23231}]
+          volumeMounts: [{name: data, mountPath: /soft-serve}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: soft-data}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: soft-serve, namespace: git}
+spec:
+  selector: {app: soft-serve}
+  ports: [{port: 23231, targetPort: 23231}]
