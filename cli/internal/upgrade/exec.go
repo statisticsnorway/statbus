@@ -1397,15 +1397,19 @@ func (d *Service) waitForDBHealth(timeout time.Duration) error {
 func (d *Service) waitForDBHealthProgress(timeout time.Duration, probed func()) error {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		out, err := runCommandOutput(d.projDir, "docker", "compose", "exec", "db",
-			"pg_isready", "-U", "postgres")
+		states, err := d.runtime().Observe(context.Background(), ObserveQuery{HealthOf: "db"})
 		if probed != nil {
 			probed()
 		}
-		if err == nil {
+		if err == nil && len(states) == 1 && states[0].Healthy {
 			return nil
 		}
 		if d.verbose {
+			var oe *observeError
+			out := ""
+			if errors.As(err, &oe) {
+				out = oe.stderr
+			}
 			fmt.Printf("DB not ready: %s\n", out)
 		}
 		time.Sleep(2 * time.Second)
@@ -1544,7 +1548,8 @@ func (d *Service) proxyContainerID(ctx context.Context) (string, error) {
 	return d.docker().proxyContainerID(ctx)
 }
 
-// Docker-only, step 3: proxy container identity, a server-only route; Git impl has no proxy container
+// Docker-only: Kubernetes runs the proxy too (a Caddy Deployment), but
+// starting an existing container by its ID is a Docker mechanism.
 // (doc/design/one-upgrader-inventory.md, "Open for step 3").
 func (r dockerRuntime) proxyContainerID(ctx context.Context) (string, error) {
 	d := r
@@ -1581,7 +1586,7 @@ func (e *RecoveryClientsLiveError) Error() string {
 // checked product invariant. Absence and Docker's terminal/non-running states are
 // safe; every live or unknown state fails closed and names the offending service.
 func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
-	entries, err := d.runtime().Observe(ctx)
+	entries, err := d.runtime().Observe(ctx, ObserveQuery{Stopped: true})
 	if err != nil {
 		var oe *observeError
 		if !errors.As(err, &oe) {
@@ -1614,10 +1619,24 @@ func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
 	return nil
 }
 
-// Observe is the server form of Runtime.Observe: `docker compose ps -a
-// --format json`, every container of the project including stopped ones.
-func (r dockerRuntime) Observe(ctx context.Context) ([]ServiceState, error) {
-	cmd, buildErr := commandContext(ctx, r.projDir, "docker", "compose", "ps", "-a", "--format", "json")
+// Observe is the server form of Runtime.Observe: `docker compose ps
+// [-a] --format json`; with HealthOf, `docker compose exec <service>
+// pg_isready -U postgres` (the database is the service with a health probe).
+// RequestedImage and DaemonImageID run `docker inspect` on the container.
+func (r dockerRuntime) Observe(ctx context.Context, q ObserveQuery) ([]ServiceState, error) {
+	if q.HealthOf != "" {
+		out, err := runCommandOutput(r.projDir, "docker", "compose", "exec", q.HealthOf,
+			"pg_isready", "-U", "postgres")
+		if err != nil {
+			return []ServiceState{{Service: q.HealthOf}}, &observeError{stage: observeStageRun, err: err, stderr: out}
+		}
+		return []ServiceState{{Service: q.HealthOf, Healthy: true}}, nil
+	}
+	args := []string{"compose", "ps", "--format", "json"}
+	if q.Stopped {
+		args = []string{"compose", "ps", "-a", "--format", "json"}
+	}
+	cmd, buildErr := commandContext(ctx, r.projDir, "docker", args...)
 	if buildErr != nil {
 		return nil, &observeError{stage: observeStageBuild, err: buildErr}
 	}
@@ -1626,7 +1645,13 @@ func (r dockerRuntime) Observe(ctx context.Context) ([]ServiceState, error) {
 	if err != nil {
 		return nil, &observeError{stage: observeStageRun, err: err, stderr: stderr}
 	}
-	return parseObservedServices(out)
+	states, err := parseObservedServices(out)
+	for i := range states {
+		id := strings.TrimSpace(states[i].ID)
+		states[i].RequestedImage = func(ctx context.Context) (string, error) { return r.dockerContainerConfigImage(ctx, id) }
+		states[i].DaemonImageID = func(ctx context.Context) (string, error) { return r.dockerContainerImageID(ctx, id) }
+	}
+	return states, err
 }
 
 // Apply is the server form of Runtime.Apply: `docker compose stop <Stop...>`
@@ -1851,7 +1876,7 @@ func parseObservedServices(out []byte) ([]ServiceState, error) {
 // down, no project) returns (false, err): inconclusive, so the caller proceeds
 // to the start attempt rather than falsely refusing.
 func (d *Service) proxyContainerMissing(ctx context.Context) (bool, error) {
-	entries, err := d.runtime().Observe(ctx)
+	entries, err := d.runtime().Observe(ctx, ObserveQuery{Stopped: true})
 	if err != nil {
 		var oe *observeError
 		if errors.As(err, &oe) && oe.stage == observeStageRun {

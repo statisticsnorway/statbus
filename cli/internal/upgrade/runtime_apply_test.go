@@ -166,7 +166,7 @@ type fakeApplyObserveRuntime struct {
 	fakeApplyRuntime
 }
 
-func (f *fakeApplyObserveRuntime) Observe(context.Context) ([]ServiceState, error) {
+func (f *fakeApplyObserveRuntime) Observe(context.Context, ObserveQuery) ([]ServiceState, error) {
 	return []ServiceState{{ID: "p1", Service: "proxy", State: "exited"}}, nil
 }
 

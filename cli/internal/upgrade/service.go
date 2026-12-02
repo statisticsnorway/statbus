@@ -10446,7 +10446,7 @@ func (d *Service) ServingEra(ctx context.Context) (ServingEra, error) {
 }
 
 func (d *Service) sourceServingContainerEntries(ctx context.Context) ([]compose.PsEntry, error) {
-	states, err := d.runtime().Observe(ctx)
+	states, err := d.runtime().Observe(ctx, ObserveQuery{Stopped: true})
 	if err != nil {
 		var oe *observeError
 		if !errors.As(err, &oe) {
@@ -10462,15 +10462,17 @@ func (d *Service) sourceServingContainerEntries(ctx context.Context) ([]compose.
 		}
 	}
 	entries := make([]compose.PsEntry, len(states))
+	identity := make([]ServiceState, len(states))
 	for i, s := range states {
 		entries[i] = compose.PsEntry{ID: s.ID, Service: s.Service, State: s.State, Image: s.Image, ImageID: s.ImageID}
+		identity[i] = s
 	}
 	serving := make(map[string]bool, len(sourceServingServices))
 	for _, service := range sourceServingServices {
 		serving[service] = true
 	}
 	servingEntries := make([]compose.PsEntry, 0, len(sourceServingServices))
-	for _, entry := range entries {
+	for i, entry := range entries {
 		if !serving[entry.Service] {
 			continue
 		}
@@ -10478,7 +10480,7 @@ func (d *Service) sourceServingContainerEntries(ctx context.Context) ([]compose.
 		if containerID == "" {
 			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("%s container has no container ID, so its immutable image identity cannot be verified against the Docker daemon", entry.Service)}
 		}
-		daemonImageID, inspectErr := d.dockerContainerImageID(ctx, containerID)
+		daemonImageID, inspectErr := identity[i].DaemonImageID(ctx)
 		if inspectErr != nil {
 			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("inspect %s container immutable identity: %v", entry.Service, inspectErr)}
 		}
@@ -10495,7 +10497,7 @@ func (d *Service) sourceServingContainerEntries(ctx context.Context) ([]compose.
 		// `docker compose ps` prints the image ID in Image when the tag was
 		// lost or moved; the container's Config.Image is the authoritative
 		// originally requested reference.
-		configImage, configErr := d.dockerContainerConfigImage(ctx, containerID)
+		configImage, configErr := identity[i].RequestedImage(ctx)
 		if configErr != nil {
 			return nil, &sourceServingEraUnknownError{Detail: fmt.Sprintf("inspect %s container requested image reference: %v", entry.Service, configErr)}
 		}
