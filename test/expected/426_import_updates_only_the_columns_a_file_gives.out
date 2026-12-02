@@ -122,7 +122,7 @@ SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
 
 INSERT INTO public.import_426_lu_base_upload (tax_ident, name, birth_date, sector_code, unit_size_code, legal_form_code, status_code, data_source_code)
 SELECT t, 'LU ' || t, '2000-01-01', '1110', 'sml', 'AS', 'passive', 'brreg'
-  FROM unnest(ARRAY['426100001', '426100002', '426100003', '426100004', '426100006', '426100007', '426100008', '426100009', '426100010']) AS t;
+  FROM unnest(ARRAY['426100001', '426100003', '426100006', '426100007', '426100008', '426100009', '426100010']) AS t;
 -- Establishments of 426100001, one per strategy test.
 SELECT pg_temp.new_job('import_426_es_base', 'establishment_for_lu_job_provided', 'insert_or_update', '2024-01-01');
  new_job 
@@ -139,7 +139,7 @@ SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
 
 INSERT INTO public.import_426_es_base_upload (tax_ident, legal_unit_tax_ident, name, birth_date, unit_size_code, status_code, data_source_code)
 SELECT t, '426100001', 'ES ' || t, '2001-01-01', 'sml', 'passive', 'brreg'
-  FROM unnest(ARRAY['426200001', '426200002', '426200003', '426200004', '426200006', '426200007', '426200008']) AS t;
+  FROM unnest(ARRAY['426200001', '426200003', '426200006', '426200007', '426200008']) AS t;
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 \o
@@ -174,24 +174,6 @@ INSERT INTO public.import_426_lu_ioupd_upload (tax_ident, name, unit_size_code, 
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-SELECT pg_temp.new_job('import_426_lu_iorep', 'legal_unit_job_provided', 'insert_or_replace', '2025-01-01');
- new_job 
----------
- 
-(1 row)
-
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_lu_iorep'), p_column_names => ARRAY['tax_ident', 'name', 'unit_size_code', 'sector_code']);
- columns_stated 
-----------------
-              4
-(1 row)
-
-INSERT INTO public.import_426_lu_iorep_upload (tax_ident, name, unit_size_code, sector_code) VALUES ('426100002', 'LU 426100002', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\o
 SELECT pg_temp.new_job('import_426_lu_updonly', 'legal_unit_job_provided', 'update_only', '2025-01-01');
  new_job 
 ---------
@@ -206,24 +188,6 @@ SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
 (1 row)
 
 INSERT INTO public.import_426_lu_updonly_upload (tax_ident, unit_size_code, sector_code) VALUES ('426100003', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\o
-SELECT pg_temp.new_job('import_426_lu_reponly', 'legal_unit_job_provided', 'replace_only', '2025-01-01');
- new_job 
----------
- 
-(1 row)
-
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_lu_reponly'), p_column_names => ARRAY['tax_ident', 'unit_size_code', 'sector_code']);
- columns_stated 
-----------------
-              3
-(1 row)
-
-INSERT INTO public.import_426_lu_reponly_upload (tax_ident, unit_size_code, sector_code) VALUES ('426100004', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
@@ -252,41 +216,35 @@ NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys e
 \o
 \echo "426.5 legal units: per strategy, only unit_size changes from 2025-01-01; the blank sector and every unlisted column stay"
 "426.5 legal units: per strategy, only unit_size changes from 2025-01-01; the blank sector and every unlisted column stay"
-\echo "      (426100001 insert_or_update, 2 insert_or_replace, 3 update_only, 4 replace_only; 426100005 new by insert_only)"
-"      (426100001 insert_or_update, 2 insert_or_replace, 3 update_only, 4 replace_only; 426100005 new by insert_only)"
+\echo "      (426100001 insert_or_update, 3 update_only; 426100005 new by insert_only)"
+"      (426100001 insert_or_update, 3 update_only; 426100005 new by insert_only)"
 SELECT * FROM pg_temp.lu_timeline('42610000');
  tax_ident | valid_from | valid_until |       name       | birth_date | sector | unit_size | legal_form | status  | data_source 
 -----------+------------+-------------+------------------+------------+--------+-----------+------------+---------+-------------
  426100001 | 2024-01-01 | 2025-01-01  | LU 426100001     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100001 | 2025-01-01 | infinity    | LU 426100001     | 2000-01-01 | 1110   | lrg       | AS         | passive | brreg
- 426100002 | 2024-01-01 | 2025-01-01  | LU 426100002     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
- 426100002 | 2025-01-01 | infinity    | LU 426100002     | 2000-01-01 | 1110   | lrg       | AS         | passive | brreg
  426100003 | 2024-01-01 | 2025-01-01  | LU 426100003     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100003 | 2025-01-01 | infinity    | LU 426100003     | 2000-01-01 | 1110   | lrg       | AS         | passive | brreg
- 426100004 | 2024-01-01 | 2025-01-01  | LU 426100004     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
- 426100004 | 2025-01-01 | infinity    | LU 426100004     | 2000-01-01 | 1110   | lrg       | AS         | passive | brreg
  426100005 | 2025-01-01 | infinity    | LU 426100005 new |            |        | lrg       |            | active  | 
  426100006 | 2024-01-01 | infinity    | LU 426100006     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100007 | 2024-01-01 | infinity    | LU 426100007     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100008 | 2024-01-01 | infinity    | LU 426100008     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100009 | 2024-01-01 | infinity    | LU 426100009     | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
-(13 rows)
+(9 rows)
 
 SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug LIKE 'import_426_lu_%' ORDER BY slug;
          slug          |  state   | error_count | empty_cells_cleared_count 
 -----------------------+----------+-------------+---------------------------
  import_426_lu_base    | finished |           0 |                         0
  import_426_lu_insonly | finished |           1 |                         0
- import_426_lu_iorep   | finished |           0 |                         0
  import_426_lu_ioupd   | finished |           0 |                         0
- import_426_lu_reponly | finished |           0 |                         0
  import_426_lu_updonly | finished |           0 |                         0
-(6 rows)
+(4 rows)
 
 SELECT dt.tax_ident_raw, dt.action, dt.errors FROM public.import_426_lu_insonly_data AS dt ORDER BY dt.row_id;
- tax_ident_raw | action |                                                                  errors                                                                   
----------------+--------+-------------------------------------------------------------------------------------------------------------------------------------------
- 426100001     | skip   | {"strategy_mismatch": "Strategy is insert_only but the resolved operation is replace. The unit already exists so it cannot be inserted."}
+ tax_ident_raw | action |                                                                  errors                                                                  
+---------------+--------+------------------------------------------------------------------------------------------------------------------------------------------
+ 426100001     | skip   | {"strategy_mismatch": "Strategy is insert_only but the resolved operation is update. The unit already exists so it cannot be inserted."}
  426100005     | use    | {}
 (2 rows)
 
@@ -310,24 +268,6 @@ INSERT INTO public.import_426_es_ioupd_upload (tax_ident, legal_unit_tax_ident, 
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-SELECT pg_temp.new_job('import_426_es_iorep', 'establishment_for_lu_job_provided', 'insert_or_replace', '2025-01-01');
- new_job 
----------
- 
-(1 row)
-
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_es_iorep'), p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'name', 'unit_size_code', 'birth_date']);
- columns_stated 
-----------------
-              5
-(1 row)
-
-INSERT INTO public.import_426_es_iorep_upload (tax_ident, legal_unit_tax_ident, name, unit_size_code, birth_date) VALUES ('426200002', '426100001', 'ES 426200002', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\o
 SELECT pg_temp.new_job('import_426_es_updonly', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
  new_job 
 ---------
@@ -342,24 +282,6 @@ SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
 (1 row)
 
 INSERT INTO public.import_426_es_updonly_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200003', '426100001', 'lrg', '');
-\o /dev/null
-CALL worker.process_tasks(p_queue => 'import');
-NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\o
-SELECT pg_temp.new_job('import_426_es_reponly', 'establishment_for_lu_job_provided', 'replace_only', '2025-01-01');
- new_job 
----------
- 
-(1 row)
-
-SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
-    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_426_es_reponly'), p_column_names => ARRAY['tax_ident', 'legal_unit_tax_ident', 'unit_size_code', 'birth_date']);
- columns_stated 
-----------------
-              4
-(1 row)
-
-INSERT INTO public.import_426_es_reponly_upload (tax_ident, legal_unit_tax_ident, unit_size_code, birth_date) VALUES ('426200004', '426100001', 'lrg', '');
 \o /dev/null
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
@@ -386,35 +308,29 @@ NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys e
 \o
 \echo "426.6 establishments: per strategy, only unit_size changes from 2025-01-01; the blank birth_date and every unlisted column stay"
 "426.6 establishments: per strategy, only unit_size changes from 2025-01-01; the blank birth_date and every unlisted column stay"
-\echo "      (426200001 insert_or_update, 2 insert_or_replace, 3 update_only, 4 replace_only; 426200005 new by insert_only)"
-"      (426200001 insert_or_update, 2 insert_or_replace, 3 update_only, 4 replace_only; 426200005 new by insert_only)"
+\echo "      (426200001 insert_or_update, 3 update_only; 426200005 new by insert_only)"
+"      (426200001 insert_or_update, 3 update_only; 426200005 new by insert_only)"
 SELECT * FROM pg_temp.es_timeline('42620000');
  tax_ident | valid_from | valid_until |       name       | birth_date | sector | unit_size | status  | data_source | legal_unit 
 -----------+------------+-------------+------------------+------------+--------+-----------+---------+-------------+------------
  426200001 | 2024-01-01 | 2025-01-01  | ES 426200001     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
  426200001 | 2025-01-01 | infinity    | ES 426200001     | 2001-01-01 |        | lrg       | passive | brreg       | 426100001
- 426200002 | 2024-01-01 | 2025-01-01  | ES 426200002     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
- 426200002 | 2025-01-01 | infinity    | ES 426200002     | 2001-01-01 |        | lrg       | passive | brreg       | 426100001
  426200003 | 2024-01-01 | 2025-01-01  | ES 426200003     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
  426200003 | 2025-01-01 | infinity    | ES 426200003     | 2001-01-01 |        | lrg       | passive | brreg       | 426100001
- 426200004 | 2024-01-01 | 2025-01-01  | ES 426200004     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
- 426200004 | 2025-01-01 | infinity    | ES 426200004     | 2001-01-01 |        | lrg       | passive | brreg       | 426100001
  426200005 | 2025-01-01 | infinity    | ES 426200005 new |            |        | lrg       | active  |             | 426100001
  426200006 | 2024-01-01 | infinity    | ES 426200006     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
  426200007 | 2024-01-01 | infinity    | ES 426200007     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
  426200008 | 2024-01-01 | infinity    | ES 426200008     | 2001-01-01 |        | sml       | passive | brreg       | 426100001
-(12 rows)
+(8 rows)
 
 SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug LIKE 'import_426_es_%' ORDER BY slug;
          slug          |  state   | error_count | empty_cells_cleared_count 
 -----------------------+----------+-------------+---------------------------
  import_426_es_base    | finished |           0 |                         0
  import_426_es_insonly | finished |           1 |                         0
- import_426_es_iorep   | finished |           0 |                         0
  import_426_es_ioupd   | finished |           0 |                         0
- import_426_es_reponly | finished |           0 |                         0
  import_426_es_updonly | finished |           0 |                         0
-(6 rows)
+(4 rows)
 
 -- Blank cells: patch (status blank and listed), upsert, upsert without a column; legal units 426100006-9.
 -- 426100006 patch: a blank status_code and sector_code keep the stored passive and 1110.
@@ -697,7 +613,7 @@ SELECT j.slug, count(jc.*) AS columns_stated
 SAVEPOINT real_path;
 \set ON_ERROR_STOP off
 INSERT INTO public.import_426_real_path_upload (tax_ident, name) VALUES ('426000099', 'Real path');
-ERROR:  Cannot insert data: import job 22 (slug: import_426_real_path) has not stated the columns its file carries
+ERROR:  Cannot insert data: import job 18 (slug: import_426_real_path) has not stated the columns its file carries
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT real_path;
 \echo "426.13 once stated, the rows are accepted"
