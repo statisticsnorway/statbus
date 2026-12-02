@@ -118,6 +118,26 @@ wait_log() {
     return 1
 }
 
+# no_source_services_before_source_upgrader: from the rollback's return
+# commit until the source's upgrader pod runs, no app or worker pod runs
+# (the return commit keeps their switches off; the source upgrader starts
+# them). Runs in the background; its verdict is in $log.services.
+watch_rollback_services() {
+    : > "$log.services"
+    (
+        wait_log "Returning the site to the source version" || exit 0
+        for _ in $(seq 600); do
+            up=$(kubectl -n "$ns" get deploy upgrader -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://')
+            ready=$(kubectl -n "$ns" get deploy upgrader -o jsonpath='{.status.updatedReplicas}')
+            [ "$up" = "$from" ] && [ "${ready:-0}" -ge 1 ] && { echo "source upgrader up" >> "$log.services"; exit 0; }
+            n=$(kubectl -n "$ns" get pods -l 'app.kubernetes.io/component in (app,worker)' --field-selector=status.phase=Running -o name | wc -l)
+            [ "$n" -eq 0 ] || echo "app/worker running before the source upgrader: $n" >> "$log.services"
+            sleep 2
+        done
+    ) &
+}
+services_stayed_off() { grep -q "source upgrader up" "$log.services" && ! grep -q "running before" "$log.services"; }
+
 probe_before() {
     db "create table if not exists public.k8s_gate_probe(v text); truncate public.k8s_gate_probe; insert into public.k8s_gate_probe values ('$scenario before $to')" >/dev/null
 }
@@ -165,13 +185,15 @@ killed-after-commit)
     pass "a new upgrader pod finished the interrupted upgrade"
     ;;
 failed-migration)
+    watch_rollback_services
     start_upgrade "$to"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
+    services_stayed_off || fail "app/worker ran before the source upgrader: $(cat "$log.services")"
     # The fixture changes the probe row and commits before it fails: the
     # migrate Job's log must show it got that far, or the gate proves only
     # a version rollback, not the snapshot restore.
     { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
-    grep -q "Rolled back to $from" "$log" || fail "no rollback in the log"
+    [ "$(upgrade_state "$to")" = failed ] || fail "upgrade row is $(upgrade_state "$to"), want failed (rolled back)"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -179,13 +201,15 @@ failed-migration)
     pass "rolled back to $from with the data of before"
     ;;
 killed-during-rollback)
+    watch_rollback_services
     start_upgrade "$to"
-    wait_log "Rolling back to $from" || fail "no rollback started"
+    wait_log "Returning the site to the source version" || fail "no rollback started"
     { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
     say "killed the upgrader pod as its rollback started"
     [ "$(wait_settled)" = settled ] || fail "rollback did not settle"
-    grep -q "Rolled back to $from" "$log" || fail "no upgrader pod finished the rollback"
+    [ "$(upgrade_state "$to")" = failed ] || fail "upgrade row is $(upgrade_state "$to"), want failed (rolled back)"
+    services_stayed_off || fail "app/worker ran before the source upgrader: $(cat "$log.services")"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
