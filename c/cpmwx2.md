@@ -56,5 +56,6 @@ check 5: test/sql/446: clone_settings_and_upload carries those settings plus the
 check 6: Palette 'Clone settings…' / 'Clone settings and upload…'; app/tests/e2e/command-palette-clone.spec.ts asserts comment, data source, review (Enter keeps the source's, a click picks another) and rows; 2 passed on f93f08671. Owner approved both in Firefox 12:29 (spinner, data page waits, review highlight).
 Owner 12:29: both clones approved in Firefox, and the highlight of the source job's review mode is the right default.
 landed 52ddb1e on master 2026-12-02: db, app: a job is cloned with its settings, or with its settings and its upload…
+Owner approved closing 2026-12-02 16:39. Landed on master 34f51e2fa (branch review/import-columns, rebased onto ca83b676d); CI green on master f86a9389e (Fast Tests, Go Test, app build & lint, Images, Harness Selftest). Clone test renumbered 446 -> 449 at landing.
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
