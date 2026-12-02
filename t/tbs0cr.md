@@ -1,7 +1,7 @@
 ---
 id: tbs0cr
 title: "Upgrade Now says what the worker is doing and asks to interrupt it"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["flamingo"]
@@ -10,15 +10,10 @@ group: ""
 rank: "zzzzzzzzzztq"
 created: 2026-11-28
 updated: 2026-11-28
-doing_with: "7dw69p"
-doing_since: "2026-11-28T15:41"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-waiting_on: "check 4: observed on a slot upgrade with running work"
-waiting_since: "2026-11-28T19:53"
-waiting_asked_by: "rabbit"
+done_at: "2026-12-02T19:03"
 ---
 
 ## Goal
@@ -53,3 +48,4 @@ check 4: Owner 2026-12-02 19:02: has seen the Upgrade Now dialog with the worker
 ## History
 - 2026-11-28T15:41 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
+- 2026-12-02T19:03 doing/waiting -> done (done); was doing_since: 2026-11-28T15:41; doing_with: 7dw69p; waiting_asked_by: rabbit; waiting_on: check 4: observed on a slot upgrade with running work; waiting_since: 2026-11-28T19:53
