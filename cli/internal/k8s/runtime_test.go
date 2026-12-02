@@ -1,0 +1,286 @@
+package k8s
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/testgit"
+	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
+)
+
+// fakeCluster is a Kubernetes API that applies the site repository the way
+// a GitOps tool does: each watch request reads the pushed values-site.yaml
+// and moves the workloads (and their pods) to its running switches at its
+// commitShort. Pods carry the chart's component label.
+type fakeCluster struct {
+	mu       sync.Mutex
+	bare     string
+	ns       string
+	watches  int
+	lastOOM  bool
+	versions map[string]string // service -> version its pod runs
+	running  map[string]bool
+}
+
+func (f *fakeCluster) apply(t *testing.T) {
+	cmd := exec.Command("git", testgit.Args("--git-dir", f.bare, "show", "master:"+ValuesFile)...)
+	cmd.Env = testgit.Env()
+	out, err := cmd.Output()
+	if err != nil {
+		t.Errorf("read pushed values: %v", err)
+		return
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ValuesFile), out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	version, _ := CommitShort(dir)
+	in := false
+	for _, l := range strings.Split(string(out), "\n") {
+		if l == "running:" {
+			in = true
+			continue
+		}
+		if in && strings.HasPrefix(l, "  ") {
+			k, v, _ := strings.Cut(strings.TrimSpace(l), ":")
+			f.running[k] = strings.TrimSpace(v) == "true"
+			if f.running[k] {
+				f.versions[k] = version
+			}
+		}
+	}
+}
+
+func (f *fakeCluster) server(t *testing.T) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		p := r.URL.Path
+		switch {
+		case r.URL.Query().Get("watch") == "1":
+			f.watches++
+			f.apply(t)
+			fmt.Fprintln(w, `{"type":"MODIFIED"}`)
+		case strings.HasPrefix(p, "/apis/apps/v1/namespaces/"+f.ns+"/"):
+			svc := p[strings.LastIndex(p, "/")+1:]
+			want := int32(0)
+			if f.running[svc] {
+				want = 1
+			}
+			o := map[string]any{
+				"metadata": map[string]any{"generation": 1, "resourceVersion": "7"},
+				"spec": map[string]any{"replicas": want, "template": map[string]any{"spec": map[string]any{
+					"containers": []any{map[string]any{"image": "ghcr.io/x/" + svc + ":" + f.versions[svc]}}}}},
+				"status": map[string]any{"observedGeneration": 1, "replicas": want, "updatedReplicas": want, "readyReplicas": want},
+			}
+			_ = json.NewEncoder(w).Encode(o)
+		case p == "/api/v1/namespaces/"+f.ns+"/pods/db-0":
+			if f.running["db"] {
+				fmt.Fprintln(w, `{}`)
+			} else {
+				http.Error(w, `{}`, http.StatusNotFound)
+			}
+		case p == "/api/v1/namespaces/"+f.ns+"/pods":
+			svc := strings.TrimPrefix(r.URL.Query().Get("labelSelector"), "app.kubernetes.io/component=")
+			var items []any
+			if f.running[svc] {
+				items = append(items, map[string]any{
+					"metadata": map[string]any{"name": svc + "-pod"},
+					"spec":     map[string]any{"containers": []any{map[string]any{"image": "ghcr.io/x/" + svc + ":" + f.versions[svc]}}},
+					"status": map[string]any{"phase": "Running", "containerStatuses": []any{map[string]any{
+						"ready": true, "imageID": "ghcr.io/x/" + svc + "@sha256:" + svc,
+						"state":     map[string]any{"running": map[string]any{"startedAt": "2026-12-02T20:00:00Z"}},
+						"lastState": map[string]any{"terminated": map[string]any{"reason": map[bool]string{true: "OOMKilled", false: "Error"}[f.lastOOM], "exitCode": 137, "startedAt": "2026-12-02T19:00:00Z"}},
+					}}},
+				})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
+		case strings.HasSuffix(p, "/log"):
+			fmt.Fprintf(w, "last %s lines\n", r.URL.Query().Get("tailLines"))
+		default:
+			http.Error(w, "unexpected "+p, http.StatusNotFound)
+		}
+	}))
+}
+
+func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
+	t.Helper()
+	dir := t.TempDir()
+	bare := filepath.Join(dir, "site.git")
+	gitIn(t, dir, "init", "-q", "--bare", "-b", "master", bare)
+	person := filepath.Join(dir, "person")
+	gitIn(t, dir, "clone", "-q", bare, person)
+	if err := SetCommitShort(person, "aaaa1111"); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range Services {
+		if err := SetRunning(person, s, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(person, "chart"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(person, "chart", "Chart.yaml"), []byte("version: aaaa1111\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "add", "-A")
+	gitIn(t, person, "commit", "-q", "-m", "install")
+	gitIn(t, person, "push", "-q", "origin", "master")
+
+	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, running: map[string]bool{}}
+	f.apply(t)
+	srv := f.server(t)
+	t.Cleanup(srv.Close)
+	t.Setenv("GIT_AUTHOR_NAME", "t")
+	g := &GitRuntime{Upgrade: &Upgrade{
+		Kube: NewKube(srv.URL, "token", srv.Client()), Namespace: "statbus", Repo: bare,
+		RepoDir: filepath.Join(dir, "work"), GitOps: &fakeGitOps{}, Log: io.Discard, Timeout: 10 * time.Second,
+		DataDir: filepath.Join(dir, "data"), Home: dir,
+		Images: func(v string) []string { return []string{"ghcr.io/x/db:" + v, "ghcr.io/x/app:" + v} },
+		ChartFrom: func(version, repo string) error {
+			if err := os.MkdirAll(filepath.Join(repo, "chart"), 0o755); err != nil {
+				return err
+			}
+			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0o644)
+		},
+	}}
+	return g, f, person
+}
+
+// Apply commits the running switches and returns once the workloads show
+// them, waking on watch events: services off (no pod), then on again at the
+// repository's version and ready.
+func TestGitRuntimeApplyCommitsSwitchesAndWaitsForWorkloads(t *testing.T) {
+	g, f, person := newGitRuntime(t)
+	ctx := context.Background()
+	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker"}, VerifyStoppedWithin: time.Second}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	data, _ := os.ReadFile(filepath.Join(person, ValuesFile))
+	for _, want := range []string{"  rest: false", "  app: false", "  worker: false", "  db: true"} {
+		if !strings.Contains(string(data), want) {
+			t.Fatalf("pushed values lack %q:\n%s", want, data)
+		}
+	}
+	if f.running["app"] || f.watches == 0 {
+		t.Fatalf("app still running or no watch used (watches %d)", f.watches)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"rest", "app", "worker"}, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !f.running["app"] || f.versions["app"] != "aaaa1111" {
+		t.Fatalf("app not back at aaaa1111: %v %v", f.running, f.versions)
+	}
+}
+
+// Pull checks that the repository version's images are published, and
+// reports a missing one as a pull failure without committing anything.
+func TestGitRuntimeApplyPullRefusesMissingImage(t *testing.T) {
+	g, _, _ := newGitRuntime(t)
+	g.ImageExists = func(ref string) (bool, error) { return !strings.Contains(ref, "app:"), nil }
+	err := g.Apply(context.Background(), upgrade.Desired{Pull: true})
+	if err == nil || !strings.Contains(err.Error(), "image ghcr.io/x/app:aaaa1111 does not exist") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// Observe, Logs and KilledForMemory read the pods: identity from the pod
+// spec and status, health from readiness, the last exit from lastState.
+func TestGitRuntimeObserveReadsPods(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	f.running["worker"] = false
+	f.lastOOM = true
+	ctx := context.Background()
+	states, err := g.Observe(ctx, upgrade.ObserveQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(states) != 4 {
+		t.Fatalf("running states = %d, want 4 (worker stopped): %+v", len(states), states)
+	}
+	all, _ := g.Observe(ctx, upgrade.ObserveQuery{Stopped: true})
+	if len(all) != 5 {
+		t.Fatalf("all states = %d, want 5", len(all))
+	}
+	db := states[0]
+	ref, _ := db.RequestedImage(ctx)
+	id, _ := db.DaemonImageID(ctx)
+	if db.Service != "db" || db.State != "running" || !db.Healthy || ref != "ghcr.io/x/db:aaaa1111" || id != "ghcr.io/x/db@sha256:db" {
+		t.Fatalf("db state = %+v ref %q id %q", db, ref, id)
+	}
+	if h, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "db"}); err != nil || !h[0].Healthy {
+		t.Fatalf("db health = %+v %v", h, err)
+	}
+	if _, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "worker"}); err == nil {
+		t.Fatal("a stopped worker reported healthy")
+	}
+	if out, err := g.Logs(ctx, "db", 200); err != nil || out != "last 200 lines\n" {
+		t.Fatalf("logs = %q %v", out, err)
+	}
+	exit, ok := g.KilledForMemory(ctx, "db")
+	if !ok || !exit.OOMKilled || exit.ExitCode != 137 || !exit.Running {
+		t.Fatalf("exit = %+v ok %v", exit, ok)
+	}
+	pg, snaps := g.DataPaths()
+	if pg != filepath.Join(g.DataDir, "pgdata") || snaps != upgrade.SnapshotRoot(g.Home) {
+		t.Fatalf("data paths = %s %s", pg, snaps)
+	}
+}
+
+// Handover refuses a target whose images are missing before anything
+// changes, runs Commit before the version commit, and fails with a clear
+// error when the rollout does not replace this pod in time.
+func TestGitRuntimeHandoverOrderAndDeadline(t *testing.T) {
+	g, _, person := newGitRuntime(t)
+	ctx := context.Background()
+	g.ImageExists = func(ref string) (bool, error) { return !strings.Contains(ref, "bbbb2222"), nil }
+	committed := false
+	err := g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "bbbb2222cccc", Commit: func() error { committed = true; return nil }})
+	if err == nil || committed {
+		t.Fatalf("missing image: err %v committed %v", err, committed)
+	}
+
+	g.ImageExists = func(string) (bool, error) { return true, nil }
+	g.HandoverDeadline = 200 * time.Millisecond
+	var versionAtCommit string
+	err = g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "bbbb2222cccc", Commit: func() error {
+		gitIn(t, person, "pull", "-q")
+		versionAtCommit, _ = CommitShort(person)
+		return nil
+	}})
+	if versionAtCommit != "aaaa1111" {
+		t.Fatalf("Commit ran after the version commit (saw %q)", versionAtCommit)
+	}
+	if err == nil || !strings.Contains(err.Error(), "did not replace this pod within") {
+		t.Fatalf("deadline err = %v", err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if v, _ := CommitShort(person); v != "bbbb2222" {
+		t.Fatalf("handover committed %q, want bbbb2222", v)
+	}
+
+	g.ImageExists = func(string) (bool, error) { return true, nil }
+	stamp := errors.New("marker write failed")
+	err = g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "cccc3333", Commit: func() error { return stamp }})
+	if !errors.Is(err, stamp) {
+		t.Fatalf("commit failure = %v", err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if v, _ := CommitShort(person); v != "bbbb2222" {
+		t.Fatalf("a failed Commit still moved the version to %q", v)
+	}
+}

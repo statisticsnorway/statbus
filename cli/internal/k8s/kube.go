@@ -1,13 +1,16 @@
 package k8s
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -104,3 +107,74 @@ func (k *Kube) MergePatch(path string, patch any) error {
 
 // Delete removes an object.
 func (k *Kube) Delete(path string) error { return k.Do("DELETE", path, "", nil, nil) }
+
+// NewKube is a client for the API server at base with a bearer token; tests
+// point it at a fake server.
+func NewKube(base, token string, client *http.Client) *Kube {
+	return &Kube{base: base, token: token, http: client}
+}
+
+// Raw reads path and returns the reply body as it is (pod logs are text).
+func (k *Kube) Raw(path string) ([]byte, error) {
+	req, err := http.NewRequest("GET", k.base+path, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+k.token)
+	resp, err := k.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	data, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode >= 300 {
+		return nil, &APIError{Status: resp.StatusCode, Method: "GET", Path: path, Body: strings.TrimSpace(string(data))}
+	}
+	return data, nil
+}
+
+// watchTimeout bounds one watch request below the client's own timeout; a
+// watch that sees no change ends then and the caller checks again.
+const watchTimeout = 20 * time.Second
+
+// AwaitChange returns after the next change to the object at path (a
+// namespaced .../<resource>/<name>), when the watch times out after
+// watchTimeout, or when ctx ends. It waits on a Kubernetes watch rather than
+// a fixed sleep, so a waiter reacts as soon as the cluster changes.
+func (k *Kube) AwaitChange(ctx context.Context, path string) error {
+	dir, name := path[:strings.LastIndex(path, "/")], path[strings.LastIndex(path, "/")+1:]
+	var o struct {
+		Metadata struct {
+			ResourceVersion string `json:"resourceVersion"`
+		} `json:"metadata"`
+	}
+	q := url.Values{}
+	q.Set("watch", "1")
+	q.Set("fieldSelector", "metadata.name="+name)
+	q.Set("timeoutSeconds", fmt.Sprint(int(watchTimeout.Seconds())))
+	if err := k.Get(path, &o); err == nil && o.Metadata.ResourceVersion != "" {
+		q.Set("resourceVersion", o.Metadata.ResourceVersion)
+	}
+	wctx, cancel := context.WithTimeout(ctx, watchTimeout+5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(wctx, "GET", k.base+dir+"?"+q.Encode(), nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+k.token)
+	resp, err := k.http.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return nil // a dropped watch is a cue to check again
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		data, _ := io.ReadAll(resp.Body)
+		return &APIError{Status: resp.StatusCode, Method: "GET", Path: dir, Body: strings.TrimSpace(string(data))}
+	}
+	// One event (or the end of the watch) is enough: the caller re-reads.
+	_, _ = bufio.NewReader(resp.Body).ReadBytes('\n')
+	return ctx.Err()
+}
