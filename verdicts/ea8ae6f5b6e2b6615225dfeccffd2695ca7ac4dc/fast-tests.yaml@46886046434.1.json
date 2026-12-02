@@ -1,0 +1,10 @@
+{
+  "sha": "ea8ae6f5b6e2b6615225dfeccffd2695ca7ac4dc",
+  "workflow": "fast-tests.yaml",
+  "name": "Fast Tests @ exercised-sha=ea8ae6f5b6e2b6615225dfeccffd2695ca7ac4dc",
+  "run_id": 46886046434,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/46886046434",
+  "finished_at": "2026-12-02T13:10:44Z"
+}
