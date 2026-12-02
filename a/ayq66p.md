@@ -57,3 +57,5 @@ dromedary follow-up: only an 'f' answer from the roles query marks .statbus-init
 Follow-up b6db22bc8 (dromedary): only a roles query answering 'f' marks .statbus-init-refused; psql failure or any other answer exits with data untouched. Red on 0dc7c9607 (fake psql exit 2 wrote refused), green tmp/ayq66p/psqlfail.log; other harness cases unchanged. Reviewed by hibiscus.
 
 Scope clarified (hibiscus): the upgrade guarantee in check 2 covers databases whose first initialization finished (they gain the marker); an unfinished cluster refuses. Check 1's 'working database' means all six StatBus roles and the app database.
+
+Real-guest gate PASS (humpback): 0-install-over-v2026-09-0-schema with --from cd47eedcc and TO b6db22bc8 passed on the LXD box in 351s. A v2026.09.0 box was installed to b6db22bc: row completed, health 200. Log: statbus_test tmp/5y6670-scratch/lxd-s2-pinned-b6db22bc/tmp/lxd-stage2-b6db22bc-20261202T233601/0-install-over-v2026-09-0-schema.log
