@@ -1,15 +1,20 @@
 ---
 id: t0fefx
 title: "Search download gives data source, postal region and tags"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T18:42"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ app/src/app/search/export/export-columns.ts (EXPORT_COLUMN_GROUPS, presets), exp
 - [ ] A downloaded file of single-source units imports again through legal_unit_source_dates with no error on these columns
 
 ## Notes
+
+
+## History
+- 2026-12-02T18:42 todo -> doing/active (take)
