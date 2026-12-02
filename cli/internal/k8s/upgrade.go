@@ -36,7 +36,7 @@ import (
 //	services-off       commit running.{rest,app,worker}=false, wait
 //	db-off             commit running.db=false, wait for the pod to go
 //	snapshot           copy pgdata/ (PostgreSQL is not running)
-//	pivot              commit commitShort and chart of the target, still
+//	handover              commit commitShort and chart of the target, still
 //	                   off: the new version's upgrader pod takes over and
 //	                   resumes from the marker (Phase new-sb-swapped)
 //	db-up              commit running.db=true, wait ready
@@ -80,7 +80,7 @@ type Upgrade struct {
 // HolderK8sUpgrader marks the marker as written by the Kubernetes upgrader.
 const HolderK8sUpgrader = "k8s-upgrader"
 
-// Steps before the pivot. A server records them by Phase; the Kubernetes
+// Steps before the handover. A server records them by Phase; the Kubernetes
 // upgrader needs to know which commit it reached.
 const (
 	StepServicesOff = "services-off"
@@ -146,7 +146,7 @@ type GitOps interface {
 var ErrInProgress = errors.New("an upgrade is in progress")
 
 // Run starts the upgrade to u.Target and carries it as far as this pod
-// lives: the pivot commit replaces the pod, and the next one's Resume goes
+// lives: the handover commit replaces the pod, and the next one's Resume goes
 // on from the marker.
 func (u *Upgrade) Run() error {
 	u.logf("Upgrade of namespace %s to %s", u.Namespace, u.Target)
@@ -201,16 +201,16 @@ func (u *Upgrade) Run() error {
 	return u.forward(&f)
 }
 
-// forward carries the upgrade on from f.Step, on either side of the pivot.
+// forward carries the upgrade on from f.Step, on either side of the handover.
 func (u *Upgrade) forward(f *upgrade.UpgradeFlag) error {
 	if f.Phase != upgrade.PhaseNewSbSwapped {
 		if err := u.preSwap(f); err != nil {
 			return u.fail(f, err)
 		}
-		if err := u.pivot(f); err != nil {
+		if err := u.handover(f); err != nil {
 			return u.fail(f, err)
 		}
-		// The pivot replaces this pod; a newer one may be resuming already.
+		// The handover replaces this pod; a newer one may be resuming already.
 		// This one carries on as long as it lives, as Run did before.
 	}
 	if err := u.postSwap(f); err != nil {
@@ -255,16 +255,16 @@ func (u *Upgrade) preSwap(f *upgrade.UpgradeFlag) error {
 	return fmt.Errorf("pre-swap: unknown step %q", f.Step)
 }
 
-// pivot commits the target's version and chart with everything still off;
+// handover commits the target's version and chart with everything still off;
 // the marker says new-sb-swapped first, so whichever upgrader runs next
 // goes on with the post-swap steps.
-func (u *Upgrade) pivot(f *upgrade.UpgradeFlag) error {
+func (u *Upgrade) handover(f *upgrade.UpgradeFlag) error {
 	f.Phase = upgrade.PhaseNewSbSwapped
 	f.Step = upgrade.StepDBUp
 	if err := u.writeMarker(*f); err != nil {
 		return err
 	}
-	rev, err := u.commit(fmt.Sprintf("upgrade %s -> %s: pivot", f.Source, f.CommitSHA), func() error {
+	rev, err := u.commit(fmt.Sprintf("upgrade %s -> %s: handover", f.Source, f.CommitSHA), func() error {
 		if err := SetCommitShort(u.RepoDir, f.CommitSHA); err != nil {
 			return err
 		}
@@ -445,7 +445,7 @@ const (
 )
 
 // selfVersion is the version this upgrader pod runs: the target once the
-// pivot was committed, the source before it.
+// handover was committed, the source before it.
 func (u *Upgrade) selfVersion(f *upgrade.UpgradeFlag) string {
 	if f.Phase == upgrade.PhaseNewSbSwapped {
 		return f.CommitSHA

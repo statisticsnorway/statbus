@@ -9,7 +9,7 @@
 # marker upgrade-in-progress.json), the snapshot volume at
 # $HOME/statbus-upgrade-snapshots.
 #
-# Its image follows commitShort, so the pivot commit of an upgrade hands
+# Its image follows commitShort, so the handover commit of an upgrade hands
 # over to the new version's upgrader, which resumes from the marker
 # (cli/internal/k8s upgrade.go). upgraderVersion pins it while the newer
 # upgrader leads a rollback. Strategy Recreate: two upgrader pods never run

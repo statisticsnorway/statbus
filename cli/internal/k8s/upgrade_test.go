@@ -77,7 +77,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	gitIn(t, person, "commit", "-q", "-m", "person")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	rev, err := u.commit("pivot", func() error {
+	rev, err := u.commit("handover", func() error {
 		if err := SetCommitShort(u.RepoDir, u.Target); err != nil {
 			return err
 		}
@@ -101,11 +101,11 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	}
 	check("bbbb2222", "version: bbbb2222\n")
 	if files := gitIn(t, person, "show", "--name-only", "--format=", rev); files != "chart/Chart.yaml\nvalues-site.yaml" {
-		t.Errorf("pivot commit changed %q, want chart and values together", files)
+		t.Errorf("handover commit changed %q, want chart and values together", files)
 	}
 	// A resumed step repeats its commit: the same desired state is no
 	// new commit.
-	again, err := u.commit("pivot again", func() error { return SetCommitShort(u.RepoDir, u.Target) })
+	again, err := u.commit("handover again", func() error { return SetCommitShort(u.RepoDir, u.Target) })
 	if err != nil || again != "" {
 		t.Fatalf("repeated commit: rev %q err %v, want none", again, err)
 	}

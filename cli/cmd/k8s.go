@@ -264,7 +264,7 @@ var k8sUpgradeCmd = &cobra.Command{
 Each runtime state change is a commit to the site repository (values
 running.<service> and commitShort), applied by the GitOps tool: preflight;
 maintenance page and read-only window on; services off; db off; snapshot
-of pgdata/; pivot commit (version and chart, all off) that hands over to
+of pgdata/; handover commit (version and chart, all off) that hands over to
 the new version's upgrader pod; db on; sb migrate up; services on; health;
 maintenance off, window lifted. A failure after the snapshot rolls back:
 old version all off, restore, all on. Progress is the server's marker
