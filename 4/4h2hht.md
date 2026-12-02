@@ -32,3 +32,5 @@ Norwegian organisation number: digits exactly 9 plus mod 11 (weights 3 2 7 6 5 4
 - [ ] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
 
 ## Notes
+
+Owner 2026-12-02: one installation has an identifier B formed from another identifier A plus A's remainder of division by 97, concatenated (B = A || A mod 97). Two separate checks: (1) B's own check digits: the last two digits equal the rest mod 97, a single-value check function (ship mod97 alongside mod11 and Luhn; confirm the exact variant: remainder as is, or 98 minus remainder as in ISO 7064 MOD 97-10/IBAN, and zero padding to 2 digits); (2) B's prefix equals the same unit's A: a cross-identifier rule, not covered by the (value text) signature. Open with owner: whether (2) belongs here.
