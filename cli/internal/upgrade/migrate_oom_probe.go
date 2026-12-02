@@ -17,9 +17,10 @@ import (
 // Unit tests pin this verbatim string.
 const pgCrashSignal9 = "terminated by signal 9"
 
-// dbContainerState is the STRUCTURED subset of `docker inspect .State` the OOM
-// evidence probe reads. No text classification — numeric/boolean fields only.
-type dbContainerState struct {
+// ContainerExit is how a service's container last ended, the STRUCTURED
+// evidence the OOM probe reads: `docker inspect .State` on a server, the pod's
+// lastState.terminated on Kubernetes. No text classification — numeric/boolean fields only.
+type ContainerExit struct {
 	Running   bool
 	Dead      bool
 	OOMKilled bool
@@ -47,7 +48,7 @@ type dbContainerState struct {
 //
 // The probe NEVER changes disposition — it only enriches the reason — so a
 // leg-precise note is honest and a no-match ("") is simply the unchanged reason.
-func classifyMigrateOOMEvidence(st dbContainerState, dbLogTail, displayName string, migrateStart time.Time) string {
+func classifyMigrateOOMEvidence(st ContainerExit, dbLogTail, displayName string, migrateStart time.Time) string {
 	logSig := strings.Contains(dbLogTail, pgCrashSignal9)
 	during := ""
 	if !migrateStart.IsZero() && st.StartedAt.After(migrateStart) {
@@ -90,9 +91,9 @@ func probeMigrateOOMEvidence(ctx context.Context, rt Runtime, displayName string
 // `docker inspect .State` for the service's container (via `docker compose ps
 // --all --quiet <service>` — --all so a stopped/killed container is still
 // found). Returns ok=false on any docker/parse failure.
-func (r dockerRuntime) KilledForMemory(ctx context.Context, service string) (dbContainerState, bool) {
+func (r dockerRuntime) KilledForMemory(ctx context.Context, service string) (ContainerExit, bool) {
 	projDir := r.projDir
-	var st dbContainerState
+	var st ContainerExit
 	idCmd, buildErr := commandContext(ctx, projDir, "docker", "compose", "ps", "--all", "--quiet", service)
 	if buildErr != nil {
 		return st, false
