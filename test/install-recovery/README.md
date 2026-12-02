@@ -188,7 +188,7 @@ diagram's transitions, and the activity diagram's partitions/arms. The run-proof
 | `postswap-stopped-proxy-recovery-arc` | install-recovery § Detect / crashed-upgrade — stopped proxy → autonomous recovery (STATBUS-143) |
 | `postswap-watchdog-reconnect-arc` | upgrade-timeline § new-sb-swapped resume tail — slow-but-advancing reconnect survives the watchdog |
 | `preswap-backup-kill-arc` | upgrade-timeline § old-sb-upgrading — kill during the DB snapshot |
-| `preswap-binary-swap-kill-arc` | upgrade-timeline § old-sb-upgrading — kill at the replaceBinaryOnDisk pivot |
+| `preswap-binary-swap-kill-arc` | upgrade-timeline § old-sb-upgrading — kill at the replaceBinaryOnDisk handover |
 | `preswap-checkout-kill-arc` | upgrade-timeline § old-sb-upgrading — kill during git checkout |
 | `restore-broke-reattempt-arc` | install-recovery § Detect / restore-reattemptable (STATBUS-111); upgrade-timeline § Complete / rollback — [HUMAN: restore-broke] |
 | `rollback-kill-arc` | upgrade-timeline § Complete / rollback — kill mid-rollback() still converges |

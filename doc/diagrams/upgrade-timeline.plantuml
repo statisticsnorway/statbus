@@ -142,7 +142,7 @@ note over service, db #FFF9C4
     a partial pre-upgrade-SYNCING dir is never promoted to active.
   TEST preswap-checkout-kill-arc: a kill during git checkout converges to terminal; the
     unswapped binary keeps serving the old version.
-  TEST preswap-binary-swap-kill-arc: a kill at the replaceBinaryOnDisk pivot is recovered (new-sb-swapped
+  TEST preswap-binary-swap-kill-arc: a kill at the replaceBinaryOnDisk handover is recovered (new-sb-swapped
     resume or rollback) — never a half-swapped row that lies about the running version.
 end note
 

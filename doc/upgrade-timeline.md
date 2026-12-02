@@ -152,7 +152,7 @@ with a clear diagnostic.
 
 The pre-swap half of the pipeline, run on the old binary with the mutex held (the service
 writes its own `Holder="service"` flag first — see [Flag-file mutex](#flag-file-mutex-install--service)).
-The binary swap + `exit 42` is the **pivot** (step 6): everything after it runs on the
+The binary swap + `exit 42` is the **handover** (step 6): everything after it runs on the
 **new** binary (see [Binary-swap restart + resume](#binary-swap-restart--resume)).
 
 1. Pre-flight checks: downgrade guard, release-assets manifest, disk space, commit signature.
@@ -165,7 +165,7 @@ The binary swap + `exit 42` is the **pivot** (step 6): everything after it runs 
    on every (re)connect.
 4. Stop application services; **take the DB snapshot** (recorded as `backup_path`).
 5. `git checkout` the target commit.
-6. **Binary swap (the pivot)** — `replaceBinaryOnDisk` swaps `./sb`, the flag advances to
+6. **Binary swap (the handover)** — `replaceBinaryOnDisk` swaps `./sb`, the flag advances to
    `Phase=new-sb-swapped` (`PhaseNewSbSwapped`; pre-rename releases wrote `post_swap`,
    still read as a legacy alias), and the service `exit 42`s → systemd respawns it on
    the **new binary**.
