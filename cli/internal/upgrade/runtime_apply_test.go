@@ -143,7 +143,7 @@ func TestStartAndPullCallersKeepTheirErrors(t *testing.T) {
 		{"startDatabaseAndItsProxy", func(d *Service) error { return d.startDatabaseAndItsProxy(context.Background()) },
 			&applyError{stage: applyStageStart, err: errors.New("docker compose start db: exit status 1 (gone)")},
 			"docker compose start db: exit status 1 (gone)",
-			Desired{Start: []string{"db"}, Docker: dockerApply{StartProxyContainer: true}}},
+			Desired{Start: []string{"db"}, Docker: dockerApply{Mode: dockerRunUnprepared, StartProxyContainer: true}}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -168,4 +168,67 @@ type fakeApplyObserveRuntime struct {
 
 func (f *fakeApplyObserveRuntime) Observe(context.Context) ([]ServiceState, error) {
 	return []ServiceState{{ID: "p1", Service: "proxy", State: "exited"}}, nil
+}
+
+// TestApplyWithProgressSelectsTheOldRunner: with a progress log the routed
+// sites streamed to it under their label and kept the stderr tail; without
+// one they kept the combined output. The helper sets exactly that.
+func TestApplyWithProgressSelectsTheOldRunner(t *testing.T) {
+	projDir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(projDir, "tmp", "upgrade-logs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	progress := NewUpgradeLog(projDir, 4, "v0.0.0-rc.test", time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
+	runErr := errors.New("exit status 1")
+	rt := &fakeApplyRuntime{err: &applyError{stage: applyStageStart, err: runErr, output: "tail"}}
+	d := &Service{projDir: projDir, rt: rt}
+
+	out, err := d.applyWithProgress(context.Background(), Desired{Start: []string{"db"}, Recreate: true}, progress, "source-db-compose", "docker compose up")
+	if out != "tail" || unwrapApplyError(err) != runErr {
+		t.Fatalf("with log: (%q, %v)", out, err)
+	}
+	got := rt.calls[0].Docker
+	if got.Mode != dockerRunLogCapture || got.File != progress.File() || got.Label != "source-db-compose" || got.RunnerName != "docker compose up" || got.Bump == nil {
+		t.Fatalf("with log: Docker = %+v", got)
+	}
+
+	if _, err := d.applyWithProgress(context.Background(), Desired{Start: []string{"db"}}, nil, "x", "docker compose"); unwrapApplyError(err) != runErr {
+		t.Fatalf("without log: %v", err)
+	}
+	got = rt.calls[1].Docker
+	if got.Mode != dockerRunOutput || got.File != nil || got.Label != "" || got.RunnerName != "docker compose" {
+		t.Fatalf("without log: Docker = %+v", got)
+	}
+}
+
+// TestSourceDatabaseConvergeKeepsBuildAndRunTexts: a command that could not be
+// built is reported as it is; a failed run carries its output, as before.
+func TestSourceDatabaseConvergeKeepsBuildAndRunTexts(t *testing.T) {
+	cases := []struct {
+		name  string
+		apply error
+		want  string
+	}{
+		{"run failure", &applyError{stage: applyStageStart, err: errors.New("exit status 1"), output: " pull access denied \n"},
+			"converge database container to restored source configuration: exit status 1 (pull access denied)"},
+		{"build failure", &applyError{stage: applyStageStart, err: errors.New("compose refused"), notBuilt: true},
+			"converge database container to restored source configuration: compose refused"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv("HOME", t.TempDir())
+			// Observe answers the failure path's client containment check.
+			rt := &fakeApplyObserveRuntime{fakeApplyRuntime: fakeApplyRuntime{err: c.apply}}
+			d := &Service{projDir: t.TempDir(), rt: rt}
+			err := d.convergeSourceDatabaseContainer(context.Background(), nil)
+			if err == nil || err.Error() != c.want {
+				t.Fatalf("error = %v, want %q", err, c.want)
+			}
+			want := Desired{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute,
+				Docker: dockerApply{NoBuild: true, NoDeps: true, RunnerName: "docker compose up", Mode: dockerRunOutput}}
+			if len(rt.calls) != 1 || !reflect.DeepEqual(rt.calls[0], want) {
+				t.Fatalf("Apply calls = %+v, want [%+v]", rt.calls, want)
+			}
+		})
+	}
 }

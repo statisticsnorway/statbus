@@ -63,20 +63,14 @@ type approvedLaunch struct {
 }
 
 var allowedComposeUpCalls = map[string]approvedLaunch{
-	"cmd/db.go:dockerComposeStart":                                       {Count: 1, Reason: "operator database workflow starts the requested compose services through compose.Up"},
-	"cmd/install.go:composeApplyServiceDefault":                          {Count: 1, Reason: "install applies the configured default service set through compose.Up"},
-	"cmd/install.go:runInstall":                                          {Count: 1, Reason: "install starts the full application stack through compose.Up"},
-	"cmd/install_services.go:composeUpAllDefault":                        {Count: 1, Reason: "install step 8 starts every service of the all profile through compose.Up"},
-	"cmd/install_services.go:recreateServiceWithPorts.func":              {Count: 1, Reason: "install step 8 repairs a service missing its configured published ports through compose.Up"},
-	"cmd/service.go:startServices":                                       {Count: 1, Reason: "operator service start command delegates to the compose.Up chokepoint"},
-	"cmd/service_restart.go:restartServicesInDirWithLock":                {Count: 1, Reason: "operator service restart brings services back through compose.Up"},
-	"internal/upgrade/exec.go:up":                                        {Count: 1, Reason: "dockerRuntime.up starts services through compose.Up: the database for upgrade preparation (EnsureDBUp) and the target database during the upgrade transition (applyNewSbUpgrading)"},
-	"internal/upgrade/service.go:abortFailedPreBackupStop":               {Count: 1, Reason: "pre-backup abort restores the source services through compose.Up"},
-	"internal/upgrade/service.go:applyNewSbUpgrading":                    {Count: 1, Reason: "upgrade transition starts the target application stack through compose.Up"},
-	"internal/upgrade/service.go:completeInProgressUpgrade":              {Count: 1, Reason: "successful upgrade completion starts the target application stack through compose.Up"},
-	"internal/upgrade/service.go:convergeParkedServingTierToCurrentTree": {Count: 1, Reason: "a successor claim against a displaced park reconciles the serving tier to the current tree before capturing its source baseline"},
-	"internal/upgrade/service.go:convergeSourceDatabaseContainer":        {Count: 1, Reason: "source-era recovery converges the database container to the restored source compose model before serving (rc.16 run 36468921894)"},
-	"internal/upgrade/service.go:startSourceApplicationStack":            {Count: 1, Reason: "recovery restores the verified source application stack through compose.Up"},
+	"cmd/db.go:dockerComposeStart":                          {Count: 1, Reason: "operator database workflow starts the requested compose services through compose.Up"},
+	"cmd/install.go:composeApplyServiceDefault":             {Count: 1, Reason: "install applies the configured default service set through compose.Up"},
+	"cmd/install.go:runInstall":                             {Count: 1, Reason: "install starts the full application stack through compose.Up"},
+	"cmd/install_services.go:composeUpAllDefault":           {Count: 1, Reason: "install step 8 starts every service of the all profile through compose.Up"},
+	"cmd/install_services.go:recreateServiceWithPorts.func": {Count: 1, Reason: "install step 8 repairs a service missing its configured published ports through compose.Up"},
+	"cmd/service.go:startServices":                          {Count: 1, Reason: "operator service start command delegates to the compose.Up chokepoint"},
+	"cmd/service_restart.go:restartServicesInDirWithLock":   {Count: 1, Reason: "operator service restart brings services back through compose.Up"},
+	"internal/upgrade/exec.go:up":                           {Count: 1, Reason: "dockerRuntime.up starts services through compose.Up: the database for upgrade preparation (EnsureDBUp); the target database and application stacks during the upgrade transition (applyNewSbUpgrading) and on successful completion (completeInProgressUpgrade); the source services after a pre-backup abort (abortFailedPreBackupStop); the serving tier of a displaced park reconciled to the current tree before capturing its source baseline (convergeParkedServingTierToCurrentTree); the database container converged to the restored source compose model (convergeSourceDatabaseContainer, rc.16 run 36468921894); and the verified source application stack in recovery (startSourceApplicationStack)"},
 }
 
 // Filled with the exact production process inventory as

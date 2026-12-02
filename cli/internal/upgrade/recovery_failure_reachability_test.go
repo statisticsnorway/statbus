@@ -208,6 +208,25 @@ func upgradeServiceMethodBodiesFromSources(t *testing.T, sources map[string][]by
 			fnEnd := fset.Position(fn.End()).Offset
 			info := serviceMethodInfo{body: body, rawBody: source[fnStart:fnEnd]}
 			ast.Inspect(fn.Body, func(node ast.Node) bool {
+				// A Desired with Recreate not literally false is a compose up
+				// once dockerRuntime.Apply runs it (exec.go: up).
+				if lit, ok := node.(*ast.CompositeLit); ok {
+					if typ, ok := lit.Type.(*ast.Ident); ok && typ.Name == "Desired" {
+						for _, elt := range lit.Elts {
+							kv, ok := elt.(*ast.KeyValueExpr)
+							if !ok {
+								continue
+							}
+							if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Recreate" {
+								if value, ok := kv.Value.(*ast.Ident); !ok || value.Name != "false" {
+									info.composeUp = true
+									info.composeUpOffsets = append(info.composeUpOffsets, fset.Position(lit.Pos()).Offset-fnStart)
+								}
+							}
+						}
+					}
+					return true
+				}
 				call, ok := node.(*ast.CallExpr)
 				if !ok {
 					return true
@@ -345,14 +364,14 @@ func TestRecoveryFailureClosureHasNoUngatedComposeUp(t *testing.T) {
 	boundary := bodies["startSourceApplicationStack"].body
 	deriveIdx := strings.Index(boundary, "deriveServingEra(entries, expected, sourceTag)")
 	targetIdx := strings.Index(boundary, "case ServingEraTarget:")
-	upIdx := strings.Index(boundary, "compose.Up(")
+	upIdx := strings.Index(boundary, "Recreate: recreated") // Apply runs compose up when recreated
 	postDeriveIdx := strings.Index(boundary, "deriveServingEra(postEntries, expected, sourceTag)")
 	postSourceIdx := strings.Index(boundary, "postEra != ServingEraSource")
 	if deriveIdx < 0 || targetIdx < deriveIdx || upIdx < targetIdx || postDeriveIdx < upIdx || postSourceIdx < postDeriveIdx {
 		t.Fatalf("typed source convergence order must be derive -> Target case -> compose up -> rederive -> require Source; derive=%d target=%d up=%d postDerive=%d postSource=%d", deriveIdx, targetIdx, upIdx, postDeriveIdx, postSourceIdx)
 	}
 	parkedSuccessor := bodies["convergeParkedServingTierToCurrentTree"].body
-	for _, required := range []string{"--no-build", "--no-deps", "targetServingContainerEntries", "servingTierRunning", "d.healthCheck("} {
+	for _, required := range []string{"NoBuild: true, NoDeps: true", "targetServingContainerEntries", "servingTierRunning", "d.healthCheck("} {
 		if !strings.Contains(parkedSuccessor, required) {
 			t.Fatalf("durable displaced-park convergence authority/postcondition is missing %q", required)
 		}
@@ -372,7 +391,7 @@ func TestRecoveryFailureClosureHasNoUngatedComposeUp(t *testing.T) {
 	if branchTerminatorIdx >= 0 && rollbackIdx >= 0 {
 		branchTerminatorIdx += rollbackIdx
 	}
-	fullStackUpIdx := strings.Index(complete, "compose.Up(")
+	fullStackUpIdx := strings.Index(complete, "Recreate: true") // Apply runs compose up
 	if rollbackIdx < 0 || failureReturnIdx < rollbackIdx || branchTerminatorIdx < failureReturnIdx || targetTailIdx < branchTerminatorIdx || fullStackUpIdx < targetTailIdx {
 		t.Fatalf("flagless rollback branch must terminate on both failure and success before AtTarget compose up; rollback=%d failureReturn=%d branchTerminator=%d targetTail=%d up=%d", rollbackIdx, failureReturnIdx, branchTerminatorIdx, targetTailIdx, fullStackUpIdx)
 	}

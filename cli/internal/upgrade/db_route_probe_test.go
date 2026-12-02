@@ -117,7 +117,7 @@ func TestRecoveryRouteStartContracts(t *testing.T) {
 	// The exact dependency-safe start: `docker compose start db`, then the
 	// already-resolved proxy container directly so Compose cannot follow
 	// proxy->rest depends_on (the rc.16 product bug) and open the app.
-	if !strings.Contains(containersBody, `Desired{Start: []string{"db"}, Docker: dockerApply{StartProxyContainer: true}}`) {
+	if !strings.Contains(containersBody, `Desired{Start: []string{"db"}, Docker: dockerApply{Mode: dockerRunUnprepared, StartProxyContainer: true}}`) {
 		t.Error("StartDatabaseRouteServingMayRun must ask Apply to resume exactly db by compose and the proxy by container")
 	}
 	startBody := extractFuncBody(t, string(src), "func (r dockerRuntime) startExisting(")

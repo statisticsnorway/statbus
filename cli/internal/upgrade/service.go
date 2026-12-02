@@ -5173,17 +5173,9 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 		return nil
 	}
 	logRecover("At-target verified; starting application services to prove %s serves...", displayName)
-	upArgs := append([]string{"-d", "--no-build"}, step11RestartServices...)
-	upCtx, upCancel := context.WithTimeout(ctx, 5*time.Minute)
-	upCmd, upBuildErr := compose.Up(upCtx, d.projDir, upArgs...)
-	var stderrTail string
-	var cerr error
-	if upBuildErr != nil {
-		cerr = upBuildErr
-	} else {
-		stderrTail, cerr = runPreparedCommandToLogCapture(upCtx, upCmd, 5*time.Minute, appendLog.File(), "docker-compose", appendLog.bump, "docker compose up", upArgs)
-	}
-	upCancel()
+	upErr := d.runtime().Apply(ctx, Desired{Start: step11RestartServices, Recreate: true, Timeout: 5 * time.Minute,
+		Docker: dockerApply{Mode: dockerRunLogCapture, File: appendLog.File(), Label: "docker-compose", Bump: appendLog.bump, NoBuild: true}})
+	stderrTail, cerr := applyErrorOutput(upErr), unwrapApplyError(upErr)
 	if cerr != nil {
 		// STATBUS-192 refinement 3: mirror applyNewSbUpgrading's three-way
 		// (service.go:6074-6093). ENOSPC (classResource) → park; anything else →
@@ -9661,20 +9653,8 @@ func (d *Service) startExistingTargetServingTier(ctx context.Context, targetComm
 	if _, err := d.targetServingContainerEntries(ctx, targetCommitSHA); err != nil {
 		return fmt.Errorf("prove existing containers are target-era before start: %w", err)
 	}
-	composeArgs := append([]string{"start"}, sourceServingServices...)
-	commandCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	command, buildErr := compose.CommandContext(commandCtx, d.projDir, composeArgs...)
-	var output string
-	var commandErr error
-	if buildErr != nil {
-		commandErr = buildErr
-	} else if progress != nil {
-		output, commandErr = runPreparedCommandToLogCapture(commandCtx, command, 2*time.Minute, progress.File(), "park-target-docker-compose", progress.bump, "docker compose", composeArgs)
-	} else {
-		output, commandErr = runPreparedCommandOutput(commandCtx, command, 2*time.Minute, "docker compose", composeArgs)
-	}
-	cancel()
-	if commandErr != nil {
+	output, startErr := d.applyWithProgress(ctx, Desired{Start: sourceServingServices, Timeout: 2 * time.Minute}, progress, "park-target-docker-compose", "docker compose")
+	if commandErr := unwrapApplyError(startErr); commandErr != nil {
 		return fmt.Errorf("docker compose start app worker rest proxy: %w (%s)", commandErr, strings.TrimSpace(output))
 	}
 	running, err := d.targetServingTierRunning(ctx, targetCommitSHA)
@@ -9766,20 +9746,8 @@ func (d *Service) startExistingSourceServingTier(ctx context.Context, targetComm
 	if _, err := d.recordedSourceServingContainerEntries(ctx, targetCommitSHA); err != nil {
 		return fmt.Errorf("prove existing containers are source-era before start: %w", err)
 	}
-	composeArgs := append([]string{"start"}, sourceServingServices...)
-	commandCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	command, buildErr := compose.CommandContext(commandCtx, d.projDir, composeArgs...)
-	var output string
-	var commandErr error
-	if buildErr != nil {
-		commandErr = buildErr
-	} else if progress != nil {
-		output, commandErr = runPreparedCommandToLogCapture(commandCtx, command, 2*time.Minute, progress.File(), "park-source-docker-compose", progress.bump, "docker compose", composeArgs)
-	} else {
-		output, commandErr = runPreparedCommandOutput(commandCtx, command, 2*time.Minute, "docker compose", composeArgs)
-	}
-	cancel()
-	if commandErr != nil {
+	output, startErr := d.applyWithProgress(ctx, Desired{Start: sourceServingServices, Timeout: 2 * time.Minute}, progress, "park-source-docker-compose", "docker compose")
+	if commandErr := unwrapApplyError(startErr); commandErr != nil {
 		return fmt.Errorf("docker compose start app worker rest proxy: %w (%s)", commandErr, strings.TrimSpace(output))
 	}
 	entries, err := d.recordedSourceServingContainerEntries(ctx, targetCommitSHA)
@@ -9892,20 +9860,9 @@ func (d *Service) convergeParkedServingTierToCurrentTree(ctx context.Context, pr
 		}
 	}
 
-	args := append([]string{"-d", "--no-build", "--no-deps"}, step11RestartServices...)
-	commandCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	command, buildErr := compose.Up(commandCtx, d.projDir, args...)
-	var commandErr error
-	var output string
-	if buildErr != nil {
-		commandErr = buildErr
-	} else if progress != nil {
-		output, commandErr = runPreparedCommandToLogCapture(commandCtx, command, 5*time.Minute, progress.File(), "park-successor-docker-compose", progress.bump, "docker compose up", args)
-	} else {
-		output, commandErr = runPreparedCommandOutput(commandCtx, command, 5*time.Minute, "docker compose up", args)
-	}
-	cancel()
-	if commandErr != nil {
+	output, upErr := d.applyWithProgress(ctx, Desired{Start: step11RestartServices, Recreate: true, Timeout: 5 * time.Minute,
+		Docker: dockerApply{NoBuild: true, NoDeps: true}}, progress, "park-successor-docker-compose", "docker compose up")
+	if commandErr := unwrapApplyError(upErr); commandErr != nil {
 		return fmt.Errorf("docker compose up -d --no-build --no-deps app worker rest proxy: %w (%s)", commandErr, strings.TrimSpace(output))
 	}
 	entries, err := d.targetServingContainerEntries(ctx, string(treeSHA))
@@ -10704,19 +10661,16 @@ func (d *Service) startSourceApplicationStack(ctx context.Context, progress *Pro
 	if progress != nil && identityProof != sourceServingIdentityProofRecorded {
 		progress.Write("Serving proof is %s.", identityProof)
 	}
-	var composeArgs []string
 	var operation string
 	recreated := false
 	switch era {
 	case ServingEraSource:
-		composeArgs = append([]string{"start"}, sourceServingServices...)
 		operation = "start verified source serving containers"
 	case ServingEraTarget:
 		recreated = true
 		// DB is already restored and healthy on this path. --no-deps confines
 		// authoritative recreation to the serving tier and cannot rewrite the
 		// database container as a side effect of a source compose-model change.
-		composeArgs = append([]string{"-d", "--no-build", "--no-deps"}, sourceServingServices...)
 		operation = "recreate source serving containers"
 		if progress != nil {
 			progress.Write("Serving container era is %s; converging app/worker/rest/proxy to restored source %s.", era, sourceTag)
@@ -10735,48 +10689,21 @@ func (d *Service) startSourceApplicationStack(ctx context.Context, progress *Pro
 		return err
 	}
 
-	buildCommand := func(commandCtx context.Context) (*exec.Cmd, error) {
-		if recreated {
-			return compose.Up(commandCtx, d.projDir, composeArgs...)
-		}
-		return compose.CommandContext(commandCtx, d.projDir, composeArgs...)
-	}
+	// Recreate runs `up -d --no-build --no-deps`: the DB is already restored and
+	// healthy here, and --no-deps confines authoritative recreation to the
+	// serving tier. Otherwise the verified source containers resume with start.
+	sourceTimeout := 2 * time.Minute
 	if progress != nil {
-		commandCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-		command, buildErr := buildCommand(commandCtx)
-		var stderrTail string
-		var commandErr error
-		if buildErr != nil {
-			commandErr = buildErr
-		} else {
-			stderrTail, commandErr = runPreparedCommandToLogCapture(commandCtx, command, 5*time.Minute, progress.File(), "source-docker-compose", progress.bump, "docker compose", composeArgs)
+		sourceTimeout = 5 * time.Minute
+	}
+	stderrTail, sourceErr := d.applyWithProgress(ctx, Desired{Start: sourceServingServices, Recreate: recreated, Timeout: sourceTimeout,
+		Docker: dockerApply{NoBuild: recreated, NoDeps: recreated}}, progress, "source-docker-compose", "docker compose")
+	if commandErr := unwrapApplyError(sourceErr); commandErr != nil {
+		operationErr := fmt.Errorf("%s: %w (%s)", operation, commandErr, strings.TrimSpace(stderrTail))
+		if recreated {
+			return d.containFailedSourceRecreate(ctx, progress, operationErr)
 		}
-		cancel()
-		if commandErr != nil {
-			operationErr := fmt.Errorf("%s: %w (%s)", operation, commandErr, strings.TrimSpace(stderrTail))
-			if recreated {
-				return d.containFailedSourceRecreate(ctx, progress, operationErr)
-			}
-			return operationErr
-		}
-	} else {
-		commandCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		command, buildErr := buildCommand(commandCtx)
-		var out string
-		var commandErr error
-		if buildErr != nil {
-			commandErr = buildErr
-		} else {
-			out, commandErr = runPreparedCommandOutput(commandCtx, command, 2*time.Minute, "docker compose", composeArgs)
-		}
-		cancel()
-		if commandErr != nil {
-			operationErr := fmt.Errorf("%s: %w (%s)", operation, commandErr, strings.TrimSpace(out))
-			if recreated {
-				return d.containFailedSourceRecreate(ctx, progress, operationErr)
-			}
-			return operationErr
-		}
+		return operationErr
 	}
 
 	postEntries, err := d.sourceServingContainerEntries(ctx)
@@ -10894,20 +10821,11 @@ func (d *Service) convergeSourceDatabaseContainer(ctx context.Context, progress 
 		_ = d.queryConn.Close(context.Background()) // best-effort; the session is being discarded
 		d.queryConn = nil
 	}
-	args := []string{"-d", "--no-build", "--no-deps", "db"}
-	commandCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
-	cmd, err := compose.Up(commandCtx, d.projDir, args...)
-	if err == nil {
-		var out string
-		if progress != nil {
-			out, err = runPreparedCommandToLogCapture(commandCtx, cmd, 5*time.Minute, progress.File(), "source-db-compose", progress.bump, "docker compose up", args)
-		} else {
-			out, err = runPreparedCommandOutput(commandCtx, cmd, 5*time.Minute, "docker compose up", args)
-		}
-		if err != nil {
-			err = fmt.Errorf("%w (%s)", err, strings.TrimSpace(out))
-		}
+	out, upErr := d.applyWithProgress(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute,
+		Docker: dockerApply{NoBuild: true, NoDeps: true}}, progress, "source-db-compose", "docker compose up")
+	err := unwrapApplyError(upErr)
+	if err != nil && !applyNotBuilt(upErr) {
+		err = fmt.Errorf("%w (%s)", err, strings.TrimSpace(out))
 	}
 	if err != nil {
 		if progress != nil {
@@ -11494,18 +11412,10 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	if reason := d.diskPrecheckReason(StepStartServices); reason != "" {
 		return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil, reason, progress)
 	}
-	composeArgs := append([]string{"-d", "--no-build"}, step11RestartServices...)
 	servicesStart := time.Now()
-	servicesCtx, servicesCancel := context.WithTimeout(ctx, 5*time.Minute)
-	servicesCmd, servicesBuildErr := compose.Up(servicesCtx, projDir, composeArgs...)
-	var stderrTail string
-	var servicesErr error
-	if servicesBuildErr != nil {
-		servicesErr = servicesBuildErr
-	} else {
-		stderrTail, servicesErr = runPreparedCommandToLogCapture(servicesCtx, servicesCmd, 5*time.Minute, progress.File(), "docker-compose", progress.bump, "docker compose up", composeArgs)
-	}
-	servicesCancel()
+	servicesApplyErr := d.runtime().Apply(ctx, Desired{Start: step11RestartServices, Recreate: true, Timeout: 5 * time.Minute,
+		Docker: dockerApply{Mode: dockerRunLogCapture, File: progress.File(), Label: "docker-compose", Bump: progress.bump, NoBuild: true}})
+	stderrTail, servicesErr := applyErrorOutput(servicesApplyErr), unwrapApplyError(servicesApplyErr)
 	if servicesErr != nil {
 		// ENOSPC backstop: disk filled DURING start (past the pre-check) → C park.
 		if classifyDockerFailure(servicesErr, stderrTail) == classResource {
@@ -13159,16 +13069,8 @@ func (d *Service) failUpgradeKeepingFlag(ctx context.Context, id int, errMsg str
 // leaves a free recovery marker for ./sb install or the daemon to reconcile.
 func (d *Service) abortFailedPreBackupStop(ctx context.Context, id int, boundary, errMsg string, restartServices []string, progress *ProgressLog) string {
 	needsRecovery := false
-	restartArgs := append([]string{"-d"}, restartServices...)
-	restartCtx, restartCancel := context.WithTimeout(ctx, 5*time.Minute)
-	restartCmd, restartBuildErr := compose.Up(restartCtx, d.projDir, restartArgs...)
-	var restartErr error
-	if restartBuildErr != nil {
-		restartErr = restartBuildErr
-	} else {
-		restartErr = runPreparedCommandWithTimeout(restartCtx, restartCmd, 5*time.Minute, "docker compose up", restartArgs)
-	}
-	restartCancel()
+	restartErr := unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: restartServices, Recreate: true, Timeout: 5 * time.Minute,
+		Docker: dockerApply{Mode: dockerRunWithTimeout}}))
 	if restartErr != nil {
 		needsRecovery = true
 		progress.Write("  Restarting services after the %s failure ... failed: %v", boundary, restartErr)

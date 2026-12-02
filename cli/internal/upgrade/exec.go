@@ -1523,7 +1523,7 @@ func (d *Service) startDatabaseAndItsProxy(ctx context.Context) error {
 	if missing, perr := d.proxyContainerMissing(ctx); perr == nil && missing {
 		return NewProxyRouteMissingError(d.projDir)
 	}
-	return unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Docker: dockerApply{StartProxyContainer: true}}))
+	return unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Docker: dockerApply{Mode: dockerRunUnprepared, StartProxyContainer: true}}))
 }
 
 func (d *Service) proxyContainerID(ctx context.Context) (string, error) {
@@ -1684,15 +1684,28 @@ func (r dockerRuntime) up(ctx context.Context, desired Desired) error {
 	if buildErr != nil {
 		return &applyError{stage: applyStageStart, err: buildErr, notBuilt: true}
 	}
+	return runDockerApplyCommand(commandCtx, cmd, desired, args)
+}
+
+// runDockerApplyCommand runs a prepared compose command through the runner
+// Docker.Mode names; args is what the runner reports as the command's
+// arguments.
+func runDockerApplyCommand(commandCtx context.Context, cmd *exec.Cmd, desired Desired, args []string) error {
+	name := desired.Docker.RunnerName
+	if name == "" {
+		name = "docker compose up"
+	}
 	var out string
 	var err error
 	switch desired.Docker.Mode {
 	case dockerRunLogCtx:
 		err = runPreparedCommandToLogCtx(commandCtx, cmd, desired.Docker.File, desired.Docker.Label, desired.Docker.Bump)
 	case dockerRunLogCapture:
-		out, err = runPreparedCommandToLogCapture(commandCtx, cmd, desired.Timeout, desired.Docker.File, desired.Docker.Label, desired.Docker.Bump, "docker compose up", args)
+		out, err = runPreparedCommandToLogCapture(commandCtx, cmd, desired.Timeout, desired.Docker.File, desired.Docker.Label, desired.Docker.Bump, name, args)
+	case dockerRunWithTimeout:
+		err = runPreparedCommandWithTimeout(commandCtx, cmd, desired.Timeout, name, args)
 	default:
-		out, err = runPreparedCommandOutput(commandCtx, cmd, desired.Timeout, "docker compose up", args)
+		out, err = runPreparedCommandOutput(commandCtx, cmd, desired.Timeout, name, args)
 	}
 	if err != nil {
 		return &applyError{stage: applyStageStart, err: err, output: out}
@@ -1714,10 +1727,22 @@ func composeUpArgs(desired Desired) []string {
 }
 
 // startExisting resumes existing containers without recreating them:
-// `docker compose start <Start...>`, then, with Docker.StartProxyContainer,
-// `docker start <proxy container ID>` so the proxy's dependencies stay as
-// they are. Its errors carry their full text.
+// `docker compose start <Start...>`. With Docker.Mode dockerRunUnprepared it
+// runs unbounded and then, with Docker.StartProxyContainer, `docker start
+// <proxy container ID>` so the proxy's dependencies stay as they are; its
+// errors then carry their full text. Any other mode runs bounded by Timeout
+// through that runner.
 func (r dockerRuntime) startExisting(ctx context.Context, desired Desired) error {
+	if desired.Docker.Mode != dockerRunUnprepared {
+		args := append([]string{"start"}, desired.Start...)
+		commandCtx, cancel := context.WithTimeout(ctx, desired.Timeout)
+		defer cancel()
+		cmd, buildErr := compose.CommandContext(commandCtx, r.projDir, args...)
+		if buildErr != nil {
+			return &applyError{stage: applyStageStart, err: buildErr, notBuilt: true}
+		}
+		return runDockerApplyCommand(commandCtx, cmd, desired, args)
+	}
 	if len(desired.Start) > 0 {
 		if out, err := runCommandOutput(r.projDir, "docker", append([]string{"compose", "start"}, desired.Start...)...); err != nil {
 			return &applyError{stage: applyStageStart, err: fmt.Errorf("docker compose start %s: %w (%s)", strings.Join(desired.Start, " "), err, strings.TrimSpace(out))}
