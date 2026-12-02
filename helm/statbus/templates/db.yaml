@@ -16,7 +16,7 @@ metadata:
   labels: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
 spec:
   serviceName: db
-  replicas: 1
+  replicas: {{ include "statbus.replicas" (dict "root" . "name" "db") }}
   selector:
     matchLabels: {{- include "statbus.labels" (dict "name" "db") | nindent 6 }}
   template:
@@ -26,6 +26,18 @@ spec:
       {{- include "statbus.podCommon" . | nindent 6 }}
       # Compose stop_grace_period: 120s
       terminationGracePeriodSeconds: 120
+      {{- if (.Values.upgrader).enabled }}
+      # The db follows the upgrader pod (upgrader.yaml), which holds the
+      # data volume's node and is never switched off: a ReadWriteOnce volume
+      # is mounted by both on that node, and db can be switched off and on
+      # without stranding the upgrader.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 18 }}
+              topologyKey: kubernetes.io/hostname
+      {{- end }}
       containers:
         - name: db
           image: {{ include "statbus.image" (dict "root" . "name" "db") }}
@@ -52,33 +64,16 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: shm, mountPath: /dev/shm}
-            # Shared with the upgrader pod (upgrader.yaml): its hold file
-            # keeps PostgreSQL stopped (sb db supervise), and it holds the
-            # snapshot the upgrader copies before an upgrade and restores
-            # when the migrations fail (L8). Its own volume, so a snapshot
-            # never shares a disk-full with data.
-            - {name: backup, mountPath: /var/lib/postgresql/backup}
             - {name: pgconf, mountPath: /etc/postgresql/postgresql.conf, subPath: postgresql.conf}
             - {name: pgconf, mountPath: /etc/postgresql/pg_hba.conf, subPath: pg_hba.conf}
             - {name: pgconf, mountPath: /docker-entrypoint-initdb.d/init-db.sh, subPath: init-db.sh}
             - {name: pgconf, mountPath: /usr/local/bin/start-postgres.sh, subPath: start-postgres.sh}
       volumes:
+        # PVC db-data (upgrader.yaml): a plain claim, not a claim template,
+        # so the upgrader pod that anchors it exists before the db does.
+        - name: data
+          persistentVolumeClaim: {claimName: db-data}
         - name: shm
           emptyDir: {medium: Memory, sizeLimit: {{ (include "statbus.db" . | fromYaml).shmSize }}}
         - name: pgconf
           configMap: {name: statbus-postgres-files, defaultMode: 0755}
-  volumeClaimTemplates:
-    - metadata: {name: data}
-      spec:
-        accessModes: [ReadWriteOnce]
-        {{- with (include "statbus.db" . | fromYaml).storageClass }}
-        storageClassName: {{ . }}
-        {{- end }}
-        resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).storage }}}}
-    - metadata: {name: backup}
-      spec:
-        accessModes: [ReadWriteOnce]
-        {{- with (include "statbus.db" . | fromYaml).storageClass }}
-        storageClassName: {{ . }}
-        {{- end }}
-        resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).backupStorage }}}}

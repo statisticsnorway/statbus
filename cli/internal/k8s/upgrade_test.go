@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/statisticsnorway/statbus/cli/internal/testgit"
+	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
 func gitIn(t *testing.T, dir string, args ...string) string {
@@ -76,11 +77,15 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	gitIn(t, person, "commit", "-q", "-m", "person")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	rev, err := u.commitVersion(u.Target, "upgrade")
+	rev, err := u.commit("pivot", func() error {
+		if err := SetCommitShort(u.RepoDir, u.Target); err != nil {
+			return err
+		}
+		return u.ChartFrom(u.Target, u.RepoDir)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	u.upgradeRev = rev
 	check := func(wantVersion, wantChart string) {
 		t.Helper()
 		gitIn(t, person, "pull", "-q")
@@ -96,15 +101,106 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	}
 	check("bbbb2222", "version: bbbb2222\n")
 	if files := gitIn(t, person, "show", "--name-only", "--format=", rev); files != "chart/Chart.yaml\nvalues-site.yaml" {
-		t.Errorf("upgrade commit changed %q, want chart and values together", files)
+		t.Errorf("pivot commit changed %q, want chart and values together", files)
 	}
-
-	if _, err := u.revert("rollback"); err != nil {
+	// A resumed step repeats its commit: the same desired state is no
+	// new commit.
+	again, err := u.commit("pivot again", func() error { return SetCommitShort(u.RepoDir, u.Target) })
+	if err != nil || again != "" {
+		t.Fatalf("repeated commit: rev %q err %v, want none", again, err)
+	}
+	if _, err := u.commit("rollback", func() error {
+		if err := SetCommitShort(u.RepoDir, "aaaa1111"); err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(u.RepoDir, "chart", "Chart.yaml"), []byte("version: old\n"), 0644)
+	}); err != nil {
 		t.Fatal(err)
 	}
 	check("aaaa1111", "version: old\n")
-	if g.refreshes != 2 {
-		t.Fatalf("refreshes %d after two pushes, want 2", g.refreshes)
+	if g.refreshes != 3 {
+		t.Fatalf("refreshes %d after two pushes and one no-op, want 3", g.refreshes)
+	}
+}
+
+// Snapshot and restore copy pgdata/ only: the marker in statbus-tmp/ on the
+// same volume survives a restore unchanged (owner decision 2026-12-02 13:41).
+func TestSnapshotRestoreTouchPGDataOnly(t *testing.T) {
+	if _, err := exec.LookPath("rsync"); err != nil {
+		t.Skip("rsync not installed")
+	}
+	dir := t.TempDir()
+	u := &Upgrade{DataDir: filepath.Join(dir, "data"), Home: filepath.Join(dir, "home"), ProjDir: filepath.Join(dir, "statbus"), Log: io.Discard}
+	pg := u.PGDataDir()
+	tmp := filepath.Join(u.DataDir, "statbus-tmp")
+	for _, d := range []string{pg, tmp, u.ProjDir} {
+		if err := os.MkdirAll(d, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// /statbus/tmp is the data volume's statbus-tmp/ in the pod.
+	if err := os.Symlink(tmp, filepath.Join(u.ProjDir, "tmp")); err != nil {
+		t.Fatal(err)
+	}
+	write := func(path, s string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(s), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(pg, "PG_VERSION"), "18\n")
+	write(filepath.Join(pg, "table"), "before\n")
+	if err := u.writeMarker(upgrade.UpgradeFlag{CommitSHA: "bbbb2222", Source: "aaaa1111", Holder: HolderK8sUpgrader, Step: StepSnapshot}); err != nil {
+		t.Fatal(err)
+	}
+	path, err := u.snapshot()
+	if err != nil || path != filepath.Join(upgrade.SnapshotRoot(u.Home), "pre-upgrade-active") {
+		t.Fatalf("snapshot %q %v", path, err)
+	}
+	if _, err := os.Stat(filepath.Join(path, "upgrade-in-progress.json")); !os.IsNotExist(err) {
+		t.Fatal("the snapshot holds the marker")
+	}
+	write(filepath.Join(pg, "table"), "migrated\n")
+	write(filepath.Join(pg, "new"), "x")
+	f, _ := u.readMarker()
+	f.Step, f.RollbackStep = upgrade.StepRollback, rbRestore
+	if err := u.writeMarker(*f); err != nil {
+		t.Fatal(err)
+	}
+	if err := u.restore(); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(pg, "table")); string(b) != "before\n" {
+		t.Fatalf("restored %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(pg, "new")); !os.IsNotExist(err) {
+		t.Fatal("restore kept a file the snapshot does not have")
+	}
+	got, err := upgrade.ReadFlagFile(u.ProjDir)
+	if err != nil || got == nil || got.RollbackStep != rbRestore || got.Source != "aaaa1111" {
+		t.Fatalf("marker after restore: %+v %v", got, err)
+	}
+}
+
+// running.<service> is one line per service under one block, so each
+// upgrader commit changes exactly the switches it means.
+func TestSetRunningKeepsOtherLines(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, ValuesFile), []byte("commitShort: \"a\"\nproxy: {serviceType: ClusterIP}\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{"rest", "app", "worker", "db"} {
+		if err := SetRunning(dir, s, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := SetRunning(dir, "rest", true); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, ValuesFile))
+	want := "commitShort: \"a\"\nproxy: {serviceType: ClusterIP}\nrunning:\n  rest: true\n  app: false\n  worker: false\n  db: false\n"
+	if string(b) != want {
+		t.Fatalf("values:\n%s\nwant:\n%s", b, want)
 	}
 }
 
@@ -127,30 +223,6 @@ func TestFluxAppliedMatchesFluxRevisionFormats(t *testing.T) {
 	}
 }
 
-// A re-run upgrader finds the commit that set the version and the version
-// before it, even when people pushed after the upgrade commit.
-func TestLastVersionChangeSkipsLaterCommits(t *testing.T) {
-	dir := t.TempDir()
-	repo := filepath.Join(dir, "r")
-	gitIn(t, dir, "init", "-q", "-b", "master", repo)
-	commit := func(msg string) string {
-		gitIn(t, repo, "add", "-A")
-		gitIn(t, repo, "commit", "-q", "-m", msg)
-		return gitIn(t, repo, "rev-parse", "HEAD")
-	}
-	_ = SetCommitShort(repo, "aaaa1111")
-	commit("install")
-	_ = SetCommitShort(repo, "bbbb2222")
-	up := commit("upgrade")
-	_ = os.WriteFile(filepath.Join(repo, "note.txt"), []byte("x"), 0644)
-	commit("person")
-	u := &Upgrade{RepoDir: repo, Log: io.Discard}
-	rev, prev, err := u.lastVersionChange()
-	if err != nil || rev != up || prev != "aaaa1111" {
-		t.Fatalf("rev %s prev %s err %v; want %s aaaa1111", rev, prev, err, up)
-	}
-}
-
 // fakeGitOps counts refreshes and answers like a tool without the grant.
 type fakeGitOps struct{ refreshes int }
 
@@ -160,7 +232,6 @@ func (f *fakeGitOps) Refresh() error {
 }
 func (f *fakeGitOps) Applied(string) (bool, string, error) { return false, "", nil }
 func (f *fakeGitOps) Unstick() error                       { return &APIError{Status: 403} }
-func (f *fakeGitOps) Targets(string) (bool, error)         { return false, nil }
 
 // Each push asks the GitOps tool to read the repository, and a tool that
 // refuses (no grant) does not fail the upgrade: it is noted once.

@@ -15,7 +15,7 @@ metadata:
   name: app
   labels: {{- include "statbus.labels" (dict "name" "app") | nindent 4 }}
 spec:
-  replicas: 1
+  replicas: {{ include "statbus.replicas" (dict "root" . "name" "app") }}
   selector:
     matchLabels: {{- include "statbus.labels" (dict "name" "app") | nindent 6 }}
   template:

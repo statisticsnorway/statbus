@@ -84,12 +84,12 @@ var allowedComposeUpCalls = map[string]approvedLaunch{
 // an existing site, or rerouting a tool through another launcher all fail until
 // the specific combination is reviewed.
 var allowedProcessLaunches = map[string]approvedLaunch{
-	"internal/dbsupervise/volumes.go:syncFS|os/exec|sync":                                             {Count: 1, Reason: "the upgrader flushes a copied snapshot or restored PGDATA to disk before publishing it or clearing restore-in-progress (a968t2)"},
-	"internal/dbsupervise/volumes.go:rsync|os/exec|rsync":                                             {Count: 1, Reason: "the upgrader copies the held PGDATA to the backup volume and back while sb db supervise keeps PostgreSQL stopped (a968t2)"},
 	"internal/k8s/site.go:Apply|os/exec|kubectl":                                                      {Count: 3, Reason: "sb k8s apply checks or creates the site namespace and applies the decrypted objects (3rpv14)"},
 	"cmd/k8s.go:k8sGrantsCmd.RunE|os/exec|kubectl":                                                    {Count: 3, Reason: "sb k8s grants asks auth can-i, applies the upgrader's GitOps grant, reads Argo CD's sync timeout (3rpv14 D5)"},
 	"internal/k8s/site.go:Seal|os/exec|sops":                                                          {Count: 1, Reason: "sb k8s seal encrypts each Secret for the site's age recipient (3rpv14)"},
 	"internal/k8s/site.go:decryptFile|os/exec|sops":                                                   {Count: 1, Reason: "sb k8s apply and seal decrypt a sealed Secret with the operator's age key (3rpv14)"},
+	"internal/k8s/upgrade.go:rsync|os/exec|rsync":                                                     {Count: 1, Reason: "the upgrader pod copies pgdata/ to the snapshot and back while the db is switched off (3rpv14)"},
+	"internal/k8s/upgrade.go:syncFS|os/exec|sync":                                                     {Count: 1, Reason: "the upgrader pod flushes a snapshot or a restored pgdata/ before publishing it (3rpv14)"},
 	"internal/k8s/upgrade.go:clone|os/exec|git":                                                       {Count: 1, Reason: "the in-cluster upgrader clones the site repository (3rpv14)"},
 	"internal/k8s/upgrade.go:git|os/exec|git":                                                         {Count: 1, Reason: "the in-cluster upgrader commits the version and pushes to the site repository (3rpv14)"},
 	"cmd/db.go:downloadLogsCompanion|os/exec|ssh":                                                     {Count: 1, Reason: "downloadLogsCompanion streams the remote upgrade/install log companion as a tar.gz over SSH stdin (bash -s) so a restored copy can show the logs its ledger rows reference; read-only on the box, no remote temp file (STATBUS-456)"},
@@ -297,7 +297,7 @@ var authorityProcessWrappers = map[string]authorityProcessWrapperSpec{
 // exact internal forwarding edges which merely preserve an executable that the
 // gate separately validates at each wrapper's callers.
 var allowedDynamicProcessForwarders = map[string]approvedLaunch{
-	"internal/dbsupervise/supervise.go:start|os/exec":                                     {Count: 1, Reason: "sb db supervise runs the PostgreSQL command the container gives it (start-postgres.sh) as its child (a968t2)"},
+	"internal/dbsupervise/supervise.go:Run|os/exec":                                       {Count: 1, Reason: "sb db supervise runs the PostgreSQL command the container gives it (start-postgres.sh) as its child (a968t2)"},
 	"internal/livedbtest/fixture.go:run|os/exec":                                          {Count: 1, Reason: "the isolated live-database fixture forwards only its source-authored Git, Go, and pinned-sb setup commands through one output-capturing helper"},
 	"internal/upgrade/bundle.go:bundleCommandBody|upgrade.commandContext":                 {Count: 1, Reason: "bundleCommandBody forwards a reviewed bundle executable into commandContext while preserving section-specific arguments"},
 	"internal/upgrade/exec.go:RunCommandOutput|upgrade.runCommandOutput":                  {Count: 1, Reason: "RunCommandOutput forwards its public constant executable to the output-capturing runner"},

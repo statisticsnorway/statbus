@@ -2,12 +2,10 @@ package k8s
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -15,41 +13,45 @@ import (
 	"strings"
 	"time"
 
-	"github.com/statisticsnorway/statbus/cli/internal/dbsupervise"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
-// Upgrade moves a Kubernetes site to a new StatBus version through its site
-// repository (design sheet 9c, D6). It runs in the upgrader pod: a
-// long-running pod of the site's db image, placed on the db's node with the
-// db's data and backup volumes mounted. That pod is the Kubernetes
-// counterpart of the server host where sb runs: snapshot and restore are
-// the server upgrader's file copy, with PostgreSQL held stopped by sb db
-// supervise (dbsupervise.Volumes).
+// Upgrade moves a Kubernetes site to a new StatBus version (task 3rpv14,
+// owner decision D6 of 2026-12-02): every runtime state change of an upgrade
+// is a commit to the site repository, which the GitOps tool applies. The
+// steps and their names are the server upgrader's (doc/upgrade-timeline.md,
+// cli/internal/upgrade); only "apply this desired state" differs: here a
+// commit, a push, a refresh and a wait until the cluster shows it.
 //
-// Order, and why:
-//  1. Preflight: every image of the target exists and its chart can be
-//     fetched. A missing image would replace pods that never start (failure
-//     test F-i); nothing has changed yet, so a refusal leaves the site as
-//     it was.
-//  2. Maintenance: Caddy serves the maintenance page (marker, see
-//     Maintenance), so users see why the site pauses instead of errors.
-//  3. Snapshot: hold PostgreSQL stopped, copy the data directory, release.
-//     The snapshot is the way back if the target's migrations fail.
-//  4. Commit: values-site.yaml gets the target version and the chart of
-//     the target, pushed to the site repository (rebase and retry on a
-//     concurrent human push). This is the one change; the GitOps tool rolls
-//     it out, the upgrader pod included.
-//  5. Converge: the GitOps tool reports the commit applied and healthy, and
-//     the migrate Job of the target has succeeded.
-//  6. Normal: the marker is cleared and the site answers normally.
+// The upgrader runs in the upgrader pod, the Kubernetes counterpart of the
+// server host: the db image of a version, on the node of the db's data
+// volume, which it mounts whole (pgdata/ for PostgreSQL, statbus-tmp/ at
+// /statbus/tmp for the upgrade marker) with the snapshot volume at the
+// server's snapshot root. It is never switched off; the db follows it.
 //
-// The commit replaces the upgrader pod too (its image follows commitShort),
-// so the run that made the commit usually ends there. Progress is recorded
-// in StateFile on the backup volume before each step that cannot be
-// repeated blindly, and every upgrader pod calls Resume when it starts: it
-// finishes the upgrade, or the rollback, from that record. A failed
-// convergence rolls back: revert the commit, end a stuck sync, replace a db
-// pod stuck on the failed version, restore the snapshot, maintenance off.
+//	preflight          every image and the chart of the target exist
+//	maintenance on     and the read-only window (the server's step 3)
+//	services-off       commit running.{rest,app,worker}=false, wait
+//	db-off             commit running.db=false, wait for the pod to go
+//	snapshot           copy pgdata/ (PostgreSQL is not running)
+//	pivot              commit commitShort and chart of the target, still
+//	                   off: the new version's upgrader pod takes over and
+//	                   resumes from the marker (Phase new-sb-swapped)
+//	db-up              commit running.db=true, wait ready
+//	migrate-up         sb migrate up in this pod (self-exempt from the
+//	                   read-only window, as the server's step 11)
+//	start-services     commit running.*=true, wait ready
+//	health-check       the site answers through the proxy
+//	maintenance-off    page off, window lifted
+//	complete           marker removed
+//
+// A failure after the snapshot rolls back, led by the new upgrader to the
+// end (as the server's new binary leads its rollback): one commit puts the
+// old version back with everything off but keeps upgrader.version at the
+// new one; the restore copies pgdata/ back; a last commit switches
+// everything on and hands the upgrader back to the old version.
 type Upgrade struct {
 	Kube      *Kube
 	Namespace string
@@ -58,63 +60,72 @@ type Upgrade struct {
 	RepoDir   string // working clone
 	GitOps    GitOps
 	Images    func(version string) []string // every image ref a version runs
-	Vol       dbsupervise.Volumes
+	ProjDir   string                        // /statbus: holds tmp/ (the marker) and migrations
+	DataDir   string                        // the data volume: pgdata/ and statbus-tmp/
+	Home      string                        // $HOME: snapshots at upgrade.SnapshotRoot(Home)
 	Maint     Maintenance
 	Timeout   time.Duration
 	Log       io.Writer
-	// ChartFrom writes the chart of version into dir/chart, so the version
-	// and the chart change in one commit. A rollback takes the chart back
-	// from Git history instead (the revert).
+	// ChartFrom writes the chart of version into dir/chart.
 	ChartFrom func(version, dir string) error
+	// Migrate applies the pending migrations of this image (sb migrate up).
+	Migrate func() error
+	// DB opens an admin session to the site's database, exempt from the
+	// read-only window.
+	DB func(ctx context.Context) (*pgx.Conn, error)
 
-	upgradeRev string
-	noGrant    bool // the GitOps object answered 403; logged once
+	noGrant bool // the GitOps object answered 403; logged once
 }
 
-// StateFile, on the backup volume next to the snapshot it refers to,
-// records an upgrade in progress, so an upgrader pod started after the
-// commit (the commit replaces it) knows what to finish.
-const StateFile = "k8s-upgrade.json"
+// HolderK8sUpgrader marks the marker as written by the Kubernetes upgrader.
+const HolderK8sUpgrader = "k8s-upgrader"
 
-// State is the content of StateFile.
-type State struct {
-	From       string `json:"from"`
-	To         string `json:"to"`
-	Phase      string `json:"phase"`                 // snapshotted, committed, rolling-back, restored
-	UpgradeRev string `json:"upgrade_rev,omitempty"` // the commit that set To
-}
+// Steps before the pivot. A server records them by Phase; the Kubernetes
+// upgrader needs to know which commit it reached.
+const (
+	StepServicesOff = "services-off"
+	StepDBOff       = "db-off"
+	StepSnapshot    = "snapshot"
+)
 
-func (u *Upgrade) statePath() string { return filepath.Join(u.Vol.BackupDir, StateFile) }
+// AppServices are switched off first and on last; the proxy stays on to
+// serve the maintenance page.
+var AppServices = []string{"rest", "app", "worker"}
 
-func (u *Upgrade) readState() (*State, error) {
-	b, err := os.ReadFile(u.statePath())
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
+// PGDataDir is PostgreSQL's directory on the data volume (PGDATA in db.yaml).
+func (u *Upgrade) PGDataDir() string { return filepath.Join(u.DataDir, "pgdata") }
+
+func (u *Upgrade) snapshotRoot() string { return upgrade.SnapshotRoot(u.Home) }
+
+func (u *Upgrade) markerPath() string { return upgrade.FlagFilePath(u.ProjDir) }
+
+func (u *Upgrade) readMarker() (*upgrade.UpgradeFlag, error) { return upgrade.ReadFlagFile(u.ProjDir) }
+
+// writeMarker writes the marker atomically and durably: one upgrader pod at
+// a time (Deployment strategy Recreate), so no lock is needed.
+func (u *Upgrade) writeMarker(f upgrade.UpgradeFlag) error {
+	b, err := jsonIndent(f)
 	if err != nil {
-		return nil, err
-	}
-	var s State
-	if err := json.Unmarshal(b, &s); err != nil {
-		return nil, fmt.Errorf("%s: %w", u.statePath(), err)
-	}
-	return &s, nil
-}
-
-func (u *Upgrade) writeState(s State) error {
-	b, _ := json.Marshal(s)
-	tmp := u.statePath() + ".tmp"
-	if err := os.WriteFile(tmp, append(b, '\n'), 0600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, u.statePath())
+	return writeDurable(u.markerPath(), b)
 }
 
-func (u *Upgrade) clearState() error {
-	if err := os.Remove(u.statePath()); err != nil && !os.IsNotExist(err) {
+func (u *Upgrade) step(f *upgrade.UpgradeFlag, step string) error {
+	f.Step = step
+	u.logf("Step %s", step)
+	return u.writeMarker(*f)
+}
+
+func (u *Upgrade) removeMarker() error {
+	if err := os.Remove(u.markerPath()); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	return nil
+	return syncDir(filepath.Dir(u.markerPath()))
+}
+
+func (u *Upgrade) logf(format string, a ...any) {
+	fmt.Fprintf(u.Log, time.Now().UTC().Format("15:04:05 ")+format+"\n", a...)
 }
 
 // GitOps is the tool that applies the site repository (Argo CD or Flux).
@@ -126,31 +137,23 @@ type GitOps interface {
 	// one-line state for the log.
 	Applied(revision string) (bool, string, error)
 	// Unstick ends a sync that waits on resources that will never become
-	// healthy, so a reverting commit can be applied.
+	// healthy, so the next commit can be applied.
 	Unstick() error
-	// Targets reports whether the tool's current or last operation is for
-	// revision, so nothing of an older revision (such as a retried sync of
-	// a failed upgrade and its migrate hook) can still run.
-	Targets(revision string) (bool, error)
 }
 
-func (u *Upgrade) logf(format string, a ...any) {
-	fmt.Fprintf(u.Log, time.Now().UTC().Format("15:04:05 ")+format+"\n", a...)
-}
-
-// ErrInProgress means an earlier upgrade is not finished; Resume finishes it.
+// ErrInProgress means an earlier upgrade is not finished; the upgrader pod
+// finishes it when it starts.
 var ErrInProgress = errors.New("an upgrade is in progress")
 
-// Run starts the upgrade to u.Target. The commit replaces this pod (its
-// image follows commitShort), so Run normally ends with the pod; the next
-// upgrader pod's Resume carries the upgrade on. Run itself also carries on
-// while it lives, so the outcome is the same whichever pod gets there.
+// Run starts the upgrade to u.Target and carries it as far as this pod
+// lives: the pivot commit replaces the pod, and the next one's Resume goes
+// on from the marker.
 func (u *Upgrade) Run() error {
 	u.logf("Upgrade of namespace %s to %s", u.Namespace, u.Target)
-	if st, err := u.readState(); err != nil {
+	if f, err := u.readMarker(); err != nil {
 		return err
-	} else if st != nil {
-		return fmt.Errorf("%w (%s -> %s, %s); the upgrader pod finishes it when it starts", ErrInProgress, st.From, st.To, st.Phase)
+	} else if f != nil {
+		return fmt.Errorf("%w (to %.8s, step %s); the upgrader pod finishes it when it starts", ErrInProgress, f.CommitSHA, f.Step)
 	}
 	for _, ref := range u.Images(u.Target) {
 		ok, err := ImageExists(ref)
@@ -165,9 +168,6 @@ func (u *Upgrade) Run() error {
 	if err := u.clone(); err != nil {
 		return fmt.Errorf("clone site repository: %w (nothing changed)", err)
 	}
-	// Everything the commit needs is checked before the site pauses: a
-	// chart that cannot be fetched is found here, not after the
-	// maintenance page is on.
 	check := filepath.Join(os.TempDir(), "chart-check")
 	_ = os.RemoveAll(check)
 	if err := u.ChartFrom(u.Target, check); err != nil {
@@ -180,313 +180,521 @@ func (u *Upgrade) Run() error {
 	if from == u.Target {
 		return fmt.Errorf("site already runs %s; nothing to do", u.Target)
 	}
+	f := upgrade.UpgradeFlag{
+		CommitSHA: u.Target, StartedAt: time.Now().UTC(), InvokedBy: "operator:kubectl",
+		Trigger: "operator", Holder: HolderK8sUpgrader, Source: from,
+	}
+	if err := u.writeMarker(f); err != nil {
+		return err
+	}
 	if err := u.Maint.On(); err != nil {
+		_ = u.removeMarker()
 		return fmt.Errorf("maintenance page: %w (nothing changed)", err)
 	}
 	u.logf("Maintenance page on")
-	began := time.Now()
-	if err := u.Vol.Hold("snapshot before upgrade to "+u.Target, 5*time.Minute); err != nil {
-		_ = u.Vol.Release()
+	if err := u.readOnly(true); err != nil {
 		_ = u.Maint.Off()
-		return fmt.Errorf("stop the database for the snapshot: %w (nothing changed)", err)
+		_ = u.removeMarker()
+		return fmt.Errorf("read-only window: %w (nothing changed)", err)
 	}
-	snap, err := u.Vol.Snapshot()
-	if rerr := u.Vol.Release(); rerr != nil && err == nil {
-		err = rerr
-	}
-	if err != nil {
-		_ = u.Maint.Off()
-		return fmt.Errorf("snapshot: %w (nothing changed)", err)
-	}
-	u.logf("Snapshot of %s taken in %s at %s", from, time.Since(began).Truncate(time.Second), snap)
-	st := State{From: from, To: u.Target, Phase: "snapshotted"}
-	if err := u.writeState(st); err != nil {
-		_ = u.Maint.Off()
-		return err
-	}
-	rev, err := u.commitVersion(u.Target, fmt.Sprintf("upgrade %s -> %s", from, u.Target))
-	if err != nil {
-		_ = u.clearState()
-		_ = u.Maint.Off()
-		return fmt.Errorf("commit: %w (nothing changed)", err)
-	}
-	st.Phase, st.UpgradeRev = "committed", rev
-	if err := u.writeState(st); err != nil {
-		return err
-	}
-	u.logf("Committed %s as %s", u.Target, rev)
-	return u.finishUpgrade(st)
+	u.logf("Read-only window on")
+	return u.forward(&f)
 }
 
-// Resume finishes what StateFile records, if anything. Every upgrader pod
-// calls it when it starts, as ./sb install finishes an interrupted upgrade
-// on a server.
-func (u *Upgrade) Resume() error {
-	st, err := u.readState()
-	if err != nil || st == nil {
+// forward carries the upgrade on from f.Step, on either side of the pivot.
+func (u *Upgrade) forward(f *upgrade.UpgradeFlag) error {
+	if f.Phase != upgrade.PhaseNewSbSwapped {
+		if err := u.preSwap(f); err != nil {
+			return u.fail(f, err)
+		}
+		if err := u.pivot(f); err != nil {
+			return u.fail(f, err)
+		}
+		// The pivot replaces this pod; a newer one may be resuming already.
+		// This one carries on as long as it lives, as Run did before.
+	}
+	if err := u.postSwap(f); err != nil {
+		return u.fail(f, err)
+	}
+	return nil
+}
+
+func (u *Upgrade) preSwap(f *upgrade.UpgradeFlag) error {
+	switch f.Step {
+	case "":
+		if err := u.step(f, StepServicesOff); err != nil {
+			return err
+		}
+		fallthrough
+	case StepServicesOff:
+		if err := u.apply(f, "switch application services off", func() error { return u.setRunning(AppServices, false) }, u.waitRunning(AppServices, false)); err != nil {
+			return err
+		}
+		if err := u.step(f, StepDBOff); err != nil {
+			return err
+		}
+		fallthrough
+	case StepDBOff:
+		if err := u.apply(f, "switch db off", func() error { return u.setRunning([]string{"db"}, false) }, u.waitRunning([]string{"db"}, false)); err != nil {
+			return err
+		}
+		if err := u.step(f, StepSnapshot); err != nil {
+			return err
+		}
+		fallthrough
+	case StepSnapshot:
+		began := time.Now()
+		path, err := u.snapshot()
+		if err != nil {
+			return fmt.Errorf("snapshot: %w", err)
+		}
+		f.BackupPath = path
+		u.logf("Snapshot of %s taken in %s at %s", f.Source, time.Since(began).Truncate(time.Second), path)
+		return u.writeMarker(*f)
+	}
+	return fmt.Errorf("pre-swap: unknown step %q", f.Step)
+}
+
+// pivot commits the target's version and chart with everything still off;
+// the marker says new-sb-swapped first, so whichever upgrader runs next
+// goes on with the post-swap steps.
+func (u *Upgrade) pivot(f *upgrade.UpgradeFlag) error {
+	f.Phase = upgrade.PhaseNewSbSwapped
+	f.Step = upgrade.StepDBUp
+	if err := u.writeMarker(*f); err != nil {
 		return err
 	}
-	u.logf("Resuming the upgrade %s -> %s (%s)", st.From, st.To, st.Phase)
+	rev, err := u.commit(fmt.Sprintf("upgrade %s -> %s: pivot", f.Source, f.CommitSHA), func() error {
+		if err := SetCommitShort(u.RepoDir, f.CommitSHA); err != nil {
+			return err
+		}
+		return u.ChartFrom(f.CommitSHA, u.RepoDir)
+	})
+	if err != nil {
+		return err
+	}
+	u.logf("Committed %s as %s", f.CommitSHA, rev)
+	return nil
+}
+
+func (u *Upgrade) postSwap(f *upgrade.UpgradeFlag) error {
+	switch f.Step {
+	case upgrade.StepDBUp:
+		if err := u.apply(f, "switch db on", func() error { return u.setRunning([]string{"db"}, true) }, u.waitRunning([]string{"db"}, true)); err != nil {
+			return err
+		}
+		if err := u.step(f, upgrade.StepMigrateUp); err != nil {
+			return err
+		}
+		fallthrough
+	case upgrade.StepMigrateUp:
+		if err := u.Migrate(); err != nil {
+			return fmt.Errorf("migrations of %s: %w", f.CommitSHA, err)
+		}
+		u.logf("Migrations of %s applied", f.CommitSHA)
+		if err := u.step(f, upgrade.StepStartServices); err != nil {
+			return err
+		}
+		fallthrough
+	case upgrade.StepStartServices:
+		if err := u.apply(f, "switch application services on", func() error { return u.setRunning(AppServices, true) }, u.waitRunning(AppServices, true)); err != nil {
+			return err
+		}
+		if err := u.step(f, upgrade.StepHealthCheck); err != nil {
+			return err
+		}
+		fallthrough
+	case upgrade.StepHealthCheck:
+		if err := u.health(); err != nil {
+			return err
+		}
+		if err := u.step(f, upgrade.StepMaintenanceOff); err != nil {
+			return err
+		}
+		fallthrough
+	case upgrade.StepMaintenanceOff:
+		if err := u.Maint.Off(); err != nil {
+			return fmt.Errorf("maintenance page off: %w", err)
+		}
+		if err := u.readOnly(false); err != nil {
+			return fmt.Errorf("lift the read-only window: %w", err)
+		}
+		u.logf("Maintenance page off, read-only window lifted")
+		if err := u.step(f, upgrade.StepComplete); err != nil {
+			return err
+		}
+		fallthrough
+	case upgrade.StepComplete:
+		if err := u.removeMarker(); err != nil {
+			return err
+		}
+		u.logf("Upgraded to %s", f.CommitSHA)
+		return nil
+	}
+	return fmt.Errorf("post-swap: unknown step %q", f.Step)
+}
+
+// fail rolls back when a snapshot exists (data may have changed since);
+// before it nothing changed but the switches, which the rollback's last
+// commit puts back too.
+func (u *Upgrade) fail(f *upgrade.UpgradeFlag, cause error) error {
+	u.logf("Upgrade failed at step %s: %v", f.Step, cause)
+	if f.OriginalError == "" {
+		f.OriginalError = cause.Error()
+	}
+	if err := u.Rollback(f); err != nil {
+		return fmt.Errorf("upgrade failed (%v) and rollback failed: %w", cause, err)
+	}
+	return fmt.Errorf("upgrade to %s failed and was rolled back to %s: %w", f.CommitSHA, f.Source, cause)
+}
+
+// Rollback returns the site to f.Source. Steps, recorded in RollbackStep so
+// a resuming pod continues: old version with everything off, the upgrader
+// pinned to its own version (upgraderVersion: the newer upgrader leads the
+// rollback to its end, as the server's new binary does); restore when a
+// snapshot was taken; everything on; maintenance off and the marker
+// removed; then a last commit hands the upgrader back to the old version.
+func (u *Upgrade) Rollback(f *upgrade.UpgradeFlag) error {
+	if f.Step != upgrade.StepRollback {
+		f.Step = upgrade.StepRollback
+		f.RollbackStep = rbOff
+		if err := u.writeMarker(*f); err != nil {
+			return err
+		}
+	}
+	u.logf("Rolling back to %s (%s)", f.Source, f.RollbackStep)
+	// A sync stuck on the failed desired state (an image that never starts)
+	// would keep the tool from taking the rollback's commit.
+	u.unstick()
+	switch f.RollbackStep {
+	case rbOff:
+		if err := u.apply(f, "rollback: old version, everything off", func() error {
+			if err := SetCommitShort(u.RepoDir, f.Source); err != nil {
+				return err
+			}
+			if err := SetValue(u.RepoDir, "upgraderVersion", u.selfVersion(f)); err != nil {
+				return err
+			}
+			if err := u.ChartFrom(f.Source, u.RepoDir); err != nil {
+				return err
+			}
+			return u.setRunning(append([]string{"db"}, AppServices...), false)
+		}, u.waitRunning(append([]string{"db"}, AppServices...), false)); err != nil {
+			return err
+		}
+		f.RollbackStep = rbRestore
+		if err := u.writeMarker(*f); err != nil {
+			return err
+		}
+		fallthrough
+	case rbRestore:
+		if f.BackupPath != "" {
+			began := time.Now()
+			if err := u.restore(); err != nil {
+				return fmt.Errorf("restore: %w", err)
+			}
+			u.logf("Snapshot restored in %s", time.Since(began).Truncate(time.Second))
+		}
+		f.RollbackStep = rbOn
+		if err := u.writeMarker(*f); err != nil {
+			return err
+		}
+		fallthrough
+	case rbOn:
+		if err := u.apply(f, "rollback: everything on at "+f.Source, func() error {
+			return u.setRunning(append([]string{"db"}, AppServices...), true)
+		}, u.waitRunning(append([]string{"db"}, AppServices...), true)); err != nil {
+			return err
+		}
+		f.RollbackStep = rbDone
+		if err := u.writeMarker(*f); err != nil {
+			return err
+		}
+		fallthrough
+	case rbDone:
+		if err := u.Maint.Off(); err != nil {
+			return fmt.Errorf("maintenance page off after rollback: %w", err)
+		}
+		if err := u.readOnly(false); err != nil {
+			return fmt.Errorf("lift the read-only window after rollback: %w", err)
+		}
+		if err := u.removeMarker(); err != nil {
+			return err
+		}
+		u.logf("Rolled back to %s", f.Source)
+		// Last: hand the upgrader back to the old version. The marker is
+		// gone, so that upgrader starts with nothing to finish, whatever
+		// version it is.
+		if _, err := u.commit(fmt.Sprintf("rollback %s -> %s: upgrader back to %s", f.CommitSHA, f.Source, f.Source), func() error {
+			return RemoveValue(u.RepoDir, "upgraderVersion")
+		}); err != nil {
+			u.logf("Handing the upgrader back to %s: %v (the site runs %s; retry with a commit removing upgraderVersion)", f.Source, err, f.Source)
+		}
+		return nil
+	}
+	return fmt.Errorf("rollback: unknown step %q", f.RollbackStep)
+}
+
+// Rollback progress, in the marker's RollbackStep field while Step is
+// rollback (the server keeps its rollback state in the same field family).
+const (
+	rbOff     = "rollback-off"
+	rbRestore = "rollback-restore"
+	rbOn      = "rollback-on"
+	rbDone    = "rollback-done"
+)
+
+// selfVersion is the version this upgrader pod runs: the target once the
+// pivot was committed, the source before it.
+func (u *Upgrade) selfVersion(f *upgrade.UpgradeFlag) string {
+	if f.Phase == upgrade.PhaseNewSbSwapped {
+		return f.CommitSHA
+	}
+	return f.Source
+}
+
+// Resume finishes what the marker records. Every upgrader pod calls it at
+// start, as a server's sb finishes an interrupted upgrade from its marker.
+func (u *Upgrade) Resume() error {
+	f, err := u.readMarker()
+	if err != nil || f == nil {
+		return err
+	}
+	if f.Holder != HolderK8sUpgrader {
+		return fmt.Errorf("%s is held by %q, not the Kubernetes upgrader", u.markerPath(), f.Holder)
+	}
+	u.logf("Resuming the upgrade %s -> %s (step %s)", f.Source, f.CommitSHA, f.Step)
 	if err := u.clone(); err != nil {
 		return fmt.Errorf("clone site repository: %w", err)
 	}
-	u.Target = st.To
-	switch st.Phase {
-	case "snapshotted":
-		// Died between snapshot and push. If the push happened, the
-		// repository names the target: carry on. If not, nothing changed.
-		v, err := CommitShort(u.RepoDir)
-		if err != nil {
-			return err
-		}
-		if v != st.To {
-			u.logf("The upgrade commit was never pushed; nothing changed")
-			if err := u.Maint.Off(); err != nil {
-				return err
-			}
-			return u.clearState()
-		}
-		rev, _, err := u.lastVersionChange()
-		if err != nil {
-			return err
-		}
-		st.Phase, st.UpgradeRev = "committed", rev
-		if err := u.writeState(*st); err != nil {
-			return err
-		}
-		return u.finishUpgrade(*st)
-	case "committed":
-		return u.finishUpgrade(*st)
-	case "rolling-back":
-		u.upgradeRev = st.UpgradeRev
-		return u.finishRollback(*st)
-	case "restored":
-		head, err := u.git("rev-parse", "HEAD")
-		if err != nil {
-			return err
-		}
-		return u.finishRestored(*st, head)
-	default:
-		return fmt.Errorf("%s: unknown phase %q", StateFile, st.Phase)
+	u.Target = f.CommitSHA
+	if f.Step == upgrade.StepRollback {
+		return u.Rollback(f)
 	}
+	if f.Step == "" {
+		// Died before the first switch: nothing changed but maintenance.
+		_ = u.readOnly(false)
+		if err := u.Maint.Off(); err != nil {
+			return err
+		}
+		return u.removeMarker()
+	}
+	return u.forward(f)
 }
 
-func (u *Upgrade) finishUpgrade(st State) error {
-	u.upgradeRev = st.UpgradeRev
-	if err := u.converge(st.UpgradeRev); err != nil {
-		u.logf("Upgrade failed: %v", err)
-		if rbErr := u.Rollback(st); rbErr != nil {
-			return fmt.Errorf("upgrade failed (%v) and rollback failed: %w", err, rbErr)
-		}
-		return fmt.Errorf("upgrade to %s failed and was rolled back to %s: %w", st.To, st.From, err)
-	}
-	if err := u.Maint.Off(); err != nil {
-		return fmt.Errorf("normal page after upgrade: %w", err)
-	}
-	if err := u.clearState(); err != nil {
-		return err
-	}
-	u.logf("Upgraded to %s", st.To)
-	return nil
-}
-
-// Rollback returns the site to st.From with the data of the snapshot. The
-// hold is set before the revert is pushed: the revert replaces the db pod
-// and this pod, and the new db pod must start held, never on the data the
-// failed migration left.
-func (u *Upgrade) Rollback(st State) error {
-	u.logf("Rolling back to %s", st.From)
-	u.unstick()
-	if err := u.Vol.SetHold("rollback to " + st.From); err != nil {
-		return err
-	}
-	st.Phase = "rolling-back"
-	if err := u.writeState(st); err != nil {
-		return err
-	}
-	return u.finishRollback(st)
-}
-
-// finishRollback brings the site back to st.From: the upgrade commit
-// reverted (once), the snapshot restored while PostgreSQL is held, the
-// revert applied, the maintenance page off. Each step is safe to repeat,
-// so the next upgrader pod (the revert replaces this one) calls it again.
-func (u *Upgrade) finishRollback(st State) error {
-	if err := u.Vol.SetHold("rollback to " + st.From); err != nil {
-		return err
-	}
-	v, err := CommitShort(u.RepoDir)
+// apply commits a desired state and waits until the cluster shows it.
+func (u *Upgrade) apply(f *upgrade.UpgradeFlag, what string, change func() error, done func() (bool, string, error)) error {
+	rev, err := u.commit(fmt.Sprintf("upgrade %s -> %s: %s", f.Source, f.CommitSHA, what), change)
 	if err != nil {
-		return err
+		return fmt.Errorf("%s: %w", what, err)
 	}
-	if v == st.To {
-		rev, err := u.revert(fmt.Sprintf("rollback %s -> %s", st.To, st.From))
-		if err != nil {
-			return fmt.Errorf("revert commit: %w", err)
-		}
-		u.logf("Committed %s as %s", st.From, rev)
+	if rev != "" {
+		u.logf("Committed %q as %.8s", what, rev)
 	}
-	revertRev, err := u.git("rev-parse", "HEAD")
-	if err != nil {
-		return err
-	}
-	u.refresh()
-	// A StatefulSet with OrderedReady replaces a pod only once it was Ready,
-	// so a db pod stuck on a broken image stays broken (F-i), and one that
-	// is held is not Ready either. Delete it; the StatefulSet recreates it
-	// from the reverted template, held.
-	if err := u.replaceUnready("db-0"); err != nil {
-		u.logf("Replacing db-0: %v (continuing)", err)
-	}
-	if err := u.Vol.WaitHeld(10 * time.Minute); err != nil {
-		return fmt.Errorf("db of %s did not come up held: %w", st.From, err)
-	}
-	began := time.Now()
-	if err := u.Vol.Restore(); err != nil {
-		return fmt.Errorf("restore snapshot: %w", err)
-	}
-	u.logf("Snapshot restored in %s", time.Since(began).Truncate(time.Second))
-	// Recorded before the release: a later upgrader pod must not restore
-	// again over a database that has run since.
-	st.Phase = "restored"
-	if err := u.writeState(st); err != nil {
-		return err
-	}
-	return u.finishRestored(st, revertRev)
+	return u.wait(what, done)
 }
 
-// finishRestored ends a rollback whose snapshot is back: PostgreSQL
-// released, the revert applied, the maintenance page off.
-func (u *Upgrade) finishRestored(st State, revertRev string) error {
-	if err := u.waitTargets(revertRev, st.From); err != nil {
-		return err
-	}
-	if err := u.Vol.Release(); err != nil {
-		return err
-	}
-	if err := u.waitApplied(revertRev, st.From); err != nil {
-		return err
-	}
-	if err := u.Maint.Off(); err != nil {
-		return fmt.Errorf("normal page after rollback: %w", err)
-	}
-	if err := u.clearState(); err != nil {
-		return err
-	}
-	u.logf("Rolled back to %s", st.From)
-	return nil
-}
-
-// waitTargets keeps PostgreSQL held until the GitOps tool works on the
-// revert. Argo CD retries a failed sync (syncPolicy retry), and each retry
-// recreates the failed version's migrate hook; released too early, that
-// hook runs the failing migration again over the restored data.
-func (u *Upgrade) waitTargets(rev, from string) error {
+// wait polls done until it holds, refreshing and ending a stuck sync while
+// it waits (with the grant; without it the tool's own poll takes the push).
+func (u *Upgrade) wait(what string, done func() (bool, string, error)) error {
 	deadline := time.Now().Add(u.Timeout)
+	last, n := "", 0
 	for {
-		ok, err := u.targets(rev, from)
+		ok, state, err := done()
 		if err == nil && ok {
-			return nil
-		}
-		u.unstick()
-		u.refresh()
-		if time.Now().After(deadline) {
-			return fmt.Errorf("the GitOps tool did not take up %.8s within %s (err=%v)", rev, u.Timeout, err)
-		}
-		time.Sleep(5 * time.Second)
-	}
-}
-
-// converge waits until the GitOps tool has applied rev and the target's
-// migrate Job has succeeded. The Job is watched from the start: on Argo CD
-// it is a Sync hook, so a failing migration keeps the sync from ever being
-// reported applied, and only the Job tells.
-func (u *Upgrade) converge(rev string) error {
-	u.refresh()
-	job := "migrate-" + u.Target
-	deadline := time.Now().Add(u.Timeout)
-	applied, migrated := false, false
-	last := ""
-	for {
-		if !applied {
-			ok, state, err := u.applied(rev, u.Target)
-			if err == nil && ok {
-				applied = true
-				u.logf("Applied: %s", state)
-			} else if state != last {
-				u.logf("Waiting: %s", state)
-				last = state
-			}
-		}
-		if !migrated {
-			var j struct {
-				Status struct {
-					Succeeded int `json:"succeeded"`
-					Failed    int `json:"failed"`
-				} `json:"status"`
-			}
-			if err := u.Kube.Get(fmt.Sprintf("/apis/batch/v1/namespaces/%s/jobs/%s", u.Namespace, job), &j); err == nil {
-				if j.Status.Succeeded > 0 {
-					migrated = true
-					u.logf("Migrations of %s applied (job %s)", u.Target, job)
-				} else if j.Status.Failed > 0 {
-					return fmt.Errorf("migrations of %s failed (job %s; its log says why)", u.Target, job)
-				}
-			}
-		}
-		if applied && migrated {
-			return nil
-		}
-		if time.Now().After(deadline) {
-			return fmt.Errorf("not converged within %s (applied=%v migrated=%v, last: %s)", u.Timeout, applied, migrated, last)
-		}
-		time.Sleep(5 * time.Second)
-	}
-}
-
-func (u *Upgrade) waitApplied(rev, version string) error {
-	u.refresh()
-	deadline := time.Now().Add(u.Timeout)
-	last := ""
-	for {
-		ok, state, err := u.applied(rev, version)
-		if err == nil && ok {
-			u.logf("Applied: %s", state)
+			u.logf("Applied: %s", what)
 			return nil
 		}
 		if state != last {
-			u.logf("Waiting: %s", state)
+			u.logf("Waiting: %s: %s", what, state)
 			last = state
 		}
+		if n++; n%6 == 0 {
+			u.refresh()
+		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("revision %s not applied and healthy within %s (last: %s)", rev, u.Timeout, state)
+			return fmt.Errorf("%s: not applied within %s (last: %s %v)", what, u.Timeout, state, err)
 		}
 		time.Sleep(5 * time.Second)
 	}
 }
 
-func (u *Upgrade) replaceUnready(pod string) error {
-	var p struct {
-		Status struct {
-			Conditions []struct{ Type, Status string } `json:"conditions"`
-		} `json:"status"`
-	}
-	path := fmt.Sprintf("/api/v1/namespaces/%s/pods/%s", u.Namespace, pod)
-	if err := u.Kube.Get(path, &p); err != nil {
-		return err
-	}
-	for _, c := range p.Status.Conditions {
-		if c.Type == "Ready" && c.Status == "True" {
-			return nil
+// setRunning writes running.<svc> in values-site.yaml.
+func (u *Upgrade) setRunning(services []string, on bool) error {
+	for _, s := range services {
+		if err := SetRunning(u.RepoDir, s, on); err != nil {
+			return err
 		}
 	}
-	u.logf("Deleting unready pod %s so its controller recreates it from the reverted version", pod)
-	return u.Kube.Delete(path)
+	return nil
 }
 
-// git runs git in the working clone as the upgrader: every commit it makes
-// (version, revert, amend) carries this identity, whatever the container's
-// git configuration (a Job has none).
+// waitRunning: each service's workload has the wanted replica count and,
+// when on, all replicas updated and ready at the repository's version;
+// off means no pod of it is left.
+func (u *Upgrade) waitRunning(services []string, on bool) func() (bool, string, error) {
+	return func() (bool, string, error) {
+		version, err := CommitShort(u.RepoDir)
+		if err != nil {
+			return false, "", err
+		}
+		for _, s := range services {
+			ok, state, err := u.workloadIs(s, on, version)
+			if err != nil || !ok {
+				return false, state, err
+			}
+		}
+		return true, "", nil
+	}
+}
+
+func workloadPath(ns, svc string) string {
+	if svc == "db" {
+		return fmt.Sprintf("/apis/apps/v1/namespaces/%s/statefulsets/db", ns)
+	}
+	return fmt.Sprintf("/apis/apps/v1/namespaces/%s/deployments/%s", ns, svc)
+}
+
+func (u *Upgrade) workloadIs(svc string, on bool, version string) (bool, string, error) {
+	var o struct {
+		Metadata struct {
+			Generation int64 `json:"generation"`
+		} `json:"metadata"`
+		Spec struct {
+			Replicas *int32 `json:"replicas"`
+			Template struct {
+				Spec struct {
+					Containers []struct {
+						Image string `json:"image"`
+					} `json:"containers"`
+				} `json:"spec"`
+			} `json:"template"`
+		} `json:"spec"`
+		Status struct {
+			ObservedGeneration int64 `json:"observedGeneration"`
+			Replicas           int32 `json:"replicas"`
+			UpdatedReplicas    int32 `json:"updatedReplicas"`
+			ReadyReplicas      int32 `json:"readyReplicas"`
+		} `json:"status"`
+	}
+	if err := u.Kube.Get(workloadPath(u.Namespace, svc), &o); err != nil {
+		return false, fmt.Sprintf("%s: %v", svc, err), err
+	}
+	want := int32(1)
+	if !on {
+		want = 0
+	}
+	if o.Spec.Replicas != nil && *o.Spec.Replicas != want {
+		return false, fmt.Sprintf("%s: replicas %d, want %d", svc, *o.Spec.Replicas, want), nil
+	}
+	if o.Status.ObservedGeneration < o.Metadata.Generation {
+		return false, svc + ": not yet observed", nil
+	}
+	if !on {
+		if o.Status.Replicas != 0 {
+			return false, fmt.Sprintf("%s: %d pod(s) still running", svc, o.Status.Replicas), nil
+		}
+		if svc == "db" {
+			// A StatefulSet reports 0 replicas once its pod is deleted; the
+			// pod object may still be terminating.
+			var p struct{}
+			if err := u.Kube.Get(fmt.Sprintf("/api/v1/namespaces/%s/pods/db-0", u.Namespace), &p); err == nil {
+				return false, "db: db-0 still terminating", nil
+			}
+		}
+		return true, "", nil
+	}
+	c := o.Spec.Template.Spec.Containers
+	if svc != "rest" && (len(c) == 0 || !strings.HasSuffix(c[0].Image, ":"+version)) {
+		return false, fmt.Sprintf("%s: not yet at %s", svc, version), nil
+	}
+	if o.Status.UpdatedReplicas < want || o.Status.ReadyReplicas < want || o.Status.Replicas != want {
+		return false, fmt.Sprintf("%s: %d/%d ready", svc, o.Status.ReadyReplicas, want), nil
+	}
+	return true, "", nil
+}
+
+// snapshot copies pgdata/ into the server's snapshot layout: the active
+// snapshot moves aside as the incremental base, rsync, fsync, publish.
+func (u *Upgrade) snapshot() (string, error) {
+	root := u.snapshotRoot()
+	if err := os.MkdirAll(root, 0700); err != nil {
+		return "", err
+	}
+	syncing, err := upgrade.PrepareSnapshotDir(root, nil)
+	if err != nil {
+		return "", err
+	}
+	if err := rsync(u.PGDataDir()+"/", syncing+"/"); err != nil {
+		return "", err
+	}
+	if err := syncFS(); err != nil {
+		return "", err
+	}
+	active := filepath.Join(root, upgrade.BackupActiveName)
+	if err := os.Rename(syncing, active); err != nil {
+		return "", err
+	}
+	return active, syncDir(root)
+}
+
+// restore makes pgdata/ equal to the active snapshot. It touches pgdata/
+// only: statbus-tmp/ (the marker) lives beside it on the same volume.
+func (u *Upgrade) restore() error {
+	active := filepath.Join(u.snapshotRoot(), upgrade.BackupActiveName)
+	if _, err := os.Stat(filepath.Join(active, "PG_VERSION")); err != nil {
+		return fmt.Errorf("no complete snapshot at %s: %w", active, err)
+	}
+	if err := rsync(active+"/", u.PGDataDir()+"/"); err != nil {
+		return err
+	}
+	return syncFS()
+}
+
+// readOnly sets the read-only upgrade window (the server's step 3). The
+// session exempts itself, as the server's sessions do.
+func (u *Upgrade) readOnly(on bool) error {
+	if u.DB == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	conn, err := u.DB(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+	_, err = upgrade.SetDatabaseReadOnly(ctx, conn, on)
+	return err
+}
+
+// health is the server's app health gate: PostgREST answers rpc/auth_status
+// (no session needed). It asks the rest Service directly, because the
+// proxy still serves the maintenance page on every route.
+func (u *Upgrade) health() error {
+	deadline := time.Now().Add(5 * time.Minute)
+	for {
+		code, err := u.restReady()
+		if err == nil && code == http.StatusOK {
+			u.logf("Health: PostgREST answers")
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("health check: PostgREST did not answer within 5m (last %d %v)", code, err)
+		}
+		time.Sleep(5 * time.Second)
+	}
+}
+
+func (u *Upgrade) restReady() (int, error) {
+	resp, err := (&http.Client{Timeout: 10 * time.Second}).Post("http://rest:3000/rpc/auth_status", "application/json", strings.NewReader("{}"))
+	if err != nil {
+		return 0, err
+	}
+	resp.Body.Close()
+	return resp.StatusCode, nil
+}
+
 func (u *Upgrade) git(args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = u.RepoDir
@@ -511,25 +719,29 @@ func (u *Upgrade) clone() error {
 	return nil
 }
 
-// commitVersion sets commitShort and pushes, rebasing onto a concurrent
-// push (people and the upgrader both write the site repository).
-func (u *Upgrade) commitVersion(version, msg string) (string, error) {
+// commit applies change to the working clone and pushes it, rebasing onto
+// a concurrent push (people and the upgrader both write the site
+// repository). A change that is already there is no commit (a resumed step
+// repeats its commit), and returns "".
+func (u *Upgrade) commit(msg string, change func() error) (string, error) {
 	for attempt := 1; attempt <= 5; attempt++ {
-		if _, err := u.git("pull", "-q", "--rebase"); err != nil {
+		if _, err := u.git("fetch", "-q", "origin"); err != nil {
 			return "", err
 		}
-		if err := SetCommitShort(u.RepoDir, version); err != nil {
+		if _, err := u.git("reset", "-q", "--hard", "@{u}"); err != nil {
 			return "", err
 		}
-		paths := []string{ValuesFile}
-		if u.ChartFrom != nil {
-			if err := u.ChartFrom(version, u.RepoDir); err != nil {
-				return "", fmt.Errorf("chart of %s: %w", version, err)
-			}
-			paths = append(paths, "chart")
-		}
-		if _, err := u.git(append([]string{"add", "-A", "--"}, paths...)...); err != nil {
+		if err := change(); err != nil {
 			return "", err
+		}
+		if _, err := u.git("add", "-A"); err != nil {
+			return "", err
+		}
+		if st, err := u.git("status", "--porcelain"); err != nil {
+			return "", err
+		} else if st == "" {
+			u.refresh()
+			return "", nil
 		}
 		if _, err := u.git("commit", "-q", "-m", msg); err != nil {
 			return "", err
@@ -538,152 +750,15 @@ func (u *Upgrade) commitVersion(version, msg string) (string, error) {
 			u.refresh()
 			return u.git("rev-parse", "HEAD")
 		} else {
-			u.logf("Push attempt %d rejected (%v); rebasing", attempt, err)
-			if _, rerr := u.git("reset", "-q", "--hard", "HEAD~1"); rerr != nil {
-				return "", rerr
-			}
+			u.logf("Push attempt %d rejected (%v); fetching again", attempt, err)
 		}
 	}
 	return "", fmt.Errorf("push rejected 5 times")
 }
 
-// lastVersionChange returns the commit that last changed commitShort in
-// values-site.yaml (the upgrade commit, even if people pushed after it) and
-// the commitShort before it.
-func (u *Upgrade) lastVersionChange() (rev, prev string, err error) {
-	out, err := u.git("log", "--format=%H", "-G^commitShort:", "--", ValuesFile)
-	if err != nil {
-		return "", "", err
-	}
-	revs := strings.Fields(out)
-	if len(revs) < 2 {
-		return "", "", fmt.Errorf("no earlier version in the site repository's history")
-	}
-	before, err := u.git("show", revs[0]+"~1:"+ValuesFile)
-	if err != nil {
-		return "", "", err
-	}
-	for _, l := range strings.Split(before, "\n") {
-		if v, ok := strings.CutPrefix(l, "commitShort:"); ok {
-			return revs[0], strings.Trim(strings.TrimSpace(v), `"'`), nil
-		}
-	}
-	return "", "", fmt.Errorf("commitShort missing in %s before %.8s", ValuesFile, revs[0])
-}
-
-// revert undoes the upgrade commit (version and chart together) with a new
-// commit, rebasing onto a concurrent push.
-func (u *Upgrade) revert(msg string) (string, error) {
-	if u.upgradeRev == "" {
-		return "", fmt.Errorf("no upgrade commit to revert")
-	}
-	for attempt := 1; attempt <= 5; attempt++ {
-		if _, err := u.git("pull", "-q", "--rebase"); err != nil {
-			return "", err
-		}
-		if _, err := u.git("revert", "--no-edit", u.upgradeRev); err != nil {
-			return "", err
-		}
-		if _, err := u.git("commit", "--amend", "-q", "-m", msg); err != nil {
-			return "", err
-		}
-		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
-			u.refresh()
-			return u.git("rev-parse", "HEAD")
-		} else {
-			u.logf("Push attempt %d rejected (%v); rebasing", attempt, err)
-			if _, rerr := u.git("reset", "-q", "--hard", "HEAD~1"); rerr != nil {
-				return "", rerr
-			}
-		}
-	}
-	return "", fmt.Errorf("push rejected 5 times")
-}
-
-// Maintenance turns the maintenance page on and off through the marker
-// file Caddy already watches on every deployment (/statbus-maintenance/active,
-// caddy/templates). On Kubernetes that directory is ConfigMap
-// statbus-maintenance; the upgrader sets or clears its key "active". The
-// state survives a Caddy restart, and Caddy runs the same Caddyfile as under
-// Compose (no admin API opened on the pod network). The kubelet updates a
-// mounted ConfigMap within about a minute, so On and Off wait until the site
-// answers accordingly.
-type Maintenance struct {
-	Kube      *Kube
-	Namespace string
-	SiteURL   string // https://<SITE_DOMAIN>, reached through the proxy Service
-	ProxyAddr string // proxy:443
-}
-
-func (m Maintenance) set(on bool) error {
-	data := map[string]any{"active": nil}
-	if on {
-		data["active"] = "upgrade in progress\n"
-	}
-	return m.Kube.MergePatch(fmt.Sprintf("/api/v1/namespaces/%s/configmaps/statbus-maintenance", m.Namespace), map[string]any{"data": data})
-}
-
-func (m Maintenance) wait(want503 bool) error {
-	host := strings.TrimPrefix(strings.TrimPrefix(m.SiteURL, "https://"), "http://")
-	client := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
-		TLSClientConfig: &tls.Config{ServerName: host, InsecureSkipVerify: true},
-		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, network, m.ProxyAddr)
-		},
-	}}
-	deadline := time.Now().Add(3 * time.Minute)
-	for {
-		resp, err := client.Get("https://" + host + "/")
-		if err == nil {
-			resp.Body.Close()
-			if (resp.StatusCode == http.StatusServiceUnavailable) == want503 {
-				return nil
-			}
-		}
-		if time.Now().After(deadline) {
-			return fmt.Errorf("site did not switch maintenance=%v within 3m (last: %v %v)", want503, resp, err)
-		}
-		time.Sleep(3 * time.Second)
-	}
-}
-
-// IsOn reports whether the maintenance marker is set.
-func (m Maintenance) IsOn() bool {
-	var cm struct {
-		Data map[string]string `json:"data"`
-	}
-	if err := m.Kube.Get(fmt.Sprintf("/api/v1/namespaces/%s/configmaps/statbus-maintenance", m.Namespace), &cm); err != nil {
-		return false
-	}
-	_, on := cm.Data["active"]
-	return on
-}
-
-func (m Maintenance) On() error {
-	if err := m.set(true); err != nil {
-		return err
-	}
-	return m.wait(true)
-}
-
-func (m Maintenance) Off() error {
-	if err := m.set(false); err != nil {
-		return err
-	}
-	return m.wait(false)
-}
-
-// ReadFileOr returns the file's content or nil when path is empty.
-func ReadFileOr(path string) ([]byte, error) {
-	if path == "" {
-		return nil, nil
-	}
-	return os.ReadFile(filepath.Clean(path))
-}
-
-// Without the grant in the GitOps namespace (cli/internal/k8s/grant.go) the
-// tool's object answers 403. An upgrade still works: the tool finds each
-// push at its own poll, and the site namespace tells what it applied.
+// Without the grant in the GitOps namespace (grant.go) the tool's object
+// answers 403. An upgrade still works: the tool takes each push at its own
+// poll, and the workloads tell what it applied (waitRunning).
 func forbidden(err error) bool {
 	var a *APIError
 	return errors.As(err, &a) && a.Status == 403
@@ -697,7 +772,8 @@ func (u *Upgrade) noteNoGrant() {
 }
 
 // refresh asks the tool to read the repository now; called after every
-// push, so each commit of an upgrade is taken up at once.
+// push, and while waiting, so each commit is taken up at once; with the
+// grant it also ends a sync stuck on the previous desired state.
 func (u *Upgrade) refresh() {
 	if err := u.GitOps.Refresh(); forbidden(err) {
 		u.noteNoGrant()
@@ -714,73 +790,63 @@ func (u *Upgrade) unstick() {
 	}
 }
 
-// applied: the tool reports rev applied and healthy, or, without the
-// grant, every workload of the site runs version and is rolled out.
-func (u *Upgrade) applied(rev, version string) (bool, string, error) {
-	ok, state, err := u.GitOps.Applied(rev)
-	if !forbidden(err) {
-		return ok, state, err
+func jsonIndent(v any) ([]byte, error) {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return nil, err
 	}
-	u.noteNoGrant()
-	return u.siteRuns(version, true)
+	return append(b, '\n'), nil
 }
 
-// targets: the tool works on rev, or, without the grant, the workloads'
-// templates name version again (the revert is applied; a retry of the
-// failed sync would put the failed version back).
-func (u *Upgrade) targets(rev, version string) (bool, error) {
-	ok, err := u.GitOps.Targets(rev)
-	if !forbidden(err) {
-		return ok, err
+// writeDurable writes path through a temporary file, fsyncs it and its
+// directory, and renames it into place: a reader sees the old or the new
+// marker, never a part.
+func writeDurable(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		return err
 	}
-	u.noteNoGrant()
-	ok, _, err = u.siteRuns(version, false)
-	return ok, err
+	tmp := path + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0644)
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	return syncDir(filepath.Dir(path))
 }
 
-// siteWorkloads are the chart's workloads that run a StatBus image.
-var siteWorkloads = []struct{ kind, name string }{
-	{"statefulsets", "db"}, {"deployments", "app"}, {"deployments", "worker"}, {"deployments", "proxy"},
+func syncDir(dir string) error {
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
 }
 
-// siteRuns reports whether every site workload's template runs version
-// and, with rolledOut, whether each has all replicas updated and ready.
-func (u *Upgrade) siteRuns(version string, rolledOut bool) (bool, string, error) {
-	for _, w := range siteWorkloads {
-		var o struct {
-			Metadata struct {
-				Generation int64 `json:"generation"`
-			} `json:"metadata"`
-			Spec struct {
-				Replicas *int32 `json:"replicas"`
-				Template struct {
-					Spec struct {
-						Containers []struct {
-							Image string `json:"image"`
-						} `json:"containers"`
-					} `json:"spec"`
-				} `json:"template"`
-			} `json:"spec"`
-			Status struct {
-				ObservedGeneration int64 `json:"observedGeneration"`
-				UpdatedReplicas    int32 `json:"updatedReplicas"`
-				ReadyReplicas      int32 `json:"readyReplicas"`
-			} `json:"status"`
-		}
-		if err := u.Kube.Get(fmt.Sprintf("/apis/apps/v1/namespaces/%s/%s/%s", u.Namespace, w.kind, w.name), &o); err != nil {
-			return false, fmt.Sprintf("site: %s/%s: %v", w.kind, w.name, err), err
-		}
-		c := o.Spec.Template.Spec.Containers
-		if len(c) == 0 || !strings.HasSuffix(c[0].Image, ":"+version) {
-			return false, fmt.Sprintf("site: %s/%s not yet at %s", w.kind, w.name, version), nil
-		}
-		want := int32(1)
-		if o.Spec.Replicas != nil {
-			want = *o.Spec.Replicas
-		}
-		if rolledOut && (o.Status.ObservedGeneration < o.Metadata.Generation || o.Status.UpdatedReplicas < want || o.Status.ReadyReplicas < want) {
-			return false, fmt.Sprintf("site: %s/%s at %s, rolling out", w.kind, w.name, version), nil
-		}
+func rsync(src, dst string) error {
+	out, err := exec.Command("rsync", "-a", "--delete", src, dst).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("rsync %s %s: %v: %s", src, dst, err, strings.TrimSpace(string(out)))
 	}
-	return true, "site: every workload at " + version + (map[bool]string{true: ", rolled out", false: ""})[rolledOut], nil
+	return nil
+}
+
+func syncFS() error {
+	if out, err := exec.Command("sync").CombinedOutput(); err != nil {
+		return fmt.Errorf("sync: %v: %s", err, out)
+	}
+	return nil
 }

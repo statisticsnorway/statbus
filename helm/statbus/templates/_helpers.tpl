@@ -29,6 +29,20 @@ imagePullSecrets:
 {{- end }}
 {{- end }}
 
+{{- /* replicas of a service: running.<name> in the site values, the
+named on/off switch the upgrader commits (owner decision 2026-12-02,
+option A). Absent means on. */ -}}
+{{- define "statbus.replicas" -}}
+{{- $r := default dict .root.Values.running -}}
+{{- if eq (toString (index $r .name)) "false" }}0{{ else }}1{{ end }}
+{{- end }}
+
+{{- /* The upgrader's image follows commitShort, except while a rollback is
+led by the newer upgrader (upgraderVersion, set and cleared by it). */ -}}
+{{- define "statbus.upgraderImage" -}}
+{{ default "ghcr.io/statisticsnorway" .Values.registry }}/statbus-db:{{ default (required "commitShort is required" .Values.commitShort) .Values.upgraderVersion }}
+{{- end }}
+
 {{- define "statbus.labels" -}}
 app.kubernetes.io/part-of: statbus
 app.kubernetes.io/component: {{ .name }}

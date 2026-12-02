@@ -39,7 +39,7 @@ metadata:
   name: proxy
   labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 4 }}
 spec:
-  replicas: 1
+  replicas: {{ include "statbus.replicas" (dict "root" . "name" "proxy") }}
   strategy: {type: Recreate}
   selector:
     matchLabels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 6 }}

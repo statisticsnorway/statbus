@@ -53,15 +53,35 @@ start_upgrade() {
     kubectl -n "$ns" exec deploy/upgrader -- sb k8s upgrade "$1" >> "$log" 2>&1 &
     exec_pid=$!
 }
-upgrader_logs() { kubectl -n "$ns" logs deploy/upgrader 2>/dev/null || true; }
-state_file() { kubectl -n "$ns" exec deploy/upgrader -- cat /var/lib/postgresql/backup/k8s-upgrade.json 2>/dev/null || true; }
+# Every upgrader pod's log, kept: the pivot and the rollback's last commit
+# replace the pod, and the steps a replaced pod logged are evidence too.
+pod_log=$log.pods
+: > "$pod_log"
+follow_pods() {
+    local seen=" "
+    while :; do
+        for p in $(kubectl -n "$ns" get pods -l app.kubernetes.io/component=upgrader -o name 2>/dev/null); do
+            case "$seen" in *" $p "*) continue ;; esac
+            seen="$seen$p "
+            kubectl -n "$ns" logs -f "$p" >> "$pod_log" 2>/dev/null &
+        done
+        sleep 2
+    done
+}
+follow_pods &
+follower=$!
+trap 'kill $follower 2>/dev/null; pkill -P $follower 2>/dev/null; jobs -p | xargs kill 2>/dev/null' EXIT
+upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs deploy/upgrader 2>/dev/null || true; }
+# The upgrade marker, in the server's format and place (/statbus/tmp is the
+# data volume's statbus-tmp/).
+state_file() { kubectl -n "$ns" exec deploy/upgrader -- cat /statbus/tmp/upgrade-in-progress.json 2>/dev/null || true; }
 # wait_settled: until no upgrade is recorded on the backup volume (the
 # upgrader finished it, either way) and the upgrader pod is ready.
 wait_settled() {
-    # First the upgrade must be committed: the upgrader logs that after the
-    # state file records it, while "Snapshot of" is logged before the state
-    # file exists, so the empty state then would read as settled.
-    wait_log "Committed " || { echo "never started"; return; }
+    # First the upgrade must have begun: the marker is written before the
+    # maintenance page goes on, so after that line an empty marker means
+    # the upgrade ended, either way.
+    wait_log "Maintenance page on" || { echo "never started"; return; }
     for _ in $(seq 180); do
         if kubectl -n "$ns" rollout status deploy/upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
             upgrader_logs >> "$log"
@@ -130,7 +150,7 @@ failed-migration)
     # The fixture changes the probe row and commits before it fails: the
     # migrate Job's log must show it got that far, or the gate proves only
     # a version rollback, not the snapshot restore.
-    kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | tee -a "$log" | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
+    { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     grep -q "Rolled back to $from" "$log" || fail "no rollback in the log"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
@@ -141,7 +161,7 @@ failed-migration)
 killed-during-rollback)
     start_upgrade "$to"
     wait_log "Rolling back to $from" || fail "no rollback started"
-    kubectl -n "$ns" logs "job/migrate-$to" 2>&1 | tee -a "$log" | grep -q "fails on purpose" || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
+    { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
     say "killed the upgrader pod as its rollback started"
     [ "$(wait_settled)" = settled ] || fail "rollback did not settle"

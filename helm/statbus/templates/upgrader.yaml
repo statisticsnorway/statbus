@@ -1,16 +1,19 @@
 # The upgrader pod: the Kubernetes counterpart of the server host where sb
-# runs (owner decision 2026-12-02, task 3rpv14). It runs the site's own db
-# image (sb, migrations, chart of this version), so a version upgrades with
-# its own code the way a server's sb does. It shares the db's data and
-# backup volumes: required pod affinity places it on the db's node, where a
-# ReadWriteOnce volume can be mounted by both pods. It asks sb db supervise
-# (db.yaml) to hold PostgreSQL stopped and copies the data directory itself
-# for the pre-upgrade snapshot and a rollback's restore.
+# runs (owner decisions 2026-12-02, task 3rpv14). It runs the db image of a
+# version (sb, migrations, chart of that version) and is never switched
+# off: it anchors the data volume's node, and the db follows it there
+# (db.yaml affinity), so running.db=false strands nothing.
 #
-# The upgrade commit changes commitShort, so this pod is replaced during
-# every upgrade; the new pod's upgrader-serve finishes the upgrade or the
-# rollback recorded on the backup volume (cli/internal/k8s upgrade.go).
-# Strategy Recreate: two upgrader pods never run at once.
+# Mounts, as on a server: the data volume at /var/lib/postgresql/data
+# (pgdata/ is PostgreSQL's), its statbus-tmp/ at /statbus/tmp (the upgrade
+# marker upgrade-in-progress.json), the snapshot volume at
+# $HOME/statbus-upgrade-snapshots.
+#
+# Its image follows commitShort, so the pivot commit of an upgrade hands
+# over to the new version's upgrader, which resumes from the marker
+# (cli/internal/k8s upgrade.go). upgraderVersion pins it while the newer
+# upgrader leads a rollback. Strategy Recreate: two upgrader pods never run
+# at once.
 {{- with .Values.upgrader }}
 {{- if .enabled }}
 apiVersion: apps/v1
@@ -29,36 +32,54 @@ spec:
     spec:
       {{- include "statbus.podCommon" $ | nindent 6 }}
       serviceAccountName: statbus-upgrader
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels: {{- include "statbus.labels" (dict "name" "db") | nindent 18 }}
-              topologyKey: kubernetes.io/hostname
+      initContainers:
+        # statbus-tmp/ beside pgdata/ on the data volume; the marker lives
+        # there so it survives every pod and is never part of a snapshot.
+        - name: statbus-tmp
+          image: {{ include "statbus.upgraderImage" $ }}
+          command: ["sh", "-c", "mkdir -p /data/statbus-tmp"]
+          volumeMounts:
+            - {name: data, mountPath: /data}
       containers:
         - name: upgrader
-          image: {{ include "statbus.image" (dict "root" $ "name" "db") }}
+          image: {{ include "statbus.upgraderImage" $ }}
           imagePullPolicy: {{ include "statbus.pullPolicy" $ }}
-          # The image's project directory (sb finds it by .statbus).
+          # The image's project directory (sb finds it by .statbus). The
+          # site's .env, .env.credentials and .users.yml come from Secret
+          # statbus-project-files, so sb migrate up and sb users create run
+          # here as on a server.
           workingDir: /statbus
-          command: ["sb", "k8s", "upgrader-serve"]
+          command: ["sh", "-ec"]
+          args:
+            - |
+              cp /project-files/.env /project-files/.env.credentials /statbus/
+              [ -f /project-files/.users.yml ] && cp /project-files/.users.yml /statbus/
+              exec sb k8s upgrader-serve
           env:
             - {name: STATBUS_SITE_REPO, value: {{ required "upgrader.repo is required" .repo | quote }}}
             - {name: STATBUS_GITOPS, value: {{ default "argocd" .gitops | quote }}}
             - {name: SITE_URL, value: {{ required "upgrader.siteURL is required" .siteURL | quote }}}
             - name: GIT_SSH_COMMAND
               value: "ssh -i /git/identity -o UserKnownHostsFile=/git/known_hosts -o IdentitiesOnly=yes"
-            - {name: HOME, value: /tmp}
+            - {name: HOME, value: /home/statbus}
+            # sb reaches the database by its Service name (dbroute FromFile).
+            - {name: DOCKER_PSQL, value: "0"}
+            - {name: STATBUS_DB_HOST, value: db}
+            - {name: STATBUS_DB_PORT, value: "5432"}
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
-            - {name: backup, mountPath: /var/lib/postgresql/backup}
+            - {name: data, mountPath: /statbus/tmp, subPath: statbus-tmp}
+            - {name: snapshots, mountPath: /home/statbus/statbus-upgrade-snapshots}
             - {name: git, mountPath: /git, readOnly: true}
+            - {name: project-files, mountPath: /project-files, readOnly: true}
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: data-db-0}
-        - name: backup
-          persistentVolumeClaim: {claimName: backup-db-0}
+          persistentVolumeClaim: {claimName: db-data}
+        - name: snapshots
+          persistentVolumeClaim: {claimName: db-snapshots}
         - name: git
           secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
+        - name: project-files
+          secret: {secretName: statbus-project-files}
 {{- end }}
 {{- end }}

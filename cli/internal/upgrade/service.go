@@ -638,6 +638,13 @@ type UpgradeFlag struct {
 	// two consecutive deaths at the SAME step (deterministic hang → park early).
 	Step           string `json:"step,omitempty"`
 	PriorDeathStep string `json:"prior_death_step,omitempty"`
+	// Source and RollbackStep are written only by the Kubernetes upgrader
+	// (cli/internal/k8s, Holder "k8s-upgrader"), which keeps its progress in
+	// this same marker format: the version it upgrades from, and how far a
+	// rollback got (old version off, restored, all on). A server never sets
+	// them, so its marker bytes are unchanged.
+	Source       string `json:"source,omitempty"`
+	RollbackStep string `json:"rollback_step,omitempty"`
 	// RetreatedToSourceAt (STATBUS-229) records a FACT that the Phase vocabulary
 	// cannot express: this attempt's park restoration SUCCEEDED, so the box was
 	// brought all the way back to the source version and nothing is in flight any
@@ -727,6 +734,10 @@ func (f *UpgradeFlag) IsServiceNewSbRecovery() bool {
 // flagFilePath returns the canonical flag file location under projDir.
 // Package-level (vs. method on Service) so the install path — which has
 // no Service instance — uses the same path computation.
+// FlagFilePath is flagFilePath for the Kubernetes upgrader, which keeps the
+// same marker at the same path under its project directory.
+func FlagFilePath(projDir string) string { return flagFilePath(projDir) }
+
 func flagFilePath(projDir string) string {
 	return filepath.Join(projDir, "tmp", "upgrade-in-progress.json")
 }

@@ -150,12 +150,14 @@ EOF
     (cd "$site" && ./sb k8s grants --gitops flux -n "$ns" --out "$repo/../statbus-upgrader-grant.yaml")
 fi
 
-step "Waiting for the migrations and the site"
-for _ in $(seq 120); do
-    kubectl -n "$ns" get job "migrate-$version" >/dev/null 2>&1 && break
+step "Waiting for the migrations (upgrader pod) and the site"
+# The first upgrader pod brings the empty database to this version, as sb
+# install does on a server (sb k8s upgrader-serve).
+for _ in $(seq 180); do
+    kubectl -n "$ns" logs deploy/upgrader 2>/dev/null | grep -q "Database at this version" && break
     sleep 10
 done
-kubectl -n "$ns" wait --for=condition=complete "job/migrate-$version" --timeout=30m
+kubectl -n "$ns" logs deploy/upgrader 2>/dev/null | grep -q "Database at this version" || { kubectl -n "$ns" logs deploy/upgrader | tail -20 >&2; echo "the upgrader pod did not migrate the database" >&2; exit 1; }
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 for _ in $(seq 120); do
     code=$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
