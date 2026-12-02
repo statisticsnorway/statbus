@@ -46,3 +46,5 @@ Owner 2026-12-02 17:18: inventory plan approved without modification, with one n
 check 5: owner approved 2026-12-02 17:18 in conversation, without modification apart from naming the step 'handover'; recorded in the inventory's Status (b6faeaeb)
 
 Owner 2026-12-02 17:30: Kubernetes has no upgrade path of its own. The three ways are the same on both runtimes: (1) web UI writes the upgrade row, the upgrader is notified; (2) the CLI (sb upgrade schedule/apply, reached by ssh on a server and kubectl exec on Kubernetes) writes the same row; (3) ./sb install recovers a half-done or broken state. sb k8s upgrade was prototype scaffolding and goes away.
+
+Step 2 group 1 (Maintenance) committed 5b6b4c013: Runtime interface (SetMaintenance only, grows per group) in runtime.go; dockerRuntime holds the unchanged body; Service.setMaintenance delegates via d.runtime() (nil rt = docker). go test ./internal/upgrade green. ./cmd/release TestImagesWorkflowCreatesDataOnlyPriorSeedWithPlaceholderCommand fails independently (workflow file check, not touched).
