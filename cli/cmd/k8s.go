@@ -3,6 +3,9 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/statisticsnorway/statbus/cli/internal/config"
@@ -126,6 +129,80 @@ from the same repository, or by ./sb k8s helm for a cluster without one.`,
 		fmt.Printf("Applied %d objects to namespace %s\n", len(objs), k8sNamespace)
 		return nil
 	},
+}
+
+var (
+	k8sUpgradeRepo      string
+	k8sUpgradeGitOps    string
+	k8sUpgradeTimeout   time.Duration
+	k8sUpgradeSiteURL   string
+	k8sUpgradeRegistry  string
+	k8sUpgradePostgrest string
+)
+
+var k8sUpgradeCmd = &cobra.Command{
+	Use:   "upgrade <version>",
+	Short: "Upgrade this Kubernetes site to <version> through its site repository (runs in the cluster)",
+	Long: `Runs inside the cluster as a Job of the target version's db image
+(helm/statbus upgrader-job.yaml shows the spec), with a service account
+allowed to patch the GitOps object and the maintenance ConfigMap.
+
+Order: check every image of <version> exists (nothing changed when one is
+missing); maintenance page on; snapshot the database through sb db
+supervise; commit commitShort=<version> to the site repository and push;
+wait for the GitOps tool to apply it and the migrate Job to succeed;
+maintenance page off. On a failure after the commit: revert the commit,
+end a stuck sync, replace a db pod stuck on the failed version, restore
+the snapshot, maintenance page off.`,
+	Annotations: map[string]string{"freshness_probe": "true"},
+	Args:        cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		target := args[0]
+		kube, err := k8s.InCluster()
+		if err != nil {
+			return err
+		}
+		var g k8s.GitOps
+		switch k8sUpgradeGitOps {
+		case "argocd":
+			g = k8s.ArgoCD{Kube: kube, Namespace: "argocd", App: "statbus"}
+		case "flux":
+			g = k8s.Flux{Kube: kube, Namespace: "flux-system", GitRepo: "statbus-site", HelmRelease: "statbus"}
+		default:
+			return fmt.Errorf("--gitops must be argocd or flux")
+		}
+		token := os.Getenv("DB_SUPERVISOR_TOKEN")
+		if token == "" {
+			return fmt.Errorf("DB_SUPERVISOR_TOKEN not set (env Secret statbus-env-db)")
+		}
+		var images []string
+		for _, svc := range []string{"db", "app", "worker", "proxy"} {
+			images = append(images, fmt.Sprintf("%s/statbus-%s:%s", k8sUpgradeRegistry, svc, target))
+		}
+		if k8sUpgradePostgrest != "" {
+			images = append(images, k8sUpgradePostgrest)
+		}
+		u := &k8s.Upgrade{
+			Kube: kube, Namespace: k8sNamespace, Target: target,
+			Repo: k8sUpgradeRepo, RepoDir: filepath.Join(os.TempDir(), "site"),
+			GitOps: g, Images: images,
+			Super:   k8s.Supervisor{URL: "http://db:5480", Token: token},
+			Maint:   k8s.Maintenance{Kube: kube, Namespace: k8sNamespace, SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443"},
+			Timeout: k8sUpgradeTimeout, Log: os.Stdout,
+		}
+		return u.Run()
+	},
+}
+
+func init() {
+	k8sUpgradeCmd.Flags().StringVar(&k8sUpgradeRepo, "repo", "", "site repository URL (ssh://...)")
+	k8sUpgradeCmd.Flags().StringVar(&k8sUpgradeGitOps, "gitops", "argocd", "GitOps tool that applies the site repository: argocd or flux")
+	k8sUpgradeCmd.Flags().DurationVar(&k8sUpgradeTimeout, "timeout", 20*time.Minute, "longest wait for the new version to be applied and migrated")
+	k8sUpgradeCmd.Flags().StringVar(&k8sUpgradeSiteURL, "site-url", os.Getenv("SITE_URL"), "the site's public URL (maintenance page check)")
+	k8sUpgradeCmd.Flags().StringVar(&k8sUpgradeRegistry, "registry", "ghcr.io/statisticsnorway", "registry of the StatBus images")
+	k8sUpgradeCmd.Flags().StringVar(&k8sUpgradePostgrest, "postgrest-image", "", "PostgREST image of the target, checked too")
+	_ = k8sUpgradeCmd.MarkFlagRequired("repo")
+	k8sCmd.AddCommand(k8sUpgradeCmd)
 }
 
 func init() {

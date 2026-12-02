@@ -1,0 +1,20 @@
+# Applied once by the cluster administrator (design D5): lets the StatBus
+# upgrader (ServiceAccount statbus-upgrader in the site namespace) read and
+# patch exactly one Argo CD Application, to ask for a refresh and end a stuck
+# sync. Nothing else in argocd: not other Applications, not its Secrets.
+# Replace SITE_NAMESPACE (default statbus) and the Application name.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: statbus-upgrader-app, namespace: argocd}
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [applications]
+    resourceNames: [statbus]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: statbus-upgrader-app, namespace: argocd}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: statbus-upgrader-app}
+subjects:
+  - {kind: ServiceAccount, name: statbus-upgrader, namespace: statbus}

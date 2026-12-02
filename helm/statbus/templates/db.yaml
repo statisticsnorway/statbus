@@ -8,6 +8,8 @@ spec:
   selector: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
   ports:
     - {name: postgres, port: 5432}
+    # sb db supervise snapshot/restore API, bearer token DB_SUPERVISOR_TOKEN.
+    - {name: supervisor, port: 5480}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -39,12 +41,10 @@ spec:
             - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
           ports:
             - {name: postgres, containerPort: 5432}
-          # Compose stop_signal SIGINT (fast shutdown): Kubernetes sends
-          # SIGTERM; preStop sends SIGINT first so behaviour matches.
-          lifecycle:
-            preStop:
-              exec:
-                command: ["sh", "-c", "kill -INT 1; while kill -0 1 2>/dev/null; do sleep 1; done"]
+            - {name: supervisor, containerPort: 5480}
+          # PID 1 is sb db supervise (start-postgres.sh re-execs under it):
+          # Kubernetes' SIGTERM becomes PostgreSQL's fast shutdown, as
+          # Compose's stop_signal SIGINT does.
           readinessProbe:
             exec: {command: ["pg_isready", "-U", "postgres", "-h", "localhost"]}
             periodSeconds: 5
