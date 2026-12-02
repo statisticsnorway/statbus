@@ -1,15 +1,20 @@
 ---
 id: vhz18x
 title: "Shipped rows a user already edited become custom before the guard locks them"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-b"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T17:24"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_b"
 ---
 
 ## Goal
@@ -34,3 +39,7 @@ Scope (owner 2026-12-02 17:09): only what a client could edit through the app. A
 ## Notes
 
 Delegated 2026-12-02 17:23 to parrot in statbus_b (owner: delegate so hibiscus stays in dialogue). Design notes for the build: (1) the edited shipped row keeps its id and becomes custom (UPDATE custom=true), so every reference (14 FKs: legal_unit, establishment, power_group, activity, contact, location, person_for_unit, stat_for_unit, import_definition, all ON UPDATE NO ACTION) keeps pointing at the client's content without touching temporal tables; then the factory row is inserted back as shipped, disabled. (2) Overlap: when a custom row with the same code already exists, (code, custom) and (enabled, code) are unique, so the edited row cannot also become custom with that code: references to the edited row move to the existing custom row (sql_saga tables: update id columns as postgres; check what statistical_unit derives), and the edited row then returns to its factory values, disabled. (3) Unique indexes per table: (code, custom), (enabled, code), (code) WHERE enabled; status also priority WHERE enabled and one assigned_by_default WHERE enabled: insert the restored factory row disabled. (4) A factory code with no shipped row: insert it disabled. (5) public.reset is SECURITY INVOKER: run as admin_user its UPDATE/INSERT of shipped rows is refused by admin.shipped_row_guard; make it work for an admin (e.g. SECURITY DEFINER with search_path, granted to admin_user only) and test it. Probes: tmp/vhz18x-probe*.txt in statbus_test.
+
+
+## History
+- 2026-12-02T17:24 todo -> doing/active (take)
