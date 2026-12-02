@@ -40,18 +40,22 @@ async function sourceJob(page: Page, e2eMarker: string) {
     })
     .not.toBe("waiting_for_upload");
   const updated = await page.request.patch(`/rest/import_job?id=eq.${id}`, {
-    data: { description: `Clone source ${e2eMarker}`, note: "A note to carry", default_data_source_code: "brreg" },
+    data: { description: `Clone source ${e2eMarker}`, note: "A note to carry", default_data_source_code: "brreg", review: "never" },
   });
   expect(updated.ok()).toBeTruthy();
   const [source] = await rest<Job[]>(page, `import_job?select=${JOB_COLUMNS}&id=eq.${id}`);
   return source;
 }
 
-async function cloneFromPalette(page: Page, source: Job, option: RegExp) {
+/** Clones the source from its data page. The review step opens on the source's own review mode
+ *  (never, the last option), so Enter alone keeps it; a review mode given is picked instead. */
+async function cloneFromPalette(page: Page, source: Job, option: RegExp, review?: string) {
   await page.goto(`/import/jobs/${source.slug}/data`);
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("option", { name: option }).click();
-  await page.getByRole("option", { name: "Always review" }).click();
+  await expect(page.getByRole("option", { selected: true })).toHaveText(/^Never review/);
+  if (review) await page.getByRole("option", { name: review }).click();
+  else await page.keyboard.press("Enter");
 }
 
 /** The slug of the job a page for another job than the source shows: the clone's. */
@@ -68,7 +72,6 @@ function expectSettingsOf(clone: Job, source: Job) {
     default_data_source_code: "brreg",
     edit_comment: source.edit_comment,
     empty_cells: source.empty_cells,
-    review: "always",
   });
 }
 
@@ -81,6 +84,7 @@ test("Clone settings makes a job with every setting of its source and opens its 
   const slug = await cloneSlug(page, source, /\/upload\/import_job_\d+/);
   const [clone] = await rest<(Job & { state: string })[]>(page, `import_job?select=${JOB_COLUMNS},state&slug=eq.${slug}`);
   expectSettingsOf(clone, source);
+  expect(clone.review).toBe("never");
   // No rows: a job's upload table marks the upload complete when its first rows arrive.
   expect(clone.state).toBe("waiting_for_upload");
 });
@@ -90,7 +94,7 @@ test("Clone settings and upload also copies the source's rows and opens the new 
   e2eMarker,
 }) => {
   const source = await sourceJob(page, e2eMarker);
-  await cloneFromPalette(page, source, /^Clone settings and upload…/);
+  await cloneFromPalette(page, source, /^Clone settings and upload…/, "Always review");
   // While it copies, the palette says so; the new job's page then shows its rows or what it waits
   // for, never an error that its table is not loaded yet.
   // The toast's title is also read out by its live region, so the text is on the page twice.
@@ -100,6 +104,7 @@ test("Clone settings and upload also copies the source's rows and opens the new 
   await expect(page.getByText(/Failed to load table data/)).toHaveCount(0);
   const [clone] = await rest<Job[]>(page, `import_job?select=${JOB_COLUMNS}&slug=eq.${slug}`);
   expectSettingsOf(clone, source);
+  expect(clone.review).toBe("always");
   // The REST API serves a new job's upload table once it has reloaded its schema.
   await expect
     .poll(async () => {
