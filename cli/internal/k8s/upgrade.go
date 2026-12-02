@@ -93,6 +93,13 @@ func (u *Upgrade) Run() error {
 	if err := u.clone(); err != nil {
 		return fmt.Errorf("clone site repository: %w (nothing changed)", err)
 	}
+	// Everything the commit needs is checked before the site pauses: a
+	// missing chart is found here, not after the maintenance page is on.
+	if u.ChartFrom != nil {
+		if err := u.ChartFrom(u.Target, filepath.Join(os.TempDir(), "chart-check")); err != nil {
+			return fmt.Errorf("chart of %s: %w (nothing changed)", u.Target, err)
+		}
+	}
 	from, err := CommitShort(u.RepoDir)
 	if err != nil {
 		return err

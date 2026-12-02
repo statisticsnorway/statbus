@@ -19,6 +19,8 @@ spec:
           # The target version's image: the code that upgrades is the code
           # being installed.
           image: ghcr.io/statisticsnorway/statbus-db:VERSION
+          # The image's project directory: its chart is helm/statbus here.
+          workingDir: /statbus
           command: ["sb", "k8s", "upgrade", "VERSION",
                     "--repo", "ssh://SITE-REPOSITORY-URL",
                     "--gitops", "argocd",
