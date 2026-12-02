@@ -1,5 +1,6 @@
 "use client";
 
+import { IdentTypeName } from "@/app/search/filters/external-ident/ident-type-name";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import SortableTableHead from "@/app/search/components/sortable-table-head";
 import { ColumnSelectorButton } from "@/app/search/components/column-selector-button";
@@ -42,7 +43,17 @@ export function StatisticalUnitTableHeader({
                   data-pinned-edge="left"
                 >
                   <small className="flex">
-                    {externalIdentTypes.map(({ name }: Tables<'external_ident_type_enabled'>) => name).join(" | ")}
+                    {externalIdentTypes.map(
+                      (
+                        { name, code }: Tables<"external_ident_type_enabled">,
+                        i
+                      ) => (
+                        <span key={code ?? i}>
+                          {i > 0 && " | "}
+                          <IdentTypeName name={name} code={code} />
+                        </span>
+                      )
+                    )}
                   </small>
                 </SortableTableHead>
               );
@@ -99,7 +110,8 @@ export function StatisticalUnitTableHeader({
               if (column.type === "Adaptable" && column.stat_code) {
                 // Retrieve the matching stat definition based on stat_code
                 const statDefinition = statDefinitions.find(
-                  (statDefinition: Tables<'stat_definition_enabled'>) => statDefinition.code === column.stat_code
+                  (statDefinition: Tables<"stat_definition_enabled">) =>
+                    statDefinition.code === column.stat_code
                 );
 
                 return (
@@ -168,21 +180,21 @@ export function StatisticalUnitTableHeader({
                   Address
                 </TableHead>
               );
-              case "physical_country_iso_2":
-                return (
-                  <TableHead
-                    className="text-left hidden lg:table-cell"
-                    key={`h-cell-${headerCellSuffix(column)}`}
-                  >
-                    Country
-                  </TableHead>
-                );
-              case "domestic":
-                return (
-                  <TableHead
+            case "physical_country_iso_2":
+              return (
+                <TableHead
                   className="text-left hidden lg:table-cell"
                   key={`h-cell-${headerCellSuffix(column)}`}
-                  >
+                >
+                  Country
+                </TableHead>
+              );
+            case "domestic":
+              return (
+                <TableHead
+                  className="text-left hidden lg:table-cell"
+                  key={`h-cell-${headerCellSuffix(column)}`}
+                >
                   Domestic
                 </TableHead>
               );

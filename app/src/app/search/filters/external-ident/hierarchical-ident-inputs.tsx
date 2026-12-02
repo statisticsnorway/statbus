@@ -5,6 +5,7 @@ import { useSearchFilters } from "@/atoms/search";
 import { useCallback, useState, useMemo } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { Tables } from "@/lib/database.types";
+import { IdentTypeName } from "./ident-type-name";
 
 /**
  * Parse labels ltree (e.g., "census.region.surveyor.unit_no") into an array of level labels.
@@ -19,7 +20,7 @@ function parseLabels(labels: unknown): string[] {
 /**
  * Compose individual level values into an ltree-like pattern for search.
  * Empty levels become wildcards (*), trailing wildcards are trimmed.
- * 
+ *
  * Examples:
  * - ["CENSUS2024", "CENTRAL", "", ""] => "CENSUS2024.CENTRAL.*" (partial match, needs trailing wildcard)
  * - ["CENSUS2024", "", "OKELLO", ""] => "CENSUS2024.*.OKELLO.*" (partial match)
@@ -45,11 +46,11 @@ function composeSearchPattern(values: string[]): string {
 
   // Build the pattern up to the last non-wildcard
   const trimmedPattern = patternParts.slice(0, lastNonWildcard + 1).join(".");
-  
+
   // Only add trailing wildcard if there are more levels after the last filled value
   // This allows partial matching on intermediate levels
   const isLastLevelFilled = lastNonWildcard === patternParts.length - 1;
-  
+
   if (isLastLevelFilled) {
     // Last level is filled - no trailing wildcard needed (exact match on last segment)
     return trimmedPattern;
@@ -61,7 +62,7 @@ function composeSearchPattern(values: string[]): string {
 
 /**
  * Parse a search pattern back into individual level values.
- * 
+ *
  * Examples:
  * - "CENSUS2024.CENTRAL.*" => ["CENSUS2024", "CENTRAL", "", ""]
  * - "CENSUS2024.*.OKELLO.*" => ["CENSUS2024", "", "OKELLO", ""]
@@ -86,49 +87,70 @@ interface HierarchicalIdentInputsProps {
   readonly identType: Tables<"external_ident_type_ordered">;
 }
 
-export function HierarchicalIdentInputs({ identType }: HierarchicalIdentInputsProps) {
+export function HierarchicalIdentInputs({
+  identType,
+}: HierarchicalIdentInputsProps) {
   const { filters, updateFilters } = useSearchFilters();
   const code = identType.code!;
 
   // Parse the level labels from the identifier type
-  const levelLabels = useMemo(() => parseLabels(identType.labels), [identType.labels]);
+  const levelLabels = useMemo(
+    () => parseLabels(identType.labels),
+    [identType.labels]
+  );
 
   // Initialize level values from the current filter
   const [levelValues, setLevelValues] = useState<string[]>(() => {
     const filterValue = filters[code];
-    const pattern = (Array.isArray(filterValue) ? filterValue[0] : filterValue) || "";
+    const pattern =
+      (Array.isArray(filterValue) ? filterValue[0] : filterValue) || "";
     return parseSearchPattern(pattern as string, levelLabels.length);
   });
 
   // Sync levelValues when external filters change (e.g., from URL or reset)
-  useGuardedEffect(() => {
-    const filterValue = filters[code];
-    const pattern = (Array.isArray(filterValue) ? filterValue[0] : filterValue) || "";
-    const newValues = parseSearchPattern(pattern as string, levelLabels.length);
-    setLevelValues(newValues);
-  }, [filters, code, levelLabels.length], "HierarchicalIdentInputs:syncLevelValues");
+  useGuardedEffect(
+    () => {
+      const filterValue = filters[code];
+      const pattern =
+        (Array.isArray(filterValue) ? filterValue[0] : filterValue) || "";
+      const newValues = parseSearchPattern(
+        pattern as string,
+        levelLabels.length
+      );
+      setLevelValues(newValues);
+    },
+    [filters, code, levelLabels.length],
+    "HierarchicalIdentInputs:syncLevelValues"
+  );
 
   // Debounced update to global filters
-  useGuardedEffect(() => {
-    const handler = setTimeout(() => {
-      const searchPattern = composeSearchPattern(levelValues);
-      const currentFilterValue = filters[code];
-      const currentPattern = (Array.isArray(currentFilterValue) ? currentFilterValue[0] : currentFilterValue) || "";
+  useGuardedEffect(
+    () => {
+      const handler = setTimeout(() => {
+        const searchPattern = composeSearchPattern(levelValues);
+        const currentFilterValue = filters[code];
+        const currentPattern =
+          (Array.isArray(currentFilterValue)
+            ? currentFilterValue[0]
+            : currentFilterValue) || "";
 
-      // Only update if the pattern has changed
-      if (searchPattern !== currentPattern) {
-        const newFilters = { ...filters };
-        if (searchPattern) {
-          newFilters[code] = searchPattern;
-        } else {
-          delete newFilters[code];
+        // Only update if the pattern has changed
+        if (searchPattern !== currentPattern) {
+          const newFilters = { ...filters };
+          if (searchPattern) {
+            newFilters[code] = searchPattern;
+          } else {
+            delete newFilters[code];
+          }
+          updateFilters(newFilters);
         }
-        updateFilters(newFilters);
-      }
-    }, 300);
+      }, 300);
 
-    return () => clearTimeout(handler);
-  }, [levelValues, code, filters, updateFilters], "HierarchicalIdentInputs:debounceUpdate");
+      return () => clearTimeout(handler);
+    },
+    [levelValues, code, filters, updateFilters],
+    "HierarchicalIdentInputs:debounceUpdate"
+  );
 
   const handleLevelChange = useCallback((index: number, value: string) => {
     setLevelValues((prev) => {
@@ -139,15 +161,21 @@ export function HierarchicalIdentInputs({ identType }: HierarchicalIdentInputsPr
   }, []);
 
   // Capitalize the label for display (e.g., "census" => "Census")
-  const formatLabel = (label: string) => label.charAt(0).toUpperCase() + label.slice(1).replace(/_/g, " ");
+  const formatLabel = (label: string) =>
+    label.charAt(0).toUpperCase() + label.slice(1).replace(/_/g, " ");
 
   return (
     <div className="grid gap-2">
-      <Label className="font-medium">{identType.name}</Label>
+      <Label className="font-medium">
+        <IdentTypeName name={identType.name} code={identType.code} />
+      </Label>
       <div className="grid grid-cols-2 gap-2">
         {levelLabels.map((label, index) => (
           <div key={`${code}-${label}`} className="grid gap-1">
-            <Label htmlFor={`${code}-${index}`} className="text-xs text-muted-foreground">
+            <Label
+              htmlFor={`${code}-${index}`}
+              className="text-xs text-muted-foreground"
+            >
               {formatLabel(label)}
             </Label>
             <Input
