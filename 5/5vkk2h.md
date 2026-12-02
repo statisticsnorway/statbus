@@ -44,6 +44,7 @@ check 1: b7e03e38d, test/sql/446_deleting_a_user_removes_them_when_they_left_no_
 check 2: b7e03e38d, app/tests/e2e/admin-users-delete.spec.ts on :3031: Delete on a traceless user shows 'left nothing in the register' and removes the account; for a user with an import job the dialog says 'import_job (1)' and Deactivate sets deleted_at. Red on the old page (dialog not found), green in Chromium and Firefox; the spec deletes its users afterwards.
 landed b7e03e3 on master 2026-12-02: db, app: deleting a user removes them when they left no traces, else they can be…
 rabbit reviewed b7e03e38d (11:03): correct as is. The user id columns without a foreign key are derived (statistical_unit, timeline_*.last_edit_by_user_id) or import_job_N_data rows, whose source rows are keyed and so counted; a trace written between the check and the delete is still stopped by the RESTRICT/NO ACTION keys.
+CI green on b7e03e38d: Fast Tests (incl. import speed job), Go Test, Images, app build & lint, Harness Selftest.
 ## History
 - 2026-12-02T10:32 todo -> doing/active (take)
 - 2026-12-02T10:54 doing/active -> doing/review (review: hibiscus ticked the last own check)
