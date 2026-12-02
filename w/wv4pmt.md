@@ -49,5 +49,6 @@ check 4: fast 151/151 on sql_saga 1.16 image (slot b db moved to statbus-db:dfd7
 8410dbc35. Helpers public.stat_data_source_ids, unit_value_data_source_ids, data_source_codes. Contact source now counted for ES and LU. Full refresh timing on slot b (99k LU): LU 8.7s->7.8s, EN 21.1s->23.0s. Open case decided, not asked: enterprise with both primary LU and primary informal ES lists only the LU's values (principle's 'or').
 landed 8410dbc on master 2026-12-02: db: a unit lists the data sources of the values it shows (wv4pmt)
 Review (hibiscus 19:41): 8410dbc35 accepted (test red on master, green after; fast 151/151 on sql_saga 1.16; LU {census,nlr,survey} -> {nlr,survey}, enterprise drops sources of what it does not show; partial and full refresh agree). Primary legal unit over primary establishment for an enterprise is right. Fix pending: test number 453 collides with pprqev's 453; stallion renumbers to 454.
+Test renumbered 453->454 (453 taken by dromedary's reset test) in f8953ca65; 454 passes.
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
