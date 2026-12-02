@@ -4,7 +4,7 @@ title: "Upgrade Now says what the worker is doing and asks to interrupt it"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["rabbit"]
+assignee: ["flamingo"]
 labels: []
 group: ""
 rank: "zzzzzzzzzztq"
