@@ -21,8 +21,9 @@
 #     ./sb install with the upgrader running -> exit 0 in one run, upgrader
 #       active (the owner's refused install);
 #     stop the upgrader, schedule it again (it stays scheduled), run
-#       ./sb install -> exit 0 in one run, the row superseded with error
-#       'Not started: superseded by the install of <version> ...';
+#       ./sb install -> exit 0 in one run; the row (the installed version's
+#       own) ends completed with recreate cleared, and upgrade_state_log
+#       shows scheduled -> completed by ./sb install;
 #     restore egress; Check -> the error key is gone and releases are listed.
 #   Online: schedule the candidate --recreate -> completed, with a new log file
 #   of its own that exists on disk.
@@ -206,10 +207,15 @@ for mode in $NO_EGRESS_MODES; do
     INSTALL_OUT=$(mktemp)
     install_rerun >"$INSTALL_OUT" 2>&1 || { cat "$INSTALL_OUT" >&2; fail "./sb install offline did not exit 0 in one run"; }
     rm -f "$INSTALL_OUT"
-    [ "$(row_field "state::text")" = superseded ] || fail "./sb install left the scheduled row '$(row_field "state::text")', expected superseded"
-    ERR=$(row_field "coalesce(error, '')")
-    case "$ERR" in 'Not started: superseded by the install of '*) ;; *) fail "superseded row error is '$ERR', expected 'Not started: superseded by the install of ...'" ;; esac
-    echo "  ✓ ./sb install exit 0, row superseded: $ERR"
+    # The scheduled row is the installed version's own row (one row per
+    # commit): the install did not run the recreate, so the row ends
+    # completed with recreate cleared, and the state log shows
+    # scheduled -> completed by ./sb install.
+    [ "$(row_field "state::text")" = completed ] || fail "./sb install left the scheduled row '$(row_field "state::text")', expected completed"
+    [ "$(row_field "recreate::text")" = false ] || fail "the unrun scheduled recreate kept recreate=true"
+    BY=$(q "SELECT coalesce(actor, '<none>') FROM public.upgrade_state_log l JOIN public.upgrade u ON u.id = l.upgrade_id WHERE u.commit_sha = '$TARGET_SHA' AND l.id > $LOG_T0 AND l.old_state = 'scheduled' AND l.new_state = 'completed' ORDER BY l.id DESC LIMIT 1")
+    [ "$BY" = './sb install (repair)' ] || fail "state log scheduled -> completed actor is '$BY', expected './sb install (repair)'"
+    echo "  ✓ ./sb install exit 0; the unrun recreate ended completed, recreate=false, logged scheduled -> completed by ./sb install"
     wait_active || fail "upgrader not active within 60s after ./sb install (is-active: $(active))"
     [ "$(in_progress_count)" = 0 ] || fail "a row reached in_progress while offline"
 

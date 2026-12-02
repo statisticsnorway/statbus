@@ -36,6 +36,7 @@ func hasBareInstallCommand(s string) bool {
 var installCommandLiteralExemptions = []struct{ file, literal, why string }{
 	{"cli/cmd/install.go", "Installed via ./sb install (%s)", "provenance note stored on the install's upgrade row"},
 	{"cli/cmd/install.go", "./sb install operates from inside a git clone", "invariant rationale for engineers"},
+	{"cli/cmd/install.go", "./sb install (repair)", "installActor: names the install as the actor in upgrade_state_log"},
 	{"cli/cmd/install_upgrade.go", "(this is what `./sb install` does here)", "legend naming the running program; an exact awk-allowlisted terminal line"},
 	{"cli/cmd/support.go", "install.sh caught a non-zero exit from ./sb install", "--trigger help text describing install.sh"},
 	{"cli/cmd/support.go", "Called by install.sh after a failed ./sb install", "command help text describing install.sh"},

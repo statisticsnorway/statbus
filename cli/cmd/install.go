@@ -3985,6 +3985,11 @@ func connectInstallDB(dir string) (*pgx.Conn, error) {
 	return conn, nil
 }
 
+// installActor names ./sb install in upgrade_state_log (statbus.actor) for
+// transitions it makes on its own authority, such as completing the installed
+// version's row over a scheduled request it did not run.
+const installActor = "./sb install (repair)"
+
 // completeInstallUpgradeRow creates a fresh `completed` upgrade row for the
 // current SHA (idempotent INSERT ... ON CONFLICT upsert). Used on
 // StateFresh/StateHalfConfigured/StateDBUnreachable/StateFreshDBIncomplete where install is the
@@ -4042,6 +4047,24 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 	if err := rearmRankingRetiredInstallation(ctx, tx, sha, logRelPath, auditLog); err != nil {
 		return fmt.Errorf("rearm ranking-retired installed version: %w", err)
 	}
+	// ck1crs: a scheduled request for this same version that the install did
+	// not run (offline repair: the scheduled upgrade could not download, see
+	// dispatchInstallStateWithLock) cannot be both installed and superseded;
+	// it is one row per commit. The row ends completed, because this version is
+	// installed, with its recreate request cleared. The state log records the
+	// transition scheduled -> completed under ./sb install, which shows the
+	// request was not run as an upgrade.
+	var unrunScheduledRecreate, unrunScheduled bool
+	if err := tx.QueryRow(ctx,
+		`SELECT recreate FROM public.upgrade WHERE commit_sha = $1 AND state = 'scheduled' FOR UPDATE`,
+		sha).Scan(&unrunScheduledRecreate); err == nil {
+		unrunScheduled = true
+		if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', $1, true)`, installActor); err != nil {
+			return err
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("read scheduled request for the installed version: %w", err)
+	}
 	var rowJSON string
 	err = tx.QueryRow(ctx,
 		`INSERT INTO public.upgrade (
@@ -4078,6 +4101,7 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 		   error = NULL,
 		   rolled_back_at = NULL,
 		   dismissed_at = NULL,
+		   recreate = CASE WHEN upgrade.state = 'scheduled' THEN false ELSE upgrade.recreate END,
 		   docker_images_status = 'ready',
 		   release_builds_status = 'ready',
 		   commit_version = COALESCE(EXCLUDED.commit_version, upgrade.commit_version),
@@ -4095,6 +4119,11 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 		upgrade.ClassifyReleaseShape(version).ReleaseStatus(),
 		logRelPath).Scan(&rowJSON)
 	unchanged := errors.Is(err, pgx.ErrNoRows)
+	if unrunScheduled && err == nil {
+		if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', '', true)`); err != nil {
+			return err
+		}
+	}
 	if err != nil && !unchanged {
 		// A9: POST_COMPLETION_UPGRADE_ROW_INSERT_SUCCEEDS
 		log.Printf("Could not record completed installation: %v", err)
@@ -4143,6 +4172,13 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 	}
 	if retired.RowsAffected() > 0 {
 		fmt.Printf("  Superseded %d interrupted upgrade attempt(s) after successful install\n", retired.RowsAffected())
+	}
+	if unrunScheduled {
+		what := "scheduled upgrade"
+		if unrunScheduledRecreate {
+			what = "scheduled recreate"
+		}
+		fmt.Printf("  The %s of %s was not run: this install repaired the installation as it is. Schedule it again to run it.\n", what, version)
 	}
 	if supersededScheduled.RowsAffected() > 0 {
 		fmt.Printf("  Superseded %d scheduled upgrade(s) this install did not run; schedule again to run one\n", supersededScheduled.RowsAffected())
