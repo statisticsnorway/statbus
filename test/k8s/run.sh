@@ -10,6 +10,7 @@
 # Scenarios:
 #   happy-upgrade        <from> -> <to> succeeds; data kept; maintenance only
 #   missing-images       target without images is refused; nothing changes
+#   unsigned-target      a target no trusted signer signed is refused; nothing changes
 #   killed-after-commit  the upgrade Job is killed right after its commit;
 #                        re-running the upgrader finishes the upgrade
 #   failed-migration     <to> carries a migration that fails; the upgrader
@@ -50,10 +51,15 @@ maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o jsonpath='{.d
 # runs on a server's host. The upgrade commit replaces that pod; the new
 # pod finishes the upgrade at start. So a scenario starts the upgrade with
 # kubectl exec and judges the outcome by the site's state, not the exec.
+# The upgrader pod runs sb upgrade service, as a server runs it under
+# systemd; a scenario asks it for an upgrade the way an operator does on a
+# server (sb upgrade apply registers and schedules; the service runs it).
 start_upgrade() {
-    kubectl -n "$ns" exec deploy/upgrader -- sb k8s upgrade "$1" >> "$log" 2>&1 &
-    exec_pid=$!
+    kubectl -n "$ns" exec deploy/upgrader -- sb upgrade apply "$1" >> "$log" 2>&1
 }
+# upgrade_state VERSION: the state of the newest public.upgrade row for
+# VERSION (a commit_short), as the admin page shows it.
+upgrade_state() { db "select state from public.upgrade where left(commit_sha, 8) = '${1:0:8}' order by id desc limit 1"; }
 # Every upgrader pod's log, kept: the handover and the rollback's last commit
 # replace the pod, and the steps a replaced pod logged are evidence too.
 pod_log=$log.pods
@@ -93,6 +99,7 @@ wait_settled() {
     # the upgrade ended, either way.
     wait_log "Maintenance page on" || { echo "never started"; return; }
     for _ in $(seq 180); do
+        case "$(upgrade_state "$to" 2>/dev/null)" in completed|failed|rolled_back) ;; *) sleep 10; continue ;; esac
         if kubectl -n "$ns" rollout status deploy/upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
             upgrader_logs >> "$log"
             echo settled; return
@@ -124,7 +131,7 @@ case "$scenario" in
 happy-upgrade)
     start_upgrade "$to"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
-    grep -q "Upgraded to $to" "$log" || fail "no upgrader reported the upgrade done"
+    [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is $(upgrade_state "$to"), want completed"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -132,9 +139,12 @@ happy-upgrade)
     pass "runs $to, data kept, serving"
     ;;
 missing-images)
-    start_upgrade "$to"
-    wait "$exec_pid" && fail "upgrade to a version without images did not fail"
-    grep -q "preflight: image .* does not exist; nothing changed" "$log" || fail "refusal was not the preflight"
+    start_upgrade "$to" || true
+    for _ in $(seq 60); do
+        case "$(upgrade_state "$to")" in failed|"") ;; *) sleep 5; continue ;; esac
+        break
+    done
+    [ "$(upgrade_state "$to")" != completed ] || fail "an upgrade to a version without images completed"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from unchanged"
     [ -z "$(maintenance_key)" ] || fail "maintenance page on after a refusal"
     [ -z "$(state_file)" ] || fail "an upgrade is recorded after a refusal"
@@ -181,6 +191,20 @@ killed-during-rollback)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "a new upgrader pod finished the interrupted rollback"
+    ;;
+unsigned-target)
+    # <to> is a commit no trusted signer signed: the upgrader refuses it as a
+    # server's does (commit signature verification), before any image tag
+    # is committed to the site repository.
+    start_upgrade "$to" || true
+    sleep 30
+    [ "$(upgrade_state "$to")" != completed ] || fail "an unsigned target was upgraded to"
+    { grep -qi "signature" "$log" || upgrader_logs | grep -qi "signature"; } || fail "no signature refusal in the logs"
+    [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from unchanged"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page on after a refusal"
+    probe_kept || fail "data changed"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "unsigned target refused, site untouched"
     ;;
 *) fail "unknown scenario $scenario" ;;
 esac

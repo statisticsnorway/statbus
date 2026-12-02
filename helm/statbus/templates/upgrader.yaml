@@ -54,8 +54,11 @@ spec:
             - |
               cp /project-files/.env /project-files/.env.credentials /statbus/
               [ -f /project-files/.users.yml ] && cp /project-files/.users.yml /statbus/
-              exec sb k8s upgrader-serve
+              exec sb upgrade service
           env:
+            # sb upgrade service drives the site repository and the cluster
+            # (cli/cmd/upgrade_k8s.go), not Docker under systemd.
+            - {name: STATBUS_PLATFORM, value: kubernetes}
             - {name: STATBUS_SITE_REPO, value: {{ required "upgrader.repo is required" .repo | quote }}}
             - {name: STATBUS_GITOPS, value: {{ default "argocd" .gitops | quote }}}
             - {name: SITE_URL, value: {{ required "upgrader.siteURL is required" .siteURL | quote }}}
