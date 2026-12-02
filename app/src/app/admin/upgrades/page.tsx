@@ -96,6 +96,8 @@ export interface Upgrade {
   release_status: "commit" | "prerelease" | "release";
   display_name: string;
   display_state: string;
+  /** Who scheduled it most recently (public.scheduled_by): an email, an operator or upgrade-service, or unknown; null if never scheduled. */
+  scheduled_by: string | null;
   state: UpgradeState;
   summary: string;
   changes: string | null;
@@ -299,7 +301,7 @@ export default function UpgradesPage() {
   const runningIdentity = useAtomValue(runningIdentityAtom);
   const { data: currentRows } = useSWR<Upgrade[]>(
     artifactSHA
-      ? `/rest/upgrade?select=*,display_name,display_state&commit_sha=eq.${artifactSHA}`
+      ? `/rest/upgrade?select=*,display_name,display_state,scheduled_by&commit_sha=eq.${artifactSHA}`
       : null,
     fetcher,
     { refreshInterval: 30000, revalidateOnFocus: true }
@@ -312,10 +314,10 @@ export default function UpgradesPage() {
     error,
     mutate,
   } = useSWR<Upgrade[]>(
-    // display_name + display_state are PostgREST computed columns (functions
-    // taking the row type) — must be listed explicitly in select; select=*
-    // only covers real + GENERATED columns.
-    "/rest/upgrade?select=*,display_name,display_state&order=committed_at.desc&limit=100",
+    // display_name, display_state and scheduled_by are PostgREST computed
+    // columns (functions taking the row type) — must be listed explicitly in
+    // select; select=* only covers real + GENERATED columns.
+    "/rest/upgrade?select=*,display_name,display_state,scheduled_by&order=committed_at.desc&limit=100",
     fetcher,
     {
       // Poll fast (3s) when an upgrade is active, slow (30s) otherwise.
@@ -1043,12 +1045,7 @@ function RunningCard({
               Committed: {new Date(row.committed_at).toLocaleDateString()}
             </span>
           )}
-          {row?.scheduled_at && (
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              Scheduled: {new Date(row.scheduled_at).toLocaleString()}
-            </span>
-          )}
+          {row && <ScheduledLine upgrade={row} />}
           {row?.completed_at && (
             <span className="flex items-center gap-1">
               <CheckCircle2 className="h-3 w-3 text-green-600" />
@@ -1254,6 +1251,22 @@ function upgradeVersionHref(u: Upgrade): string {
   return u.commit_tags.includes(u.display_name)
     ? `${repo}/releases/tag/${u.display_name}`
     : `${repo}/commit/${u.commit_sha}`;
+}
+
+/**
+ * When an upgrade was scheduled and by whom (68sey5): the signed-in user's
+ * email, the operator or service that scheduled it, or unknown, as
+ * public.scheduled_by reads it from the upgrade's state log.
+ */
+function ScheduledLine({ upgrade: u }: { upgrade: Upgrade }) {
+  if (!u.scheduled_at) return null;
+  return (
+    <span className="flex items-center gap-1">
+      <Calendar className="h-3 w-3" />
+      Scheduled: {new Date(u.scheduled_at).toLocaleString()}
+      {u.scheduled_by && <> by {u.scheduled_by}</>}
+    </span>
+  );
 }
 
 /**
@@ -1463,12 +1476,7 @@ function UpgradeCard({
           <span>
             Committed: {new Date(u.committed_at).toLocaleDateString()}
           </span>
-          {u.scheduled_at && (
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3 w-3" />
-              Scheduled: {new Date(u.scheduled_at).toLocaleString()}
-            </span>
-          )}
+          <ScheduledLine upgrade={u} />
           {u.completed_at && (
             <span className="flex items-center gap-1">
               <CheckCircle2 className="h-3 w-3 text-green-600" />

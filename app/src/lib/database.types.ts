@@ -15954,6 +15954,12 @@ export type Database = {
         Args: Record<string, never>
         Returns: Record<string, unknown>[]
       },
+      scheduled_by: {
+        Args: {
+          u?: Database["public"]["Tables"]["upgrade"]["Row"]
+        }
+        Returns: string
+      },
       secondary_activity_category: {
         Args: {
           statistical_unit?: Database["public"]["Tables"]["statistical_unit"]["Row"]

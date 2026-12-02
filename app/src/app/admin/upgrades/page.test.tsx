@@ -21,10 +21,10 @@ import type { SystemInfoRow } from "./install-failure-banner";
 const RUNNING_SHA = "bce5bf39b73fcb87ee55900fab927c36872e23c0";
 
 const LIST_KEY =
-  "/rest/upgrade?select=*,display_name,display_state&order=committed_at.desc&limit=100";
+  "/rest/upgrade?select=*,display_name,display_state,scheduled_by&order=committed_at.desc&limit=100";
 const SYSTEM_INFO_KEY = "/rest/system_info";
 const currentKey = (sha: string) =>
-  `/rest/upgrade?select=*,display_name,display_state&commit_sha=eq.${sha}`;
+  `/rest/upgrade?select=*,display_name,display_state,scheduled_by&commit_sha=eq.${sha}`;
 
 function makeUpgrade(overrides: Partial<Upgrade>): Upgrade {
   return {
@@ -35,6 +35,7 @@ function makeUpgrade(overrides: Partial<Upgrade>): Upgrade {
     release_status: "commit",
     display_name: "edge commit",
     display_state: "Available",
+    scheduled_by: null,
     state: "available",
     summary: "",
     changes: null,
@@ -340,4 +341,28 @@ test("the serving card and an upgrade card show a Release notes link for a tagge
     );
   expect(html).toMatch(releaseNotes("v2026.10.0-rc.20"));
   expect(html).toMatch(releaseNotes("v2026.10.1"));
+});
+
+// 68sey5: the serving card and an upgrade card name who scheduled the upgrade
+// beside when (public.scheduled_by from the state log).
+test("the serving card and an upgrade card name who scheduled the upgrade", () => {
+  const served = { ...runningRow, scheduled_by: "erik@example.org" };
+  const scheduled = makeUpgrade({
+    id: 227602,
+    commit_sha: "d".repeat(40),
+    committed_at: "2026-10-09T09:00:00Z",
+    commit_tags: ["v2026.10.1-rc.01"],
+    release_status: "prerelease",
+    display_name: "v2026.10.1-rc.01",
+    display_state: "Scheduled",
+    state: "scheduled",
+    scheduled_at: "2026-10-09T10:00:00Z",
+    scheduled_by: "operator-445",
+  });
+  const html = renderPage({
+    currentRows: [served],
+    rows: [scheduled, served],
+  });
+  expect(html).toMatch(/Scheduled: [^<]+ by erik@example\.org</);
+  expect(html).toMatch(/Scheduled: [^<]+ by operator-445</);
 });
