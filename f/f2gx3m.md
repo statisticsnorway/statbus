@@ -39,7 +39,7 @@ Owner request 1 (2026-11-26 21:15). Image paste-1540.png (jo.statbus.org/establi
 - [x] [Owner] plays the ticket back and approves the plan before work starts; answer recorded in Notes
 - [x] A SQL test reproduces jo's case for both Employees and Turnover: it fails on master and passes after the fix
 - [x] An import row whose birth_date is in a later year than its valid_from is refused with an error naming both dates; a birth_date later in the same year is accepted
-- [ ] On a copy of jo's data, Drill Down Norway AS's legal unit total equals its own value plus its existing establishments' values for Frame 2023
+- [ ] ~~On a copy of jo's data, Drill Down Norway AS's legal unit total equals its own value plus its existing establishments' values for Frame 2023~~ (not relevant: Owner 2026-12-02 19:05: closed on proof in principle. jo was reloaded for another demo before the check was made (establishment 89 Not Found, no 'Drill Down' unit; jo on v2026.11.7). SQL test 415 rebuilds jo's case (red on the old code, green after) and the counting fix shipped in v2026.11.7., flamingo, 2026-12-02)
 
 ## Requests
 - 2026-11-26T21:15 request 1 by jhf:
