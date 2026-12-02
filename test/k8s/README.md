@@ -87,6 +87,11 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | argo | killed-after-commit (commit per step) | 47bcecfe -> 798e32fa | PASS: pod killed after the pivot, the next resumed at db-up |
 | 2026-12-02 | argo | failed-migration (commit per step) | 798e32fa -> 3021c834 | PASS: migrate-up failed in the pod, rollback (old version all off, upgrader pinned), restore, all on, upgrader handed back. A first run was judged by a log follower that missed a pod still starting; run.sh now follows only running pods |
 | 2026-12-02 | argo | killed-during-rollback (commit per step) | 798e32fa -> 3021c834 | PASS: the next pod resumed at step rollback, restored, finished |
+| 2026-12-02 | flux | missing-images (commit per step) | 798e32fa -> deadbeef | PASS |
+| 2026-12-02 | flux | happy-upgrade (commit per step) | 798e32fa -> 47bcecfe | PASS |
+| 2026-12-02 | flux | killed-after-commit (commit per step) | 47bcecfe -> 798e32fa | PASS |
+| 2026-12-02 | flux | failed-migration (commit per step) | 798e32fa -> 3021c834 | PASS |
+| 2026-12-02 | flux | killed-during-rollback (commit per step) | 798e32fa -> 3021c834 | PASS |
 
 ## Not covered yet
 
