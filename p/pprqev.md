@@ -41,5 +41,6 @@ public.reset(confirmed, scope) (SECURITY DEFINER since vhz18x, admin only) today
 ## Notes
 
 
+Delegated 2026-12-02 18:53 to a worker in statbus_a (freed by flamingo, on master 95f8f4f9b). Stopping a job (hzxry8) follows in the same slot, sharing the interrupt mechanism.
 ## History
 - 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
