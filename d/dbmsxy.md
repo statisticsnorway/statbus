@@ -12,10 +12,14 @@ created: 2026-11-21
 updated: 2026-11-21
 doing_since: "2026-11-28T19:34"
 doing_with: "7dw69p"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+asked_what: "Locations in one merge: a column the file does not give must stay untouched, so the merge leaves it out, as for units. A location's country is required and has no default, so a file without a country column cannot leave it out: a new location needs one, and under Empty clears a blank would clear the stored country. Shall location.country_id get a column default, the installation's country (settings), as status got the default status? Then a file without a country column leaves stored countries alone and a new location takes the installation's country, which is what analysis does today. The other way is two merges for locations (create, then change). I recommend the default."
+asked_for: "jhf"
+asked_since: "2026-12-02T01:56"
+asked_by: "rabbit"
 ---
 
 ## Goal
@@ -106,6 +110,8 @@ Related: 6btpmz (unit notes, waits on this), qtx2xm (same rules for edits and im
   Building 1b: the status column default works, but sql_saga doesn't merge the stretch it adds with an equal neighbour. Example: a unit stored 2023-01–06 (active). A file row for 2023-07–09 without a status column now gives two stretches, 2023-01–06 and 2023-07–09, both active, where today there is one (tests 304, 307). The cause: sql_saga compares the added stretch without the column default it then fills in (tmp/r2/coalesce-proto.log). I propose fixing it in sql_saga: when it adds a stretch, it fills columns the source leaves out from their defaults before comparing with its neighbours. Then StatBus needs nothing extra. Shall I make that change in ~/ssb/sql_saga (with its test), or do you want to do it?
   answered 2026-12-01T22:08 by rabbit:
     Owner 2026-12-01 22:07: (a) fix in sql_saga. Filed sql_saga hug task 4e3hxk (~/ssb/sql_saga); an agent there picks it up. dbmsxy 1b waits for its tagged release, then pin it in postgres/Dockerfile.
+- 2026-12-02T01:56 question 5 by rabbit to jhf:
+  Locations in one merge: a column the file does not give must stay untouched, so the merge leaves it out, as for units. A location's country is required and has no default, so a file without a country column cannot leave it out: a new location needs one, and under Empty clears a blank would clear the stored country. Shall location.country_id get a column default, the installation's country (settings), as status got the default status? Then a file without a country column leaves stored countries alone and a new location takes the installation's country, which is what analysis does today. The other way is two merges for locations (create, then change). I recommend the default.
 
 ## Notes
 
@@ -257,3 +263,4 @@ rabbit 01:54: committed 83efedcfc on review/import-columns: 1b one merge per uni
 - 2026-12-01T22:08 answered asked (question 4), by rabbit, for rabbit (doing/asked -> doing/active):
   > Building 1b: the status column default works, but sql_saga doesn't merge the stretch it adds with an equal neighbour. Example: a unit stored 2023-01–06 (active). A file row for 2023-07–09 without a status column now gives two stretches, 2023-01–06 and 2023-07–09, both active, where today there is one (tests 304, 307). The cause: sql_saga compares the added stretch without the column default it then fills in (tmp/r2/coalesce-proto.log). I propose fixing it in sql_saga: when it adds a stretch, it fills columns the source leaves out from their defaults before comparing with its neighbours. Then StatBus needs nothing extra. Shall I make that change in ~/ssb/sql_saga (with its test), or do you want to do it?
   Owner 2026-12-01 22:07: (a) fix in sql_saga. Filed sql_saga hug task 4e3hxk (~/ssb/sql_saga); an agent there picks it up. dbmsxy 1b waits for its tagged release, then pin it in postgres/Dockerfile.
+- 2026-12-02T01:56 doing/active -> doing/asked (ask)
