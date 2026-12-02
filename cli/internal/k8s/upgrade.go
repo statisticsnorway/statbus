@@ -50,6 +50,14 @@ type Upgrade struct {
 	Maint     Maintenance
 	Timeout   time.Duration
 	Log       io.Writer
+	// ChartFrom writes the chart of version into repo/chart. The upgrader
+	// runs from the target's image, which carries its chart, so the version
+	// and the chart change in one commit. For a rollback to the version
+	// before, the chart comes back from Git history instead (nil here for
+	// that call is not possible; see Rollback).
+	ChartFrom func(version, repo string) error
+
+	upgradeRev string
 }
 
 // GitOps is the tool that applies the site repository (Argo CD or Flux).
@@ -108,6 +116,7 @@ func (u *Upgrade) Run() error {
 		_ = u.Maint.Off()
 		return fmt.Errorf("commit: %w (nothing changed)", err)
 	}
+	u.upgradeRev = rev
 	u.logf("Committed %s as %s", u.Target, rev)
 	if err := u.converge(rev); err != nil {
 		u.logf("Upgrade failed: %v", err)
@@ -129,7 +138,7 @@ func (u *Upgrade) Rollback(from string) error {
 	if err := u.GitOps.Unstick(); err != nil {
 		u.logf("Ending the stuck sync: %v (continuing)", err)
 	}
-	rev, err := u.commitVersion(from, fmt.Sprintf("rollback %s -> %s", u.Target, from))
+	rev, err := u.revert(fmt.Sprintf("rollback %s -> %s", u.Target, from))
 	if err != nil {
 		return fmt.Errorf("revert commit: %w", err)
 	}
@@ -277,7 +286,45 @@ func (u *Upgrade) commitVersion(version, msg string) (string, error) {
 		if err := SetCommitShort(u.RepoDir, version); err != nil {
 			return "", err
 		}
-		if _, err := u.git("-c", "user.name=statbus-upgrader", "-c", "user.email=upgrader@statbus", "commit", "-q", "-m", msg, "--", ValuesFile); err != nil {
+		paths := []string{ValuesFile}
+		if u.ChartFrom != nil {
+			if err := u.ChartFrom(version, u.RepoDir); err != nil {
+				return "", fmt.Errorf("chart of %s: %w", version, err)
+			}
+			paths = append(paths, "chart")
+		}
+		if _, err := u.git(append([]string{"add", "-A", "--"}, paths...)...); err != nil {
+			return "", err
+		}
+		if _, err := u.git("-c", "user.name=statbus-upgrader", "-c", "user.email=upgrader@statbus", "commit", "-q", "-m", msg); err != nil {
+			return "", err
+		}
+		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
+			return u.git("rev-parse", "HEAD")
+		} else {
+			u.logf("Push attempt %d rejected (%v); rebasing", attempt, err)
+			if _, rerr := u.git("reset", "-q", "--hard", "HEAD~1"); rerr != nil {
+				return "", rerr
+			}
+		}
+	}
+	return "", fmt.Errorf("push rejected 5 times")
+}
+
+// revert undoes the upgrade commit (version and chart together) with a new
+// commit, rebasing onto a concurrent push.
+func (u *Upgrade) revert(msg string) (string, error) {
+	if u.upgradeRev == "" {
+		return "", fmt.Errorf("no upgrade commit to revert")
+	}
+	for attempt := 1; attempt <= 5; attempt++ {
+		if _, err := u.git("pull", "-q", "--rebase"); err != nil {
+			return "", err
+		}
+		if _, err := u.git("-c", "user.name=statbus-upgrader", "-c", "user.email=upgrader@statbus", "revert", "--no-edit", u.upgradeRev); err != nil {
+			return "", err
+		}
+		if _, err := u.git("commit", "--amend", "-q", "-m", msg); err != nil {
 			return "", err
 		}
 		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
