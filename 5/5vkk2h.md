@@ -1,15 +1,20 @@
 ---
 id: 5vkk2h
 title: "Deleting a user removes them when they left no traces, else offers to deactivate"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T10:32"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ Today: public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refre
 ## Notes
 
 Owner 10:31 on force delete: not built. Editing rows require a user (edit_by_user_id NOT NULL, ON DELETE RESTRICT on 15 tables), so a forced removal would have to hand the user's edits to someone else or delete them; if it is ever truly needed, anonymise the deactivated account by hand instead (clear its name and email, keep the row the edits point to). The app offers Delete (no traces) or Deactivate (traces) only.
+
+
+## History
+- 2026-12-02T10:32 todo -> doing/active (take)
