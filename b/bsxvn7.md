@@ -65,6 +65,7 @@ check 4: Local slot's Norway copy (job 13 = Erik's legal_unit_job_provided, 5 ro
 rabbit 02:40: committed 60debc837 on review/import-columns (not on master: lands with the branch after the owner's review). Checks 2-4 ticked with evidence.
 check 4: Owner 14:43 in Firefox (local): job with data source brreg chosen, file tax_ident,data_source_code with one empty cell and one skatt, Update only: Data Source facet shows brreg 8 and skatt 10 — the empty cell took the job's brreg, the file's skatt won. 'Nice'.
 Owner 14:43 approved in Firefox: 'Nice' (Data Source facet brreg 8, skatt 10 after the demo job).
+landed 3bfc85e on master 2026-12-02: db: an import job's chosen data source fills every row whose file gives none…
 ## History
 - 2026-11-29T01:35 todo -> todo/design (ask)
 - 2026-11-29T01:36 asked question 2 of jhf, 2 open (todo/design -> todo/design)

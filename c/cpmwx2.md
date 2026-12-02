@@ -55,5 +55,6 @@ check 4: test/sql/446 (446.1-446.6): clone_settings copies definition, time fram
 check 5: test/sql/446: clone_settings_and_upload carries those settings plus the file columns and every upload row; import_job_clone is dropped (7d9f42704). Green.
 check 6: Palette 'Clone settings…' / 'Clone settings and upload…'; app/tests/e2e/command-palette-clone.spec.ts asserts comment, data source, review (Enter keeps the source's, a click picks another) and rows; 2 passed on f93f08671. Owner approved both in Firefox 12:29 (spinner, data page waits, review highlight).
 Owner 12:29: both clones approved in Firefox, and the highlight of the source job's review mode is the right default.
+landed 52ddb1e on master 2026-12-02: db, app: a job is cloned with its settings, or with its settings and its upload…
 ## History
 - 2026-12-02T00:57 todo -> doing/active (take with dbmsxy)
