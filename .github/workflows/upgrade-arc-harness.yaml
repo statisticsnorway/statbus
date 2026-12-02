@@ -737,7 +737,7 @@ jobs:
         id: freshness
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ needs.discover.outputs.candidate }}
+          candidate-ref: ${{ github.ref_name }}
           scenario: ${{ matrix.scenario }}
 
       - name: Install LXD fleet box key

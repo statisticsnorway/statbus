@@ -59,7 +59,7 @@ jobs:
         id: freshness
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ steps.candidate.outputs.candidate }}
+          candidate-ref: ${{ github.ref_name }}
           scenario: lxd-fleet
       - name: Wait only for a DIFFERENT candidate on the box (bounded 20 minutes)
         id: drain
@@ -95,7 +95,7 @@ jobs:
         if: steps.freshness.outputs.superseded != 'true'
         uses: ./.github/actions/scenario-superseded
         with:
-          candidate-ref: ${{ steps.candidate.outputs.candidate }}
+          candidate-ref: ${{ github.ref_name }}
           scenario: lxd-fleet-after-wait
       - name: Ramp warm box
         id: ramp

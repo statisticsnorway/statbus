@@ -237,8 +237,14 @@ func TestHarnessDomainValidationPrecedesCoverageAndPaidEligibility_STATBUS352(t 
 
 	t.Run("LXD fault fleet is a full-suite gate without a subset selector", func(t *testing.T) {
 		doc := workflowDoc(t, ".github/workflows/lxd-fleet.yaml")
-		if _, ok := doc["on"].(map[string]any)["workflow_dispatch"].(map[string]any)["inputs"]; ok {
-			t.Fatal("LXD gate must not expose a subset input")
+		// Its only inputs name the ladder's FROM and TO refs (5y6670); a
+		// scenario-subset input would let a partial run pass as the gate.
+		if inputs, ok := doc["on"].(map[string]any)["workflow_dispatch"].(map[string]any)["inputs"].(map[string]any); ok {
+			for name := range inputs {
+				if name != "from" && name != "to" {
+					t.Fatalf("LXD gate must not expose a subset input, got %q", name)
+				}
+			}
 		}
 		steps := jobSteps(t, ".github/workflows/lxd-fleet.yaml", "parity")
 		final := steps[len(steps)-1]["run"].(string)
