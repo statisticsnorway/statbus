@@ -5,7 +5,7 @@ metadata:
   name: worker
   labels: {{- include "statbus.labels" (dict "name" "worker") | nindent 4 }}
 spec:
-  replicas: 1
+  replicas: {{ include "statbus.replicas" (dict "root" . "name" "worker") }}
   strategy: {type: Recreate}
   selector:
     matchLabels: {{- include "statbus.labels" (dict "name" "worker") | nindent 6 }}

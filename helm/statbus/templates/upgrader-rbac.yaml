@@ -1,8 +1,7 @@
 # The in-cluster upgrader's permissions (design D5). It runs `sb k8s
-# upgrade` as a Job of the target version's db image (see doc/kubernetes-
-# install.md, "Upgrade"). Inside the site namespace it may read the pods and
-# Jobs it waits on, delete db-0 when a rollback finds it stuck on a failed
-# version, and set the maintenance marker. Patching the GitOps object lives
+# upgrade` in the upgrader pod (see doc/kubernetes-install.md, "Upgrade").
+# Inside the site namespace it may read the pods and workloads it waits on
+# and set the maintenance marker. Patching the GitOps object lives
 # in that tool's namespace and is granted there by the cluster administrator
 # (sb k8s grants; cli/internal/k8s/grants/).
 apiVersion: v1
@@ -20,15 +19,8 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list]
-  - apiGroups: [""]
-    resources: [pods]
-    resourceNames: [db-0]
-    verbs: [delete]
-  - apiGroups: [batch]
-    resources: [jobs]
-    verbs: [get, list]
-  # Without the grant in the GitOps namespace the upgrader judges what was
-  # applied from the workloads themselves (cli/internal/k8s siteRuns).
+  # Each step's commit is judged applied from the workloads themselves
+  # (cli/internal/k8s waitRunning).
   - apiGroups: [apps]
     resources: [deployments, statefulsets]
     verbs: [get]

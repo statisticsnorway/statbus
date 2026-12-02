@@ -164,6 +164,61 @@ func SetValue(repo, key, value string) error {
 	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0644)
 }
 
+// RemoveValue deletes a top-level scalar key of values-site.yaml.
+func RemoveValue(repo, key string) error {
+	path := filepath.Join(repo, ValuesFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var lines []string
+	for _, l := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
+		if !strings.HasPrefix(l, key+":") {
+			lines = append(lines, l)
+		}
+	}
+	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0644)
+}
+
+// SetRunning sets running.<service> (true or false) in values-site.yaml:
+// the site's named switch per service (owner decision 2026-12-02, option
+// A). The block is kept as the last top-level key, one line per service, so
+// the upgrader's commits change exactly the lines they mean.
+func SetRunning(repo, service string, on bool) error {
+	path := filepath.Join(repo, ValuesFile)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	state := map[string]string{}
+	var order []string
+	var rest []string
+	in := false
+	for _, l := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
+		if l == "running:" {
+			in = true
+			continue
+		}
+		if in && strings.HasPrefix(l, "  ") {
+			k, v, _ := strings.Cut(strings.TrimSpace(l), ":")
+			state[k] = strings.TrimSpace(v)
+			order = append(order, k)
+			continue
+		}
+		in = false
+		rest = append(rest, l)
+	}
+	if _, ok := state[service]; !ok {
+		order = append(order, service)
+	}
+	state[service] = fmt.Sprint(on)
+	rest = append(rest, "running:")
+	for _, k := range order {
+		rest = append(rest, fmt.Sprintf("  %s: %s", k, state[k]))
+	}
+	return os.WriteFile(path, []byte(strings.Join(rest, "\n")+"\n"), 0644)
+}
+
 // CommitShort reads the version from values-site.yaml.
 func CommitShort(repo string) (string, error) {
 	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))

@@ -13,10 +13,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/spf13/cobra"
 	"github.com/statisticsnorway/statbus/cli/internal/config"
-	"github.com/statisticsnorway/statbus/cli/internal/dbsupervise"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
+	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
 var k8sNamespace string
@@ -140,14 +142,13 @@ from the same repository, or by ./sb k8s helm for a cluster without one.`,
 }
 
 var (
-	k8sUpgradeRepo      string
-	k8sUpgradeGitOps    string
-	k8sUpgradeTimeout   time.Duration
-	k8sUpgradeSiteURL   string
-	k8sUpgradeRegistry  string
-	k8sUpgradeSource    string
-	k8sUpgradeDataDir   string
-	k8sUpgradeBackupDir string
+	k8sUpgradeRepo     string
+	k8sUpgradeGitOps   string
+	k8sUpgradeTimeout  time.Duration
+	k8sUpgradeSiteURL  string
+	k8sUpgradeRegistry string
+	k8sUpgradeSource   string
+	k8sUpgradeDataDir  string
 )
 
 func envOr(key, def string) string {
@@ -157,9 +158,11 @@ func envOr(key, def string) string {
 	return def
 }
 
-// k8sUpgrader builds the upgrader as the upgrader pod runs it: the db's
-// volumes mounted at the db's paths, the site repository from the pod's
-// environment, the target's chart fetched from the StatBus repository.
+// k8sUpgrader builds the upgrader as the upgrader pod runs it: project
+// directory /statbus (its tmp/ is the data volume's statbus-tmp/, holding the
+// upgrade marker), the data volume at --data-dir, snapshots under $HOME as on
+// a server, the site repository from the pod's environment, the target's
+// chart fetched from the StatBus repository.
 func k8sUpgrader() (*k8s.Upgrade, error) {
 	kube, err := k8s.InCluster()
 	if err != nil {
@@ -177,6 +180,10 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 	if k8sUpgradeRepo == "" {
 		return nil, fmt.Errorf("--repo (or STATBUS_SITE_REPO) is required")
 	}
+	projDir, err := os.Getwd()
+	if err != nil {
+		return nil, err
+	}
 	return &k8s.Upgrade{
 		Kube: kube, Namespace: k8sNamespace,
 		Repo: k8sUpgradeRepo, RepoDir: filepath.Join(os.TempDir(), "site"),
@@ -188,13 +195,65 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 			}
 			return images
 		},
-		Vol:     dbsupervise.Volumes{DataDir: k8sUpgradeDataDir, BackupDir: k8sUpgradeBackupDir},
+		ProjDir: projDir, DataDir: k8sUpgradeDataDir, Home: os.Getenv("HOME"),
 		Maint:   k8s.Maintenance{Kube: kube, Namespace: k8sNamespace, SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443"},
 		Timeout: k8sUpgradeTimeout, Log: os.Stdout,
-		// The target's chart, from the StatBus repository at the target's
-		// commit, as a server fetches the target's files.
 		ChartFrom: func(version, dir string) error { return k8s.FetchChart(k8sUpgradeSource, version, dir) },
+		// The server's step 11: the same migrate.Up, whose psql sessions
+		// exempt themselves from the read-only window (migrate psqlEnv).
+		Migrate: func() error { return migrate.Up(projDir, 0, true, true) },
+		DB: func(ctx context.Context) (*pgx.Conn, error) {
+			dsn, err := migrate.AdminConnStr(projDir)
+			if err != nil {
+				return nil, err
+			}
+			conn, err := pgx.Connect(ctx, dsn)
+			if err != nil {
+				return nil, err
+			}
+			// Exempt from the read-only window, as the server's sessions.
+			if _, err := conn.Exec(ctx, "SET default_transaction_read_only = off"); err != nil {
+				conn.Close(ctx)
+				return nil, err
+			}
+			return conn, nil
+		},
 	}, nil
+}
+
+// k8sInstallStep brings the database up to this image's version when no
+// upgrade is in progress, as sb install does on a server: on a new site the
+// first upgrader pod applies every migration and creates the first users;
+// on a running site nothing is pending and it only checks.
+func k8sInstallStep(u *k8s.Upgrade) error {
+	if f, err := upgrade.ReadFlagFile(u.ProjDir); err != nil || f != nil {
+		return err
+	}
+	deadline := time.Now().Add(30 * time.Minute)
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		conn, err := u.DB(ctx)
+		if err == nil {
+			conn.Close(ctx)
+			cancel()
+			break
+		}
+		cancel()
+		if time.Now().After(deadline) {
+			return fmt.Errorf("database not reachable within 30m: %w", err)
+		}
+		time.Sleep(5 * time.Second)
+	}
+	if err := u.Migrate(); err != nil {
+		return err
+	}
+	if _, err := os.Stat(filepath.Join(u.ProjDir, ".users.yml")); err == nil {
+		if err := applyUsersYML(u.ProjDir); err != nil {
+			return fmt.Errorf("users create: %w", err)
+		}
+	}
+	fmt.Println("Database at this version (migrate up done)")
+	return nil
 }
 
 var k8sUpgradeCmd = &cobra.Command{
@@ -202,15 +261,14 @@ var k8sUpgradeCmd = &cobra.Command{
 	Short: "Upgrade this Kubernetes site to <version> (run in the upgrader pod)",
 	Long: `Runs in the upgrader pod: kubectl -n statbus exec deploy/upgrader -- sb k8s upgrade <version>.
 
-Order: check every image of <version> and its chart exist (nothing changed
-when one is missing); maintenance page on; hold PostgreSQL stopped, copy
-its data directory to the snapshot, release; commit commitShort=<version>
-and its chart to the site repository and push; wait for the GitOps tool to
-apply it and the migrate Job to succeed; maintenance page off. On a
-failure after the commit: hold PostgreSQL, revert the commit, replace a db
-pod stuck on the failed version, restore the snapshot, release,
-maintenance page off. The commit replaces the upgrader pod; the new one
-finishes the upgrade (sb k8s upgrader serve).`,
+Each runtime state change is a commit to the site repository (values
+running.<service> and commitShort), applied by the GitOps tool: preflight;
+maintenance page and read-only window on; services off; db off; snapshot
+of pgdata/; pivot commit (version and chart, all off) that hands over to
+the new version's upgrader pod; db on; sb migrate up; services on; health;
+maintenance off, window lifted. A failure after the snapshot rolls back:
+old version all off, restore, all on. Progress is the server's marker
+/statbus/tmp/upgrade-in-progress.json; every upgrader pod resumes it.`,
 	Annotations: map[string]string{"freshness_probe": "true"},
 	Args:        cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -241,6 +299,8 @@ waits for upgrades started with sb k8s upgrade in the same pod.`,
 			// Logged, not fatal: a restart loop would not finish it
 			// either. The operator reads the log and re-runs.
 			fmt.Fprintf(os.Stderr, "Resuming the upgrade failed: %v\n", err)
+		} else if err := k8sInstallStep(u); err != nil {
+			fmt.Fprintf(os.Stderr, "Install step failed: %v\n", err)
 		}
 		fmt.Println("Upgrader ready")
 		// Idle until the pod stops; upgrades run in `kubectl exec` beside it.
@@ -260,8 +320,7 @@ func init() {
 		f.StringVar(&k8sUpgradeSiteURL, "site-url", os.Getenv("SITE_URL"), "the site's public URL (maintenance page check)")
 		f.StringVar(&k8sUpgradeRegistry, "registry", "ghcr.io/statisticsnorway", "registry of the StatBus images")
 		f.StringVar(&k8sUpgradeSource, "source", "https://codeload.github.com/statisticsnorway/statbus/tar.gz", "where the chart of a version is fetched: <source>/<version> is a tar.gz of the StatBus repository")
-		f.StringVar(&k8sUpgradeDataDir, "data-dir", "/var/lib/postgresql/data/pgdata", "the db's PGDATA as mounted in this pod")
-		f.StringVar(&k8sUpgradeBackupDir, "backup-dir", "/var/lib/postgresql/backup", "the db's backup volume as mounted in this pod")
+		f.StringVar(&k8sUpgradeDataDir, "data-dir", "/var/lib/postgresql/data", "the db's data volume as mounted in this pod (pgdata/ and statbus-tmp/)")
 	}
 	k8sCmd.AddCommand(k8sUpgradeCmd, k8sUpgraderServeCmd)
 }
