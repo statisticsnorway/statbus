@@ -12,10 +12,12 @@ created: 2026-12-02
 updated: 2026-12-02
 doing_with: "pprqev"
 doing_since: "2026-12-02T20:20"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-02T21:27"
 ---
 
 ## Goal
@@ -39,7 +41,7 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 - [x] The admin page writes and recognises the simple forms, shows custom expressions in the tester, and the tester's results match import analysis for the same samples; checked in Chromium and Firefox
 - [x] SQL test: an import with values passing and failing the type's expression gives errors with the type's message in the identifier's column; red on master
 - [x] A large import with a rule set is measured against the same import without one; the cost is recorded
-- [ ] A person editing an identifier to a value failing its type's expression is refused with the type's message; an exemption records who, when and why and is listed on the type's admin page
+- [x] A person editing an identifier to a value failing its type's expression is refused with the type's message; an exemption records who, when and why and is listed on the type's admin page
 
 ## Notes
 
@@ -54,5 +56,7 @@ check 2: Test 459 (f31ae8419): preview lists stored failing values without apply
 check 4: Admin rule editor: digits exactly N / N to M written and recognised; custom explained by regexp-tree, 'cannot explain this part' for PostgreSQL-only; tester pass/fail from external_ident_value_error, the same function import analysis uses; e2e identifier-type-value-rule.spec.ts Chromium+Firefox
 check 5: Test 459: import errors in the identifier's column (tax_ident_raw) with the type's message; red before (no rule columns), green on f31ae8419
 check 6: 50k legal units: no rule 46.3/43.7 s, with ^[0-9]{9}$ 43.7/44.1 s: no measurable difference
+check 7: Test 459: person edit to a failing value refused with the type's message; exemptions record who, when, why and are listed on the type's admin page
 ## History
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
+- 2026-12-02T21:27 doing/active -> doing/review (review: hibiscus ticked the last own check)
