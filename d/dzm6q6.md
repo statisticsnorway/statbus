@@ -31,3 +31,5 @@ Owner 2026-12-02 18:14. start-postgres.sh reads /sys/fs/cgroup/memory.max and de
 - [ ] A db container started without a memory limit refuses to start with a clear error
 
 ## Notes
+
+For hibiscus (owner 2026-12-02 19:58): build on master; feat/k8s-prototype (3rpv14) rebases on it. Also FYI: e4wpqz harness fix landed on master as bb6eae09d.
