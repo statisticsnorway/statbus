@@ -31,7 +31,7 @@ Today: public.user_delete(p_user_id) sets auth.user.deleted_at and revokes refre
 ## Depends on
 
 ## Acceptance
-- [x] A SQL test shows public.user_delete removes a user with no traces (the auth.user row with its sessions and api keys gone), and for a user with an edit_by_user_id trace returns that table and count and leaves the user unchanged; public.user_deactivate then sets deleted_at and revokes the sessions
+- [x] A SQL test shows public.user_delete removes a user with no traces (the auth.user row, its refresh session and its login role gone), and for a user with an import_job trace returns that table and count and leaves the user unchanged; public.user_deactivate then sets deleted_at and revokes the sessions
 - [x] On the test slot in Chromium and Firefox, Delete on /admin/users removes a user with no traces, and for a user with traces shows what they left and deactivates on Deactivate; an e2e spec asserts both
 
 ## Notes
