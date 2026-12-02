@@ -26,6 +26,7 @@ Norwegian organisation number: digits exactly 9 plus mod 11 (weights 3 2 7 6 5 4
 
 ## Depends on
 
+- mfsh20
 ## Acceptance
 - [ ] SQL test: an import with values failing the chosen check function gives errors with the function's reason in the identifier's column; red before
 - [ ] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
