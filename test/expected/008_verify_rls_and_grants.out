@@ -149,7 +149,10 @@ DECLARE
         -- stopped referring to in admin.image_released (no grants) and delete it at
         -- commit when no unit refers to it; they only ever delete an unreferenced photo.
         'public.image_drop_released',
-        'public.image_note_released'
+        'public.image_note_released',
+        -- vhz18x: reset to factory defaults restores shipped rows, which admin.shipped_row_guard
+        -- refuses to a writer under RLS. Executable by admin_user only.
+        'public.reset'
     ];
 
     -- Upgrade: Trigger functions and RPC for upgrade service notifications

@@ -99,21 +99,28 @@ SELECT (SELECT count(*) FROM public.import_job WHERE slug = 'test_142_job') AS i
 \echo "142.5: before any reset"
 SELECT * FROM state;
 
+-- Reset runs as the admin who confirms it in the reset dialog.
 \echo "142.6: units removes the units and their import jobs, keeps Getting started and /admin"
 SAVEPOINT s_units;
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.reset(true, 'units') ? 'import_job' AS reports_import_jobs;
+RESET ROLE;
 SELECT * FROM state;
 ROLLBACK TO SAVEPOINT s_units;
 
 \echo "142.7: getting-started also empties the Getting started steps and restores the standards; /admin stays"
 SAVEPOINT s_getting_started;
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.reset(true, 'getting-started') IS NOT NULL AS reset_ran;
+RESET ROLE;
 SELECT * FROM state;
 ROLLBACK TO SAVEPOINT s_getting_started;
 
 \echo "142.8: customisation also restores every /admin system row as shipped; users stay"
 SAVEPOINT s_customisation;
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.reset(true, 'customisation') IS NOT NULL AS reset_ran;
+RESET ROLE;
 SELECT * FROM state;
 SELECT code, name, priority, enabled FROM public.external_ident_type ORDER BY priority;
 SELECT code, name, priority, enabled FROM public.stat_definition ORDER BY priority;

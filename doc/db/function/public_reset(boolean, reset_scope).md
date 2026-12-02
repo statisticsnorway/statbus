@@ -2,6 +2,8 @@
 CREATE OR REPLACE FUNCTION public.reset(confirmed boolean, scope reset_scope)
  RETURNS jsonb
  LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
     result JSONB := '{}'::JSONB;
@@ -325,6 +327,22 @@ BEGIN
     ELSE END CASE;
 
     CASE WHEN scope = 'customisation' THEN
+        -- A shipped import definition may point at a custom data source (vhz18x: a shipped data source
+        -- edited before admin.shipped_row_guard became custom, keeping its references). Before custom
+        -- data sources go, it points again at the shipped one: the same code, else the one each mode
+        -- ships with (migration 20250507000000_import_generate_default_definitions).
+        UPDATE public.import_definition AS d
+           SET data_source_id = (SELECT s.id FROM public.data_source AS s
+                                  WHERE NOT s.custom
+                                    AND s.code = COALESCE(
+                                        (SELECT s2.code FROM public.data_source AS s2 JOIN public.data_source AS c ON c.code = s2.code
+                                          WHERE c.id = d.data_source_id AND NOT s2.custom),
+                                        CASE d.mode WHEN 'establishment_informal' THEN 'census'
+                                                    WHEN 'generic_unit' THEN 'survey'
+                                                    ELSE 'nlr' END))
+         WHERE NOT d.custom
+           AND d.data_source_id IN (SELECT c.id FROM public.data_source AS c WHERE c.custom);
+
         -- data_source: custom rows removed; system rows restored as shipped
         -- (public.data_source_factory_default): edited ones updated, missing ones added.
         WITH deleted AS (

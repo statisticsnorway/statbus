@@ -208,15 +208,18 @@ SELECT * FROM state;
            1 |        1 |       1 |              1 |                  1 |                     1 | digits            | 0111           | Teeny    |                 1 | f              | Live/5        | Staff          |             0 | true/3       |          3
 (1 row)
 
+-- Reset runs as the admin who confirms it in the reset dialog.
 \echo "142.6: units removes the units and their import jobs, keeps Getting started and /admin"
 "142.6: units removes the units and their import jobs, keeps Getting started and /admin"
 SAVEPOINT s_units;
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.reset(true, 'units') ? 'import_job' AS reports_import_jobs;
  reports_import_jobs 
 ---------------------
  t
 (1 row)
 
+RESET ROLE;
 SELECT * FROM state;
  import_jobs | settings | regions | custom_sectors | custom_legal_forms | custom_activity_codes | nace_code_pattern | nace_code_0111 | tny_name | custom_unit_sizes | census_enabled | active_status | employees_name | turnover_rows | person_ident | test_users 
 -------------+----------+---------+----------------+--------------------+-----------------------+-------------------+----------------+----------+-------------------+----------------+---------------+----------------+---------------+--------------+------------
@@ -227,12 +230,14 @@ ROLLBACK TO SAVEPOINT s_units;
 \echo "142.7: getting-started also empties the Getting started steps and restores the standards; /admin stays"
 "142.7: getting-started also empties the Getting started steps and restores the standards; /admin stays"
 SAVEPOINT s_getting_started;
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.reset(true, 'getting-started') IS NOT NULL AS reset_ran;
  reset_ran 
 -----------
  t
 (1 row)
 
+RESET ROLE;
 SELECT * FROM state;
  import_jobs | settings | regions | custom_sectors | custom_legal_forms | custom_activity_codes |  nace_code_pattern   | nace_code_0111 | tny_name | custom_unit_sizes | census_enabled | active_status | employees_name | turnover_rows | person_ident | test_users 
 -------------+----------+---------+----------------+--------------------+-----------------------+----------------------+----------------+----------+-------------------+----------------+---------------+----------------+---------------+--------------+------------
@@ -243,6 +248,7 @@ ROLLBACK TO SAVEPOINT s_getting_started;
 \echo "142.8: customisation also restores every /admin system row as shipped; users stay"
 "142.8: customisation also restores every /admin system row as shipped; users stay"
 SAVEPOINT s_customisation;
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.reset(true, 'customisation') IS NOT NULL AS reset_ran;
 NOTICE:  Dropped index su_ei_person_ident_idx
 NOTICE:  Dropped index su_ei_stat_ident_idx
@@ -314,6 +320,7 @@ NOTICE:  Created indices for stat_definition turnover
  t
 (1 row)
 
+RESET ROLE;
 SELECT * FROM state;
  import_jobs | settings | regions | custom_sectors | custom_legal_forms | custom_activity_codes |  nace_code_pattern   | nace_code_0111 | tny_name | custom_unit_sizes | census_enabled | active_status | employees_name | turnover_rows | person_ident | test_users 
 -------------+----------+---------+----------------+--------------------+-----------------------+----------------------+----------------+----------+-------------------+----------------+---------------+----------------+---------------+--------------+------------

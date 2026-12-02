@@ -402,6 +402,7 @@ Trigger calling DDL procedures.
 - `public.generate_power_ident`
 - `public.image_drop_released`
 - `public.image_note_released`
+- `public.reset`
 
 ### sql_saga
 
