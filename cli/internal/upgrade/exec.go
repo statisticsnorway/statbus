@@ -1642,6 +1642,21 @@ func (r dockerRuntime) Observe(ctx context.Context) ([]ServiceState, error) {
 	return parseObservedServices(out)
 }
 
+// Apply is the server form of Runtime.Apply: `docker compose stop <Stop...>`,
+// then, when VerifyStoppedWithin is set, compose.VerifyStopped over the same
+// services.
+func (r dockerRuntime) Apply(_ context.Context, desired Desired) error {
+	if err := runCommand(r.projDir, "docker", append([]string{"compose", "stop"}, desired.Stop...)...); err != nil {
+		return &applyError{stage: applyStageStop, err: err}
+	}
+	if desired.VerifyStoppedWithin > 0 {
+		if err := compose.VerifyStopped(r.projDir, desired.Stop, desired.VerifyStoppedWithin); err != nil {
+			return &applyError{stage: applyStageVerify, err: err}
+		}
+	}
+	return nil
+}
+
 // parseObservedServices turns `docker compose ps --format json` output into
 // ServiceStates, field for field.
 func parseObservedServices(out []byte) ([]ServiceState, error) {

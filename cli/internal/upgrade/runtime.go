@@ -1,6 +1,10 @@
 package upgrade
 
-import "context"
+import (
+	"context"
+	"errors"
+	"time"
+)
 
 // Runtime is the one interface through which sb upgrade service drives the
 // platform it runs on: a server (Docker Compose, systemd) or Kubernetes.
@@ -18,6 +22,11 @@ type Runtime interface {
 	// as the platform reports it. A failure is an *observeError naming the
 	// stage that failed, so callers keep their own error texts.
 	Observe(ctx context.Context) ([]ServiceState, error)
+
+	// Apply brings the installation to the desired state and returns when
+	// it is reached or has failed. A failure is an *applyError naming the
+	// stage that failed, with the underlying error's text unchanged.
+	Apply(ctx context.Context, desired Desired) error
 
 	// Logs returns the last lines of a service's output. On a failed read it
 	// returns whatever output was captured together with the error; a
@@ -43,6 +52,45 @@ type ServiceState struct {
 	State   string
 	Image   string
 	ImageID string
+}
+
+// Desired is the state Apply brings the installation to. Step 2 group 3
+// routes the stop-and-verify sites, so it holds the services to stop; group
+// 4 adds the version and the services to start.
+type Desired struct {
+	// Stop lists the services that must not run, stopped in this order.
+	Stop []string
+	// VerifyStoppedWithin, when positive, makes Apply wait until every Stop
+	// service is observed stopped, failing once this budget is spent.
+	VerifyStoppedWithin time.Duration
+}
+
+// applyStage names where an Apply call failed.
+type applyStage int
+
+const (
+	applyStageStop   applyStage = iota // stopping the services failed
+	applyStageVerify                   // the services were not observed stopped in time
+)
+
+// applyError is an Apply failure. Its text is the underlying error's.
+type applyError struct {
+	stage applyStage
+	err   error
+}
+
+func (e *applyError) Error() string { return e.err.Error() }
+func (e *applyError) Unwrap() error { return e.err }
+
+// unwrapApplyError returns the underlying error of an *applyError, so a
+// caller that used to hold the stop or verify error directly keeps holding
+// exactly that value; any other error is returned as it is.
+func unwrapApplyError(err error) error {
+	var ae *applyError
+	if errors.As(err, &ae) {
+		return ae.err
+	}
+	return err
 }
 
 // observeStage names where an Observe call failed.

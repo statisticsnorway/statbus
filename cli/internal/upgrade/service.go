@@ -14082,10 +14082,7 @@ func (d *Service) ensureRecoveryClientsStopped(ctx context.Context, progress *Pr
 }
 
 func (d *Service) stopAndVerifyRecoveryClients(progress *ProgressLog) error {
-	stopErr := runCommand(d.projDir, "docker", append([]string{"compose", "stop"}, sourceServingClientServices...)...)
-	if stopErr == nil {
-		stopErr = compose.VerifyStopped(d.projDir, sourceServingClientServices, preRestoreStopVerifyBudget)
-	}
+	stopErr := unwrapApplyError(d.runtime().Apply(context.Background(), Desired{Stop: sourceServingClientServices, VerifyStoppedWithin: preRestoreStopVerifyBudget}))
 	if stopErr != nil {
 		if progress != nil {
 			progress.Write("  Containing application clients with docker compose stop ... failed or unverified: %v", stopErr)
@@ -14366,11 +14363,12 @@ func (d *Service) ReattemptRestore(ctx context.Context, rowID int64) error {
 	// every service is actually down before the rsync — this is STATBUS-111's
 	// own restore-broke re-attempt path, and a torn-restore under a still-live
 	// postgres is a real data-corruption pathway, not a cosmetic gap.
-	if err := runCommand(d.projDir, "docker", append([]string{"compose", "stop"}, preRestoreStopServices...)...); err != nil {
-		return fmt.Errorf("%s: stop services before database re-attempt: %w", ErrRollbackServicesNotStopped, err)
-	}
-	if err := compose.VerifyStopped(d.projDir, preRestoreStopServices, preRestoreStopVerifyBudget); err != nil {
-		return fmt.Errorf("%s: %w", ErrRollbackServicesNotStopped, err)
+	if err := d.runtime().Apply(ctx, Desired{Stop: preRestoreStopServices, VerifyStoppedWithin: preRestoreStopVerifyBudget}); err != nil {
+		var ae *applyError
+		if errors.As(err, &ae) && ae.stage == applyStageStop {
+			return fmt.Errorf("%s: stop services before database re-attempt: %w", ErrRollbackServicesNotStopped, ae.err)
+		}
+		return fmt.Errorf("%s: %w", ErrRollbackServicesNotStopped, unwrapApplyError(err))
 	}
 
 	// From here onward the authorized service-held marker belongs to the restore
@@ -14488,10 +14486,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	// yet, so nothing to unwind): bundle, callback, bring DB up so the
 	// terminal write can land, terminal write, exit — never proceed to
 	// restoreGitState/restoreDatabase on an unconfirmed stop.
-	stopErr := runCommand(projDir, "docker", append([]string{"compose", "stop"}, preRestoreStopServices...)...)
-	if stopErr == nil {
-		stopErr = compose.VerifyStopped(projDir, preRestoreStopServices, preRestoreStopVerifyBudget)
-	}
+	stopErr := unwrapApplyError(d.runtime().Apply(ctx, Desired{Stop: preRestoreStopServices, VerifyStoppedWithin: preRestoreStopVerifyBudget}))
 	if stopErr != nil {
 		progress.Write("  Stopping services before restore ... failed: %v", stopErr)
 		fmt.Fprintf(os.Stderr, "ABORT: rollback refused — %v\n", stopErr)

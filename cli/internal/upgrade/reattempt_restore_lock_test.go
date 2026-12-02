@@ -90,7 +90,7 @@ func TestReattemptRestore_GitCorruptRefusesBeforeDestructiveWorkAndRecordsFailur
 	// tentative pre-authorization marker. The final mutation is the durable
 	// authorized marker whose ordering this invariant pins.
 	authorizeMarker := strings.LastIndex(body, "d.mutateHeldFlag")
-	serviceStop := strings.Index(body, `runCommand(d.projDir, "docker"`)
+	serviceStop := strings.Index(body, `d.runtime().Apply(ctx, Desired{Stop: preRestoreStopServices`)
 	restore := strings.Index(body, "d.restoreAndFinalize(")
 	for name, idx := range map[string]int{
 		"git restore-target preflight":    preflight,
@@ -139,7 +139,7 @@ func TestReattemptRestore_AuthorizesUnderBothLocksBeforeStoppingServices(t *test
 	begin := strings.Index(body, "d.queryConn.Begin(ctx)")
 	advisory := strings.Index(body, "pg_try_advisory_xact_lock(hashtext('upgrade_daemon'))")
 	rowLock := strings.Index(body, "FOR UPDATE")
-	serviceStop := strings.Index(body, `runCommand(d.projDir, "docker"`)
+	serviceStop := strings.Index(body, `d.runtime().Apply(ctx, Desired{Stop: preRestoreStopServices`)
 	for name, idx := range map[string]int{
 		"fresh replay flock":        freshFlock,
 		"authorization transaction": begin,
