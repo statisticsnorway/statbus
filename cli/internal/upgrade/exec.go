@@ -451,7 +451,7 @@ func (d *Service) setMaintenance(active bool, content string) error {
 // SetMaintenance is the server form of Runtime.SetMaintenance: it writes or
 // removes the maintenance marker.
 func (r dockerRuntime) SetMaintenance(active bool, content string) error {
-	d := r.d
+	d := r
 	// The marker is defined at maintenance.MarkerPath; while it exists Caddy
 	// serves the maintenance page with 503 for every page.
 	file := maintenanceFlagHostPath(d.projDir)
