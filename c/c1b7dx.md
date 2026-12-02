@@ -29,13 +29,11 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 ## Acceptance
 - [ ] sb upgrade service calls one apply interface with a Docker and a Git implementation
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
-- [ ] ~~The five test/k8s gates pass on argo and flux driven by sb upgrade service, and cli/internal/k8s holds no upgrade sequence of its own~~ (not relevant: split into two checks (gates pass; cli/internal/k8s holds no sequence), task review, snail, 2026-12-02)
 - [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
 - [ ] The five test/k8s gates pass on argo and on flux driven by sb upgrade service
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
-- [ ] ~~sb k8s upgrade is gone; the k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests~~ (not relevant: split into checks 10 and 11, snail, 2026-12-02)
 - [ ] sb k8s upgrade is gone from the CLI
 - [ ] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
 
