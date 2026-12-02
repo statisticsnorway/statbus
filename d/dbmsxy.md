@@ -230,6 +230,7 @@ landed 96c1526 on master 2026-12-01: test: 401 echoes master's named \copy colum
 rabbit 00:11: defect on master found by new test 435.10: under Empty clears an empty region cell on a unit with a stored location fails the batch (clear pass nulls region_id, not region_version_id; location_region_version_consistency). Fixed with b2 (process_location one merge) in the 1b migration.
 rabbit 00:57: landed 9d4718113 on master: an import that clears a location's region also clears its region version (defect found by 435.10 on master: Empty clears + empty region cell failed the batch, location_region_version_consistency). Test 427.8 red on 96c1526f7 (tmp/r2/427-8-red.out), green after; fast + 4xx 39/39. The 1b one-merge work (with the owner's unknown-code rule built and 435.9/435.10 green on it) is parked: stash 'rabbit dbmsxy 1b units + unknown codes WIP' + tmp/r2/wip2.
 landed 9d47181 on master 2026-12-02: db: an import that clears a location's region also clears its region version…
+rabbit 01:29: sql_saga v1.16 (sabertooth, 4e3hxk) pinned locally; local+seed 1.15->1.16, check_integrity clean. With the 1b migration (renumbered 20261202012500): 304 and 307 green (were red on 1.15), 426, 427, 435 (new 435.9 unknown codes refused under upsert / warning under patch for sector, legal form, unit size, status, data source; 435.10 region and activity category; 435.11 region cleared) green.
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
