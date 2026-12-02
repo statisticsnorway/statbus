@@ -1,15 +1,21 @@
 ---
 id: 4h2hht
 title: "Identifier types validate values by a check function (delivery 2)"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T21:27"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -45,3 +51,7 @@ Prototype (hibiscus 20:59, tmp/mfsh20-mod11-probe*.sql, rolled back, slot statbu
 Owner 21:04 discussion + prototype (tmp/mfsh20-domain-probe.sql, rolled back): follow PostgreSQL's own pattern for pluggable functions (a trigger RETURNS trigger, an FDW handler RETURNS fdw_handler, a table access method RETURNS table_am_handler; CREATE TRIGGER/FDW/ACCESS METHOD then registers it and checks the type). Here: a domain public.ident_check_result over text marks a check function: (value text) RETURNS ident_check_result, in any schema, no naming convention needed; the admin page lists pg_proc where prorettype = that domain and the single arg is text; choosing one per type is the registration. COMMENT ON FUNCTION explains what the check is about: shown on the admin page and with the failing value on the import job (the returned text says what is wrong with this value, the comment says what the check is). Same speed as text return (0.91 s over 1.96M, still inlined). The UI never calls check functions directly: public RPCs (list functions with comments, test sample values for a type) wrap them, so the functions need not be exposed through PostgREST.
 
 Delegated 2026-12-02 21:27 to stallion in statbus_b. mod97 variant waits for the owner's real pairs; mod 11 and Luhn first.
+
+
+## History
+- 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
