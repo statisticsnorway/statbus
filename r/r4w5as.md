@@ -19,7 +19,7 @@ A user updates existing units from a file through one Import entry, choosing leg
 Owner 2026-12-02 13:18: updating units is its own task, not a mode hidden in a definition list; Erik's coordinates file and partial updates need it.
 
 ## Principle
-Each choice is a shipped update-only definition (strategy update_only): a twin per unit definition, and the combined generic_unit one for both. The screen reuses the upload page's Simple and Advanced choices. No unit is created.
+One definition per unit type; which units a job may touch is the job's choice under Advanced on the upload page (owner 2026-12-02 13:44). Update information preselects Update only; its Both choice uses the combined generic_unit definition. No unit is created.
 
 ## Details
 Owner 13:44 replaced the twin plan: one definition per unit type, strategy chosen per job under Advanced (b8cb60264). Remaining here: the 'Update information' entry (legal units, establishments or both); the combined 'Both' needs the generic_unit definition. Shape it with the owner in Firefox first.
