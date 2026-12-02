@@ -52,7 +52,17 @@ BEGIN
         DROP TABLE IF EXISTS public.timeline_legal_unit_filtered;
         DROP TABLE IF EXISTS public.timeline_establishment_filtered;
         DROP TABLE IF EXISTS pg_temp.timesegments_filtered;
+        DROP TABLE IF EXISTS pg_temp.enterprise_filtered;
         PERFORM set_config('client_min_messages', 'notice', true);
+
+        -- The batch's enterprises, materialized and analyzed for the same reason as their segments below:
+        -- statistics on public.enterprise that undercount it (an ANALYZE after a rolled-back load leaves
+        -- reltuples 0 over full pages) planned it as one row on the inner side of a nested loop, re-reading
+        -- every enterprise per enterprise (3,000 enterprises 312 s against 2 s; ydmy4f).
+        CREATE TEMP TABLE enterprise_filtered ON COMMIT DROP AS
+        SELECT en.* FROM public.enterprise AS en WHERE en.id = ANY(v_unit_ids);
+        CREATE UNIQUE INDEX ON pg_temp.enterprise_filtered (id);
+        ANALYZE pg_temp.enterprise_filtered;
 
         -- The batch's enterprise segments, materialized and analyzed like the filtered timelines below: both
         -- joins read them once per enterprise, and statistics that undercount timesegments (a cloned database,
@@ -120,7 +130,7 @@ BEGIN
                     en.edit_at,
                     en.id AS enterprise_id
                 FROM pg_temp.timesegments_filtered t
-                JOIN public.enterprise en ON t.unit_type = 'enterprise'::public.statistical_unit_type AND t.unit_id = en.id
+                JOIN pg_temp.enterprise_filtered en ON t.unit_type = 'enterprise'::public.statistical_unit_type AND t.unit_id = en.id
                 WHERE t.unit_id = ANY(v_unit_ids)
             ) ten
             -- CRITICAL FIX: Join against pre-filtered temp table instead of full timeline_legal_unit
@@ -313,7 +323,7 @@ BEGIN
                     pes.establishment_id AS primary_establishment_id,
                     plu.legal_unit_id AS primary_legal_unit_id
                 FROM pg_temp.timesegments_filtered t
-                JOIN public.enterprise en ON t.unit_type = 'enterprise'::public.statistical_unit_type AND t.unit_id = en.id
+                JOIN pg_temp.enterprise_filtered en ON t.unit_type = 'enterprise'::public.statistical_unit_type AND t.unit_id = en.id
                 -- Use temp table for primary legal unit lookup
                 LEFT JOIN LATERAL (
                     SELECT tlu_f.*
@@ -440,6 +450,7 @@ BEGIN
         DROP TABLE IF EXISTS public.timeline_legal_unit_filtered;
         DROP TABLE IF EXISTS public.timeline_establishment_filtered;
         DROP TABLE IF EXISTS pg_temp.timesegments_filtered;
+        DROP TABLE IF EXISTS pg_temp.enterprise_filtered;
         PERFORM set_config('client_min_messages', 'notice', true);
     END IF;
 END;

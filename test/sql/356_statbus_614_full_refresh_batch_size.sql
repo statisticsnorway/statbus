@@ -88,21 +88,30 @@ SELECT (SELECT count(*) FROM public.statistical_unit) AS rows_after,
 
 -- A batch of this size must not cost more than linear time in timeline_enterprise_refresh, also when the planner's
 -- statistics undercount the tables (a database cloned from a template, or analyzed while an earlier transaction held
--- its rows): the procedure reads the batch's enterprise segments into an analyzed table first. With statistics that
--- say each source table holds one row, the segments of all 3,000 enterprises were read once per enterprise
--- (4,504,500 rows, 22 s) before; the refresh reads each segment once.
-\echo "614.6 an enterprise timeline refresh of the whole batch reads each enterprise segment once, also with undercounting statistics"
-UPDATE pg_class SET reltuples = 1, relpages = greatest(relpages, 1)
+-- its rows): the procedure reads the batch's enterprises and their segments into analyzed tables first. With
+-- statistics that say each source table holds one row, the segments of all 3,000 enterprises were read once per
+-- enterprise (4,504,500 rows, 22 s) before STATBUS-614. With public.enterprise analyzed as empty over its pages, as
+-- the fast suite's shared database leaves it after earlier tests roll their loads back, the enterprises themselves
+-- were read once per enterprise (9,003,000 rows, 311 s) before ydmy4f. The refresh reads each enterprise and each
+-- segment once.
+\echo "614.6 an enterprise timeline refresh of the whole batch reads each enterprise and its segment once, also with undercounting statistics"
+UPDATE pg_class SET reltuples = CASE WHEN oid = 'public.enterprise'::regclass THEN 0 ELSE 1 END, relpages = greatest(relpages, 1)
  WHERE oid IN ('public.enterprise'::regclass, 'public.timesegments'::regclass, 'public.timeline_legal_unit'::regclass,
                'public.timeline_establishment'::regclass, 'public.timeline_enterprise'::regclass);
 CREATE TEMP TABLE timeline_enterprise_before ON COMMIT DROP AS SELECT * FROM public.timeline_enterprise;
 SELECT range_agg(int4range(id, id, '[]')) AS all_enterprises FROM public.enterprise \gset
 SELECT coalesce(sum(pg_stat_get_xact_tuples_fetched(indexrelid)), 0) AS segment_reads_before
 FROM pg_index WHERE indrelid = 'public.timesegments'::regclass \gset
+SELECT coalesce(sum(pg_stat_get_xact_tuples_fetched(indexrelid)), 0) + pg_stat_get_xact_tuples_returned('public.enterprise'::regclass)
+       AS enterprise_reads_before
+FROM pg_index WHERE indrelid = 'public.enterprise'::regclass \gset
 CALL public.timeline_enterprise_refresh(:'all_enterprises');
 SELECT (SELECT coalesce(sum(pg_stat_get_xact_tuples_fetched(indexrelid)), 0) FROM pg_index
          WHERE indrelid = 'public.timesegments'::regclass) - :segment_reads_before AS segment_rows_read,
        (SELECT count(*) FROM public.timesegments WHERE unit_type = 'enterprise') AS enterprise_segments,
+       (SELECT coalesce(sum(pg_stat_get_xact_tuples_fetched(indexrelid)), 0) + pg_stat_get_xact_tuples_returned('public.enterprise'::regclass)
+          FROM pg_index WHERE indrelid = 'public.enterprise'::regclass) - :enterprise_reads_before AS enterprise_rows_read,
+       (SELECT count(*) FROM public.enterprise) AS enterprises,
        (SELECT count(*) FROM ((TABLE public.timeline_enterprise EXCEPT ALL TABLE timeline_enterprise_before)
                               UNION ALL (TABLE timeline_enterprise_before EXCEPT ALL TABLE public.timeline_enterprise)) AS d) AS rows_changed;
 
