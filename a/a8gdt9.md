@@ -31,3 +31,5 @@ Owner 2026-12-02 09:52 (relayed by hibiscus): fold the Edit-makes-a-custom-copy 
 - [ ] Editing a shipped row in an admin page makes a custom copy: the person gives the copy its own code, the shipped row is disabled, units keep the shipped row unless the person asks to move them, and reset to factory defaults turns the shipped row back on; a Playwright test walks it on one table
 
 ## Notes
+
+Owner 2026-12-02 13:07: pressing Edit on a row StatBus provides shows a small note at the top saying it makes a custom copy; on a row that is already custom, Edit just edits it.
