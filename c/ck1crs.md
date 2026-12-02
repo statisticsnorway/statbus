@@ -1,15 +1,21 @@
 ---
 id: ck1crs
 title: "Upgrade check on a server without internet says so, and never wedges"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T19:24"
+doing_with: "pprqev"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -35,3 +41,7 @@ Timeline as the owner recalls it (to be confirmed by replication): (1) full inst
 ## Notes
 
 Replication runs on the manual box, ops/manual-box.sh (Hetzner cx33, Ubuntu 26.04, stock 'ubuntu' login): up, then setup and install by the guide (ops/manual-box.sh guide), the driver's commands in the logged tmux session that ops/manual-box.sh ssh reattaches, so the owner connects to the same session and watches. manual-box.sh has no way to cut internet yet: add one (for example 'offline' / 'online' via a Hetzner firewall that drops all egress except the operator's SSH, the way an administrator cuts a server off) as part of this task. No manual box is running now (hcloud server list). down when the session ends.
+
+
+## History
+- 2026-12-02T19:24 todo -> doing/active (take with pprqev)
