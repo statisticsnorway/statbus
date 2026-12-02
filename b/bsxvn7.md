@@ -64,6 +64,7 @@ rabbit 02:17: built in migration 20261202015927 (review/import-columns): admin.i
 check 4: Local slot's Norway copy (job 13 = Erik's legal_unit_job_provided, 5 rows), rolled back (tmp/r2/bsxvn7-job13.sql/.log): import_job_clone_settings_and_upload(13) with brreg chosen (nlr disabled here), processed: job finished, 5 rows imported, 0 errors; every data row data_source brreg; the 5 legal units carry brreg from the job's date 2026-11-07 on, and keep no data source before. no.statbus.org follows the release.
 rabbit 02:40: committed 60debc837 on review/import-columns (not on master: lands with the branch after the owner's review). Checks 2-4 ticked with evidence.
 check 4: Owner 14:43 in Firefox (local): job with data source brreg chosen, file tax_ident,data_source_code with one empty cell and one skatt, Update only: Data Source facet shows brreg 8 and skatt 10 — the empty cell took the job's brreg, the file's skatt won. 'Nice'.
+Owner 14:43 approved in Firefox: 'Nice' (Data Source facet brreg 8, skatt 10 after the demo job).
 ## History
 - 2026-11-29T01:35 todo -> todo/design (ask)
 - 2026-11-29T01:36 asked question 2 of jhf, 2 open (todo/design -> todo/design)
