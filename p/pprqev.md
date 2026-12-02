@@ -33,7 +33,7 @@ public.reset(confirmed, scope) (SECURITY DEFINER since vhz18x, admin only) today
 ## Depends on
 
 ## Acceptance
-- [ ] A test reproduces today's bad state: reset during a running import (and during a recalculation) leaves inconsistent rows or failed tasks; red on master
+- [x] A test reproduces today's bad state: reset during a running import (and during a recalculation) leaves inconsistent rows or failed tasks; red on master
 - [ ] After the fix, the same test ends with an empty, consistent register: no import jobs, no units, no pending task that refers to deleted rows, and the worker idle and healthy
 - [ ] The reset page names the work it stops before the person confirms
 - [ ] Observed on a slot: start a large import, press reset mid-processing, then a new import runs to completion
@@ -45,5 +45,6 @@ Delegated 2026-12-02 18:53 to a worker in statbus_a (freed by flamingo, on maste
 
 
 Red on master 95f8f4f9b: (a) slot a, reset as admin (role lock_timeout 8s) during a 120k-row import fails 'canceling statement due to lock timeout', nothing reset (tmp/pprqev/RED-master-reset-mid-import.txt in statbus_a). (b) test 453 (tmp/pprqev/RED-test-453-master.out): reset mid-recalculation leaves 26 unfinished analytics tasks + 3000 rows in statistical_unit_staging; the next 282-unit import ends with 3000 statistical_units (ghosts of deleted data flushed back).
+check 1: test/sql/453 red on master 95f8f4f9b: reset mid-recalculation leaves 26 unfinished analytics tasks and 3000 staged rows; next import shows 3000 statistical_units for 282 legal units; slot a reset mid-import fails on lock timeout (tmp/pprqev/RED-*)
 ## History
 - 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
