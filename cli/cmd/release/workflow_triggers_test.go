@@ -623,7 +623,7 @@ func TestImagesWorkflowCreatesDataOnlyPriorSeedWithPlaceholderCommand(t *testing
 		if step.Name != "Resolve incremental prior seed (empty when no ancestor)" {
 			continue
 		}
-		command := regexp.MustCompile(`(?m)^\s*cid="\$\(docker create "\$tag" /statbus-seed-is-data-only\)"\s*$`)
+		command := regexp.MustCompile(`(?m)^\s*cid="\$\(docker create "\$tag" /statbus-seed-is-data-only\)"(\s*&& break)?\s*$`)
 		if !command.MatchString(step.Run) {
 			t.Fatal("prior-seed extraction must give the FROM scratch data-only image an inert placeholder command")
 		}
