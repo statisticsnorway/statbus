@@ -42,5 +42,6 @@ Owner 2026-12-02 19:06 screenshot: the Identifiers button's applied badge reads 
 
 
 Delegated 2026-12-02 19:12 to a worker in statbus_test (hibiscus's slot, https://test.statbus.org:3031, next dev :3037); app-only change.
+landed d386094 on master 2026-12-02: app: search shows each identifier type's code after its name (f51dxt)
 ## History
 - 2026-12-02T19:11 todo -> doing/active (take with pprqev)
