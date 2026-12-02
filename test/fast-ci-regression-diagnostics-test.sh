@@ -241,7 +241,7 @@ assert_results sink-error
 echo 'PASS: sink errors stay failures without preventing per-test evidence recovery'
 # Declarative scheduling proof, not a claim of real GitHub artifact upload.
 ruby -ryaml -e '
-  steps = YAML.load_file(ARGV[0]).fetch("jobs").values.flat_map { |j| j.fetch("steps", []) }
+  steps = YAML.load_file(ARGV[0]).fetch("jobs").fetch("fast-tests").fetch("steps")
   capture = steps.index { |s| s["name"] == "Show regression diffs on failure" }
   upload = steps.index { |s| s["name"] == "Upload regression diagnostics" }
   cleanup = steps.index { |s| s["name"] == "Cleanup" }

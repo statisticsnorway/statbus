@@ -141,6 +141,168 @@ jobs:
             echo 'candidate=false' >> "$GITHUB_OUTPUT"
           fi
 
+  import-speed:
+    needs: classify
+    concurrency:
+      group: ${{ needs.classify.outputs.candidate == 'true' && format('import-speed-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || (github.event_name == 'pull_request' && format('import-speed-{0}', github.ref) || format('import-speed-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
+      cancel-in-progress: true
+    # v7pn9g: the import speed tests 400 and 401 on a steady runner, beside the
+    # fast suite so the run grows by at most a few minutes. Their rows/s ratings
+    # are calibrated to this runner (see the thresholds in those test files).
+    name: import speed tests 400 and 401
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Skip if Images failed (only applies to the workflow_run trigger).
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Determine sha
+        id: ref
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "sha=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # On the workflow_run path github.sha is the workflow file's commit, not
+          # the tested one — check out the build's head_sha explicitly.
+          ref: ${{ steps.ref.outputs.sha }}
+          # fetch-depth: 0 so `git describe --tags` in ldflags stamping resolves
+          # to a meaningful version string (not just the short SHA fallback).
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          # STATBUS-235: go.mod/go.sum live in cli/, not the repo root —
+          # without this, setup-go's cache lookup silently never found
+          # go.sum, so GOCACHE was never actually restored (STATBUS-234
+          # comment #1). SAFE ONLY because this workflow's own `go test`
+          # invocation (below) already carries `-count=1` (STATBUS-234) —
+          # never remove it.
+          cache-dependency-path: cli/go.sum
+
+      - name: Build sb binary
+        working-directory: cli
+        run: |
+          set -euxo pipefail
+          _VERSION=$(git -C .. describe --tags --always --match 'v[0-9]*' 2>/dev/null | sed 's/^v//' || echo "dev")
+          _COMMIT=$(git -C .. rev-parse HEAD)
+          CGO_ENABLED=0 go build \
+            -ldflags "-X 'github.com/statisticsnorway/statbus/cli/cmd.version=${_VERSION}' -X 'github.com/statisticsnorway/statbus/cli/cmd.commit=${_COMMIT}'" \
+            -trimpath -o ../sb .
+
+      - name: Generate config
+        # Matches the slot-1 development slot used by test-hardening.yaml's
+        # install-stack job — same env shape, no port conflicts if both happen
+        # to share a runner (different jobs; they don't). config generate writes
+        # .env including COMMIT_SHORT (= git rev-parse --short=8 HEAD), which is
+        # the image tag the compose files reference.
+        env:
+          DEPLOYMENT_SLOT_NAME: CI
+          DEPLOYMENT_SLOT_CODE: ci
+          DEPLOYMENT_SLOT_PORT_OFFSET: "1"
+          CADDY_DEPLOYMENT_MODE: development
+          SITE_DOMAIN: localhost
+        run: |
+          set -euxo pipefail
+          cat > .env.config <<CFG
+          DEPLOYMENT_SLOT_NAME=$DEPLOYMENT_SLOT_NAME
+          DEPLOYMENT_SLOT_CODE=$DEPLOYMENT_SLOT_CODE
+          DEPLOYMENT_SLOT_PORT_OFFSET=$DEPLOYMENT_SLOT_PORT_OFFSET
+          CADDY_DEPLOYMENT_MODE=$CADDY_DEPLOYMENT_MODE
+          SITE_DOMAIN=$SITE_DOMAIN
+          CFG
+          ./sb config generate
+
+      - name: Log in to GHCR
+        # workflow_run and RC-tag push reuse published images + request the seed;
+        # PR/dispatch build locally and seed via FULL_REPLAY.
+        if: github.event_name == 'workflow_run' || github.event_name == 'push'
+        # Retried: a runner's resolver can time out on the first ghcr.io
+        # lookup (Images run 40967128256 lost a whole build to one miss).
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin && exit 0
+            [ "$attempt" -lt 5 ] && { echo "ghcr.io login attempt $attempt/5 failed; retrying in $((attempt * 10))s" >&2; sleep $((attempt * 10)); }
+          done
+          echo "::error title=ghcr.io login failed::5 attempts; registry or runner DNS unavailable" >&2
+          exit 1
+
+      - name: Start services
+        run: |
+          set -euxo pipefail
+          if [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ github.event_name }}" = "push" ]; then
+            # workflow_run follows successful Images; RC-tag push relies on
+            # the tag-cut publication preflight, without an artifact wait here.
+            # Reuse commit_short-tagged images: authenticated pull, no build.
+            # Strict: a pull failure fails the job rather than rebuilding.
+            docker compose pull --quiet
+            docker compose --profile all up -d
+          else
+            # PR / manual dispatch: Images doesn't run — build locally.
+            docker compose --profile all up -d --build
+          fi
+
+      - name: Wait for DB
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 60); do
+            if docker compose exec db pg_isready -U postgres 2>/dev/null; then
+              echo "DB ready after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "ERROR: DB not ready after 60s"
+          docker compose logs db | tail -30
+          exit 1
+
+      - name: Run import speed tests
+        id: speed_tests
+        env:
+          STATBUS_DB_SEED_NO_FETCH: ${{ (github.event_name == 'workflow_run' || github.event_name == 'push') && '0' || '1' }}
+        run: |
+          set -euo pipefail
+          # Peak memory of the runner and the db container, sampled every 2 s.
+          ( peak=0; dbpeak=0
+            while :; do
+              used=$(free -m | awk '/^Mem:/{print $3}')
+              db=$(docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | awk '/db/{print $2}' | head -1)
+              [ "$used" -gt "$peak" ] && peak=$used
+              echo "runner_used_peak_mb=$peak db_now=$db" > tmp/import-speed-mem.txt
+              sleep 2
+            done ) &
+          sampler=$!
+          start=$(date +%s)
+          status=0
+          ./dev.sh migrate-and-test 400_import_benchmark 401_import_jobs_for_brreg_selection || status=$?
+          kill "$sampler" || true
+          echo "elapsed_s=$(( $(date +%s) - start ))"
+          cat tmp/import-speed-mem.txt
+          free -m
+          for f in test/expected/performance/400_import_benchmark.perf test/expected/performance/401_import_benchmark.perf; do
+            echo "=== $f ==="; sed -n 1,60p "$f" || true
+          done
+          if [ "$status" -ne 0 ]; then
+            docker compose exec -T --workdir /statbus db cat /statbus/test/regression.diffs || true
+          fi
+          exit "$status"
+
+      - name: Cleanup
+        if: always()
+        run: docker compose --profile all down -v || true
+
   fast-tests:
     needs: classify
     concurrency:
