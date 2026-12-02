@@ -300,6 +300,31 @@ jobs:
           fi
           gh release create "${ARGS[@]}"
 
+      # 07334c: a stable release carries the notes written and reviewed with its release candidate,
+      # the RC tag at the same commit (./sb release stable refuses an RC without them). The RC's
+      # own tag in the notes becomes the stable tag.
+      - name: Stable release takes its release candidate's notes
+        if: needs.metadata.outputs.prerelease != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STABLE_TAG: ${{ needs.metadata.outputs.version_tag }}
+        run: |
+          set -euo pipefail
+          commit=$(git rev-list -n 1 "$STABLE_TAG")
+          rc=$(git tag --points-at "$commit" --list 'v*-rc.*' --sort=-version:refname | head -n 1)
+          if [ -z "$rc" ]; then
+            echo "::warning title=No release candidate::$STABLE_TAG points at no RC tag; its notes stay generated"
+            exit 0
+          fi
+          gh release view "$rc" --json body --jq .body > rc-notes.md
+          if ! grep -qvE '^\s*$|^\*\*Full Changelog\*\*' rc-notes.md; then
+            echo "::warning title=RC has no release notes::$rc carries only generated notes; $STABLE_TAG keeps its generated notes"
+            exit 0
+          fi
+          sed "s/${rc//./\\.}/$STABLE_TAG/g" rc-notes.md > stable-notes.md
+          gh release edit "$STABLE_TAG" --notes-file stable-notes.md
+          echo "$STABLE_TAG carries the notes of $rc"
+
       - name: Notify Slack
         if: success()
         env:

@@ -1304,6 +1304,7 @@ release stable then RIDES this gating rather than re-checking it — see
 		}
 
 		fmt.Printf("Tagged %s and pushed to origin\n", tagName)
+		printReleaseNotesReminder(tagName)
 		return nil
 	},
 }
@@ -1464,6 +1465,9 @@ SKIP_APP_BUILD_LINT) apply at the prerelease cut — see
 		//    build. Moving the gate forward restores the invariant that
 		//    nothing is tagged before everything is checked.
 		verdicts = append(verdicts, checkRCArtifactGate(latestRC))
+		// 4b. The RC's hand-written release notes, which release.yaml copies to the stable
+		//     release (07334c).
+		verdicts = append(verdicts, checkRCReleaseNotesGate(latestRC))
 		// 5. Canary observational gates. Verifies that the RC's commit has
 		//    actually deployed AND reached `state='completed'` on every
 		//    canary slot before we tag stable. The check observes; it does
@@ -1523,6 +1527,7 @@ SKIP_APP_BUILD_LINT) apply at the prerelease cut — see
 			return fmt.Errorf("pushing tag %s: %w\n  output: %s", tagName, err, strings.TrimSpace(pushOut))
 		}
 		fmt.Printf("Pushed %s to origin.\n", tagName)
+		fmt.Printf("release.yaml gives %s the release notes of %s.\n", tagName, latestRC)
 		return nil
 	},
 }

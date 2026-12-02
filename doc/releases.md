@@ -32,18 +32,31 @@ After publishing a stable, capture its generated config fixture with `cli/intern
 
 ### Release notes
 
-Every stable release carries hand-written notes in plain language (owner
-decision 2026-11-18, STATBUS-607): what users will notice first, measured
-speed figures where there are any, then what operators need to know. The
-agent drafts them from the tickets and commits since the previous stable into
-`tmp/release-notes-<tag>.md`, the owner approves, and they replace GitHub's
-generated notes:
+Every release candidate carries hand-written notes in plain language (owner
+decisions 2026-11-18, STATBUS-607, and 2026-12-02, 07334c): what users will
+notice first, measured speed figures where there are any, then what operators
+need to know. The people who try the candidate read them, so the notes are
+reviewed with the candidate, and the stable release carries the same notes.
 
-```bash
-gh release edit v2026.11.5 --notes-file tmp/release-notes-v2026.11.5.md
-```
+1. After `./sb release prerelease` tags the candidate (it prints this reminder),
+   the agent drafts the notes from the tickets and commits since the previous
+   stable into `tmp/release-notes-<tag>.md`, and publishes them once
+   release.yaml has created the release:
 
-Release candidates keep GitHub's generated notes. Release notes describe what
+   ```bash
+   gh release edit v2026.12.2-rc.01 --notes-file tmp/release-notes-v2026.12.2-rc.01.md
+   ```
+
+   A later candidate of the same version carries the notes of the earlier one,
+   updated with what it adds.
+2. `./sb release stable` refuses while the latest candidate's release body is
+   only GitHub's generated notes (the "Full Changelog" link and pull-request
+   list).
+3. release.yaml's step "Stable release takes its release candidate's notes"
+   copies the notes of the candidate at the stable commit to the stable
+   release, with the candidate's tag replaced by the stable tag.
+
+Release notes describe what
 changed; they carry no requests or messages to particular people. When testers
 should check something, ask them directly.
 
@@ -101,7 +114,7 @@ Binaries are named `sb-<os>-<arch>` and built with `CGO_ENABLED=0` and ldflags e
    - `version`, `commit_sha`, `prerelease`, `has_migrations`
    - `images`: full `ghcr.io` paths for all four services
    - `binaries`: download URLs and SHA-256 hashes for all four platforms
-3. **GitHub Release**: Created via `gh release create` with `--generate-notes`. Pre-release tags get the `--prerelease` flag.
+3. **GitHub Release**: Created via `gh release create` with `--generate-notes`. Pre-release tags get the `--prerelease` flag. A stable release then takes the hand-written notes of its release candidate (see Release notes).
 
 ## CI Images
 
