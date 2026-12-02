@@ -22,7 +22,7 @@ A kill during initdb, before init-db.sh writes its sentinel, leaves a cluster th
 Positive proof of completion, not evidence of failure. One release: a site upgrading directly from any older version must boot. Never delete data automatically except the existing unfinished-hook wipe.
 
 ## Details
-Owner 2026-12-02 19:13. init-db.sh writes PGDATA/.statbus-init-complete as its last act. start-postgres.sh: PG_VERSION present and no marker -> start postgres socket-only, check the StatBus roles exist; yes -> write the marker and boot (pre-marker cluster); no -> refuse with an error naming ./sb install. ./sb install detects the refused state, wipes and re-initializes. Keep .statbus-init-incomplete handling. Works for servers (master) first; feat/k8s-prototype rebases on it.
+init-db.sh writes PGDATA/.statbus-init-complete as its last act. start-postgres.sh: PG_VERSION present and no marker -> start postgres socket-only, check the StatBus roles exist; yes -> write the marker and boot (pre-marker cluster); no -> refuse with an error naming ./sb install. ./sb install detects the refused state, wipes and re-initializes. Keep .statbus-init-incomplete handling. Works for servers (master) first; feat/k8s-prototype rebases on it.
 
 ## Depends on
 
