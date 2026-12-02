@@ -301,28 +301,24 @@ SELECT
     CASE WHEN SUM(processing_ms) > 0 THEN ROUND(SUM(total_rows) / (SUM(processing_ms) / 1000.0), 1) END AS processing_rows_per_sec
 FROM benchmark_results
 GROUP BY phase;
--- Output scaling classification (deterministic)
+-- Floors: each phase must reach at least 5 rows/s on the CI runner
+-- (job "import speed tests 400 and 401" in .github/workflows/fast-tests.yaml).
+-- These jobs are 4-6 rows each, so the rate measures each job's fixed cost.
+-- Set at about half the slowest of three CI runs (v7pn9g, 2026-12-02):
+--   analysis 10.2-30.9, processing 10.3-20.0 rows/s.
+-- A floor, not a band: a faster runner passes; a slower import fails.
+-- A loaded developer machine may fall below it; that is expected.
 SELECT
     phase,
     total_rows,
-    CASE
-        WHEN processing_rows_per_sec IS NULL THEN 'NO_DATA'
-        WHEN processing_rows_per_sec >= 100 THEN 'OK'
-        WHEN processing_rows_per_sec >= 50 THEN 'SLOW'
-        ELSE 'VERY_SLOW'
-    END AS processing_status,
-    CASE
-        WHEN analysis_rows_per_sec IS NULL THEN 'NO_DATA'
-        WHEN analysis_rows_per_sec >= 100 THEN 'OK'
-        WHEN analysis_rows_per_sec >= 50 THEN 'SLOW'
-        ELSE 'VERY_SLOW'
-    END AS analysis_status
+    processing_rows_per_sec >= 5 AS processing_meets_floor,
+    analysis_rows_per_sec >= 5 AS analysis_meets_floor
 FROM phase_summary
 ORDER BY phase;
- phase | total_rows | processing_status | analysis_status 
--------+------------+-------------------+-----------------
- ES    |         19 | VERY_SLOW         | VERY_SLOW
- LU    |         21 | VERY_SLOW         | VERY_SLOW
+ phase | total_rows | processing_meets_floor | analysis_meets_floor 
+-------+------------+------------------------+----------------------
+ ES    |         19 | t                      | t
+ LU    |         21 | t                      | t
 (2 rows)
 
 \echo ''

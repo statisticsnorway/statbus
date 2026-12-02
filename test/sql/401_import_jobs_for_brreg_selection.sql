@@ -174,22 +174,17 @@ WITH job_metrics AS (
     FROM public.import_job
     WHERE slug LIKE 'import_%_selection'
 )
+-- Floors: each phase must reach at least these rows/s on the CI runner
+-- (job "import speed tests 400 and 401" in .github/workflows/fast-tests.yaml).
+-- Set at about half the slowest of three CI runs (v7pn9g, 2026-12-02):
+--   LU analysis 1404-2509, processing 614-1046; ES analysis 1407-2231, processing 339-618.
+-- A floor, not a band: a faster runner passes; a slower import fails.
+-- A loaded developer machine may fall below them; that is expected.
 SELECT
     phase,
     total_rows,
-    -- Classify based on absolute performance (deterministic categories)
-    CASE
-        WHEN processing_rows_per_sec >= 1000 THEN 'GOOD'
-        WHEN processing_rows_per_sec >= 100 THEN 'OK'
-        WHEN processing_rows_per_sec >= 10 THEN 'SLOW'
-        ELSE 'VERY_SLOW'
-    END AS proc_status,
-    CASE
-        WHEN analysis_rows_per_sec >= 1000 THEN 'GOOD'
-        WHEN analysis_rows_per_sec >= 100 THEN 'OK'
-        WHEN analysis_rows_per_sec >= 10 THEN 'SLOW'
-        ELSE 'VERY_SLOW'
-    END AS analysis_status
+    processing_rows_per_sec >= CASE phase WHEN 'LU' THEN 300 ELSE 170 END AS processing_meets_floor,
+    analysis_rows_per_sec >= 700 AS analysis_meets_floor
 FROM job_metrics
 ORDER BY phase;
 
