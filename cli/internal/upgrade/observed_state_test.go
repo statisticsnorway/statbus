@@ -502,8 +502,8 @@ func TestPreBackupStopFailureCleanupPreservesMarkerOnAnyUncertainty(t *testing.T
 	unwind := extractFuncBody(t, string(source), "func (d *Service) abortFailedPreBackupStop(")
 	for _, required := range []string{
 		"needsRecovery := false",
-		`compose.Up(restartCtx, d.projDir, restartArgs...)`,
-		`runPreparedCommandWithTimeout(restartCtx, restartCmd, 5*time.Minute, "docker compose up", restartArgs)`,
+		`Desired{Start: restartServices, Recreate: true, Timeout: 5 * time.Minute,`,
+		`Docker: dockerApply{Mode: dockerRunWithTimeout}}`,
 		`d.setMaintenance(false, "")`,
 		"d.reconnect(ctx)",
 		"d.setDatabaseReadOnly(ctx, false)",

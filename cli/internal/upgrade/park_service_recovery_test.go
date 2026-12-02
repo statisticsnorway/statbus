@@ -88,7 +88,7 @@ func TestParkServiceRecovery_StructuralContracts(t *testing.T) {
 	if !strings.Contains(atTargetBranch, `if operabilityNote != "" {`) {
 		t.Error("the running health-leg branch must keep its narrative untouched; append only a non-empty pre-start operability result")
 	}
-	for _, forbidden := range []string{"parkServiceRecovery", "restoreSourceServices", "StartDatabaseRouteServing", "services held down", "held-closed recovery invariant violated", "compose.Up("} {
+	for _, forbidden := range []string{"parkServiceRecovery", "restoreSourceServices", "StartDatabaseRouteServing", "services held down", "held-closed recovery invariant violated", "compose.Up(", "Recreate"} {
 		if strings.Contains(atTargetBranch, forbidden) {
 			t.Errorf("at-target park must never reach source-era recovery, held-closed routing, or recreation %q", forbidden)
 		}
@@ -96,7 +96,7 @@ func TestParkServiceRecovery_StructuralContracts(t *testing.T) {
 	targetOperability := extractFuncBody(t, src, "func (d *Service) ensureParkedAtNewServingTier(")
 	targetStart := extractFuncBody(t, src, "func (d *Service) startExistingTargetServingTier(")
 	sourceStart := extractFuncBody(t, src, "func (d *Service) startExistingSourceServingTier(")
-	for _, forbidden := range []string{"parkServiceRecovery", "restoreSourceServices", "startSourceApplicationStack", "StartDatabaseRouteServing", "compose.Up("} {
+	for _, forbidden := range []string{"parkServiceRecovery", "restoreSourceServices", "startSourceApplicationStack", "StartDatabaseRouteServing", "compose.Up(", "Recreate"} {
 		if strings.Contains(targetOperability, forbidden) || strings.Contains(targetStart, forbidden) || strings.Contains(sourceStart, forbidden) {
 			t.Errorf("at-target operability call graph must not contain source recovery or recreate authority %q", forbidden)
 		}
@@ -109,7 +109,8 @@ func TestParkServiceRecovery_StructuralContracts(t *testing.T) {
 		t.Error("at-target source schema proof must reuse parkEraVerdict through the MayRun route, never MustBeStopped")
 	}
 	for name, body := range map[string]string{"target": targetStart, "source": sourceStart} {
-		if !strings.Contains(body, `append([]string{"start"}, sourceServingServices...)`) || !strings.Contains(body, "compose.CommandContext(") {
+		// A Desired without Recreate resumes the existing containers (docker compose start).
+		if !strings.Contains(body, `Desired{Start: sourceServingServices, Timeout: 2 * time.Minute}`) {
 			t.Errorf("at-target %s-era operability may only use docker compose start for existing app/worker/rest/proxy containers", name)
 		}
 	}
@@ -162,10 +163,11 @@ func TestParkServiceRecovery_StructuralContracts(t *testing.T) {
 	// ERA-AWARE source convergence: exact Source containers start in place; a
 	// coherently-derived Target tier is recreated only after the restored source
 	// tree/config proves the desired image identity. Missing or mixed identity refuses.
-	if !strings.Contains(stack, `composeArgs = append([]string{"start"}`) || !strings.Contains(stack, "compose.CommandContext(") {
+	// Recreate false resumes with docker compose start; true runs up -d --no-build --no-deps.
+	if !strings.Contains(stack, "recreated := false") || !strings.Contains(stack, "Desired{Start: sourceServingServices, Recreate: recreated,") {
 		t.Error("restoreSourceServices must resume already-source-era serving containers in place")
 	}
-	if !strings.Contains(stack, `composeArgs = append([]string{"-d", "--no-build", "--no-deps"}`) || !strings.Contains(stack, "compose.Up(") {
+	if !strings.Contains(stack, "case ServingEraTarget:\n\t\trecreated = true") || !strings.Contains(stack, "Docker: dockerApply{NoBuild: recreated, NoDeps: recreated}") {
 		t.Error("restoreSourceServices must authoritatively recreate a coherently-derived Target tier from the proven source-era template")
 	}
 	for _, required := range []string{"sourceServingExpectedImages", "deriveServingEra", "ServingEraSource", "ServingEraTarget", "sourceServingEraUnknownError"} {
