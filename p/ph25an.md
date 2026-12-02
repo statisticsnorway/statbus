@@ -7,7 +7,7 @@ priority: ""
 assignee: ["jcode-a"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzp"
+rank: "zzzzzzzzzzzo"
 created: 2026-12-01
 updated: 2026-12-01
 model: "claude-opus-5-5"
