@@ -42,5 +42,8 @@ public.reset(confirmed, scope) (SECURITY DEFINER since vhz18x, admin only) today
 
 
 Delegated 2026-12-02 18:53 to a worker in statbus_a (freed by flamingo, on master 95f8f4f9b). Stopping a job (hzxry8) follows in the same slot, sharing the interrupt mechanism.
+
+
+Red on master 95f8f4f9b: (a) slot a, reset as admin (role lock_timeout 8s) during a 120k-row import fails 'canceling statement due to lock timeout', nothing reset (tmp/pprqev/RED-master-reset-mid-import.txt in statbus_a). (b) test 453 (tmp/pprqev/RED-test-453-master.out): reset mid-recalculation leaves 26 unfinished analytics tasks + 3000 rows in statistical_unit_staging; the next 282-unit import ends with 3000 statistical_units (ghosts of deleted data flushed back).
 ## History
 - 2026-12-02T18:53 todo -> doing/active (take with t0fefx)
