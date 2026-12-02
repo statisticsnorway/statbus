@@ -33,7 +33,7 @@ import_data_state: pending, analysing, analysed, processing, processed, error; i
 ## Depends on
 
 ## Acceptance
-- [ ] A SQL test: a job with OK, warning and error rows approved as 'OK rows' processes only the OK rows and marks the warning rows skipped; approved as 'OK and warning rows' it processes both; red before, green after
+- [x] A SQL test: a job with OK, warning and error rows approved as 'OK rows' processes only the OK rows and marks the warning rows skipped; approved as 'OK and warning rows' it processes both; red before, green after
 - [ ] The job list and the data page show both buttons with their row counts, and the job records which was chosen; checked in Chromium and Firefox
 - [ ] A job approved as 'OK rows' shows its skipped warning rows with their warnings, and they can be downloaded to fix and load again
 
@@ -44,5 +44,6 @@ Delegated 2026-12-02 19:26 to a worker in ~/ssb/statbus (local slot, local.statb
 Decision (hibiscus 19:27, on poodle's question): rows held back by 'Approve OK rows' get a new import_data_state 'skipped' (action skip, errors empty, warnings kept), not 'error', so error_count and the Errors filter keep meaning real errors. Rows analysis already skips keep today's behaviour. import_job.approved_rows ('ok','ok_and_warning'), approved_by_user_id, a held-back row count; data page filter 'Held back' with download. Counts: OK rows = action use with no warnings; OK and warning rows = action use.
 Decision revised (hibiscus 19:29, owner: fit the existing design): no new state. Every row that does not go in already ends action='skip', state='error', also with no error JSON (analysis: WHEN ru.action = 'skip' THEN 'error', e.g. rows update_only or insert_only leaves out). Held-back warning rows follow that: action skip, state error, errors empty, warnings kept. error_count counts state='error' (import_job_process analysis completion), so those skip rows already count there today.
 3427ec64e (claude-opus-5-5): migration 20261202192742 adds import_job.approved_rows (import_job_approved_rows ok|ok_and_warning), approved_by_user_id (set by state_change_before from auth.uid()), held_back_warning_row_count; import_job_process 'approved' holds back analysed use-rows with warnings as action=skip,state=error (no new state, per hibiscus). App: two approve buttons with counts on job list menu and data page; data page 'held back' filter + download filter=held_back. Logs tmp/q1xhg4-*.
+check 1: test/sql/453: red on master (tmp/q1xhg4-test-453-red.log: column approved_rows does not exist); green after (tmp/q1xhg4-test-453-green.log): OK-rows job imports C01 only, W01 action skip/state error/warnings kept, held_back=1, pct 100; OK-and-warning job imports C01+W01; E01 error in both. 347/426/438/452 green; fast: only 002/015/016 snapshots, updated.
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
