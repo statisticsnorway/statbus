@@ -45,5 +45,6 @@ check 1: CSV and xlsx of All columns from slot b db: enterprise 7860 data_source
 check 2: EXPORT_COLUMN_GROUPS: postal_region_code in postal_address, new groups data_source (Data source) and tags (Tags); unit test asserts it
 check 3: job t0fefx_reimport3 legal_unit_source_dates: finished, 3/3 imported, no row errors; data_source_id, tag_id, postal_region_id resolved
 landed dfd74fa on master 2026-12-02: app: search download gives data_source_code, postal_region_code and tag_path…
+Review (hibiscus 18:56): accepted. dfd74fa1a: postal_region_code in Postal address, Data source and Tags as own groups, array columns as one comma-separated cell named as the import names them. Red 3 tests on 2e3d1f706, green 741/741.
 ## History
 - 2026-12-02T18:42 todo -> doing/active (take)
