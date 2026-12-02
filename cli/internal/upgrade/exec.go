@@ -471,7 +471,7 @@ func (d *Service) setMaintenance(active bool, content string) error {
 // SetMaintenance is the server form of Runtime.SetMaintenance: it writes or
 // removes the flag file $HOME/statbus-maintenance/active.
 func (r dockerRuntime) SetMaintenance(active bool, content string) error {
-	d := r.d
+	d := r
 	// The flag file lives under $HOME/statbus-maintenance/ — the host directory
 	// bind-mounted into the proxy container at /statbus-maintenance. Caddy's
 	// @maintenance matcher checks `file /statbus-maintenance/active`; when this
