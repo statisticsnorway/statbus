@@ -1358,6 +1358,8 @@ export type Database = {
           analysis_rows_per_sec: number | null
           analysis_start_at: string | null
           analysis_stop_at: string | null
+          approved_by_user_id: number | null
+          approved_rows: Database["public"]["Enums"]["import_job_approved_rows"] | null
           changes_approved_at: string | null
           changes_rejected_at: string | null
           completed_analysis_steps_weighted: number | null
@@ -1377,6 +1379,7 @@ export type Database = {
           error: string | null
           error_count: number
           expires_at: string
+          held_back_warning_row_count: number | null
           id: number
           import_completed_pct: number | null
           import_rows_per_sec: number | null
@@ -1410,6 +1413,8 @@ export type Database = {
           analysis_rows_per_sec?: number | null
           analysis_start_at?: string | null
           analysis_stop_at?: string | null
+          approved_by_user_id?: number | null
+          approved_rows?: Database["public"]["Enums"]["import_job_approved_rows"] | null
           changes_approved_at?: string | null
           changes_rejected_at?: string | null
           completed_analysis_steps_weighted?: number | null
@@ -1429,6 +1434,7 @@ export type Database = {
           error?: string | null
           error_count?: number
           expires_at: string
+          held_back_warning_row_count?: number | null
           id?: never
           import_completed_pct?: number | null
           import_rows_per_sec?: number | null
@@ -1462,6 +1468,8 @@ export type Database = {
           analysis_rows_per_sec?: number | null
           analysis_start_at?: string | null
           analysis_stop_at?: string | null
+          approved_by_user_id?: number | null
+          approved_rows?: Database["public"]["Enums"]["import_job_approved_rows"] | null
           changes_approved_at?: string | null
           changes_rejected_at?: string | null
           completed_analysis_steps_weighted?: number | null
@@ -1481,6 +1489,7 @@ export type Database = {
           error?: string | null
           error_count?: number
           expires_at?: string
+          held_back_warning_row_count?: number | null
           id?: never
           import_completed_pct?: number | null
           import_rows_per_sec?: number | null
@@ -1514,6 +1523,13 @@ export type Database = {
             columns: ["definition_id"]
             isOneToOne: false
             referencedRelation: "import_definition"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_job_approved_by_user_id_fkey"
+            columns: ["approved_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "user"
             referencedColumns: ["id"]
           },
           {
@@ -16718,6 +16734,7 @@ export type Database = {
           | "nothing"
           | "one_of_step"
           | "one_of_step_when_inserting",
+      import_job_approved_rows: "ok" | "ok_and_warning",
       import_job_column_use: "used" | "ignored" | "unknown" | "filled_by_job",
       import_job_state: 
           | "waiting_for_upload"
@@ -16988,6 +17005,7 @@ export const Constants = {
         "one_of_step",
         "one_of_step_when_inserting"
       ],
+      import_job_approved_rows: ["ok", "ok_and_warning"],
       import_job_column_use: ["used", "ignored", "unknown", "filled_by_job"],
       import_job_state: [
         "waiting_for_upload",

@@ -374,6 +374,9 @@ erDiagram
 		import_empty_cells empty_cells
 		integer empty_cells_cleared_count
 		import_strategy strategy
+		import_job_approved_rows approved_rows
+		integer approved_by_user_id
+		integer held_back_warning_row_count
 	}
 	import_job_column["import_job_column"] {
 		integer job_id
@@ -1760,6 +1763,7 @@ erDiagram
 	import_definition }o--o| data_source : import_definition_data_source_id_fkey
 	import_definition_step }|--|| import_definition : import_definition_step_definition_id_fkey
 	import_definition_step }|--|| import_step : import_definition_step_step_id_fkey
+	import_job }o--o| auth_user : import_job_approved_by_user_id_fkey
 	import_job }o--o| auth_user : import_job_user_id_fkey
 	import_job }o--|| import_definition : import_job_definition_id_fkey
 	import_job_column }|--|| import_job : import_job_column_job_id_fkey

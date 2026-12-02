@@ -30,8 +30,8 @@ export async function GET(request: NextRequest) {
     if (!slug) {
       return NextResponse.json({ message: "Missing slug parameter" }, { status: 400 });
     }
-    if (!filter || !["error", "warning", "ok", "full"].includes(filter)) {
-      return NextResponse.json({ message: "filter must be 'error', 'warning', 'ok', or 'full'" }, { status: 400 });
+    if (!filter || !["error", "warning", "held_back", "ok", "full"].includes(filter)) {
+      return NextResponse.json({ message: "filter must be 'error', 'warning', 'held_back', 'ok', or 'full'" }, { status: 400 });
     }
 
     const format = searchParams.get("format") || "csv";
@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
     // The "error" filter includes both errors AND warnings — all problems in one file.
     const errorColumn = filter === "error"
       ? `errors::text AS "errors", warnings::text AS "warnings"`
-      : filter === "warning"
+      : filter === "warning" || filter === "held_back"
       ? `warnings::text AS "warnings"`
       : null;
 
@@ -119,6 +119,9 @@ export async function GET(request: NextRequest) {
       ? `WHERE state = 'error'`
       : filter === "warning"
       ? `WHERE warnings IS NOT NULL AND warnings != '{}'::jsonb`
+      // Rows held back by a review that approved only the OK rows (public.import_job_approved_rows).
+      : filter === "held_back"
+      ? `WHERE action = 'skip' AND (errors IS NULL OR errors = '{}'::jsonb) AND warnings IS NOT NULL AND warnings != '{}'::jsonb`
       : filter === "ok"
       ? `WHERE state != 'error' AND (errors IS NULL OR errors = '{}'::jsonb) AND (warnings IS NULL OR warnings = '{}'::jsonb)`
       : ''; // full — no filter
@@ -153,6 +156,7 @@ export async function GET(request: NextRequest) {
     const filterSuffix = filter === "full" ? "-full"
       : filter === "ok" ? "-ok-rows"
       : filter === "error" ? "-errors"
+      : filter === "held_back" ? "-held-back"
       : "-warnings";
 
     if (format === "xlsx") {
@@ -178,7 +182,7 @@ export async function GET(request: NextRequest) {
 
       // Prepare reference data and validation info before streaming
       const prefixColumnCount =
-        filter === "error" ? 3 : filter === "warning" ? 2 : 1;
+        filter === "error" ? 3 : filter === "warning" || filter === "held_back" ? 2 : 1;
       const standardizedColumnNames = columnEntries.map(e => e.dataCol.replace(/_raw$/, ''));
 
       const settingsResult = await client.from("settings").select("region_version_id").single();

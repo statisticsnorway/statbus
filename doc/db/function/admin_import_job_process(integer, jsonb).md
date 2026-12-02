@@ -168,8 +168,27 @@ BEGIN
             should_reschedule := FALSE;
 
         WHEN 'approved' THEN
+            DECLARE
+                v_held_back_warning_row_count INTEGER := 0;
             BEGIN
-                RAISE DEBUG '[Job %] Approved, transitioning to processing_data.', job_id;
+                RAISE DEBUG '[Job %] Approved (%), transitioning to processing_data.', job_id, job.approved_rows;
+                -- Approved for its OK rows only (public.import_job.approved_rows): the analysed rows
+                -- with a warning are held back, so they can be fixed and loaded again. Like every row
+                -- that does not go in, a held-back row ends with action skip and state error; it has
+                -- no error of its own, and keeps its warnings.
+                IF job.approved_rows = 'ok' THEN
+                    EXECUTE format($$
+                        UPDATE public.%I
+                        SET action = 'skip', state = 'error', batch_seq = NULL
+                        WHERE state = 'analysed' AND action = 'use'
+                          AND warnings IS NOT NULL AND warnings <> '{}'::jsonb
+                    $$, job.data_table_name);
+                    GET DIAGNOSTICS v_held_back_warning_row_count = ROW_COUNT;
+                END IF;
+                UPDATE public.import_job
+                SET held_back_warning_row_count = v_held_back_warning_row_count
+                WHERE id = job.id
+                RETURNING * INTO job;
                 RAISE DEBUG '[Job %] Assigning batch_seq and transitioning rows to processing in table % after approval', job_id, job.data_table_name;
                 PERFORM admin.import_job_assign_batch_seq(job.data_table_name, job.processing_batch_size, TRUE, 'processing'::public.import_data_state, TRUE);
 

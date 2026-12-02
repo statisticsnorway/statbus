@@ -45,6 +45,13 @@ BEGIN
         NEW.changes_approved_at := v_timestamp;
     END IF;
 
+    -- Who approved, and which rows (public.import_job.approved_rows). An approval that does not
+    -- name its rows approves the OK and warning rows, as Approve did before the choice existed.
+    IF NEW.state = 'approved' AND OLD.state IS DISTINCT FROM 'approved' THEN
+        NEW.approved_rows := COALESCE(NEW.approved_rows, 'ok_and_warning');
+        NEW.approved_by_user_id := COALESCE(NEW.approved_by_user_id, auth.uid());
+    END IF;
+
     IF NEW.state = 'rejected' AND NEW.changes_rejected_at IS NULL THEN
         NEW.changes_rejected_at := v_timestamp;
     END IF;

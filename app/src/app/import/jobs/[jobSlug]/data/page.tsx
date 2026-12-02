@@ -49,6 +49,12 @@ import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
 import { ErrorDisplay, warningText } from "@/components/import/ErrorDisplay";
 import {
+  APPROVED_ROWS,
+  approveJob,
+  approveLabel,
+  useReviewRowCounts,
+} from "@/components/import/ApproveRows";
+import {
   useSWRWithAuthRefresh,
   isJwtExpiredError,
   JwtExpiredError,
@@ -72,7 +78,7 @@ const formatNumber = (num: number | null | undefined): string => {
   return num.toLocaleString("nb-NO");
 };
 
-const QUALITY_FILTER_IDS = ["state", "errors", "warnings"];
+const QUALITY_FILTER_IDS = ["state", "action", "errors", "warnings"];
 
 type ImportJobDataRow = {
   row_id: number;
@@ -220,6 +226,11 @@ export default function ImportJobDataPage() {
     jobFetcher,
     undefined,
     "ImportJobDataPage:job"
+  );
+
+  const { data: reviewRowCounts } = useReviewRowCounts(
+    job?.data_table_name,
+    job?.state === "waiting_for_review"
   );
 
   // The job's steps and file columns decide which data columns this view shows
@@ -861,6 +872,36 @@ export default function ImportJobDataPage() {
     );
   }, [columnFilters]);
 
+  // Rows held back by a review that approved only the OK rows: action skip, no error,
+  // warnings kept (public.import_job.held_back_warning_row_count).
+  const isHeldBackFilterActive = React.useMemo(() => {
+    const actionFilter = columnFilters.find((f) => f.id === "action");
+    const errorsFilter = columnFilters.find((f) => f.id === "errors");
+    const warningsFilter = columnFilters.find((f) => f.id === "warnings");
+    return (
+      Array.isArray(actionFilter?.value) &&
+      actionFilter.value.length === 1 &&
+      actionFilter.value[0] === "skip" &&
+      Array.isArray(errorsFilter?.value) &&
+      errorsFilter.value[0] === "is_null" &&
+      Array.isArray(warningsFilter?.value) &&
+      warningsFilter.value[0] === "not_null"
+    );
+  }, [columnFilters]);
+
+  const toggleHeldBackFilter = React.useCallback(() => {
+    setColumnFilters((prev) => {
+      const newFilters = prev.filter((f) => !QUALITY_FILTER_IDS.includes(f.id));
+      if (isHeldBackFilterActive) return newFilters;
+      return [
+        ...newFilters,
+        { id: "action", value: ["skip"] },
+        { id: "errors", value: ["is_null"] },
+        { id: "warnings", value: ["not_null"] },
+      ];
+    });
+  }, [isHeldBackFilterActive]);
+
   // Toggle ok-only filter (clears error and warning filters)
   const toggleOkFilter = React.useCallback(() => {
     setColumnFilters((prev) => {
@@ -1019,26 +1060,32 @@ export default function ImportJobDataPage() {
             <ThumbsDown className="mr-1 h-4 w-4" />
             Reject
           </Button>
-          <Button
-            size="sm"
-            className="bg-green-600 hover:bg-green-700 text-white"
-            onClick={async () => {
-              const client = await getBrowserRestClient();
-              const { error } = await client
-                .from("import_job")
-                .update({ state: "approved" })
-                .eq("id", job.id);
-              if (error) {
-                console.error("Approve failed:", error);
-                alert(`Error: ${error.message}`);
-              } else {
-                mutateJob();
+          {APPROVED_ROWS.map((rows) => (
+            <Button
+              key={rows}
+              size="sm"
+              data-approve-rows={rows}
+              className={
+                rows === "ok"
+                  ? "bg-green-600 hover:bg-green-700 text-white"
+                  : "bg-amber-600 hover:bg-amber-700 text-white"
               }
-            }}
-          >
-            <ThumbsUp className="mr-1 h-4 w-4" />
-            Approve
-          </Button>
+              onClick={async () => {
+                try {
+                  await approveJob(job.id, rows);
+                  mutateJob();
+                } catch (error: unknown) {
+                  console.error("Approve failed:", error);
+                  alert(
+                    `Error: ${error instanceof Error ? error.message : String(error)}`
+                  );
+                }
+              }}
+            >
+              <ThumbsUp className="mr-1 h-4 w-4" />
+              {approveLabel(rows, reviewRowCounts)}
+            </Button>
+          ))}
         </div>
       )}
 
@@ -1133,6 +1180,34 @@ export default function ImportJobDataPage() {
                     filter="warning"
                     rowCount={job.warning_count ?? 0}
                     className="h-8 px-2 text-amber-600 hover:bg-amber-50"
+                  />
+                )}
+              </>
+            )}
+            {(job?.held_back_warning_row_count ?? 0) > 0 && (
+              <>
+                <Button
+                  variant={isHeldBackFilterActive ? "default" : "outline"}
+                  size="sm"
+                  data-held-back-filter
+                  className={
+                    isHeldBackFilterActive
+                      ? "h-8 bg-slate-600 hover:bg-slate-700 text-white"
+                      : "h-8 border-dashed text-slate-700 hover:bg-slate-50"
+                  }
+                  onClick={toggleHeldBackFilter}
+                >
+                  <span className="font-mono">
+                    {formatNumber(job?.held_back_warning_row_count)}
+                  </span>
+                  &nbsp;held back
+                </Button>
+                {job?.slug && (
+                  <ProgressDownloadButton
+                    slug={job.slug}
+                    filter="held_back"
+                    rowCount={job.held_back_warning_row_count ?? 0}
+                    className="h-8 px-2 text-slate-700 hover:bg-slate-50"
                   />
                 )}
               </>

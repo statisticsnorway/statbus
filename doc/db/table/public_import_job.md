@@ -63,9 +63,13 @@
  empty_cells                       | import_empty_cells       |           | not null |                                             | plain    |             |              | What an empty cell does to a stored value of an existing unit in this job; see the type public.import_empty_cells. Taken from the definition (import_definition.empty_cells) when the job is created without one (admin.import_job_derive).
  empty_cells_cleared_count         | integer                  |           |          |                                             | plain    |             |              | How many stored values of existing units the job clears through empty cells under Empty clears (empty_cells upsert), and how many units an empty status cell returns to the default status, counted when analysis completes (import.count_empty_cells_cleared), so the review can show it before processing. NULL until analysis completes.
  strategy                          | import_strategy          |           | not null |                                             | plain    |             |              | Which units this job may touch: insert_or_update ("Create and update") adds units the register lacks and updates the others; update_only ("Update only") changes units that exist and needs only their identifier in the file. The job's own choice, made under Advanced on the upload page; a job created without one takes its definition's (import_definition.strategy, admin.import_job_derive). Fixed once the file is sent (admin.import_job_strategy_fixed): the file's header was checked against it.
+ approved_rows                     | import_job_approved_rows |           |          |                                             | plain    |             |              | Which rows the review approved (public.import_job_approved_rows); NULL until the job is approved. An approval that names no rows approves ok_and_warning.
+ approved_by_user_id               | integer                  |           |          |                                             | plain    |             |              | The user who approved the job, and with it chose approved_rows.
+ held_back_warning_row_count       | integer                  |           |          |                                             | plain    |             |              | Rows with a warning held back because the job was approved for its OK rows only (action skip, state error, no error, warnings kept in its data table); 0 when approved for OK and warning rows, NULL before approval. error_count does not include them.
 Indexes:
     "import_job_pkey" PRIMARY KEY, btree (id)
     "import_job_slug_key" UNIQUE CONSTRAINT, btree (slug)
+    "ix_import_job_approved_by_user_id" btree (approved_by_user_id)
     "ix_import_job_definition_id" btree (definition_id)
     "ix_import_job_expires_at" btree (expires_at)
     "ix_import_job_user_id" btree (user_id)
@@ -84,6 +88,7 @@ END)
     "snapshot_has_import_source_column_list" CHECK (definition_snapshot ? 'import_source_column_list'::text)
     "snapshot_has_import_step_list" CHECK (definition_snapshot ? 'import_step_list'::text)
 Foreign-key constraints:
+    "import_job_approved_by_user_id_fkey" FOREIGN KEY (approved_by_user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
     "import_job_definition_id_fkey" FOREIGN KEY (definition_id) REFERENCES import_definition(id) ON DELETE CASCADE
     "import_job_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
 Referenced by:

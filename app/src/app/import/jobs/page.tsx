@@ -40,6 +40,13 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { JobErrorDisplay } from "@/components/import/ErrorDisplay";
+import {
+  APPROVED_ROWS,
+  approveJob,
+  approveLabel,
+  useReviewRowCounts,
+  type ApprovedRows,
+} from "@/components/import/ApproveRows";
 import { Tables } from "@/lib/database.types";
 import { useDataTable } from "@/hooks/use-data-table";
 import { DataTable } from "@/components/data-table/data-table";
@@ -997,18 +1004,22 @@ export default function ImportJobsPage() {
         cell: ({ row, table }) => {
           const job = row.original;
           const handleApproveReject = async (
-            newState: "approved" | "rejected"
+            choice: { approve: ApprovedRows } | "rejected"
           ) => {
             try {
-              const client = await getBrowserRestClient();
-              const { error } = await client
-                .from("import_job")
-                .update({ state: newState })
-                .eq("id", job.id);
-              if (error) throw error;
+              if (choice === "rejected") {
+                const client = await getBrowserRestClient();
+                const { error } = await client
+                  .from("import_job")
+                  .update({ state: "rejected" })
+                  .eq("id", job.id);
+                if (error) throw error;
+              } else {
+                await approveJob(job.id, choice.approve);
+              }
               mutate(swrKeyRef.current);
             } catch (err: unknown) {
-              console.error(`Failed to ${newState} job:`, err);
+              console.error("Failed to review job:", err);
               alert(
                 `Error: ${err instanceof Error ? err.message : String(err)}`
               );
@@ -1031,13 +1042,12 @@ export default function ImportJobsPage() {
                 </DropdownMenuItem>
                 {job.state === "waiting_for_review" && (
                   <>
-                    <DropdownMenuItem
-                      className="text-green-600"
-                      onClick={() => handleApproveReject("approved")}
-                    >
-                      <ThumbsUp className="mr-2 h-4 w-4" />
-                      Approve
-                    </DropdownMenuItem>
+                    <ApproveMenuItems
+                      dataTableName={job.data_table_name}
+                      onApprove={(rows) =>
+                        handleApproveReject({ approve: rows })
+                      }
+                    />
                     <DropdownMenuItem
                       className="text-red-600"
                       onClick={() => handleApproveReject("rejected")}
@@ -1153,5 +1163,32 @@ export default function ImportJobsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+// The two approvals of a job in review, each with the number of rows it processes
+// (see @/components/import/ApproveRows).
+function ApproveMenuItems({
+  dataTableName,
+  onApprove,
+}: {
+  dataTableName: string | null;
+  onApprove: (rows: ApprovedRows) => void;
+}) {
+  const { data: counts } = useReviewRowCounts(dataTableName, true);
+  return (
+    <>
+      {APPROVED_ROWS.map((rows) => (
+        <DropdownMenuItem
+          key={rows}
+          data-approve-rows={rows}
+          className={rows === "ok" ? "text-green-600" : "text-amber-600"}
+          onClick={() => onApprove(rows)}
+        >
+          <ThumbsUp className="mr-2 h-4 w-4" />
+          {approveLabel(rows, counts)}
+        </DropdownMenuItem>
+      ))}
+    </>
   );
 }

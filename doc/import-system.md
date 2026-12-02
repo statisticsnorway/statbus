@@ -186,10 +186,10 @@ The import system is built around several key database tables and concepts:
             *   *Transition (Success, No Review)*: Otherwise all non-error rows are updated from `analysing` to `processing` (and `last_completed_priority` reset). The job then transitions to `processing_data`.
             *   *Transition (Failure)*: If a fatal error occurs during the analysis phase (e.g., in a step procedure), the job's `error` field is set, and it transitions to `finished`.
         *   `waiting_for_review`: Analysis complete, job requires user approval/rejection. Rows in `_data` that passed analysis are in `analysed` state.
-            *   *Transition (Approved)*: User approves. Job state changed to `approved` (typically via API call). The `import_job_state_change_after` trigger enqueues the job.
+            *   *Transition (Approved)*: User approves, choosing which rows go in (`import_job.approved_rows`, type `public.import_job_approved_rows`): `ok` ("Approve OK rows") only rows with neither error nor warning, or `ok_and_warning` ("Approve OK and warning rows", the default when none is named) every row without an error. Job state changed to `approved`; `approved_by_user_id` records who chose. The `import_job_state_change_after` trigger enqueues the job.
             *   *Transition (Rejected)*: User rejects. Job state changed to `rejected` (typically via API call).
         *   `approved`: User approved the analysed changes.
-            *   *Transition*: Worker picks up the job. Rows in `_data` (that were `analysed` and have no `error`) are updated to `processing` (and `last_completed_priority` reset). Job transitions to `processing_data`.
+            *   *Transition*: Worker picks up the job. Approved for `ok` rows, the `analysed` rows with a warning are held back: `action = 'skip'`, `state = 'error'` like every row that does not go in, with no error of their own and their warnings kept; `held_back_warning_row_count` counts them (`error_count` does not), and the data page lists and downloads them as "held back" to fix and load again. Rows in `_data` (that were `analysed` and have no `error`) are updated to `processing` (and `last_completed_priority` reset). Job transitions to `processing_data`.
         *   `rejected`: User rejected the analysed changes.
             *   *Transition*: Worker picks up the job and transitions it to `finished`. No data is processed into final tables.
         *   `processing_data`: Worker is executing `admin.import_job_processing_phase()`. Individual rows in `_data` are in `processing` state.
