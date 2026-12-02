@@ -1,0 +1,37 @@
+# The StatBus upgrader Job (sb k8s upgrade). Fill in VERSION, SITE_URL and
+# the site repository URL, then: kubectl -n statbus apply -f this file.
+# Needs: ServiceAccount statbus-upgrader (chart), the GitOps grant
+# (upgrader-argocd-grant.yaml or upgrader-flux-grant.yaml), and Secret
+# statbus-site-deploy-key holding the site repository's SSH deploy key
+# (key "identity") and its host key line (key "known_hosts").
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: upgrade-VERSION
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: statbus-upgrader
+      restartPolicy: Never
+      containers:
+        - name: upgrader
+          # The target version's image: the code that upgrades is the code
+          # being installed.
+          image: ghcr.io/statisticsnorway/statbus-db:VERSION
+          command: ["sb", "k8s", "upgrade", "VERSION",
+                    "--repo", "ssh://SITE-REPOSITORY-URL",
+                    "--gitops", "argocd",
+                    "--site-url", "https://SITE_DOMAIN",
+                    "--namespace", "statbus"]
+          env:
+            - name: DB_SUPERVISOR_TOKEN
+              valueFrom: {secretKeyRef: {name: statbus-env-db, key: DB_SUPERVISOR_TOKEN}}
+            - name: GIT_SSH_COMMAND
+              value: "ssh -i /git/identity -o UserKnownHostsFile=/git/known_hosts -o IdentitiesOnly=yes"
+            - {name: HOME, value: /tmp}
+          volumeMounts:
+            - {name: git, mountPath: /git, readOnly: true}
+      volumes:
+        - name: git
+          secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
