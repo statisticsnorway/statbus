@@ -413,8 +413,11 @@ COPY --from=jsonb_stats-builder /tmp/jsonb_stats-dist/ /
 COPY init-db.sh /docker-entrypoint-initdb.d/init-db.sh
 
 # Set up the entrypoint
+# rsync: sb db supervise copies PGDATA to the backup volume for an upgrade
+# snapshot and back for a rollback (cli/internal/dbsupervise).
 RUN apt-get update && apt-get install -y --no-install-recommends \
   wget \
+  rsync \
   && rm -rf /var/lib/apt/lists/*
 
 # The official entrypoint drops from root to the postgres user with the

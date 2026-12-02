@@ -39,13 +39,16 @@ type Credentials struct {
 	PostgresAppPassword           string
 	PostgresAuthenticatorPassword string
 	PostgresNotifyPassword        string
-	JwtSecret                     string
-	DashboardUsername             string
-	DashboardPassword             string
-	ServiceRoleKey                string
-	GithubToken                   string
-	SeqAPIKey                     string
-	SlackToken                    string
+	// DbSupervisorToken authenticates the upgrader to `sb db supervise`
+	// (the db container's snapshot/restore API, cli/internal/dbsupervise).
+	DbSupervisorToken string
+	JwtSecret         string
+	DashboardUsername string
+	DashboardPassword string
+	ServiceRoleKey    string
+	GithubToken       string
+	SeqAPIKey         string
+	SlackToken        string
 }
 
 // ConfigEnv holds values from .env.config.
@@ -316,6 +319,7 @@ func loadOrGenerateCredentials(projDir string, verbose bool) (*Credentials, erro
 		PostgresAppPassword:           gen("POSTGRES_APP_PASSWORD", func() string { return randomString(20) }),
 		PostgresAuthenticatorPassword: gen("POSTGRES_AUTHENTICATOR_PASSWORD", func() string { return randomString(20) }),
 		PostgresNotifyPassword:        gen("POSTGRES_NOTIFY_PASSWORD", func() string { return randomString(20) }),
+		DbSupervisorToken:             gen("DB_SUPERVISOR_TOKEN", func() string { return randomString(32) }),
 		JwtSecret:                     jwtSecret,
 		DashboardUsername:             gen("DASHBOARD_USERNAME", func() string { return "admin" }),
 		DashboardPassword:             gen("DASHBOARD_PASSWORD", func() string { return randomString(20) }),
@@ -988,6 +992,7 @@ PUBLIC_STATBUS_COMMIT_SHORT=%[23]s
 	setKV("POSTGRES_APP_PASSWORD", creds.PostgresAppPassword, RestartApp, RestartDB)
 	setKV("POSTGRES_AUTHENTICATOR_PASSWORD", creds.PostgresAuthenticatorPassword, RestartApp, RestartRest, RestartDB)
 	setKV("POSTGRES_NOTIFY_PASSWORD", creds.PostgresNotifyPassword, RestartApp, RestartDB)
+	setKV("DB_SUPERVISOR_TOKEN", creds.DbSupervisorToken, RestartDB)
 	setKV("POSTGRES_PASSWORD", creds.PostgresAdminPassword, RestartDB) // the postgres image's own var name for POSTGRES_ADMIN_PASSWORD
 
 	// Memory tuning — read by postgres/start-postgres.sh's own entrypoint at
