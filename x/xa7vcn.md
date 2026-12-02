@@ -41,5 +41,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 ## Notes
 
 
+Job 38 (Morocco sample on slot test, owner 15:41): the 7 unused columns have no data table columns and no row warnings (tmp/job38-check.txt). Count quirk filed as its own task (owner 15:45: finish what is open first).
+
+
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
