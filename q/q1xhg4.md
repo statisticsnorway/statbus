@@ -42,5 +42,6 @@ import_data_state: pending, analysing, analysed, processing, processed, error; i
 
 Delegated 2026-12-02 19:26 to a worker in ~/ssb/statbus (local slot, local.statbus.org; freed by flamingo).
 Decision (hibiscus 19:27, on poodle's question): rows held back by 'Approve OK rows' get a new import_data_state 'skipped' (action skip, errors empty, warnings kept), not 'error', so error_count and the Errors filter keep meaning real errors. Rows analysis already skips keep today's behaviour. import_job.approved_rows ('ok','ok_and_warning'), approved_by_user_id, a held-back row count; data page filter 'Held back' with download. Counts: OK rows = action use with no warnings; OK and warning rows = action use.
+Decision revised (hibiscus 19:29, owner: fit the existing design): no new state. Every row that does not go in already ends action='skip', state='error', also with no error JSON (analysis: WHEN ru.action = 'skip' THEN 'error', e.g. rows update_only or insert_only leaves out). Held-back warning rows follow that: action skip, state error, errors empty, warnings kept. error_count counts state='error' (import_job_process analysis completion), so those skip rows already count there today.
 ## History
 - 2026-12-02T19:25 todo -> doing/active (take with pprqev)
