@@ -26,6 +26,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 
 ## Depends on
 
+- 3rpv14
 ## Acceptance
 - [ ] sb upgrade service calls one apply interface with a Docker and a Git implementation
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
