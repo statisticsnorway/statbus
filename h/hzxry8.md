@@ -45,5 +45,6 @@ Red on master (before migration 20261202193851): test 455 fails at once, no stop
 check 3: slot a: 120k-row brreg import stopped at processing_data 16000 rows via public.import_job_stop as an admin: returned in 0.13s, state stopped, stopped_by jorgen@veridit.no, 16000 rows kept; the queued 47034-row job started at once and finished 47034/47034, 0 failed import tasks (tmp/pprqev/hz-stop-result.txt, hz-after-stop.txt)
 check 1: 54c3712b4 test 455: red on master (no stop exists, tmp/pprqev/RED-test-454-master.out); green: stopped in analysis (0 rows, 0 queued, worker step ended) and in processing (imported_rows kept = legal units, no later batch), before upload just stopped
 check 2: 54c3712b4: job list menu Stop + Stopped filter + 'Stopped by <name>, <n> rows imported'; job page Stop import + same line; e2e import-job-stop 4/4 in Chromium and Firefox on slot a, screenshots tmp/pprqev/hzxry8-{list,page}-{chromium,firefox}.png
+landed 54c3712 on master 2026-12-02: import: a person stops a running import job at once (hzxry8)
 ## History
 - 2026-12-02T19:32 todo -> doing/active (take with pprqev)
