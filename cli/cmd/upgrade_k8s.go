@@ -38,6 +38,11 @@ func useKubernetes(d *upgrade.Service, projDir string) error {
 	if err := k8s.PrepareStatBusClone(filepath.Join(u.DataDir, "statbus-git"), projDir, statbusRepository, string(commitSHA)); err != nil {
 		return fmt.Errorf("upgrader pod: StatBus clone on the data volume: %w", err)
 	}
+	// The upgrader runs ./sb in the project directory (boot migrate, users),
+	// as on a server; in the image the program is this executable.
+	if err := k8s.LinkProgram(projDir); err != nil {
+		return fmt.Errorf("upgrader pod: %w", err)
+	}
 	d.UseRuntime(&k8s.GitRuntime{Upgrade: u})
 	d.UseHost(&k8s.PodHost{Log: os.Stdout})
 	// Bridge until S3.7 (c1b7dx check 8): a new site's first pod applies

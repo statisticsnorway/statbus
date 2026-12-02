@@ -141,6 +141,7 @@ func TestPlatformKeptStepsLogWhatKeepsThemInstead(t *testing.T) {
 		d.dropPreUpgrade()
 		_ = d.restoreGitState("v1", nil)
 		d.restoreBinary(nil)
+		d.syncRolePasswordsBeforeConnect(context.Background())
 	})
 	want := []string{
 		"Load .env.credentials: not run here, the chart sets the environment",
@@ -152,6 +153,7 @@ func TestPlatformKeptStepsLogWhatKeepsThemInstead(t *testing.T) {
 		"Delete the pre-upgrade branch: not run here, the upgrader image is the program",
 		"Restore the git checkout: not run here, the upgrader image is the program",
 		"Restore ./sb from ./sb.old: not run here, the upgrader image is the program",
+		"Compare the database role passwords with .env: not run here, the chart sets the environment",
 	}
 	if got := strings.Split(strings.TrimSpace(out), "\n"); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("logged:\n%s\nwant:\n%s", out, strings.Join(want, "\n"))

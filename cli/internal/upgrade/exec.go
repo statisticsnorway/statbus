@@ -2422,6 +2422,9 @@ var syncRolePasswords = dbroles.SyncProject
 // equal to .env before the daemon's first connection (see Run). It reports
 // what it changed and never fails the boot on its own.
 func (d *Service) syncRolePasswordsBeforeConnect(ctx context.Context) {
+	if !d.keeps(ConcernConfig, "Compare the database role passwords with .env") {
+		return
+	}
 	changed, err := syncRolePasswords(ctx, d.projDir)
 	if err != nil {
 		fmt.Printf("Could not compare the database role passwords with .env (connecting anyway): %v\n", err)
