@@ -26,6 +26,7 @@ import {
   ArrowDownToLine,
   BarChartHorizontal,
   Copy,
+  Loader2,
   Download,
   Footprints,
   Home,
@@ -266,6 +267,18 @@ export function CommandPalette() {
     setOpen(false);
     resetPages();
     const def = cloneSourceJob.import_definition;
+    // Cloning with the upload copies every uploaded row, a few seconds for a million rows: say so
+    // until the new job's page opens.
+    const progress = toast({
+      title: `Cloning job ${cloneSourceJob.id}…`,
+      description: (
+        <span className="flex items-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {cloneCopies === 'settings' ? 'Copying its settings' : 'Copying its settings and uploaded rows'}
+        </span>
+      ),
+      duration: Infinity,
+    });
     try {
       // The database holds the one list of settings a clone carries; the palette only picks which
       // clone and the new job's review mode.
@@ -278,8 +291,10 @@ export function CommandPalette() {
       const job: Tables<'import_job'> = data;
       // A clone of the settings waits for a file; a clone with the upload runs, so open its data.
       router.push(cloneCopies === 'settings' ? getUploadPath(def.mode, job.slug) : `/import/jobs/${job.slug}/data`);
+      progress.dismiss();
       toast({ title: `Cloned as job ${job.id}` });
     } catch {
+      progress.dismiss();
       toast({ title: "Failed to clone job", variant: "destructive" });
     }
   };

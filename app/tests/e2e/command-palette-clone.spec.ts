@@ -40,7 +40,7 @@ async function sourceJob(page: Page, e2eMarker: string) {
     })
     .not.toBe("waiting_for_upload");
   const updated = await page.request.patch(`/rest/import_job?id=eq.${id}`, {
-    data: { description: `Clone source ${e2eMarker}`, note: "A note to carry", default_data_source_code: "census" },
+    data: { description: `Clone source ${e2eMarker}`, note: "A note to carry", default_data_source_code: "brreg" },
   });
   expect(updated.ok()).toBeTruthy();
   const [source] = await rest<Job[]>(page, `import_job?select=${JOB_COLUMNS}&id=eq.${id}`);
@@ -65,7 +65,7 @@ function expectSettingsOf(clone: Job, source: Job) {
   expect(clone).toMatchObject({
     description: `Clone of job #${source.id}: ${source.description}`,
     note: "A note to carry",
-    default_data_source_code: "census",
+    default_data_source_code: "brreg",
     edit_comment: source.edit_comment,
     empty_cells: source.empty_cells,
     review: "always",
@@ -91,7 +91,13 @@ test("Clone settings and upload also copies the source's rows and opens the new 
 }) => {
   const source = await sourceJob(page, e2eMarker);
   await cloneFromPalette(page, source, /^Clone settings and upload…/);
+  // While it copies, the palette says so; the new job's page then shows its rows or what it waits
+  // for, never an error that its table is not loaded yet.
+  // The toast's title is also read out by its live region, so the text is on the page twice.
+  await expect(page.getByText(`Cloning job ${source.id}…`).first()).toBeVisible();
   const slug = await cloneSlug(page, source, /\/import\/jobs\/import_job_\d+\/data/);
+  await expect(page.locator("[data-import-data-not-ready], table").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Failed to load table data/)).toHaveCount(0);
   const [clone] = await rest<Job[]>(page, `import_job?select=${JOB_COLUMNS}&slug=eq.${slug}`);
   expectSettingsOf(clone, source);
   // The REST API serves a new job's upload table once it has reloaded its schema.

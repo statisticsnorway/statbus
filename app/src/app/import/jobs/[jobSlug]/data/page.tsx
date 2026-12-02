@@ -60,6 +60,8 @@ import {
   skippedStepsLine,
   type JobColumnPlan,
 } from "@/app/import/jobs/[jobSlug]/data/job-columns";
+import { dataNotReadyMessage, isTableNotLoadedYet } from "@/app/import/jobs/[jobSlug]/data/data-readiness";
+import { Spinner } from "@/components/ui/spinner";
 
 const formatNumber = (num: number | null | undefined): string => {
   if (num === null || num === undefined) return "0";
@@ -234,6 +236,9 @@ export default function ImportJobDataPage() {
   );
 
   const tableName = job?.data_table_name;
+  // Until the job has read its uploaded rows, its data table has nothing to show: the page says
+  // what the job is waiting for instead (data-readiness.ts) and reads the table once it is ready.
+  const notReadyMessage = dataNotReadyMessage(job?.state);
   // Job-level warnings keyed by data column (import_job.warning); see the
   // column header rendering below.
   const jobColumnWarnings = React.useMemo<Record<string, string>>(
@@ -242,7 +247,7 @@ export default function ImportJobDataPage() {
   );
 
   const tableDataSWRKey = React.useMemo(() => {
-    if (!tableName) return null;
+    if (!tableName || notReadyMessage) return null;
 
     const params = new URLSearchParams();
     params.append("page", pagination.pageIndex.toString());
@@ -259,7 +264,7 @@ export default function ImportJobDataPage() {
     });
 
     return `import-data/${tableName}?${params.toString()}`;
-  }, [tableName, pagination, sorting, columnFilters]);
+  }, [tableName, notReadyMessage, pagination, sorting, columnFilters]);
 
   const {
     data: tableData,
@@ -277,7 +282,14 @@ export default function ImportJobDataPage() {
   >(
     tableDataSWRKey,
     dataFetcher,
-    { revalidateOnFocus: false, keepPreviousData: true },
+    {
+      revalidateOnFocus: false,
+      keepPreviousData: true,
+      // A data table the REST API has not loaded yet is a moment away from readable: ask again soon.
+      onErrorRetry: (error, _key, _config, revalidate, { retryCount }) => {
+        if (isTableNotLoadedYet(error) && retryCount < 20) setTimeout(() => revalidate({ retryCount }), 500);
+      },
+    },
     "ImportJobDataPage:tableData"
   );
 
@@ -978,9 +990,15 @@ export default function ImportJobDataPage() {
         </div>
       )}
 
-      {tableError && (
+      {tableError && !isTableNotLoadedYet(tableError) && (
         <div className="p-4 bg-red-50 border border-red-200 rounded-md text-red-700">
           Failed to load table data: {tableError.message}
+        </div>
+      )}
+
+      {notReadyMessage && (
+        <div data-import-data-not-ready>
+          <Spinner message={notReadyMessage} className="py-12" />
         </div>
       )}
 
@@ -990,7 +1008,7 @@ export default function ImportJobDataPage() {
         </p>
       )}
 
-      {columns.length > 0 && (
+      {!notReadyMessage && columns.length > 0 && (
         <DataTable
           table={table}
           isValidating={isTableDataValidating}
