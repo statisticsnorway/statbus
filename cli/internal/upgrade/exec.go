@@ -594,6 +594,10 @@ const (
 	backupSyncingName = "pre-upgrade-syncing"
 )
 
+// BackupActiveName is backupActiveName for the Kubernetes upgrader, which
+// publishes and restores the same snapshot directory.
+const BackupActiveName = backupActiveName
+
 // isManagedBackupDir reports whether name is one of the two CHANGE-2 managed
 // dirs (active/syncing). Both reconcileBackupDir's orphan pass and pruneBackups
 // EXCLUDE these: they are governed by the backup rename state machine, not
