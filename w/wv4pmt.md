@@ -55,6 +55,7 @@ Test renumbered 453->454 (453 taken by dromedary's reset test) in f8953ca65; 454
 check 1: 8410dbc35 + 2d22c83ed: test 454: LU with A=nlr (own), B=survey (establishment statistics), C=census (establishment name/address only) lists {nlr,survey}, was {census,nlr,survey}; red on master (tmp/test-453-red.out in statbus_b), green after
 check 2: test 454: enterprise lists its primary legal unit's sources and the sources of rolled-up statistics, {mi,nlr,survey}, was {census,mi,nlr,other,survey}; partial and full refresh agree
 check 3: test 454: turnover taken by max lists both values' sources {ntr,survey}
+check 4: fast suite 151/151 on slot b (sql_saga 1.16); search filter by data source checked on slot b db; export reads data_source_codes unchanged
 ## History
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
 - 2026-12-02T19:43 doing/active -> doing/review (review: hibiscus ticked the last own check)
