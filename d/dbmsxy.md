@@ -248,6 +248,7 @@ Owner 13:18: Update only picks a new twin definition (update_only strategy, same
 5538ffd50 (b2 locations): fast 148/148, 4xx 42/42 (tmp/r2/b2-fast-final.log, b2-4xx-final.log).
 Owner 13:44: one definition, no twins. Which units a job may touch becomes a per-job choice under Advanced on the upload page (like Empty keeps / Empty clears): import_job.strategy, defaulted from the definition, changeable while the job waits for its file; every reader uses the job's. Local twin prototype removed (tmp/w3/proto-twin-undo.sql) and the first-page Units prototype discarded.
 b8cb60264 (review/import-columns): per-job strategy (owner 13:44). import_job.strategy (definition's by default, fixed once the file is sent), read by every step; upload page Advanced offers Create and update | Update only. 448 red->green; e2e import-upload-units red on old page -> green (with empty-cells specs, 4 passed). Suites running in statbus_a.
+Owner 14:00 in Firefox, job 257 (local): 'I like it!' Legal Units (Job Provided Time) with Advanced: Update only + Empty clears on tmp/w3/sector-demo.csv: row 1 (sector 9999) refused naming the code, row 2 analysed for use; job waits for review. Approves the 1b review (one merge, unknown codes under Empty clears) and the per-job strategy under Advanced (b8cb60264).
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
