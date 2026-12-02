@@ -413,8 +413,8 @@ COPY --from=jsonb_stats-builder /tmp/jsonb_stats-dist/ /
 COPY init-db.sh /docker-entrypoint-initdb.d/init-db.sh
 
 # Set up the entrypoint
-# rsync: sb db supervise copies PGDATA to the backup volume for an upgrade
-# snapshot and back for a rollback (cli/internal/dbsupervise).
+# rsync: the Kubernetes upgrader pod, run from this image, copies pgdata/ to
+# the snapshot volume and back for a rollback (cli/internal/k8s).
 # openssh-client: sb k8s upgrade, run from this image inside the cluster,
 # pushes the version commit to the site repository over SSH.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -450,6 +450,11 @@ EXPOSE 5432
 # (1qdkwf; test/db-image-stop-signal-test.sh).
 STOPSIGNAL SIGINT
 CMD ["postgres"]
+# SIGINT is PostgreSQL's fast shutdown: sessions end, a clean checkpoint,
+# no crash recovery at the next start (STATBUS-427). Docker and Kubernetes
+# send SIGTERM by default, which PostgreSQL treats as a smart shutdown that
+# waits for every client. Compose also sets stop_signal: SIGINT.
+STOPSIGNAL SIGINT
 
 ####################
 # seed-builder — hermetic seed build. FROM pg-runtime-base so it has the exact
