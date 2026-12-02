@@ -170,8 +170,10 @@ if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_INIT_COMPLETE" ] && [ -n "$(ls -
     chmod 03775 /run/postgresql || :
     find "$STATBUS_PGDATA" \! -user postgres -exec chown postgres '{}' +
     find /run/postgresql \! -user postgres -exec chown postgres '{}' +
-    STATBUS_PROBE_LOG=$(gosu postgres mktemp)
-    if ! gosu postgres pg_ctl -D "$STATBUS_PGDATA" -w -t 300 -l "$STATBUS_PROBE_LOG" \
+    # The image has no gosu (postgres/Dockerfile: setpriv replaces it).
+    as_postgres() { setpriv --reuid=postgres --regid=postgres --init-groups "$@"; }
+    STATBUS_PROBE_LOG=$(as_postgres mktemp)
+    if ! as_postgres pg_ctl -D "$STATBUS_PGDATA" -w -t 300 -l "$STATBUS_PROBE_LOG" \
         -o "$PG_PARAMS -c listen_addresses=''" start >/dev/null; then
         cat "$STATBUS_PROBE_LOG" >&2
         rm -f "$STATBUS_PROBE_LOG"
@@ -182,13 +184,13 @@ if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_INIT_COMPLETE" ] && [ -n "$(ls -
         echo "  Fix the cause in the postgres log above, then run ./sb install. If the data is not needed, plant $STATBUS_PGDATA/.statbus-init-incomplete (Docker volume <slot>-db-data) to re-initialize it." >&2
         exit 1
     fi
-    STATBUS_FOUND=$(gosu postgres psql -X -U postgres -d postgres -tA \
+    STATBUS_FOUND=$(as_postgres psql -X -U postgres -d postgres -tA \
         -v app_db="${POSTGRES_APP_DB:-}" -v app_user="${POSTGRES_APP_USER:-}" -v notify_user="${POSTGRES_NOTIFY_USER:-}" <<'EOSQL' || echo error
 SELECT (SELECT count(*) FROM pg_roles WHERE rolname IN ('authenticator', 'anon', 'authenticated', 'notify_reader', :'app_user', :'notify_user')) = 6
    AND EXISTS (SELECT FROM pg_database WHERE datname = :'app_db');
 EOSQL
 )
-    gosu postgres pg_ctl -D "$STATBUS_PGDATA" -m fast -w stop >/dev/null
+    as_postgres pg_ctl -D "$STATBUS_PGDATA" -m fast -w stop >/dev/null
     rm -f "$STATBUS_PROBE_LOG"
     # Only a query that ran and answered 'f' proves the roles are missing.
     # Any other outcome (psql failed, timed out, could not log in) says
