@@ -46,9 +46,9 @@ BEGIN
             USING ERRCODE = 'check_violation';
     END IF;
 
-    -- What the definition's strategy requires of a file, per step (import_data_column.file_requires):
+    -- What the job's strategy requires of a file, per step (import_data_column.file_requires):
     -- a step is missing when the header has none of the source columns that meet it.
-    v_inserting := (v_job.definition_snapshot->'import_definition'->>'strategy') IN ('insert_only', 'insert_or_update', 'insert_or_replace');
+    v_inserting := v_job.strategy IN ('insert_only', 'insert_or_update', 'insert_or_replace');
     WITH required AS (
         SELECT (item.target_data_column->>'step_id')::integer AS step_id,
                item.target_data_column->>'file_requires' AS file_requires,
@@ -78,7 +78,7 @@ BEGIN
                 v_job.definition_snapshot->'import_definition'->>'name', array_to_string(v_missing, '; ')
             USING ERRCODE = 'check_violation',
                   HINT = CASE WHEN v_inserting
-                              THEN 'Add the columns to the file, or, to change only units that exist, import it with a definition that only updates (strategy update_only).'
+                              THEN 'Add the columns to the file, or, to change only units that exist, choose Update only under Advanced on the upload page.'
                               ELSE 'Add the columns to the file.' END;
     END IF;
 

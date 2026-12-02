@@ -121,6 +121,13 @@ export function emptyValuesLine(emptyCells: "patch" | "upsert"): string {
     : "Empty values change nothing.";
 }
 
+/** Which units the file may touch (import_job.strategy), for Simple. */
+export function unitsLine(strategy: string): string {
+  return strategy === "update_only"
+    ? "Changes only units that exist."
+    : "Creates units the register lacks and updates the others.";
+}
+
 /** A column of the preview table: its place in the file's rows, and whether the import takes it. */
 export interface PreviewTableColumn {
   index: number;

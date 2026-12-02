@@ -1392,6 +1392,7 @@ export type Database = {
           review: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state: Database["public"]["Enums"]["import_job_state"]
+          strategy: Database["public"]["Enums"]["import_strategy"]
           time_frame_ident: string | null
           total_analysis_steps_weighted: number | null
           total_rows: number | null
@@ -1443,6 +1444,7 @@ export type Database = {
           review?: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state?: Database["public"]["Enums"]["import_job_state"]
+          strategy: Database["public"]["Enums"]["import_strategy"]
           time_frame_ident?: string | null
           total_analysis_steps_weighted?: number | null
           total_rows?: number | null
@@ -1494,6 +1496,7 @@ export type Database = {
           review?: Database["public"]["Enums"]["import_review_mode"]
           slug?: string
           state?: Database["public"]["Enums"]["import_job_state"]
+          strategy?: Database["public"]["Enums"]["import_strategy"]
           time_frame_ident?: string | null
           total_analysis_steps_weighted?: number | null
           total_rows?: number | null

@@ -55,14 +55,14 @@ BEGIN
     EXECUTE v_sql;
 
     BEGIN
-        v_merge_mode := CASE v_definition.strategy
+        v_merge_mode := CASE v_job.strategy
             WHEN 'insert_or_replace' THEN 'MERGE_ENTITY_REPLACE'::sql_saga.temporal_merge_mode
             WHEN 'replace_only' THEN 'REPLACE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
             WHEN 'insert_or_update' THEN 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
             WHEN 'update_only' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
             ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode
         END;
-        RAISE DEBUG '[Job %] process_legal_relationship: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
+        RAISE DEBUG '[Job %] process_legal_relationship: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_job.strategy;
 
         CALL sql_saga.temporal_merge(
             target_table => 'public.legal_relationship'::regclass,

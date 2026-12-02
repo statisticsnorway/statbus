@@ -1,0 +1,154 @@
+NOTICE:  identifier "pg_regress/448_import_job_chooses_create_and_update_or_update_only" will be truncated to "pg_regress/448_import_job_chooses_create_and_update_or_update_o"
+BEGIN;
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+-- dbmsxy (owner 2026-12-02 13:44): which units a job may touch is the job's own choice, made under
+-- Advanced on the upload page before the file is sent: Create and update (insert_or_update) or Update only
+-- (update_only). One definition serves both; a job states its strategy, or takes its definition's
+-- (admin.import_job_derive). Update only changes units that exist and needs only their identifier.
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+-- A job of the legal unit definition, with the strategy given (NULL takes the definition's).
+CREATE FUNCTION pg_temp.new_job(p_slug text, p_from date, p_strategy text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, strategy)
+    SELECT id, p_slug, p_from, 'infinity', 'Test 448 ' || p_slug, 'never', p_strategy::public.import_strategy
+      FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+END $$;
+CREATE FUNCTION pg_temp.lu(p_tax_ident text)
+RETURNS TABLE (valid_from date, name text, sector text)
+LANGUAGE sql AS $$
+    SELECT lu.valid_from, lu.name, s.code
+      FROM public.legal_unit AS lu
+      JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = p_tax_ident
+      LEFT JOIN public.sector AS s ON s.id = lu.sector_id
+     WHERE lu.valid_until > '2025-01-01'
+     ORDER BY lu.valid_from;
+$$;
+\echo "448.1 a job states no strategy: it takes its definition's (insert_or_update)"
+"448.1 a job states no strategy: it takes its definition's (insert_or_update)"
+SELECT pg_temp.new_job('import_448_base', '2025-01-01', NULL);
+ new_job 
+---------
+ 
+(1 row)
+
+SELECT slug, strategy FROM public.import_job WHERE slug = 'import_448_base';
+      slug       |     strategy     
+-----------------+------------------
+ import_448_base | insert_or_update
+(1 row)
+
+SELECT column_name, use FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_448_base'),
+    p_column_names => ARRAY['tax_ident', 'name', 'sector_code']);
+ column_name | use  
+-------------+------
+ tax_ident   | used
+ name        | used
+ sector_code | used
+(3 rows)
+
+INSERT INTO public.import_448_base_upload (tax_ident, name, sector_code) VALUES ('448000001', 'Unit One', '1110');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT * FROM pg_temp.lu('448000001');
+ valid_from |   name   | sector 
+------------+----------+--------
+ 2025-01-01 | Unit One | 1110
+(1 row)
+
+\echo "448.2 the same definition, the job chooses Update only: a file of identifier and sector, no name,"
+"448.2 the same definition, the job chooses Update only: a file of identifier and sector, no name,"
+\echo "      is accepted; the existing unit's sector changes from 2026-01-01, its name stays; an unknown"
+"      is accepted; the existing unit's sector changes from 2026-01-01, its name stays; an unknown"
+\echo "      unit is refused"
+"      unit is refused"
+SELECT pg_temp.new_job('import_448_update', '2026-01-01', 'update_only');
+ new_job 
+---------
+ 
+(1 row)
+
+SELECT slug, strategy FROM public.import_job WHERE slug = 'import_448_update';
+       slug        |  strategy   
+-------------------+-------------
+ import_448_update | update_only
+(1 row)
+
+SELECT column_name, use FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_448_update'),
+    p_column_names => ARRAY['tax_ident', 'sector_code']);
+ column_name | use  
+-------------+------
+ tax_ident   | used
+ sector_code | used
+(2 rows)
+
+INSERT INTO public.import_448_update_upload (tax_ident, sector_code) VALUES ('448000001', '2100'), ('448000099', '2100');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_448_update';
+       slug        |  state   | error_count 
+-------------------+----------+-------------
+ import_448_update | finished |           1
+(1 row)
+
+SELECT tax_ident_raw, state, action, errors FROM public.import_448_update_data ORDER BY row_id;
+ tax_ident_raw |   state   | action |                                                                          errors                                                                          
+---------------+-----------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------
+ 448000001     | processed | use    | {}
+ 448000099     | error     | skip   | {"strategy_mismatch": "No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units."}
+(2 rows)
+
+SELECT * FROM pg_temp.lu('448000001');
+ valid_from |   name   | sector 
+------------+----------+--------
+ 2025-01-01 | Unit One | 1110
+ 2026-01-01 | Unit One | 2100
+(2 rows)
+
+SELECT count(*) AS units_448000099 FROM public.external_ident WHERE ident = '448000099';
+ units_448000099 
+-----------------
+               0
+(1 row)
+
+\echo "448.3 Create and update refuses the same header: a file that may create units needs their name"
+"448.3 Create and update refuses the same header: a file that may create units needs their name"
+SELECT pg_temp.new_job('import_448_create', '2026-01-01', 'insert_or_update');
+ new_job 
+---------
+ 
+(1 row)
+
+SAVEPOINT header;
+SELECT public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_448_create'),
+    p_column_names => ARRAY['tax_ident', 'sector_code']);
+ERROR:  This file cannot be imported with Legal Units (Job Provided Time): it needs name (a new unit gets it no other way).
+HINT:  Add the columns to the file, or, to change only units that exist, choose Update only under Advanced on the upload page.
+CONTEXT:  PL/pgSQL function import_job_state_file_columns(integer,text[]) line 71 at RAISE
+SQL function "import_job_accept_upload_columns" statement 1
+ROLLBACK TO SAVEPOINT header;
+\echo "448.4 the choice is the job's until its file is sent: changed while it waits for its file, refused after"
+"448.4 the choice is the job's until its file is sent: changed while it waits for its file, refused after"
+UPDATE public.import_job SET strategy = 'update_only' WHERE slug = 'import_448_create';
+SELECT slug, strategy, state FROM public.import_job WHERE slug = 'import_448_create';
+       slug        |  strategy   |       state        
+-------------------+-------------+--------------------
+ import_448_create | update_only | waiting_for_upload
+(1 row)
+
+SAVEPOINT after_upload;
+UPDATE public.import_job SET strategy = 'insert_or_update' WHERE slug = 'import_448_update';
+ERROR:  Job import_448_update has its file: which units it may touch can no longer change (it was update_only).
+HINT:  Clone the job's settings, choose again, and upload the file to the clone.
+CONTEXT:  PL/pgSQL function admin.import_job_strategy_fixed() line 4 at RAISE
+ROLLBACK TO SAVEPOINT after_upload;
+ROLLBACK;
