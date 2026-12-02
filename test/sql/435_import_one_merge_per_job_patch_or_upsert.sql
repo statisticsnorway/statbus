@@ -19,11 +19,14 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \o
 \set ECHO all
 
+-- A job of a definition: which units it may touch is the job's own choice (public.import_job.strategy,
+-- owner 2026-12-02 13:44): the one row of test_435_strategy, set per part below; NULL takes the definition's.
+CREATE TEMP TABLE test_435_strategy (strategy public.import_strategy);
 CREATE FUNCTION pg_temp.new_job(p_slug text, p_definition text, p_from date, p_columns text[], p_empty_cells text)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
-    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
-    SELECT id, p_slug, p_from, 'infinity', 'Test 435 ' || p_slug, 'never'
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, strategy)
+    SELECT id, p_slug, p_from, 'infinity', 'Test 435 ' || p_slug, 'never', (SELECT t.strategy FROM pg_temp.test_435_strategy AS t)
       FROM public.import_definition WHERE slug = p_definition;
     PERFORM public.import_job_accept_upload_columns(
         p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug), p_column_names => p_columns);
@@ -82,9 +85,7 @@ SELECT slug, empty_cells FROM public.import_job WHERE slug IN ('import_435_lu', 
 -- Files that only change units that exist use update-only definitions from here on (a file without
 -- a name, or an establishment's legal unit, cannot create units: dbmsxy rule 3).
 -- The shipped definition is configured as a migration would (postgres): admin.shipped_row_guard keeps users to enabled.
-RESET ROLE;
-UPDATE public.import_definition SET strategy = 'update_only' WHERE slug IN ('legal_unit_job_provided', 'establishment_for_lu_job_provided');
-CALL test.set_user_from_email('test.admin@statbus.org');
+INSERT INTO pg_temp.test_435_strategy VALUES ('update_only');
 SELECT pg_temp.new_job('import_435_lu_patch', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'patch');
 INSERT INTO public.import_435_lu_patch_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000001', '', 'lrg');
 SELECT pg_temp.new_job('import_435_lu_upsert', 'legal_unit_job_provided', '2025-01-01', ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'upsert');
@@ -139,7 +140,9 @@ SELECT slug, empty_cells FROM public.import_job WHERE slug = 'import_435_from_de
 
 \echo "435.7 a status column: under upsert an empty status returns the unit to the default status (active),"
 \echo "      as an insert without the column would, and the job counts it; under patch it keeps passive"
+RESET ROLE;
 UPDATE public.import_definition SET empty_cells = 'patch' WHERE slug = 'legal_unit_job_provided';
+CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT pg_temp.new_job('import_435_status_upsert', 'legal_unit_job_provided', '2025-09-01', ARRAY['tax_ident', 'status_code'], 'upsert');
 INSERT INTO public.import_435_status_upsert_upload (tax_ident, status_code) VALUES ('435000002', '');
 SELECT pg_temp.new_job('import_435_status_patch', 'legal_unit_job_provided', '2025-09-01', ARRAY['tax_ident', 'status_code'], 'patch');
@@ -151,7 +154,7 @@ SELECT valid_from, status FROM pg_temp.lu('435000002');
 
 \echo "435.8 a file without a status column, from before the unit existed: the stretch the merge adds takes"
 \echo "      the default status (the column default), the stored stretches keep passive; under patch and upsert"
-UPDATE public.import_definition SET strategy = 'insert_or_update' WHERE slug = 'legal_unit_job_provided';
+UPDATE pg_temp.test_435_strategy SET strategy = 'insert_or_update' WHERE true;
 SELECT pg_temp.new_job('import_435_before_patch', 'legal_unit_job_provided', '2023-01-01', ARRAY['tax_ident', 'name'], 'patch');
 INSERT INTO public.import_435_before_patch_upload (tax_ident, name) VALUES ('435000001', 'Patch unit');
 SELECT pg_temp.new_job('import_435_before_upsert', 'legal_unit_job_provided', '2023-01-01', ARRAY['tax_ident', 'name'], 'upsert');
@@ -166,7 +169,7 @@ SELECT lu.valid_from, lu.valid_until, st.code AS status
 
 \echo "435.9 an unknown code: under upsert the row is refused, naming the code, so an empty value never clears"
 \echo "      the stored one by a typo; under patch it is a warning and the stored value stays (owner 2026-12-01 22:02)"
-UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'legal_unit_job_provided';
+UPDATE pg_temp.test_435_strategy SET strategy = 'update_only' WHERE true;
 SELECT pg_temp.new_job('import_435_code_upsert', 'legal_unit_job_provided', '2026-03-01',
        ARRAY['tax_ident', 'sector_code', 'legal_form_code', 'unit_size_code', 'status_code', 'data_source_code'], 'upsert');
 INSERT INTO public.import_435_code_upsert_upload (tax_ident, sector_code, legal_form_code, unit_size_code, status_code, data_source_code) VALUES
@@ -186,7 +189,6 @@ SELECT * FROM pg_temp.lu('435000002');
 
 \echo "435.10 the same for an establishment's region and activity category: under upsert an unknown code refuses"
 \echo "       the row and the stored region stays; under patch it is a warning"
-UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
 SELECT pg_temp.new_job('import_435_es_code_upsert', 'establishment_for_lu_job_provided', '2026-03-01',
        ARRAY['tax_ident', 'physical_region_code', 'primary_activity_category_code'], 'upsert');
 INSERT INTO public.import_435_es_code_upsert_upload (tax_ident, physical_region_code, primary_activity_category_code) VALUES
