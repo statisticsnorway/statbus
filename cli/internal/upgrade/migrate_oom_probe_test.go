@@ -28,7 +28,7 @@ func TestClassifyMigrateOOMEvidence(t *testing.T) {
 
 	cases := []struct {
 		name string
-		st   dbContainerState
+		st   ContainerExit
 		log  string
 		// want: substrings that MUST be present; wantEmpty: expect "".
 		want      []string
@@ -37,34 +37,34 @@ func TestClassifyMigrateOOMEvidence(t *testing.T) {
 	}{
 		{
 			name: "OOMKilled + crash log → combined causal",
-			st:   dbContainerState{OOMKilled: true, ExitCode: 137}, log: logKill,
+			st:   ContainerExit{OOMKilled: true, ExitCode: 137}, log: logKill,
 			want: []string{"OOMKilled", "likely exceeds this box's memory", pgCrashSignal9, "migration " + v},
 		},
 		{
 			name: "OOMKilled ALONE → causal (no log needed — the rare-cooccurrence case)",
-			st:   dbContainerState{OOMKilled: true}, log: logClean,
+			st:   ContainerExit{OOMKilled: true}, log: logClean,
 			want:    []string{"OOMKilled", "likely exceeds this box's memory"},
 			notWant: []string{pgCrashSignal9},
 		},
 		{
 			name: "log constant ALONE → factual, NO memory claim (backend SIGKILL, postmaster survived)",
-			st:   dbContainerState{ExitCode: 0}, log: logKill,
+			st:   ContainerExit{ExitCode: 0}, log: logKill,
 			want:    []string{pgCrashSignal9, "killed by the OS"},
 			notWant: []string{"OOMKilled", "exceeds this box's memory"},
 		},
 		{
 			name: "exit 137 ALONE → factual, NO cause (137 can be an innocent grace-kill)",
-			st:   dbContainerState{ExitCode: 137}, log: logClean,
+			st:   ContainerExit{ExitCode: 137}, log: logClean,
 			want:    []string{"exited 137", "SIGKILLed"},
 			notWant: []string{"OOMKilled", "exceeds this box's memory"},
 		},
 		{
 			name: "SIGTERM (signal 15), no OOM, exit 143 → no affirmative leg → empty",
-			st:   dbContainerState{ExitCode: 143}, log: logSigterm, wantEmpty: true,
+			st:   ContainerExit{ExitCode: 143}, log: logSigterm, wantEmpty: true,
 		},
 		{
 			name: "graceful stop, clean log → empty",
-			st:   dbContainerState{ExitCode: 0}, log: logClean, wantEmpty: true,
+			st:   ContainerExit{ExitCode: 0}, log: logClean, wantEmpty: true,
 		},
 	}
 	for _, tc := range cases {
@@ -102,14 +102,14 @@ func TestClassifyMigrateOOM_RestartedDuringMigration(t *testing.T) {
 	after := migrateStart.Add(30 * time.Second)
 	cleanLog := "LOG: database system is ready to accept connections"
 
-	got := classifyMigrateOOMEvidence(dbContainerState{ExitCode: 137, StartedAt: after}, cleanLog, "v1", migrateStart)
+	got := classifyMigrateOOMEvidence(ContainerExit{ExitCode: 137, StartedAt: after}, cleanLog, "v1", migrateStart)
 	if !strings.Contains(got, "restarted during the migration") {
 		t.Errorf("a StartedAt after the migrate start must add the restart datum; got: %s", got)
 	}
 	// A StartedAt BEFORE the migrate (the db is still down, never restarted) must
 	// NOT claim a restart.
 	before := migrateStart.Add(-time.Hour)
-	got2 := classifyMigrateOOMEvidence(dbContainerState{ExitCode: 137, StartedAt: before}, cleanLog, "v1", migrateStart)
+	got2 := classifyMigrateOOMEvidence(ContainerExit{ExitCode: 137, StartedAt: before}, cleanLog, "v1", migrateStart)
 	if strings.Contains(got2, "restarted during the migration") {
 		t.Errorf("a StartedAt before the migrate must NOT claim a restart; got: %s", got2)
 	}

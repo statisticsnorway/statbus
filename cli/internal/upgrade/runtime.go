@@ -53,7 +53,7 @@ type Runtime interface {
 	// evidence rather than a bare bool because the classifier distinguishes
 	// an OS memory kill from a plain SIGKILL exit and a restart during the
 	// migration (migrate_oom_probe.go).
-	KilledForMemory(ctx context.Context, service string) (st dbContainerState, ok bool)
+	KilledForMemory(ctx context.Context, service string) (st ContainerExit, ok bool)
 }
 
 // ObserveQuery selects what Observe reads.
@@ -316,3 +316,40 @@ func (d *Service) runtime() Runtime {
 	}
 	return d.docker()
 }
+
+// Constructors for the staged failures, so a Runtime outside this package
+// (the Git implementation in cli/internal/k8s) reports them the same way.
+
+// Stages of a failed Observe, Apply or Handover, for the constructors below.
+const (
+	ObserveStageRun       = observeStageRun
+	ObserveStageParse     = observeStageParse
+	ApplyStageStop        = applyStageStop
+	ApplyStageVerify      = applyStageVerify
+	ApplyStagePull        = applyStagePull
+	ApplyStageStart       = applyStageStart
+	HandoverStageProcure  = handoverStageProcure
+	HandoverStageCommit   = handoverStageCommit
+	HandoverStageTransfer = handoverStageTransfer
+)
+
+// ObserveFailed is an Observe failure at stage; detail is what the platform
+// printed.
+func ObserveFailed(stage observeStage, err error, detail string) error {
+	return &observeError{stage: stage, err: err, stderr: detail}
+}
+
+// ApplyFailed is an Apply failure at stage; output is what the platform
+// printed.
+func ApplyFailed(stage applyStage, err error, output string) error {
+	return &applyError{stage: stage, err: err, output: output}
+}
+
+// HandoverFailed is a Handover failure at stage.
+func HandoverFailed(stage handoverStage, err error) error {
+	return &handoverError{stage: stage, err: err}
+}
+
+// UseRuntime makes the service drive rt instead of the server runtime: the
+// upgrader pod passes the Git implementation.
+func (d *Service) UseRuntime(rt Runtime) { d.rt = rt }

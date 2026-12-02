@@ -1,0 +1,351 @@
+package k8s
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
+)
+
+// GitRuntime is the Kubernetes implementation of upgrade.Runtime (ticket
+// c1b7dx step 3): every change to what runs is a commit to the site
+// repository, which the GitOps tool applies; what runs is read from the
+// cluster's workloads, never from Git alone. It drives the same site
+// configuration Upgrade holds (repository, GitOps tool, maintenance page,
+// data volume).
+type GitRuntime struct {
+	*Upgrade
+	// ImageExists reports whether an image is published; nil means the
+	// registry check (ImageExists).
+	ImageExists func(ref string) (bool, error)
+	// HandoverDeadline bounds the wait for the rollout to replace this pod
+	// after the handover commit; zero means Upgrade.Timeout.
+	HandoverDeadline time.Duration
+}
+
+var _ upgrade.Runtime = (*GitRuntime)(nil)
+
+func (g *GitRuntime) imageExists(ref string) (bool, error) {
+	if g.ImageExists != nil {
+		return g.ImageExists(ref)
+	}
+	return ImageExists(ref)
+}
+
+// ensureClone clones the site repository once; commit fetches before each
+// change.
+func (g *GitRuntime) ensureClone() error {
+	if _, err := os.Stat(filepath.Join(g.RepoDir, ".git")); err == nil {
+		return nil
+	}
+	return g.clone()
+}
+
+// SetMaintenance switches the maintenance page through its ConfigMap and
+// waits until the site answers accordingly. The note stays on the page the
+// chart renders; the ConfigMap only switches it.
+func (g *GitRuntime) SetMaintenance(on bool, _ string) error {
+	if on {
+		return g.Maint.On()
+	}
+	return g.Maint.Off()
+}
+
+// DataPaths are the data volume's pgdata/ and the snapshot volume, both
+// mounted into the upgrader pod.
+func (g *GitRuntime) DataPaths() (pgdata, snapshots string) {
+	return g.PGDataDir(), g.snapshotRoot()
+}
+
+// Apply commits the running switches of desired and waits on the cluster
+// until the workloads show them: Stop off (no pod left), the images
+// published when Pull is set, then Start on at the repository's version
+// and ready. Recreate needs nothing more: the GitOps tool applies the
+// repository's version.
+func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
+	if err := g.ensureClone(); err != nil {
+		return upgrade.ApplyFailed(upgrade.ApplyStageStop, fmt.Errorf("clone site repository: %w", err), "")
+	}
+	timeout := d.Timeout
+	if timeout == 0 {
+		timeout = g.Timeout
+	}
+	if len(d.Stop) > 0 {
+		what := "switch " + strings.Join(d.Stop, " ") + " off"
+		if _, err := g.commit("upgrade: "+what, func() error { return g.setRunning(d.Stop, false) }); err != nil {
+			return upgrade.ApplyFailed(upgrade.ApplyStageStop, fmt.Errorf("%s: %w", what, err), "")
+		}
+		if err := g.await(ctx, what, d.Stop, false, timeout); err != nil {
+			return upgrade.ApplyFailed(upgrade.ApplyStageVerify, err, "")
+		}
+	}
+	if d.Pull {
+		version, err := CommitShort(g.RepoDir)
+		if err != nil {
+			return upgrade.ApplyFailed(upgrade.ApplyStagePull, err, "")
+		}
+		for _, ref := range g.Images(version) {
+			ok, err := g.imageExists(ref)
+			if err != nil {
+				return upgrade.ApplyFailed(upgrade.ApplyStagePull, err, "")
+			}
+			if !ok {
+				return upgrade.ApplyFailed(upgrade.ApplyStagePull, fmt.Errorf("image %s does not exist", ref), "")
+			}
+		}
+	}
+	if len(d.Start) > 0 {
+		what := "switch " + strings.Join(d.Start, " ") + " on"
+		if _, err := g.commit("upgrade: "+what, func() error { return g.setRunning(d.Start, true) }); err != nil {
+			return upgrade.ApplyFailed(upgrade.ApplyStageStart, fmt.Errorf("%s: %w", what, err), "")
+		}
+		if err := g.await(ctx, what, d.Start, true, timeout); err != nil {
+			return upgrade.ApplyFailed(upgrade.ApplyStageStart, err, "")
+		}
+	}
+	return nil
+}
+
+// await waits until every service's workload is on (ready at the
+// repository's version) or off (no pod left), reacting to each change of
+// the first unsettled workload through a Kubernetes watch, and asking the
+// GitOps tool to read the repository again while it waits.
+func (g *GitRuntime) await(ctx context.Context, what string, services []string, on bool, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	done := g.waitRunning(services, on)
+	last := ""
+	for n := 0; ; n++ {
+		ok, state, err := done()
+		if err == nil && ok {
+			g.logf("Applied: %s", what)
+			return nil
+		}
+		if state != last {
+			g.logf("Waiting: %s: %s", what, state)
+			last = state
+		}
+		if n%2 == 1 {
+			g.refresh()
+		}
+		if ctx.Err() != nil {
+			return fmt.Errorf("%s: not applied within %s (last: %s %v)", what, timeout, state, err)
+		}
+		svc := pendingService(state, services)
+		if werr := g.Kube.AwaitChange(ctx, workloadPath(g.Namespace, svc)); werr != nil && ctx.Err() == nil {
+			g.logf("Watch %s: %v (checking again)", svc, werr)
+			time.Sleep(2 * time.Second)
+		}
+	}
+}
+
+// pendingService names the service a wait state is about ("<svc>: ..."),
+// else the first service.
+func pendingService(state string, services []string) string {
+	for _, s := range services {
+		if strings.HasPrefix(state, s+":") {
+			return s
+		}
+	}
+	return services[0]
+}
+
+type podList struct {
+	Items []pod `json:"items"`
+}
+
+type pod struct {
+	Metadata struct {
+		Name string `json:"name"`
+	} `json:"metadata"`
+	Spec struct {
+		Containers []struct {
+			Image string `json:"image"`
+		} `json:"containers"`
+	} `json:"spec"`
+	Status struct {
+		Phase             string `json:"phase"`
+		ContainerStatuses []struct {
+			Ready   bool   `json:"ready"`
+			ImageID string `json:"imageID"`
+			State   struct {
+				Running *struct {
+					StartedAt time.Time `json:"startedAt"`
+				} `json:"running"`
+			} `json:"state"`
+			LastState struct {
+				Terminated *struct {
+					Reason    string    `json:"reason"`
+					ExitCode  int       `json:"exitCode"`
+					StartedAt time.Time `json:"startedAt"`
+				} `json:"terminated"`
+			} `json:"lastState"`
+		} `json:"containerStatuses"`
+	} `json:"status"`
+}
+
+// pods lists the pods of a service's workload (label app.kubernetes.io/component
+// as the chart sets it).
+func (g *GitRuntime) pods(service string) ([]pod, error) {
+	var l podList
+	sel := url.QueryEscape("app.kubernetes.io/component=" + service)
+	err := g.Kube.Get(fmt.Sprintf("/api/v1/namespaces/%s/pods?labelSelector=%s", g.Namespace, sel), &l)
+	return l.Items, err
+}
+
+// Observe reads the workloads' pods: one ServiceState per pod (a stopped
+// service, with no pod, only with q.Stopped). Health is the pod's
+// readiness, which the chart's probes decide. RequestedImage is the pod's
+// image reference, DaemonImageID the image the kubelet resolved.
+func (g *GitRuntime) Observe(_ context.Context, q upgrade.ObserveQuery) ([]upgrade.ServiceState, error) {
+	services := Services
+	if q.HealthOf != "" {
+		services = []string{q.HealthOf}
+	}
+	var states []upgrade.ServiceState
+	for _, svc := range services {
+		pods, err := g.pods(svc)
+		if err != nil {
+			return nil, upgrade.ObserveFailed(upgrade.ObserveStageRun, err, "")
+		}
+		if len(pods) == 0 {
+			if q.Stopped || q.HealthOf != "" {
+				states = append(states, upgrade.ServiceState{Service: svc, State: "exited"})
+			}
+			continue
+		}
+		for _, p := range pods {
+			states = append(states, podState(svc, p))
+		}
+	}
+	if q.HealthOf != "" && (len(states) == 0 || !states[0].Healthy) {
+		return states, upgrade.ObserveFailed(upgrade.ObserveStageRun, fmt.Errorf("%s is not ready", q.HealthOf), "")
+	}
+	return states, nil
+}
+
+func podState(svc string, p pod) upgrade.ServiceState {
+	s := upgrade.ServiceState{ID: p.Metadata.Name, Service: svc, State: strings.ToLower(p.Status.Phase)}
+	image := ""
+	if len(p.Spec.Containers) > 0 {
+		image = p.Spec.Containers[0].Image
+	}
+	imageID := ""
+	if len(p.Status.ContainerStatuses) > 0 {
+		cs := p.Status.ContainerStatuses[0]
+		imageID = cs.ImageID
+		s.Healthy = cs.Ready
+		if cs.State.Running != nil {
+			s.State = "running"
+		}
+	}
+	s.Image, s.ImageID = image, imageID
+	s.RequestedImage = func(context.Context) (string, error) { return image, nil }
+	s.DaemonImageID = func(context.Context) (string, error) {
+		if imageID == "" {
+			return "", fmt.Errorf("pod %s reports no image ID yet", p.Metadata.Name)
+		}
+		return imageID, nil
+	}
+	return s
+}
+
+// Logs returns the last lines of the service's first pod.
+func (g *GitRuntime) Logs(_ context.Context, service string, lines int) (string, error) {
+	pods, err := g.pods(service)
+	if err != nil {
+		return "", err
+	}
+	if len(pods) == 0 {
+		return "", fmt.Errorf("%s has no pod", service)
+	}
+	out, err := g.Kube.Raw(fmt.Sprintf("/api/v1/namespaces/%s/pods/%s/log?tailLines=%d", g.Namespace, pods[0].Metadata.Name, lines))
+	return string(out), err
+}
+
+// KilledForMemory reads how the service's container last ended from its
+// pod's lastState.terminated: reason OOMKilled, exit code, start time.
+func (g *GitRuntime) KilledForMemory(_ context.Context, service string) (upgrade.ContainerExit, bool) {
+	var st upgrade.ContainerExit
+	pods, err := g.pods(service)
+	if err != nil || len(pods) == 0 || len(pods[0].Status.ContainerStatuses) == 0 {
+		return st, false
+	}
+	cs := pods[0].Status.ContainerStatuses[0]
+	if cs.State.Running != nil {
+		st.Running = true
+	}
+	if t := cs.LastState.Terminated; t != nil {
+		st.OOMKilled = t.Reason == "OOMKilled"
+		st.ExitCode = t.ExitCode
+		st.StartedAt = t.StartedAt
+	}
+	return st, true
+}
+
+// Handover stages the target (its images are published, its chart
+// renders), runs plan.Commit (the marker phase), then commits the target's
+// version and chart: the rollout replaces this pod with the target's
+// upgrader, which resumes from the marker. This pod waits for that until the
+// deadline; when the rollout does not come (a failed sync, a missing
+// image) it fails, and the upgrader takes its normal recovery path.
+func (g *GitRuntime) Handover(ctx context.Context, plan upgrade.HandoverPlan) error {
+	target := plan.CommitSHA
+	if len(target) > 8 {
+		target = target[:8]
+	}
+	if err := g.ensureClone(); err != nil {
+		return upgrade.HandoverFailed(upgrade.HandoverStageProcure, fmt.Errorf("clone site repository: %w", err))
+	}
+	for _, ref := range g.Images(target) {
+		ok, err := g.imageExists(ref)
+		if err != nil {
+			return upgrade.HandoverFailed(upgrade.HandoverStageProcure, err)
+		}
+		if !ok {
+			return upgrade.HandoverFailed(upgrade.HandoverStageProcure, fmt.Errorf("image %s does not exist", ref))
+		}
+	}
+	check := filepath.Join(os.TempDir(), "chart-check")
+	_ = os.RemoveAll(check)
+	if err := g.ChartFrom(target, check); err != nil {
+		return upgrade.HandoverFailed(upgrade.HandoverStageProcure, fmt.Errorf("chart of %s: %w", target, err))
+	}
+	if plan.Commit != nil {
+		if err := plan.Commit(); err != nil {
+			return upgrade.HandoverFailed(upgrade.HandoverStageCommit, err)
+		}
+	}
+	rev, err := g.commit(fmt.Sprintf("upgrade -> %s: handover", target), func() error {
+		if err := SetCommitShort(g.RepoDir, target); err != nil {
+			return err
+		}
+		return g.ChartFrom(target, g.RepoDir)
+	})
+	if err != nil {
+		return upgrade.HandoverFailed(upgrade.HandoverStageTransfer, err)
+	}
+	g.logf("Committed %s as %.8s; waiting for the upgrader of %s to replace this pod", target, rev, target)
+	deadline := g.HandoverDeadline
+	if deadline == 0 {
+		deadline = g.Timeout
+	}
+	wctx, cancel := context.WithTimeout(ctx, deadline)
+	defer cancel()
+	for wctx.Err() == nil {
+		_ = g.Kube.AwaitChange(wctx, fmt.Sprintf("/apis/apps/v1/namespaces/%s/deployments/upgrader", g.Namespace))
+	}
+	state := ""
+	if g.GitOps != nil {
+		if _, s, err := g.GitOps.Applied(rev); err == nil {
+			state = s
+		}
+	}
+	return upgrade.HandoverFailed(upgrade.HandoverStageTransfer,
+		fmt.Errorf("the upgrader of %s did not replace this pod within %s (GitOps: %s)", target, deadline, state))
+}

@@ -18,7 +18,7 @@ type fakeLogsRuntime struct {
 	Runtime
 	out      string
 	err      error
-	state    dbContainerState
+	state    ContainerExit
 	stateOK  bool
 	logCalls []string
 	oomCalls []string
@@ -29,7 +29,7 @@ func (f *fakeLogsRuntime) Logs(_ context.Context, service string, lines int) (st
 	return f.out, f.err
 }
 
-func (f *fakeLogsRuntime) KilledForMemory(_ context.Context, service string) (dbContainerState, bool) {
+func (f *fakeLogsRuntime) KilledForMemory(_ context.Context, service string) (ContainerExit, bool) {
 	f.oomCalls = append(f.oomCalls, service)
 	return f.state, f.stateOK
 }
@@ -65,9 +65,9 @@ func TestDBLogTailThroughRuntime(t *testing.T) {
 // service's state and a 200-line tail, and returns "" when no state is read.
 func TestProbeMigrateOOMEvidenceThroughRuntime(t *testing.T) {
 	start := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
-	rt := &fakeLogsRuntime{state: dbContainerState{OOMKilled: true}, stateOK: true}
+	rt := &fakeLogsRuntime{state: ContainerExit{OOMKilled: true}, stateOK: true}
 	got := probeMigrateOOMEvidence(context.Background(), rt, "m1", start)
-	want := classifyMigrateOOMEvidence(dbContainerState{OOMKilled: true}, "", "m1", start)
+	want := classifyMigrateOOMEvidence(ContainerExit{OOMKilled: true}, "", "m1", start)
 	if got != want || got == "" {
 		t.Fatalf("probe = %q, want %q", got, want)
 	}
