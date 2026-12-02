@@ -1,0 +1,34 @@
+---
+id: r4w5as
+title: "Update information: update legal units, establishments or both from a file"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+A user updates existing units from a file through one Import entry, choosing legal units, establishments or both.
+
+## Purpose
+Owner 2026-12-02 13:18: updating units is its own task, not a mode hidden in a definition list; Erik's coordinates file and partial updates need it.
+
+## Principle
+Each choice is a shipped update-only definition (strategy update_only): a twin per unit definition, and the combined generic_unit one for both. The screen reuses the upload page's Simple and Advanced choices. No unit is created.
+
+## Details
+Twins: legal_unit_update_{job_provided,source_dates}, establishment_for_lu_update_*, establishment_without_lu_update_*; combined: generic_unit_stats_update_* (today replace_only, becomes update_only per 11-29). Unit pages also offer 'Create and update | Update only' (owner 12:49). Prototype on local first with the owner in Firefox before any migration. Prototype twin: tmp/w3/proto-twin.sql/.log.
+
+## Depends on
+
+## Acceptance
+- [ ] The owner tries the Update information screen on local in Firefox and approves it
+- [ ] A SQL test: each update definition refuses a row for an unknown unit and changes only the file's columns of an existing one
+- [ ] A Playwright test updates a legal unit's coordinates through Update information
+
+## Notes
