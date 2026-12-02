@@ -28,7 +28,7 @@ Update information preselects Update only (b8cb60264 made the strategy per job);
 
 ## Acceptance
 - [ ] ~~The owner tries the Update information screen on local in Firefox and approves it~~ (not relevant: reworded as an [Owner] check below, rabbit, 2026-12-02)
-- [ ] A SQL test: each update definition refuses a row for an unknown unit and changes only the file's columns of an existing one
+- [ ] ~~A SQL test: each update definition refuses a row for an unknown unit and changes only the file's columns of an existing one~~ (not relevant: reworded below, rabbit, 2026-12-02)
 - [ ] A Playwright test updates a legal unit's coordinates through Update information
 
 ## Notes
