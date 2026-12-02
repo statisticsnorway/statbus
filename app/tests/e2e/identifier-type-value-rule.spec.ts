@@ -23,21 +23,24 @@ test("the value rule is written as a simple form, recognised again, and tested b
         type_code: "e2e_rule_ident",
         value_expression: expression,
         rule_message: "",
+        check_function: "",
         confirmed_count: 0,
       },
     });
-  const databaseDecides = async (expression: string, samples: string[]) => {
-    const response = await page.request.post(
-      "/rest/rpc/external_ident_type_rule_test",
-      {
-        data: {
-          type_code: "e2e_rule_ident",
-          value_expression: expression,
-          rule_message: "",
-          samples,
-        },
-      }
-    );
+  const databaseDecides = async (
+    expression: string,
+    samples: string[],
+    checkFunction = ""
+  ) => {
+    const response = await page.request.post("/rest/rpc/ident_check_test", {
+      data: {
+        type_code: "e2e_rule_ident",
+        value_expression: expression,
+        rule_message: "",
+        check_function: checkFunction,
+        samples,
+      },
+    });
     expect(response.ok()).toBe(true);
     return (await response.json()) as {
       sample: string;
@@ -53,14 +56,19 @@ test("the value rule is written as a simple form, recognised again, and tested b
       .click();
     return page.getByTestId("value-rule-editor");
   };
-  const expectTesterShows = async (expression: string, samples: string[]) => {
+  const expectTesterShows = async (
+    expression: string,
+    samples: string[],
+    checkFunction = ""
+  ) => {
     const editor = page.getByTestId("value-rule-editor");
     await editor
       .getByLabel("Test values, one per line")
       .fill(samples.join("\n"));
     for (const { sample, error } of await databaseDecides(
       expression,
-      samples
+      samples,
+      checkFunction
     )) {
       await expect(editor.locator(`[data-sample="${sample}"]`)).toHaveText(
         error === null ? `${sample} passes` : `${sample} fails: ${error}`
@@ -91,6 +99,20 @@ test("the value rule is written as a simple form, recognised again, and tested b
       "cannot explain this part"
     );
     await expectTesterShows("^[[:digit:]]{9}$", ["123456789", "12345678"]);
+
+    await editor.getByLabel("Regular expression").fill("");
+    await editor
+      .getByLabel("Check function")
+      .selectOption("ident_check.mod11_weights_2_7");
+    await expect(
+      editor.getByTestId("check-function-description")
+    ).toContainText("Norwegian organisation number");
+    await expectTesterShows(
+      "",
+      ["123456785", "123456789"],
+      "ident_check.mod11_weights_2_7"
+    );
+    await editor.getByLabel("Check function").selectOption("");
 
     await editor.getByLabel("Digits, from").click();
     await editor.getByLabel("Fewest digits").fill("5");

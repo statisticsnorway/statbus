@@ -1110,6 +1110,7 @@ export type Database = {
       },
       external_ident_type: {
         Row: {
+          check_function: string | null
           code: string
           description: string | null
           enabled: boolean
@@ -1123,6 +1124,7 @@ export type Database = {
           value_expression: string | null
         },
         Insert: {
+          check_function?: string | null
           code: string
           description?: string | null
           enabled?: boolean
@@ -1136,6 +1138,7 @@ export type Database = {
           value_expression?: string | null
         },
         Update: {
+          check_function?: string | null
           code?: string
           description?: string | null
           enabled?: boolean
@@ -8182,6 +8185,21 @@ export type Database = {
         },
         Relationships: []
       },
+      ident_check_function: {
+        Row: {
+          description: string | null
+          name: string | null
+        },
+        Insert: {
+          description?: string | null
+          name?: string | null
+        },
+        Update: {
+          description?: string | null
+          name?: string | null
+        },
+        Relationships: []
+      },
       import_source_column_type: {
         Row: {
           column_name: string | null
@@ -13154,6 +13172,7 @@ export type Database = {
           type_code?: string
           value_expression?: string
           rule_message?: string
+          check_function?: string
           confirmed_count?: number
         }
         Returns: number
@@ -13163,15 +13182,7 @@ export type Database = {
           type_code?: string
           value_expression?: string
           rule_message?: string
-        }
-        Returns: Record<string, unknown>[]
-      },
-      external_ident_type_rule_test: {
-        Args: {
-          type_code?: string
-          value_expression?: string
-          rule_message?: string
-          samples?: string[]
+          check_function?: string
         }
         Returns: Record<string, unknown>[]
       },
@@ -13180,6 +13191,7 @@ export type Database = {
           type_code?: string
           value_expression?: string
           rule_message?: string
+          check_function?: string
         }
         Returns: Database["public"]["Tables"]["external_ident_type"]["Row"]
       },
@@ -15398,6 +15410,16 @@ export type Database = {
         }
         Returns: string
       },
+      ident_check_test: {
+        Args: {
+          type_code?: string
+          value_expression?: string
+          rule_message?: string
+          check_function?: string
+          samples?: string[]
+        }
+        Returns: Record<string, unknown>[]
+      },
       idx: {
         Args: {
           arg0?: number[]
@@ -17143,6 +17165,12 @@ export type Database = {
       validate_image_on_insert: {
         Args: Record<string, never>
         Returns: unknown
+      },
+      value_error: {
+        Args: {
+          external_ident?: Database["public"]["Tables"]["external_ident"]["Row"]
+        }
+        Returns: string
       },
       version_family: {
         Args: {

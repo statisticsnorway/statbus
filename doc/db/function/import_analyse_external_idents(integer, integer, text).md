@@ -35,6 +35,7 @@ DECLARE
     v_hier_validation_expr TEXT;
     v_hier_allornone_check TEXT;
     v_path_col_name TEXT;
+    v_rule_type public.external_ident_type;
 BEGIN
     -- Clean up any lingering temp tables from a previous failed run in this session,
     -- using to_regclass to avoid noisy NOTICEs if the tables don't exist.
@@ -401,23 +402,38 @@ BEGIN
     RAISE DEBUG '[Job %] analyse_external_idents: Populating temp_raw_unpivoted_idents with SQL: %', p_job_id, v_sql;
     EXECUTE v_sql;
 
-    -- Step 1a': each regular identifier value must pass its type's rule
-    -- (public.external_ident_value_error), unless the value carries an exemption
-    -- (public.external_ident_exemption). A failing value is an error in its own column with
-    -- the type's message. The errors join the per-row validation errors, which are gathered
-    -- per type in temp_hierarchical_validation and merged into the row's errors in Step 2b.
-    INSERT INTO temp_hierarchical_validation (data_row_id, type_code, error_jsonb)
-    SELECT raw.data_row_id, raw.ident_type_code, jsonb_build_object(raw.source_ident_code, failure.message)
-      FROM temp_raw_unpivoted_idents AS raw
-      JOIN public.external_ident_type AS eit
-        ON eit.code = raw.ident_type_code AND eit.value_expression IS NOT NULL
-     CROSS JOIN LATERAL (SELECT public.external_ident_value_error(eit, raw.ident_value) AS message) AS failure
-     WHERE NOT raw.is_hierarchical
-       AND failure.message IS NOT NULL
-       AND NOT EXISTS (
-           SELECT 1 FROM public.external_ident_exemption AS ex
-            WHERE ex.type_id = eit.id AND ex.ident = raw.ident_value
-       );
+    -- Step 1a': each regular identifier value must pass its type's rule, unless the value
+    -- carries an exemption (public.external_ident_exemption). The rule's SQL comes from
+    -- admin.external_ident_rule_sql, the one definition of the rule: the expression first, then
+    -- the chosen check function, inlined into one set-based statement per type. A failing value
+    -- is an error in its own column with the rule's message. The errors join the per-row
+    -- validation errors, gathered per type in temp_hierarchical_validation and merged into the
+    -- row's errors in Step 2b.
+    FOR v_rule_type IN
+        SELECT eit.* FROM public.external_ident_type AS eit
+         WHERE eit.shape = 'regular'
+           AND (eit.value_expression IS NOT NULL OR eit.check_function IS NOT NULL)
+           AND EXISTS (SELECT 1 FROM temp_raw_unpivoted_idents AS raw
+                        WHERE raw.ident_type_code = eit.code AND NOT raw.is_hierarchical)
+    LOOP
+        v_sql := format($rule$
+            INSERT INTO temp_hierarchical_validation (data_row_id, type_code, error_jsonb)
+            SELECT raw.data_row_id, raw.ident_type_code, jsonb_build_object(raw.source_ident_code, failure.message)
+              FROM temp_raw_unpivoted_idents AS raw
+             CROSS JOIN LATERAL (SELECT %1$s AS message) AS failure
+             WHERE raw.ident_type_code = %2$L
+               AND NOT raw.is_hierarchical
+               AND failure.message IS NOT NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM public.external_ident_exemption AS ex
+                    WHERE ex.type_id = %3$L AND ex.ident = raw.ident_value
+               )$rule$,
+            admin.external_ident_rule_sql(v_rule_type, 'raw.ident_value'), -- %1$s
+            v_rule_type.code,                                             -- %2$L
+            v_rule_type.id);                                              -- %3$L
+        RAISE DEBUG '[Job %] analyse_external_idents: Checking values of type % with SQL: %', p_job_id, v_rule_type.code, v_sql;
+        EXECUTE v_sql;
+    END LOOP;
 
     -- Now, perform the lookup on only the unique identifiers from the batch.
     -- For regular identifiers: lookup by ident field

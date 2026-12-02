@@ -179,15 +179,16 @@ PostgreSQL regular expression its values must match, stored as written. `rule_me
 error shown for a failing value; when empty it is generated, e.g.
 `tax_ident: does not match ^[0-9]{9}$`.
 
-- One function decides: `public.external_ident_value_error(type, value)` returns NULL or the
-  message. Import analysis (`import.analyse_external_idents`), the guard on `external_ident`
-  (edits through the forms or `/rest`) and the admin page's tester all call it.
+- One definition decides: `admin.external_ident_rule_sql(type, value_sql)` gives the rule as SQL.
+  Import analysis (`import.analyse_external_idents`), the guard on `external_ident`
+  (edits through the forms or `/rest`), the preview and the admin page's tester all use it;
+  `public.external_ident_value_error(type, value)` applies it to one value.
 - A failing value in an import is an error on its row, in its own column (e.g. `tax_ident_raw`).
 - A stored value that fails a rule set later stays only with an exemption
   (`external_ident_exemption`: type, value, reason, who, when). An exempted value imports again
   unchanged. Exemptions are emptied with the units by `public.reset`.
-- Setting a rule: `external_ident_type_rule_preview(code, expression, message)` lists the stored
-  values that would fail. `external_ident_type_rule_apply(code, expression, message, confirmed_count)`
+- Setting a rule: `external_ident_type_rule_preview(code, expression, message, check_function)` lists the stored
+  values that would fail. `external_ident_type_rule_apply(code, expression, message, check_function, confirmed_count)`
   exempts them with the reason `present before the rule of <date>` and sets the rule; a
   different count than the preview showed is refused. Setting `value_expression` directly while
   stored values fail it is refused.
@@ -199,9 +200,59 @@ error shown for a failing value; when empty it is generated, e.g.
   expressions differ from JavaScript's.
 - A rule checks the full value. Hierarchical types have no rule yet.
 
+### Check Functions
+
+A type may also choose a check function, run after the expression
+(`external_ident_type.check_function`, chosen on the admin page). A check function is
+`(value text) RETURNS public.ident_check_result`: NULL when the value is valid, otherwise what is
+wrong with this value. The return type marks it, as `RETURNS trigger` marks a trigger function;
+`public.ident_check_function` lists every such function with its `COMMENT ON FUNCTION`, which
+says what the check is. A failing value's message is the type code, the returned reason and the
+comment, e.g. `tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7 ...)`.
+
+StatBus ships, in schema `ident_check`, functions named after their algorithm; the type's regular
+expression chooses the length and format:
+
+- `ident_check.mod11_weights_2_7`: mod 11, weights 2 to 7 repeating from the right. With
+  `^[0-9]{9}$` it is the Norwegian organisation number.
+- `ident_check.luhn`: Luhn (mod 10).
+- `ident_check.mod97_divisible`: the whole number is a multiple of 97, key not 00. With
+  `^[0-9]{15}$` it is the Moroccan ICE (legal unit, establishment, key).
+
+An installation adds its own in `ident_check` as the database owner (`./sb psql`). Migrations
+replace only the shipped functions and `public.reset` leaves the schema alone, so an
+installation's functions survive upgrade and reset. The schema is not exposed through PostgREST.
+
+Write the check as one SQL expression, `LANGUAGE sql IMMUTABLE PARALLEL SAFE`: import analysis
+then inlines it into one set-based statement per type. Over 1.96 million Norwegian numbers, mod
+11 as one expression took 0.9 s; the same check written with `unnest` and `sum` took 4.7 s.
+PL/pgSQL is not inlined and is slower still.
+
+```sql
+-- Example: the last two digits are the rest of the number before them mod 97.
+CREATE FUNCTION ident_check.mod97_remainder(value text)
+RETURNS public.ident_check_result
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+AS $$
+    SELECT CASE
+        WHEN value !~ '^[0-9]{3,18}$' THEN 'must be 3 to 18 digits'
+        WHEN left(value, -2)::bigint % 97 <> right(value, 2)::int
+            THEN 'the last two digits are not the rest of the number mod 97'
+    END
+$$;
+COMMENT ON FUNCTION ident_check.mod97_remainder(text) IS
+'Mod 97, remainder: the last two digits are the rest of the number before them modulo 97.';
+```
+
+The computed field `value_error` on `external_ident` (`/rest/external_ident?select=ident,value_error`)
+shows why a stored value fails, for pages of rows. `public.ident_check_test(type_code,
+value_expression, rule_message, check_function, samples)` tests sample values under a proposed
+rule. Both use `admin.external_ident_rule_sql`, the same rule definition as import analysis.
+A chosen function that is later dropped gives an error naming it.
+
 ```sql
 SELECT * FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$');
-SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 2);
+SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, NULL, 2);
 ```
 
 ## ltree Features and Capabilities

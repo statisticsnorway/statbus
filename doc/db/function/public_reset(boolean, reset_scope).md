@@ -573,9 +573,9 @@ BEGIN
         ), restored AS (
             UPDATE public.external_ident_type AS t
                SET name = fd.name, description = fd.description, priority = fd.priority, enabled = fd.enabled,
-                   value_expression = NULL, rule_message = NULL
+                   value_expression = NULL, rule_message = NULL, check_function = NULL
               FROM public.external_ident_type_factory_default AS fd
-             WHERE t.code = fd.code AND (t.name IS DISTINCT FROM fd.name OR t.description IS DISTINCT FROM fd.description OR t.priority IS DISTINCT FROM fd.priority OR t.enabled IS DISTINCT FROM fd.enabled OR t.value_expression IS NOT NULL OR t.rule_message IS NOT NULL)
+             WHERE t.code = fd.code AND (t.name IS DISTINCT FROM fd.name OR t.description IS DISTINCT FROM fd.description OR t.priority IS DISTINCT FROM fd.priority OR t.enabled IS DISTINCT FROM fd.enabled OR t.value_expression IS NOT NULL OR t.rule_message IS NOT NULL OR t.check_function IS NOT NULL)
             RETURNING 1
         ), added AS (
             INSERT INTO public.external_ident_type(code, name, description, priority, enabled)

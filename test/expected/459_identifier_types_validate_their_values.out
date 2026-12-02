@@ -15,7 +15,7 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO none
 \echo "459.1 the tester gives, per sample, what the database decides under a proposed rule"
 "459.1 the tester gives, per sample, what the database decides under a proposed rule"
-SELECT sample, error FROM public.external_ident_type_rule_test('tax_ident', '^[0-9]{9}$', NULL,
+SELECT sample, error FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', NULL, NULL,
     ARRAY['123456785', '12345', '12345678X', '1234567890']);
    sample   |                error                 
 ------------+--------------------------------------
@@ -25,8 +25,8 @@ SELECT sample, error FROM public.external_ident_type_rule_test('tax_ident', '^[0
  1234567890 | tax_ident: does not match ^[0-9]{9}$
 (4 rows)
 
-SELECT sample, error FROM public.external_ident_type_rule_test('stat_ident', '^[A-Z]{2}[0-9]{6}$',
-    'stat_ident: two capital letters, then six digits', ARRAY['AB123456', 'ab123456', 'AB12345']);
+SELECT sample, error FROM public.ident_check_test('stat_ident', '^[A-Z]{2}[0-9]{6}$',
+    'stat_ident: two capital letters, then six digits', NULL, ARRAY['AB123456', 'ab123456', 'AB12345']);
   sample  |                      error                       
 ----------+--------------------------------------------------
  AB123456 | 
@@ -37,12 +37,12 @@ SELECT sample, error FROM public.external_ident_type_rule_test('stat_ident', '^[
 \echo "459.2 an expression that does not compile is refused with PostgreSQL's reason"
 "459.2 an expression that does not compile is refused with PostgreSQL's reason"
 SAVEPOINT invalid_expression;
-SELECT * FROM public.external_ident_type_rule_test('tax_ident', '^[0-9{9}$', NULL, ARRAY['1']);
+SELECT * FROM public.ident_check_test('tax_ident', '^[0-9{9}$', NULL, NULL, ARRAY['1']);
 ERROR:  Invalid regular expression ^[0-9{9}$: invalid regular expression: brackets [] not balanced
 CONTEXT:  PL/pgSQL function admin.external_ident_type_check_expression(text) line 7 at RAISE
 SQL statement "SELECT admin.external_ident_type_check_expression(v_type.value_expression)"
-PL/pgSQL function external_ident_type_with_rule(text,text,text) line 13 at PERFORM
-PL/pgSQL function external_ident_type_rule_test(text,text,text,text[]) line 5 at assignment
+PL/pgSQL function external_ident_type_with_rule(text,text,text,text) line 14 at PERFORM
+PL/pgSQL function ident_check_test(text,text,text,text,text[]) line 6 at assignment
 ROLLBACK TO SAVEPOINT invalid_expression;
 -- Units registered before any rule: two with 5-digit numbers, one with 9 digits.
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
@@ -86,20 +86,20 @@ SELECT count(*) AS exemptions FROM public.external_ident_exemption;
 "459.5 setting the rule directly while stored values fail it is refused"
 SAVEPOINT direct_update;
 UPDATE public.external_ident_type SET value_expression = '^[0-9]{9}$' WHERE code = 'tax_ident';
-ERROR:  2 stored values of tax_ident fail the rule ^[0-9]{9}$, e.g. 45901
+ERROR:  2 stored values of tax_ident fail the rule, e.g. 45901
 HINT:  Review them with public.external_ident_type_rule_preview and confirm with public.external_ident_type_rule_apply.
-CONTEXT:  PL/pgSQL function admin.external_ident_type_rule_guard() line 23 at RAISE
+CONTEXT:  PL/pgSQL function admin.external_ident_type_rule_guard() line 37 at RAISE
 ROLLBACK TO SAVEPOINT direct_update;
 \echo "459.6 confirming a different count than the preview showed is refused"
 "459.6 confirming a different count than the preview showed is refused"
 SAVEPOINT wrong_count;
-SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 1);
+SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, NULL, 1);
 ERROR:  2 stored values of tax_ident fail the rule, but 1 were confirmed: review them again
-CONTEXT:  PL/pgSQL function external_ident_type_rule_apply(text,text,text,integer) line 17 at RAISE
+CONTEXT:  PL/pgSQL function external_ident_type_rule_apply(text,text,text,text,integer) line 18 at RAISE
 ROLLBACK TO SAVEPOINT wrong_count;
 \echo "459.7 confirming the shown values records their exemptions, then the rule takes effect"
 "459.7 confirming the shown values records their exemptions, then the rule takes effect"
-SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 2) AS exempted;
+SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, NULL, 2) AS exempted;
 NOTICE:  Dropped index su_ei_person_ident_idx
 NOTICE:  Dropped index su_ei_stat_ident_idx
 NOTICE:  Dropped index su_ei_tax_ident_idx
@@ -118,7 +118,7 @@ NOTICE:  Created indices for stat_definition turnover
 (1 row)
 
 SELECT public.external_ident_type_rule_apply('stat_ident', '^[A-Z]{2}[0-9]{6}$',
-    'stat_ident: two capital letters, then six digits', 0) AS exempted;
+    'stat_ident: two capital letters, then six digits', NULL, 0) AS exempted;
 NOTICE:  Dropped index su_ei_person_ident_idx
 NOTICE:  Dropped index su_ei_stat_ident_idx
 NOTICE:  Dropped index su_ei_tax_ident_idx
@@ -217,7 +217,7 @@ UPDATE public.external_ident SET ident = '45999'
  WHERE ident = '459000003' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'tax_ident');
 ERROR:  tax_ident: does not match ^[0-9]{9}$
 DETAIL:  Value: 45999
-CONTEXT:  PL/pgSQL function admin.external_ident_value_guard() line 17 at RAISE
+CONTEXT:  PL/pgSQL function admin.external_ident_value_guard() line 24 at RAISE
 ROLLBACK TO SAVEPOINT edit_refused;
 UPDATE public.external_ident SET edit_comment = 'Kept as it was'
  WHERE ident = '45902' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'tax_ident');
@@ -234,7 +234,7 @@ ORDER BY ident;
 
 \echo "459.11 removing the rule accepts any value again"
 "459.11 removing the rule accepts any value again"
-SELECT public.external_ident_type_rule_apply('tax_ident', '', NULL, 0) AS exempted;
+SELECT public.external_ident_type_rule_apply('tax_ident', '', NULL, NULL, 0) AS exempted;
 NOTICE:  Dropped index su_ei_person_ident_idx
 NOTICE:  Dropped index su_ei_stat_ident_idx
 NOTICE:  Dropped index su_ei_tax_ident_idx

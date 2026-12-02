@@ -23,6 +23,7 @@ type FailingValue = {
   unit_id: number;
   error: string;
 };
+type CheckFunction = { name: string; description: string | null };
 type Exemption = Pick<
   Tables<"external_ident_exemption">,
   "id" | "ident" | "reason" | "edit_at"
@@ -50,6 +51,10 @@ export function ValueRuleEditor({
   const [ruleMessage, setRuleMessage] = useState(
     externalIdentType.rule_message ?? ""
   );
+  const [checkFunction, setCheckFunction] = useState(
+    externalIdentType.check_function ?? ""
+  );
+  const [checkFunctions, setCheckFunctions] = useState<CheckFunction[]>([]);
   const [samples, setSamples] = useState(DEFAULT_SAMPLES);
   const [sampleResults, setSampleResults] = useState<SampleResult[]>([]);
   const [ruleError, setRuleError] = useState<string | null>(null);
@@ -64,7 +69,9 @@ export function ValueRuleEditor({
   const storedExpression = externalIdentType.value_expression ?? "";
   const storedMessage = externalIdentType.rule_message ?? "";
   const isChanged =
-    expression !== storedExpression || ruleMessage !== storedMessage;
+    expression !== storedExpression ||
+    ruleMessage !== storedMessage ||
+    checkFunction !== (externalIdentType.check_function ?? "");
   const code = externalIdentType.code;
 
   // The tester: each sample is decided by the database under the rule being edited.
@@ -82,15 +89,13 @@ export function ValueRuleEditor({
           return;
         }
         const client = await getBrowserRestClient();
-        const { data, error } = await client.rpc(
-          "external_ident_type_rule_test",
-          {
-            type_code: code,
-            value_expression: expression,
-            rule_message: ruleMessage,
-            samples: sampleList,
-          }
-        );
+        const { data, error } = await client.rpc("ident_check_test", {
+          type_code: code,
+          value_expression: expression,
+          rule_message: ruleMessage,
+          check_function: checkFunction,
+          samples: sampleList,
+        });
         if (cancelled) return;
         if (error) {
           setRuleError(error.message);
@@ -105,7 +110,7 @@ export function ValueRuleEditor({
         clearTimeout(timer);
       };
     },
-    [samples, expression, ruleMessage, code],
+    [samples, expression, ruleMessage, checkFunction, code],
     "ValueRuleEditor:testSamples"
   );
 
@@ -129,6 +134,25 @@ export function ValueRuleEditor({
     "ValueRuleEditor:loadExemptions"
   );
 
+  // The check functions the database offers (public.ident_check_function).
+  useGuardedEffect(
+    () => {
+      let cancelled = false;
+      (async () => {
+        const client = await getBrowserRestClient();
+        const { data } = await client
+          .from("ident_check_function")
+          .select("name, description");
+        if (!cancelled) setCheckFunctions((data ?? []) as CheckFunction[]);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    },
+    [],
+    "ValueRuleEditor:loadCheckFunctions"
+  );
+
   const changeForm = (next: ValueRuleForm) => {
     setForm(next);
     setFailingValues(null);
@@ -144,6 +168,7 @@ export function ValueRuleEditor({
         type_code: code,
         value_expression: expression,
         rule_message: ruleMessage,
+        check_function: checkFunction,
       }
     );
     if (error) {
@@ -163,6 +188,7 @@ export function ValueRuleEditor({
       type_code: code,
       value_expression: expression,
       rule_message: ruleMessage,
+      check_function: checkFunction,
       confirmed_count: confirmedCount,
     });
     if (error) {
@@ -315,6 +341,38 @@ export function ValueRuleEditor({
           />
         </div>
       )}
+
+      <div className="grid gap-1">
+        <Label htmlFor="rule-check-function" className="text-xs">
+          Check function
+        </Label>
+        <select
+          id="rule-check-function"
+          className="border rounded-md p-1 text-sm bg-white"
+          value={checkFunction}
+          onChange={(event) => {
+            setCheckFunction(event.target.value);
+            setFailingValues(null);
+            setApplyMessage(null);
+          }}
+        >
+          <option value="">None</option>
+          {checkFunctions.map((fn) => (
+            <option key={fn.name} value={fn.name}>
+              {fn.name}
+            </option>
+          ))}
+        </select>
+        {checkFunction !== "" && (
+          <span
+            className="text-xs text-gray-600"
+            data-testid="check-function-description"
+          >
+            {checkFunctions.find((fn) => fn.name === checkFunction)
+              ?.description ?? ""}
+          </span>
+        )}
+      </div>
 
       <div className="grid gap-1">
         <Label htmlFor="rule-samples" className="text-xs">

@@ -17,14 +17,14 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 \echo "459.1 the tester gives, per sample, what the database decides under a proposed rule"
-SELECT sample, error FROM public.external_ident_type_rule_test('tax_ident', '^[0-9]{9}$', NULL,
+SELECT sample, error FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', NULL, NULL,
     ARRAY['123456785', '12345', '12345678X', '1234567890']);
-SELECT sample, error FROM public.external_ident_type_rule_test('stat_ident', '^[A-Z]{2}[0-9]{6}$',
-    'stat_ident: two capital letters, then six digits', ARRAY['AB123456', 'ab123456', 'AB12345']);
+SELECT sample, error FROM public.ident_check_test('stat_ident', '^[A-Z]{2}[0-9]{6}$',
+    'stat_ident: two capital letters, then six digits', NULL, ARRAY['AB123456', 'ab123456', 'AB12345']);
 
 \echo "459.2 an expression that does not compile is refused with PostgreSQL's reason"
 SAVEPOINT invalid_expression;
-SELECT * FROM public.external_ident_type_rule_test('tax_ident', '^[0-9{9}$', NULL, ARRAY['1']);
+SELECT * FROM public.ident_check_test('tax_ident', '^[0-9{9}$', NULL, NULL, ARRAY['1']);
 ROLLBACK TO SAVEPOINT invalid_expression;
 
 -- Units registered before any rule: two with 5-digit numbers, one with 9 digits.
@@ -52,13 +52,13 @@ ROLLBACK TO SAVEPOINT direct_update;
 
 \echo "459.6 confirming a different count than the preview showed is refused"
 SAVEPOINT wrong_count;
-SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 1);
+SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, NULL, 1);
 ROLLBACK TO SAVEPOINT wrong_count;
 
 \echo "459.7 confirming the shown values records their exemptions, then the rule takes effect"
-SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 2) AS exempted;
+SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, NULL, 2) AS exempted;
 SELECT public.external_ident_type_rule_apply('stat_ident', '^[A-Z]{2}[0-9]{6}$',
-    'stat_ident: two capital letters, then six digits', 0) AS exempted;
+    'stat_ident: two capital letters, then six digits', NULL, 0) AS exempted;
 SELECT code, value_expression, rule_message, rule_since IS NOT NULL AS has_rule_since
 FROM public.external_ident_type WHERE code IN ('tax_ident', 'stat_ident') ORDER BY code;
 SELECT t.code, ex.ident, ex.reason = 'present before the rule of ' || to_char(current_date, 'YYYY-MM-DD') AS reason_names_today,
@@ -107,7 +107,7 @@ WHERE type_id = (SELECT id FROM public.external_ident_type WHERE code = 'tax_ide
 ORDER BY ident;
 
 \echo "459.11 removing the rule accepts any value again"
-SELECT public.external_ident_type_rule_apply('tax_ident', '', NULL, 0) AS exempted;
+SELECT public.external_ident_type_rule_apply('tax_ident', '', NULL, NULL, 0) AS exempted;
 SELECT code, value_expression, rule_since FROM public.external_ident_type WHERE code = 'tax_ident';
 
 ROLLBACK;

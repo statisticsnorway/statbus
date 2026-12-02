@@ -255,6 +255,7 @@ erDiagram
 		text value_expression
 		text rule_message
 		timestamp_with_time_zone rule_since
+		text check_function
 	}
 	external_ident_type_factory_default["external_ident_type_factory_default"] {
 		character_varying(128) code
