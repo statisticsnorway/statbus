@@ -22,7 +22,7 @@ Owner principle 2026-12-02: one way, minimal differences. Two upgraders would ne
 Nothing ships or deploys until it is sound: one unified upgrade code path for servers and Kubernetes, every release gate and every k8s gate green (owner 2026-12-02 15:46). Work is continual prototyping and iteration toward that, never a partial go-live. The server upgrader grows into the one upgrader; the separate Kubernetes upgrader stays frozen as the proof of the steps and is deleted when replaced.
 
 ## Details
-Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade service (about 35 Docker/Compose/systemd calls in service.go, exec.go, containers.go) and sort into four jobs: apply a desired state, observe the real state, pivot to the new version, maintenance marker; server-only host work stays outside. Written design, owner review before code. (2) Route those calls through a Docker implementation, one group per commit, behaviour identical, server tests and release gates green. (3) Git implementation of the same four jobs; sb upgrade service runs in the upgrader pod; the five test/k8s gates pass on argo and flux; cli/internal/k8s keeps only the Git implementation. Prerequisites on 3rpv14: commit-per-step Kubernetes upgrader proven on both stacks, Compose apply prototype on the manual box. Decisions: hug notes on 3rpv14 2026-12-02 11:47-15:46; doc/design/kubernetes-helm-argo.md.
+Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade service (about 35 Docker/Compose/systemd calls in service.go, exec.go, containers.go) and sort into four jobs: apply a desired state, observe the real state, handover to the new version, maintenance marker; server-only host work stays outside. Written design, owner review before code. (2) Route those calls through a Docker implementation, one group per commit, behaviour identical, server tests and release gates green. (3) Git implementation of the same jobs; sb upgrade service runs in the upgrader pod; the five test/k8s gates pass on argo and flux; cli/internal/k8s keeps only the Git implementation. Prerequisites on 3rpv14: commit-per-step Kubernetes upgrader proven on both stacks, Compose apply prototype on the manual box. Decisions: hug notes on 3rpv14 2026-12-02 11:47-15:46; doc/design/kubernetes-helm-argo.md.
 
 ## Depends on
 - 3rpv14
@@ -36,6 +36,8 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
 - [ ] sb k8s upgrade is gone; the k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
+- [ ] sb k8s upgrade is gone from the CLI
+- [ ] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
 
 ## Notes
 
