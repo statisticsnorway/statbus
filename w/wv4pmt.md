@@ -1,7 +1,7 @@
 ---
 id: wv4pmt
 title: "A unit lists the data sources of the information it shows"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzl"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T18:56"
-doing_with: "pprqev"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-02T19:43"
+done_at: "2026-12-02T19:43"
 ---
 
 ## Goal
@@ -60,3 +56,4 @@ check 4: fast suite 151/151 on slot b (sql_saga 1.16); search filter by data sou
 - 2026-12-02T18:56 todo -> doing/active (take with pprqev)
 - 2026-12-02T19:43 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T19:43 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-02T19:43 doing/review -> done (done); was doing_since: 2026-12-02T18:56; doing_with: pprqev; review_by: rabbit; review_since: 2026-12-02T19:43
