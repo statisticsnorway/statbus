@@ -52,6 +52,24 @@ if [ -n "${K8S_BOX_IP:-}" ]; then
     rm -f "$site/.env.config.bak"
     echo "Site name $name (box $K8S_BOX_IP)"
 fi
+
+# The site's certificate comes from files (TLS_CERT_FILE/TLS_KEY_FILE, the
+# partner's setup), issued by a test CA kept per box in $ca_dir: no Let's
+# Encrypt rate limits, and scripts trust it with --cacert "$ca_dir/ca.crt".
+ca_dir=$root/tmp/statbus-k8s-$flavour/ca
+mkdir -p "$ca_dir" "$site/caddy/data/custom-certs"
+[ -f "$ca_dir/ca.key" ] || openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=StatBus test CA ($flavour box)" \
+    -keyout "$ca_dir/ca.key" -out "$ca_dir/ca.crt" 2>/dev/null
+domain=$(grep -E '^SITE_DOMAIN=' "$site/.env.config" | cut -d= -f2)
+openssl req -newkey rsa:2048 -nodes -subj "/CN=$domain" -keyout "$site/caddy/data/custom-certs/site.key" -out "$ca_dir/site.csr" 2>/dev/null
+openssl x509 -req -in "$ca_dir/site.csr" -CA "$ca_dir/ca.crt" -CAkey "$ca_dir/ca.key" -CAcreateserial -days 90 \
+    -extfile <(printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth' "$domain") -out "$ca_dir/site.crt" 2>/dev/null
+cat "$ca_dir/site.crt" "$ca_dir/ca.crt" > "$site/caddy/data/custom-certs/site.crt"
+for kv in TLS_CERT_FILE=/data/custom-certs/site.crt TLS_KEY_FILE=/data/custom-certs/site.key; do
+    k=${kv%%=*}
+    if grep -q "^$k=" "$site/.env.config"; then sed -i.bak "s#^$k=.*#$kv#" "$site/.env.config" && rm -f "$site/.env.config.bak"; else echo "$kv" >> "$site/.env.config"; fi
+done
+echo "Certificate for $domain from test CA $ca_dir/ca.crt"
 (cd "$site" && ./sb config generate)
 
 step "Site repository ($repo): sb k8s seal, version $version"
@@ -160,7 +178,7 @@ done
 kubectl -n "$ns" logs deploy/upgrader 2>/dev/null | grep -q "Database at this version" || { kubectl -n "$ns" logs deploy/upgrader | tail -20 >&2; echo "the upgrader pod did not migrate the database" >&2; exit 1; }
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 for _ in $(seq 120); do
-    code=$(curl -s -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
+    code=$(curl -s --cacert "$ca_dir/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
     case "$code" in 200|401) echo "https://$domain answers ($code)"; exit 0 ;; esac
     sleep 10
 done

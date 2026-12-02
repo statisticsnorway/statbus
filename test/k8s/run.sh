@@ -42,7 +42,8 @@ pass() { say "PASS: $scenario ($flavour) $*"; exit 0; }
 
 running_version() { kubectl -n "$ns" get statefulset db -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://'; }
 db() { kubectl -n "$ns" exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_APP_DB=' "$site/.env" | cut -d= -f2)" -Atc "$1"; }
-site_code() { curl -s -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
+# The site's certificate is from the box's test CA (ops/k8s/site-up.sh).
+site_code() { curl -s --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
 maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o jsonpath='{.data.active}' 2>/dev/null || true; }
 
 # The upgrader runs in the upgrader pod (helm/statbus upgrader.yaml), as sb
