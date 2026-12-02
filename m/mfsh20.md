@@ -33,7 +33,7 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 ## Depends on
 
 ## Acceptance
-- [ ] SQL test: an import with values passing, failing the expression and failing the check function gives errors with the type's messages in the identifier's column; red on master
+- [ ] ~~SQL test: an import with values passing, failing the expression and failing the check function gives errors with the type's messages in the identifier's column; red on master~~ (not relevant: replaced by a regex-only check; the check function part moved to delivery 2, hibiscus, 2026-12-02)
 - [ ] SQL test: setting a rule lists the stored failing values without applying; confirming records their exemptions; a new failing value is refused and an exempted one imports unchanged
 - [ ] ~~An installation-written function in the check schema with the fixed signature is listed on the admin page and run by import analysis, and survives an upgrade~~ (not relevant: check functions moved to delivery 2, its own task, hibiscus, 2026-12-02)
 - [ ] The admin page writes and recognises the simple forms, shows custom expressions in the tester, and the tester's results match import analysis for the same samples; checked in Chromium and Firefox
