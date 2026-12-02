@@ -95,3 +95,77 @@ func TestStopAndVerifyRecoveryClientsThroughApply(t *testing.T) {
 		})
 	}
 }
+
+// TestComposeUpArgsMatchTheOldCallSites: each routed compose up builds the
+// argv its call site wrote out before Apply existed.
+func TestComposeUpArgsMatchTheOldCallSites(t *testing.T) {
+	cases := []struct {
+		site    string
+		desired Desired
+		want    []string
+	}{
+		{"EnsureDBUp", Desired{Start: []string{"db"}, Recreate: true}, []string{"-d", "db"}},
+		{"applyNewSbUpgrading step 9", Desired{Start: []string{"db"}, Recreate: true, Docker: dockerApply{NoBuild: true}}, []string{"-d", "--no-build", "db"}},
+		{"no-build no-deps serving tier", Desired{Start: []string{"app", "worker"}, Recreate: true, Docker: dockerApply{NoBuild: true, NoDeps: true}}, []string{"-d", "--no-build", "--no-deps", "app", "worker"}},
+	}
+	for _, c := range cases {
+		if got := composeUpArgs(c.desired); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: composeUpArgs = %v, want %v", c.site, got, c.want)
+		}
+	}
+}
+
+// TestStartAndPullCallersKeepTheirErrors: over a fake Apply, each routed
+// start/pull caller asks for the same Desired and returns the error text it
+// formatted itself before.
+func TestStartAndPullCallersKeepTheirErrors(t *testing.T) {
+	runErr := errors.New("exit status 1")
+	buildErr := errors.New("compose refused")
+	cases := []struct {
+		name    string
+		call    func(d *Service) error
+		apply   error
+		want    string
+		desired Desired
+	}{
+		{"EnsureDBUp run failure", func(d *Service) error { return d.EnsureDBUp(context.Background()) },
+			&applyError{stage: applyStageStart, err: runErr, output: " no such image \n"},
+			"docker compose up -d db: exit status 1 (no such image)",
+			Desired{Start: []string{"db"}, Recreate: true, Timeout: 2 * time.Minute}},
+		{"EnsureDBUp build failure", func(d *Service) error { return d.EnsureDBUp(context.Background()) },
+			&applyError{stage: applyStageStart, err: buildErr, notBuilt: true},
+			"compose refused",
+			Desired{Start: []string{"db"}, Recreate: true, Timeout: 2 * time.Minute}},
+		{"pullImagesForCommitShort", func(d *Service) error { return d.pullImagesForCommitShort("abcd1234") },
+			&applyError{stage: applyStagePull, err: errors.New("docker compose pull timed out after 10 minutes")},
+			"docker compose pull timed out after 10 minutes",
+			Desired{Pull: true, Timeout: 10 * time.Minute, Docker: dockerApply{CommitShort: "abcd1234"}}},
+		{"startDatabaseAndItsProxy", func(d *Service) error { return d.startDatabaseAndItsProxy(context.Background()) },
+			&applyError{stage: applyStageStart, err: errors.New("docker compose start db: exit status 1 (gone)")},
+			"docker compose start db: exit status 1 (gone)",
+			Desired{Start: []string{"db"}, Docker: dockerApply{StartProxyContainer: true}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rt := &fakeApplyObserveRuntime{fakeApplyRuntime: fakeApplyRuntime{err: c.apply}}
+			d := &Service{projDir: t.TempDir(), rt: rt}
+			err := c.call(d)
+			if err == nil || err.Error() != c.want {
+				t.Fatalf("error = %v, want %q", err, c.want)
+			}
+			if len(rt.calls) != 1 || !reflect.DeepEqual(rt.calls[0], c.desired) {
+				t.Fatalf("Apply calls = %+v, want [%+v]", rt.calls, c.desired)
+			}
+		})
+	}
+}
+
+// fakeApplyObserveRuntime adds an Observe that reports a proxy container, so
+// startDatabaseAndItsProxy's absent-proxy refusal does not fire.
+type fakeApplyObserveRuntime struct {
+	fakeApplyRuntime
+}
+
+func (f *fakeApplyObserveRuntime) Observe(context.Context) ([]ServiceState, error) {
+	return []ServiceState{{ID: "p1", Service: "proxy", State: "exited"}}, nil
+}

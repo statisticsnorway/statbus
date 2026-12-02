@@ -3,6 +3,7 @@ package upgrade
 import (
 	"context"
 	"errors"
+	"io"
 	"time"
 )
 
@@ -54,15 +55,56 @@ type ServiceState struct {
 	ImageID string
 }
 
-// Desired is the state Apply brings the installation to. Step 2 group 3
-// routes the stop-and-verify sites, so it holds the services to stop; group
-// 4 adds the version and the services to start.
+// Desired is the state Apply brings the installation to: Apply stops Stop,
+// then pulls the images when Pull is set, then starts Start.
 type Desired struct {
 	// Stop lists the services that must not run, stopped in this order.
 	Stop []string
 	// VerifyStoppedWithin, when positive, makes Apply wait until every Stop
 	// service is observed stopped, failing once this budget is spent.
 	VerifyStoppedWithin time.Duration
+	// Pull fetches the images of the installation's version before starting.
+	Pull bool
+	// Start lists the services that must run.
+	Start []string
+	// Recreate starts Start from the installation's current version,
+	// replacing containers whose definition changed; false resumes the
+	// existing containers as they are.
+	Recreate bool
+	// Timeout bounds the pull and the start.
+	Timeout time.Duration
+	// Docker holds the server runner details, kept byte-identical in step 2;
+	// step 3 collapses what the Git implementation shows unneeded. The Git
+	// implementation ignores it.
+	Docker dockerApply
+}
+
+// dockerRunMode selects which of the server's command runners a compose up
+// uses, so each call site keeps the runner, and so the log and error
+// output, it had before Apply existed.
+type dockerRunMode int
+
+const (
+	dockerRunOutput     dockerRunMode = iota // runPreparedCommandOutput: combined output returned
+	dockerRunLogCtx                          // runPreparedCommandToLogCtx: streamed to File
+	dockerRunLogCapture                      // runPreparedCommandToLogCapture: streamed to File, stderr tail returned
+)
+
+// dockerApply is the server runner detail of a Desired (see Desired.Docker).
+type dockerApply struct {
+	Mode  dockerRunMode
+	File  io.Writer // progress log the runner streams to (log modes)
+	Label string    // source label of the streamed lines
+	Bump  func()    // called as output advances
+	// NoBuild and NoDeps add --no-build and --no-deps to compose up.
+	NoBuild bool
+	NoDeps  bool
+	// CommitShort, when set, pulls quietly for that commit's image tag with
+	// output passed through to the process's stdout and stderr.
+	CommitShort string
+	// StartProxyContainer resumes the existing proxy container by ID
+	// (docker start), without starting its compose dependencies.
+	StartProxyContainer bool
 }
 
 // applyStage names where an Apply call failed.
@@ -71,12 +113,18 @@ type applyStage int
 const (
 	applyStageStop   applyStage = iota // stopping the services failed
 	applyStageVerify                   // the services were not observed stopped in time
+	applyStagePull                     // pulling the images failed
+	applyStageStart                    // starting the services failed
 )
 
 // applyError is an Apply failure. Its text is the underlying error's.
+// output is what the failed command printed (the stderr tail or combined
+// output, by runner); notBuilt marks a command that could not be constructed.
 type applyError struct {
-	stage applyStage
-	err   error
+	stage    applyStage
+	err      error
+	output   string
+	notBuilt bool
 }
 
 func (e *applyError) Error() string { return e.err.Error() }

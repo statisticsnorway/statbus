@@ -11175,7 +11175,12 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 		return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil, reason, progress)
 	}
 	pullStart := time.Now()
-	if stderrTail, err := runCommandToLogCapture(projDir, 5*time.Minute, progress.File(), "docker-compose", progress.bump, "docker", "compose", "--profile", fullServiceComposeProfile, "pull"); err != nil {
+	if pullErr := d.runtime().Apply(ctx, Desired{Pull: true, Timeout: 5 * time.Minute, Docker: dockerApply{File: progress.File(), Label: "docker-compose", Bump: progress.bump}}); pullErr != nil {
+		err := unwrapApplyError(pullErr)
+		var stderrTail string
+		if ae := (*applyError)(nil); errors.As(pullErr, &ae) {
+			stderrTail = ae.output
+		}
 		// ENOSPC backstop: disk filled DURING the pull (past the pre-check) → C park.
 		if classifyDockerFailure(err, stderrTail) == classResource {
 			return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil,
@@ -11194,16 +11199,8 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// built it. Tell the operator to wait for images.yaml and retry.
 	d.markStep(StepDBUp)
 	dbStart := time.Now()
-	dbUpArgs := []string{"-d", "--no-build", "db"}
-	dbUpCtx, dbUpCancel := context.WithTimeout(ctx, 5*time.Minute)
-	dbUpCmd, dbUpBuildErr := compose.Up(dbUpCtx, projDir, dbUpArgs...)
-	var dbUpErr error
-	if dbUpBuildErr != nil {
-		dbUpErr = dbUpBuildErr
-	} else {
-		dbUpErr = runPreparedCommandToLogCtx(dbUpCtx, dbUpCmd, progress.File(), "docker-compose", progress.bump)
-	}
-	dbUpCancel()
+	dbUpErr := unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute,
+		Docker: dockerApply{Mode: dockerRunLogCtx, File: progress.File(), Label: "docker-compose", Bump: progress.bump, NoBuild: true}}))
 	if dbUpErr != nil {
 		reason := fmt.Sprintf(
 			"docker compose up -d db: %v\n\n"+

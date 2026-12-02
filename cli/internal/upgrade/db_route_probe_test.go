@@ -114,15 +114,17 @@ func TestRecoveryRouteStartContracts(t *testing.T) {
 	if !strings.Contains(routeBody, "d.startDatabaseAndItsProxy(ctx)") {
 		t.Error("StartDatabaseRouteServingMayRun must delegate only to dependency-safe existing-container startup before its DB-health wait")
 	}
-	if !strings.Contains(containersBody, `"compose", "start", "db"`) {
-		t.Error("StartDatabaseRouteServingMayRun must use the exact dependency-safe compose argv `docker compose start db`")
+	// The exact dependency-safe start: `docker compose start db`, then the
+	// already-resolved proxy container directly so Compose cannot follow
+	// proxy->rest depends_on (the rc.16 product bug) and open the app.
+	if !strings.Contains(containersBody, `Desired{Start: []string{"db"}, Docker: dockerApply{StartProxyContainer: true}}`) {
+		t.Error("StartDatabaseRouteServingMayRun must ask Apply to resume exactly db by compose and the proxy by container")
 	}
-	// Negative control: this was the rc.16 product bug. If proxy is named to
-	// Compose start, Compose honours proxy->rest depends_on and opens the app.
-	if strings.Contains(containersBody, `"compose", "start", "db", "proxy"`) || strings.Contains(containersBody, `"compose", "start", "proxy"`) {
-		t.Error("StartDatabaseRouteServingMayRun must not name proxy to `docker compose start`; that recursively starts rest")
+	startBody := extractFuncBody(t, string(src), "func (r dockerRuntime) startExisting(")
+	if !strings.Contains(startBody, `append([]string{"compose", "start"}, desired.Start...)`) {
+		t.Error("startExisting must resume Start with `docker compose start`, never up")
 	}
-	if !strings.Contains(containersBody, `"docker", "start", proxyID`) {
+	if !strings.Contains(startBody, `"docker", "start", proxyID`) {
 		t.Error("StartDatabaseRouteServingMayRun must start the already-resolved proxy container directly so Compose cannot follow dependencies")
 	}
 	if strings.Contains(routeBody, "verifyRecoveryClientsStopped") {

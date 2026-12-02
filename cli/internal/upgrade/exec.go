@@ -406,21 +406,7 @@ func explainGitFailure(name, out string, err error) error {
 // slow on shared servers. VERSION is left to .env (display/build-arg only; it
 // does not affect which image tag is pulled).
 func (d *Service) pullImagesForCommitShort(commitShort string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "--profile", fullServiceComposeProfile, "pull", "--quiet")
-	if buildErr != nil {
-		return buildErr
-	}
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	cmd.Env = append(os.Environ(), "COMMIT_SHORT="+commitShort)
-	prepareCmd(cmd)
-	err := cmd.Run()
-	if ctx.Err() == context.DeadlineExceeded {
-		return fmt.Errorf("docker compose pull timed out after 10 minutes")
-	}
-	return err
+	return unwrapApplyError(d.runtime().Apply(context.Background(), Desired{Pull: true, Timeout: 10 * time.Minute, Docker: dockerApply{CommitShort: commitShort}}))
 }
 
 // Maintenance flag-file path convention (STATBUS-089). The upgrader
@@ -1431,15 +1417,12 @@ func (d *Service) waitForDBHealthProgress(timeout time.Duration, probed func()) 
 // containersAtFlagTarget self-heal precondition. That caller uses
 // EnsureDBReachable below.
 func (d *Service) EnsureDBUp(ctx context.Context) error {
-	commandCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	args := []string{"-d", "db"}
-	cmd, buildErr := compose.Up(commandCtx, d.projDir, args...)
-	if buildErr != nil {
-		return buildErr
-	}
-	if out, err := runPreparedCommandOutput(commandCtx, cmd, 2*time.Minute, "docker compose up", args); err != nil {
-		return fmt.Errorf("docker compose up -d db: %w (%s)", err, strings.TrimSpace(out))
+	if err := d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 2 * time.Minute, Docker: dockerApply{Mode: dockerRunOutput}}); err != nil {
+		var ae *applyError
+		if errors.As(err, &ae) && !ae.notBuilt {
+			return fmt.Errorf("docker compose up -d db: %w (%s)", ae.err, strings.TrimSpace(ae.output))
+		}
+		return unwrapApplyError(err)
 	}
 	if err := d.waitForDBHealth(60 * time.Second); err != nil {
 		return fmt.Errorf("db did not become healthy after compose up: %w", err)
@@ -1540,17 +1523,7 @@ func (d *Service) startDatabaseAndItsProxy(ctx context.Context) error {
 	if missing, perr := d.proxyContainerMissing(ctx); perr == nil && missing {
 		return NewProxyRouteMissingError(d.projDir)
 	}
-	if out, err := runCommandOutput(d.projDir, "docker", "compose", "start", "db"); err != nil {
-		return fmt.Errorf("docker compose start db: %w (%s)", err, strings.TrimSpace(out))
-	}
-	proxyID, err := d.proxyContainerID(ctx)
-	if err != nil {
-		return err
-	}
-	if out, err := runCommandOutput(d.projDir, "docker", "start", proxyID); err != nil {
-		return fmt.Errorf("docker start existing proxy container %s: %w (%s)", proxyID, err, strings.TrimSpace(out))
-	}
-	return nil
+	return unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Docker: dockerApply{StartProxyContainer: true}}))
 }
 
 func (d *Service) proxyContainerID(ctx context.Context) (string, error) {
@@ -1642,16 +1615,121 @@ func (r dockerRuntime) Observe(ctx context.Context) ([]ServiceState, error) {
 	return parseObservedServices(out)
 }
 
-// Apply is the server form of Runtime.Apply: `docker compose stop <Stop...>`,
-// then, when VerifyStoppedWithin is set, compose.VerifyStopped over the same
-// services.
-func (r dockerRuntime) Apply(_ context.Context, desired Desired) error {
-	if err := runCommand(r.projDir, "docker", append([]string{"compose", "stop"}, desired.Stop...)...); err != nil {
-		return &applyError{stage: applyStageStop, err: err}
+// Apply is the server form of Runtime.Apply: `docker compose stop <Stop...>`
+// (then compose.VerifyStopped when VerifyStoppedWithin is set), then the
+// pull, then the start.
+func (r dockerRuntime) Apply(ctx context.Context, desired Desired) error {
+	if len(desired.Stop) > 0 {
+		if err := runCommand(r.projDir, "docker", append([]string{"compose", "stop"}, desired.Stop...)...); err != nil {
+			return &applyError{stage: applyStageStop, err: err}
+		}
+		if desired.VerifyStoppedWithin > 0 {
+			if err := compose.VerifyStopped(r.projDir, desired.Stop, desired.VerifyStoppedWithin); err != nil {
+				return &applyError{stage: applyStageVerify, err: err}
+			}
+		}
 	}
-	if desired.VerifyStoppedWithin > 0 {
-		if err := compose.VerifyStopped(r.projDir, desired.Stop, desired.VerifyStoppedWithin); err != nil {
-			return &applyError{stage: applyStageVerify, err: err}
+	if desired.Pull {
+		if err := r.pull(desired); err != nil {
+			return err
+		}
+	}
+	if len(desired.Start) > 0 || desired.Docker.StartProxyContainer {
+		if desired.Recreate {
+			return r.up(ctx, desired)
+		}
+		return r.startExisting(ctx, desired)
+	}
+	return nil
+}
+
+// pull runs `docker compose --profile all pull`: quietly for one commit's
+// tag with output passed through (Docker.CommitShort), or streamed to the
+// progress log with its stderr tail kept.
+func (r dockerRuntime) pull(desired Desired) error {
+	if commitShort := desired.Docker.CommitShort; commitShort != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		cmd, buildErr := commandContext(ctx, r.projDir, "docker", "compose", "--profile", fullServiceComposeProfile, "pull", "--quiet")
+		if buildErr != nil {
+			return &applyError{stage: applyStagePull, err: buildErr, notBuilt: true}
+		}
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		cmd.Env = append(os.Environ(), "COMMIT_SHORT="+commitShort)
+		prepareCmd(cmd)
+		err := cmd.Run()
+		if ctx.Err() == context.DeadlineExceeded {
+			return &applyError{stage: applyStagePull, err: fmt.Errorf("docker compose pull timed out after 10 minutes")}
+		}
+		if err != nil {
+			return &applyError{stage: applyStagePull, err: err}
+		}
+		return nil
+	}
+	stderrTail, err := runCommandToLogCapture(r.projDir, desired.Timeout, desired.Docker.File, desired.Docker.Label, desired.Docker.Bump, "docker", "compose", "--profile", fullServiceComposeProfile, "pull")
+	if err != nil {
+		return &applyError{stage: applyStagePull, err: err, output: stderrTail}
+	}
+	return nil
+}
+
+// up runs `docker compose up -d [--no-build] [--no-deps] <Start...>` through
+// the runner Docker.Mode names, bounded by Timeout.
+func (r dockerRuntime) up(ctx context.Context, desired Desired) error {
+	args := composeUpArgs(desired)
+	commandCtx, cancel := context.WithTimeout(ctx, desired.Timeout)
+	defer cancel()
+	cmd, buildErr := compose.Up(commandCtx, r.projDir, args...)
+	if buildErr != nil {
+		return &applyError{stage: applyStageStart, err: buildErr, notBuilt: true}
+	}
+	var out string
+	var err error
+	switch desired.Docker.Mode {
+	case dockerRunLogCtx:
+		err = runPreparedCommandToLogCtx(commandCtx, cmd, desired.Docker.File, desired.Docker.Label, desired.Docker.Bump)
+	case dockerRunLogCapture:
+		out, err = runPreparedCommandToLogCapture(commandCtx, cmd, desired.Timeout, desired.Docker.File, desired.Docker.Label, desired.Docker.Bump, "docker compose up", args)
+	default:
+		out, err = runPreparedCommandOutput(commandCtx, cmd, desired.Timeout, "docker compose up", args)
+	}
+	if err != nil {
+		return &applyError{stage: applyStageStart, err: err, output: out}
+	}
+	return nil
+}
+
+// composeUpArgs is the `docker compose up` argv after "up" for a Desired:
+// -d, then --no-build and --no-deps when set, then the Start services.
+func composeUpArgs(desired Desired) []string {
+	args := []string{"-d"}
+	if desired.Docker.NoBuild {
+		args = append(args, "--no-build")
+	}
+	if desired.Docker.NoDeps {
+		args = append(args, "--no-deps")
+	}
+	return append(args, desired.Start...)
+}
+
+// startExisting resumes existing containers without recreating them:
+// `docker compose start <Start...>`, then, with Docker.StartProxyContainer,
+// `docker start <proxy container ID>` so the proxy's dependencies stay as
+// they are. Its errors carry their full text.
+func (r dockerRuntime) startExisting(ctx context.Context, desired Desired) error {
+	if len(desired.Start) > 0 {
+		if out, err := runCommandOutput(r.projDir, "docker", append([]string{"compose", "start"}, desired.Start...)...); err != nil {
+			return &applyError{stage: applyStageStart, err: fmt.Errorf("docker compose start %s: %w (%s)", strings.Join(desired.Start, " "), err, strings.TrimSpace(out))}
+		}
+	}
+	if desired.Docker.StartProxyContainer {
+		proxyID, err := r.proxyContainerID(ctx)
+		if err != nil {
+			return &applyError{stage: applyStageStart, err: err}
+		}
+		if out, err := runCommandOutput(r.projDir, "docker", "start", proxyID); err != nil {
+			return &applyError{stage: applyStageStart, err: fmt.Errorf("docker start existing proxy container %s: %w (%s)", proxyID, err, strings.TrimSpace(out))}
 		}
 	}
 	return nil
