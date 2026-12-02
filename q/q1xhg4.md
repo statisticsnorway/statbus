@@ -1,15 +1,21 @@
 ---
 id: q1xhg4
 title: "Review approves OK rows only, or OK and warning rows"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-02
 updated: 2026-12-02
+doing_since: "2026-12-02T19:25"
+doing_with: "pprqev"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ import_data_state: pending, analysing, analysed, processing, processed, error; i
 - [ ] A job approved as 'OK rows' shows its skipped warning rows with their warnings, and they can be downloaded to fix and load again
 
 ## Notes
+
+
+## History
+- 2026-12-02T19:25 todo -> doing/active (take with pprqev)
