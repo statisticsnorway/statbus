@@ -47,3 +47,4 @@ check 2: b7e03e38d, app/tests/e2e/admin-users-delete.spec.ts on :3031: Delete on
 ## History
 - 2026-12-02T10:32 todo -> doing/active (take)
 - 2026-12-02T10:54 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T10:54 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
