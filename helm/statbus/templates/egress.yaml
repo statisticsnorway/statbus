@@ -1,0 +1,75 @@
+# The optional egress proxy (egressProxy.enabled, owner decision 2026-12-02,
+# task wmjjy4): the one pod allowed to leave the cluster (networkpolicy.yaml).
+# tinyproxy (image egress/ in the StatBus repository) tunnels HTTPS CONNECT
+# to port 443 of the allowlisted hosts only, without TLS interception, and
+# logs every refusal: `kubectl logs deploy/egress | grep refused`.
+# Allowlist: GitHub (release list, chart and version files for the upgrader)
+# and statbus.org with its subdomains (opt-in error reports and telemetry
+# from app and worker, never data), plus egressProxy.extraHosts.
+{{- if (include "statbus.egress" . | fromYaml).enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-filter
+  labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 4 }}
+data:
+  # One extended regular expression per line against the CONNECT target
+  # host:443. Plain HTTP requests (http://...) never match.
+  filter: |
+    ^api\.github\.com:443$
+    ^github\.com:443$
+    ^codeload\.github\.com:443$
+    ^([a-z0-9-]+\.)*statbus\.org:443$
+    {{- range (include "statbus.egress" . | fromYaml).extraHosts }}
+    {{- if not (regexMatch "^(\\*\\.)?[a-z0-9.-]+$" .) }}{{ fail (printf "egressProxy.extraHosts %q: a host name, or *.domain" .) }}{{ end }}
+    {{- if hasPrefix "*." . }}
+    ^([a-z0-9-]+\.)*{{ trimPrefix "*." . | replace "." "\\." }}:443$
+    {{- else }}
+    ^{{ replace "." "\\." . }}:443$
+    {{- end }}
+    {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress
+  labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 4 }}
+spec:
+  selector: {{- include "statbus.labels" (dict "name" "egress") | nindent 4 }}
+  ports:
+    - {name: proxy, port: 8888}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress
+  labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "egress") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 8 }}
+      annotations:
+        checksum/filter: {{ (include "statbus.egress" . | fromYaml).extraHosts | toJson | sha256sum }}
+    spec:
+      {{- include "statbus.podCommon" . | nindent 6 }}
+      containers:
+        - name: egress
+          image: {{ include "statbus.image" (dict "root" . "name" "egress") }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" . }}
+          ports:
+            - {name: proxy, containerPort: 8888}
+          readinessProbe:
+            tcpSocket: {port: proxy}
+            periodSeconds: 5
+          resources:
+            requests: {memory: 32Mi, cpu: 10m}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: filter, mountPath: /etc/tinyproxy/filter, subPath: filter, readOnly: true}
+      volumes:
+        - name: filter
+          configMap: {name: egress-filter}
+{{- end }}

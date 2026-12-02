@@ -29,6 +29,9 @@ spec:
           imagePullPolicy: {{ include "statbus.pullPolicy" . }}
           envFrom:
             - secretRef: {name: statbus-env-app}
+          {{- with include "statbus.egressEnv" . }}
+          env: {{- . | nindent 12 }}
+          {{- end }}
           ports:
             - {name: http, containerPort: 3000}
           readinessProbe:

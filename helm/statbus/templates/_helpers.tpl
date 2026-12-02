@@ -71,3 +71,30 @@ memory: {{ default "8Gi" $d.memory }}
 serviceType: {{ default "LoadBalancer" $p.serviceType }}
 dataStorage: {{ default "1Gi" $p.dataStorage }}
 {{- end }}
+
+{{- /* The egress proxy's settings (templates/egress.yaml, task wmjjy4). */ -}}
+{{- define "statbus.egress" -}}
+{{- $e := default dict .Values.egressProxy -}}
+enabled: {{ eq (toString $e.enabled) "true" }}
+extraHosts: {{ default list $e.extraHosts | toJson }}
+upgraderEgress: {{ default list $e.upgraderEgress | toJson }}
+{{- end }}
+
+{{- /* Proxy environment for a pod when egressProxy.enabled. NO_PROXY keeps
+in-cluster names, the Kube API (service env var, expanded by the kubelet)
+and the site registry direct; only the egress pod leaves the cluster. */ -}}
+{{- define "statbus.egressEnv" -}}
+{{- if (include "statbus.egress" . | fromYaml).enabled }}
+- {name: HTTPS_PROXY, value: "http://egress:8888"}
+- {name: https_proxy, value: "http://egress:8888"}
+- {name: NO_PROXY, value: {{ include "statbus.noProxy" . | quote }}}
+- {name: no_proxy, value: {{ include "statbus.noProxy" . | quote }}}
+# Node's fetch (app) reads the proxy variables only with this set.
+- {name: NODE_USE_ENV_PROXY, value: "1"}
+{{- end }}
+{{- end }}
+
+{{- define "statbus.noProxy" -}}
+{{- $registryHost := (splitList "/" (default "ghcr.io/statisticsnorway" .Values.registry)) | first -}}
+localhost,127.0.0.1,.svc,.cluster.local,db,rest,app,worker,proxy,proxy-internal,egress,$(KUBERNETES_SERVICE_HOST),{{ $registryHost }}
+{{- end }}
