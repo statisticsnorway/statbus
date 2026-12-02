@@ -77,6 +77,7 @@ has none). Commit and push the repository yourself.`,
 		if err != nil {
 			return err
 		}
+		fmt.Printf("Rendering the site configuration of %s\n", projDir)
 		if err := k8s.Seal(repo, recipient, objs); err != nil {
 			return err
 		}
