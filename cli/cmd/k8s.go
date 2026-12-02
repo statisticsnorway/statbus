@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
 	"path/filepath"
 	"time"
 
@@ -237,7 +239,11 @@ waits for upgrades started with sb k8s upgrade in the same pod.`,
 			fmt.Fprintf(os.Stderr, "Resuming the upgrade failed: %v\n", err)
 		}
 		fmt.Println("Upgrader ready")
-		select {}
+		// Idle until the pod stops; upgrades run in `kubectl exec` beside it.
+		sig := make(chan os.Signal, 1)
+		signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
+		<-sig
+		return nil
 	},
 }
 
