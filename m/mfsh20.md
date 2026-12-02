@@ -42,5 +42,6 @@ external_ident_type today: code, name, shape (regular/hierarchical), labels, des
 
 
 Delegated 2026-12-02 20:21 to stallion in statbus_b.
+stallion 20:21: design sent to hibiscus (tables/columns, external_ident_value_error, ident_check schema + discovery, exemptions keyed by type+value, preview/apply confirm RPCs, trigger + analyse_external_idents, regulex MIT). Waiting for go before building.
 ## History
 - 2026-12-02T20:20 todo -> doing/active (take with pprqev)
