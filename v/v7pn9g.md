@@ -33,7 +33,7 @@ Owner decision 2026-12-01 21:58: run 400 and 401 in CI as their own job, concurr
 
 ## Acceptance
 - [x] A CI job in .github/workflows/fast-tests.yaml runs ./dev.sh test 400_import_benchmark 401_import_jobs_for_brreg_selection in a job of its own, in parallel with the fast suite job
-- [ ] The speed thresholds in test/sql/400_import_benchmark.sql and 401_import_jobs_for_brreg_selection.sql are set from at least three recorded CI runs (timings in Notes), and a later CI run, not one of those, passes them
+- [x] The speed thresholds in test/sql/400_import_benchmark.sql and 401_import_jobs_for_brreg_selection.sql are set from at least three recorded CI runs (timings in Notes), and a later CI run, not one of those, passes them
 - [ ] A planted slowdown (pg_sleep in the import's process step on a branch) fails 400 and 401 in that CI job
 - [ ] The Fast Tests workflow run on master, from start to its last job's end, takes at most 5 minutes longer than the fast suite job in that same run (both timings from gh run view, recorded in Notes)
 
@@ -53,5 +53,6 @@ Calibration B 46782842359 (pass): 400 8.6 s, phases ES proc 10.3 ana 10.2, LU pr
 Thresholds (commit on review/v7pn9g-import-speed-ci): the old two-sided bands (OK/GOOD/SLOW) failed run C on a FAST runner (LU proc 1046 crossed into GOOD), so they are replaced by one-sided floors at about half the slowest of runs A/B/C: 401 LU proc >= 300, ES proc >= 170, analysis >= 700 rows/s (both phases); 400 proc and analysis >= 5 rows/s per phase. Verification run (not a calibration run): 46787250662. Planted slowdown (throwaway/v7pn9g-planted-slowdown, pg_sleep(2 s + 5 ms/row) per process batch in admin.import_job_process_batch via a throwaway migration): run 46787334911.
 Verification run 46787250662 (after floors, not a calibration run): import job green; 400 7.3 s, 401 123.8 s, LU ana 1508 proc 737, ES ana 1509 proc 403 rows/s; import job 15 min (dispatch builds images). Red run 46787334911 (planted pg_sleep in admin.import_job_process_batch, branch throwaway/v7pn9g-planted-slowdown): import job FAILED, 400 not ok (proc ES 2.0 / LU 2.2 rows/s < 5: processing_meets_floor f), 401 not ok (LU proc 150 < 300, ES proc 132 < 170: f; analysis unaffected t). https://github.com/statisticsnorway/statbus/actions/runs/46787334911 . Throwaway branch deleted from origin. Fast-suite jobs on dispatch runs B/C/verify/red were cancelled at 30 min (timeout-minutes 30: dispatch path builds images ~10 min + FULL_REPLAY); the same happened on 46663655930 before this change, so the dispatch path's fast job timing is preexisting and unrelated. Landed 287af0ee3 on master; check 4 measured on its workflow_run (pulls images).
 check 1: 287af0ee3: job import-speed (name 'import speed tests 400 and 401') in fast-tests.yaml runs ./dev.sh migrate-and-test 400_import_benchmark 401_import_jobs_for_brreg_selection, needs only classify, runs in parallel with pg_regress fast suite (both started 00:26:47 in run 46778897399)
+check 2: Floors set from CI runs A 46778897399, B 46782842359, C 46782851798 (notes); later run 46787250662 passes them
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
