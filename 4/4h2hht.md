@@ -31,6 +31,8 @@ Norwegian organisation number: digits exactly 9 plus mod 11 (weights 3 2 7 6 5 4
 - [ ] SQL test: an import with values failing the chosen check function gives errors with the function's reason in the identifier's column; red before
 - [ ] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
 - [ ] StatBus ships mod11, Luhn and mod97 (last two digits are the check digits of the rest); each has a SQL test with a passing and a failing value
+- [ ] Norway: with the shipped Norwegian organisation number check chosen for tax_ident, every legal unit and establishment number in samples/norway passes, and a mistyped one fails with the reason and the function's comment
+- [ ] The computed field value_error(external_ident) and the RPC ident_check_test give the same answer as import analysis for the same values
 
 ## Notes
 
