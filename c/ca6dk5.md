@@ -1,7 +1,7 @@
 ---
 id: ca6dk5
 title: "A legal unit's total covers its establishments, as UN and EU registers count"
-state: "doing"
+state: "done"
 type: spike
 priority: "medium"
 assignee: ["rabbit"]
@@ -10,15 +10,10 @@ group: ""
 rank: "zzzzz"
 created: 2026-11-21
 updated: 2026-11-21
-doing_since: "2026-11-24T11:13"
-doing_with: "pkne34"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_asked_by: "rabbit"
-waiting_on: "lobster's counting branch (s465ff/f2gx3m)"
-waiting_since: "2026-11-27T00:00"
+done_at: "2026-12-02T17:22"
 ---
 
 ## Goal
@@ -84,3 +79,4 @@ check 6: v2026.11.7-rc.02 (tag at 97d83aa94, released 2026-11-27) is the next RC
 - 2026-11-27T11:07 request 1 by jhf
 - 2026-11-27T11:07 request 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
 - 2026-11-27T17:07 resolved request 1 by rabbit
+- 2026-12-02T17:22 doing/waiting -> done (done); was doing_since: 2026-11-24T11:13; doing_with: pkne34; waiting_asked_by: rabbit; waiting_on: lobster's counting branch (s465ff/f2gx3m); waiting_since: 2026-11-27T00:00
