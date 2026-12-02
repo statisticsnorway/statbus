@@ -30,5 +30,6 @@ Reproduced 2026-12-02 on slot b (rolled back, tmp/ds-used-stale-probe.sql/.out a
 - [ ] A SQL test renames a used data source (and a used sector) and finds the new name in what the search filter reads, without a worker run in between; red on master
 - [ ] Each of the six filters shows 'name code' per option; two rows with one name show as two distinct options; component test red before, green after
 - [ ] Checked in Chromium and Firefox on a slot: rename a used data source in its admin page, open /search, the filter shows the new name and its code
+- [ ] The Country filter lists the installation's domestic country first, as the location forms do, by reusing countryOptions(countries, domesticCountryId) from app/src/components/form/country-options; checked in the browser
 
 ## Notes
