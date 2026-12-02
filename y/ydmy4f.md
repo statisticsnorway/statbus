@@ -48,3 +48,4 @@ check 2: With migration 20261202051121, FORCE=1 ./dev.sh test fast three times i
 ## History
 - 2026-12-02T04:08 todo -> doing/active (take)
 - 2026-12-02T06:06 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T06:06 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
