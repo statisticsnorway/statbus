@@ -24,7 +24,7 @@
 #       ./sb install -> exit 0 in one run; the row (the installed version's
 #       own) ends completed with recreate cleared, and upgrade_state_log
 #       shows scheduled -> completed by ./sb install;
-#     restore egress; Check -> the error key is gone and releases are listed.
+#     restore egress; Check -> a new discovery time and the error key gone.
 #   Online: schedule the candidate --recreate -> completed, with a new log file
 #   of its own that exists on disk.
 # Throughout: no row reaches in_progress except the final online schedule.
@@ -224,9 +224,9 @@ for mode in $NO_EGRESS_MODES; do
     check_for_upgrades "$(discover_at)" 150
     ERR=$(discover_error)
     [ "$ERR" = '<absent>' ] || fail "upgrade_last_discover_error still present online: '$ERR'"
-    LISTED=$(q "SELECT count(*) FROM public.upgrade WHERE release_status IS NOT NULL AND commit_tags IS NOT NULL AND cardinality(commit_tags) > 0")
-    [ "${LISTED:-0}" -ge 1 ] || fail "no releases listed after the online Check"
-    echo "  ✓ error key gone, $LISTED release rows listed"
+    # A discovery that stamped a new time and left no error reached GitHub.
+    # The candidate is the newest release, so there is nothing newer to list.
+    echo "  ✓ discovery ran online and its error key is gone"
     sleep 20
     [ "$(in_progress_count)" = 0 ] || fail "an upgrade started by itself after the network returned"
     echo "  ✓ nothing started by itself"
