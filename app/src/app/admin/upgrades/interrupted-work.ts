@@ -32,7 +32,7 @@ export interface InterruptedWork {
  */
 const TOP_LEVEL_WORK: Record<string, string> = {
   collect_changes: "recalculating statistical units and reports",
-  import_job: "an import",
+  import_job: "running an import",
 };
 
 /** The states of a top-level task whose work an upgrade would interrupt. */

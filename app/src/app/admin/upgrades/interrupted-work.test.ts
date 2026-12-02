@@ -53,7 +53,7 @@ describe("interruptedWork", () => {
       }),
     ]);
     expect(work?.description).toBe(
-      "recalculating statistical units and reports and an import"
+      "recalculating statistical units and reports and running an import"
     );
     expect(work?.startedAt.toISOString()).toBe("2026-11-28T13:40:00.000Z");
   });
@@ -90,7 +90,7 @@ describe("resetStopsWorkText", () => {
     ]);
     expect(work).not.toBeNull();
     expect(resetStopsWorkText(work!, now)).toBe(
-      `The worker is recalculating statistical units and reports and an import, started ${startedAtText(work!.startedAt, now)}. Reset stops it first, and that work is discarded with the data.`
+      `The worker is recalculating statistical units and reports and running an import, started ${startedAtText(work!.startedAt, now)}. Reset stops it first, and that work is discarded with the data.`
     );
   });
 });
