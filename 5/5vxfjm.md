@@ -64,6 +64,7 @@ check 9: Full BRREG selection (4924 LU + 24027 ES, 24026 imported, 1 row error o
 landed 1df9546 on master 2026-12-02: import: an import job writes as its user's role (5vxfjm)
 check 8: Pushed 1df954648 to master. CI on 1df954648: Go Test, Harness Selftest, app build & lint, Images, Push on master all success; its Fast Tests run was cancelled when two commits landed on top (concurrency). Fast Tests and every other workflow on descendant 287af0ee3 (includes 1df954648): all success.
 Reflection (open, 2026-12-02, turkey): The brief said 'SET LOCAL ROLE, RESET ROLE inside the transaction, as the prototype showed'; RESET was wrong for callers already under a role (tests, scripts), and jobs without a user_id exist. Restoring the caller's saved role fixed it. Otherwise nothing.
+check 8: 1df954648 on master. Its own Fast Tests run was cancelled by the concurrency group when a7badc89b/287af0ee3 were pushed; 287af0ee3 contains 1df954648 and its CI is all green: Fast Tests 46792276277 (fast suite + new import speed job), Go Test, Images, app build & lint, Harness Selftest. Go Test on 1df954648 itself also success. Reviewed by hibiscus: role switch via set_config('role', ..., true) around each phase, caller role restored, comment states stamping+RLS not containment.
 ## History
 - 2026-11-21T09:49 todo -> doing/active (take)
 - 2026-11-21T20:10 handed to hibiscus: buffalo's session ended (closed 2026-11-21 10:29)
