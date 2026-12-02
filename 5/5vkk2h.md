@@ -1,6 +1,6 @@
 ---
 id: 5vkk2h
-title: "An admin can remove a user completely when the user has made no edits"
+title: "Deleting a user removes them when they left no traces, else offers to deactivate"
 state: todo
 type: feature
 priority: ""
@@ -13,7 +13,7 @@ updated: 2026-12-02
 ---
 
 ## Goal
-An admin can remove a user who has written nothing to the register, deleting the account for good; a user with edits is deleted as today.
+Delete on a user removes the account for good when nothing in the register points to it, and otherwise offers Deactivate.
 
 ## Purpose
 Owner 2026-12-02: 'Remove user completely (if no edits)'. Accounts made by mistake or for a test stay forever as deleted rows today, since public.user_delete only sets deleted_at.
