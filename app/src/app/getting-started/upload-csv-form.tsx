@@ -21,13 +21,13 @@ import { useRouter } from "next/navigation";
 import { fileAsCsvText, isExcelFile } from "./upload-excel";
 import { Loader2 } from "lucide-react";
 
-/** Stores the checked file; disabled, with a spinner, while it is being stored. */
-const StoreButton = () => {
+/** Uploads the checked file; disabled, with a spinner, while it is being uploaded. */
+const UploadButton = () => {
   const { pending } = useFormStatus();
   return (
     <Button disabled={pending} type="submit" data-upload-submit="">
       {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-      {pending ? "Storing…" : "Store"}
+      {pending ? "Uploading…" : "Upload"}
     </Button>
   );
 };
@@ -97,18 +97,18 @@ const storeFile = async (
 
 /**
  * A check of a chosen file before it is stored: given the file as CSV text, it shows what the
- * upload would do and whether there is anything to store (5yxn4w, the Regions upload). `canStore`
+ * upload would do and whether there is anything to upload (5yxn4w, the Regions upload). `canUpload`
  * is false for a file with errors and for one that changes nothing.
  */
 export type UploadPreview = (
   csv: string
-) => Promise<{ summary: React.ReactNode; canStore: boolean }>;
+) => Promise<{ summary: React.ReactNode; canUpload: boolean }>;
 
 /**
  * The getting-started upload of a CSV or Excel file (owner 2026-11-26: everybody uses Excel). An
  * Excel workbook's first sheet is read in the browser and sent as CSV, so the upload views and the
  * server's checks (upload-csv-check.ts) see one format. With `preview`, Upload first shows what
- * the file would do; nothing is stored until Store is pressed.
+ * the file would do; nothing is stored until Upload is pressed.
  */
 export const UploadCSVForm = ({
   uploadView,
@@ -137,7 +137,7 @@ export const UploadCSVForm = ({
     name: string;
     csv: string;
     summary: React.ReactNode;
-    canStore: boolean;
+    canUpload: boolean;
   } | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
@@ -191,7 +191,7 @@ export const UploadCSVForm = ({
   };
 
   // With a check, a chosen file is checked at once (owner 2026-11-26): what it would do shows as
-  // soon as it is picked, and Store is the one step left.
+  // soon as it is picked, and Upload is the one step left.
   const check = async (file: File | undefined) => {
     setReadError(null);
     setChecked(null);
@@ -199,8 +199,8 @@ export const UploadCSVForm = ({
     setReading(true);
     try {
       const csv = await fileAsCsvText(file);
-      const { summary, canStore } = await preview(csv);
-      setChecked({ name: file.name, csv, summary, canStore });
+      const { summary, canUpload } = await preview(csv);
+      setChecked({ name: file.name, csv, summary, canUpload });
     } catch (e) {
       setReadError(
         `${file.name} could not be read: ${e instanceof Error ? e.message : String(e)}`
@@ -260,8 +260,8 @@ export const UploadCSVForm = ({
       )}
       {preview ? (
         // The picker stays open (owner 2026-11-26): another file is checked at once in its place.
-        // With a picked file the choice is Store or Cancel, Store only when there is something to
-        // store; before a file is picked, Skip goes on without one.
+        // With a picked file the choice is Upload or Cancel, Upload only when there is something to
+        // upload; before a file is picked, Skip goes on without one.
         <div className="space-y-3">
           {state.error && (
             <ErrorBox>
@@ -271,7 +271,7 @@ export const UploadCSVForm = ({
             </ErrorBox>
           )}
           <div className="space-x-3">
-            {checked?.canStore && <StoreButton />}
+            {checked?.canUpload && <UploadButton />}
             {picked ? (
               <Button
                 type="button"

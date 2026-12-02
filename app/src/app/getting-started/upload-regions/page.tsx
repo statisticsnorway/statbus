@@ -83,7 +83,7 @@ const checkRegionFile: UploadPreview = async (csv) => {
     preview.renamed.length +
     preview.coordinatesSet.length +
     preview.coordinatesMoved.length;
-  const canStore = preview.errors.length === 0 && changes > 0;
+  const canUpload = preview.errors.length === 0 && changes > 0;
   const summary = (
     <div className="space-y-2" data-region-upload-check="">
       <ul className="space-y-1">
@@ -161,7 +161,7 @@ const checkRegionFile: UploadPreview = async (csv) => {
       )}
     </div>
   );
-  return { summary, canStore };
+  return { summary, canUpload };
 };
 
 const RegionsCountDisplay = () => {
@@ -239,7 +239,7 @@ export default function UploadRegionsPage() {
       <p>
         Upload a CSV or Excel file with the regions you use in your analysis. A
         chosen file is checked at once: you see what it would add and change,
-        and nothing is stored until you press Store.
+        and nothing is stored until you press Upload.
       </p>
       <Suspense fallback={<RegionsCountSkeleton />}>
         <RegionsCountDisplay />
