@@ -49,5 +49,8 @@ check 2: 451.8 reset(true,'customisation') as test.admin succeeds and restores f
 landed 2e3d1f7 on master 2026-12-02: db: shipped rows a user edited before the guard become custom; reset runs as an…
 CI 2e3d1f706: Harness Selftest success, app build & lint success, Go Test in progress; Fast Tests superseded by newer master push 6fdae69f9 (which contains this commit). Check 3 awaits cutting v2026.12.2-rc.02 from master >= 2e3d1f706.
 check 4: 451 plants status active renamed (name only, Actif), shipped 'closed' (code not in factory), passive overlap with existing custom passive; 451.4/451.5 same end state as unit_size/data_source
+
+
+Review (hibiscus 18:17): accepted. Correction to the worker's report: 6fdae69f9 is on feat/k8s-prototype, not master; Fast Tests for 2e3d1f706 runs after its Images run. 304/307 failing in statbus_b is that slot's db image (statbus-db:0e2468ca, sql_saga 1.15; master pins 1.16), not this change. Known limit by design: a name-only edit of a shipped row that was disabled becomes a disabled custom row with the factory code, and the factory row is not re-inserted (the (enabled, code) key); reset to factory defaults restores it.
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
