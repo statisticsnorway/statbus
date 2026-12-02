@@ -43,8 +43,8 @@ pf=$!
 trap 'kill $pf 2>/dev/null' EXIT
 for _ in $(seq 30); do ssh "${ssh_opts[@]}" localhost info >/dev/null 2>&1 && break; sleep 1; done
 soft() { ssh "${ssh_opts[@]}" localhost "$@"; }
-soft repo info site >/dev/null 2>&1 || soft repo create site >/dev/null
-soft user info upgrader >/dev/null 2>&1 || soft user create upgrader -k "'$(cat "$keys/deploy_key.pub")'" >/dev/null
+soft repo list | grep -qx site || soft repo create site >/dev/null
+soft user list | grep -qx upgrader || soft user create upgrader -k "'$(cat "$keys/deploy_key.pub")'" >/dev/null
 soft repo collab add site upgrader read-write >/dev/null 2>&1 || true
 
 step "Configuration (sb config generate in $site)"
