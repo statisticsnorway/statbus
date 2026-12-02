@@ -127,6 +127,12 @@ func sameJSON(a, b []byte) bool {
 // SetCommitShort writes the version the site runs into values-site.yaml,
 // keeping every other line the site wrote.
 func SetCommitShort(repo, commitShort string) error {
+	return SetValue(repo, "commitShort", commitShort)
+}
+
+// SetValue sets a top-level scalar key of values-site.yaml, keeping every
+// other line the site wrote.
+func SetValue(repo, key, value string) error {
 	path := filepath.Join(repo, ValuesFile)
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
@@ -134,11 +140,11 @@ func SetCommitShort(repo, commitShort string) error {
 	} else if err != nil {
 		return err
 	}
-	line := fmt.Sprintf("commitShort: %q", commitShort)
+	line := fmt.Sprintf("%s: %q", key, value)
 	var lines []string
 	found := false
 	for _, l := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
-		if strings.HasPrefix(l, "commitShort:") {
+		if strings.HasPrefix(l, key+":") {
 			l, found = line, true
 		}
 		lines = append(lines, l)

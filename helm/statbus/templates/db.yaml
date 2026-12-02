@@ -23,12 +23,13 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "db") | nindent 8 }}
     spec:
+      {{- include "statbus.podCommon" . | nindent 6 }}
       # Compose stop_grace_period: 120s
       terminationGracePeriodSeconds: 120
       containers:
         - name: db
           image: {{ include "statbus.image" (dict "root" . "name" "db") }}
-          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" . }}
           # Compose entrypoint override.
           command: ["/usr/local/bin/start-postgres.sh"]
           envFrom:
@@ -54,20 +55,31 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: shm, mountPath: /dev/shm}
+            # Snapshot of the data directory taken before an upgrade and
+            # restored when its migrations fail (L8, sb db supervise). Its
+            # own volume, so a snapshot never shares a disk-full with data.
+            - {name: backup, mountPath: /var/lib/postgresql/backup}
             - {name: pgconf, mountPath: /etc/postgresql/postgresql.conf, subPath: postgresql.conf}
             - {name: pgconf, mountPath: /etc/postgresql/pg_hba.conf, subPath: pg_hba.conf}
             - {name: pgconf, mountPath: /docker-entrypoint-initdb.d/init-db.sh, subPath: init-db.sh}
             - {name: pgconf, mountPath: /usr/local/bin/start-postgres.sh, subPath: start-postgres.sh}
       volumes:
         - name: shm
-          emptyDir: {medium: Memory, sizeLimit: {{ .Values.db.shmSize }}}
+          emptyDir: {medium: Memory, sizeLimit: {{ (include "statbus.db" . | fromYaml).shmSize }}}
         - name: pgconf
           configMap: {name: statbus-postgres-files, defaultMode: 0755}
   volumeClaimTemplates:
     - metadata: {name: data}
       spec:
         accessModes: [ReadWriteOnce]
-        {{- with .Values.db.storageClass }}
+        {{- with (include "statbus.db" . | fromYaml).storageClass }}
         storageClassName: {{ . }}
         {{- end }}
-        resources: {requests: {storage: {{ .Values.db.storage }}}}
+        resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).storage }}}}
+    - metadata: {name: backup}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with (include "statbus.db" . | fromYaml).storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).backupStorage }}}}
