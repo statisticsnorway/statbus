@@ -164,6 +164,7 @@ var step11RestartServices = []string{"app", "worker", "rest", "proxy"}
 
 // Service is the long-running upgrader.
 type Service struct {
+	rt         Runtime // platform the upgrade drives; nil means the server runtime (runtime.go)
 	projDir    string
 	version    string    // compiled-in version from ldflags (e.g., v2026.03.0-rc.11)
 	listenConn *pgx.Conn // dedicated to LISTEN/NOTIFY — never use for queries
