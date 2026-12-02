@@ -19,10 +19,10 @@ A user updates existing units from a file through one Import entry, choosing leg
 Owner 2026-12-02 13:18: updating units is its own task, not a mode hidden in a definition list; Erik's coordinates file and partial updates need it.
 
 ## Principle
-One definition per unit type; which units a job may touch is the job's choice under Advanced on the upload page (owner 2026-12-02 13:44). Update information preselects Update only; its Both choice uses the combined generic_unit definition. No unit is created.
+One definition per unit type; which units a job may touch is the job's choice under Advanced on the upload page (owner 2026-12-02 13:44). No unit is created by an update.
 
 ## Details
-Owner 13:44 replaced the twin plan: one definition per unit type, strategy chosen per job under Advanced (b8cb60264). Remaining here: the 'Update information' entry (legal units, establishments or both); the combined 'Both' needs the generic_unit definition. Shape it with the owner in Firefox first.
+Update information preselects Update only (b8cb60264 made the strategy per job); its Both choice uses the combined generic_unit definition, today's Unit Stats Update. Prototype on local with the owner in Firefox before any migration.
 
 ## Depends on
 
