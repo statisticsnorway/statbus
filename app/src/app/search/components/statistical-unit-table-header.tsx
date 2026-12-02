@@ -49,7 +49,7 @@ export function StatisticalUnitTableHeader({
                         i
                       ) => (
                         <span key={code ?? i}>
-                          {i > 0 && " | "}
+                          {i > 0 && <span className="mx-1">|</span>}
                           <IdentTypeName name={name} code={code} />
                         </span>
                       )
