@@ -96,6 +96,19 @@ runs on. Pin it for the cluster node in `.env.config`, with a comment, e.g.
    `kubectl apply -f ops/k8s/upgrader-argocd-grant.yaml` or
    `ops/k8s/upgrader-flux-grant.yaml`.
 
+## Namespace-only access
+
+A site administrator with the `admin` role in one namespace can install and
+run StatBus (verified on k3s). The cluster administrator grants three things
+once: Traefik route objects in the namespace
+([`ops/k8s/namespace-site-grants.yaml`](../ops/k8s/namespace-site-grants.yaml)),
+the Traefik `postgres` entrypoint
+([`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml)),
+and the upgrader's grant on the one GitOps object
+([`ops/k8s/upgrader-argocd-grant.yaml`](../ops/k8s/upgrader-argocd-grant.yaml)
+or [`upgrader-flux-grant.yaml`](../ops/k8s/upgrader-flux-grant.yaml)).
+`sb k8s apply -n <namespace>` places the site's objects in that namespace.
+
 ## Upgrade
 
 Run the target version's upgrader in the cluster: fill in
