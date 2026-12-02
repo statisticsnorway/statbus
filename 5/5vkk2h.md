@@ -43,6 +43,7 @@ Owner 10:31 on force delete: not built. Editing rows require a user (edit_by_use
 check 1: b7e03e38d, test/sql/446_deleting_a_user_removes_them_when_they_left_no_traces.sql: a traceless user is removed by public.user_delete (outcome deleted; the auth.user row, its refresh session and its login role gone); a user with an import job gets outcome has_traces with import_job 1 and stays active; public.user_deactivate sets deleted_at and login returns USER_DELETED. Red before the migration (column outcome does not exist, tmp/5vkk2h/red-446.out), green after; fast suite 151/151.
 check 2: b7e03e38d, app/tests/e2e/admin-users-delete.spec.ts on :3031: Delete on a traceless user shows 'left nothing in the register' and removes the account; for a user with an import job the dialog says 'import_job (1)' and Deactivate sets deleted_at. Red on the old page (dialog not found), green in Chromium and Firefox; the spec deletes its users afterwards.
 landed b7e03e3 on master 2026-12-02: db, app: deleting a user removes them when they left no traces, else they can be…
+rabbit reviewed b7e03e38d (11:03): correct as is. The user id columns without a foreign key are derived (statistical_unit, timeline_*.last_edit_by_user_id) or import_job_N_data rows, whose source rows are keyed and so counted; a trace written between the check and the delete is still stopped by the RESTRICT/NO ACTION keys.
 ## History
 - 2026-12-02T10:32 todo -> doing/active (take)
 - 2026-12-02T10:54 doing/active -> doing/review (review: hibiscus ticked the last own check)
@@ -51,3 +52,4 @@ landed b7e03e3 on master 2026-12-02: db, app: deleting a user removes them when 
   > review by rabbit
   looks right. Read b7e03e38d: user_traces reads every non-cascading FK to auth.user from the catalog, user_delete deletes only when it finds none, and a trace written between the check and the delete is still stopped by the RESTRICT/NO ACTION keys, which the page handles. The user id columns without a key are derived tables (statistical_unit, timeline_*.last_edit_by_user_id) and import_job_N_data rows. Their source rows are keyed (the units' edit_by_user_id, import_job.user_id), so a user with such rows already has a counted trace. Nothing to change.
 - 2026-12-02T10:56 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1)
+- 2026-12-02T11:03 hibiscus read the answer: hug task note 5vkk2h "rabbit reviewed b7e03e38d (11:03): correct as is. The user id columns without a foreign key are derived (statistical_un…"
