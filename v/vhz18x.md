@@ -11,10 +11,13 @@ rank: "zzzzzzzzzzzw"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T17:24"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
+waiting_on: "rc.02 carrying 2e3d1f706 with the guard ca83b676d"
+waiting_since: "2026-12-02T18:18"
+waiting_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -57,3 +60,4 @@ check 2: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/t
 check 4: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/test-451-red.out; green after): status edited by code ('closed', no factory code) and by name only (active 'Actif'), overlap passive 'Inactif' with an existing custom row; 451.3 units keep their status, 451.6 statistical_unit shows the client's codes, 451.7 a second run changes nothing
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
+- 2026-12-02T18:18 doing/active -> doing/waiting (wait)
