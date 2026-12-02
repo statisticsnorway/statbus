@@ -76,6 +76,7 @@ Design agreed with owner 2026-11-24 19:19 (merges 217dx5 for Data quality): one 
 2026-11-24 20:31 owner approved the quality-check catalogue design; built under 05pe0x (taken with this task: ships in the same rc.02). Check 6 (rc.02) waits for 05pe0x.
 2026-11-27 16:08 rabbit: superseded design, as merged. The single 'covers' rule became a per-variable choice in s465ff (owner 2026-11-26): stat_definition.lu_es_rollup sum|max, default sum for every installation; Norway sets employees to max in its setup script samples/norway/getting-started.sql (owner 2026-11-27, own commit after the merge). The Links tree shows Σ with its formula and an ⓘ in the words sum and max (owner approved 2026-11-27). The covers result (3,892,227 on the Norway copy) holds for a variable set to max; the two quality checks apply only under max. Branch: lobster's counting work, rebased by rooster and rabbit, now origin/counting/birth-date-and-lu-es-rollup; merging to master after the pre-merge suite (owner OK 2026-11-27 16:05). Check 6 stays open until a release candidate carries it.
 shipped in v2026.11.7 (6561172)
+rabbit 15:43: the counting work is on master (git cherry origin/master counting/...: all applied); remaining is check 6, the RC that carries it.
 ## History
 - 2026-11-24T11:13 todo -> doing/active (take with pkne34)
 - 2026-11-27T00:00 doing/active -> doing/waiting (wait)
