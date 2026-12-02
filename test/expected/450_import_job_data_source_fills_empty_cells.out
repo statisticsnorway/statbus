@@ -18,7 +18,7 @@ RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
     INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review,
                                    default_data_source_code)
-    SELECT id, p_slug, p_from, 'infinity', 'Test 447 ' || p_slug, 'never', p_data_source
+    SELECT id, p_slug, p_from, 'infinity', 'Test 450 ' || p_slug, 'never', p_data_source
       FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
     PERFORM public.import_job_accept_upload_columns(
         p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug), p_column_names => p_columns);
@@ -34,130 +34,130 @@ LANGUAGE sql AS $$
      WHERE lu.valid_until > '2025-01-01'
      ORDER BY lu.valid_from;
 $$;
-\echo "447.1 three legal units from 2025-01-01: one with data source skatt, two without"
-"447.1 three legal units from 2025-01-01: one with data source skatt, two without"
-SELECT pg_temp.new_job('import_447_base', '2025-01-01', ARRAY['tax_ident', 'name', 'data_source_code'], NULL);
+\echo "450.1 three legal units from 2025-01-01: one with data source skatt, two without"
+"450.1 three legal units from 2025-01-01: one with data source skatt, two without"
+SELECT pg_temp.new_job('import_450_base', '2025-01-01', ARRAY['tax_ident', 'name', 'data_source_code'], NULL);
  new_job 
 ---------
  
 (1 row)
 
-INSERT INTO public.import_447_base_upload (tax_ident, name, data_source_code) VALUES
-    ('447000001', 'Unit One', 'skatt'),
-    ('447000002', 'Unit Two', ''),
-    ('447000003', 'Unit Three', '');
+INSERT INTO public.import_450_base_upload (tax_ident, name, data_source_code) VALUES
+    ('450000001', 'Unit One', 'skatt'),
+    ('450000002', 'Unit Two', ''),
+    ('450000003', 'Unit Three', '');
 CALL worker.process_tasks(p_queue => 'import');
-SELECT * FROM pg_temp.lu('447000001');
+SELECT * FROM pg_temp.lu('450000001');
  valid_from |   name   | data_source 
 ------------+----------+-------------
  2025-01-01 | Unit One | skatt
 (1 row)
 
-SELECT * FROM pg_temp.lu('447000002');
+SELECT * FROM pg_temp.lu('450000002');
  valid_from |   name   | data_source 
 ------------+----------+-------------
  2025-01-01 | Unit Two | 
 (1 row)
 
-\echo "447.2 a file without a data source column, the job's data source brreg: every row gets brreg,"
-"447.2 a file without a data source column, the job's data source brreg: every row gets brreg,"
-\echo "      new and existing units alike; the stored skatt of 447000001 is replaced from 2026-01-01"
-"      new and existing units alike; the stored skatt of 447000001 is replaced from 2026-01-01"
-SELECT pg_temp.new_job('import_447_job_only', '2026-01-01', ARRAY['tax_ident', 'name'], 'brreg');
+\echo "450.2 a file without a data source column, the job's data source brreg: every row gets brreg,"
+"450.2 a file without a data source column, the job's data source brreg: every row gets brreg,"
+\echo "      new and existing units alike; the stored skatt of 450000001 is replaced from 2026-01-01"
+"      new and existing units alike; the stored skatt of 450000001 is replaced from 2026-01-01"
+SELECT pg_temp.new_job('import_450_job_only', '2026-01-01', ARRAY['tax_ident', 'name'], 'brreg');
  new_job 
 ---------
  
 (1 row)
 
-INSERT INTO public.import_447_job_only_upload (tax_ident, name) VALUES
-    ('447000001', 'Unit One'),
-    ('447000004', 'Unit Four');
+INSERT INTO public.import_450_job_only_upload (tax_ident, name) VALUES
+    ('450000001', 'Unit One'),
+    ('450000004', 'Unit Four');
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_447_job_only';
+SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_450_job_only';
         slug         |  state   | error_count 
 ---------------------+----------+-------------
- import_447_job_only | finished |           0
+ import_450_job_only | finished |           0
 (1 row)
 
 SELECT d.tax_ident_raw, d.data_source_code_raw, ds.code AS data_source
-  FROM public.import_447_job_only_data AS d LEFT JOIN public.data_source AS ds ON ds.id = d.data_source_id
+  FROM public.import_450_job_only_data AS d LEFT JOIN public.data_source AS ds ON ds.id = d.data_source_id
  ORDER BY d.tax_ident_raw;
  tax_ident_raw | data_source_code_raw | data_source 
 ---------------+----------------------+-------------
- 447000001     | brreg                | brreg
- 447000004     | brreg                | brreg
+ 450000001     | brreg                | brreg
+ 450000004     | brreg                | brreg
 (2 rows)
 
-SELECT * FROM pg_temp.lu('447000001');
+SELECT * FROM pg_temp.lu('450000001');
  valid_from |   name   | data_source 
 ------------+----------+-------------
  2025-01-01 | Unit One | skatt
  2026-01-01 | Unit One | brreg
 (2 rows)
 
-SELECT * FROM pg_temp.lu('447000004');
+SELECT * FROM pg_temp.lu('450000004');
  valid_from |   name    | data_source 
 ------------+-----------+-------------
  2026-01-01 | Unit Four | brreg
 (1 row)
 
-\echo "447.3 a file with a data source column and the job's data source brreg: the file's value wins,"
-"447.3 a file with a data source column and the job's data source brreg: the file's value wins,"
+\echo "450.3 a file with a data source column and the job's data source brreg: the file's value wins,"
+"450.3 a file with a data source column and the job's data source brreg: the file's value wins,"
 \echo "      an empty cell takes brreg"
 "      an empty cell takes brreg"
-SELECT pg_temp.new_job('import_447_both', '2026-06-01', ARRAY['tax_ident', 'name', 'data_source_code'], 'brreg');
+SELECT pg_temp.new_job('import_450_both', '2026-06-01', ARRAY['tax_ident', 'name', 'data_source_code'], 'brreg');
  new_job 
 ---------
  
 (1 row)
 
-INSERT INTO public.import_447_both_upload (tax_ident, name, data_source_code) VALUES
-    ('447000002', 'Unit Two', 'nav'),
-    ('447000003', 'Unit Three', '');
+INSERT INTO public.import_450_both_upload (tax_ident, name, data_source_code) VALUES
+    ('450000002', 'Unit Two', 'nav'),
+    ('450000003', 'Unit Three', '');
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_447_both';
+SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_450_both';
       slug       |  state   | error_count 
 -----------------+----------+-------------
- import_447_both | finished |           0
+ import_450_both | finished |           0
 (1 row)
 
 SELECT d.tax_ident_raw, d.data_source_code_raw, ds.code AS data_source
-  FROM public.import_447_both_data AS d LEFT JOIN public.data_source AS ds ON ds.id = d.data_source_id
+  FROM public.import_450_both_data AS d LEFT JOIN public.data_source AS ds ON ds.id = d.data_source_id
  ORDER BY d.tax_ident_raw;
  tax_ident_raw | data_source_code_raw | data_source 
 ---------------+----------------------+-------------
- 447000002     | nav                  | nav
- 447000003     | brreg                | brreg
+ 450000002     | nav                  | nav
+ 450000003     | brreg                | brreg
 (2 rows)
 
-SELECT * FROM pg_temp.lu('447000002');
+SELECT * FROM pg_temp.lu('450000002');
  valid_from |   name   | data_source 
 ------------+----------+-------------
  2025-01-01 | Unit Two | 
  2026-06-01 | Unit Two | nav
 (2 rows)
 
-SELECT * FROM pg_temp.lu('447000003');
+SELECT * FROM pg_temp.lu('450000003');
  valid_from |    name    | data_source 
 ------------+------------+-------------
  2025-01-01 | Unit Three | 
  2026-06-01 | Unit Three | brreg
 (2 rows)
 
-\echo "447.4 a job without a data source chosen and a file without the column: stored data sources stay"
-"447.4 a job without a data source chosen and a file without the column: stored data sources stay"
-SELECT pg_temp.new_job('import_447_none', '2026-09-01', ARRAY['tax_ident', 'name'], NULL);
+\echo "450.4 a job without a data source chosen and a file without the column: stored data sources stay"
+"450.4 a job without a data source chosen and a file without the column: stored data sources stay"
+SELECT pg_temp.new_job('import_450_none', '2026-09-01', ARRAY['tax_ident', 'name'], NULL);
  new_job 
 ---------
  
 (1 row)
 
-INSERT INTO public.import_447_none_upload (tax_ident, name) VALUES ('447000002', 'Unit Two renamed');
+INSERT INTO public.import_450_none_upload (tax_ident, name) VALUES ('450000002', 'Unit Two renamed');
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-SELECT * FROM pg_temp.lu('447000002');
+SELECT * FROM pg_temp.lu('450000002');
  valid_from |       name       | data_source 
 ------------+------------------+-------------
  2025-01-01 | Unit Two         | 
