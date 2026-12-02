@@ -164,9 +164,11 @@ SELECT unit_type
 \x
 
 \echo "Testing import job clone"
+-- A clone with its upload is returned as it is once its rows arrived: queued, so it has a priority
+-- (from public.import_job_priority_seq, whose value depends on the jobs before it, so not shown).
 -- Clone legal unit job
 SELECT id AS lu_job_id FROM public.import_job WHERE slug = 'import_lu_web_example_current' \gset
-SELECT slug, description, note, time_frame_ident, default_valid_from, default_valid_to, default_data_source_code, upload_table_name, data_table_name, priority, analysis_batch_size, processing_batch_size   , analysis_completed_pct , analysis_rows_per_sec , current_step_code , current_step_priority , max_analysis_priority , total_analysis_steps_weighted , completed_analysis_steps_weighted     , total_rows , imported_rows , import_completed_pct , import_rows_per_sec , last_progress_update , state        , error , review, edit_comment FROM public.import_job_clone(:lu_job_id, 'import_lu_clone');
+SELECT slug, description, note, time_frame_ident, default_valid_from, default_valid_to, default_data_source_code, upload_table_name, data_table_name, priority IS NOT NULL AS has_priority, analysis_batch_size, processing_batch_size   , analysis_completed_pct , analysis_rows_per_sec , current_step_code , current_step_priority , max_analysis_priority , total_analysis_steps_weighted , completed_analysis_steps_weighted     , total_rows , imported_rows , import_completed_pct , import_rows_per_sec , last_progress_update , state        , error , review, edit_comment FROM public.import_job_clone_settings_and_upload(:lu_job_id, 'import_lu_clone');
 
 -- Clone establishment job. STATBUS-545: the statistical variable employees is
 -- disabled after the original job ran, so the current definition no longer knows
@@ -175,7 +177,7 @@ SELECT slug, description, note, time_frame_ident, default_valid_from, default_va
 -- table holds only what the clone uses, so it has no employees column.
 UPDATE public.stat_definition SET enabled = false WHERE code = 'employees';
 SELECT id AS es_job_id FROM public.import_job WHERE slug = 'import_es_web_example_current' \gset
-SELECT slug, description, note, time_frame_ident, default_valid_from, default_valid_to, default_data_source_code, upload_table_name, data_table_name, priority, analysis_batch_size, processing_batch_size   , analysis_completed_pct , analysis_rows_per_sec , current_step_code , current_step_priority , max_analysis_priority , total_analysis_steps_weighted , completed_analysis_steps_weighted     , total_rows , imported_rows , import_completed_pct , import_rows_per_sec , last_progress_update , state        , error , review, edit_comment FROM public.import_job_clone(:es_job_id, 'import_es_clone');
+SELECT slug, description, note, time_frame_ident, default_valid_from, default_valid_to, default_data_source_code, upload_table_name, data_table_name, priority IS NOT NULL AS has_priority, analysis_batch_size, processing_batch_size   , analysis_completed_pct , analysis_rows_per_sec , current_step_code , current_step_priority , max_analysis_priority , total_analysis_steps_weighted , completed_analysis_steps_weighted     , total_rows , imported_rows , import_completed_pct , import_rows_per_sec , last_progress_update , state        , error , review, edit_comment FROM public.import_job_clone_settings_and_upload(:es_job_id, 'import_es_clone');
 
 -- SET client_min_messages TO DEBUG1;
 \echo Run worker processing for import job clone

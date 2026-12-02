@@ -2,7 +2,7 @@ BEGIN;
 
 \i test/setup.sql
 
--- dbmsxy: a clone of an import job (public.import_job_clone) states the columns its source's file
+-- dbmsxy: a clone of an import job's settings and upload (public.import_job_clone_settings_and_upload) states the columns its source's file
 -- carried (public.import_job_column) before it copies the source's rows, and keeps the source's
 -- choice for empty cells, so the clone writes what the source wrote. The clone reads those columns
 -- against the definition as it is now: a column it no longer knows is listed as unknown.
@@ -60,7 +60,7 @@ CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, imported_rows, empty_cells_cleared_count FROM public.import_job WHERE slug = 'import_433_source';
 
 \echo "433.3 its clone states the same columns and empty-cell choice, and has the source's rows"
-SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_source'), 'import_433_clone')).slug;
+SELECT (public.import_job_clone_settings_and_upload((SELECT id FROM public.import_job WHERE slug = 'import_433_source'), 'import_433_clone')).slug;
 SELECT slug, state, empty_cells, total_rows
   FROM public.import_job WHERE slug = 'import_433_clone';
 SELECT jc.ordinal, jc.column_name, jc.use
@@ -80,7 +80,7 @@ DELETE FROM public.import_source_column AS sc
  USING public.import_definition AS d
  WHERE d.id = sc.definition_id AND d.slug = 'legal_unit_job_provided' AND sc.column_name = 'sector_code';
 CALL test.set_user_from_email('test.admin@statbus.org');
-SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_433_base'), 'import_433_late_clone')).slug;
+SELECT (public.import_job_clone_settings_and_upload((SELECT id FROM public.import_job WHERE slug = 'import_433_base'), 'import_433_late_clone')).slug;
 SELECT jc.ordinal, jc.column_name, jc.use
   FROM public.import_job_column AS jc JOIN public.import_job AS j ON j.id = jc.job_id
  WHERE j.slug = 'import_433_late_clone' ORDER BY jc.ordinal;

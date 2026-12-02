@@ -100,7 +100,7 @@ SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_442_coord
 SELECT * FROM pg_temp.establishments('4420001');
 
 \echo "442.5 a clone of the job records the same steps"
-SELECT (public.import_job_clone((SELECT id FROM public.import_job WHERE slug = 'import_442_coords'), 'import_442_clone')).slug;
+SELECT (public.import_job_clone_settings_and_upload((SELECT id FROM public.import_job WHERE slug = 'import_442_coords'), 'import_442_clone')).slug;
 SELECT * FROM pg_temp.steps('import_442_clone')
 EXCEPT
 SELECT * FROM pg_temp.steps('import_442_coords');

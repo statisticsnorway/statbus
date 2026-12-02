@@ -14923,10 +14923,19 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["import_job_column"]["Row"][]
       },
-      import_job_clone: {
+      import_job_clone_settings: {
         Args: {
           p_source_job_id?: number
           p_slug?: string
+          p_review?: Database["public"]["Enums"]["import_review_mode"]
+        }
+        Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
+      import_job_clone_settings_and_upload: {
+        Args: {
+          p_source_job_id?: number
+          p_slug?: string
+          p_review?: Database["public"]["Enums"]["import_review_mode"]
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
       },

@@ -65,11 +65,11 @@ SELECT ident, kind, name, valid_from, valid_to, valid_on, equals_frame_ident
 FROM public.time_frame
 ORDER BY kind, valid_from DESC;
 
-\echo "A clone re-derives a live or relative frame's dates; a fixed frame keeps its year"
+\echo "A clone of a job's settings re-derives a live or relative frame's dates; a fixed frame keeps its year"
 SELECT j.slug AS source,
        (c).time_frame_ident, (c).default_valid_from, (c).default_valid_to
 FROM (
-    SELECT j.slug, public.import_job_clone(j.id, j.slug || '_clone') AS c
+    SELECT j.slug, public.import_job_clone_settings(j.id, j.slug || '_clone') AS c
     FROM public.import_job AS j
     WHERE j.slug LIKE 'tf_606_%'
     ORDER BY j.slug
