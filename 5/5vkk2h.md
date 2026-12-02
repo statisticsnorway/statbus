@@ -11,12 +11,10 @@ rank: "zzzzzzzzzzzz"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T10:32"
-stage: "review"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-02T10:54"
 ---
 
 ## Goal
@@ -49,3 +47,6 @@ landed b7e03e3 on master 2026-12-02: db, app: deleting a user removes them when 
 - 2026-12-02T10:32 todo -> doing/active (take)
 - 2026-12-02T10:54 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-02T10:54 review 1 delivered to rabbit (session_rabbit_1788255452439_e2c96135756f0328)
+- 2026-12-02T10:56 answered review, by rabbit, for hibiscus (doing/review -> doing/active):
+  > review by rabbit
+  looks right. Read b7e03e38d: user_traces reads every non-cascading FK to auth.user from the catalog, user_delete deletes only when it finds none, and a trace written between the check and the delete is still stopped by the RESTRICT/NO ACTION keys, which the page handles. The user id columns without a key are derived tables (statistical_unit, timeline_*.last_edit_by_user_id) and import_job_N_data rows. Their source rows are keyed (the units' edit_by_user_id, import_job.user_id), so a user with such rows already has a counted trace. Nothing to change.
