@@ -19,6 +19,7 @@ import { getBrowserRestClient } from "@/context/RestClientStore";
 import { cn } from "@/lib/utils";
 import {
   emptyValuesLine,
+  unitsLine,
   fileDatesMessage,
   headerNames,
   jobMode,
@@ -72,10 +73,17 @@ export function ImportJobUpload({
   const [emptyCells, setEmptyCells] = useState<Enums<"import_empty_cells">>(
     job?.empty_cells ?? definitionEmptyCells
   );
-  // Simple (default) imports as the definition says. Advanced lets this job answer empty cells
-  // otherwise; it opens by itself for a job that already answers otherwise than its definition.
+  // The definition's answer to which units a job may touch (import_definition.strategy), which Simple
+  // imports with; Advanced lets this job choose (owner 2026-12-02 13:44): Create and update
+  // (insert_or_update) or Update only (update_only), before the file's header is checked against it.
+  const definitionStrategy: Enums<"import_strategy"> = definition?.strategy ?? "insert_or_update";
+  const [strategy, setStrategy] = useState<Enums<"import_strategy">>(job?.strategy ?? definitionStrategy);
+  // Simple (default) imports as the definition says. Advanced lets this job answer otherwise; it opens
+  // by itself for a job that already answers otherwise than its definition.
   const [advanced, setAdvanced] = useState(
-    job != null && definition != null && job.empty_cells !== definition.empty_cells
+    job != null &&
+      definition != null &&
+      (job.empty_cells !== definition.empty_cells || job.strategy !== definition.strategy)
   );
   // dbmsxy (owner 2026-11-30 06:33): columns the definition does not know are confirmed, never dropped
   // silently; Upload waits until the person ticks "Upload without them".
@@ -198,8 +206,9 @@ export function ImportJobUpload({
     if (hasUnknown && !unknownConfirmed) return;
     if (sendingRef.current) return;
     sendingRef.current = true;
-    // Simple takes the definition's answer for empty cells; Advanced this job's.
+    // Simple takes the definition's answers; Advanced this job's.
     const jobEmptyCells = advanced ? emptyCells : definitionEmptyCells;
+    const jobStrategy = advanced ? strategy : definitionStrategy;
 
     setError(null);
 
@@ -210,11 +219,11 @@ export function ImportJobUpload({
       const client = await getBrowserRestClient();
       const { error: emptyCellsError } = await client
         .from("import_job")
-        .update({ empty_cells: jobEmptyCells })
+        .update({ empty_cells: jobEmptyCells, strategy: jobStrategy })
         .eq("id", job.id);
       if (emptyCellsError) {
         throw new Error(
-          `Could not record what empty cells do: ${emptyCellsError.message}`
+          `Could not record which units the job may touch and what empty cells do: ${emptyCellsError.message}`
         );
       }
       const { error: columnsError } = await client.rpc(
@@ -300,6 +309,8 @@ export function ImportJobUpload({
     emptyCells,
     advanced,
     definitionEmptyCells,
+    strategy,
+    definitionStrategy,
     unknownConfirmed,
   ]);
 
@@ -518,6 +529,44 @@ export function ImportJobUpload({
                 {/* dbmsxy: what an empty value does, for the whole job. Simple says the definition's
                     answer; Advanced lets this job answer otherwise (patch "Empty keeps", upsert
                     "Empty clears"). A column the file does not carry is untouched either way. */}
+                {/* Which units this job may touch (public.import_job.strategy): Simple states the
+                    definition's; Advanced chooses, before the header is checked against it. */}
+                {!advanced ? (
+                  <p className="text-xs text-gray-500" data-units-simple="">
+                    {unitsLine(definitionStrategy)}
+                  </p>
+                ) : (
+                  <fieldset className="text-xs text-gray-700 space-y-1" data-units="">
+                    <legend className="font-medium">Units this file may touch</legend>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="units"
+                        data-units-option="insert_or_update"
+                        checked={strategy !== "update_only"}
+                        onChange={() => setStrategy("insert_or_update")}
+                      />
+                      <span>
+                        <span className="font-medium">Create and update</span>: adds units the register
+                        lacks and updates the others; a new unit needs its name
+                      </span>
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="units"
+                        data-units-option="update_only"
+                        checked={strategy === "update_only"}
+                        onChange={() => setStrategy("update_only")}
+                      />
+                      <span>
+                        <span className="font-medium">Update only</span>: changes only units that exist;
+                        the file needs their identifier, and only its columns change
+                      </span>
+                    </label>
+                  </fieldset>
+                )}
+
                 {!advanced ? (
                   <p className="text-xs text-gray-500" data-empty-cells-simple="">
                     {emptyValuesLine(definitionEmptyCells)}

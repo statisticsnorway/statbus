@@ -201,7 +201,7 @@ BEGIN
             END
         FROM deduped AS l
         WHERE dt.row_id = l.data_row_id;
-    $SQL$, v_data_table_name, v_error_keys_to_clear_arr, v_warning_keys_arr, v_definition.strategy);
+    $SQL$, v_data_table_name, v_error_keys_to_clear_arr, v_warning_keys_arr, v_job.strategy);
 
     BEGIN
         EXECUTE v_sql;

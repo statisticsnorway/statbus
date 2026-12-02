@@ -405,6 +405,8 @@ export const createImportJobAtom = atom<null, [], Promise<Tables<'import_job'> |
       upload_table_name: null!,
       // admin.import_job_derive takes the definition's answer (import_definition.empty_cells).
       empty_cells: null!,
+      // admin.import_job_derive takes the definition's strategy; the upload page's Advanced may change it.
+      strategy: null!,
       review: importState.review,
       default_data_source_code: importState.dataSourceCode,
       edit_comment: importState.editComment || null,
@@ -599,6 +601,8 @@ export const createImportJobFromDefinitionAtom = atom(
         // empty_cells is the job's own answer, or the definition's when null.
         data_table_name: null!, slug: null!, upload_table_name: null!, expires_at: null!,
         empty_cells: params.emptyCells ?? null!,
+        // Which units it may touch: the definition's (admin.import_job_derive).
+        strategy: null!,
       }).select("*").single();
     if (error) throw error;
     if (!data) throw new Error("No data returned");

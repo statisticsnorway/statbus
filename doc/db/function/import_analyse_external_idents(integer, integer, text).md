@@ -56,7 +56,8 @@ BEGIN
     -- Get job details and snapshot
     SELECT * INTO v_job FROM public.import_job WHERE id = p_job_id;
     v_data_table_name := v_job.data_table_name;
-    v_strategy := (v_job.definition_snapshot->'import_definition'->>'strategy')::public.import_strategy;
+    -- Which units the job may touch: the job's own choice (public.import_job.strategy).
+    v_strategy := v_job.strategy;
     v_job_mode := (v_job.definition_snapshot->'import_definition'->>'mode')::public.import_mode;
 
     -- Resolve unique_units: job column > definition snapshot > safe default
@@ -991,7 +992,7 @@ BEGIN
                         'Strategy is ' || %2$L || ' but the resolved operation is ' || pe.operation || '. No matching unit found for the given identifiers, so it cannot be replaced.')
                 WHEN %2$L::public.import_strategy = 'update_only' AND pe.operation != 'update'::public.import_row_operation_type THEN
                     pe.final_error_jsonb || jsonb_build_object('strategy_mismatch',
-                        'Strategy is ' || %2$L || ' but the resolved operation is ' || pe.operation || '. No matching unit found for the given identifiers, so it cannot be updated.')
+                        'No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units.')
                 ELSE pe.final_error_jsonb
             END as error_jsonb,
             pe.final_lu_id AS resolved_lu_id,
