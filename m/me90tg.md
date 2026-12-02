@@ -1,0 +1,34 @@
+---
+id: me90tg
+title: "Search filters show each list's current names, with codes"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+The /search filters for data source, sector, legal form, region, activity category and country show each row's current name with its code.
+
+## Purpose
+Owner 2026-12-02, seen at an installation: the Data Source filter lists 'Caisse Nationale de la Sécurité Sociale' seven times and 'AUTRES' four times, while the data source list names them CNSS2016...CNSS2024 and AUTRES2016...AUTRES2020. The filter keeps the names the rows had when the worker last derived, and with only names shown, rows that share a name cannot be told apart.
+
+## Principle
+A name is defined in one place, its list table, and every screen reads it from there. The *_used tables say which rows are in use; they do not keep a copy of names that goes stale, or they are refreshed whenever a list row changes. Each filter option shows the name with the code after it, as identifiers now do (f51dxt), so rows that share a name are still distinct.
+
+## Details
+Reproduced 2026-12-02 on slot b (rolled back, tmp/ds-used-stale-probe.sql/.out and -slot-b.out): renaming data source nlr leaves data_source_used.name 'National Legal Business Registry' while data_source.name is the new name. Cause: public.data_source_used is a table filled by data_source_used_derive() (MERGE from data_source_used_def), called only from worker.derive_used_tables after statistical units change; public.data_source has no trigger that refreshes it (only shipped_row_guard and prevent_id_update). Same shape: activity_category_used, region_used, sector_used, legal_form_used, country_used. Filter: app/src/app/search/filters/data-source/data-source-filter.tsx labels options by name only; app/src/atoms/search.ts reads data_source_used.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test renames a used data source (and a used sector) and finds the new name in what the search filter reads, without a worker run in between; red on master
+- [ ] Each of the six filters shows 'name code' per option; two rows with one name show as two distinct options; component test red before, green after
+- [ ] Checked in Chromium and Firefox on a slot: rename a used data source in its admin page, open /search, the filter shows the new name and its code
+
+## Notes
