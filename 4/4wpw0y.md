@@ -51,3 +51,4 @@ check 3: Nautilus: ./dev.sh test fast 148/148 on the 1.17 image (304/307 green).
 ## History
 - 2026-12-02T21:49 todo -> doing/active (take with ck1crs)
 - 2026-12-02T23:04 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-02T23:04 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
