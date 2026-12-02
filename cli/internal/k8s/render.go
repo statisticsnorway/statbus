@@ -34,6 +34,12 @@ type Object struct {
 	Secret   bool // holds credentials; never committed unencrypted
 }
 
+// dbMemoryKeys are the db environment keys the chart's db.memory owns.
+var dbMemoryKeys = []string{"DB_MEM_LIMIT", "DB_SHM_SIZE", "DB_MEM_RESERVATION",
+	"DB_SHARED_BUFFERS", "DB_MAINTENANCE_WORK_MEM", "DB_EFFECTIVE_CACHE_SIZE",
+	"DB_WORK_MEM", "DB_TEMP_BUFFERS", "DB_WAL_BUFFERS", "DB_MAX_CONNECTIONS",
+	"DB_MAX_WAL_SIZE", "DB_MIN_WAL_SIZE"}
+
 // Render returns the objects for the site in projDir, for namespace ns.
 func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	for _, rel := range []string{".env", ".env.credentials", "caddy/config"} {
@@ -44,6 +50,12 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	envs, err := ServiceEnvironments(ctx, projDir)
 	if err != nil {
 		return nil, err
+	}
+	// The db pod's memory settings come from chart value db.memory (the
+	// pod's limit and DB_MEM_LIMIT, sized by `sb db memory-env` at start,
+	// helm/statbus/templates/db.yaml), never from the machine running seal.
+	for _, k := range dbMemoryKeys {
+		delete(envs["db"], k)
 	}
 	var objs []Object
 	for _, svc := range Services {
