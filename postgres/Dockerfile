@@ -409,8 +409,13 @@ COPY --from=pgjwt-builder /tmp/pgjwt-dist/ /
 COPY --from=pg_graphql-builder /tmp/pg_graphql-dist/ /
 COPY --from=jsonb_stats-builder /tmp/jsonb_stats-dist/ /
 
-# Add initialization script
+# The version's own server files. Compose bind-mounts the same files from
+# the checkout of that version; Kubernetes runs them from here, so an
+# upgrade that changes the image changes them too (a ConfigMap sealed at
+# install would keep the installed version's files for ever).
 COPY init-db.sh /docker-entrypoint-initdb.d/init-db.sh
+COPY start-postgres.sh /usr/local/bin/start-postgres.sh
+COPY postgresql.conf pg_hba.conf /etc/postgresql/
 
 # Set up the entrypoint
 # rsync: the Kubernetes upgrader pod, run from this image, copies pgdata/ to
