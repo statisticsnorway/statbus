@@ -26,6 +26,7 @@ Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader r
 
 ## Depends on
 
+- c1b7dx
 ## Acceptance
 - [ ] Level 1 on a k8s test box: node and pod egress blocked except Zot and GitHub; install and upgrade pass all gates; preflight checks the mirror with the pull secret
 - [ ] Level 1 with HTTPS_PROXY (Squid) instead of direct GitHub access passes the same gates
