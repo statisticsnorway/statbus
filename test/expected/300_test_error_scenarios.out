@@ -424,10 +424,10 @@ SAVEPOINT scenario_70_5_file_errors;
 -- The import job might not even reach a state where its status can be easily checked for these specific \copy failures.
 -- If \copy succeeds but data is malformed leading to prepare step failure, that's a different case.
 ROLLBACK TO scenario_70_5_file_errors;
--- Scenario 70.6: Errors in batch_insert_or_replace_generic_valid_time_table
+-- Scenario 70.6: Errors in the legal unit merge
 SAVEPOINT scenario_70_6_batch_replace_errors;
-\echo "Scenario 70.6: Errors in batch_insert_or_replace_generic_valid_time_table"
-"Scenario 70.6: Errors in batch_insert_or_replace_generic_valid_time_table"
+\echo "Scenario 70.6: Errors in the legal unit merge"
+"Scenario 70.6: Errors in the legal unit merge"
 -- Sub-Scenario 70.6.1: Unexpected NULL for NOT NULL column (e.g. empty name for LU)
 \echo "Sub-Scenario 70.6.1: LU with empty name (assuming name is NOT NULL in public.legal_unit)"
 "Sub-Scenario 70.6.1: LU with empty name (assuming name is NOT NULL in public.legal_unit)"

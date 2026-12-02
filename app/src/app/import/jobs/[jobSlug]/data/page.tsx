@@ -395,7 +395,6 @@ export default function ImportJobDataPage() {
   const columns = React.useMemo<ColumnDef<ImportJobDataRow>[]>(() => {
     const operationOptions = [
       { label: "insert", value: "insert" },
-      { label: "replace", value: "replace" },
       { label: "update", value: "update" },
     ];
     const stateOptions = [
@@ -407,9 +406,7 @@ export default function ImportJobDataPage() {
       { label: "error", value: "error" },
     ];
     const actionOptions = [
-      { label: "insert", value: "insert" },
-      { label: "replace", value: "replace" },
-      { label: "update", value: "update" },
+      { label: "use", value: "use" },
       { label: "skip", value: "skip" },
     ];
 
