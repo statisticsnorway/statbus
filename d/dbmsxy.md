@@ -7,7 +7,7 @@ priority: "high"
 assignee: ["rabbit"]
 labels: []
 group: ""
-rank: "00000000000p"
+rank: "00000000000s"
 created: 2026-11-21
 updated: 2026-11-21
 doing_since: "2026-11-28T19:34"

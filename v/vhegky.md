@@ -8,7 +8,7 @@ labels:
   - release-bug
   - install
 group: ""
-rank: "00000000000v"
+rank: "00000000000x"
 dependencies:
   - STATBUS-408
   - STATBUS-411
