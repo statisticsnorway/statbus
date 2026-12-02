@@ -44,5 +44,6 @@ Owner 2026-12-02 19:06 screenshot: the Identifiers button's applied badge reads 
 Delegated 2026-12-02 19:12 to a worker in statbus_test (hibiscus's slot, https://test.statbus.org:3031, next dev :3037); app-only change.
 landed d386094 on master 2026-12-02: app: search shows each identifier type's code after its name (f51dxt)
 Worker: d3860948 + follow-up separator commit. IdentTypeName (ident-type-name.tsx) shows name + code in grey (text-xs text-gray-500) in Identifiers popover labels, hierarchical inputs, table header; placeholders 'Search by Name (code)'. Unit test src/app/search/__tests__/ident-type-code.test.tsx: red 4/4 failed before (tmp/f51dxt-red.log), green 4/4 after (tmp/f51dxt-green.log); search jest 140 passed. e2e tests/e2e/search-ident-codes.spec.ts on https://test.statbus.org:3031 (dev :3037 started by worker): Chromium passed, Firefox passed; screenshots tmp/f51dxt-chromium.png, tmp/f51dxt-firefox.png (Tax Identifier tax_ident, Person Identifier person_ident).
+landed d5f4895 on master 2026-12-02: app: space the separator between identifier names in the search header (f51dxt)
 ## History
 - 2026-12-02T19:11 todo -> doing/active (take with pprqev)
