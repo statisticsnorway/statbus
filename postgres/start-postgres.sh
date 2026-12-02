@@ -104,10 +104,11 @@ fi
 # inside the init-db.sh hook). The official entrypoint would boot either as
 # healthy ("Skipping initialization"), so tell them apart here: start postgres
 # on its socket only and look for the roles and database init-db.sh creates.
-# Present: an older complete cluster, so write the marker and boot. Absent or
-# unstartable: refuse, leaving .statbus-init-refused for ./sb install, which
-# re-plants .statbus-init-incomplete so the wipe above re-initializes. Data is
-# never deleted here; deletion stays behind the sentinel.
+# Present: an older complete cluster, so write the marker and boot. Absent:
+# refuse, leaving .statbus-init-refused for ./sb install, which re-plants
+# .statbus-init-incomplete so the wipe above re-initializes. A cluster postgres
+# cannot start is refused without that file: it may hold data. Data is never
+# deleted here; deletion stays behind the sentinel.
 STATBUS_INIT_COMPLETE="$STATBUS_PGDATA/.statbus-init-complete"
 STATBUS_INIT_REFUSED="$STATBUS_PGDATA/.statbus-init-refused"
 statbus_refuse() {
@@ -121,11 +122,25 @@ if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_INIT_COMPLETE" ] && [ -n "$(ls -
         statbus_refuse "no PG_VERSION, initdb did not finish"
     fi
     echo "No completion marker in $STATBUS_PGDATA; checking for the StatBus roles on a socket-only start."
+    # Prepare PGDATA as docker-entrypoint.sh (docker_create_db_directories)
+    # does before it starts postgres. Clusters from older images belong to
+    # that image's postgres uid (101 up to v2026.09, 999 since), so postgres
+    # cannot open them until they are handed over.
+    chmod 00700 "$STATBUS_PGDATA" || :
+    mkdir -p /run/postgresql || :
+    chmod 03775 /run/postgresql || :
+    find "$STATBUS_PGDATA" \! -user postgres -exec chown postgres '{}' +
+    find /run/postgresql \! -user postgres -exec chown postgres '{}' +
     STATBUS_PROBE_LOG=$(gosu postgres mktemp)
     if ! gosu postgres pg_ctl -D "$STATBUS_PGDATA" -w -t 300 -l "$STATBUS_PROBE_LOG" \
         -o "$PG_PARAMS -c listen_addresses=''" start >/dev/null; then
         cat "$STATBUS_PROBE_LOG" >&2
-        statbus_refuse "postgres could not start on it"
+        rm -f "$STATBUS_PROBE_LOG"
+        # A cluster postgres cannot start may still hold data, so it is not
+        # marked for re-initialization. Its postgres log above names the cause.
+        echo "FATAL: postgres could not start on $STATBUS_PGDATA to check whether its first initialization finished." >&2
+        echo "  The data is left untouched. Fix the cause in the log above, then start the database again." >&2
+        exit 1
     fi
     STATBUS_FOUND=$(gosu postgres psql -X -U postgres -d postgres -tA \
         -v app_db="${POSTGRES_APP_DB:-}" -v app_user="${POSTGRES_APP_USER:-}" -v notify_user="${POSTGRES_NOTIFY_USER:-}" <<'EOSQL' || echo error
