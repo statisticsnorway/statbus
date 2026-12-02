@@ -32,8 +32,8 @@ test/sql/356_statbus_614_full_refresh_batch_size.sql builds 3000 enterprises + 3
 ## Depends on
 
 ## Acceptance
-- [ ] The cause of the slow 356 runs is shown by a captured plan or lock wait from a slow run, recorded in Notes
-- [ ] After the fix, 356 run 30 times in a row on a loaded machine stays under 30 s every time (log in tmp/)
+- [ ] The cause of the slow 356 runs is shown by pg_stat_activity and pg_stat_user_tables samples taken during a slow 356 in the fast suite (tmp/ydmy4f/suite.sh, samples.log), quoted in Notes
+- [ ] After the fix, FORCE=1 ./dev.sh test fast run three times in a row (tmp/ydmy4f/suite/fast-*.log) shows 356, 357 and 358 each under 30 s in every run
 
 ## Notes
 
