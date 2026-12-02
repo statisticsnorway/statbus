@@ -48,6 +48,14 @@ soft user list | grep -qx upgrader || soft user create upgrader -k "'$(cat "$key
 soft repo collab add site upgrader read-write >/dev/null 2>&1 || true
 
 step "Configuration (sb config generate in $site)"
+# The site's name follows the box: a rebuilt box has a new IP, so the
+# sslip.io name in .env.config is set from K8S_BOX_IP on every run.
+if [ -n "${K8S_BOX_IP:-}" ]; then
+    name="statbus.${K8S_BOX_IP//./-}.sslip.io"
+    sed -i.bak -E "s#^(SITE_DOMAIN=).*#\1$name#; s#^((STATBUS|BROWSER_REST)_URL=https://).*#\1$name#" "$site/.env.config"
+    rm -f "$site/.env.config.bak"
+    echo "Site name $name (box $K8S_BOX_IP)"
+fi
 (cd "$site" && ./sb config generate)
 
 step "Site repository ($repo): sb k8s seal, version $version"
@@ -67,7 +75,10 @@ else
     grep -q '^appArmorProfile:' "$repo/values-site.yaml" || echo 'appArmorProfile: "Unconfined"   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
 fi
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
-grep -q '^upgrader:' "$repo/values-site.yaml" || cat >> "$repo/values-site.yaml" <<EOF
+sed -i.bak -E "s#^(traefikPassthrough: \{enabled: true, domain: \").*(\"\})#\1$domain\2#" "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
+# Rewritten on every run, so siteURL follows SITE_DOMAIN.
+sed -i.bak '/^upgrader:/,/^[^ ]/{/^upgrader:/d;/^  /d;}' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
+cat >> "$repo/values-site.yaml" <<EOF
 upgrader:
   enabled: true
   repo: "ssh://soft-serve.git.svc.cluster.local:23231/site.git"
