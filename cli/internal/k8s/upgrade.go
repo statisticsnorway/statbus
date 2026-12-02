@@ -68,6 +68,7 @@ type Upgrade struct {
 	ChartFrom func(version, dir string) error
 
 	upgradeRev string
+	noGrant    bool // the GitOps object answered 403; logged once
 }
 
 // StateFile, on the backup volume next to the snapshot it refers to,
@@ -295,9 +296,7 @@ func (u *Upgrade) finishUpgrade(st State) error {
 // failed migration left.
 func (u *Upgrade) Rollback(st State) error {
 	u.logf("Rolling back to %s", st.From)
-	if err := u.GitOps.Unstick(); err != nil {
-		u.logf("Ending the stuck sync: %v (continuing)", err)
-	}
+	u.unstick()
 	if err := u.Vol.SetHold("rollback to " + st.From); err != nil {
 		return err
 	}
@@ -331,7 +330,7 @@ func (u *Upgrade) finishRollback(st State) error {
 	if err != nil {
 		return err
 	}
-	_ = u.GitOps.Refresh()
+	u.refresh()
 	// A StatefulSet with OrderedReady replaces a pod only once it was Ready,
 	// so a db pod stuck on a broken image stays broken (F-i), and one that
 	// is held is not Ready either. Delete it; the StatefulSet recreates it
@@ -359,13 +358,13 @@ func (u *Upgrade) finishRollback(st State) error {
 // finishRestored ends a rollback whose snapshot is back: PostgreSQL
 // released, the revert applied, the maintenance page off.
 func (u *Upgrade) finishRestored(st State, revertRev string) error {
-	if err := u.waitTargets(revertRev); err != nil {
+	if err := u.waitTargets(revertRev, st.From); err != nil {
 		return err
 	}
 	if err := u.Vol.Release(); err != nil {
 		return err
 	}
-	if err := u.waitApplied(revertRev); err != nil {
+	if err := u.waitApplied(revertRev, st.From); err != nil {
 		return err
 	}
 	if err := u.Maint.Off(); err != nil {
@@ -382,17 +381,15 @@ func (u *Upgrade) finishRestored(st State, revertRev string) error {
 // revert. Argo CD retries a failed sync (syncPolicy retry), and each retry
 // recreates the failed version's migrate hook; released too early, that
 // hook runs the failing migration again over the restored data.
-func (u *Upgrade) waitTargets(rev string) error {
+func (u *Upgrade) waitTargets(rev, from string) error {
 	deadline := time.Now().Add(u.Timeout)
 	for {
-		ok, err := u.GitOps.Targets(rev)
+		ok, err := u.targets(rev, from)
 		if err == nil && ok {
 			return nil
 		}
-		if err := u.GitOps.Unstick(); err != nil {
-			u.logf("Ending the stale sync: %v (continuing)", err)
-		}
-		_ = u.GitOps.Refresh()
+		u.unstick()
+		u.refresh()
 		if time.Now().After(deadline) {
 			return fmt.Errorf("the GitOps tool did not take up %.8s within %s (err=%v)", rev, u.Timeout, err)
 		}
@@ -405,14 +402,14 @@ func (u *Upgrade) waitTargets(rev string) error {
 // it is a Sync hook, so a failing migration keeps the sync from ever being
 // reported applied, and only the Job tells.
 func (u *Upgrade) converge(rev string) error {
-	_ = u.GitOps.Refresh()
+	u.refresh()
 	job := "migrate-" + u.Target
 	deadline := time.Now().Add(u.Timeout)
 	applied, migrated := false, false
 	last := ""
 	for {
 		if !applied {
-			ok, state, err := u.GitOps.Applied(rev)
+			ok, state, err := u.applied(rev, u.Target)
 			if err == nil && ok {
 				applied = true
 				u.logf("Applied: %s", state)
@@ -447,12 +444,12 @@ func (u *Upgrade) converge(rev string) error {
 	}
 }
 
-func (u *Upgrade) waitApplied(rev string) error {
-	_ = u.GitOps.Refresh()
+func (u *Upgrade) waitApplied(rev, version string) error {
+	u.refresh()
 	deadline := time.Now().Add(u.Timeout)
 	last := ""
 	for {
-		ok, state, err := u.GitOps.Applied(rev)
+		ok, state, err := u.applied(rev, version)
 		if err == nil && ok {
 			u.logf("Applied: %s", state)
 			return nil
@@ -538,6 +535,7 @@ func (u *Upgrade) commitVersion(version, msg string) (string, error) {
 			return "", err
 		}
 		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
+			u.refresh()
 			return u.git("rev-parse", "HEAD")
 		} else {
 			u.logf("Push attempt %d rejected (%v); rebasing", attempt, err)
@@ -590,6 +588,7 @@ func (u *Upgrade) revert(msg string) (string, error) {
 			return "", err
 		}
 		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
+			u.refresh()
 			return u.git("rev-parse", "HEAD")
 		} else {
 			u.logf("Push attempt %d rejected (%v); rebasing", attempt, err)
@@ -680,4 +679,108 @@ func ReadFileOr(path string) ([]byte, error) {
 		return nil, nil
 	}
 	return os.ReadFile(filepath.Clean(path))
+}
+
+// Without the grant in the GitOps namespace (cli/internal/k8s/grant.go) the
+// tool's object answers 403. An upgrade still works: the tool finds each
+// push at its own poll, and the site namespace tells what it applied.
+func forbidden(err error) bool {
+	var a *APIError
+	return errors.As(err, &a) && a.Status == 403
+}
+
+func (u *Upgrade) noteNoGrant() {
+	if !u.noGrant {
+		u.noGrant = true
+		u.logf("No grant on the GitOps object: waiting for the tool's own poll, judging from namespace %s", u.Namespace)
+	}
+}
+
+// refresh asks the tool to read the repository now; called after every
+// push, so each commit of an upgrade is taken up at once.
+func (u *Upgrade) refresh() {
+	if err := u.GitOps.Refresh(); forbidden(err) {
+		u.noteNoGrant()
+	} else if err != nil {
+		u.logf("Refresh: %v (continuing; the tool polls)", err)
+	}
+}
+
+func (u *Upgrade) unstick() {
+	if err := u.GitOps.Unstick(); forbidden(err) {
+		u.noteNoGrant()
+	} else if err != nil {
+		u.logf("Ending the stuck sync: %v (continuing)", err)
+	}
+}
+
+// applied: the tool reports rev applied and healthy, or, without the
+// grant, every workload of the site runs version and is rolled out.
+func (u *Upgrade) applied(rev, version string) (bool, string, error) {
+	ok, state, err := u.GitOps.Applied(rev)
+	if !forbidden(err) {
+		return ok, state, err
+	}
+	u.noteNoGrant()
+	return u.siteRuns(version, true)
+}
+
+// targets: the tool works on rev, or, without the grant, the workloads'
+// templates name version again (the revert is applied; a retry of the
+// failed sync would put the failed version back).
+func (u *Upgrade) targets(rev, version string) (bool, error) {
+	ok, err := u.GitOps.Targets(rev)
+	if !forbidden(err) {
+		return ok, err
+	}
+	u.noteNoGrant()
+	ok, _, err = u.siteRuns(version, false)
+	return ok, err
+}
+
+// siteWorkloads are the chart's workloads that run a StatBus image.
+var siteWorkloads = []struct{ kind, name string }{
+	{"statefulsets", "db"}, {"deployments", "app"}, {"deployments", "worker"}, {"deployments", "proxy"},
+}
+
+// siteRuns reports whether every site workload's template runs version
+// and, with rolledOut, whether each has all replicas updated and ready.
+func (u *Upgrade) siteRuns(version string, rolledOut bool) (bool, string, error) {
+	for _, w := range siteWorkloads {
+		var o struct {
+			Metadata struct {
+				Generation int64 `json:"generation"`
+			} `json:"metadata"`
+			Spec struct {
+				Replicas *int32 `json:"replicas"`
+				Template struct {
+					Spec struct {
+						Containers []struct {
+							Image string `json:"image"`
+						} `json:"containers"`
+					} `json:"spec"`
+				} `json:"template"`
+			} `json:"spec"`
+			Status struct {
+				ObservedGeneration int64 `json:"observedGeneration"`
+				UpdatedReplicas    int32 `json:"updatedReplicas"`
+				ReadyReplicas      int32 `json:"readyReplicas"`
+			} `json:"status"`
+		}
+		if err := u.Kube.Get(fmt.Sprintf("/apis/apps/v1/namespaces/%s/%s/%s", u.Namespace, w.kind, w.name), &o); err != nil {
+			return false, fmt.Sprintf("site: %s/%s: %v", w.kind, w.name, err), err
+		}
+		c := o.Spec.Template.Spec.Containers
+		if len(c) == 0 || !strings.HasSuffix(c[0].Image, ":"+version) {
+			return false, fmt.Sprintf("site: %s/%s not yet at %s", w.kind, w.name, version), nil
+		}
+		want := int32(1)
+		if o.Spec.Replicas != nil {
+			want = *o.Spec.Replicas
+		}
+		if rolledOut && (o.Status.ObservedGeneration < o.Metadata.Generation || o.Status.UpdatedReplicas < want || o.Status.ReadyReplicas < want) {
+			return false, fmt.Sprintf("site: %s/%s at %s, rolling out", w.kind, w.name, version), nil
+		}
+	}
+	return true, "site: every workload at " + version + (map[bool]string{true: ", rolled out", false: ""})[rolledOut], nil
 }

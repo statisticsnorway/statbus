@@ -116,7 +116,7 @@ spec:
     helm: {releaseName: statbus, valueFiles: [../values-site.yaml]}
   syncPolicy: {automated: {prune: false, selfHeal: true}}
 EOF
-    kubectl apply -f "$here/upgrader-argocd-grant.yaml" >/dev/null
+    (cd "$site" && ./sb k8s grants --gitops argocd -n "$ns" --out "$repo/../statbus-upgrader-grant.yaml")
 else
     step "Flux GitRepository and HelmRelease"
     kubectl -n flux-system create secret generic statbus-site-git \
@@ -147,7 +147,7 @@ spec:
       valuesFiles: [./values-site.yaml]
       reconcileStrategy: Revision
 EOF
-    kubectl apply -f "$here/upgrader-flux-grant.yaml" >/dev/null
+    (cd "$site" && ./sb k8s grants --gitops flux -n "$ns" --out "$repo/../statbus-upgrader-grant.yaml")
 fi
 
 step "Waiting for the migrations and the site"
