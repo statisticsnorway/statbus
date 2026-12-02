@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-02T02:27"
+done_release: "v2026.12.1"
 ---
 
 ## Goal
@@ -59,6 +60,7 @@ landed 287af0e on master 2026-12-02: test: import speed tests 400 and 401 check 
 Master run 46792276277 for 287af0ee3 (workflow_run, pulled images + seed): success. Whole run 02:04:43-02:23:12 = 18.5 min; fast suite job 02:05:23-02:23:11 = 17.8 min; import speed job 02:05:05-02:07:42 = 2.6 min. Run exceeds the fast job by 0.7 min (<= 5).
 check 4: Run 46792276277: run 18.5 min vs fast suite job 17.8 min, +0.7 min; import job 2.6 min
 check 4: Run 46792276277 on master 287af0ee3 (workflow_run path, images pulled): whole run 02:04:43-02:23:12 = 18.5 min; fast suite job 02:05:23-02:23:11 = 17.8 min; import speed job 02:05:05-02:07:42 = 2.6 min, in parallel. The run takes 0.7 min more than the fast suite job, under the 5 min limit. All jobs success.
+shipped in v2026.12.1 (a7badc8)
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
 - 2026-12-02T02:27 doing/active -> doing/review (review: hibiscus ticked the last own check)

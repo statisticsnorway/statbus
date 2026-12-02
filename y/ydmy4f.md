@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 done_at: "2026-12-02T06:45"
+done_release: "v2026.12.1"
 ---
 
 ## Goal
@@ -44,6 +45,7 @@ check 1: Samples during the slow fast-suite 356 (623 s) at 04:32-04:46, shared D
 check 2: With migration 20261202051121, FORCE=1 ./dev.sh test fast three times in a row (tmp/ydmy4f/suite/fast-1..3.log, summary.txt): 356 6.2/6.0/6.3 s, 357 10.5/9.4/10.2 s, 358 7.2/6.8/6.8 s (before: 366-987, 448-515, 103-109 s). The only not-ok in those runs was 356 itself against its old expected file (its test gained the enterprise_rows_read column), blessed after; 356 alone then ok.
 landed c362843e1 on master 2026-12-02 06:11.
 CI on c362843e1: Fast Tests success (incl. 356 in the shared suite), Go Test, app build & lint, Harness Selftest success; Images failed on an Ubuntu ports mirror fetch in the arm64 db build (Failed to fetch ports.ubuntu.com ... Packages.gz) and passed on rerun 46822710162.
+shipped in v2026.12.1 (c362843)
 ## History
 - 2026-12-02T04:08 todo -> doing/active (take)
 - 2026-12-02T06:06 doing/active -> doing/review (review: hibiscus ticked the last own check)

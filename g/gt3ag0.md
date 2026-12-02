@@ -14,6 +14,7 @@ model: "claude-opus-4"
 branch: "review/import-columns"
 worktree: "/Users/jhf/ssb/statbus"
 done_at: "2026-12-01T22:03"
+done_release: "v2026.12.1"
 ---
 
 ## Goal
@@ -55,6 +56,7 @@ landed d256db5 on master 2026-12-01: app: TimeFrameKind, unused since the view g
 landed aa2f1dd on master 2026-12-01: test: the branch's tests run after master's review modes; 438-440 renumbered…
 landed 862a4c9 on master 2026-12-01: db, test: public.time_frame names every column of every UNION branch, so it…
 landed 9991e67 on master 2026-12-01: app: the branch's e2e specs start jobs with master's startImportJob and…
+shipped in v2026.12.1 (1505470)
 ## History
 - 2026-12-01T18:13 todo -> doing/active (take)
 - 2026-12-01T20:27 handed to rabbit: swan's session ended (closed 2026-12-01 19:13)

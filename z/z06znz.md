@@ -64,6 +64,7 @@ shipped in v2026.12.0 (9c81167)
 handed on after v2026.12.0: check 1 open, rabbit's active work
 landed 9974cb8 on master 2026-12-01: test: 401 passes again at its benchmark speed; ES processing 55.8 s (98gg49…
 check 1: On master 96c1526f7 (2026-12-02 00:00): ./dev.sh test 401 402 406 412 all ok (tmp/land/z06znz.log; 401 114 s, 402 27 s). Changed hunks: 401 98gg49 (ES processing 812 s -> 55.8 s, a6f525e4e, now migration 20261201231007) and the tags step skipped (105->99 import tasks); 401 echo of master's named \copy column list; 402 eight brreg_*_2024 jobs skip the tags step their files lack (400->376 import_job_process tasks, 408->384 import tasks; probe tmp/land/402-skip.sql); 406 and 412 unchanged.
+shipped in v2026.12.1 (9974cb8)
 ## History
 - 2026-11-30T03:54 todo -> doing/active (take with afs5jm)
 - 2026-11-30T04:15 doing/active -> doing/asked (ask)

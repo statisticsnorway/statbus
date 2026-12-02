@@ -14,6 +14,7 @@ model: "claude-opus-5-5"
 branch: "review/import-columns"
 worktree: "/Users/jhf/ssb/statbus"
 done_at: "2026-12-01T23:58"
+done_release: "v2026.12.1"
 ---
 
 ## Goal
@@ -42,6 +43,7 @@ check 2: after 17307c4fc: npx playwright test import-upload 5 runs in a row, 5 p
 Cause and correction of my earlier 'overlap' reading: tmp/journal.md 2026-12-01 18:59. Fix ships on review/import-columns with dbmsxy (migration 20261201190509).
 Landed on master in 96c1526f7 (rebased; fix migration renumbered 20261201231006).
 landed 05c7aa5 on master 2026-12-01: db: an import job's worker step locks the job row before its tables; deleting a…
+shipped in v2026.12.1 (05c7aa5)
 ## History
 - 2026-12-01T19:00 todo -> doing/active (take with dbmsxy)
 - 2026-12-01T23:58 doing/active -> done (done); was doing_since: 2026-12-01T19:00; doing_with: dbmsxy

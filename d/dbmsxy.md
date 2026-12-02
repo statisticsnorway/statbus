@@ -237,6 +237,8 @@ landed 9d47181 on master 2026-12-02: db: an import that clears a location's regi
 rabbit 01:29: sql_saga v1.16 (sabertooth, 4e3hxk) pinned locally; local+seed 1.15->1.16, check_integrity clean. With the 1b migration (renumbered 20261202012500): 304 and 307 green (were red on 1.15), 426, 427, 435 (new 435.9 unknown codes refused under upsert / warning under patch for sector, legal form, unit size, status, data source; 435.10 region and activity category; 435.11 region cleared) green.
 rabbit 01:54: committed 83efedcfc on review/import-columns: 1b one merge per unit + status column default + owner's unknown-code rule + sql_saga v1.16 pin (304/307 green). Next on this branch: process_location as one merge with linked-row removal (435.12 red: tmp/r2/435-12-red.out).
 Owner 2026-12-02 09:34 agreed the location rules (question 5): no country default; a row that would create a location must give region or country (region implies domestic), else refused; a file with neither column never touches a stored country; one merge. Region for a stored foreign location needs the country too (no country column, or Empty keeps with an empty cell: refused). Empty clears, empty country cell: region filled -> country follows region (domestic); region empty and other columns left -> refused 'The country can't be emptied'; every column empty -> location removed. Country SE with a domestic region: refused (as today).
+shipped in v2026.12.1 (7bdb524)
+handed on after v2026.12.1: check 6 open, rabbit's active work
 ## History
 - 2026-11-28T19:34 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
