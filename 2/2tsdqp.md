@@ -1,7 +1,7 @@
 ---
 id: 2tsdqp
 title: "Analysis refuses a row that processing would fail"
-state: "doing"
+state: "done"
 type: bug
 priority: "high"
 assignee: ["flamingo"]
@@ -10,15 +10,10 @@ group: ""
 rank: "zzzzy"
 created: 2026-11-21
 updated: 2026-11-21
-doing_since: "2026-11-28T16:19"
-doing_with: "7dw69p"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-waiting_on: "check 4 needs the next release on dev; check 6 needs the owner's approval of the design in notes"
-waiting_since: "2026-11-28T19:53"
-waiting_asked_by: "rabbit"
+done_at: "2026-12-02T18:51"
 ---
 
 ## Goal
@@ -78,6 +73,8 @@ landed 48b52f5 on master 2026-11-28: app: the upload page names the columns a fi
 shipped in v2026.12.0 (d8afc17)
 rabbit 2026-12-02 17:23: check 6's upload refusal is on master now (refusedColumns in upload-columns.ts, landed with the dbmsxy upload page de765badf, released in v2026.12.1); checks 2,3,5 shipped in v2026.12.0 (108f3cb03, 366b4e3cc). Only check 4 remains: a clone of job 5 on dev.
 flamingo 18:51: correction to the 22:50 note on 11-28: check 6 holds on master. refusedColumns/refusedColumnsMessage are in app/src/app/import/components/import-job-upload.tsx and the e2e spec import-upload-refuses-legal-unit-columns.spec.ts is on master; the revert was undone when review/upload-page landed.
+Reflection (open, 2026-12-02, flamingo): The stage line and a note were stale (check 6 'reverted', 'waiting on owner approval') and the check named a dev job that a reset had removed; rechecking master and dev before presenting caught it.
 ## History
 - 2026-11-28T16:19 todo -> doing/active (take with 7dw69p)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
+- 2026-12-02T18:51 doing/waiting -> done (done); was doing_since: 2026-11-28T16:19; doing_with: 7dw69p; waiting_asked_by: rabbit; waiting_on: check 4 needs the next release on dev; check 6 needs the owner's approval of the design in notes; waiting_since: 2026-11-28T19:53
