@@ -1760,6 +1760,59 @@ func (r dockerRuntime) startExisting(ctx context.Context, desired Desired) error
 	return nil
 }
 
+// Handover is the server form of Runtime.Handover: stage ./sb at the target
+// (release manifest or commit image), run plan.Commit, then exit 42 under
+// systemd so the unit restarts on the new binary, or re-exec ./sb in place
+// when run inline. It returns only on failure, or nil inline without
+// ExecInline.
+func (r dockerRuntime) Handover(_ context.Context, plan HandoverPlan) error {
+	d := r.upgrader
+	progress := plan.Docker.Progress
+	var procureErr error
+	if plan.Docker.Procure == dockerProcureRelease {
+		procureErr = d.replaceBinaryOnDisk(plan.Version, progress)
+	} else {
+		procureErr = d.buildBinaryOnDisk(plan.CommitSHA, plan.Version, progress)
+	}
+	if procureErr != nil {
+		return &handoverError{stage: handoverStageProcure, err: procureErr}
+	}
+	if plan.Commit != nil {
+		if err := plan.Commit(); err != nil {
+			return &handoverError{stage: handoverStageCommit, err: err}
+		}
+	}
+
+	// Hand off to fresh process. Mechanism differs by mode; the semantic
+	// (next process sees post_swap flag → dispatches resumeNewSb →
+	// re-enters the pipeline at applyNewSbUpgrading) is the same.
+	if d.runningAsService {
+		// systemd-managed daemon: exit-42 → unit restarts on the new binary.
+		os.Exit(42)
+	}
+	if !plan.Docker.ExecInline {
+		return nil
+	}
+	if err := d.prepareInheritedUpgradeLockForExec(); err != nil {
+		return &handoverError{stage: handoverStageTransfer, err: fmt.Errorf("prepare upgrade mutex for exec handoff: %w", err)}
+	}
+	// Install-inline (one-shot foreground): replace this process image
+	// with the new ./sb in-place. argv/env preserved; the new binary
+	// hits recoverFromFlag at startup and resumes at applyNewSbUpgrading.
+	sbPath := filepath.Join(d.projDir, "sb")
+	// authority:pinned-reexec
+	if err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {
+		d.cancelInheritedUpgradeLockAfterExecFailure()
+		// exec is rare-fail (ENOEXEC on a corrupted just-built binary,
+		// EACCES on a perm bug). Surface rather than fall back to the
+		// in-process orchestrator — the post-swap flag is set, so the
+		// operator's next ./sb invocation will pick up resume-from-flag.
+		return &handoverError{stage: handoverStageTransfer, err: fmt.Errorf("exec into new binary at %s: %w", sbPath, err)}
+	}
+	// unreachable
+	return nil
+}
+
 // parseObservedServices turns `docker compose ps --format json` output into
 // ServiceStates, field for field.
 func parseObservedServices(out []byte) ([]ServiceState, error) {

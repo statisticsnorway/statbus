@@ -9049,73 +9049,58 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// commit/edge path survived BY CONSTRUCTION, not by circumstance, and carries
 	// no latent copy of the bug. (dev row 331014: tag rc.02 rolled back; the
 	// same-night commit-identified deploys completed.)
-	var (
-		procureErr  error
-		procureCode UpgradeFailureCode
-	)
+	procure, procureCode := dockerProcureBuild, ErrBinaryBuildFailed
 	if ValidateVersion(displayName) {
-		procureErr = d.replaceBinaryOnDisk(displayName, progress)
-		procureCode = ErrBinaryReplaceFailed
-	} else {
-		procureErr = d.buildBinaryOnDisk(commitSHA, displayName, progress)
-		procureCode = ErrBinaryBuildFailed
+		procure, procureCode = dockerProcureRelease, ErrBinaryReplaceFailed
 	}
-	if procureErr != nil {
-		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, &procureCode, fmt.Sprintf("%v", procureErr), backupPath, progress); rollbackErr != nil {
+	handoverErr := d.runtime().Handover(ctx, HandoverPlan{
+		Version:   displayName,
+		CommitSHA: commitSHA,
+		// Commit is the upgrader's own work between staging the target and
+		// moving control: the post-swap marker stamp and the progress close.
+		Commit: func() error {
+			// Canonical C5 injection site. The new sb binary has just been
+			// written to disk (replaceBinaryOnDisk completed) but the flag
+			// hasn't been stamped Phase=PostSwap yet — kill here leaves the
+			// system with: new binary on disk, PreSwap flag (or no flag
+			// state-stamp), migrations NOT yet applied. The next install's
+			// recoverFromFlag must classify the binary state (HEAD matches
+			// target? migrations missing?) and either roll forward via
+			// migrate.Up or roll back via restoreBinary. No-op in production.
+			inject.KillHere("killed-by-system-during-binary-swap")
+
+			// Stamp the flag as post-swap and store the finalised backup path so
+			// the next process (after exit-42 restart or syscall.Exec) can roll
+			// back without a live DB connection. queryConn was closed back at
+			// Step 2 for the consistent-backup stop, so we can't persist to
+			// public.upgrade here — the flag file is the handoff channel.
+			if err := d.updateFlagNewSbSwapped(backupPath); err != nil {
+				return err
+			}
+			progress.Write("  Old binary exiting so the new binary can take over ...")
+			progress.Close()
+			return nil
+		},
+		Docker: dockerHandover{Procure: procure, Progress: progress, ExecInline: true},
+	})
+	var he *handoverError
+	if !errors.As(handoverErr, &he) {
+		return handoverErr
+	}
+	switch he.stage {
+	case handoverStageProcure:
+		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, &procureCode, fmt.Sprintf("%v", he.err), backupPath, progress); rollbackErr != nil {
 			return fmt.Errorf("binary procurement failed and rollback direction could not be committed: %w", rollbackErr)
 		}
-		return procureErr
-	}
-
-	// Canonical C5 injection site. The new sb binary has just been
-	// written to disk (replaceBinaryOnDisk completed) but the flag
-	// hasn't been stamped Phase=PostSwap yet — kill here leaves the
-	// system with: new binary on disk, PreSwap flag (or no flag
-	// state-stamp), migrations NOT yet applied. The next install's
-	// recoverFromFlag must classify the binary state (HEAD matches
-	// target? migrations missing?) and either roll forward via
-	// migrate.Up or roll back via restoreBinary. No-op in production.
-	inject.KillHere("killed-by-system-during-binary-swap")
-
-	// Stamp the flag as post-swap and store the finalised backup path so
-	// the next process (after exit-42 restart or syscall.Exec) can roll
-	// back without a live DB connection. queryConn was closed back at
-	// Step 2 for the consistent-backup stop, so we can't persist to
-	// public.upgrade here — the flag file is the handoff channel.
-	if err := d.updateFlagNewSbSwapped(backupPath); err != nil {
-		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, nil, fmt.Sprintf("stamp post_swap flag: %v", err), backupPath, progress); rollbackErr != nil {
+		return he.err
+	case handoverStageCommit:
+		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, nil, fmt.Sprintf("stamp post_swap flag: %v", he.err), backupPath, progress); rollbackErr != nil {
 			return fmt.Errorf("post-swap marker stamp failed and rollback direction could not be committed: %w", rollbackErr)
 		}
-		return err
+		return he.err
+	default:
+		return he.err
 	}
-	progress.Write("  Old binary exiting so the new binary can take over ...")
-	progress.Close()
-
-	// Hand off to fresh process. Mechanism differs by mode; the semantic
-	// (next process sees post_swap flag → dispatches resumeNewSb →
-	// re-enters the pipeline at applyNewSbUpgrading) is the same.
-	if d.runningAsService {
-		// systemd-managed daemon: exit-42 → unit restarts on the new binary.
-		os.Exit(42)
-	}
-	if err := d.prepareInheritedUpgradeLockForExec(); err != nil {
-		return fmt.Errorf("prepare upgrade mutex for exec handoff: %w", err)
-	}
-	// Install-inline (one-shot foreground): replace this process image
-	// with the new ./sb in-place. argv/env preserved; the new binary
-	// hits recoverFromFlag at startup and resumes at applyNewSbUpgrading.
-	sbPath := filepath.Join(d.projDir, "sb")
-	// authority:pinned-reexec
-	if err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {
-		d.cancelInheritedUpgradeLockAfterExecFailure()
-		// exec is rare-fail (ENOEXEC on a corrupted just-built binary,
-		// EACCES on a perm bug). Surface rather than fall back to the
-		// in-process orchestrator — the post-swap flag is set, so the
-		// operator's next ./sb invocation will pick up resume-from-flag.
-		return fmt.Errorf("exec into new binary at %s: %w", sbPath, err)
-	}
-	// unreachable
-	return nil
 }
 
 // newSbUpgradingFailure is the single failure path for the steps inside
