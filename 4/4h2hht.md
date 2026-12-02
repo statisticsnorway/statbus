@@ -37,7 +37,7 @@ Norwegian organisation number: regular expression ^[0-9]{9}$ plus mod11_weights_
 - [x] An installation-written function in ident_check with the fixed signature is listed on the admin page, can be chosen, is run by import analysis, and survives an upgrade and a reset
 - [x] StatBus ships mod11, Luhn and mod97 (last two digits are the check digits of the rest); each has a SQL test with a passing and a failing value
 - [x] Norway: with the shipped Norwegian organisation number check chosen for tax_ident, every legal unit and establishment number in samples/norway passes, and a mistyped one fails with the reason and the function's comment
-- [ ] The computed field value_error(external_ident) and the RPC ident_check_test give the same answer as import analysis for the same values
+- [x] The computed field value_error(external_ident) and the RPC ident_check_test give the same answer as import analysis for the same values
 
 ## Notes
 
@@ -66,5 +66,6 @@ check 1: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rul
 check 2: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 check 3: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 check 4: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
+check 5: see notes: test 460 (sections .4-.12) and e2e identifier-type-value-rule.spec.ts; c64fb01fa + bf662a388
 ## History
 - 2026-12-02T21:27 todo -> doing/active (take with ck1crs)
