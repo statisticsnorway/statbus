@@ -1,11 +1,14 @@
 package cmd
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -260,6 +263,76 @@ func init() {
 		f.StringVar(&k8sUpgradeBackupDir, "backup-dir", "/var/lib/postgresql/backup", "the db's backup volume as mounted in this pod")
 	}
 	k8sCmd.AddCommand(k8sUpgradeCmd, k8sUpgraderServeCmd)
+}
+
+var (
+	k8sGrantsGitOps string
+	k8sGrantsOut    string
+)
+
+var k8sGrantsCmd = &cobra.Command{
+	Use:   "grants",
+	Short: "Install the upgrader's grant in the GitOps namespace, or write it for the cluster admin",
+	Long: `The upgrader asks the GitOps tool to read the site repository after each
+push and ends a stuck sync; that needs get and patch on the site's GitOps
+objects, in the tool's namespace (argocd or flux-system). When the current
+credentials may create Roles and RoleBindings there (kubectl auth can-i),
+the grant is applied. Otherwise it is written to --out for the cluster
+administrator; upgrades work without it, waiting for the tool's own poll.
+On Argo CD it also checks the global sync timeout.`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		grant, err := k8s.Grant(k8sGrantsGitOps, k8sNamespace)
+		if err != nil {
+			return err
+		}
+		canI := func(verb, res, ns string) (bool, error) {
+			out, err := exec.Command("kubectl", "auth", "can-i", verb, res, "-n", ns).Output()
+			ans := strings.TrimSpace(string(out))
+			if ans == "yes" || ans == "no" {
+				return ans == "yes", nil
+			}
+			return false, err
+		}
+		action, err := k8s.DecideGrant(k8sGrantsGitOps, canI)
+		if err != nil {
+			return err
+		}
+		if action == k8s.GrantApply {
+			c := exec.Command("kubectl", "apply", "-f", "-")
+			c.Stdin, c.Stdout, c.Stderr = bytes.NewReader(grant), os.Stdout, os.Stderr
+			if err := c.Run(); err != nil {
+				return fmt.Errorf("apply the grant: %w", err)
+			}
+		} else {
+			if err := os.WriteFile(k8sGrantsOut, grant, 0644); err != nil {
+				return err
+			}
+			ns, _ := k8s.GitOpsNamespace(k8sGrantsGitOps)
+			fmt.Printf("You may not create Roles in namespace %s. Give this to the cluster admin: %s\n", ns, k8sGrantsOut)
+			fmt.Println("(kubectl apply -f " + k8sGrantsOut + "). Until then upgrades wait for the GitOps tool's own poll.")
+		}
+		if k8sGrantsGitOps == "argocd" {
+			out, err := exec.Command("kubectl", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm",
+				"-o", "go-template={{index .data \""+k8s.ArgoSyncTimeoutKey+"\"}}").Output()
+			v := strings.TrimSpace(string(out))
+			if v == "<no value>" {
+				v = ""
+			}
+			if advice := k8s.ArgoSyncTimeoutAdvice(v, err == nil); advice != "" {
+				fmt.Println(advice)
+			} else {
+				fmt.Printf("Argo CD sync timeout: %s s\n", v)
+			}
+		}
+		return nil
+	},
+}
+
+func init() {
+	k8sGrantsCmd.Flags().StringVar(&k8sGrantsGitOps, "gitops", "argocd", "GitOps tool: argocd or flux")
+	k8sGrantsCmd.Flags().StringVar(&k8sGrantsOut, "out", "statbus-upgrader-grant.yaml", "where the grant is written when it cannot be applied")
+	k8sCmd.AddCommand(k8sGrantsCmd)
 }
 
 func init() {

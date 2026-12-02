@@ -4,7 +4,7 @@
 # Jobs it waits on, delete db-0 when a rollback finds it stuck on a failed
 # version, and set the maintenance marker. Patching the GitOps object lives
 # in that tool's namespace and is granted there by the cluster administrator
-# (ops/k8s/upgrader-argocd-grant.yaml or upgrader-flux-grant.yaml).
+# (sb k8s grants; cli/internal/k8s/grants/).
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -27,6 +27,11 @@ rules:
   - apiGroups: [batch]
     resources: [jobs]
     verbs: [get, list]
+  # Without the grant in the GitOps namespace the upgrader judges what was
+  # applied from the workloads themselves (cli/internal/k8s siteRuns).
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets]
+    verbs: [get]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [statbus-maintenance]

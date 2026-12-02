@@ -59,7 +59,8 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	gitIn(t, person, "commit", "-q", "-m", "install")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Target: "bbbb2222", Log: io.Discard,
+	g := &fakeGitOps{}
+	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Target: "bbbb2222", Log: io.Discard, GitOps: g,
 		ChartFrom: func(version, repo string) error {
 			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0644)
 		}}
@@ -102,6 +103,9 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("aaaa1111", "version: old\n")
+	if g.refreshes != 2 {
+		t.Fatalf("refreshes %d after two pushes, want 2", g.refreshes)
+	}
 }
 
 // The Flux adapter reads the revision formats Flux writes (seen on the box:
@@ -144,5 +148,33 @@ func TestLastVersionChangeSkipsLaterCommits(t *testing.T) {
 	rev, prev, err := u.lastVersionChange()
 	if err != nil || rev != up || prev != "aaaa1111" {
 		t.Fatalf("rev %s prev %s err %v; want %s aaaa1111", rev, prev, err, up)
+	}
+}
+
+// fakeGitOps counts refreshes and answers like a tool without the grant.
+type fakeGitOps struct{ refreshes int }
+
+func (f *fakeGitOps) Refresh() error {
+	f.refreshes++
+	return &APIError{Status: 403, Method: "PATCH", Path: "app"}
+}
+func (f *fakeGitOps) Applied(string) (bool, string, error) { return false, "", nil }
+func (f *fakeGitOps) Unstick() error                       { return &APIError{Status: 403} }
+func (f *fakeGitOps) Targets(string) (bool, error)         { return false, nil }
+
+// Each push asks the GitOps tool to read the repository, and a tool that
+// refuses (no grant) does not fail the upgrade: it is noted once.
+func TestRefreshAfterEveryPushToleratesNoGrant(t *testing.T) {
+	var log strings.Builder
+	g := &fakeGitOps{}
+	u := &Upgrade{GitOps: g, Log: &log, Namespace: "statbus"}
+	u.refresh()
+	u.unstick()
+	u.refresh()
+	if g.refreshes != 2 {
+		t.Fatalf("refreshes %d, want 2", g.refreshes)
+	}
+	if n := strings.Count(log.String(), "No grant on the GitOps object"); n != 1 {
+		t.Fatalf("no-grant noted %d times, want once:\n%s", n, log.String())
 	}
 }

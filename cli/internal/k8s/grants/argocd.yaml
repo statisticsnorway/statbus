@@ -17,4 +17,4 @@ kind: RoleBinding
 metadata: {name: statbus-upgrader-app, namespace: argocd}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: statbus-upgrader-app}
 subjects:
-  - {kind: ServiceAccount, name: statbus-upgrader, namespace: statbus}
+  - {kind: ServiceAccount, name: statbus-upgrader, namespace: SITE_NAMESPACE}
