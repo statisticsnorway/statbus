@@ -17,6 +17,20 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- ═════════════════════════════════════════════════════════════════════════
 -- Part A: jobs written while review was boolean keep their meaning.
 -- ═════════════════════════════════════════════════════════════════════════
+-- Functions written after this migration take the type as an argument (for example
+-- public.import_job_clone_settings); the down file drops the type, so they are set aside first and
+-- created again, as they are, once the up file has made the type again.
+CREATE TABLE public.test_438_review_mode_functions AS
+SELECT p.oid::regprocedure::text AS signature, pg_get_functiondef(p.oid) AS definition
+  FROM pg_proc AS p
+ WHERE 'public.import_review_mode'::regtype = ANY (p.proargtypes::regtype[]);
+DO $$
+DECLARE f record;
+BEGIN
+    FOR f IN SELECT signature FROM public.test_438_review_mode_functions LOOP
+        EXECUTE format('DROP FUNCTION %s', f.signature);
+    END LOOP;
+END $$;
 \o /dev/null
 \i migrations/20261201155127_import_review_mode_if_warnings_or_errors.down.sql
 \o
@@ -35,6 +49,14 @@ RESET ROLE;
 \o /dev/null
 \i migrations/20261201155127_import_review_mode_if_warnings_or_errors.up.sql
 \o
+DO $$
+DECLARE f record;
+BEGIN
+    FOR f IN SELECT definition FROM public.test_438_review_mode_functions LOOP
+        EXECUTE f.definition;
+    END LOOP;
+END $$;
+DROP TABLE public.test_438_review_mode_functions;
 
 \echo "A1 NULL (review if errors) becomes if_errors, true always, false never:"
 SELECT slug, review FROM public.import_job WHERE slug LIKE 'import_438_old_%' ORDER BY slug;

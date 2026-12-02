@@ -505,20 +505,20 @@ NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys e
 \o
 \echo "426.7 analysis counts the stored values each job would clear, at review before processing"
 "426.7 analysis counts the stored values each job would clear, at review before processing"
-\echo "      (upsert: sector and birth_date of 426100007 = 2; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
-"      (upsert: sector and birth_date of 426100007 = 2; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
+\echo "      (upsert: sector, birth_date and the empty status of 426100007 = 3; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
+"      (upsert: sector, birth_date and the empty status of 426100007 = 3; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
 SELECT * FROM pg_temp.reviewed ORDER BY slug;
             slug             |       state        | empty_cells | empty_cells_cleared_count 
 -----------------------------+--------------------+-------------+---------------------------
- import_426_lu_upsert        | waiting_for_review | upsert      |                         2
+ import_426_lu_upsert        | waiting_for_review | upsert      |                         3
  import_426_lu_upsert_filled | waiting_for_review | upsert      |                         0
  import_426_lu_upsert_part   | waiting_for_review | upsert      |                         1
 (3 rows)
 
 \echo "426.8 patch and upsert from 2025-01-01: patch changes only unit_size, status stays passive;"
 "426.8 patch and upsert from 2025-01-01: patch changes only unit_size, status stays passive;"
-\echo "      upsert empties sector and birth_date but keeps the required status; upsert without birth_date"
-"      upsert empties sector and birth_date but keeps the required status; upsert without birth_date"
+\echo "      upsert empties sector and birth_date, and its empty status returns to the default (active); upsert without birth_date"
+"      upsert empties sector and birth_date, and its empty status returns to the default (active); upsert without birth_date"
 \echo "      empties only sector; upsert with filled cells sets the new sector"
 "      empties only sector; upsert with filled cells sets the new sector"
 SELECT * FROM pg_temp.lu_timeline('42610000') WHERE tax_ident IN ('426100006', '426100007', '426100008', '426100009');
@@ -527,7 +527,7 @@ SELECT * FROM pg_temp.lu_timeline('42610000') WHERE tax_ident IN ('426100006', '
  426100006 | 2024-01-01 | 2025-01-01  | LU 426100006 | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100006 | 2025-01-01 | infinity    | LU 426100006 | 2000-01-01 | 1110   | lrg       | AS         | passive | brreg
  426100007 | 2024-01-01 | 2025-01-01  | LU 426100007 | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
- 426100007 | 2025-01-01 | infinity    | LU 426100007 |            |        | lrg       | AS         | passive | brreg
+ 426100007 | 2025-01-01 | infinity    | LU 426100007 |            |        | lrg       | AS         | active  | brreg
  426100008 | 2024-01-01 | 2025-01-01  | LU 426100008 | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
  426100008 | 2025-01-01 | infinity    | LU 426100008 | 2000-01-01 |        | lrg       | AS         | passive | brreg
  426100009 | 2024-01-01 | 2025-01-01  | LU 426100009 | 2000-01-01 | 1110   | sml       | AS         | passive | brreg
@@ -543,7 +543,7 @@ SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_42
  import_426_lu_upsert_part   | finished |           0
 (4 rows)
 
--- Establishments: 426200006 upsert, a blank birth_date is cleared and a blank status stays;
+-- Establishments: 426200006 upsert, a blank birth_date is cleared and a blank status returns to the default;
 -- 426200007 upsert without birth_date, the blank unit_size clears and birth_date keeps;
 -- 426200008 patch, a blank status stays passive.
 SELECT pg_temp.new_job('import_426_es_upsert', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
@@ -602,13 +602,13 @@ INSERT INTO public.import_426_es_patch_upload (tax_ident, legal_unit_tax_ident, 
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-\echo "426.9 establishments: upsert empties birth_date (status stays), upsert without birth_date empties only unit_size, patch keeps a blank status"
-"426.9 establishments: upsert empties birth_date (status stays), upsert without birth_date empties only unit_size, patch keeps a blank status"
+\echo "426.9 establishments: upsert empties birth_date (the empty status returns to active), upsert without birth_date empties only unit_size, patch keeps a blank status"
+"426.9 establishments: upsert empties birth_date (the empty status returns to active), upsert without birth_date empties only unit_size, patch keeps a blank status"
 SELECT * FROM pg_temp.es_timeline('42620000') WHERE tax_ident IN ('426200006', '426200007', '426200008');
  tax_ident | valid_from | valid_until |     name     | birth_date | sector | unit_size | status  | data_source | legal_unit 
 -----------+------------+-------------+--------------+------------+--------+-----------+---------+-------------+------------
  426200006 | 2024-01-01 | 2025-01-01  | ES 426200006 | 2001-01-01 |        | sml       | passive | brreg       | 426100001
- 426200006 | 2025-01-01 | infinity    | ES 426200006 |            |        | lrg       | passive | brreg       | 426100001
+ 426200006 | 2025-01-01 | infinity    | ES 426200006 |            |        | lrg       | active  | brreg       | 426100001
  426200007 | 2024-01-01 | 2025-01-01  | ES 426200007 | 2001-01-01 |        | sml       | passive | brreg       | 426100001
  426200007 | 2025-01-01 | infinity    | ES 426200007 | 2001-01-01 |        |           | passive | brreg       | 426100001
  426200008 | 2024-01-01 | 2025-01-01  | ES 426200008 | 2001-01-01 |        | sml       | passive | brreg       | 426100001
@@ -619,12 +619,13 @@ SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_jo
            slug            |  state   | error_count | empty_cells_cleared_count 
 ---------------------------+----------+-------------+---------------------------
  import_426_es_patch       | finished |           0 |                         0
- import_426_es_upsert      | finished |           0 |                         1
+ import_426_es_upsert      | finished |           0 |                         2
  import_426_es_upsert_part | finished |           0 |                         1
 (3 rows)
 
 -- A row that reaches before the unit's first date and gives no status: the stretch the merge
--- adds takes the unit's stored status, not the default; the stored stretch keeps its values.
+-- adds takes the default status (the column default, owner 2026-12-01 14:09); the stored stretch
+-- keeps its values.
 SELECT pg_temp.new_job('import_426_lu_before', 'legal_unit_job_provided', 'insert_or_update', '2023-06-01');
  new_job 
 ---------
@@ -644,14 +645,14 @@ INSERT INTO public.import_426_lu_before_upload (tax_ident, name, unit_size_code)
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 \o
-\echo "426.10 a row from before the unit existed, without status: the added stretch takes the stored status"
-"426.10 a row from before the unit existed, without status: the added stretch takes the stored status"
-\echo "       (passive, not the default active); from 2024-01-01 only the name and unit_size it gives change"
-"       (passive, not the default active); from 2024-01-01 only the name and unit_size it gives change"
+\echo "426.10 a row from before the unit existed, without status: the added stretch takes the default status"
+"426.10 a row from before the unit existed, without status: the added stretch takes the default status"
+\echo "       (active, the column default; the stored stretch stays passive); from 2024-01-01 only the name and unit_size it gives change"
+"       (active, the column default; the stored stretch stays passive); from 2024-01-01 only the name and unit_size it gives change"
 SELECT * FROM pg_temp.lu_timeline('426100010');
  tax_ident | valid_from | valid_until |         name         | birth_date | sector | unit_size | legal_form | status  | data_source 
 -----------+------------+-------------+----------------------+------------+--------+-----------+------------+---------+-------------
- 426100010 | 2023-06-01 | 2024-01-01  | LU 426100010 renamed |            |        | lrg       |            | passive | 
+ 426100010 | 2023-06-01 | 2024-01-01  | LU 426100010 renamed |            |        | lrg       |            | active  | 
  426100010 | 2024-01-01 | infinity    | LU 426100010 renamed | 2000-01-01 | 1110   | lrg       | AS         | passive | brreg
 (2 rows)
 
@@ -661,8 +662,8 @@ SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_426_
  import_426_lu_before | finished |           0
 (1 row)
 
-\echo "426.11 every stretch the job wrote, the one whose status was put back included, names this job's edit"
-"426.11 every stretch the job wrote, the one whose status was put back included, names this job's edit"
+\echo "426.11 every stretch the job wrote, the one it added included, names this job's edit"
+"426.11 every stretch the job wrote, the one it added included, names this job's edit"
 SELECT lu.valid_from, lu.valid_until, lu.edit_comment
   FROM public.legal_unit AS lu
   JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = '426100010'

@@ -153,7 +153,8 @@ BEGIN
                         WHEN l.incomplete_before IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.incomplete_in IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'error'::public.import_data_state
-                        WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
+                        WHEN l.establishment_id IS NULL AND l.status_id IS NULL AND public.status_assigned_by_default() IS NULL THEN 'error'::public.import_data_state
+                        WHEN ('sector_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL) OR ('unit_size_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL) THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
             action = CASE
@@ -162,7 +163,8 @@ BEGIN
                         WHEN l.incomplete_before IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.incomplete_in IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL THEN 'skip'::public.import_row_action_type
-                        WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN l.establishment_id IS NULL AND l.status_id IS NULL AND public.status_assigned_by_default() IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN ('sector_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL) OR ('unit_size_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL) THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
             errors = CASE
@@ -197,17 +199,20 @@ BEGIN
                             dt.errors || jsonb_build_object('sector_code_raw',
                                 'An establishment of a legal unit has the sector of its legal unit, so it cannot have its own ('
                                 || l.sector_code || '). Leave the sector out, or set it on the legal unit.')
-                        WHEN l.status_id IS NULL THEN
-                            dt.errors || jsonb_build_object('status_code_raw', 'Status code could not be resolved and is required for this operation.')
+                        WHEN l.establishment_id IS NULL AND l.status_id IS NULL AND public.status_assigned_by_default() IS NULL THEN
+                            dt.errors || jsonb_build_object('status_code_raw',
+                                'A new unit needs a status, and no status is marked as the default. Give the status in the file, or mark a status as the default.')
+                        WHEN ('sector_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL) OR ('unit_size_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL) THEN
+                            (dt.errors - %2$L::TEXT[]) || jsonb_strip_nulls(jsonb_build_object('sector_code_raw', CASE WHEN 'sector_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN 'The sector ''' || l.sector_code || ''' is not a sector in use. Fix the code, or leave the cell empty to clear the stored sector (this job clears what a cell leaves empty, "Empty clears").' END) || jsonb_build_object('unit_size_code_raw', CASE WHEN 'unit_size_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN 'The unit size ''' || l.unit_size_code || ''' is not a unit size in use. Fix the code, or leave the cell empty to clear the stored unit size (this job clears what a cell leaves empty, "Empty clears").' END))
                         ELSE
                             dt.errors - %2$L::TEXT[]
                     END,
             warnings = CASE
-                                WHEN (l.operation = 'update' OR NULLIF(trim(l.name), '') IS NOT NULL) AND l.status_id IS NOT NULL THEN
+                                WHEN l.operation = 'update' OR NULLIF(trim(l.name), '') IS NOT NULL THEN
                                     jsonb_strip_nulls(
                                      (dt.warnings - %3$L::TEXT[]) ||
-                                     jsonb_build_object('sector_code_raw', CASE WHEN NOT %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
-                                     jsonb_build_object('unit_size_code_raw', CASE WHEN NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN l.unit_size_code ELSE NULL END) ||
+                                     jsonb_build_object('sector_code_raw', CASE WHEN NOT 'sector_code_raw' = ANY (%7$L::text[]) AND NOT %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
+                                     jsonb_build_object('unit_size_code_raw', CASE WHEN NOT 'unit_size_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN l.unit_size_code ELSE NULL END) ||
                                      jsonb_build_object('birth_date_raw', CASE
                                          WHEN NULLIF(l.birth_date, '') IS NOT NULL AND l.birth_date_error_msg IS NOT NULL THEN l.birth_date
                                          ELSE NULL END) ||
@@ -231,8 +236,12 @@ BEGIN
         CASE WHEN v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_informal'
              THEN 'its enterprise' ELSE 'its legal unit' END,  -- %4$L
         v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_formal',  -- %5$L: the sector is its legal unit's
-        -- dbmsxy: under upsert an empty name cell would empty the stored name, which a unit needs.
-        'name_raw' = ANY (import.empty_cell_clear_columns(v_job))  -- %6$L
+        -- dbmsxy: under Empty clears an empty name cell would empty the stored name, which a unit needs.
+        v_job.empty_cells = 'upsert' AND EXISTS (
+            SELECT 1 FROM public.import_job_column AS jc
+             WHERE jc.job_id = v_job.id AND jc.use = 'used' AND jc.data_column = 'name_raw'),  -- %6$L
+        -- The columns this job clears (Empty clears): an unknown code in one of them refuses the row.
+        import.empty_cell_clear_columns(v_job)  -- %7$L
     );
 
     BEGIN

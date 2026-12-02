@@ -49,32 +49,31 @@ BEGIN
     -- imports, we only affect legal_unit_id links, and for 'informal' imports, we only affect
     -- enterprise_id links. This prevents temporal_merge from overwriting existing links with NULLs,
     -- which would violate the check constraint on the 'establishment' table.
-    -- Each payload column of an existing establishment carries a value only where the file gives
-    -- one (import.patch_source_column); elsewhere NULL, which the PATCH merge keeps as stored.
+    -- The payload is the columns the file gives (import.patch_source_column); a column the file does
+    -- not give is left out of the source, so the merge leaves it untouched.
     v_listed := import.listed_raw_columns(v_job);
-    CALL import.keep_stored_status(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'capture');
-    v_payload := concat_ws(', ',
+    v_payload := COALESCE(NULLIF(concat_ws(', ',
         import.patch_source_column('name', 'establishment_id', ARRAY['name_raw'], v_listed),
         import.patch_source_column('birth_date', 'establishment_id', ARRAY['birth_date_raw'], v_listed),
         import.patch_source_column('death_date', 'establishment_id', ARRAY['death_date_raw'], v_listed),
         import.patch_source_column('sector_id', 'establishment_id', ARRAY['sector_code_raw'], v_listed),
         import.patch_source_column('unit_size_id', 'establishment_id', ARRAY['unit_size_code_raw'], v_listed),
-        import.patch_source_column('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed, '(SELECT sf.status_id FROM temp_status_fallback AS sf WHERE sf.data_row_id = dt.row_id)'),
-        import.patch_source_column('data_source_id', 'establishment_id', ARRAY['data_source_code_raw'], v_listed));
+        import.patch_source_column('status_id', 'establishment_id', ARRAY['status_code_raw'], v_listed),
+        import.patch_source_column('data_source_id', 'establishment_id', ARRAY['data_source_code_raw'], v_listed)), '') || ',', '');
     IF v_job_mode = 'establishment_formal' THEN
         v_select_list := format($$
             dt.row_id AS data_row_id, dt.founding_row_id,
-            %1$s,
+            %1$s
             dt.valid_from, dt.valid_to, dt.valid_until,
-            %2$s,
+            %2$s
             dt.establishment_id AS id,
             dt.edit_by_user_id, dt.edit_at, dt.edit_comment,
             dt.errors,
             dt.merge_status
         $$,
-            concat_ws(', ',
+            COALESCE(NULLIF(concat_ws(', ',
                 import.patch_source_column('legal_unit_id', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed),
-                import.patch_source_column('primary_for_legal_unit', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed)) /* %1$s */,
+                import.patch_source_column('primary_for_legal_unit', 'establishment_id', ARRAY['legal_unit_tax_ident_raw', 'legal_unit_stat_ident_raw'], v_listed)), '') || ',', '') /* %1$s */,
             v_payload /* %2$s */);
     ELSIF v_job_mode = 'establishment_informal' THEN
         v_select_list := format($$
@@ -82,7 +81,7 @@ BEGIN
             dt.enterprise_id,
             dt.primary_for_enterprise,
             dt.valid_from, dt.valid_to, dt.valid_until,
-            %1$s,
+            %1$s
             dt.establishment_id AS id,
             dt.edit_by_user_id, dt.edit_at, dt.edit_comment,
             dt.errors,
@@ -172,12 +171,15 @@ BEGIN
         END IF;
 
         -- Main data merge operation
-        -- Determine merge mode from job strategy, as for legal units (import.process_legal_unit):
-        -- always a PATCH mode, so a NULL in the source keeps the stored value; clearing blanks is
-        -- the job's choice (public.import_job.empty_cells), done by import.clear_empty_cells.
-        v_merge_mode := CASE v_definition.strategy
-            WHEN 'replace_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
-            WHEN 'update_only' THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+        -- dbmsxy 1b: one merge per batch in the job's answer to empty cells (public.import_job.empty_cells):
+        -- patch ("Empty keeps") ignores a NULL in the source, upsert ("Empty clears") writes it. The source
+        -- carries only the columns the file gives (import.patch_source_column), so a column absent from
+        -- the file is untouched in both. Strategies that may insert merge the entity; update_only and
+        -- replace_only act on the portion of time of units that exist.
+        v_merge_mode := CASE
+            WHEN v_definition.strategy IN ('update_only', 'replace_only') AND v_job.empty_cells = 'upsert' THEN 'UPDATE_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN v_definition.strategy IN ('update_only', 'replace_only') THEN 'PATCH_FOR_PORTION_OF'::sql_saga.temporal_merge_mode
+            WHEN v_job.empty_cells = 'upsert' THEN 'MERGE_ENTITY_UPSERT'::sql_saga.temporal_merge_mode
             ELSE 'MERGE_ENTITY_PATCH'::sql_saga.temporal_merge_mode -- insert_or_replace, insert_or_update, insert_only
         END;
         RAISE DEBUG '[Job %] process_establishment: Determined merge mode % from strategy %', p_job_id, v_merge_mode, v_definition.strategy;
@@ -197,8 +199,6 @@ BEGIN
             feedback_error_key => 'establishment'
         );
 
-        CALL import.keep_stored_status(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'restore');
-        CALL import.clear_empty_cells(v_job, p_batch_seq, 'public.establishment'::regclass, 'establishment_id', 'establishment');
 
         -- Process feedback
         v_sql := format($$ SELECT count(*) FROM public.%1$I dt WHERE dt.batch_seq = $1 AND dt.errors->'establishment' IS NOT NULL $$, v_data_table_name);
@@ -262,6 +262,8 @@ BEGIN
     END;
 
     -- The framework now handles advancing priority for all rows.
+    -- The source view reads this job's data table; it ends with the batch, not with the job's tables.
+    DROP VIEW IF EXISTS pg_temp.temp_es_source_view;
     v_duration_ms := (EXTRACT(EPOCH FROM (clock_timestamp() - v_start_time)) * 1000);
     RAISE DEBUG '[Job %] process_establishment (Batch): Finished in % ms. Success: %, Errors: %', p_job_id, round(v_duration_ms, 2), v_update_count, v_error_count;
 END;

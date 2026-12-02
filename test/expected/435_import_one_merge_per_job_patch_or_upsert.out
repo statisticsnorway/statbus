@@ -8,10 +8,11 @@ BEGIN;
 -- dbmsxy check 11: one merge per job. A job answers what an empty cell does in one word, for the
 -- whole job (import_job.empty_cells): patch, the default ("Empty keeps"), keeps the stored value;
 -- upsert ("Empty clears") clears it. The merge source carries only the file's columns, plus what
--- analysis supplies, so a column the file does not have is untouched in both. Status is derived by
--- analysis: the file's code, else the unit's stored status, else the default, so a file without a
--- status column keeps every unit's status. A required value (a name) cannot be emptied: under
--- upsert a blank one is refused by analysis, so processing never fails.
+-- analysis supplies, so a column the file does not have is untouched in both. Status has a column
+-- default (public.status_assigned_by_default): a file without a status column keeps every unit's
+-- stored statuses, and a stretch the merge adds takes the default; under upsert an empty status
+-- returns to the default, as an insert without the column would. A required value (a name) cannot
+-- be emptied: under upsert a blank one is refused by analysis, so processing never fails.
 CALL test.set_user_from_email('test.admin@statbus.org');
 \o /dev/null
 \set ECHO none
@@ -262,5 +263,243 @@ SELECT slug, empty_cells FROM public.import_job WHERE slug = 'import_435_from_de
 ----------------------------+-------------
  import_435_from_definition | upsert
 (1 row)
+
+\echo "435.7 a status column: under upsert an empty status returns the unit to the default status (active),"
+"435.7 a status column: under upsert an empty status returns the unit to the default status (active),"
+\echo "      as an insert without the column would, and the job counts it; under patch it keeps passive"
+"      as an insert without the column would, and the job counts it; under patch it keeps passive"
+UPDATE public.import_definition SET empty_cells = 'patch' WHERE slug = 'legal_unit_job_provided';
+SELECT pg_temp.new_job('import_435_status_upsert', 'legal_unit_job_provided', '2025-09-01', ARRAY['tax_ident', 'status_code'], 'upsert');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_status_upsert_upload (tax_ident, status_code) VALUES ('435000002', '');
+SELECT pg_temp.new_job('import_435_status_patch', 'legal_unit_job_provided', '2025-09-01', ARRAY['tax_ident', 'status_code'], 'patch');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_status_patch_upload (tax_ident, status_code) VALUES ('435000001', '');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_435_status_patch', 'import_435_status_upsert') ORDER BY slug;
+           slug           |  state   | error_count | empty_cells_cleared_count 
+--------------------------+----------+-------------+---------------------------
+ import_435_status_patch  | finished |           0 |                         0
+ import_435_status_upsert | finished |           0 |                         1
+(2 rows)
+
+SELECT valid_from, status FROM pg_temp.lu('435000001');
+ valid_from | status  
+------------+---------
+ 2025-01-01 | passive
+ 2025-06-01 | passive
+(2 rows)
+
+SELECT valid_from, status FROM pg_temp.lu('435000002');
+ valid_from | status  
+------------+---------
+ 2025-01-01 | passive
+ 2025-09-01 | active
+(2 rows)
+
+\echo "435.8 a file without a status column, from before the unit existed: the stretch the merge adds takes"
+"435.8 a file without a status column, from before the unit existed: the stretch the merge adds takes"
+\echo "      the default status (the column default), the stored stretches keep passive; under patch and upsert"
+"      the default status (the column default), the stored stretches keep passive; under patch and upsert"
+UPDATE public.import_definition SET strategy = 'insert_or_update' WHERE slug = 'legal_unit_job_provided';
+SELECT pg_temp.new_job('import_435_before_patch', 'legal_unit_job_provided', '2023-01-01', ARRAY['tax_ident', 'name'], 'patch');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_before_patch_upload (tax_ident, name) VALUES ('435000001', 'Patch unit');
+SELECT pg_temp.new_job('import_435_before_upsert', 'legal_unit_job_provided', '2023-01-01', ARRAY['tax_ident', 'name'], 'upsert');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_before_upsert_upload (tax_ident, name) VALUES ('435000002', 'Upsert unit');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_before_patch', 'import_435_before_upsert') ORDER BY slug;
+           slug           |  state   | error_count 
+--------------------------+----------+-------------
+ import_435_before_patch  | finished |           0
+ import_435_before_upsert | finished |           0
+(2 rows)
+
+SELECT lu.valid_from, lu.valid_until, st.code AS status
+  FROM public.legal_unit AS lu
+  JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = '435000001'
+  JOIN public.status AS st ON st.id = lu.status_id
+ ORDER BY lu.valid_from;
+ valid_from | valid_until | status  
+------------+-------------+---------
+ 2023-01-01 | 2024-01-01  | active
+ 2024-01-01 | 2025-01-01  | passive
+ 2025-01-01 | 2025-06-01  | passive
+ 2025-06-01 | infinity    | passive
+(4 rows)
+
+\echo "435.9 an unknown code: under upsert the row is refused, naming the code, so an empty value never clears"
+"435.9 an unknown code: under upsert the row is refused, naming the code, so an empty value never clears"
+\echo "      the stored one by a typo; under patch it is a warning and the stored value stays (owner 2026-12-01 22:02)"
+"      the stored one by a typo; under patch it is a warning and the stored value stays (owner 2026-12-01 22:02)"
+UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'legal_unit_job_provided';
+SELECT pg_temp.new_job('import_435_code_upsert', 'legal_unit_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'sector_code', 'legal_form_code', 'unit_size_code', 'status_code', 'data_source_code'], 'upsert');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_code_upsert_upload (tax_ident, sector_code, legal_form_code, unit_size_code, status_code, data_source_code) VALUES
+    ('435000001', 'XYZ', '', '', '', ''),
+    ('435000002', '', 'NOFORM', 'HUGE', 'gone', 'nowhere');
+SELECT pg_temp.new_job('import_435_code_patch', 'legal_unit_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'patch');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_code_patch_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000001', 'XYZ', 'HUGE');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_code_patch', 'import_435_code_upsert') ORDER BY slug;
+          slug          |  state   | error_count 
+------------------------+----------+-------------
+ import_435_code_patch  | finished |           0
+ import_435_code_upsert | finished |           2
+(2 rows)
+
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_code_upsert_data AS d ORDER BY d.tax_ident_raw;
+ tax_ident_raw | state | action |                                                                                                         errors                                                                                                         | warnings 
+---------------+-------+--------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------
+ 435000001     | error | skip   | {"sector_code_raw": "The sector 'XYZ' is not a sector in use. Fix the code, or leave the cell empty to clear the stored sector (this job clears what a cell leaves empty, \"Empty clears\")."}                         | {}
+ 435000002     | error | skip   | {"data_source_code_raw": "The data source 'nowhere' is not a data source in use. Fix the code, or leave the cell empty to clear the stored data source (this job clears what a cell leaves empty, \"Empty clears\")."} | {}
+(2 rows)
+
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_code_patch_data AS d ORDER BY d.tax_ident_raw;
+ tax_ident_raw |   state   | action | errors |                         warnings                         
+---------------+-----------+--------+--------+----------------------------------------------------------
+ 435000001     | processed | use    | {}     | {"sector_code_raw": "XYZ", "unit_size_code_raw": "HUGE"}
+(1 row)
+
+SELECT * FROM pg_temp.lu('435000001');
+ valid_from |    name    | birth_date | sector | unit_size | status  
+------------+------------+------------+--------+-----------+---------
+ 2025-01-01 | Patch unit | 2000-01-01 | 1110   | lrg       | passive
+ 2025-06-01 | Patch unit | 2000-01-01 | 1110   | med       | passive
+(2 rows)
+
+SELECT * FROM pg_temp.lu('435000002');
+ valid_from |    name     | birth_date | sector | unit_size | status  
+------------+-------------+------------+--------+-----------+---------
+ 2025-01-01 | Upsert unit | 2000-01-01 |        | lrg       | passive
+ 2025-09-01 | Upsert unit | 2000-01-01 |        | lrg       | active
+(2 rows)
+
+\echo "435.10 the same for an establishment's region and activity category: under upsert an unknown code refuses"
+"435.10 the same for an establishment's region and activity category: under upsert an unknown code refuses"
+\echo "       the row and the stored region stays; under patch it is a warning"
+"       the row and the stored region stays; under patch it is a warning"
+UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
+SELECT pg_temp.new_job('import_435_es_code_upsert', 'establishment_for_lu_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'physical_region_code', 'primary_activity_category_code'], 'upsert');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_es_code_upsert_upload (tax_ident, physical_region_code, primary_activity_category_code) VALUES
+    ('435000101', '99X', ''),
+    ('435000102', '', '99.999');
+SELECT pg_temp.new_job('import_435_es_code_patch', 'establishment_for_lu_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'physical_region_code'], 'patch');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_es_code_patch_upload (tax_ident, physical_region_code) VALUES ('435000101', '99X');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_es_code_patch', 'import_435_es_code_upsert') ORDER BY slug;
+           slug            |  state   | error_count 
+---------------------------+----------+-------------
+ import_435_es_code_patch  | finished |           0
+ import_435_es_code_upsert | finished |           2
+(2 rows)
+
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_es_code_upsert_data AS d ORDER BY d.tax_ident_raw;
+ tax_ident_raw | state | action |                                                                                                                        errors                                                                                                                         | warnings 
+---------------+-------+--------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------
+ 435000101     | error | skip   | {"physical_region_code_raw": "The region '99X' is not a region in use. Fix the code, or leave the cell empty to clear the stored region (this job clears what a cell leaves empty, \"Empty clears\")."}                                               | {}
+ 435000102     | error | skip   | {"primary_activity_category_code_raw": "The activity category '99.999' is not a activity category in use. Fix the code, or leave the cell empty to clear the stored activity category (this job clears what a cell leaves empty, \"Empty clears\")."} | {}
+(2 rows)
+
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_es_code_patch_data AS d ORDER BY d.tax_ident_raw;
+ tax_ident_raw |   state   | action | errors |              warnings               
+---------------+-----------+--------+--------+-------------------------------------
+ 435000101     | processed | use    | {}     | {"physical_region_code_raw": "99X"}
+(1 row)
+
+SELECT es.valid_from, r.code AS region
+  FROM public.establishment AS es
+  JOIN public.external_ident AS ei ON ei.establishment_id = es.id AND ei.ident = '435000101'
+  JOIN public.location AS l ON l.establishment_id = es.id AND l.type = 'physical'
+   AND l.valid_from <= es.valid_from AND es.valid_from < l.valid_until
+  LEFT JOIN public.region AS r ON r.id = l.region_id
+ WHERE es.valid_until > '2026-01-01'
+ ORDER BY es.valid_from;
+ valid_from | region 
+------------+--------
+ 2025-01-01 | 42
+(1 row)
+
+\echo "435.11 under upsert an empty region cell clears the stored region (and its region version) for the"
+"435.11 under upsert an empty region cell clears the stored region (and its region version) for the"
+\echo "       row's period; the job finishes"
+"       row's period; the job finishes"
+SELECT pg_temp.new_job('import_435_es_region_clear', 'establishment_for_lu_job_provided', '2026-06-01',
+       ARRAY['tax_ident', 'physical_region_code'], 'upsert');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_435_es_region_clear_upload (tax_ident, physical_region_code) VALUES ('435000102', '');
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT slug, state, error_count, error IS NULL AS no_job_error FROM public.import_job WHERE slug = 'import_435_es_region_clear';
+            slug            |  state   | error_count | no_job_error 
+----------------------------+----------+-------------+--------------
+ import_435_es_region_clear | finished |           0 | t
+(1 row)
+
+SELECT l.valid_from, l.valid_until, r.code AS region, l.region_version_id IS NULL AS no_region_version
+  FROM public.location AS l
+  JOIN public.external_ident AS ei ON ei.establishment_id = l.establishment_id AND ei.ident = '435000102'
+  LEFT JOIN public.region AS r ON r.id = l.region_id
+ WHERE l.type = 'physical' AND l.valid_until > '2026-01-01'
+ ORDER BY l.valid_from;
+ valid_from | valid_until | region | no_region_version 
+------------+-------------+--------+-------------------
+ 2025-01-01 | 2026-06-01  | 42     | f
+ 2026-06-01 | infinity    |        | t
+(2 rows)
 
 ROLLBACK;

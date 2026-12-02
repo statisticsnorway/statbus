@@ -429,7 +429,7 @@ SELECT * FROM facet_vs_truth;
 "--- STATBUS-538: reset(true, 'units') empties units and the facet staging ---"
 \o /dev/null
 SELECT public.reset(true, 'units');
-NOTICE:  drop cascades to 8 other objects
+NOTICE:  drop cascades to 7 other objects
 DETAIL:  drop cascades to view temp_loc_source_view_physical_location
 drop cascades to view temp_loc_source_view_postal_location
 drop cascades to view temp_act_source_view_primary_activity
@@ -437,7 +437,6 @@ drop cascades to view temp_act_source_view_secondary_activity
 drop cascades to view temp_contact_source_view
 drop cascades to view temp_stat_source_view_employees
 drop cascades to view temp_stat_source_view_turnover
-drop cascades to view temp_es_source_view
 \o
 SET LOCAL ROLE postgres;
 SELECT (SELECT count(*) FROM public.legal_unit) AS legal_units,

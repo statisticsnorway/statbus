@@ -5,10 +5,11 @@ BEGIN;
 -- dbmsxy check 11: one merge per job. A job answers what an empty cell does in one word, for the
 -- whole job (import_job.empty_cells): patch, the default ("Empty keeps"), keeps the stored value;
 -- upsert ("Empty clears") clears it. The merge source carries only the file's columns, plus what
--- analysis supplies, so a column the file does not have is untouched in both. Status is derived by
--- analysis: the file's code, else the unit's stored status, else the default, so a file without a
--- status column keeps every unit's status. A required value (a name) cannot be emptied: under
--- upsert a blank one is refused by analysis, so processing never fails.
+-- analysis supplies, so a column the file does not have is untouched in both. Status has a column
+-- default (public.status_assigned_by_default): a file without a status column keeps every unit's
+-- stored statuses, and a stretch the merge adds takes the default; under upsert an empty status
+-- returns to the default, as an insert without the column would. A required value (a name) cannot
+-- be emptied: under upsert a blank one is refused by analysis, so processing never fails.
 
 CALL test.set_user_from_email('test.admin@statbus.org');
 
@@ -129,5 +130,92 @@ INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_
 SELECT id, 'import_435_from_definition', '2026-01-01', 'infinity', 'Test 435 from definition', 'never'
   FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
 SELECT slug, empty_cells FROM public.import_job WHERE slug = 'import_435_from_definition';
+
+\echo "435.7 a status column: under upsert an empty status returns the unit to the default status (active),"
+\echo "      as an insert without the column would, and the job counts it; under patch it keeps passive"
+UPDATE public.import_definition SET empty_cells = 'patch' WHERE slug = 'legal_unit_job_provided';
+SELECT pg_temp.new_job('import_435_status_upsert', 'legal_unit_job_provided', '2025-09-01', ARRAY['tax_ident', 'status_code'], 'upsert');
+INSERT INTO public.import_435_status_upsert_upload (tax_ident, status_code) VALUES ('435000002', '');
+SELECT pg_temp.new_job('import_435_status_patch', 'legal_unit_job_provided', '2025-09-01', ARRAY['tax_ident', 'status_code'], 'patch');
+INSERT INTO public.import_435_status_patch_upload (tax_ident, status_code) VALUES ('435000001', '');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_435_status_patch', 'import_435_status_upsert') ORDER BY slug;
+SELECT valid_from, status FROM pg_temp.lu('435000001');
+SELECT valid_from, status FROM pg_temp.lu('435000002');
+
+\echo "435.8 a file without a status column, from before the unit existed: the stretch the merge adds takes"
+\echo "      the default status (the column default), the stored stretches keep passive; under patch and upsert"
+UPDATE public.import_definition SET strategy = 'insert_or_update' WHERE slug = 'legal_unit_job_provided';
+SELECT pg_temp.new_job('import_435_before_patch', 'legal_unit_job_provided', '2023-01-01', ARRAY['tax_ident', 'name'], 'patch');
+INSERT INTO public.import_435_before_patch_upload (tax_ident, name) VALUES ('435000001', 'Patch unit');
+SELECT pg_temp.new_job('import_435_before_upsert', 'legal_unit_job_provided', '2023-01-01', ARRAY['tax_ident', 'name'], 'upsert');
+INSERT INTO public.import_435_before_upsert_upload (tax_ident, name) VALUES ('435000002', 'Upsert unit');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_before_patch', 'import_435_before_upsert') ORDER BY slug;
+SELECT lu.valid_from, lu.valid_until, st.code AS status
+  FROM public.legal_unit AS lu
+  JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = '435000001'
+  JOIN public.status AS st ON st.id = lu.status_id
+ ORDER BY lu.valid_from;
+
+\echo "435.9 an unknown code: under upsert the row is refused, naming the code, so an empty value never clears"
+\echo "      the stored one by a typo; under patch it is a warning and the stored value stays (owner 2026-12-01 22:02)"
+UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'legal_unit_job_provided';
+SELECT pg_temp.new_job('import_435_code_upsert', 'legal_unit_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'sector_code', 'legal_form_code', 'unit_size_code', 'status_code', 'data_source_code'], 'upsert');
+INSERT INTO public.import_435_code_upsert_upload (tax_ident, sector_code, legal_form_code, unit_size_code, status_code, data_source_code) VALUES
+    ('435000001', 'XYZ', '', '', '', ''),
+    ('435000002', '', 'NOFORM', 'HUGE', 'gone', 'nowhere');
+SELECT pg_temp.new_job('import_435_code_patch', 'legal_unit_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'sector_code', 'unit_size_code'], 'patch');
+INSERT INTO public.import_435_code_patch_upload (tax_ident, sector_code, unit_size_code) VALUES ('435000001', 'XYZ', 'HUGE');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_code_patch', 'import_435_code_upsert') ORDER BY slug;
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_code_upsert_data AS d ORDER BY d.tax_ident_raw;
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_code_patch_data AS d ORDER BY d.tax_ident_raw;
+SELECT * FROM pg_temp.lu('435000001');
+SELECT * FROM pg_temp.lu('435000002');
+
+\echo "435.10 the same for an establishment's region and activity category: under upsert an unknown code refuses"
+\echo "       the row and the stored region stays; under patch it is a warning"
+UPDATE public.import_definition SET strategy = 'update_only' WHERE slug = 'establishment_for_lu_job_provided';
+SELECT pg_temp.new_job('import_435_es_code_upsert', 'establishment_for_lu_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'physical_region_code', 'primary_activity_category_code'], 'upsert');
+INSERT INTO public.import_435_es_code_upsert_upload (tax_ident, physical_region_code, primary_activity_category_code) VALUES
+    ('435000101', '99X', ''),
+    ('435000102', '', '99.999');
+SELECT pg_temp.new_job('import_435_es_code_patch', 'establishment_for_lu_job_provided', '2026-03-01',
+       ARRAY['tax_ident', 'physical_region_code'], 'patch');
+INSERT INTO public.import_435_es_code_patch_upload (tax_ident, physical_region_code) VALUES ('435000101', '99X');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_435_es_code_patch', 'import_435_es_code_upsert') ORDER BY slug;
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_es_code_upsert_data AS d ORDER BY d.tax_ident_raw;
+SELECT d.tax_ident_raw, d.state, d.action, d.errors, d.warnings
+  FROM public.import_435_es_code_patch_data AS d ORDER BY d.tax_ident_raw;
+SELECT es.valid_from, r.code AS region
+  FROM public.establishment AS es
+  JOIN public.external_ident AS ei ON ei.establishment_id = es.id AND ei.ident = '435000101'
+  JOIN public.location AS l ON l.establishment_id = es.id AND l.type = 'physical'
+   AND l.valid_from <= es.valid_from AND es.valid_from < l.valid_until
+  LEFT JOIN public.region AS r ON r.id = l.region_id
+ WHERE es.valid_until > '2026-01-01'
+ ORDER BY es.valid_from;
+
+\echo "435.11 under upsert an empty region cell clears the stored region (and its region version) for the"
+\echo "       row's period; the job finishes"
+SELECT pg_temp.new_job('import_435_es_region_clear', 'establishment_for_lu_job_provided', '2026-06-01',
+       ARRAY['tax_ident', 'physical_region_code'], 'upsert');
+INSERT INTO public.import_435_es_region_clear_upload (tax_ident, physical_region_code) VALUES ('435000102', '');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error_count, error IS NULL AS no_job_error FROM public.import_job WHERE slug = 'import_435_es_region_clear';
+SELECT l.valid_from, l.valid_until, r.code AS region, l.region_version_id IS NULL AS no_region_version
+  FROM public.location AS l
+  JOIN public.external_ident AS ei ON ei.establishment_id = l.establishment_id AND ei.ident = '435000102'
+  LEFT JOIN public.region AS r ON r.id = l.region_id
+ WHERE l.type = 'physical' AND l.valid_until > '2026-01-01'
+ ORDER BY l.valid_from;
 
 ROLLBACK;

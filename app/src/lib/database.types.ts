@@ -706,7 +706,7 @@ export type Database = {
           primary_for_enterprise?: boolean | null
           primary_for_legal_unit?: boolean | null
           sector_id?: number | null
-          status_id: number
+          status_id?: number
           unit_size_id?: number | null
           valid_from: string
           valid_range: string
@@ -2140,7 +2140,7 @@ export type Database = {
           name: string
           primary_for_enterprise: boolean
           sector_id?: number | null
-          status_id: number
+          status_id?: number
           unit_size_id?: number | null
           valid_from: string
           valid_range: string
@@ -16242,6 +16242,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: true
         }
+      },
+      status_assigned_by_default: {
+        Args: Record<string, never>
+        Returns: number
       },
       status_hierarchy: {
         Args: {

@@ -37,6 +37,9 @@ DECLARE
     v_coordinates_without_country_sql TEXT := 'false';
     -- The unit id column of the job's mode, to find the unit's stored physical location.
     v_unit_id_column TEXT;
+    -- An unknown region or country code in a column this job clears (Empty clears) refuses the row.
+    v_unknown_cleared_code_sql TEXT;
+    v_unknown_cleared_code_json_sql TEXT;
 BEGIN
     RAISE DEBUG '[Job %] analyse_location (Batch) for step_code %: Starting analysis for batch_seq %', p_job_id, p_step_code, p_batch_seq;
 
@@ -272,6 +275,32 @@ BEGIN
         RAISE EXCEPTION '[Job %] analyse_location: Invalid p_step_code provided: %. Expected ''physical_location'' or ''postal_location''.', p_job_id, p_step_code;
     END IF;
 
+    -- dbmsxy 1b: an unknown region or country code under Empty clears refuses the row (owner
+    -- 2026-12-01 22:02): the merge would clear the stored region or country because of a typo. Under
+    -- Empty keeps it is a warning (v_error_condition_sql). The columns a job clears are
+    -- import.empty_cell_clear_columns.
+    v_unknown_cleared_code_sql := format($$(
+        (%1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL)
+        OR (%2$L::boolean AND NULLIF(dt.%4$I, '') IS NOT NULL AND l.%6$I IS NULL)
+    )$$,
+        replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.empty_cell_clear_columns(v_job)),
+        replace(p_step_code, '_location', '') || '_country_iso_2_raw' = ANY (import.empty_cell_clear_columns(v_job)),
+        replace(p_step_code, '_location', '') || '_region_code_raw',
+        replace(p_step_code, '_location', '') || '_country_iso_2_raw',
+        'resolved_' || replace(p_step_code, '_location', '') || '_region_id',
+        'resolved_' || replace(p_step_code, '_location', '') || '_country_id');
+    v_unknown_cleared_code_json_sql := format($$jsonb_strip_nulls(jsonb_build_object(
+        %3$L, CASE WHEN %1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL
+                   THEN 'The region ''' || dt.%3$I || ''' is not a region in use. Fix the code, or leave the cell empty to clear the stored region (this job clears what a cell leaves empty, "Empty clears").' END,
+        %4$L, CASE WHEN %2$L::boolean AND NULLIF(dt.%4$I, '') IS NOT NULL AND l.%6$I IS NULL
+                   THEN 'The country ''' || dt.%4$I || ''' is not a country in use. Fix the code, or leave the cell empty to clear the stored country (this job clears what a cell leaves empty, "Empty clears").' END))$$,
+        replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.empty_cell_clear_columns(v_job)),
+        replace(p_step_code, '_location', '') || '_country_iso_2_raw' = ANY (import.empty_cell_clear_columns(v_job)),
+        replace(p_step_code, '_location', '') || '_region_code_raw',
+        replace(p_step_code, '_location', '') || '_country_iso_2_raw',
+        'resolved_' || replace(p_step_code, '_location', '') || '_region_id',
+        'resolved_' || replace(p_step_code, '_location', '') || '_country_id');
+
     -- Step 1: Materialize the batch data into a temp table for performance.
     -- The unit id of the job's mode finds the unit's stored physical location (has_stored_physical_location).
     v_unit_id_column := CASE (v_job.definition_snapshot->'import_definition'->>'mode')
@@ -372,11 +401,11 @@ BEGIN
             postal_region_id = l.resolved_postal_region_id,
             postal_country_id = %16$s,
             action = CASE
-                        WHEN (%6$s) OR (%10$s) THEN 'skip'::public.import_row_action_type -- Fatal error: set action to skip
+                        WHEN (%6$s) OR (%10$s) OR (%18$s) THEN 'skip'::public.import_row_action_type -- Fatal error: set action to skip
                         ELSE dt.action -- Preserve existing action otherwise
                      END,
             state = CASE
-                        WHEN (%6$s) OR (%10$s) THEN 'error'::public.import_data_state -- Fatal country error OR any coordinate error
+                        WHEN (%6$s) OR (%10$s) OR (%18$s) THEN 'error'::public.import_data_state -- Fatal country error, any coordinate error, or an unknown code the job would clear
                         ELSE 'analysing'::public.import_data_state
                     END,
             errors = jsonb_strip_nulls(
@@ -385,10 +414,11 @@ BEGIN
                         || (%11$s) -- Add Coordinate cast error messages
                         || (%12$s) -- Add Coordinate range error messages
                         || (%13$s) -- Add Postal coordinate present error message
+                        || (%19$s) -- An unknown region or country code the job would clear
                     ),
             warnings = (
                         (dt.warnings - %8$L::text[]) -- Start with existing warnings, clearing old ones for this step
-                        || CASE WHEN (%4$s) AND NOT ((%6$s) OR (%10$s)) THEN (%5$s) ELSE '{}'::jsonb END -- Add Non-fatal region/country codes (if no fatal/coord error)
+                        || CASE WHEN (%4$s) AND NOT ((%6$s) OR (%10$s) OR (%18$s)) THEN (%5$s) ELSE '{}'::jsonb END -- Add Non-fatal region/country codes (if no fatal/coord error)
                         || CASE WHEN (%10$s) THEN jsonb_strip_nulls(%14$s) ELSE '{}'::jsonb END -- Add Original invalid coordinate values (strip nulls here)
                     ),
             last_completed_priority = %9$L::INTEGER -- Always v_step.priority
@@ -411,7 +441,9 @@ BEGIN
         v_coord_invalid_value_json_expr_sql,        /* %14$s (original invalid coordinate values JSON) */
         v_physical_country_id_expr,                 /* %15$s (physical_country_id with default fallback) */
         v_postal_country_id_expr,                   /* %16$s (postal_country_id with default fallback) */
-        v_unit_id_column                            /* %17$I (the unit id column of the job's mode) */
+        v_unit_id_column,                           /* %17$I (the unit id column of the job's mode) */
+        v_unknown_cleared_code_sql,                 /* %18$s (an unknown code in a column the job clears) */
+        v_unknown_cleared_code_json_sql             /* %19$s (the error naming it) */
     );
 
     RAISE DEBUG '[Job %] analyse_location: Single-pass batch update for non-skipped rows for step %: %', p_job_id, p_step_code, v_sql;

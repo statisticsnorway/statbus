@@ -20,22 +20,6 @@ BEGIN
     SELECT * INTO v_step FROM jsonb_populate_recordset(NULL::public.import_step, v_job.definition_snapshot->'import_step_list') WHERE code = 'legal_unit';
     IF NOT FOUND THEN RAISE EXCEPTION '[Job %] legal_unit target step not found in snapshot', p_job_id; END IF;
 
-    v_sql := format($$
-        UPDATE %1$I dt SET
-            action = 'skip'::public.import_row_action_type,
-            last_completed_priority = %2$L
-        WHERE dt.batch_seq = $1
-          AND dt.action IS DISTINCT FROM 'skip'
-          AND NULLIF(dt.name_raw, '') IS NULL
-          AND NULLIF(dt.legal_form_code_raw, '') IS NULL
-          AND NULLIF(dt.sector_code_raw, '') IS NULL
-          AND NULLIF(dt.unit_size_code_raw, '') IS NULL
-          AND NULLIF(dt.birth_date_raw, '') IS NULL
-          AND NULLIF(dt.death_date_raw, '') IS NULL
-          AND dt.status_id IS NULL; -- status_id is resolved from status_code_raw in a prior step
-    $$, v_data_table_name, v_step.priority);
-    EXECUTE v_sql USING p_batch_seq;
-
     -- Step 1: Materialize the batch data into a temp table for performance.
     IF to_regclass('pg_temp.t_batch_data') IS NOT NULL THEN DROP TABLE t_batch_data; END IF;
     v_sql := format($$
@@ -169,7 +153,8 @@ BEGIN
                         WHEN %4$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN l.needs_name_before IS NOT NULL THEN 'error'::public.import_data_state
                         WHEN l.needs_name_in IS NOT NULL THEN 'error'::public.import_data_state
-                        WHEN l.status_id IS NULL THEN 'error'::public.import_data_state
+                        WHEN l.legal_unit_id IS NULL AND l.status_id IS NULL AND public.status_assigned_by_default() IS NULL THEN 'error'::public.import_data_state
+                        WHEN ('legal_form_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.legal_form_code, '') IS NOT NULL AND l.resolved_legal_form_id IS NULL) OR ('sector_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL) OR ('unit_size_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL) THEN 'error'::public.import_data_state
                         ELSE 'analysing'::public.import_data_state
                     END,
             action = CASE
@@ -177,7 +162,8 @@ BEGIN
                         WHEN %4$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.needs_name_before IS NOT NULL THEN 'skip'::public.import_row_action_type
                         WHEN l.needs_name_in IS NOT NULL THEN 'skip'::public.import_row_action_type
-                        WHEN l.status_id IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN l.legal_unit_id IS NULL AND l.status_id IS NULL AND public.status_assigned_by_default() IS NULL THEN 'skip'::public.import_row_action_type
+                        WHEN ('legal_form_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.legal_form_code, '') IS NOT NULL AND l.resolved_legal_form_id IS NULL) OR ('sector_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL) OR ('unit_size_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL) THEN 'skip'::public.import_row_action_type
                         ELSE dt.action
                      END,
             errors = CASE
@@ -199,18 +185,21 @@ BEGIN
                                         ELSE ' to ' || (upper(l.needs_name_in) - 1) END
                                 || '. A row reaching it would create the unit there and needs a name. Give the name,'
                                 || ' or keep the row within the unit''s existing versions.')
-                        WHEN l.status_id IS NULL THEN
-                            dt.errors || jsonb_build_object('status_code_raw', 'Status code could not be resolved and is required for this operation.')
+                        WHEN l.legal_unit_id IS NULL AND l.status_id IS NULL AND public.status_assigned_by_default() IS NULL THEN
+                            dt.errors || jsonb_build_object('status_code_raw',
+                                'A new unit needs a status, and no status is marked as the default. Give the status in the file, or mark a status as the default.')
+                        WHEN ('legal_form_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.legal_form_code, '') IS NOT NULL AND l.resolved_legal_form_id IS NULL) OR ('sector_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL) OR ('unit_size_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL) THEN
+                            (dt.errors - %2$L::TEXT[]) || jsonb_strip_nulls(jsonb_build_object('legal_form_code_raw', CASE WHEN 'legal_form_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.legal_form_code, '') IS NOT NULL AND l.resolved_legal_form_id IS NULL THEN 'The legal form ''' || l.legal_form_code || ''' is not a legal form in use. Fix the code, or leave the cell empty to clear the stored legal form (this job clears what a cell leaves empty, "Empty clears").' END) || jsonb_build_object('sector_code_raw', CASE WHEN 'sector_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN 'The sector ''' || l.sector_code || ''' is not a sector in use. Fix the code, or leave the cell empty to clear the stored sector (this job clears what a cell leaves empty, "Empty clears").' END) || jsonb_build_object('unit_size_code_raw', CASE WHEN 'unit_size_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN 'The unit size ''' || l.unit_size_code || ''' is not a unit size in use. Fix the code, or leave the cell empty to clear the stored unit size (this job clears what a cell leaves empty, "Empty clears").' END))
                         ELSE
                             dt.errors - %2$L::TEXT[]
                     END,
             warnings = CASE
-                                WHEN (l.operation = 'update' OR NULLIF(trim(l.name), '') IS NOT NULL) AND l.status_id IS NOT NULL THEN
+                                WHEN l.operation = 'update' OR NULLIF(trim(l.name), '') IS NOT NULL THEN
                                     jsonb_strip_nulls(
                                      (dt.warnings - %3$L::TEXT[]) ||
-                                     jsonb_build_object('legal_form_code_raw', CASE WHEN NULLIF(l.legal_form_code, '') IS NOT NULL AND l.resolved_legal_form_id IS NULL THEN l.legal_form_code ELSE NULL END) ||
-                                     jsonb_build_object('sector_code_raw', CASE WHEN NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
-                                     jsonb_build_object('unit_size_code_raw', CASE WHEN NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN l.unit_size_code ELSE NULL END) ||
+                                     jsonb_build_object('legal_form_code_raw', CASE WHEN NOT 'legal_form_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.legal_form_code, '') IS NOT NULL AND l.resolved_legal_form_id IS NULL THEN l.legal_form_code ELSE NULL END) ||
+                                     jsonb_build_object('sector_code_raw', CASE WHEN NOT 'sector_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
+                                     jsonb_build_object('unit_size_code_raw', CASE WHEN NOT 'unit_size_code_raw' = ANY (%5$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN l.unit_size_code ELSE NULL END) ||
                                      jsonb_build_object('birth_date_raw', CASE
                                          WHEN NULLIF(l.birth_date, '') IS NOT NULL AND l.birth_date_error_msg IS NOT NULL THEN l.birth_date
                                          ELSE NULL END) ||
@@ -231,8 +220,12 @@ BEGIN
         v_data_table_name,             -- %1$I
         v_error_keys_to_clear_arr,     -- %2$L
         v_warning_keys_arr,           -- %3$L
-        -- dbmsxy: under upsert an empty name cell would empty the stored name, which a unit needs.
-        'name_raw' = ANY (import.empty_cell_clear_columns(v_job))  -- %4$L
+        -- dbmsxy: under Empty clears an empty name cell would empty the stored name, which a unit needs.
+        v_job.empty_cells = 'upsert' AND EXISTS (
+            SELECT 1 FROM public.import_job_column AS jc
+             WHERE jc.job_id = v_job.id AND jc.use = 'used' AND jc.data_column = 'name_raw'),  -- %4$L
+        -- The columns this job clears (Empty clears): an unknown code in one of them refuses the row.
+        import.empty_cell_clear_columns(v_job)  -- %5$L
     );
 
     BEGIN

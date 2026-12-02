@@ -251,16 +251,16 @@ CALL pg_temp.review_then_process('import_426_lu_upsert_filled');
 \o
 
 \echo "426.7 analysis counts the stored values each job would clear, at review before processing"
-\echo "      (upsert: sector and birth_date of 426100007 = 2; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
+\echo "      (upsert: sector, birth_date and the empty status of 426100007 = 3; upsert without birth_date: sector of 426100008 = 1; filled: 0)"
 SELECT * FROM pg_temp.reviewed ORDER BY slug;
 
 \echo "426.8 patch and upsert from 2025-01-01: patch changes only unit_size, status stays passive;"
-\echo "      upsert empties sector and birth_date but keeps the required status; upsert without birth_date"
+\echo "      upsert empties sector and birth_date, and its empty status returns to the default (active); upsert without birth_date"
 \echo "      empties only sector; upsert with filled cells sets the new sector"
 SELECT * FROM pg_temp.lu_timeline('42610000') WHERE tax_ident IN ('426100006', '426100007', '426100008', '426100009');
 SELECT slug, state, error_count FROM public.import_job WHERE slug IN ('import_426_lu_patch', 'import_426_lu_upsert', 'import_426_lu_upsert_filled', 'import_426_lu_upsert_part') ORDER BY slug;
 
--- Establishments: 426200006 upsert, a blank birth_date is cleared and a blank status stays;
+-- Establishments: 426200006 upsert, a blank birth_date is cleared and a blank status returns to the default;
 -- 426200007 upsert without birth_date, the blank unit_size clears and birth_date keeps;
 -- 426200008 patch, a blank status stays passive.
 SELECT pg_temp.new_job('import_426_es_upsert', 'establishment_for_lu_job_provided', 'update_only', '2025-01-01');
@@ -287,12 +287,13 @@ INSERT INTO public.import_426_es_patch_upload (tax_ident, legal_unit_tax_ident, 
 CALL worker.process_tasks(p_queue => 'import');
 \o
 
-\echo "426.9 establishments: upsert empties birth_date (status stays), upsert without birth_date empties only unit_size, patch keeps a blank status"
+\echo "426.9 establishments: upsert empties birth_date (the empty status returns to active), upsert without birth_date empties only unit_size, patch keeps a blank status"
 SELECT * FROM pg_temp.es_timeline('42620000') WHERE tax_ident IN ('426200006', '426200007', '426200008');
 SELECT slug, state, error_count, empty_cells_cleared_count FROM public.import_job WHERE slug IN ('import_426_es_patch', 'import_426_es_upsert', 'import_426_es_upsert_part') ORDER BY slug;
 
 -- A row that reaches before the unit's first date and gives no status: the stretch the merge
--- adds takes the unit's stored status, not the default; the stored stretch keeps its values.
+-- adds takes the default status (the column default, owner 2026-12-01 14:09); the stored stretch
+-- keeps its values.
 SELECT pg_temp.new_job('import_426_lu_before', 'legal_unit_job_provided', 'insert_or_update', '2023-06-01');
 UPDATE public.import_job SET edit_comment = 'Test 426 before the unit existed' WHERE slug = 'import_426_lu_before';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
@@ -302,11 +303,11 @@ INSERT INTO public.import_426_lu_before_upload (tax_ident, name, unit_size_code)
 CALL worker.process_tasks(p_queue => 'import');
 \o
 
-\echo "426.10 a row from before the unit existed, without status: the added stretch takes the stored status"
-\echo "       (passive, not the default active); from 2024-01-01 only the name and unit_size it gives change"
+\echo "426.10 a row from before the unit existed, without status: the added stretch takes the default status"
+\echo "       (active, the column default; the stored stretch stays passive); from 2024-01-01 only the name and unit_size it gives change"
 SELECT * FROM pg_temp.lu_timeline('426100010');
 SELECT slug, state, error_count FROM public.import_job WHERE slug = 'import_426_lu_before';
-\echo "426.11 every stretch the job wrote, the one whose status was put back included, names this job's edit"
+\echo "426.11 every stretch the job wrote, the one it added included, names this job's edit"
 SELECT lu.valid_from, lu.valid_until, lu.edit_comment
   FROM public.legal_unit AS lu
   JOIN public.external_ident AS ei ON ei.legal_unit_id = lu.id AND ei.ident = '426100010'
