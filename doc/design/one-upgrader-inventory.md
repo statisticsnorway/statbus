@@ -93,7 +93,28 @@ target version's upgrader resumes from the marker.
 | watchdog.go | systemd watchdog pings; a Kubernetes liveness probe is the counterpart |
 | exec.go: backupDatabase, restoreDatabase (`docker run alpine rsync`) | not a job of its own: the copy becomes `upgrade.PrepareSnapshotDir` + rsync on mounted paths on both runtimes (the k8s upgrader already does this); on a server the data volume is mounted into the host process's view through a helper container, which is the only server-specific part |
 
+## Kubernetes-only, stays outside the interface
+
+| Piece | Why it stays |
+|---|---|
+| `sb k8s seal` / `apply` | install time: the site repository's sealed Secrets |
+| `sb k8s grants`, the Argo CD sync timeout check | install time: the GitOps grant or the file for the admin; tells the operator what is missing, since the upgrader has no channel to the cluster's operator |
+| db placement (the db follows the upgrader pod) | the chart's counterpart of one host |
+| liveness probe on the upgrader pod | the counterpart of the systemd watchdog |
+
+Inside the Git implementation, invisible to the upgrader: refresh after each
+push, ending a stuck Argo CD sync, replacing a db pod stuck on a broken image,
+rebasing on a person's push to the site repository.
+
+The pattern: each runtime keeps its install-time setup and its supervision of
+the upgrader (systemd unit or Deployment); everything during an upgrade goes
+through the one interface.
+
 ## The interface
+
+`Pivot` keeps the name doc/upgrade-timeline.md already uses for the binary
+swap; it names what both runtimes do (hand the rest of the upgrade to the
+target version's upgrader), not the server's way of doing it.
 
 ```go
 type Runtime interface {
