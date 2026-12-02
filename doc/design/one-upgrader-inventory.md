@@ -186,7 +186,7 @@ review:
 - `DataPaths()`: on a server pgdata is the database's Docker volume name,
   mounted into the copy's helper container (`docker run alpine rsync`).
 
-`selfUpdate` (service.go) has no callers and was not routed.
+`selfUpdate` (service.go) had no callers and was deleted.
 
 ## Risks seen in the inventory
 
