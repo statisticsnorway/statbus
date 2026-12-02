@@ -29,6 +29,12 @@ type Runtime interface {
 	// stage that failed, with the underlying error's text unchanged.
 	Apply(ctx context.Context, desired Desired) error
 
+	// Handover hands the rest of the upgrade to the target version's
+	// upgrader: it stages the target, runs plan.Commit, then moves control.
+	// It returns only on failure (a *handoverError naming the stage), or
+	// nil when this process has no successor to hand to.
+	Handover(ctx context.Context, plan HandoverPlan) error
+
 	// Logs returns the last lines of a service's output. On a failed read it
 	// returns whatever output was captured together with the error; a
 	// *logsCommandError marks a command that could not be constructed.
@@ -111,6 +117,53 @@ type dockerApply struct {
 	// (docker start), without starting its compose dependencies.
 	StartProxyContainer bool
 }
+
+// HandoverPlan is what Handover hands over to.
+type HandoverPlan struct {
+	Version   string // target display name
+	CommitSHA string // target commit
+	// Commit runs after the target is staged and before control moves: the
+	// upgrader's own work (marker phase, progress close), not the runtime's.
+	Commit func() error
+	// Docker holds the server procurement detail, kept byte-identical in
+	// step 2; the Git implementation ignores it.
+	Docker dockerHandover
+}
+
+// dockerProcure names how the server stages the target ./sb.
+type dockerProcure int
+
+const (
+	dockerProcureBuild   dockerProcure = iota // buildBinaryOnDisk: ./sb from the commit-tagged statbus-sb image
+	dockerProcureRelease                      // replaceBinaryOnDisk: ./sb from the release manifest
+)
+
+// dockerHandover is the server procurement detail of a HandoverPlan.
+type dockerHandover struct {
+	Procure  dockerProcure
+	Progress *ProgressLog
+	// ExecInline re-executes ./sb in place when not running under systemd;
+	// false returns nil there instead.
+	ExecInline bool
+}
+
+// handoverStage names where a Handover failed.
+type handoverStage int
+
+const (
+	handoverStageProcure  handoverStage = iota // staging the target failed
+	handoverStageCommit                        // plan.Commit failed
+	handoverStageTransfer                      // moving control failed
+)
+
+// handoverError is a Handover failure. Its text is the underlying error's.
+type handoverError struct {
+	stage handoverStage
+	err   error
+}
+
+func (e *handoverError) Error() string { return e.err.Error() }
+func (e *handoverError) Unwrap() error { return e.err }
 
 // applyStage names where an Apply call failed.
 type applyStage int
@@ -210,6 +263,9 @@ func (e *observeError) Unwrap() error { return e.err }
 type dockerRuntime struct {
 	projDir    string
 	removePath func(path string) error
+	// upgrader is the service whose binary procurement, systemd mode and
+	// inherited upgrade lock the server Handover uses.
+	upgrader *Service
 }
 
 // logsCommandError is a Logs failure to construct the command at all, as
@@ -224,7 +280,7 @@ func (e *logsCommandError) Unwrap() error { return e.err }
 // place in Runtime yet (listed under "Open for step 3" in
 // doc/design/one-upgrader-inventory.md).
 func (d *Service) docker() dockerRuntime {
-	return dockerRuntime{projDir: d.projDir, removePath: d.removePath}
+	return dockerRuntime{projDir: d.projDir, removePath: d.removePath, upgrader: d}
 }
 
 // runtime returns the Runtime the service drives. A Service with no runtime
