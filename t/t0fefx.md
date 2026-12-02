@@ -40,5 +40,6 @@ app/src/app/search/export/export-columns.ts (EXPORT_COLUMN_GROUPS, presets), exp
 
 
 Delegated 2026-12-02 18:43 to a worker in statbus_b (slot b, free after lizard). Owner 18:42: persons are not a unit column (they belong to the owner's person-handling work, linking persons to units with roles like owner); the establishment's legal unit identifier is not shown as a search column and may come out another way, no task yet.
+dfd74fa1a (statbus_b). Red: 3 new tests in export-columns.test.ts fail on 2e3d1f706 (tmp/test-t0fefx-red.log); green 139/139 in src/app/search, full jest 741/741. Real export via openExportStream as jorgen (slot db) + createLocalXlsxConverter: header ends ...postal_postplace,postal_region_code,postal_country_iso_2,...,status_code,unit_size_code,data_source_code,tag_path,employees,turnover; enterprise 7860 data_source_code='nlr,survey', LU 1 survey/postal_region_code=1/tag_path=t0fefx.child; xlsx sheet1 holds the same cells. Re-import of the 3 single-source LU rows through legal_unit_source_dates (job t0fefx_reimport3): finished 3/3 imported, errors {} on every row, data_source/tag/postal region resolved. Display-only columns unit_type, *_name are not import columns (dropped by upload column choice). Harness+seed in tmp/t0fefx-*.
 ## History
 - 2026-12-02T18:42 todo -> doing/active (take)
