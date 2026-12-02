@@ -33,3 +33,5 @@ Owner 2026-12-02 09:52 (relayed by hibiscus): fold the Edit-makes-a-custom-copy 
 ## Notes
 
 Owner 2026-12-02 13:07: pressing Edit on a row StatBus provides shows a small note at the top saying it makes a custom copy; on a row that is already custom, Edit just edits it.
+
+Owner 2026-12-02 13:20: once the trigger foundation is firm, the owner walks through the Edit interaction in the UI: Edit on a shipped row gives a copy to edit, with a small note at the top; Edit on a custom row edits it.
