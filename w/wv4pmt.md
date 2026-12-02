@@ -1,0 +1,35 @@
+---
+id: wv4pmt
+title: "A unit lists the data sources of the information it shows"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-02
+updated: 2026-12-02
+---
+
+## Goal
+Each unit's data sources are the sources of the values it shows: its own, plus those of the information taken up from other units.
+
+## Purpose
+Owner 2026-12-02: today a legal unit lists every source of its establishments and an enterprise every source below it, so most units show many sources. Listing only the sources of what a unit shows makes the list mean something and shortens it in most cases.
+
+## Principle
+A unit lists the data source of each value it shows. Its own values bring their own sources. A value taken up from another unit brings that value's source: a statistic summed (or taken by max: every value considered counts) from establishments into a legal unit, or from legal units into an enterprise, brings the sources of the statistic values that went in; what an enterprise shows from its primary legal unit (or primary establishment, without a legal unit), its name, activity, sector, address, brings those values' sources. A source of information the unit does not show is not listed. Sources are per value: legal_unit/establishment, activity, location, contact and stat_for_unit each carry data_source_id.
+
+## Details
+Today: public.timeline_legal_unit_def_for unions the legal unit's own sources (unit, activities, locations, contact, stat_for_unit) with array_distinct_concat of all its establishments' data_source_ids; public.timeline_enterprise_def unions every legal unit's and establishment's sources. Change: a legal unit takes from an establishment only the data_source_id of the stat_for_unit rows that the lu_es_rollup counts (establishments that exist and count in the period); an enterprise takes from a legal unit the sources of the stat values that roll up, and from the primary legal unit (or primary establishment) the sources of the values it shows. Search filter data_source_ids and the export follow from statistical_unit. Migration with doc/db regenerated; tests in SQL.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test: a legal unit with source A and two establishments, one with statistics from source B and one with only a name and address from source C; the legal unit lists A and B, not C. Red on the code before the change
+- [ ] In that test the enterprise lists the primary legal unit's sources of name, activity, sector and address, and the sources of every statistic value that rolls up to it, and no other
+- [ ] A statistic taken by max lists the sources of both values considered
+- [ ] The fast suite and the search filter by data source pass
+
+## Notes
