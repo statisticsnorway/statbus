@@ -441,7 +441,17 @@ func maintenanceFlagHostPath(projDir string) string { return maintenance.MarkerP
 // directory. The shared container repair fixes ownership without sudo.
 var ensureHostDirWritable = hostrepair.EnsureWritable
 
+// setMaintenance turns the maintenance page on or off through the upgrade's
+// Runtime (runtime.go). Call sites keep this name; the Docker runtime holds
+// the server implementation unchanged.
 func (d *Service) setMaintenance(active bool, content string) error {
+	return d.runtime().SetMaintenance(active, content)
+}
+
+// SetMaintenance is the server form of Runtime.SetMaintenance: it writes or
+// removes the maintenance marker.
+func (r dockerRuntime) SetMaintenance(active bool, content string) error {
+	d := r.d
 	// The marker is defined at maintenance.MarkerPath; while it exists Caddy
 	// serves the maintenance page with 503 for every page.
 	file := maintenanceFlagHostPath(d.projDir)
