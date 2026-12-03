@@ -52,6 +52,31 @@ func (g *GitRuntime) ImagesPublished(_ context.Context, tag string) bool {
 	return true
 }
 
+// QuiesceClients switches off the clients (worker, app, rest) that run,
+// in one commit, and waits until no pod of them is left.
+func (g *GitRuntime) QuiesceClients(ctx context.Context) ([]string, error) {
+	running, err := g.Observe(ctx, upgrade.ObserveQuery{})
+	if err != nil {
+		return nil, err
+	}
+	var stop []string
+	for _, svc := range []string{"worker", "app", "rest"} {
+		for _, s := range running {
+			if s.Service == svc {
+				stop = append(stop, svc)
+				break
+			}
+		}
+	}
+	if len(stop) == 0 {
+		return nil, nil
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Stop: stop}); err != nil {
+		return nil, err
+	}
+	return stop, nil
+}
+
 // ensureClone clones the site repository once; commit fetches before each
 // change.
 func (g *GitRuntime) ensureClone() error {
@@ -73,6 +98,12 @@ func (g *GitRuntime) SetMaintenance(on bool, _ string) error {
 
 // DataPaths are the data volume's pgdata/ and the snapshot volume, both
 // mounted into the upgrader pod.
+// StorageRoot is the db's data volume as mounted in this pod; images live
+// on the nodes, which the cluster manages.
+func (g *GitRuntime) StorageRoot(context.Context) (string, error) {
+	return g.DataDir, nil
+}
+
 func (g *GitRuntime) DataPaths() (pgdata, snapshots string) {
 	return g.PGDataDir(), g.snapshotRoot()
 }

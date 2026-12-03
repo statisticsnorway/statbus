@@ -356,3 +356,23 @@ func TestGitRuntimeImagesPublishedAsksTheSiteRegistry(t *testing.T) {
 		t.Fatal("app image missing, want not published")
 	}
 }
+
+// Before migrations the clients that run are switched off, and a second
+// call finds none left to stop.
+func TestGitRuntimeQuiesceClientsStopsTheRunningClients(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	ctx := context.Background()
+	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest"}, VerifyStoppedWithin: time.Second}); err != nil {
+		t.Fatal(err)
+	}
+	stopped, err := g.QuiesceClients(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(stopped, " ") != "worker app" || f.running["app"] || f.running["worker"] || !f.running["db"] {
+		t.Fatalf("stopped %v, running %v; want worker app stopped, db on", stopped, f.running)
+	}
+	if again, err := g.QuiesceClients(ctx); err != nil || len(again) != 0 {
+		t.Fatalf("second quiesce stopped %v (%v), want none", again, err)
+	}
+}
