@@ -1,7 +1,12 @@
 package k8s
 
 import (
+	"encoding/base64"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -37,6 +42,43 @@ func TestSplitRef(t *testing.T) {
 		h, r, tag, err := splitRef(ref)
 		if err != nil || [3]string{h, r, tag} != want {
 			t.Errorf("%s: %s %s %s %v", ref, h, r, tag, err)
+		}
+	}
+}
+
+// A private registry (Zot) answers Basic; the upgrader pod has the site's
+// image pull secret as its Docker config and sends those credentials.
+func TestImageExistsSendsDockerConfigCredentialsOnBasic(t *testing.T) {
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if u, p, ok := r.BasicAuth(); !ok || u != "site" || p != "pw" {
+			w.Header().Set("WWW-Authenticate", `Basic realm="zot"`)
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/manifests/aaaa1111") {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer ts.Close()
+	registryTransport = ts.Client().Transport
+	defer func() { registryTransport = nil }()
+	host := strings.TrimPrefix(ts.URL, "https://")
+	dir := t.TempDir()
+	t.Setenv("DOCKER_CONFIG", dir)
+	ref := host + "/ghcr/statisticsnorway/statbus-db:"
+	if _, err := ImageExists(ref + "aaaa1111"); err == nil {
+		t.Fatal("no credentials: want an error, not an answer")
+	}
+	auth := base64.StdEncoding.EncodeToString([]byte("site:pw"))
+	if err := os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"auths":{"`+host+`":{"auth":"`+auth+`"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for tag, want := range map[string]bool{"aaaa1111": true, "bbbb2222": false} {
+		got, err := ImageExists(ref + tag)
+		if err != nil || got != want {
+			t.Errorf("%s: exists=%v err=%v, want %v", tag, got, err, want)
 		}
 	}
 }
