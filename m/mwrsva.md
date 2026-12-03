@@ -21,13 +21,13 @@ worktree: "/Users/jhf/ssb/statbus_a"
 A --recreate upgrade ends with the API serving the new schema, in minutes, not 19.
 
 ## Purpose
-ck1crs 0-no-egress (2026-12-03, 15068b7f): after 'Recreating database from scratch ... ok' rest answered PGRST202 for public.auth_status (stale schema cache), and the recreate step took 00:20:12 -> 00:39:19.
+An upgrade with --recreate must leave a working site soon after it starts; a stale API or a 19-minute server build makes the upgrade look failed and blocks the operator.
 
 ## Principle
 Root cause first and reported to hibiscus before a fix; reproduce on a box with a same-sha recreate.
 
 ## Details
-Evidence tmp/ck1crs-recreate-upgrade-progress.log. Find whether rest gets NOTIFY pgrst / restart after recreate, which step takes the time, and whether it is new since rc.01.
+Seen in ck1crs 0-no-egress run 15068b7f (2026-12-03): after 'Recreating database from scratch ... ok' rest answered PGRST202 for public.auth_status, and the recreate step took 00:20:12 -> 00:39:19. Evidence tmp/ck1crs-recreate-upgrade-progress.log.
 
 ## Depends on
 
