@@ -4,7 +4,7 @@ title: "sb upgrade dismiss fails on a scheduled row (chk_upgrade_state_attribute
 state: todo
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
