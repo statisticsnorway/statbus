@@ -25,6 +25,10 @@
 # namespace statbus with the decrypted Secrets, the GitOps object pointing at
 # the site repository, the upgrader's grant and deploy key, and on argo the
 # Traefik postgres entrypoint.
+# One block, so bash reads it all before running: agents share this
+# checkout, and an edit to the file under a running site-up made bash read
+# a shifted line ("secretRef:: command not found", exit 127).
+{
 set -euo pipefail
 flavour=${1:?usage: site-up.sh <argo|flux> <site-dir> <version>}
 site=$(cd "${2:?site-dir}" && pwd)
@@ -220,3 +224,4 @@ for _ in $(seq 120); do
 done
 echo "site did not answer within 20 minutes; see kubectl -n $ns get pods" >&2
 exit 1
+}
