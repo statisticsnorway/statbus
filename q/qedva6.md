@@ -37,6 +37,7 @@ ops/lxd-fleet/fleet-busy.sh lines 6-7 and 24-28. Stopped guests do not block; th
 
 
 check 1: 2630627b7: test/install-recovery/README.md (Cost and prerequisites, read before using the host) states running non-candidate, non-manual-* guests block fleet drain 20 min, use guest.sh, stop between steps, delete when done; stopped still count toward pool floor
+landed 2630627 on master 2026-12-03: doc: a running guest not named for the candidate blocks fleet runs (qedva6)
 ## History
 - 2026-12-03T14:43 todo -> doing/active (take with ey4h3k)
 - 2026-12-03T14:43 doing/active -> done (done); was doing_since: 2026-12-03T14:43; doing_with: ey4h3k
