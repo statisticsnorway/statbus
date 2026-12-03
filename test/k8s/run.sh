@@ -5,7 +5,7 @@
 # broken at one point, and asserts the state the site must reach: the
 # version it runs, its data, and that it serves.
 #
-#   test/k8s/run.sh <argo|flux> <site-dir> <scenario> <from> <to>
+#   test/k8s/run.sh <argo|flux|partner> <site-dir> <scenario> <from> <to>
 #
 # Scenarios:
 #   happy-upgrade        <from> -> <to> succeeds; data kept; maintenance only
@@ -62,6 +62,8 @@ maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o jsonpath='{.d
 start_upgrade() {
     local sha
     sha=$(git -C "$root" rev-parse --verify -q "$1^{commit}" 2>/dev/null || echo "$1")
+    # K8S_GATE_START=ui schedules as the web UI does (ui-schedule.sh).
+    if [ "${K8S_GATE_START:-cli}" = ui ]; then "$root/test/k8s/ui-schedule.sh" "$flavour" "$site" "$sha" >> "$log" 2>&1; return; fi
     kubectl -n "$ns" exec deploy/upgrader -- sb upgrade apply "$sha" >> "$log" 2>&1
 }
 # upgrade_error VERSION: why the newest public.upgrade row for VERSION failed.
