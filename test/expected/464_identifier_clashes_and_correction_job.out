@@ -301,4 +301,74 @@ SELECT row_id, stat_ident_raw, tax_ident_raw, action, errors
       4 | S-ZETA         | 464000006     | use    | {}
 (4 rows)
 
+\echo "464.8 the demo file app/public/demo/identifier_correction_demo.csv, under Empty clears, on the first four demo legal units: a change, a swap and a removal"
+"464.8 the demo file app/public/demo/identifier_correction_demo.csv, under Empty clears, on the first four demo legal units: a change, a swap and a removal"
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+SELECT id, 'import_464_demo_lu', 'Test 464 demo legal units', 'Test 464', 'never'
+FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_demo_lu'),
+    p_column_names => ARRAY['valid_from', 'valid_to', 'stat_ident', 'tax_ident', 'name']);
+ columns_stated 
+----------------
+              5
+(1 row)
+
+INSERT INTO public.import_464_demo_lu_upload (valid_from, valid_to, stat_ident, tax_ident, name) VALUES
+    ('2024-01-01', 'infinity', '1', '2212760144', 'NILE PEARL WATER'),
+    ('2024-01-01', 'infinity', '2', '2812760140', 'EQUATOR GLOBE SOLUTIONS'),
+    ('2024-01-01', 'infinity', '3', '2212760084', 'EQUATOR CIRCLE CONSTRUCTION'),
+    ('2024-01-01', 'infinity', '4', '2612760138', 'LIRA FRESH FRUIT EXPORTERS');
+CALL worker.process_tasks(p_queue => 'import');
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review, empty_cells)
+SELECT id, 'import_464_demo', 'Test 464 demo correction', 'Test 464', 'never', 'upsert'
+FROM public.import_definition WHERE slug = 'identifier_correction';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_demo'),
+    p_column_names => ARRAY['failed_row', 'unit_type', 'name', 'stat_ident', 'tax_ident_existing', 'tax_ident_upload', 'tax_ident', 'notes']);
+ columns_stated 
+----------------
+              8
+(1 row)
+
+\copy public.import_464_demo_upload(failed_row, unit_type, name, stat_ident, tax_ident_existing, tax_ident_upload, tax_ident, notes) FROM 'app/public/demo/identifier_correction_demo.csv' WITH (FORMAT csv, HEADER true);
+CALL worker.process_tasks(p_queue => 'import');
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+SELECT row_id, action, errors FROM public.import_464_demo_data ORDER BY row_id;
+ row_id | action | errors 
+--------+--------+--------
+      1 | use    | {}
+      2 | use    | {}
+      3 | use    | {}
+      4 | use    | {}
+(4 rows)
+
+SELECT DISTINCT lu.name, eit.code, ei.ident
+  FROM public.external_ident AS ei
+  JOIN public.external_ident_type AS eit ON eit.id = ei.type_id
+  JOIN public.legal_unit AS lu ON lu.id = ei.legal_unit_id
+ WHERE lu.name IN ('NILE PEARL WATER', 'EQUATOR GLOBE SOLUTIONS', 'EQUATOR CIRCLE CONSTRUCTION', 'LIRA FRESH FRUIT EXPORTERS')
+ ORDER BY lu.name, eit.code;
+            name             |    code    |   ident    
+-----------------------------+------------+------------
+ EQUATOR CIRCLE CONSTRUCTION | stat_ident | 3
+ EQUATOR CIRCLE CONSTRUCTION | tax_ident  | 2812760140
+ EQUATOR GLOBE SOLUTIONS     | stat_ident | 2
+ EQUATOR GLOBE SOLUTIONS     | tax_ident  | 2212760084
+ LIRA FRESH FRUIT EXPORTERS  | stat_ident | 4
+ NILE PEARL WATER            | stat_ident | 1
+ NILE PEARL WATER            | tax_ident  | 2212760999
+(7 rows)
+
+SELECT DISTINCT lu.name, un.notes FROM public.unit_notes AS un JOIN public.legal_unit AS lu ON lu.id = un.legal_unit_id
+ WHERE lu.name IN ('NILE PEARL WATER', 'EQUATOR GLOBE SOLUTIONS', 'EQUATOR CIRCLE CONSTRUCTION', 'LIRA FRESH FRUIT EXPORTERS')
+ ORDER BY lu.name;
+            name             |                                                                              notes                                                                              
+-----------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ EQUATOR CIRCLE CONSTRUCTION | tax_ident 2212760084 → 2812760140: Swapped with EQUATOR GLOBE SOLUTIONS: mixed up when first registered.
+ EQUATOR GLOBE SOLUTIONS     | tax_ident 2812760140 → 2212760084: Swapped with EQUATOR CIRCLE CONSTRUCTION: mixed up when first registered.
+ LIRA FRESH FRUIT EXPORTERS  | tax_ident 2612760138 removed: The tax_ident belonged to another company: removed until the register confirms the right one (needs Empty clears under Advanced).
+ NILE PEARL WATER            | tax_ident 2212760144 → 2212760999: New tax number from the register letter of 2025.
+(4 rows)
+
 ROLLBACK;
