@@ -43,7 +43,8 @@ type Upgrade struct {
 	// read-only window.
 	DB func(ctx context.Context) (*pgx.Conn, error)
 
-	noGrant bool // the GitOps object answered 403; logged once
+	noGrant bool   // the GitOps object answered 403; logged once
+	pushed  string // the last revision this upgrader pushed: the desired state
 }
 
 // PGDataDir is PostgreSQL's directory on the data volume (PGDATA in db.yaml).
@@ -63,9 +64,10 @@ type GitOps interface {
 	// Applied reports whether revision is applied and healthy, and a
 	// one-line state for the log.
 	Applied(revision string) (bool, string, error)
-	// Unstick ends a sync that waits on resources that will never become
-	// healthy, so the next commit can be applied.
-	Unstick() error
+	// Unstick ends a sync still running on a revision other than desired
+	// (one that waits on resources that will never become healthy), so the
+	// desired commit can be applied; it returns the revision it ended.
+	Unstick(desired string) (string, error)
 }
 
 // setRunning writes running.<svc> in values-site.yaml.
@@ -216,7 +218,11 @@ func (u *Upgrade) commit(msg string, change func() error) (string, error) {
 		}
 		if _, err := u.git("push", "-q", "origin", "HEAD"); err == nil {
 			u.refresh()
-			return u.git("rev-parse", "HEAD")
+			rev, err := u.git("rev-parse", "HEAD")
+			if err == nil {
+				u.pushed = rev
+			}
+			return rev, err
 		} else {
 			u.logf("Push attempt %d rejected (%v); fetching again", attempt, err)
 		}
@@ -237,6 +243,30 @@ func (u *Upgrade) noteNoGrant() {
 		u.noGrant = true
 		u.logf("No grant on the GitOps object: waiting for the tool's own poll, judging from namespace %s", u.Namespace)
 	}
+}
+
+// unstick ends a sync the GitOps tool still runs on a revision this
+// upgrader no longer wants (the docs' "end a stuck sync", the upgrader's
+// grant): without it, on a site with no sync timeout, a hook that never ends
+// holds every later commit. It reports whether the wait should stop asking:
+// a sync was ended, or there is no grant to end one with.
+func (u *Upgrade) unstick() bool {
+	if u.pushed == "" {
+		return false
+	}
+	ended, err := u.GitOps.Unstick(u.pushed)
+	switch {
+	case forbidden(err):
+		u.noteNoGrant()
+		return true
+	case err != nil:
+		u.logf("Unstick: %v (checking again)", err)
+		return false
+	case ended != "":
+		u.logf("Ended the GitOps tool's sync of %.8s: it was still running while %.8s is the desired state", ended, u.pushed)
+		return true
+	}
+	return false
 }
 
 // refresh asks the tool to read the repository now; called after every

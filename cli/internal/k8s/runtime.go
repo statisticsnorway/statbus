@@ -426,6 +426,7 @@ func (g *GitRuntime) await(parent context.Context, what string, services []strin
 	defer cancel()
 	done := g.waitRunning(services, on)
 	last := ""
+	unstuck := false
 	for n := 0; ; n++ {
 		ok, state, err := done()
 		if err == nil && ok {
@@ -438,6 +439,9 @@ func (g *GitRuntime) await(parent context.Context, what string, services []strin
 		}
 		if n%2 == 1 {
 			g.refresh()
+			if !unstuck {
+				unstuck = g.unstick()
+			}
 		}
 		if ctx.Err() != nil {
 			// The caller's context ended (the process is stopping) before the
