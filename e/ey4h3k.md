@@ -1,15 +1,20 @@
 ---
 id: ey4h3k
 title: "Fast Tests: a late trigger for an older commit cancels the newest commit's run"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["kestrel"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzj"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T14:02"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "pipeline-fixes"
+worktree: "/Users/jhf/ssb/statbus_k"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ fast-tests.yaml jobs 'pg_regress fast suite' (line ~308) and 'import speed tests
 - [ ] A push sequence where an older commit's Images finishes after a newer one's leaves a green or red Fast Tests run whose exercised-sha is the newest commit
 
 ## Notes
+
+
+## History
+- 2026-12-03T14:02 todo -> doing/active (take)
