@@ -10988,6 +10988,11 @@ func (d *Service) recordInProgressFailure(ctx context.Context, id int, errMsg st
 	}
 }
 
+// recreateDatabaseTarget is the ./dev.sh target --recreate runs: the database
+// recreated on the images this upgrade pulled. It never builds images on the
+// server (mwrsva: building took 19 minutes and replaced the published image).
+const recreateDatabaseTarget = "recreate-database-from-images"
+
 // applyNewSbUpgrading runs the upgrade steps that require the target binary's
 // compiled code: config generate → docker pull → db up → waitForDBHealth →
 // reconnect → persist final backup_path → migrate → app/worker/rest up →
@@ -11271,7 +11276,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 		err := func() error {
 			progress.setDeferGating(true)
 			defer progress.setDeferGating(false)
-			return runCommandToLog(projDir, 30*time.Minute, progress.File(), "recreate-database", progress.bump, "./dev.sh", "recreate-database-from-images")
+			return runCommandToLog(projDir, 30*time.Minute, progress.File(), "recreate-database", progress.bump, "./dev.sh", recreateDatabaseTarget)
 		}()
 		if err != nil {
 			if errors.Is(err, ErrCommandTimeout) {

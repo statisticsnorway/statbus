@@ -371,13 +371,8 @@ func runSeedRestoreCmd(cmd *cobra.Command, args []string) error {
 	if err := normalizeAllSequences(projDir, dbName); err != nil {
 		return fmt.Errorf("normalize sequences: %w", err)
 	}
-
-	// The schema appears here, so PostgREST is told here (mwrsva). A restore
-	// that leaves no migration to apply would otherwise leave PostgREST serving
-	// the schema it cached before the restore; migrate's own NOTIFY fires only
-	// when it applies something.
-	if _, err := migrate.QueryDB(projDir, dbName, "NOTIFY pgrst, 'reload config'; NOTIFY pgrst, 'reload schema';"); err != nil {
-		return fmt.Errorf("tell PostgREST to reload its schema after the seed restore: %w", err)
+	if err := reloadPostgrest(projDir, dbName); err != nil {
+		return err
 	}
 
 	fmt.Printf("Seed restored to %s (migration %s)\n", dbName, meta.MigrationVersion)
@@ -837,4 +832,16 @@ func init() {
 	seedCmd.AddCommand(seedStatusCmd)
 
 	dbCmd.AddCommand(seedCmd)
+}
+
+// reloadPostgrest tells PostgREST, which listens on dbName, to reload its
+// config and schema. A seed restore calls it because the schema appears there
+// (mwrsva): a restore that leaves no migration to apply would otherwise leave
+// PostgREST serving the schema it cached before the restore, since migrate's
+// own NOTIFY fires only when it applies something.
+func reloadPostgrest(projDir, dbName string) error {
+	if _, err := migrate.QueryDB(projDir, dbName, "NOTIFY pgrst, 'reload config'; NOTIFY pgrst, 'reload schema';"); err != nil {
+		return fmt.Errorf("tell PostgREST to reload its schema after the seed restore: %w", err)
+	}
+	return nil
 }
