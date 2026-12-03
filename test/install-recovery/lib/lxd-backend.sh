@@ -240,8 +240,12 @@ LXD_POOL=${LXD_POOL:-statbus-test}
 LXD_INSTALL_FLOOR_BYTES=${LXD_INSTALL_FLOOR_BYTES:-$((20 * 1024 * 1024 * 1024))}
 # Pure parser: free bytes from `lxc storage info POOL --bytes` on stdin.
 _lxd_pool_free_bytes() {
+    # LXD prints the values quoted (space used: "9124302848"). Each must be all
+    # digits once the quotes are stripped, else the pool is unreadable (exit 1).
     awk -F': *' '/^ *space used:/ {u=$2} /^ *total space:/ {t=$2}
-        END { if (u == "" || t == "") exit 1; printf "%d\n", t - u }'
+        END { gsub(/"/, "", u); gsub(/"/, "", t)
+              if (u !~ /^[0-9]+$/ || t !~ /^[0-9]+$/) exit 1
+              printf "%d\n", t - u }'
 }
 # Free GiB on the pool now, or "unknown" when LXD cannot say. Diagnostic only.
 _lxd_pool_free_gib() {

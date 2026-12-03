@@ -64,7 +64,7 @@ grep -Fxq 'prune other candidate base s2-base-a1876753-installed-v2026-09-2-stan
 echo 'PASS: commit-pair run deletes other commits'"'"' stopped bases and names them in its log'
 
 # 3. Pool floor.
-storage_info() { printf 'info:\n  description: ""\n  driver: btrfs\n  name: statbus-test\n  space used: %s\n  total space: %s\n' "$1" "$2"; }
+storage_info() { printf 'info:\n  description: ""\n  driver: btrfs\n  name: statbus-test\n  space used: "%s"\n  total space: "%s"\n' "$1" "$2"; }
 gib=$((1024 * 1024 * 1024))
 _lxd_host() { [ "$*" = "lxc storage info statbus-test --bytes" ] || return 1; storage_info "$USED" "$((60 * gib))"; }
 USED=$((44 * gib))
@@ -75,6 +75,9 @@ _lxd_require_pool_floor 2>/dev/null || fail "44 GiB free failed the floor"
 [ "$(_lxd_pool_free_gib)" = 44 ] || fail "pool free GiB: $(_lxd_pool_free_gib)"
 _lxd_host() { return 1; }
 [ "$(_lxd_pool_free_gib)" = unknown ] || fail "unreadable pool not reported unknown"
+_lxd_host() { printf '  space used: ""\n  total space: "64424509440"\n'; }
+if msg=$(_lxd_require_pool_floor 2>&1); then fail "non-numeric space used passed the floor"; fi
+grep -q 'could not read free space of LXD pool statbus-test' <<< "$msg" || fail "non-numeric pool value not reported unreadable: $msg"
 echo 'PASS: pool floor refuses below 20 GiB, naming the pool free space'
 
 # 4. Driver order: pool floor fails before any base build or fork.
