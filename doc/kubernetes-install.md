@@ -171,7 +171,9 @@ kubeconfig; [`ops/k8s/namespace-admin-kubeconfig.sh`](../ops/k8s/namespace-admin
 makes one). The cluster administrator does, once: the GitOps tool's objects
 for the site (Install step 4), the node prerequisites (registry trust,
 AppArmor check), the Kube API address for `egressProxy.upgraderEgress`,
-and grants three things: Traefik route objects in the namespace
+and grants up to three things (the Traefik routes Role only when the site
+administrator applies the chart directly; under Argo CD or Flux the tool's
+controller creates the routes, as the rehearsal showed): Traefik route objects in the namespace
 ([`ops/k8s/namespace-site-grants.yaml`](../ops/k8s/namespace-site-grants.yaml)),
 the Traefik `postgres` entrypoint
 ([`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml)),
