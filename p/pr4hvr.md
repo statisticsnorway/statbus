@@ -32,7 +32,7 @@ Pool statbus-test is a 60 GiB btrfs loop on root@135.181.102.178, whose / has ab
 ## Depends on
 
 ## Acceptance
-- [ ] A fleet run alongside an arc run on the same candidate completes with no scenario failing on the install's disk floor
+- [x] A fleet run alongside an arc run on the same candidate completes with no scenario failing on the install's disk floor
 - [ ] When the pool cannot give a new guest the floor, the slot waits or the run fails naming the pool's free space, before the guest's install starts
 
 ## Notes
@@ -42,5 +42,6 @@ df0450e6: ops/lxd-fleet/pool.sh holds pool name, floor, parser; slot claim (admi
 landed df0450e on master 2026-12-03: lxd: slot acquire waits for pool room; statbus-test pool sized 140 GiB in up.sh…
 Pool grown 06:32 via ops/lxd-fleet/up.sh at df0450e6 on idle host (0 running guests): statbus-test total 64424509440 -> 150323855360 bytes (60 -> 140 GiB), used 28.5 GB; host / 185G avail. Logs statbus_b/tmp/pr4hvr-up.log, pr4hvr-pool-{before,after}.log. Check 1 pending hibiscus's chain (arcs then fleet on df0450e6).
 Live check running: arcs 47052921744 + fleet 47056484921 together on df0450e6, pool 140 GiB. First fleet 47052961538 never forked (stale-marker wait, whejy4).
+check 1: Arcs 47052921744 (39/39) and fleet 47056484921 (29/29 PASS) ran together on df0450e6, pool 140 GiB; no scenario failed on the install's disk floor (no 'Only N GB free' in the artifact tmp/df0450e6-fleet/).
 ## History
 - 2026-12-03T06:22 todo -> doing/active (take)
