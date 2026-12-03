@@ -162,6 +162,14 @@ func (u *Upgrade) resume(f *upgrade.UpgradeFlag) int {
 	return 0
 }
 
+// Steps before the handover, recorded in the marker's Step so a resumed
+// run knows which desired state it reached.
+const (
+	stepServicesOff = "services-off"
+	stepDBOff       = "db-off"
+	stepSnapshot    = "snapshot"
+)
+
 func (u *Upgrade) step(f *upgrade.UpgradeFlag, s string) error {
 	f.Step = s
 	u.logf("Step %s", s)
@@ -171,27 +179,27 @@ func (u *Upgrade) step(f *upgrade.UpgradeFlag, s string) error {
 func (u *Upgrade) preSwap(f *upgrade.UpgradeFlag) error {
 	switch f.Step {
 	case "":
-		if err := u.step(f, k8s.StepServicesOff); err != nil {
+		if err := u.step(f, stepServicesOff); err != nil {
 			return err
 		}
 		fallthrough
-	case k8s.StepServicesOff:
+	case stepServicesOff:
 		if err := u.compose(append([]string{"stop"}, AppServices...)...); err != nil {
 			return err
 		}
-		if err := u.step(f, k8s.StepDBOff); err != nil {
+		if err := u.step(f, stepDBOff); err != nil {
 			return err
 		}
 		fallthrough
-	case k8s.StepDBOff:
+	case stepDBOff:
 		if err := u.compose("stop", "db"); err != nil {
 			return err
 		}
-		if err := u.step(f, k8s.StepSnapshot); err != nil {
+		if err := u.step(f, stepSnapshot); err != nil {
 			return err
 		}
 		fallthrough
-	case k8s.StepSnapshot:
+	case stepSnapshot:
 		began := time.Now()
 		path, err := u.snapshot()
 		if err != nil {

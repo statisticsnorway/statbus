@@ -13,7 +13,7 @@ Others on request.
 | Compose service | Kubernetes object | Notes |
 |---|---|---|
 | db | StatefulSet `db` (PVC `db-data`) | PostgreSQL itself is the main process; follows the upgrader pod's node |
-| (upgrader) | Deployment `upgrader` (PVCs `db-data`, `db-snapshots`) | `sb k8s upgrader-serve` from the db image: where sb runs, as on a server's host. Never switched off; migrates the database at install and in each upgrade |
+| (upgrader) | Deployment `upgrader` (PVCs `db-data`, `db-snapshots`) | `sb upgrade service` from the db image: where sb runs, as on a server's host. Never switched off; migrates the database at install and in each upgrade |
 | rest | Deployment `rest` | PostgREST image taken from `docker-compose.rest.yml` |
 | app | Deployment `app` | |
 | worker | Deployment `worker` | |

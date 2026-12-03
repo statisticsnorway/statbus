@@ -8,10 +8,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -142,14 +140,17 @@ from the same repository, or by ./sb k8s helm for a cluster without one.`,
 	},
 }
 
+// The upgrader pod's settings, from the chart's environment
+// (helm/statbus/templates/upgrader.yaml); useKubernetesRuntime reads the
+// ones the chart sets at each start.
 var (
-	k8sUpgradeRepo     string
-	k8sUpgradeGitOps   string
-	k8sUpgradeTimeout  time.Duration
-	k8sUpgradeSiteURL  string
-	k8sUpgradeRegistry string
-	k8sUpgradeSource   string
-	k8sUpgradeDataDir  string
+	k8sUpgradeRepo     = os.Getenv("STATBUS_SITE_REPO")                                // site repository URL (ssh://...)
+	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")                             // GitOps tool that applies the site repository: argocd or flux
+	k8sUpgradeTimeout  = 20 * time.Minute                                              // longest wait for the new version to be applied and migrated
+	k8sUpgradeSiteURL  = os.Getenv("SITE_URL")                                         // the site's public URL (maintenance page check)
+	k8sUpgradeRegistry = envOr("STATBUS_REGISTRY", "ghcr.io/statisticsnorway")         // registry of the StatBus images (chart value registry)
+	k8sUpgradeSource   = "https://codeload.github.com/statisticsnorway/statbus/tar.gz" // <source>/<version> is a tar.gz of the StatBus repository (the chart of a version)
+	k8sUpgradeDataDir  = "/var/lib/postgresql/data"                                    // the db's data volume as mounted in the pod (pgdata/ and statbus-tmp/)
 )
 
 func envOr(key, def string) string {
@@ -270,50 +271,6 @@ func k8sInstallStep(u *k8s.Upgrade) error {
 	}
 	fmt.Println("Database at this version (migrate up done)")
 	return nil
-}
-
-var k8sUpgraderServeCmd = &cobra.Command{
-	Use:   "upgrader-serve",
-	Short: "The upgrader pod's main process: finish any interrupted upgrade, then wait",
-	Long: `The upgrader pod runs this. At start it finishes an upgrade or rollback
-an earlier upgrader pod recorded on the backup volume (the upgrade commit
-replaces the upgrader pod, so this is how every upgrade ends). Then it
-waits; upgrades run through sb upgrade service.`,
-	Annotations: map[string]string{"freshness_probe": "true"},
-	Args:        cobra.NoArgs,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		u, err := k8sUpgrader()
-		if err != nil {
-			return err
-		}
-		if err := u.Resume(); err != nil {
-			// Logged, not fatal: a restart loop would not finish it
-			// either. The operator reads the log and re-runs.
-			fmt.Fprintf(os.Stderr, "Resuming the upgrade failed: %v\n", err)
-		} else if err := k8sInstallStep(u); err != nil {
-			fmt.Fprintf(os.Stderr, "Install step failed: %v\n", err)
-		}
-		fmt.Println("Upgrader ready")
-		// Idle until the pod stops; upgrades run in `kubectl exec` beside it.
-		sig := make(chan os.Signal, 1)
-		signal.Notify(sig, syscall.SIGTERM, syscall.SIGINT)
-		<-sig
-		return nil
-	},
-}
-
-func init() {
-	for _, c := range []*cobra.Command{k8sUpgraderServeCmd} {
-		f := c.Flags()
-		f.StringVar(&k8sUpgradeRepo, "repo", os.Getenv("STATBUS_SITE_REPO"), "site repository URL (ssh://...)")
-		f.StringVar(&k8sUpgradeGitOps, "gitops", envOr("STATBUS_GITOPS", "argocd"), "GitOps tool that applies the site repository: argocd or flux")
-		f.DurationVar(&k8sUpgradeTimeout, "timeout", 20*time.Minute, "longest wait for the new version to be applied and migrated")
-		f.StringVar(&k8sUpgradeSiteURL, "site-url", os.Getenv("SITE_URL"), "the site's public URL (maintenance page check)")
-		f.StringVar(&k8sUpgradeRegistry, "registry", envOr("STATBUS_REGISTRY", "ghcr.io/statisticsnorway"), "registry of the StatBus images (the chart value registry, passed as STATBUS_REGISTRY)")
-		f.StringVar(&k8sUpgradeSource, "source", "https://codeload.github.com/statisticsnorway/statbus/tar.gz", "where the chart of a version is fetched: <source>/<version> is a tar.gz of the StatBus repository")
-		f.StringVar(&k8sUpgradeDataDir, "data-dir", "/var/lib/postgresql/data", "the db's data volume as mounted in this pod (pgdata/ and statbus-tmp/)")
-	}
-	k8sCmd.AddCommand(k8sUpgraderServeCmd)
 }
 
 var (
