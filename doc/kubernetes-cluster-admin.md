@@ -75,8 +75,9 @@ If this prints any line, PostgreSQL's signals between its own processes are
 being denied. Seen on Ubuntu 26.04.1, kernel 7.0, k3s v1.37.2.
 
 **Send back:** "AppArmor denials: yes or no". With "yes", the StatBus
-administrator sets `appArmorProfiles: {db: Unconfined}` for the database pod
-only. Every other pod keeps `RuntimeDefault`.
+administrator sets `Unconfined` in `appArmorProfiles` for the db, upgrader,
+app and worker pods, whose processes signal each other. Proxy and egress
+keep `RuntimeDefault`.
 
 ## Checklist to return
 
