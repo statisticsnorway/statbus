@@ -166,7 +166,9 @@ func loadServices(ctx context.Context, projDir string) (map[string]map[string]st
 // endpoint (STATBUS_DB_HOST/PORT), so .env is stored unchanged.
 func projectFiles(projDir string) (map[string]string, error) {
 	files := map[string]string{}
-	for _, rel := range []string{".env", ".env.credentials", ".users.yml"} {
+	// .env.config too: sb in the upgrader pod reads it as on a server
+	// (DEPLOYMENT_SLOT_CODE for the scheduled backup, trusted signers).
+	for _, rel := range []string{".env.config", ".env", ".env.credentials", ".users.yml"} {
 		data, err := os.ReadFile(filepath.Join(projDir, rel))
 		if os.IsNotExist(err) && rel == ".users.yml" {
 			continue
