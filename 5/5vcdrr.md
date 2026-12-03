@@ -36,7 +36,7 @@ Fixed in 21a25ef3e (ensureRegisterTargetLocal in cli/internal/upgrade/service.go
 
 ## Acceptance
 - [x] Go test TestRegisterTargetLocal_FetchesUnfetchedReleaseTag fails without the fix and passes with it
-- [ ] The LXD fleet of the RC that carries 21a25ef3e passes 0-https-only-egress
+- [x] The LXD fleet of the RC that carries 21a25ef3e passes 0-https-only-egress
 
 ## Notes
 
@@ -45,6 +45,7 @@ check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red witho
 
 check 1: 21a25ef3e: TestRegisterTargetLocal_FetchesUnfetchedReleaseTag red without the tag case (tmp/regfetch-red.log), green with it; Go Test CI green on 21a25ef3e
 Seen by hare 2026-12-02 on the manual box: ./sb upgrade register refuses a 9-character commit id (cd47eedcc); it accepts only the full id or exactly 8 characters. A unique prefix of any length from 7 up, like git, is what an operator copies from the page or git log.
+check 2: rc.04 (v2026.12.2-rc.04 at d10e913d6, carries 21a25ef3e) LXD fleet 47029526158: 0-https-only-egress PASS; fleet 29/29 PASS. Artifact statbus_test/tmp/rc04-fleet/0-https-only-egress.log
 ## History
 - 2026-12-02T17:29 todo -> doing/active (take)
 - 2026-12-02T17:29 doing/active -> doing/waiting (wait)
