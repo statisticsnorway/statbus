@@ -66,6 +66,12 @@ bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null || fail "si
 touch "$FLEET_ACTIVE_DIR/v2026-09-3-rc-16.1-arcs-9"
 bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null && fail "older candidate marker ignored"
 FLEET_NOW=$(( $(date +%s) + 100000 )) bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null || fail "stale marker blocked"
+# whejy4: liveness comes from the writer. The waiter (which has gh) passes the
+# run ids it found finished; a marker of such a run no longer blocks, while a
+# marker of a run still in progress (not passed) keeps the box busy.
+bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 1 >/dev/null || fail "marker of a finished (cancelled) run blocked"
+msg=$(bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 2) && fail "marker of an in-progress run ignored"
+grep -q 'foreign marker: v2026-09-3-rc-16.1-arcs-9 (run 1)' <<< "$msg" || fail "busy marker not named with its run: $msg"
 rm "$FLEET_ACTIVE_DIR/v2026-09-3-rc-16.1-arcs-9"
 export LXC_LIST_CMD="printf 's2-v2026-09-3-rc-16-x,RUNNING\n'"
 bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null && fail "foreign running guest ignored"

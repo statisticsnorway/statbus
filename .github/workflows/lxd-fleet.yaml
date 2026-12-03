@@ -64,6 +64,8 @@ jobs:
       - name: Wait only for a DIFFERENT candidate on the box (bounded 20 minutes)
         id: drain
         if: steps.freshness.outputs.superseded != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           exec > >(tee "$LXD_FLEET_ARTIFACT_DIR/drain.log") 2>&1
@@ -76,13 +78,24 @@ jobs:
           # STATBUS-425 M4: this candidate's smoke and arc jobs run on the box
           # AT THE SAME TIME as these faults. Only another candidate's live
           # marker/guest (younger than the stale bound) or a hardening pass
-          # is waited for (ops/lxd-fleet/fleet-busy.sh).
+          # is waited for (ops/lxd-fleet/fleet-busy.sh). whejy4: a marker's run
+          # that gh reports completed (e.g. cancelled before marker removal) is
+          # passed back as finished and no longer blocks.
+          finished=""
           for attempt in $(seq 1 120); do
-            if ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 "root@$ip" \
-                "bash -s -- $safe" < ops/lxd-fleet/fleet-busy.sh 2>/dev/null; then
+            if out=$(ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 "root@$ip" \
+                "bash -s -- $safe $finished" < ops/lxd-fleet/fleet-busy.sh 2>/dev/null); then
               echo 'No other candidate on the box.'
               exit 0
             fi
+            echo "$out"
+            recheck=false
+            for run in $(sed -n 's/^foreign marker: .* (run \([0-9][0-9]*\))$/\1/p' <<< "$out" | sort -u); do
+              status=$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json status --jq .status 2>/dev/null || true)
+              echo "marker run $run status: ${status:-unknown, age bound applies}"
+              if [ "$status" = completed ]; then finished="$finished $run"; recheck=true; fi
+            done
+            [ "$recheck" = false ] || continue
             if [ "$attempt" -eq 120 ]; then
               echo '::error title=LXD fleet occupied::another candidate did not leave the box within 20 minutes'
               exit 1
