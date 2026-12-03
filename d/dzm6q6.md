@@ -7,7 +7,7 @@ priority: "high"
 assignee: ["hibiscus"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzf"
+rank: "zzzzzzzzzzze"
 created: 2026-12-02
 updated: 2026-12-02
 dropped_reason: "Owner 2026-12-02 20:59: not needed. On both runtimes one number (DB_MEM_LIMIT) drives both the container limit and the Postgres settings; on Kubernetes the chart's db.memory becomes that number (3rpv14 check 10). Reading the cgroup would change server startup for a case the design rules out."
