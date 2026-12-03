@@ -7,7 +7,7 @@ priority: ""
 assignee: ["ident-editor"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzt"
+rank: "zzzzzzzzzzzq"
 created: 2026-12-03
 updated: 2026-12-03
 model: "claude-opus-5-5"
