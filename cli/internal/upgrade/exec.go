@@ -3,6 +3,7 @@ package upgrade
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
@@ -2472,4 +2473,32 @@ func (r dockerRuntime) DumpsDir() string { return dbdump.DumpsDir(r.projDir) }
 // DumpDatabase runs pg_dump in the db container (dbdump.DumpDatabase).
 func (r dockerRuntime) DumpDatabase(context.Context) (string, error) {
 	return dbdump.DumpDatabase(r.projDir)
+}
+
+// RenderedServingImages renders the compose model of the working tree
+// (docker compose --profile all config) and reads each serving service's
+// image.
+func (r dockerRuntime) RenderedServingImages(ctx context.Context) (map[string]string, error) {
+	cmd, buildErr := commandContext(ctx, r.projDir, "docker", "compose", "--profile", fullServiceComposeProfile, "config", "--format", "json")
+	if buildErr != nil {
+		return nil, fmt.Errorf("construct restored source compose config command: %v", buildErr)
+	}
+	prepareCmd(cmd)
+	out, stderr, err := commandOutputWithStderr(cmd)
+	if err != nil {
+		return nil, fmt.Errorf("render restored source compose config: %v (stderr: %s)", err, stderr)
+	}
+	var rendered sourceComposeConfig
+	if err := json.Unmarshal(out, &rendered); err != nil {
+		return nil, fmt.Errorf("parse restored source compose config: %v", err)
+	}
+	expected := make(map[string]string, len(sourceServingServices))
+	for _, service := range sourceServingServices {
+		reference := strings.TrimSpace(rendered.Services[service].Image)
+		if reference == "" {
+			return nil, fmt.Errorf("restored source compose config has no image for %s", service)
+		}
+		expected[service] = reference
+	}
+	return expected, nil
 }

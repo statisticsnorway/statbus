@@ -131,6 +131,35 @@ func (g *GitRuntime) DumpDatabase(context.Context) (string, error) {
 	})
 }
 
+// RenderedServingImages reads each serving service's image from its
+// Deployment's pod template: what the GitOps tool applied from the site
+// repository, whether or not the service runs (running: false only sets
+// replicas to 0).
+func (g *GitRuntime) RenderedServingImages(context.Context) (map[string]string, error) {
+	images := map[string]string{}
+	for _, svc := range []string{"app", "worker", "rest", "proxy"} {
+		var d struct {
+			Spec struct {
+				Template struct {
+					Spec struct {
+						Containers []struct {
+							Image string `json:"image"`
+						} `json:"containers"`
+					} `json:"spec"`
+				} `json:"template"`
+			} `json:"spec"`
+		}
+		if err := g.Kube.Get(fmt.Sprintf("/apis/apps/v1/namespaces/%s/deployments/%s", g.Namespace, svc), &d); err != nil {
+			return nil, fmt.Errorf("read the %s Deployment: %v", svc, err)
+		}
+		if len(d.Spec.Template.Spec.Containers) == 0 || d.Spec.Template.Spec.Containers[0].Image == "" {
+			return nil, fmt.Errorf("the %s Deployment names no image", svc)
+		}
+		images[svc] = d.Spec.Template.Spec.Containers[0].Image
+	}
+	return images, nil
+}
+
 // ensureClone clones the site repository once; commit fetches before each
 // change.
 func (g *GitRuntime) ensureClone() error {

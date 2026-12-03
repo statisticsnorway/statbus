@@ -10130,8 +10130,7 @@ func (r dockerRuntime) dockerImageReferenceID(ctx context.Context, reference str
 // name HEAD. Capture uses this raw model as corroboration because installer
 // inline dispatch can check out Target while the generated environment still
 // renders the running Source references.
-// Docker-only, step 3: image identity; Git impl decides what at-target means
-// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+// The runtime renders the model (Runtime.RenderedServingImages).
 func (d *Service) sourceServingRenderedImageReferences(ctx context.Context) (map[string]string, string, error) {
 	shaOut, err := runCommandOutput(d.projDir, "git", "rev-parse", "--short=8", "HEAD")
 	if err != nil {
@@ -10142,26 +10141,9 @@ func (d *Service) sourceServingRenderedImageReferences(ctx context.Context) (map
 		return nil, "", &sourceServingEraUnknownError{Detail: fmt.Sprintf("restored source commit tag %q is not an eight-character git SHA", sourceTag)}
 	}
 
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "--profile", fullServiceComposeProfile, "config", "--format", "json")
-	if buildErr != nil {
-		return nil, "", &sourceServingEraUnknownError{Detail: fmt.Sprintf("construct restored source compose config command: %v", buildErr)}
-	}
-	prepareCmd(cmd)
-	out, stderr, err := commandOutputWithStderr(cmd)
+	expected, err := d.runtime().RenderedServingImages(ctx)
 	if err != nil {
-		return nil, "", &sourceServingEraUnknownError{Detail: fmt.Sprintf("render restored source compose config: %v (stderr: %s)", err, stderr)}
-	}
-	var rendered sourceComposeConfig
-	if err := json.Unmarshal(out, &rendered); err != nil {
-		return nil, "", &sourceServingEraUnknownError{Detail: fmt.Sprintf("parse restored source compose config: %v", err)}
-	}
-	expected := make(map[string]string, len(sourceServingServices))
-	for _, service := range sourceServingServices {
-		reference := strings.TrimSpace(rendered.Services[service].Image)
-		if reference == "" {
-			return nil, "", &sourceServingEraUnknownError{Detail: fmt.Sprintf("restored source compose config has no image for %s", service)}
-		}
-		expected[service] = reference
+		return nil, "", &sourceServingEraUnknownError{Detail: err.Error()}
 	}
 	return expected, sourceTag, nil
 }
