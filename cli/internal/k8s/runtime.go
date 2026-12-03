@@ -421,8 +421,8 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 // repository's version) or off (no pod left), reacting to each change of
 // the first unsettled workload through a Kubernetes watch, and asking the
 // GitOps tool to read the repository again while it waits.
-func (g *GitRuntime) await(ctx context.Context, what string, services []string, on bool, timeout time.Duration) error {
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+func (g *GitRuntime) await(parent context.Context, what string, services []string, on bool, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	done := g.waitRunning(services, on)
 	last := ""
@@ -440,7 +440,13 @@ func (g *GitRuntime) await(ctx context.Context, what string, services []string, 
 			g.refresh()
 		}
 		if ctx.Err() != nil {
-			return fmt.Errorf("%s: not applied within %s (last: %s %v)", what, timeout, state, err)
+			// The caller's context ended (the process is stopping) before the
+			// timeout: say so and wrap its error, so a caller can tell a stop from
+			// a workload that never settled.
+			if parent.Err() != nil {
+				return fmt.Errorf("%s: stopped while waiting (last: %s %v): %w", what, state, err, parent.Err())
+			}
+			return fmt.Errorf("%s: not applied within %s (last: %s %v): %w", what, timeout, state, err, ctx.Err())
 		}
 		svc := pendingService(state, services)
 		if werr := g.Kube.AwaitChange(ctx, workloadPath(g.Namespace, svc)); werr != nil && ctx.Err() == nil {
