@@ -33,10 +33,11 @@ ops/lxd-fleet/fleet-busy.sh lines 6-7 and 24-28. Stopped guests do not block; th
 ## Depends on
 
 ## Acceptance
-- [ ] The LXD fleet host guide states that a running guest not named for the candidate blocks fleet runs, and to stop or delete manual guests between steps
+- [x] The LXD fleet host guide states that a running guest not named for the candidate blocks fleet runs, and to stop or delete manual guests between steps
 
 ## Notes
 
 
+check 1: 2630627b7: test/install-recovery/README.md (Cost and prerequisites, read before using the host) states running non-candidate, non-manual-* guests block fleet drain 20 min, use guest.sh, stop between steps, delete when done; stopped still count toward pool floor
 ## History
 - 2026-12-03T14:43 todo -> doing/active (take with ey4h3k)
