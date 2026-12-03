@@ -81,3 +81,5 @@ parrot 05:06: gate-driven fixes, all on feat/k8s-prototype. Each commit's full s
 run.sh: settles on the row state; preconditions are no scheduled row and no marker; missing-images asserts the server contract (held scheduled, images building); unsigned uses a signed-off fixture with images; happy asserts the backup.
 Dismissing a scheduled row fails: filed qat9qb.
 Six gates are now running on argo and flux at 59bcd37a; fixtures happy 41b7169f, failing 6e3ce527, no-images b3564f42, unsigned 48939281. The stale parked markers on both test boxes were moved aside to /statbus/tmp/c1b7dx-cleared/.
+
+S3.6-S3.9 step (calf): sb install in the upgrader pod has no Kubernetes repair path yet (install code has no Runtime); recovery guidance on Kubernetes (GitRuntime.InstallCommand) names kubectl -n <ns> exec deploy/upgrader -- ./sb install and says plainly it cannot repair yet. Make sb install repair in the pod, then drop the 'not yet' wording.
