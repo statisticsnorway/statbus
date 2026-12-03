@@ -43,5 +43,6 @@ Held state captured on flux before reset: tmp/rh79ga-flux/ in /Users/jhf/ssb/sta
 
 
 Local on master (not pushed): be9bf4919 fix + unit tests (RED before: the test reproduced 'ROLLBACK_FAILED_DB_RESTORE ... context canceled'; GREEN after; go test ./... ok). 19bcf880c arc postswap-rollback-stop (stall the restore, systemctl stop, release, start: expects rolled_back, maintenance off, /rest 200, data identical). The Docker run needs pushed refs + images; waiting on the reviewer.
+landed df426c6 on master 2026-12-03: test(install-recovery): arc postswap-rollback-stop (rh79ga)
 ## History
 - 2026-12-03T14:51 todo -> doing/active (take)
