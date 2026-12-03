@@ -33,12 +33,13 @@ Marker format: <safe-tag>.<run-id>-<job>-<pid>. Wait step: 'Wait only for a DIFF
 ## Depends on
 
 ## Acceptance
-- [ ] A selftest with a marker whose run is completed/cancelled reports not busy, red before the fix and green after
+- [x] A selftest with a marker whose run is completed/cancelled reports not busy, red before the fix and green after
 - [ ] A selftest with a marker whose run is in_progress still reports busy
 - [ ] A real cancelled fleet or smoke run on the LXD host leaves no marker that blocks the next candidate's run
 
 ## Notes
 
 
+check 1: 4717665: lxd-admission-test marker of cancelled run 1 passed as finished -> not busy; red before fix 'FAIL: marker of a finished (cancelled) run blocked', green after
 ## History
 - 2026-12-03T14:32 todo -> doing/active (take with ey4h3k)
