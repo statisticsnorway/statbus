@@ -63,10 +63,13 @@ objects/*.sops.json       Secrets, SOPS-encrypted for the age recipient
 .sops.yaml                the age recipient
 ```
 
-Chart values a site may set in `values-site.yaml` (defaults in
-`helm/statbus/values.yaml`): `registry`, `imagePullSecrets`,
-`imagePullPolicy`, `appArmorProfile`, `db.storage`, `db.storageClass`, `db.shmSize`,
-`db.backupStorage`, `proxy.serviceType`, `proxy.dataStorage`.
+Chart values a site may set in `values-site.yaml` (defaults and comments
+in `helm/statbus/values.yaml`): `registry`, `dockerHubRegistry`,
+`imagePullSecrets`, `registryCA`, `imagePullPolicy`, `appArmorProfile`,
+`appArmorProfiles`, `db.memory`, `db.storage`, `db.storageClass`,
+`db.shmSize`, `db.backupStorage`, `proxy.serviceType`, `proxy.dataStorage`,
+`upgrader` (`enabled`, `repo`, `gitops`, `siteURL`), `traefikPassthrough`
+(Traefik in front, with `proxy.serviceType: ClusterIP`), `egressProxy`.
 `commitShort` and `postgrestImage` are written by `sb k8s seal`.
 
 AppArmor: every StatBus pod runs under the container runtime's profiles
@@ -116,9 +119,24 @@ and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'
    SOPS_AGE_KEY_FILE=~/age.key ./sb k8s apply site -n statbus
    ```
 
+   Then the Secrets the site repository does not carry, in the namespace:
+
+   ```sh
+   # The upgrader's push access to the site repository.
+   kubectl -n statbus create secret generic statbus-site-deploy-key \
+     --from-file=identity=deploy_key --from-file=known_hosts=known_hosts
+   # Only with a site registry (values registry/imagePullSecrets/registryCA):
+   kubectl -n statbus create secret docker-registry statbus-registry \
+     --docker-server=harbor.example.org --docker-username='robot$statbus' --docker-password=...
+   kubectl -n statbus create configmap statbus-registry-ca --from-file=ca.crt=registry-ca.crt
+   ```
+
 4. Point the GitOps tool at the site repository, path `chart`, values file
    `../values-site.yaml` (Argo CD `helm.valueFiles`, Flux HelmRelease
-   `valuesFiles`). It deploys the upgrader pod and db; the first upgrader
+   `valuesFiles`). These objects live in the tool's namespace: with
+   namespace-only rights, the cluster administrator applies them. For Argo
+   CD: [`ops/k8s/argocd-site.yaml`](../ops/k8s/argocd-site.yaml) (the
+   Application, with the repository credentials and host key it names). It deploys the upgrader pod and db; the first upgrader
    pod runs `sb migrate up` and `sb users create` on the empty database,
    as `sb install` does on a server, then the site answers.
 
@@ -148,8 +166,12 @@ and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'
 ## Namespace-only access
 
 A site administrator with the `admin` role in one namespace can install and
-run StatBus (verified on k3s). The cluster administrator grants three things
-once: Traefik route objects in the namespace
+run StatBus (verified on k3s, rehearsal 2026-12-03 with a ServiceAccount
+kubeconfig; [`ops/k8s/namespace-admin-kubeconfig.sh`](../ops/k8s/namespace-admin-kubeconfig.sh)
+makes one). The cluster administrator does, once: the GitOps tool's objects
+for the site (Install step 4), the node prerequisites (registry trust,
+AppArmor check), the Kube API address for `egressProxy.upgraderEgress`,
+and grants three things: Traefik route objects in the namespace
 ([`ops/k8s/namespace-site-grants.yaml`](../ops/k8s/namespace-site-grants.yaml)),
 the Traefik `postgres` entrypoint
 ([`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml)),
@@ -169,8 +191,11 @@ runs pod `egress` (tinyproxy, image `statbus-egress`) and NetworkPolicies:
   refusal;
 - the upgrader additionally reaches what `egressProxy.upgraderEgress` lists
   (NetworkPolicy egress rules by address): the Kube API, the site repository
-  and the registry. Required with the upgrader. Find the Kube API with
-  `kubectl get endpoints kubernetes -n default`.
+  and the registry. Required with the upgrader. The Kube API's address
+  and port come from the cluster administrator
+  (`kubectl get endpoints kubernetes -n default`, which namespace-only
+  rights cannot read); allow the `kubernetes` Service address
+  (`$KUBERNETES_SERVICE_HOST`, port 443) too.
 
 App, worker, proxy and upgrader get `HTTPS_PROXY=http://egress:8888`;
 `NO_PROXY` keeps in-cluster names, the Kube API and the registry host
@@ -231,6 +256,12 @@ and the pull secret, once:
 `kubectl -n statbus create secret docker-registry statbus-registry --docker-server=harbor.example.org --docker-username='robot$statbus' --docker-password=...`.
 With `egressProxy.enabled`, add Harbor's address to `upgraderEgress`: the
 upgrader checks the target's images there before an upgrade.
+
+Nodes without internet also pull the cluster's own components (Argo CD,
+Flux, Traefik) through the mirror: Argo CD's images are `imagePullPolicy:
+Always`, so a restart (as after the sync timeout change in Install step 5)
+fails with ImagePullBackOff unless quay.io is mirrored too. That is the
+cluster administrator's mirror configuration, outside StatBus.
 
 Our test boxes use Zot the same way (`ops/k8s/zot-up.sh`: on-demand sync of
 `ghcr.io/statisticsnorway/**` under `ghcr/` and Docker Hub under
