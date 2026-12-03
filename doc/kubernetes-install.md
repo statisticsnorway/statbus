@@ -324,3 +324,11 @@ makes the next one resume from the marker. The snapshot is
 `pre-upgrade-active` on volume `db-snapshots`. Each step is a commit, so
 Git
 history of the site repository is the record of what ran when.
+
+A database pod that never becomes ready (for example `ImagePullBackOff`
+after a wrong `registry` value) blocks the fix: the database is a
+StatefulSet, and its rolling update waits for the current pod to be
+ready before it replaces it, so the corrected image is not applied.
+After the GitOps tool shows the corrected revision, delete the pod
+(`kubectl -n <namespace> delete pod db-0`); the StatefulSet recreates it
+from the corrected template.
