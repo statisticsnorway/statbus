@@ -70,3 +70,14 @@ parrot: 0da36e20a verifyArtifacts uses Runtime.ImagesPublished (pod has no docke
 parrot: 2fba5fa13 registry checks use the site's pull secret (Docker config; Basic for Zot, token for ghcr). Argo re-site at 8abe03694 running.
 
 check 8: 8abe03694 removed k8sUpgradeCmd and its docs; go test ./... 26 ok, only STATBUS350 (5y6670)
+
+parrot 05:06: gate-driven fixes, all on feat/k8s-prototype. Each commit's full suite is green except STATBUS350.
+- registry from STATBUS_REGISTRY (6dfa5add5)
+- upstream probe through HTTPS_PROXY (ebcd11d1f) and of the configured registry (df4dd01e7)
+- disk check and quiesce through the Runtime (61c5583ec)
+- kubelet imageID normalised to sha256 (e8e6c24ac)
+- scheduled backup through the Runtime, pg_dump in the pod onto the snapshot volume (2efb7519f)
+- source-era rendered images through the Runtime (59bcd37ad, the last Docker call in Service)
+run.sh: settles on the row state; preconditions are no scheduled row and no marker; missing-images asserts the server contract (held scheduled, images building); unsigned uses a signed-off fixture with images; happy asserts the backup.
+Dismissing a scheduled row fails: filed qat9qb.
+Six gates are now running on argo and flux at 59bcd37a; fixtures happy 41b7169f, failing 6e3ce527, no-images b3564f42, unsigned 48939281. The stale parked markers on both test boxes were moved aside to /statbus/tmp/c1b7dx-cleared/.
