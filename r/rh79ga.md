@@ -1,7 +1,7 @@
 ---
 id: rh79ga
 title: "Shutdown during rollback is recorded as ROLLBACK_FAILED_DB_RESTORE"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["calf"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T14:51"
-stage: "review"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_c"
-review_by: "rabbit"
-review_since: "2026-12-03T20:43"
+done_at: "2026-12-03T20:43"
 ---
 
 ## Goal
@@ -52,7 +49,9 @@ landed 435f20e on master 2026-12-03: fix(upgrade): a stop during the rollback is
 check 2: Docker GREEN: upgrade-arc-harness run 47156182871 at 435f20ec4, arc postswap-rollback-stop PASS. systemctl --user stop (SIGTERM) while the rollback restore was parked; marker stayed step=rollback with no rollback_failure_code; the unit restart finished it: row rolled_back 24s after restart, maintenance off, /rest/rpc/auth_status 200, clean-slate fingerprint post-rollback == post-A, demo counts match; no manual step. RED before the fix: run 47143059309 at 7582ceeb6 (marker rollback-restore-failed, 'docker compose ps -a: context canceled'). Log: tmp/arc-47156182871/all.log
 Check 1 (k8s, flux+argo) stays open: runs after rh79ga is rebased into feat/k8s-prototype (k8s paused).
 check 1: Counted run 2026-12-03 20:11-20:37, FROM 863a72af9 (feat/k8s-prototype, rh79ga rebased in), run.sh/gates.sh c228a9c35, failing fixture b0ab01a8: killed-during-rollback PASS on flux (20:28:52) and argo (20:37:10): 'a new upgrader pod finished the interrupted rollback'; gates.sh end-state judge clean: row rolled_back, maintenance data empty, read-only off, all pods 1/1, site serving, no manual step (tmp/k8s-counted-2011-summary.txt, tmp/k8s-gate/{flux,argo}-killed-during-rollback-b0ab01a8.log). run.sh deletes the pod on 'Returning the site to the source version'. The earlier window (pod deleted on 'Restoring database from', mid restore) was walked by hand on flux at 19:33 (863a72af9 -> 875933bc, 368 MB pad): dying pod recorded no failure, successor and source upgrader finished: row 5 rolled_back, probe and pad restored, maintenance off, read-only off, 200, zero manual steps (tmp/journal-k8s-walk.md 19:33, tmp/k8s-walk-kdr-1932/). That walk needed c998a0709+4577fafda (handover is not a death).
+Reflection (open, 2026-12-03, calf): The rule 'Docker behaviour stays byte-identical except for intended fixes' plus 'one ladder' guided me well. Gap: nothing told me that a k8s rollback hands over to the source's upgrader mid-rollback, so the death-history budget silently counted that planned replacement as a death; I found it only by walking the kill point by hand after the fix.
 ## History
 - 2026-12-03T14:51 todo -> doing/active (take)
 - 2026-12-03T20:43 doing/active -> doing/review (review: calf ticked the last own check)
 - 2026-12-03T20:43 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-03T20:43 doing/review -> done (done); was doing_since: 2026-12-03T14:51; review_by: rabbit; review_since: 2026-12-03T20:43
