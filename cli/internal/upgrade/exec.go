@@ -856,11 +856,10 @@ func (d *Service) backupDatabase(progress *ProgressLog, stamp string) (databaseB
 		return databaseBackup{}, err
 	}
 
-	// rsync from named Docker volume into the syncing dir via a lightweight
-	// container. DB must be stopped before this point for a consistent
-	// backup. No sudo needed — the container runs as root and can read
-	// postgres-owned files.
-	volumeName := d.dbVolumeName()
+	// rsync from the database's data into the syncing dir (Runtime.SnapshotData:
+	// on a server a lightweight container over the named Docker volume). DB must
+	// be stopped before this point for a consistent backup. No sudo needed: the
+	// container runs as root and can read postgres-owned files.
 
 	// Heartbeat wrapper. Raw rsync stdout is streamed via progress.File()
 	// (bypasses progress.Write, which is where the unified emitHeartbeat
@@ -913,12 +912,7 @@ func (d *Service) backupDatabase(progress *ProgressLog, stamp string) (databaseB
 	)
 	// rsync's short summary goes to stderr so the existing bounded capture
 	// retains it without changing streamed logs, timeouts or rollback behavior.
-	rsyncStats, rsyncErr := runCommandToLogCapture(d.projDir, 10*time.Minute, progress.File(), "rsync", nil,
-		"docker", "run", "--rm",
-		"-v", volumeName+":/source:ro",
-		"-v", syncingDir+":/backup",
-		"alpine", "sh", "-c", rsyncShell,
-	)
+	rsyncStats, rsyncErr := d.runtime().SnapshotData(progress.File(), syncingDir, rsyncShell)
 	if rsyncErr != nil {
 		close(rsyncDone) // stop the heartbeat ticker
 		// Leave the syncing dir in place — it is the incremental base the next
@@ -1112,7 +1106,6 @@ func (d *Service) restoreDatabase(progress *ProgressLog, backupPath string) erro
 			ErrRollbackDBRestore, backupPath, statErr)
 	}
 	backupDir := backupPath
-	volumeName := d.dbVolumeName()
 	progress.Write("Restoring database from %s ...", homeRelativePath(backupDir))
 
 	// Harness-only stall site (STATBUS-031 RED proof): parks the restore here,
@@ -1126,12 +1119,7 @@ func (d *Service) restoreDatabase(progress *ProgressLog, backupPath string) erro
 	inject.StallHere("restore-db-stall-watchdog")
 
 	restoreStart := time.Now()
-	if err := runCommandToLog(d.projDir, RestoreDBTimeout, progress.File(), "rsync", nil,
-		"docker", "run", "--rm",
-		"-v", backupDir+":/source:ro",
-		"-v", volumeName+":/dest",
-		"alpine", "sh", "-c", "apk add --no-cache rsync >/dev/null 2>&1 && rsync -a --delete --exclude=/"+operatorConfigSnapshotDirName+"/ /source/ /dest/",
-	); err != nil {
+	if err := d.runtime().RestoreData(progress.File(), backupDir); err != nil {
 		progress.Write("Restoring database from %s ... failed: %v", homeRelativePath(backupDir), err)
 		return fmt.Errorf("%s: %w", ErrRollbackDBRestore, err)
 	}
@@ -2502,3 +2490,29 @@ func (r dockerRuntime) RenderedServingImages(ctx context.Context) (map[string]st
 	}
 	return expected, nil
 }
+
+// SnapshotData copies the database volume into dest with an alpine helper
+// container running rsyncShell (rsync --stats to stderr, then chown/chmod to
+// the deploy user); it returns the captured stderr tail.
+func (r dockerRuntime) SnapshotData(out io.Writer, dest, rsyncShell string) (string, error) {
+	return runCommandToLogCapture(r.projDir, 10*time.Minute, out, "rsync", nil,
+		"docker", "run", "--rm",
+		"-v", r.dbVolumeName()+":/source:ro",
+		"-v", dest+":/backup",
+		"alpine", "sh", "-c", rsyncShell,
+	)
+}
+
+// RestoreData makes the database volume equal to source (an alpine helper
+// container running rsync), leaving out the operator configuration snapshot.
+func (r dockerRuntime) RestoreData(out io.Writer, source string) error {
+	return runCommandToLog(r.projDir, RestoreDBTimeout, out, "rsync", nil,
+		"docker", "run", "--rm",
+		"-v", source+":/source:ro",
+		"-v", r.dbVolumeName()+":/dest",
+		"alpine", "sh", "-c", "apk add --no-cache rsync >/dev/null 2>&1 && rsync -a --delete --exclude=/"+operatorConfigSnapshotDirName+"/ /source/ /dest/",
+	)
+}
+
+// InspectServicesCommand: docker compose ps -a lists stopped containers too.
+func (r dockerRuntime) InspectServicesCommand() string { return "docker compose ps -a" }

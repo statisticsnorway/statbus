@@ -2333,7 +2333,7 @@ func (d *Service) recoverFromFlag(ctx context.Context) (err error) {
 	// (runningAsService=false) and is the only deliberate retry entry.
 	if (flag.Phase == PhaseRollbackSchemaFloorFailed || flag.Phase == PhaseRollbackClientsLive || flag.Phase == PhaseRollbackRestoreFailed) && d.runningAsService {
 		if flag.Phase == PhaseRollbackClientsLive {
-			logRecover("ROLLBACK_FAILED_SERVICES_NOT_STOPPED: upgrade %d remains closed because app/worker/rest was observed live during database-only rollback recovery. The recovery pass attempted to stop and verify them; inspect docker compose ps -a, stop any remaining clients, then run %s. (marker classification: %s; detail: %s)", flag.ID, d.installCommand(), flag.RollbackFailureCode, flag.RollbackFailure)
+			logRecover("ROLLBACK_FAILED_SERVICES_NOT_STOPPED: upgrade %d remains closed because app/worker/rest was observed live during database-only rollback recovery. The recovery pass attempted to stop and verify them; inspect %s, stop any remaining clients, then run %s. (marker classification: %s; detail: %s)", flag.ID, d.runtime().InspectServicesCommand(), d.installCommand(), flag.RollbackFailureCode, flag.RollbackFailure)
 			return nil
 		}
 		if flag.Phase == PhaseRollbackRestoreFailed {
@@ -13544,7 +13544,7 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 			progress.Write("ROLLBACK_FAILED_SERVICES_NOT_STOPPED")
 			progress.Write("The database snapshot was restored, but application clients were observed live during held-closed schema-floor recovery: %v", clientsLiveErr)
 			progress.Write("The durable rollback marker records whether containment stopped and positively verified app, worker, and rest. HTTP maintenance and SQL read-only remain active.")
-			progress.Write("Inspect docker compose ps -a, stop any remaining clients, then run: %s", d.installCommand())
+			progress.Write("Inspect %s, stop any remaining clients, then run: %s", d.runtime().InspectServicesCommand(), d.installCommand())
 			return true, nil
 		}
 		if rollbackStopped(ctx, dbRestoreErr) {

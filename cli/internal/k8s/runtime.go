@@ -1,10 +1,12 @@
 package k8s
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -175,6 +177,42 @@ func (g *GitRuntime) resolveConfigDigest(ref string) (string, error) {
 		return g.ImageConfigDigest(ref)
 	}
 	return ImageConfigDigest(ref, goruntime.GOARCH)
+}
+
+// SnapshotData copies pgdata/ (the data volume mounted in this pod) into
+// dest with rsync, the database stopped; the pod runs as the files' owner,
+// so no ownership hand-over follows. It returns rsync's output with --stats.
+func (g *GitRuntime) SnapshotData(out io.Writer, dest, _ string) (string, error) {
+	return runRsync(out, 10*time.Minute, "-a", "--delete", "--stats", g.PGDataDir()+"/", dest+"/")
+}
+
+// RestoreData makes pgdata/ equal to source with rsync, leaving out the
+// operator configuration snapshot. statbus-tmp/ (the marker) sits beside
+// pgdata/ and is not touched.
+func (g *GitRuntime) RestoreData(out io.Writer, source string) error {
+	_, err := runRsync(out, upgrade.RestoreDBTimeout, "-a", "--delete", "--exclude=/"+upgrade.OperatorConfigSnapshotDir+"/", source+"/", g.PGDataDir()+"/")
+	return err
+}
+
+// runRsync bounds the copy as the server's helper container is bounded
+// (snapshot 10 minutes, restore RestoreDBTimeout).
+func runRsync(out io.Writer, timeout time.Duration, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	var buf bytes.Buffer
+	cmd := exec.CommandContext(ctx, "rsync", args...)
+	cmd.Stdout = io.MultiWriter(out, &buf)
+	cmd.Stderr = io.MultiWriter(out, &buf)
+	if err := cmd.Run(); err != nil {
+		return buf.String(), fmt.Errorf("rsync %s: %v: %s", strings.Join(args, " "), err, strings.TrimSpace(buf.String()))
+	}
+	return buf.String(), nil
+}
+
+// InspectServicesCommand lists the site's workloads and pods, scaled-down
+// ones included.
+func (g *GitRuntime) InspectServicesCommand() string {
+	return "kubectl -n " + g.Namespace + " get deployments,statefulsets,pods"
 }
 
 // RenderedServingImages reads each serving service's image from its

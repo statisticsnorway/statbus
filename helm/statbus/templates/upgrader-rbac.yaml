@@ -24,6 +24,17 @@ rules:
   - apiGroups: [apps]
     resources: [deployments, statefulsets]
     verbs: [get]
+  # Waiters react to the workload changing (Kube.AwaitChange): a watch
+  # with fieldSelector metadata.name=<name>, which resourceNames authorizes
+  # (proven on k3s v1.37: a named watch of app passes, of worker is refused).
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [app, worker, rest, proxy, upgrader]
+    verbs: [watch]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    resourceNames: [db]
+    verbs: [watch]
   - apiGroups: [""]
     resources: [configmaps]
     resourceNames: [statbus-maintenance]
