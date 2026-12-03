@@ -99,3 +99,5 @@ Partner gap (with the quiesce question, for the owner): on argo 13:16, after an 
 13:21 failed-migration walked clean on flux (0299df4a -> a490147c, zero manual): restore, schema floor replay, Git back, previous version served, read-only and maintenance off. Next: driver on argo for the four known gates; killed-after-commit and killed-during-rollback walked by hand on flux first.
 
 killed-during-rollback walk on flux RED: a pod delete after the restore was persisted as ROLLBACK_FAILED_DB_RESTORE (ctx cancel on SIGTERM), and the successor holds. Filed rh79ga. The k8s await now reports the stop honestly (59406c183).
+
+Confirmation run at 0299df4a (not counted): flux 5/5, argo 4/5. argo missing-images failed on a reused fixture (row aged past manifestTimeout, product right). killed-during-rollback is red on rh79ga. Driver, site-up and fixtures are committed as test/k8s/gates.sh, gate-site.sh and gate-fixtures.sh (9da9d351c). The counted run uses committed copies at the tip after rh79ga is rebased in. Next after that: the UI gate on argo with the ns-admin kubeconfig.
