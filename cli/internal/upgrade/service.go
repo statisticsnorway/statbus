@@ -1608,6 +1608,13 @@ func routeHeldRecoveryFlag(flag UpgradeFlag) recoveryRoute {
 	if flag.Step == StepRollback {
 		return recoveryRouteRollback
 	}
+	// The held rollback phases are written only by a rollback
+	// (persistRollbackHold): their direction is rollback even when a marker
+	// lost its Step (an un-park before 1395y7 cleared it).
+	switch flag.Phase {
+	case PhaseRollbackRestoreFailed, PhaseRollbackSchemaFloorFailed, PhaseRollbackClientsLive:
+		return recoveryRouteRollback
+	}
 	return recoveryRouteObservedState
 }
 
@@ -1621,7 +1628,8 @@ func (d *Service) markStep(step string) {
 	}
 }
 
-// ClearFlagStepHistory zeroes the on-disk flag's Step + PriorDeathStep
+// ClearFlagStepHistory zeroes the on-disk flag's PriorDeathStep and its Step,
+// except Step rollback, which is the rollback's direction and stays
 // (STATBUS-044 comment #6, architect F2). It is the flag-side companion to the
 // row-side UnparkByID: a deliberate ./sb install un-park resets recovery_attempts
 // in the row, but the flag's frozen death history survives on disk — so the very
@@ -1645,7 +1653,14 @@ func (d *Service) ClearFlagStepHistory() error {
 	if flag == nil || flag.Holder != HolderService {
 		return nil // no service-held flag → nothing to clear
 	}
-	flag.Step = ""
+	// Step rollback is the rollback's durable direction (routeHeldRecoveryFlag),
+	// not death history: keep it, so the granted attempt continues the rollback
+	// rather than falling to phase routing (a held rollback-* phase would stop
+	// at FLAG_PHASE_UNKNOWN, hug 1395y7). Clearing PriorDeathStep still gives
+	// that attempt a clean history.
+	if flag.Step != StepRollback {
+		flag.Step = ""
+	}
 	flag.PriorDeathStep = ""
 	lock, lerr := acquireFlock(d.projDir, *flag) // atomically replaces the flag with the cleared fields
 	if lerr != nil {
