@@ -153,6 +153,9 @@ probe_kept() { [ "$(db "select v from public.k8s_gate_probe")" = "$scenario befo
 
 [ "$(running_version)" = "$from" ] || fail "site runs $(running_version), scenario needs $from"
 [ -z "$(state_file)" ] || fail "an upgrade is recorded in the upgrader pod before the scenario: $(state_file | tr -d '\n' | cut -c1-300)"
+for s in app worker rest; do
+    [ "$(kubectl -n "$ns" get deploy "$s" -o jsonpath='{.status.readyReplicas}')" = 1 ] || fail "$s is not serving before the scenario"
+done
 [ -z "$(db "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")" ] || fail "an upgrade is already scheduled: $(db "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")"
 say "start: $scenario on $flavour, $from -> $to, site https://$domain"
 probe_before
