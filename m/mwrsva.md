@@ -1,15 +1,20 @@
 ---
 id: mwrsva
 title: "Recreate upgrade serves a stale API schema and takes 19 minutes"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["dromedary"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T00:43"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Evidence tmp/ck1crs-recreate-upgrade-progress.log. Find whether rest gets NOTIFY
 ## Notes
 
 Root cause (dromedary, from tmp/ck1crs-recreate-upgrade-progress.log + dev.sh): the upgrader's --recreate runs ./dev.sh recreate-database = delete-db + create-db. (1) 19 min: create-db starts with './sb build all_except_app', which compiles the db image from source on the server (pg extensions: jsonb_stats, pgrx...), 00:20:18 -> 00:38:34; the seed restore and template then take ~45 s. (2) PGRST202: create-db starts rest before the schema exists; create-db-structure restores the seed, and migrate up then applies 0 migrations, so the only NOTIFY pgrst (migrate.go:1317, appliedCount > 0) never fires; the upgrade's 'Starting services' leaves the running rest alone, so it keeps the empty-DB schema cache. Not new: './sb build' in create-db since v2026.03.0 (9473b0648), seed restore in create-db-structure since v2026.09.1 (23b3993ad); not an rc.02 blocker.
+
+
+## History
+- 2026-12-03T00:43 todo -> doing/active (take)
