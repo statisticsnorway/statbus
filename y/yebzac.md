@@ -1,15 +1,20 @@
 ---
 id: yebzac
 title: "Parallel SQL tests race on ALTER ROLE in setup"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["mizaru"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T10:37"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "held-back"
+worktree: "/Users/jhf/ssb/statbus_e"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Error: tuple concurrently updated, from ALTER ROLE in test/setup.sql under paral
 - [ ] A reproduction (looped parallel runs) shows the failure before the fix and none in the same loop after
 
 ## Notes
+
+
+## History
+- 2026-12-03T10:37 todo -> doing/active (take)
