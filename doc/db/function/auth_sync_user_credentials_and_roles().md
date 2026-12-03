@@ -47,7 +47,13 @@ BEGIN
     -- Create the role with INHERIT (default) to ensure permissions flow through
     -- INHERIT is ESSENTIAL for the role hierarchy to work properly
     -- Without INHERIT, users would not get permissions from authenticated or their statbus role
-    EXECUTE format('CREATE ROLE %I LOGIN INHERIT', role_name);
+    -- A role is shared by every database of the cluster: another database may create it at the
+    -- same moment. Its CREATE ROLE then wins, and this user takes the role as it exists.
+    BEGIN
+      EXECUTE format('CREATE ROLE %I LOGIN INHERIT', role_name);
+    EXCEPTION WHEN unique_violation OR duplicate_object THEN
+      RAISE DEBUG '[sync_user_credentials_and_roles] Role % was created by another database at the same time.', role_name;
+    END;
     
     -- Grant authenticated role to the user role
     -- This provides the base permissions needed for application functionality
@@ -80,6 +86,10 @@ BEGIN
     -- This needs to happen *before* we clear NEW.password.
     IF TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND OLD.encrypted_password IS DISTINCT FROM NEW.encrypted_password) THEN
       RAISE DEBUG '[sync_user_credentials_and_roles] Password provided/changed. Updating DB role % password.', role_name;
+      -- The role's pg_authid row is shared by every database of the cluster. Locking it first makes
+      -- a write from another database wait for that transaction to end instead of failing with
+      -- 'tuple concurrently updated'.
+      PERFORM 1 FROM pg_catalog.pg_authid WHERE rolname = role_name FOR UPDATE;
       EXECUTE format('ALTER ROLE %I WITH PASSWORD %L', role_name, NEW.password);
       RAISE DEBUG '[sync_user_credentials_and_roles] Set database role password for %', role_name;
     END IF;
