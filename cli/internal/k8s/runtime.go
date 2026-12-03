@@ -215,6 +215,13 @@ func (g *GitRuntime) InspectServicesCommand() string {
 	return "kubectl -n " + g.Namespace + " get deployments,statefulsets,pods"
 }
 
+// InstallCommand is sb install in the upgrader pod. It cannot repair a
+// Kubernetes site yet (c1b7dx S3.6-S3.9), so the guidance says so rather
+// than point at a command that fails.
+func (g *GitRuntime) InstallCommand() string {
+	return "`kubectl -n " + g.Namespace + " exec deploy/upgrader -- sb install` once it can repair a Kubernetes site (not yet: c1b7dx S3.6-S3.9; until then the repair is by hand)"
+}
+
 // RenderedServingImages reads each serving service's image from its
 // Deployment's pod template: what the GitOps tool applied from the site
 // repository, whether or not the service runs (running: false only sets
