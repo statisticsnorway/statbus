@@ -1,0 +1,35 @@
+---
+id: yzga6e
+title: "Held-back warning rows are not marked as errors"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+A row held back by 'Approve OK rows' keeps a state that says held back, never state error, so errors mean errors.
+
+## Purpose
+Owner review of rc.04 (2026-12-03): on a job approved for OK rows only, the data page shows rows with only a warning ('missing') as State error, Action skip, Errors '-'. Marking warnings as errors to route them hides what the row is; the data page, filters and counts then mix real errors with held-back warnings.
+
+## Principle
+Declarative and precise: state says how far the row got and what is true of it, action says what was decided. A warning stays a warning and an error stays an error; the review decision is recorded as its own value (e.g. a held_back state or action), not by borrowing 'error'. Job completion, counts and the 'held back' filter read that value. Fix forward in a migration; rows already held back by released code are migrated to the new value. Set-based SQL.
+
+## Details
+admin.import_job_process, WHEN 'approved' (migration 20261202192742_review_approves_ok_rows_or_ok_and_warning_rows): UPDATE ... SET action = 'skip', state = 'error', batch_seq = NULL WHERE state = 'analysed' AND action = 'use' AND warnings non-empty; held_back_warning_row_count on import_job. Check every reader of state = 'error' (progress counts in admin.import_job_progress_update, job finish conditions, app data page filters and the held-back filter/download) before choosing between a new import_data_state value and an action value. Screenshot from owner: job data page, rows 450-452, Operation update, State error, Action skip, Warnings missing.
+
+## Depends on
+
+## Acceptance
+- [ ] On a job approved for OK rows, a row with only warnings shows its held-back value in State or Action, and Errors stays empty; no row without an error has state error
+- [ ] The job's error count equals rows with errors; the held-back count and filter equal the held-back rows; the job finishes as before
+- [ ] A migration test: rows held back under the old code read as held back after the upgrade
+- [ ] Red before the fix and green after in a SQL test; data page checked in Chromium and Firefox
+
+## Notes
