@@ -124,6 +124,10 @@ EOF
 git -C "$repo" remote set-url origin "$push_url"
 git -C "$repo" add -A
 git -C "$repo" -c user.name=operator -c user.email=operator@statbus commit -q -m "StatBus $version" || true
+# The upgrader commits to the site repository too: build on its commits.
+if git -C "$repo" ls-remote --exit-code origin main >/dev/null; then
+    git -C "$repo" -c user.name=operator -c user.email=operator@statbus pull -q --rebase origin main
+fi
 git -C "$repo" push -q -u origin main
 
 step "Secrets and ConfigMaps (sb k8s apply)"
