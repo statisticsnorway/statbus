@@ -1,0 +1,10 @@
+{
+  "sha": "3c6a07122b3e624b99cbc0741ab0d85063c3cf76",
+  "workflow": "upgrade-arc-harness.yaml",
+  "name": "Upgrade Arc Harness",
+  "run_id": 47206839999,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/47206839999",
+  "finished_at": "2026-12-03T22:11:09Z"
+}
