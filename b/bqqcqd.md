@@ -39,6 +39,7 @@ app/src/app/search/filters/filter-options.ts filterOptionLabel; callers in activ
 
 check 1: e763ca8de, /search on test DB, both browsers: '01 Jordbruk og tjenester…', 'AS Aksjeselskap', '03 Oslo', '1110 Statens forretningsdrift'; Country 'Norway (NO)'. Data source hidden there (no data_source_used rows), its 'Name (CODE)' asserted in the unit test. /Users/jhf/ssb/statbus_d/tmp/bqqcqd-{before,after}-{chromium,firefox}-*.png
 check 2: filter-option-labels.test.tsx asserts CODE Name for legal form/sector/region/activity and Name (CODE) for data source/country; tsc 0 errors, lint ok, test 770/770; screenshots as check 1
+landed e763ca8 on master 2026-12-03: app: search filters ordered by code read 'CODE Name' again (bqqcqd)
 ## History
 - 2026-12-03T09:09 todo -> doing/active (take)
 - 2026-12-03T09:14 doing/active -> done (done); was doing_since: 2026-12-03T09:09
