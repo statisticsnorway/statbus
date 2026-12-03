@@ -165,6 +165,8 @@ and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'
 
 ## Namespace-only access
 
+The cluster team's part is one page to hand them: [what we need from the cluster team](kubernetes-cluster-admin.md).
+
 A site administrator with the `admin` role in one namespace can install and
 run StatBus (verified on k3s, rehearsal 2026-12-03 with a ServiceAccount
 kubeconfig; [`ops/k8s/namespace-admin-kubeconfig.sh`](../ops/k8s/namespace-admin-kubeconfig.sh)
