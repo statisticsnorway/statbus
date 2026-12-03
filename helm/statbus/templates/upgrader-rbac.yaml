@@ -19,6 +19,11 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list]
+  # A service is healthy when its Service routes to the pod: a ready
+  # endpoint in its EndpointSlices (cli/internal/k8s publishedOnService).
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list]
   # Each step's commit is judged applied from the workloads themselves
   # (cli/internal/k8s waitRunning).
   - apiGroups: [apps]

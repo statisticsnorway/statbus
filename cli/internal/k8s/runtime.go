@@ -381,7 +381,8 @@ type podList struct {
 
 type pod struct {
 	Metadata struct {
-		Name string `json:"name"`
+		Name              string     `json:"name"`
+		DeletionTimestamp *time.Time `json:"deletionTimestamp"`
 	} `json:"metadata"`
 	Spec struct {
 		Containers []struct {
@@ -443,10 +444,50 @@ func (g *GitRuntime) Observe(_ context.Context, q upgrade.ObserveQuery) ([]upgra
 			states = append(states, podState(svc, p, g.configDigest))
 		}
 	}
+	if q.HealthOf != "" && len(states) > 0 && states[0].Healthy {
+		published, err := g.publishedOnService(q.HealthOf, states[0].ID)
+		if err != nil {
+			return states, upgrade.ObserveFailed(upgrade.ObserveStageRun, err, "")
+		}
+		states[0].Healthy = published
+	}
 	if q.HealthOf != "" && (len(states) == 0 || !states[0].Healthy) {
 		return states, upgrade.ObserveFailed(upgrade.ObserveStageRun, fmt.Errorf("%s is not ready", q.HealthOf), "")
 	}
 	return states, nil
+}
+
+// publishedOnService reports whether the service's EndpointSlices list the
+// pod as a ready endpoint. A service is healthy when it answers on the route
+// its clients dial, its Service: a pod becomes Ready before kube-proxy
+// routes to it, and a terminating pod stays Ready after it has left the
+// endpoints, so container readiness alone is not reachability.
+func (g *GitRuntime) publishedOnService(service, podName string) (bool, error) {
+	var l struct {
+		Items []struct {
+			Endpoints []struct {
+				Conditions struct {
+					Ready *bool `json:"ready"`
+				} `json:"conditions"`
+				TargetRef *struct {
+					Kind string `json:"kind"`
+					Name string `json:"name"`
+				} `json:"targetRef"`
+			} `json:"endpoints"`
+		} `json:"items"`
+	}
+	sel := url.QueryEscape("kubernetes.io/service-name=" + service)
+	if err := g.Kube.Get(fmt.Sprintf("/apis/discovery.k8s.io/v1/namespaces/%s/endpointslices?labelSelector=%s", g.Namespace, sel), &l); err != nil {
+		return false, fmt.Errorf("read %s endpoints: %w", service, err)
+	}
+	for _, slice := range l.Items {
+		for _, e := range slice.Endpoints {
+			if e.TargetRef != nil && e.TargetRef.Kind == "Pod" && e.TargetRef.Name == podName && e.Conditions.Ready != nil && *e.Conditions.Ready {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 // immutableImageID is the digest of a container status's imageID in the
@@ -476,7 +517,7 @@ func podState(svc string, p pod, resolve func(ref string) (string, error)) upgra
 	var resolveErr error
 	if len(p.Status.ContainerStatuses) > 0 {
 		cs := p.Status.ContainerStatuses[0]
-		s.Healthy = cs.Ready
+		s.Healthy = cs.Ready && p.Metadata.DeletionTimestamp == nil
 		if cs.State.Running != nil {
 			s.State = "running"
 		}

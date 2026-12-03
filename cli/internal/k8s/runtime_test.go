@@ -32,6 +32,9 @@ type fakeCluster struct {
 	lastOOM  bool
 	versions map[string]string // service -> version its pod runs
 	running  map[string]bool
+	// unrouted services' pods are Ready but not yet ready endpoints of
+	// their Service (kube-proxy has not caught up).
+	unrouted map[string]bool
 }
 
 func (f *fakeCluster) apply(t *testing.T) {
@@ -107,6 +110,16 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 				})
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
+		case p == "/apis/discovery.k8s.io/v1/namespaces/"+f.ns+"/endpointslices":
+			svc := strings.TrimPrefix(r.URL.Query().Get("labelSelector"), "kubernetes.io/service-name=")
+			var endpoints []any
+			if f.running[svc] {
+				endpoints = append(endpoints, map[string]any{
+					"conditions": map[string]any{"ready": !f.unrouted[svc]},
+					"targetRef":  map[string]any{"kind": "Pod", "name": svc + "-pod"},
+				})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"endpoints": endpoints}}})
 		case strings.HasSuffix(p, "/log"):
 			fmt.Fprintf(w, "last %s lines\n", r.URL.Query().Get("tailLines"))
 		default:
@@ -140,7 +153,7 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 	gitIn(t, person, "commit", "-q", "-m", "install")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, running: map[string]bool{}}
+	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}}
 	f.apply(t)
 	srv := f.server(t)
 	t.Cleanup(srv.Close)
@@ -248,6 +261,11 @@ func TestGitRuntimeObserveReadsPods(t *testing.T) {
 	if h, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "db"}); err != nil || !h[0].Healthy {
 		t.Fatalf("db health = %+v %v", h, err)
 	}
+	f.unrouted["db"] = true
+	if h, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "db"}); err == nil || h[0].Healthy {
+		t.Fatalf("db Ready but not a ready endpoint of its Service reported healthy: %+v %v", h, err)
+	}
+	f.unrouted["db"] = false
 	if _, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "worker"}); err == nil {
 		t.Fatal("a stopped worker reported healthy")
 	}
