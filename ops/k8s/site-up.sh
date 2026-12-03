@@ -30,7 +30,7 @@
 # a shifted line ("secretRef:: command not found", exit 127).
 {
 set -euo pipefail
-flavour=${1:?usage: site-up.sh <argo|flux> <site-dir> <version>}
+flavour=${1:?usage: site-up.sh <argo|flux|partner> <site-dir> <version>}
 site=$(cd "${2:?site-dir}" && pwd)
 version=${3:?version}
 here=$(cd "$(dirname "$0")" && pwd)
@@ -107,7 +107,7 @@ imagePullSecrets: [statbus-registry]
 EOF
     [ -z "${STATBUS_REGISTRY_CA:-}" ] || echo 'registryCA: statbus-registry-ca' >> "$repo/values-site.yaml"
 fi
-if [ "$flavour" = argo ]; then
+if [ "${K8S_BOX_STACK:-$flavour}" = argo ]; then
     domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
     grep -q '^traefikPassthrough:' "$repo/values-site.yaml" || cat >> "$repo/values-site.yaml" <<EOF
 proxy: {serviceType: ClusterIP}
@@ -122,7 +122,7 @@ cat >> "$repo/values-site.yaml" <<EOF
 upgrader:
   enabled: true
   repo: "$url"
-  gitops: "$([ "$flavour" = argo ] && echo argocd || echo flux)"
+  gitops: "$([ "${K8S_BOX_STACK:-$flavour}" = argo ] && echo argocd || echo flux)"
   siteURL: "https://$domain"
 EOF
 git -C "$repo" remote set-url origin "$push_url"
@@ -148,7 +148,7 @@ if [ -n "${STATBUS_REGISTRY:-}" ]; then
         --from-file=ca.crt="$STATBUS_REGISTRY_CA" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 fi
 
-if [ "$flavour" = argo ]; then
+if [ "${K8S_BOX_STACK:-$flavour}" = argo ]; then
     step "Traefik postgres entrypoint, Argo CD repository and Application"
     kubectl apply -f "$here/traefik-postgres-entrypoint.yaml" >/dev/null
     kubectl -n argocd create secret generic repo-statbus-site \

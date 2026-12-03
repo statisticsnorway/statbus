@@ -6,6 +6,7 @@
 #
 #   ops/k8s-box.sh argo up       create statbus-k8s-argo and install Argo CD
 #   ops/k8s-box.sh flux up       create statbus-k8s-flux and install Flux
+#   ops/k8s-box.sh partner up    create statbus-k8s-partner, the argo stack again (rehearsals)
 #
 # Every command takes the flavour first:
 #   ops/k8s-box.sh <argo|flux> up       create the server and provision it
@@ -66,7 +67,10 @@ usage() {
 }
 
 flavour=${1:-}
-case "$flavour" in argo|flux) ;; *) usage ;; esac
+case "$flavour" in argo|flux|partner) ;; *) usage ;; esac
+# partner: a third box on the argo stack (k3s, Traefik, Argo CD) for the
+# partner-shaped install rehearsal; its own name, ports and secrets.
+stack=$flavour; [ "$flavour" = partner ] && stack=argo
 cmd=${2:-}
 
 name=statbus-k8s-$flavour
@@ -90,6 +94,7 @@ tunnel_session=$name-tunnel
 case "$flavour" in
     argo) api_port=16443 ui_port=18080 git_port=23231 ;;
     flux) api_port=26443 ui_port= git_port=33231 ;;
+    partner) api_port=36443 ui_port=38080 git_port=43231 ;;
 esac
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 unset LANGUAGE
@@ -135,12 +140,12 @@ save_secrets() {
     if [ ! -f "$age_key_file" ]; then
         (umask 077; ssh -o BatchMode=yes "root@$ip" cat /root/age.key > "$age_key_file")
     fi
-    if [ "$flavour" = argo ]; then
+    if [ "$stack" = argo ]; then
         (umask 077; ssh -o BatchMode=yes "root@$ip" \
             "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d" \
             > "$secrets_dir/argocd-admin-password")
     fi
-    echo "Secrets:    $secrets_dir/ (gitignored): age.key$([ "$flavour" = argo ] && echo ', argocd-admin-password')"
+    echo "Secrets:    $secrets_dir/ (gitignored): age.key$([ "$stack" = argo ] && echo ', argocd-admin-password')"
     write_env "$ip"
     echo "Env file:   $env_file   (source it, or: eval \"\$(ops/k8s-box.sh $flavour env)\")"
     echo "age public: $(grep -o 'age1[0-9a-z]*' "$age_key_file" | head -1)"
@@ -154,7 +159,7 @@ write_env() {
     [ -f "$secrets_dir/argocd-admin-password" ] && pw=$(cat "$secrets_dir/argocd-admin-password")
     (umask 077; {
         printf 'K8S_BOX_NAME=%q\n' "$name"
-        printf 'K8S_BOX_FLAVOUR=%q\n' "$flavour"
+        printf 'K8S_BOX_FLAVOUR=%q\nK8S_BOX_STACK=%q\n' "$flavour" "$stack"
         printf 'K8S_BOX_IP=%q\n' "$ip"
         printf 'K8S_BOX_SSH=%q\n' "root@$ip"
         printf 'KUBECONFIG=%q\n' "$secrets_dir/kubeconfig"
@@ -170,9 +175,9 @@ write_env() {
             printf 'STATBUS_SITE_KNOWN_HOSTS=%q\n' "$git_dir/known_hosts"
             printf 'export STATBUS_SITE_REPO_URL STATBUS_SITE_PUSH_URL STATBUS_SITE_DEPLOY_KEY STATBUS_SITE_KNOWN_HOSTS\n'
         fi
-        [ "$flavour" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
+        [ "$stack" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
         printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
-            "$([ "$flavour" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
+            "$([ "$stack" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
     } > "$env_file")
     # The kubeconfig the env points at: the API through this box's tunnel port.
     (umask 077; ssh -o BatchMode=yes "root@$ip" cat /etc/rancher/k3s/k3s.yaml \
@@ -302,7 +307,7 @@ tunnel_status() {
 provision() {
     push_age_key "$1"
     ssh -o BatchMode=yes "root@$1" \
-        "FLAVOUR='$flavour' K3S_VERSION='${K8S_BOX_K3S_VERSION:-}' ARGOCD_VERSION='${K8S_BOX_ARGOCD_VERSION:-}' FLUX_VERSION='${K8S_BOX_FLUX_VERSION:-}' bash -s" <<'REMOTE'
+        "FLAVOUR='$stack' K3S_VERSION='${K8S_BOX_K3S_VERSION:-}' ARGOCD_VERSION='${K8S_BOX_ARGOCD_VERSION:-}' FLUX_VERSION='${K8S_BOX_FLUX_VERSION:-}' bash -s" <<'REMOTE'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 step() { printf '\n== %s\n' "$*"; }
@@ -416,7 +421,7 @@ Log in:     ops/k8s-box.sh $flavour ssh      (root; KUBECONFIG is set)
 Scripts:    eval "\$(ops/k8s-box.sh $flavour env)"   (starts the tunnel; then kubectl, helm, sops just work)
 EOF
     tunnel_status || true
-    [ "$flavour" = argo ] && echo "Argo UI:    ops/k8s-box.sh argo ui"
+    [ "$stack" = argo ] && echo "Argo UI:    ops/k8s-box.sh argo ui"
     return 0
 }
 
@@ -447,7 +452,7 @@ ssh)
     exec ssh -t "root@$ip"
     ;;
 ui)
-    [ "$flavour" = argo ] || { echo "Flux has no web UI." >&2; exit 2; }
+    [ "$stack" = argo ] || { echo "Flux has no web UI." >&2; exit 2; }
     require_server
     [ -f "$secrets_dir/argocd-admin-password" ] || save_secrets "$ip" >/dev/null
     tunnel_up "$ip"
