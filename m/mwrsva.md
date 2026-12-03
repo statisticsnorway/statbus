@@ -45,6 +45,7 @@ tigress 10:15: carry fix on mwrsva-recreate (9f38df563 dbdump/carry.go + service
 Rebased onto master and pushed as f544f96ff (6 commits, 9e14718bb..f544f96ff). go test ./internal/dbdump ./internal/upgrade pass after rebase. LXD evidence (tigress): red 12446774b FAIL row lost after 900s; green same-sha PASS 136s; cross from rc.02 PASS 193s. Ships in v2026.12.2-rc.05.
 check 1: f544f96ff on master. LXD scenario 0-recreate-same-sha: red at 12446774b FAIL (row lost after 900s, server build); green at b7aa776e2 PASS 136s, recreate step 94s, auth_status 200, upgrade row completed. Cross rc.02 -> b7aa776e2 PASS 193s. Root cause in notes (server build in create-db; no NOTIFY pgrst after seed restore; upgrade rows lost with the old database).
 Reflection (open, 2026-12-03, hibiscus): The task named only the stale API and build time; the lost upgrade row surfaced only in the scripted LXD run. Nothing in the instructions misled.
+Harness Selftest failed on e39fba9c2: scenario-selection-test.sh asserted no on-demand scenarios; fixed in 5b8987dcd to assert default = unmarked, on-demand = by exact name (red rc=1 before, PASS after locally).
 ## History
 - 2026-12-03T00:43 todo -> doing/active (take)
 - 2026-12-03T07:27 handed to rabbit: dromedary's session went silent (last seen 2026-12-01 10:33)
