@@ -39,7 +39,7 @@ Scope (owner 2026-12-02 17:09): only what a client could edit through the app. A
 - [x] In that test, reset to factory defaults run as an admin user succeeds
 - [ ] ~~Released before or with the guard: the RC that carries ca83b676d carries this~~ (not relevant: Restated: names the guard commit, hibiscus, 2026-12-02)
 - [x] A SQL test plants an edited shipped status row (code and name, and name only) and an overlap with an existing custom status row, and finds the same end state as for unit_size and data_source
-- [ ] Released with the guard: the RC that carries the shipped-rows guard (commit ca83b676d, task f2sp06) carries this repair
+- [x] Released with the guard: the RC that carries the shipped-rows guard (commit ca83b676d, task f2sp06) carries this repair
 
 ## Notes
 
@@ -59,6 +59,7 @@ check 1: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/t
 check 2: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/test-451-red.out; green after): 451.8 public.reset run as test.admin@statbus.org restores the shipped rows enabled; 142 also resets as test.admin
 check 4: test 451 at 2e3d1f706 (red on master: function missing, statbus_b tmp/test-451-red.out; green after): status edited by code ('closed', no factory code) and by name only (active 'Actif'), overlap passive 'Inactif' with an existing custom row; 451.3 units keep their status, 451.6 statistical_unit shows the client's codes, 451.7 a second run changes nothing
 End-to-end on statbus_test (hibiscus 18:34): planted as postgres lrg->GE 'Grande entreprise', tny name 'TPE', nlr->DCN, active name 'Actif' (2 190 793 legal units), then ./sb migrate up to 20261202173102 (6 s). Result: GE, TPE, DCN, Actif are custom with their ids, all 2 190 793 units still show Actif; shipped lrg, tny, nlr, active returned disabled with factory values; shipped-vs-factory diff empty. As admin_user: UPDATE of shipped med's name refused by admin.shipped_row_guard, UPDATE of custom GE accepted. tmp/vhz18x-e2e-{plant,after}.{sql,out}
+check 5: v2026.12.2-rc.04 (d10e913d6) carries the guard ca83b676d and this repair; its release ladder passed (orchestrator 47027099684: smoke, dev canary, fleet 29/29, arcs 39/39)
 ## History
 - 2026-12-02T17:24 todo -> doing/active (take)
 - 2026-12-02T18:18 doing/active -> doing/waiting (wait)
