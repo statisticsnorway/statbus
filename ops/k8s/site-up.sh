@@ -90,6 +90,17 @@ sed -i.bak '/^appArmorProfile:/d' "$repo/values-site.yaml" && rm -f "$repo/value
 # in-container signals (helm/statbus/values.yaml appArmorProfiles); only
 # the db is proven to need Unconfined there.
 grep -q '^appArmorProfiles:' "$repo/values-site.yaml" || echo 'appArmorProfiles: {db: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
+# A site registry mirror (ops/k8s/zot-up.sh on a test box; a partner's
+# Harbor): STATBUS_REGISTRY, STATBUS_DOCKERHUB_REGISTRY and the pull
+# secret's login STATBUS_REGISTRY_USER/PASSWORD. Unset: ghcr.io and Docker Hub.
+sed -i.bak -E '/^(registry|dockerHubRegistry|imagePullSecrets):/d' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
+if [ -n "${STATBUS_REGISTRY:-}" ]; then
+    cat >> "$repo/values-site.yaml" <<EOF
+registry: "$STATBUS_REGISTRY"
+dockerHubRegistry: "${STATBUS_DOCKERHUB_REGISTRY:?with STATBUS_REGISTRY}"
+imagePullSecrets: [statbus-registry]
+EOF
+fi
 if [ "$flavour" = argo ]; then
     domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
     grep -q '^traefikPassthrough:' "$repo/values-site.yaml" || cat >> "$repo/values-site.yaml" <<EOF
@@ -118,6 +129,12 @@ step "Secrets and ConfigMaps (sb k8s apply)"
 kubectl -n "$ns" create secret generic statbus-site-deploy-key \
     --from-file=identity="$deploy_key" --from-file=known_hosts="$known_hosts" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+if [ -n "${STATBUS_REGISTRY:-}" ]; then
+    # The registry's pull secret (values-site imagePullSecrets).
+    kubectl -n "$ns" create secret docker-registry statbus-registry \
+        --docker-server="${STATBUS_REGISTRY%%/*}" --docker-username="$STATBUS_REGISTRY_USER" \
+        --docker-password="$STATBUS_REGISTRY_PASSWORD" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+fi
 
 if [ "$flavour" = argo ]; then
     step "Traefik postgres entrypoint, Argo CD repository and Application"
