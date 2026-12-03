@@ -32,11 +32,12 @@ Approved wording: birth_date cell 'birth_date 2025-06-01 is on or after death_da
 ## Depends on
 
 ## Acceptance
-- [ ] A SQL test shows each of the five messages exactly as worded above for legal units and establishments, failing before the change
+- [x] A SQL test shows each of the five messages exactly as worded above for legal units and establishments, failing before the change
 - [ ] The job data page shows them in their cells in Chromium and Firefox (screenshots read)
 
 ## Notes
 
 
+check 1: test 458 expected updated to the five approved messages for LU and ES: failed before (tmp/test-458-red.log in statbus_h, 14 lines differ), passes after migration 20261203125301; fast suite 148/148 after accepting 350's combined message (commit 793d6672c on date-error-wording)
 ## History
 - 2026-12-03T12:51 todo -> doing/active (take)
