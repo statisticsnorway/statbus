@@ -2035,8 +2035,17 @@ EOF
         ./sb users create
       ;;
     'create-db' )
-        # Start only db, rest, proxy — NOT worker yet (avoids stray tasks from stale procedures)
+        # A developer's database: build the images from this checkout, then
+        # create the database on them.
         ./sb build all_except_app
+        ./dev.sh create-db-from-images
+      ;;
+    'create-db-from-images' )
+        # Creates the database on the images already present (pulled for this
+        # commit by the upgrader, or built by create-db). It never builds: the
+        # upgrader's --recreate runs on a server, where compiling the database
+        # image took 19 minutes and replaced the published image (mwrsva).
+        # Start only db, rest, proxy — NOT worker yet (avoids stray tasks from stale procedures)
         docker compose up --detach db proxy rest
         ./dev.sh create-db-structure
         ./sb users create
@@ -2053,6 +2062,12 @@ EOF
         echo "Recreate the backend with the latest database structures"
         ./dev.sh delete-db
         ./dev.sh create-db
+      ;;
+    'recreate-database-from-images' )
+        # The upgrader's --recreate: the same recreation on the pulled images.
+        echo "Recreate the backend with the latest database structures, on the present images"
+        ./dev.sh delete-db
+        ./dev.sh create-db-from-images
       ;;
     'delete-db' )
         ./sb stop all
