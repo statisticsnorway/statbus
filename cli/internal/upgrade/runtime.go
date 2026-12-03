@@ -85,6 +85,21 @@ type Runtime interface {
 	// running service, so a proof compares what a reference names with what
 	// runs. A missing image is an error.
 	ImageReferenceID(ctx context.Context, reference string) (string, error)
+
+	// SnapshotData copies the stopped database's data (DataPaths pgdata)
+	// into dest, streaming the copy's output to out, and returns rsync's
+	// --stats summary. rsyncShell is the server's helper-container script
+	// (copy, then hand the files to the deploy user); a runtime that copies
+	// in place of a helper container runs the same rsync options.
+	SnapshotData(out io.Writer, dest, rsyncShell string) (string, error)
+
+	// RestoreData makes the database's data equal to the snapshot source,
+	// leaving out the operator configuration snapshot kept beside it.
+	RestoreData(out io.Writer, source string) error
+
+	// InspectServicesCommand is the command an operator runs to see every
+	// service, stopped ones included, named in recovery guidance.
+	InspectServicesCommand() string
 }
 
 // ObserveQuery selects what Observe reads.

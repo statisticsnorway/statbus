@@ -205,6 +205,13 @@ site's pull secret, through the egress proxy; a pod's digest is resolved once
 and cached), and an unreachable registry is a clear error: the identity is
 unknown, never guessed.
 
+Also closed in step 3: the upgrade backup and the rollback restore copy the
+database through `Runtime.SnapshotData` and `Runtime.RestoreData` (Docker:
+the alpine helper container, unchanged; Kubernetes: rsync of pgdata/ in the
+upgrader pod), and recovery guidance names `Runtime.InspectServicesCommand`
+(Docker: `docker compose ps -a`; Kubernetes: `kubectl -n <ns> get
+deployments,statefulsets,pods`).
+
 ## Risks seen in the inventory
 
 - **Observe is where recovery decides direction.** Its outputs drive forward-or-rollback. A Git implementation must report "at target" only when the pods really run the target images, never from Git alone.
