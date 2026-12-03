@@ -63,6 +63,7 @@ check 2: Test 464.2-464.3 (import_job_identifier_clashes, _clash_columns, _clash
 check 3: Test 464.4-464.6 and 464.8: change, swap, notes, the 5 error rows, Empty clears removal, header refusal; demo csv imports with change+swap+removal and notes. Red tmp/6xfw8b-red.log, green tmp/test-6xfw8b-464b.log; fast suite green tmp/test-6xfw8b-fast2.log.
 check 4: Test 464.7: import_job_clone_settings_and_upload of the failed job imports ALFA AS and BETA AS.
 check 5: Chromium and Firefox via tmp/6xfw8b-shots.mjs on slot j (job fixids_2026): menu shows Errors without identifier clashes (1), Identifier clashes (2), OK rows, All rows; palette Download job sub-page same; Create job to correct identifiers opens upload page. Screenshots read: statbus_j/tmp/6xfw8b-shots/{chromium,firefox}-*.png.
+Only identifier_correction_demo.csv ships: app/public/demo has no .xlsx demo for any job, so Details 9's .xlsx was left out. Excel downloads of the clash file work. Branch fix-invalid-identifiers (94ab71cf2, b1662264f) is not pushed and waits for hibiscus's go. Slot j dev server https://j.localhost:3131, jobs fixids_2025/fixids_2026, ready for jhf's visual test.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
