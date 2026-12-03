@@ -2519,3 +2519,11 @@ func (r dockerRuntime) InspectServicesCommand() string { return "docker compose 
 
 // InstallCommand: ./sb install in the project directory (installcmd.Local).
 func (r dockerRuntime) InstallCommand() string { return InstallCommand(r.projDir) }
+
+// StartServingServices starts the serving services (app, worker, rest,
+// proxy) at the configured version and waits until they run: the end of a
+// repair by install on a platform whose install has no compose ladder (the
+// upgrader pod).
+func (d *Service) StartServingServices(ctx context.Context) error {
+	return d.runtime().Apply(ctx, Desired{Start: step11RestartServices, Timeout: 5 * time.Minute})
+}

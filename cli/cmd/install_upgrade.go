@@ -122,6 +122,11 @@ func runInlineUpgradeScheduled(projDir string, detail *install.Detail) error {
 func runInlineUpgradeScheduledWithLock(projDir string, detail *install.Detail, adopted *upgrade.FlagLock) error {
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
+	if onKubernetes() {
+		if _, err := useKubernetesRuntime(svc); err != nil {
+			return fmt.Errorf("crash recovery: %w", err)
+		}
+	}
 	if adopted != nil {
 		svc.AdoptFlagLock(adopted)
 		defer adopted.Close() // Close only, preserving recovery metadata on abandoned paths.
@@ -211,6 +216,11 @@ func runInlineRestoreReattemptWithLock(projDir string, detail *install.Detail, a
 	}
 
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
+	if onKubernetes() {
+		if _, err := useKubernetesRuntime(svc); err != nil {
+			return fmt.Errorf("crash recovery: %w", err)
+		}
+	}
 	if adopted != nil {
 		svc.AdoptFlagLock(adopted)
 		defer adopted.Close() // Close only, preserving recovery metadata on abandoned paths.
@@ -326,6 +336,11 @@ func runCrashRecovery(projDir string, restartIfRecovered *func()) error {
 func runCrashRecoveryWithLock(projDir string, restartIfRecovered *func(), adopted *upgrade.FlagLock) error {
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
+	if onKubernetes() {
+		if _, err := useKubernetesRuntime(svc); err != nil {
+			return fmt.Errorf("crash recovery: %w", err)
+		}
+	}
 	if adopted != nil {
 		svc.AdoptFlagLock(adopted)
 		defer adopted.Close() // Close only, preserving recovery metadata on abandoned paths.
@@ -414,8 +429,10 @@ func runCrashRecoveryWithLock(projDir string, restartIfRecovered *func(), adopte
 	// Regenerate .env from .env.config so current-binary-expected keys
 	// (e.g. COMMIT_SHORT added in rc.62) are present before EnsureDBReachable,
 	// which uses .env's connection settings to verify the DB is reachable.
-	if err := regenerateCrashRecoveryConfig(projDir, runCmdDir); err != nil {
-		return fmt.Errorf("crash recovery: regenerate config: %w", err)
+	if svc.Keeps(upgrade.ConcernConfig, "crash recovery: regenerate config") {
+		if err := regenerateCrashRecoveryConfig(projDir, runCmdDir); err != nil {
+			return fmt.Errorf("crash recovery: regenerate config: %w", err)
+		}
 	}
 
 	// PART 2: connect-first, start-existing-on-fail, retry.
