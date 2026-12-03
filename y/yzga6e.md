@@ -1,15 +1,20 @@
 ---
 id: yzga6e
 title: "Held-back warning rows are not marked as errors"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["held-back"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T10:16"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ admin.import_job_process, WHEN 'approved' (migration 20261202192742_review_appro
 - [ ] Red before the fix and green after in a SQL test; data page checked in Chromium and Firefox
 
 ## Notes
+
+
+## History
+- 2026-12-03T10:16 todo -> doing/active (take)
