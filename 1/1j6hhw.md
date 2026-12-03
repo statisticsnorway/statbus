@@ -1,0 +1,33 @@
+---
+id: 1j6hhw
+title: "Shipped rows are locked in the admin list editors"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+In admin code-list editors a shipped row shows as shipped in the list, and its dialog locks name and code, leaving only Enabled to change.
+
+## Purpose
+Owner review of rc.04 on /admin/unit-size: a shipped row's dialog lets you type a new name, then Save fails with 'unit_size row 2 is shipped with StatBus: only enabled can change, not name'. Nothing in the list or dialog says the row is shipped.
+
+## Principle
+Show what is true before the user acts: lock what cannot change, don't let them fail. The database guard (admin.shipped_row_guard) stays the authority; the UI reads the same custom flag. One shared treatment for every list page with shipped rows.
+
+## Details
+Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts), and any other admin page over a guarded table (migration 20261202134447: activity_category, sector, legal_form, status, unit_size, region_version, country, ..., data_source). List today has a Custom ✓/✗ column. Dialog: name and code read-only with a short line ('Shipped with StatBus: only Enabled can be changed') at the top; list: a visual mark on shipped rows (e.g. 'Shipped' badge or lock). Custom rows edit as before.
+
+## Depends on
+
+## Acceptance
+- [ ] On /admin/unit-size, /admin/data-sources and /admin/status a shipped row is visibly marked in the list, its dialog has name and code locked with the line at the top, and toggling Enabled saves
+- [ ] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
+
+## Notes
