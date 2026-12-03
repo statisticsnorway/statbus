@@ -48,7 +48,9 @@ running_version() { kubectl -n "$ns" get statefulset db -o jsonpath='{.spec.temp
 db() { kubectl -n "$ns" exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_APP_DB=' "$site/.env" | cut -d= -f2)" -Atc "$1"; }
 # The site's certificate is from the box's test CA (ops/k8s/site-up.sh).
 site_code() { curl -s --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
-maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o jsonpath='{.data.active}' 2>/dev/null || true; }
+# The proxy shows maintenance while the key "active" exists, whatever its
+# value (an empty value still serves 503): print "active" when it does.
+maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}active{{end}}{{end}}' 2>/dev/null || true; }
 
 # The upgrader runs in the upgrader pod (helm/statbus upgrader.yaml), as sb
 # runs on a server's host. The upgrade commit replaces that pod; the new
@@ -169,10 +171,12 @@ happy-upgrade)
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
-    # The scheduled logical backup runs in the upgrader pod (due at its
-    # start when no dump exists) and lands on the snapshot volume.
-    wait_log "Scheduled backup completed" || fail "no scheduled backup completed: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
-    kubectl -n "$ns" exec deploy/upgrader -- sh -c 'ls "$HOME"/statbus-upgrade-snapshots/dbdumps/*.pg_dump' >/dev/null 2>&1 || fail "no dump on the snapshot volume"
+    # Scheduled logical backups run in the upgrader pod (due at its start
+    # when the newest dump is older than BACKUP_INTERVAL, 24h) and land on
+    # the snapshot volume: after the upgrade a dump younger than 24h is there.
+    fresh_dump() { kubectl -n "$ns" exec deploy/upgrader -- sh -c 'find "$HOME"/statbus-upgrade-snapshots/dbdumps -name "*.pg_dump" -mmin -1440 | grep -q .' >/dev/null 2>&1; }
+    for _ in $(seq 120); do fresh_dump && break; sleep 2; done
+    fresh_dump || fail "no dump younger than 24h on the snapshot volume: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
     pass "runs $to, data kept, serving, scheduled backup on the snapshot volume"
     ;;
 missing-images)
