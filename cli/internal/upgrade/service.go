@@ -9591,7 +9591,7 @@ func (d *Service) targetServingContainerEntries(ctx context.Context, targetCommi
 		if strings.TrimSpace(entry.Image) != expectedReference {
 			return nil, fmt.Errorf("existing %s container uses %q, want target reference %q", service, entry.Image, expectedReference)
 		}
-		expectedImageID, inspectErr := d.dockerImageReferenceID(ctx, expectedReference)
+		expectedImageID, inspectErr := d.runtime().ImageReferenceID(ctx, expectedReference)
 		if inspectErr != nil {
 			return nil, fmt.Errorf("resolve target image identity for %s: %w", service, inspectErr)
 		}
@@ -10105,12 +10105,12 @@ func (r dockerRuntime) dockerContainerConfigImage(ctx context.Context, container
 	return strings.TrimSpace(string(out)), nil
 }
 
-func (d *Service) dockerImageReferenceID(ctx context.Context, reference string) (string, error) {
-	return d.docker().dockerImageReferenceID(ctx, reference)
+// ImageReferenceID is the daemon's image ID for reference (docker image
+// inspect).
+func (r dockerRuntime) ImageReferenceID(ctx context.Context, reference string) (string, error) {
+	return r.dockerImageReferenceID(ctx, reference)
 }
 
-// Docker-only, step 3: image identity; Git impl decides what at-target means
-// (doc/design/one-upgrader-inventory.md, "Open for step 3").
 func (r dockerRuntime) dockerImageReferenceID(ctx context.Context, reference string) (string, error) {
 	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "image", "inspect", "--format", "{{.Id}}", reference)
@@ -10332,7 +10332,7 @@ func (d *Service) legacySourceServingExpectedImages(ctx context.Context, referen
 	if len(actual) == 0 {
 		expected := make(map[string]sourceImageIdentity, len(sourceServingServices))
 		for _, service := range sourceServingServices {
-			imageID, inspectErr := d.dockerImageReferenceID(ctx, references[service])
+			imageID, inspectErr := d.runtime().ImageReferenceID(ctx, references[service])
 			if inspectErr != nil {
 				return nil, "", &sourceServingEraUnknownError{Detail: fmt.Sprintf("legacy source era (pre-capture release) cannot resolve restored source image for %s: %v", service, inspectErr)}
 			}

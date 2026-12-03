@@ -191,6 +191,20 @@ database health is `Observe(ObserveQuery{HealthOf: "db"})` (Docker keeps
 `compose exec db pg_isready`). `ExpectedImages` (what a version would run)
 is added when the Git implementation needs it.
 
+Closed in step 3 (recovery of a displaced park in the pod):
+`Runtime.RenderedServingImages` (Docker: `docker compose config`, same
+errors; Kubernetes: the serving Deployments' pod templates) and
+`Runtime.ImageReferenceID` (Docker: `docker image inspect`, unchanged;
+Kubernetes: the registry). On Kubernetes an image's identity is its config
+digest, as Docker's image ID: a node keeps one image under every repository
+digest it was pulled by and the kubelet reports any one of them, so
+`Observe` resolves the reported digest to the config digest, and
+`ImageReferenceID` resolves a reference through its index to the nodes'
+architecture. Each costs a registry lookup (the configured registry, with the
+site's pull secret, through the egress proxy; a pod's digest is resolved once
+and cached), and an unreachable registry is a clear error: the identity is
+unknown, never guessed.
+
 ## Risks seen in the inventory
 
 - **Observe is where recovery decides direction.** Its outputs drive forward-or-rollback. A Git implementation must report "at target" only when the pods really run the target images, never from Git alone.

@@ -157,7 +157,30 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0o644)
 		},
 	}}
+	// The fake cluster's pods report bare image IDs; they are their own
+	// config digests.
+	g.ImageConfigDigest = func(ref string) (string, error) { return ref[strings.LastIndex(ref, "@")+1:], nil }
 	return g, f, person
+}
+
+// The kubelet names a pod's image by any repository digest the node stored
+// it under (an unchanged image keeps an older tag's digest); the identity is
+// the config digest, the same for every one of them.
+func TestPodImageIDIsTheConfigDigestWhicheverRepositoryDigestTheKubeletReports(t *testing.T) {
+	config := map[string]string{
+		"zot:30500/ghcr/x/proxy@sha256:old": "sha256:cfg",
+		"zot:30500/ghcr/x/proxy@sha256:new": "sha256:cfg",
+	}
+	resolve := func(ref string) (string, error) { return config[ref], nil }
+	for _, kubelet := range []string{"zot:30500/ghcr/x/proxy@sha256:old", "zot:30500/ghcr/x/proxy@sha256:new"} {
+		var p pod
+		if err := json.Unmarshal([]byte(`{"metadata":{"name":"proxy-1"},"spec":{"containers":[{"image":"zot:30500/ghcr/x/proxy:bbbb2222"}]},"status":{"containerStatuses":[{"imageID":"`+kubelet+`"}]}}`), &p); err != nil {
+			t.Fatal(err)
+		}
+		if s := podState("proxy", p, resolve); s.ImageID != "sha256:cfg" {
+			t.Errorf("kubelet %s: ImageID %q, want sha256:cfg", kubelet, s.ImageID)
+		}
+	}
 }
 
 // Apply commits the running switches and returns once the workloads show
