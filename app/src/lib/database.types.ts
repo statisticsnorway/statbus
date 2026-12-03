@@ -12985,6 +12985,12 @@ export type Database = {
         }
         Returns: Record<string, unknown>[]
       },
+      completed_by: {
+        Args: {
+          u?: Database["public"]["Tables"]["upgrade"]["Row"]
+        }
+        Returns: string
+      },
       connect_legal_unit_to_enterprise: {
         Args: {
           legal_unit_id?: number

@@ -98,6 +98,8 @@ export interface Upgrade {
   display_state: string;
   /** Who scheduled it most recently (public.scheduled_by): an email, an operator or upgrade-service, or unknown; null if never scheduled. */
   scheduled_by: string | null;
+  /** Who completed it (public.completed_by): an email, ./sb install, an operator or upgrade-service, or unknown; null if never completed. */
+  completed_by: string | null;
   state: UpgradeState;
   summary: string;
   changes: string | null;
@@ -301,7 +303,7 @@ export default function UpgradesPage() {
   const runningIdentity = useAtomValue(runningIdentityAtom);
   const { data: currentRows } = useSWR<Upgrade[]>(
     artifactSHA
-      ? `/rest/upgrade?select=*,display_name,display_state,scheduled_by&commit_sha=eq.${artifactSHA}`
+      ? `/rest/upgrade?select=*,display_name,display_state,scheduled_by,completed_by&commit_sha=eq.${artifactSHA}`
       : null,
     fetcher,
     { refreshInterval: 30000, revalidateOnFocus: true }
@@ -317,7 +319,7 @@ export default function UpgradesPage() {
     // display_name, display_state and scheduled_by are PostgREST computed
     // columns (functions taking the row type) — must be listed explicitly in
     // select; select=* only covers real + GENERATED columns.
-    "/rest/upgrade?select=*,display_name,display_state,scheduled_by&order=committed_at.desc&limit=100",
+    "/rest/upgrade?select=*,display_name,display_state,scheduled_by,completed_by&order=committed_at.desc&limit=100",
     fetcher,
     {
       // Poll fast (3s) when an upgrade is active, slow (30s) otherwise.
@@ -1064,6 +1066,7 @@ function RunningCard({
             <span className="flex items-center gap-1">
               <CheckCircle2 className="h-3 w-3 text-green-600" />
               Completed: {new Date(row.completed_at).toLocaleString()}
+              {row.completed_by && <> by {row.completed_by}</>}
             </span>
           )}
         </div>
@@ -1519,6 +1522,7 @@ function UpgradeCard({
             <span className="flex items-center gap-1">
               <CheckCircle2 className="h-3 w-3 text-green-600" />
               Completed: {new Date(u.completed_at).toLocaleString()}
+              {u.completed_by && <> by {u.completed_by}</>}
             </span>
           )}
         </div>
