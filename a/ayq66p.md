@@ -29,7 +29,7 @@ init-db.sh writes PGDATA/.statbus-init-complete as its last act. start-postgres.
 ## Acceptance
 - [ ] A cluster killed during initdb refuses to start with an error naming ./sb install, and ./sb install brings it to a working database
 - [x] An existing database without the marker boots after upgrade and gains the marker
-- [ ] A fresh install has the marker
+- [x] A fresh install has the marker
 - [x] A new install killed after its roles exist but before the marker is not accepted as complete (the .statbus-init-incomplete handling catches it)
 
 ## Notes
@@ -63,3 +63,5 @@ Real-guest gate PASS (humpback): 0-install-over-v2026-09-0-schema with --from cd
 Real-guest gate PASS (humpback 23:46): 0-install-over-v2026-09-0-schema on b6db22bc8 (--from cd47eedcc, no tag) on the LXD fleet box, 351 s: a v2026.09.0 box installed to b6db22bc, upgrade row completed, schema 20261202220054, health 200, CA-verified HTTPS. Log: statbus_test tmp/5y6670-scratch/lxd-s2-pinned-b6db22bc/tmp/lxd-stage2-b6db22bc-20261202T233601/0-install-over-v2026-09-0-schema.log.
 
 check 2: dev.statbus.org (statbus_dev@niue), now v2026.12.2-rc.04: cluster created 2026-11-08 (PG_VERSION mtime) without the marker; the dev canary upgrades (rc.02 onwards) booted it and wrote $PGDATA/.statbus-init-complete at 2026-12-03 01:05 UTC; db healthy on rc.04. Read 04:34 UTC with docker exec statbus-dev-db ls. Also: rc.04 fleet 0-install-over-v2026-09-0-schema PASS (pre-marker v2026.09.0 database upgraded to rc.04).
+
+check 3: Fresh install of v2026.12.2-rc.04 on the LXD fleet host (base s2-base-v2026-12-2-rc-04-installed-v2026-12-2-rc-04-standalone, built by fleet 47029526158): lxc file pull of /var/lib/docker/volumes/statbus-test-db-data/_data/.statbus-init-complete succeeds; .statbus-init-incomplete and .statbus-init-refused absent. Read 04:34 UTC.
