@@ -25,6 +25,8 @@ Runs use the one on-demand LXD host (Hetzner ccx33). `HCLOUD_TOKEN` in `.env.cre
 
 The host is shared with the release fleet, smoke, arcs and other people's manual runs. Each guest holds one admission slot (`ops/lxd-fleet/admission.sh`, `LXD_HOST_SLOTS=8`, plus pool room), so a run waits while the host is full. A manual run keeps its own namespace: forks `mr-<label>-<scenario>` and checkpoints `mr-base-<label>-*`, never the fleet's `s2-*`/`s2-base-*`, and its prune touches only older `mr-base-*` bases. It holds its own marker in `/root/fleet-active` while it runs.
 
+A RUNNING guest blocks every fleet run unless it is the candidate's own (`s2-<tag>-*`, `s2-base-<tag>-*`) or a `guest.sh` guest (`manual-*`): the fleet's drain (`ops/lxd-fleet/fleet-busy.sh`) counts any other running guest as another candidate on the box, waits 20 minutes and fails (fleet 47036586201 failed so behind a hand-made `ayq66p-initdb-0451`). Make hand-driven guests with `guest.sh`, not bare `lxc launch`/`lxc copy`; stop any guest between steps and delete it when done. A stopped guest does not block, but its disk still counts toward the pool's 20 GiB install floor.
+
 The guests are **Ubuntu 26.04 LTS**. Exactly one scenario, `0-happy-upgrade`, explicitly uses **Ubuntu 24.04 LTS** to
 prove that a box running the fleet's OS can upgrade from the previous release to
 the candidate. Scenarios must not add further OS overrides without deliberately changing this
