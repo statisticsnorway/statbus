@@ -2434,3 +2434,20 @@ func (d *Service) syncRolePasswordsBeforeConnect(ctx context.Context) {
 		fmt.Printf("The database held older passwords for %s; they now match .env.credentials.\n", dbroles.RoleNames(changed))
 	}
 }
+
+// dockerImageServices are the images a server version runs.
+var dockerImageServices = []string{"db", "app", "worker", "proxy"}
+
+// ImagesPublished reports whether the registry holds every image a version
+// runs, tagged by its commit_short: `docker manifest inspect` per service,
+// the first missing one ends the check.
+func (r dockerRuntime) ImagesPublished(_ context.Context, tag string) bool {
+	const registryPrefix = "ghcr.io/statisticsnorway/statbus-"
+	for _, svc := range dockerImageServices {
+		ref := fmt.Sprintf("%s%s:%s", registryPrefix, svc, tag)
+		if _, mErr := runCommandOutput(r.projDir, "docker", "manifest", "inspect", ref); mErr != nil {
+			return false
+		}
+	}
+	return true
+}

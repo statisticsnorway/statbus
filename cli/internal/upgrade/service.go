@@ -2840,8 +2840,6 @@ const manifestTimeout = 20 * time.Minute
 
 // Scoped to the 30 most recent pending rows to bound per-cycle cost.
 func (d *Service) verifyArtifacts(ctx context.Context) {
-	const registryPrefix = "ghcr.io/statisticsnorway/statbus-"
-	services := []string{"db", "app", "worker", "proxy"}
 
 	if _, err := d.queryConnOrErr("verify artifacts"); err != nil {
 		log.Printf("%v", err)
@@ -2913,14 +2911,7 @@ func (d *Service) verifyArtifacts(ctx context.Context) {
 			// row's commit_sha — no more dependence on describe output
 			// drift, and no special-case for rows predating the column.
 			tag := ShortForDisplay(r.sha)
-			allPresent := true
-			for _, svc := range services {
-				ref := fmt.Sprintf("%s%s:%s", registryPrefix, svc, tag)
-				if _, mErr := runCommandOutput(d.projDir, "docker", "manifest", "inspect", ref); mErr != nil {
-					allPresent = false
-					break
-				}
-			}
+			allPresent := d.runtime().ImagesPublished(ctx, tag)
 			if allPresent {
 				// STATBUS-187 #12 (architect ruling, ticket comment #9):
 				// ACCEPT-DOCUMENTED — self-correcting by construction, not a
@@ -2992,7 +2983,7 @@ func (d *Service) verifyArtifacts(ctx context.Context) {
 				// failure is ever recorded from a check that could not
 				// complete) and reports honest (logged as "could not
 				// determine", never folded into "images failed").
-				ghcrStatus, ghcrErr := probeAllImagesGhcr(ghcrRegistryBase, owner, services, tag)
+				ghcrStatus, ghcrErr := probeAllImagesGhcr(ghcrRegistryBase, owner, dockerImageServices, tag)
 				switch ghcrStatus {
 				case ghcrAbsent:
 					// if the row has been waiting in 'building' longer than
