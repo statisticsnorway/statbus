@@ -65,6 +65,9 @@ spec:
             - {name: STATBUS_PLATFORM, value: kubernetes}
             - {name: STATBUS_SITE_REPO, value: {{ required "upgrader.repo is required" .repo | quote }}}
             - {name: STATBUS_GITOPS, value: {{ default "argocd" .gitops | quote }}}
+            # The registry the preflight checks the target's images in: the
+            # site's (a mirror such as Zot or Harbor), not sb's ghcr default.
+            - {name: STATBUS_REGISTRY, value: {{ $.Values.registry | quote }}}
             - {name: SITE_URL, value: {{ required "upgrader.siteURL is required" .siteURL | quote }}}
             - name: GIT_SSH_COMMAND
               value: "ssh -i /git/identity -o UserKnownHostsFile=/git/known_hosts -o IdentitiesOnly=yes"
