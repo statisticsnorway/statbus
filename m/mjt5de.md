@@ -1,7 +1,7 @@
 ---
 id: mjt5de
 title: "Review buttons wrap on a narrow screen"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["ident-editor"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T10:16"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-03T10:22"
 ---
 
 ## Goal
@@ -40,3 +39,4 @@ Approve OK rows / Approve OK and warning rows / Reject on /import/jobs and /impo
 check 1: e39fba9c2: job page review bar is flex-wrap; at 1024 and 1366 all three fit on one line, at 768 'Approve OK and warning rows (12,987)' wraps to a second line with full label (before: label squeezed to 5 lines). Job list offers them in the row menu, one per line, fully inside the viewport at 768/1024/1366. Chromium and Firefox; job 47 faked as waiting_for_review in REST responses only. /Users/jhf/ssb/statbus_d/tmp/mjt5de-{before,after}-{chromium,firefox}-{768,1024,1366}-{job,list}.png; tsc/lint/test 770 pass
 ## History
 - 2026-12-03T10:16 todo -> doing/active (take)
+- 2026-12-03T10:22 doing/active -> done (done); was doing_since: 2026-12-03T10:16
