@@ -5,9 +5,10 @@
 #
 #   ops/k8s/site-up.sh <argo|flux> <site-dir> <version>
 #
-# <site-dir>: a StatBus checkout (at any commit) holding the site's
+# <site-dir>: a StatBus checkout at <version> holding the site's
 #   .env.config, .env.credentials and .users.yml. `sb config generate` runs
-#   there; `sb k8s seal` writes <site-dir>-repo.
+#   there; `sb k8s seal` writes <site-dir>-repo and vendors that checkout's
+#   chart, so the checkout must be at <version> (refused otherwise).
 # <version>: the commit_short whose images and chart the site runs.
 #
 # The site repository is a prerequisite the operator provides (decision D4:
@@ -33,6 +34,13 @@ set -euo pipefail
 flavour=${1:?usage: site-up.sh <argo|flux|partner> <site-dir> <version>}
 site=$(cd "${2:?site-dir}" && pwd)
 version=${3:?version}
+# The chart and ./sb come from <site-dir>: a checkout at another commit would
+# deploy that commit's chart under <version>'s images.
+head=$(git -C "$site" rev-parse HEAD)
+case "$head" in
+    "$version"*) ;;
+    *) echo "site-up: $site is at ${head:0:9}, not $version; check out $version there (and build its ./sb) first" >&2; exit 2 ;;
+esac
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 repo=${STATBUS_K8S_SITE_REPO:-$site-repo}
