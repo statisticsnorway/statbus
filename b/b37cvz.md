@@ -43,3 +43,4 @@ check 1: f09c1d9ea: IdentTypeName (moved to components/) labels identifiers on l
 ## History
 - 2026-12-03T11:27 todo -> doing/active (take)
 - 2026-12-03T11:33 doing/active -> doing/review (review: kikazaru ticked the last own check)
+- 2026-12-03T11:33 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
