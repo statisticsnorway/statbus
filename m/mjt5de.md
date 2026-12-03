@@ -1,15 +1,20 @@
 ---
 id: mjt5de
 title: "Review buttons wrap on a narrow screen"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["ident-editor"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T10:16"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Approve OK rows / Approve OK and warning rows / Reject on /import/jobs and /impo
 - [ ] At 1024 and 1366 px wide, on a job waiting for review, all three buttons are fully visible on the job page and the job list, wrapping as needed, in Chromium and Firefox
 
 ## Notes
+
+
+## History
+- 2026-12-03T10:16 todo -> doing/active (take)
