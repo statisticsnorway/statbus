@@ -18,5 +18,11 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // E2E_FIREFOX=1 adds Firefox beside Chromium.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    ...(process.env.E2E_FIREFOX
+      ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] } }]
+      : []),
+  ],
 });

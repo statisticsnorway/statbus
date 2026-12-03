@@ -1409,12 +1409,6 @@ export const useTableColumnsManager = () => {
     return `${unit.unit_type}-${unit.unit_id}${unit.valid_from ? `-${unit.valid_from}` : ''}`;
   }, []);
 
-  const visibleColumnsSuffix = useMemo(() => {
-    return visibleColumns.map(col => columnSuffix(col)).join("-");
-  }, [visibleColumns, columnSuffix]);
-  
-  const headerRowSuffix = visibleColumnsSuffix;
-
   const headerCellSuffix = useCallback((column: TableColumn): string => {
     return columnSuffix(column);
   }, [columnSuffix]);
@@ -1433,7 +1427,6 @@ export const useTableColumnsManager = () => {
     toggleColumn: () => {},
     profiles: { Brief: [], Regular: [], All: [] },
     setProfile: () => {},
-    headerRowSuffix: 'loading',
     headerCellSuffix: () => 'loading',
     bodyRowSuffix: (unit: StatisticalUnit) => `${unit.unit_type}-${unit.unit_id}-loading`,
     bodyCellSuffix: (unit: StatisticalUnit, col: TableColumn) => `${unit.unit_type}-${unit.unit_id}-${columnSuffix(col)}-loading`,
@@ -1454,7 +1447,6 @@ export const useTableColumnsManager = () => {
       toggleColumn,
       profiles,
       setProfile,
-      headerRowSuffix,
       headerCellSuffix,
       bodyRowSuffix,
       bodyCellSuffix,
@@ -1467,7 +1459,6 @@ export const useTableColumnsManager = () => {
     toggleColumn,
     profiles,
     setProfile,
-    headerRowSuffix,
     headerCellSuffix,
     bodyRowSuffix,
     bodyCellSuffix,

@@ -24,12 +24,12 @@ export function StatisticalUnitTableHeader({
 }: StatisticalUnitTableHeaderProps) {
   const statDefinitions = useAtomValue(statDefinitionsAtom);
   const externalIdentTypes = useAtomValue(externalIdentTypesAtom);
-  const { visibleColumns, headerRowSuffix, headerCellSuffix } =
+  const { visibleColumns, headerCellSuffix } =
     useTableColumnsManager();
 
   return (
     <TableHeader className="bg-gray-50">
-      <TableRow key={`h-row-${headerRowSuffix}`}>
+      <TableRow>
         {visibleColumns.map((column: TableColumn) => {
           switch (column.code) {
             case "name":
