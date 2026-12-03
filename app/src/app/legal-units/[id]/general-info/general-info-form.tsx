@@ -129,6 +129,7 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
             return (
               <EditableField
                 key={type.code}
+                identCode={type.code}
                 fieldId={`${type.code}`}
                 label={type.name ?? type.code!}
                 value={value}

@@ -1,20 +1,28 @@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import React from "react";
+import { IdentTypeName } from "@/components/ident-type-name";
 
 export function DisplayFormField({
   label,
   name,
   value,
+  identCode,
 }: {
   readonly label: string;
   readonly name: string;
   readonly value?: string | number | null;
+  /** An identifier's code: the label shows as the search filter shows it (name, then code). */
+  readonly identCode?: string | null;
 }) {
   return (
     <div>
       <Label className="flex flex-col space-y-2">
-        <span className="text-xs uppercase text-gray-600">{label}</span>
+        {identCode ? (
+          <IdentTypeName name={label} code={identCode} />
+        ) : (
+          <span className="text-xs uppercase text-gray-600">{label}</span>
+        )}
         <Input
           type="text"
           readOnly

@@ -1,5 +1,6 @@
 /**
- * An identifier type as a person filtering on it sees it: its name, then its
+ * An identifier type as a person sees it, in the search filter and on a unit's
+ * Identification tab: its name, then its
  * code in small grey text. The code is the one the import column, the URL and
  * the applied filter badge use (e.g. "tax_ident"), so a person can tell which
  * identifier type they are choosing and typing into.

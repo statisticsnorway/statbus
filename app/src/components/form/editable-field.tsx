@@ -8,6 +8,7 @@ import { DeleteConfirmationDialog } from "./delete-confirmation-dialog";
 import { Label } from "../ui/label";
 import { useEditManager } from "@/atoms/edits";
 import { cn } from "@/lib/utils";
+import { IdentTypeName } from "@/components/ident-type-name";
 import { useEditableFieldState } from "./use-editable-field-state";
 import { EditButton } from "./edit-button";
 import { FormCancelButton, FormSaveButton } from "./form-save-buttons";
@@ -21,6 +22,8 @@ interface EditableFieldProps {
   /** Shown in the empty field, e.g. the value used while this one is empty. */
   placeholder?: string;
   maxLength?: number;
+  /** An identifier's code: the label shows as the search filter shows it (name, then code). */
+  identCode?: string | null;
 }
 
 export const EditableField = ({
@@ -31,6 +34,7 @@ export const EditableField = ({
   response,
   placeholder,
   maxLength,
+  identCode,
 }: EditableFieldProps) => {
   const { currentEdit, setEditTarget, exitEditMode } = useEditManager();
 
@@ -82,7 +86,11 @@ export const EditableField = ({
     <form ref={formRef} action={formAction} className="flex flex-col">
       <div className="flex items-center justify-between">
         <Label className="flex items-center space-y-2 h-10">
-          <span className="text-xs uppercase text-gray-600">{label}</span>
+          {identCode ? (
+            <IdentTypeName name={label} code={identCode} />
+          ) : (
+            <span className="text-xs uppercase text-gray-600">{label}</span>
+          )}
         </Label>
         <div className="flex space-x-2 items-center">
           {!isEditing ? (

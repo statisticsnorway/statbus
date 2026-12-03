@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import { ConditionalFilter } from "@/app/search/components/conditional-filter";
 import { Tables } from "@/lib/database.types";
 import { ConditionalValue } from "@/app/search/search";
-import { identTypeNameText } from "./ident-type-name";
+import { identTypeNameText } from "@/components/ident-type-name";
 
 export default function ExternalIdentOptions({
   externalIdentType,

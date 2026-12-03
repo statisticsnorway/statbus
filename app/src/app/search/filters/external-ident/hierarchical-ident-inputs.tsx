@@ -5,7 +5,7 @@ import { useSearchFilters } from "@/atoms/search";
 import { useCallback, useState, useMemo } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { Tables } from "@/lib/database.types";
-import { IdentTypeName } from "./ident-type-name";
+import { IdentTypeName } from "@/components/ident-type-name";
 
 /**
  * Parse labels ltree (e.g., "census.region.surveyor.unit_no") into an array of level labels.

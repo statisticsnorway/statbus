@@ -7,7 +7,7 @@ import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { Tables } from "@/lib/database.types";
 import { Button } from "@/components/ui/button";
 import { HierarchicalIdentInputs } from "./hierarchical-ident-inputs";
-import { IdentTypeName, identTypeNameText } from "./ident-type-name";
+import { IdentTypeName, identTypeNameText } from "@/components/ident-type-name";
 
 export function ExternalIdentInputs({
   externalIdentTypes,

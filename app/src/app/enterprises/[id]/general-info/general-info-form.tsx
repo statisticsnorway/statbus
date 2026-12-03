@@ -109,6 +109,7 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
               <DisplayFormField
                 key={type.code}
                 label={type.name ?? type.code!}
+                identCode={type.code}
                 name={`external_idents.${type.code}`}
                 value={value}
               />

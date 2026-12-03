@@ -6,6 +6,7 @@ import { Pencil } from "lucide-react";
 import { Input } from "../ui/input";
 import { DeleteConfirmationDialog } from "./delete-confirmation-dialog";
 import { Label } from "../ui/label";
+import { IdentTypeName } from "@/components/ident-type-name";
 import { useEditManager } from "@/atoms/edits";
 import { cn } from "@/lib/utils";
 import { EditButton } from "./edit-button";
@@ -182,7 +183,7 @@ export const EditableHierarchicalField = ({
     <form ref={formRef} action={formAction} className="flex flex-col col-span-2">
       <div className="flex items-center justify-between">
         <Label className="flex items-center space-y-2 h-10">
-          <span className="text-xs uppercase text-gray-600">{label}</span>
+          <IdentTypeName name={label} code={identType.code} />
         </Label>
         <div className="flex space-x-2 items-center">
           {!isEditing ? (
