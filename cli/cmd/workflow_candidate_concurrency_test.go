@@ -177,7 +177,12 @@ func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
 		// A manual `gh workflow run fast-tests.yaml --ref feature` dispatch on a
 		// non-master branch must also get its own group, not master's.
 		{"dispatch other branch", "workflow_dispatch", "refs/heads/feature", dispatchSHA, "false", "", "", "feature", "fast-tests-feature"},
+		// ey4h3k: Images for an older commit A finishes after tip B's run started.
+		// Classify marks it stale (exercised sha != branch tip); it takes a group
+		// of its own sha, so B's run in fast-tests-master finishes.
+		{"stale master A", "workflow_run", "refs/heads/master", candidateA, "false", candidateA, "master", "", "fast-tests-stale-" + candidateA},
 	}
+	stale := map[string]bool{"stale master A": true}
 	keys := make(map[string]string)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -189,6 +194,7 @@ func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
 				"github.event.workflow_run.head_sha":    tc.headSHA,
 				"github.event.workflow_run.head_branch": tc.headBranch,
 				"needs.classify.outputs.candidate":      tc.candidate,
+				"needs.classify.outputs.stale":          fmt.Sprint(stale[tc.name]),
 			}
 			key, err := evaluateConcurrencyExpression(job.Concurrency.Group, context)
 			if err != nil {
@@ -205,6 +211,9 @@ func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
 	}
 	if keys["tagged A"] == keys["later master B"] {
 		t.Error("B must not cancel candidate A's evidence")
+	}
+	if keys["stale master A"] == keys["master B"] {
+		t.Error("a stale older-commit run must not cancel the tip's run (ey4h3k)")
 	}
 	if keys["PR 1"] == keys["PR 2"] {
 		t.Error("unrelated PRs must have separate groups")
