@@ -1,15 +1,20 @@
 ---
 id: gvbvh2
 title: "A stopped import is a cancelled import"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["cancel-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T11:07"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Dev job 18 (Clone of job #17), 'Stopped by jorgen, 0 rows imported'. Indicator: 
 - [ ] UI and messages say Cancel / Cancelled by <name>, <n> rows imported; no Stop or Start wording remains; Clone is offered; checked in Chromium and Firefox (screenshots)
 
 ## Notes
+
+
+## History
+- 2026-12-03T11:07 todo -> doing/active (take)
