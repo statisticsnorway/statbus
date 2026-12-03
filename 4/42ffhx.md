@@ -41,5 +41,8 @@ Approved wording: birth_date cell 'birth_date 2025-06-01 is on or after death_da
 check 1: test 458 expected updated to the five approved messages for LU and ES: failed before (tmp/test-458-red.log in statbus_h, 14 lines differ), passes after migration 20261203125301; fast suite 148/148 after accepting 350's combined message (commit 793d6672c on date-error-wording)
 check 2: Job data page, jobs import_d1jd65_lu/es on slot h, rows 1,2,4,7 show each message under its column in Chromium and Firefox: ~/ssb/statbus_h/tmp/shot-{chromium,firefox}-import_d1jd65_{lu,es}.png (read)
 Owner reports Firefox approval of wording and triangles, retaining red border. Landed frontend 7582ceeb6. CI checked 2026-12-03 15:36 UTC: app build/lint, Go Test, Images, Harness Selftest still in_progress. Upgrade Arc Harness 47140003234 failed, not yet diagnosed. Task remains open pending CI review. Preserve statbus_h tmp logs and screenshots, do not remove worktree.
+landed 234fb09 on master 2026-12-03: import: date errors name their column and value, not the row (42ffhx)
+landed 3aab260 on master 2026-12-03: import: birth/death-outside-period and later-year date errors name their column…
+landed 7582cee on master 2026-12-03: app: a cell an import error is about shows a red triangle with its message…
 ## History
 - 2026-12-03T12:51 todo -> doing/active (take)
