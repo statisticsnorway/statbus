@@ -38,5 +38,6 @@ Seen on no.statbus.org /admin/upgrades log: '12:21:22 Applying migration 2026120
 ## Notes
 
 
+Rebased on master as 5d2d3443b on branch upgrade-actor, not pushed.
 ## History
 - 2026-12-03T11:23 todo -> doing/active (take with 13jcq7)
