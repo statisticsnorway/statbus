@@ -42,8 +42,8 @@
 #                                       leaves it alone; release on exit
 #   ops/k8s-box.sh <argo|flux> reap     delete the box only when it is idle:
 #                                       no held job and no use for
-#                                       K8S_BOX_IDLE_S (default 3 hours, as
-#                                       the LXD fleet reaper). Use is the
+#                                       K8S_BOX_IDLE_S (default 1 hour:
+#                                       Hetzner bills by the hour). Use is the
 #                                       /root/last-k8s-activity stamp that
 #                                       env, ssh, hold and release refresh.
 #                                       Holds older than 8 hours count as
@@ -524,7 +524,7 @@ reap)
     [ -n "$server" ] || { echo "No server '$name'; nothing to reap."; exit 0; }
     require_ours "$server"
     ip=$(ip_of "$server")
-    idle=${K8S_BOX_IDLE_S:-10800}
+    idle=${K8S_BOX_IDLE_S:-3600}
     ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$ip" "IDLE=$idle bash -s" <<'REMOTE'
 set -euo pipefail
 find /root/k8s-active -type f -mmin +480 -print -delete 2>/dev/null | sed 's/^/swept stale hold: /' >&2 || true
