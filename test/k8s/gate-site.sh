@@ -27,6 +27,12 @@ git -C $S fetch -q origin "$v"; git -C $S checkout -q FETCH_HEAD; [ "$(git -C $S
 export GIT_SSH_COMMAND="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
 if [ -d $R/.git ]; then git -C $R fetch -q origin && git -C $R reset -q --hard origin/main; else git clone -q "$STATBUS_SITE_PUSH_URL" $R; fi
 unset GIT_SSH_COMMAND
+# The upgrader's Kube API egress names the node's address, which changes when
+# the box is recreated: write the current one (kubectl get endpoints kubernetes).
+api=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null)
+[ -n "$api" ] || { echo "gate-site: no Kube API endpoint" >&2; exit 1; }
+sed -i.bak -E "s#^(    - to: \[\{ipBlock: \{cidr: )[0-9.]+(/32\}\}, \{ipBlock: \{cidr: 10\.43\.)#\1$api\2#" $R/values-site.yaml && rm -f $R/values-site.yaml.bak
+grep -q "cidr: $api/32" $R/values-site.yaml || { echo "gate-site: values-site.yaml has no Kube API egress for $api" >&2; exit 1; }
 ops/k8s/site-up.sh $fl $S "${v:0:8}"
 exit
 }
