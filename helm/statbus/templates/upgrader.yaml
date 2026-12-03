@@ -76,6 +76,11 @@ spec:
             - {name: snapshots, mountPath: /home/statbus/statbus-upgrade-snapshots}
             - {name: git, mountPath: /git, readOnly: true}
             - {name: project-files, mountPath: /project-files, readOnly: true}
+            {{- with $.Values.imagePullSecrets }}
+            # The site registry's login (first imagePullSecret), as Docker's
+            # config file: the upgrader checks the target's images there.
+            - {name: registry-auth, mountPath: /home/statbus/.docker/config.json, subPath: .dockerconfigjson, readOnly: true}
+            {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim: {claimName: db-data}
@@ -85,5 +90,9 @@ spec:
           secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
         - name: project-files
           secret: {secretName: statbus-project-files}
+        {{- with $.Values.imagePullSecrets }}
+        - name: registry-auth
+          secret: {secretName: {{ first . }}}
+        {{- end }}
 {{- end }}
 {{- end }}
