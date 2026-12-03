@@ -1,7 +1,7 @@
 ---
 id: b37cvz
 title: "A unit's page shows each identifier's code"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["kikazaru"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T11:27"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "shipped-lock"
 worktree: "/Users/jhf/ssb/statbus_f"
-review_by: "rabbit"
-review_since: "2026-12-03T11:33"
+done_at: "2026-12-03T11:33"
 ---
 
 ## Goal
@@ -44,3 +41,4 @@ check 1: f09c1d9ea: IdentTypeName (moved to components/) labels identifiers on l
 - 2026-12-03T11:27 todo -> doing/active (take)
 - 2026-12-03T11:33 doing/active -> doing/review (review: kikazaru ticked the last own check)
 - 2026-12-03T11:33 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-03T11:33 doing/review -> done (done); was doing_since: 2026-12-03T11:27; review_by: rabbit; review_since: 2026-12-03T11:33
