@@ -1,7 +1,7 @@
 ---
 id: gvbvh2
 title: "A stopped import is a cancelled import"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["iwazaru"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzu"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T11:07"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-03T11:32"
+done_at: "2026-12-03T11:32"
 ---
 
 ## Goal
@@ -46,7 +43,9 @@ check 2: Status badge links to /import/jobs/<slug>/data for every state but wait
 check 3: Menu 'Cancel', page 'Cancel import', confirm says final + clone, badge 'Cancelled', 'Cancelled by E2E Admin, 8 000 rows imported. To run it again, clone it.' + Clone… button opening palette Clone items; SQL errors reworded. Screenshots tmp/gvbvh2-{list,page,clone}-{chromium,firefox}.png in ~/ssb/statbus_g, read and checked.
 landed cce68e7 on master 2026-12-03: import: Stop becomes Cancel; cancelling clears the Import indicator, the job…
 Shipped in cce68e731 (master). Release notes for next RC: rename 'Stop a running import' to 'Cancel a running import'; cancelled jobs are rerun via Clone. Local-only helper app/playwright.gvbvh2.config.ts (uncommitted) runs specs in Chromium+Firefox on slot g.
+Reflection (open, 2026-12-03, iwazaru): nothing misled me; gap: a copied .env.config keeps POSTGRES_APP_DB/USER and SITE_DOMAIN of the source slot, which broke rest and sign-in until changed to statbus_g and g.localhost
 ## History
 - 2026-12-03T11:07 todo -> doing/active (take)
 - 2026-12-03T11:32 doing/active -> doing/review (review: iwazaru ticked the last own check)
 - 2026-12-03T11:32 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-03T11:32 doing/review -> done (done); was doing_since: 2026-12-03T11:07; review_by: rabbit; review_since: 2026-12-03T11:32
