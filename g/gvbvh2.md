@@ -44,6 +44,7 @@ Dev job 18 (Clone of job #17), 'Stopped by jorgen, 0 rows imported'. Indicator: 
 check 1: cce68e731: import_job_stop calls worker.notify_is_importing_stop. Repro on master: nav Import still border-yellow 15s after stop (tmp/gvbvh2-repro-list-chromium.png, tmp/journal.md). After: e2e import-job-cancel asserts data-nav-running=false without reload, Chromium+Firefox pass (tmp/gvbvh2-e2e.log); SQL 455.1b hears {is_importing:false}; tmp/gvbvh2-notify-check.sql gives 0 notifications before, 1 after.
 check 2: Status badge links to /import/jobs/<slug>/data for every state but waiting_for_upload; Analysis column shows cancelled jobs' counts with link. e2e asserts the 'Cancelled' link and navigates through it (both browsers).
 check 3: Menu 'Cancel', page 'Cancel import', confirm says final + clone, badge 'Cancelled', 'Cancelled by E2E Admin, 8 000 rows imported. To run it again, clone it.' + Clone… button opening palette Clone items; SQL errors reworded. Screenshots tmp/gvbvh2-{list,page,clone}-{chromium,firefox}.png in ~/ssb/statbus_g, read and checked.
+landed cce68e7 on master 2026-12-03: import: Stop becomes Cancel; cancelling clears the Import indicator, the job…
 ## History
 - 2026-12-03T11:07 todo -> doing/active (take)
 - 2026-12-03T11:32 doing/active -> doing/review (review: iwazaru ticked the last own check)
