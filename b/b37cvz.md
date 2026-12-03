@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T11:27"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "shipped-lock"
 worktree: "/Users/jhf/ssb/statbus_f"
+review_by: "rabbit"
+review_since: "2026-12-03T11:33"
 ---
 
 ## Goal
@@ -32,10 +34,12 @@ Unit page: legal-units/[id] Identification (also establishments, enterprises, po
 ## Depends on
 
 ## Acceptance
-- [ ] Legal unit, establishment and enterprise pages show 'Tax Identifier tax_ident' style labels for every identifier, in Chromium and Firefox (screenshots)
+- [x] Legal unit, establishment and enterprise pages show 'Tax Identifier tax_ident' style labels for every identifier, in Chromium and Firefox (screenshots)
 
 ## Notes
 
 
+check 1: f09c1d9ea: IdentTypeName (moved to components/) labels identifiers on legal unit, establishment and enterprise Identification tabs: 'Tax Identifier tax_ident', 'Statistical Identifier stat_ident' read in Chromium and Firefox (/Users/jhf/ssb/statbus_f/tmp/shots-ident/{chromium,firefox}/{legal-unit,establishment,enterprise}.png); tsc clean, jest 772 green
 ## History
 - 2026-12-03T11:27 todo -> doing/active (take)
+- 2026-12-03T11:33 doing/active -> doing/review (review: kikazaru ticked the last own check)
