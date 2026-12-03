@@ -174,8 +174,12 @@ save_secrets() {
 # mode 600, gitignored. SOPS_AGE_KEY_FILE and SOPS_AGE_RECIPIENTS are the
 # names sops itself reads, so `sops -e` and `sops -d` work after sourcing.
 write_env() {
-    local ip=$1 pw=""
+    local ip=$1 pw="" kept=""
     [ -f "$secrets_dir/argocd-admin-password" ] && pw=$(cat "$secrets_dir/argocd-admin-password")
+    # Lines other tools own in this file (ops/k8s/zot-up.sh writes the
+    # registry mirror's STATBUS_REGISTRY* and STATBUS_DOCKERHUB_REGISTRY) are
+    # carried over, so re-provisioning or a git host restart keeps them.
+    [ -f "$env_file" ] && kept=$(grep -E '^(STATBUS_REGISTRY|STATBUS_DOCKERHUB_REGISTRY)' "$env_file" || true)
     (umask 077; {
         printf 'K8S_BOX_NAME=%q\n' "$name"
         printf 'K8S_BOX_FLAVOUR=%q\nK8S_BOX_STACK=%q\n' "$flavour" "$stack"
@@ -197,7 +201,8 @@ write_env() {
         [ "$stack" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
         printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
             "$([ "$stack" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
-    } > "$env_file")
+        [ -z "$kept" ] || printf '%s\n' "$kept"
+    } > "$env_file.new") && mv "$env_file.new" "$env_file"
     # The kubeconfig the env points at: the API through this box's tunnel port.
     (umask 077; ssh -o BatchMode=yes "root@$ip" cat /etc/rancher/k3s/k3s.yaml \
         | sed "s#https://127.0.0.1:6443#https://127.0.0.1:$api_port#" > "$secrets_dir/kubeconfig")
