@@ -32,7 +32,7 @@ admin.import_job_process, WHEN 'approved' (migration 20261202192742_review_appro
 ## Depends on
 
 ## Acceptance
-- [ ] On a job approved for OK rows, a row with only warnings shows its held-back value in State or Action, and Errors stays empty; no row without an error has state error
+- [x] On a job approved for OK rows, a row with only warnings shows its held-back value in State or Action, and Errors stays empty; no row without an error has state error
 - [ ] The job's error count equals rows with errors; the held-back count and filter equal the held-back rows; the job finishes as before
 - [ ] A migration test: rows held back under the old code read as held back after the upgrade
 - [ ] Red before the fix and green after in a SQL test; data page checked in Chromium and Firefox
@@ -41,5 +41,6 @@ admin.import_job_process, WHEN 'approved' (migration 20261202192742_review_appro
 
 
 Jørgen H. Fjeld set assignee ["mizaru"] here at 2026-12-03T10:16:24Z (commit d286f2cdcab5 "hug task set yzga6e"); the board had ["held-back"]; kept ["held-back"]
+check 1: test 461 A1/A2 (e53e50a03): W01/W02 state analysed, action hold, no batch, errors empty; rows in state error = rows with an error (1). Data page shows State analysed, Action hold, Errors '-'.
 ## History
 - 2026-12-03T10:16 todo -> doing/active (take)
