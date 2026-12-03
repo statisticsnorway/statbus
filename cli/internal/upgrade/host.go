@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/config"
@@ -205,6 +206,14 @@ func (d *Service) returnToSource(previousVersion string, progress *ProgressLog) 
 		return fmt.Errorf("find the source version: %w", err)
 	}
 	progress.Write("Returning the site to the source version %s (%s) ...", ShortForDisplay(sha), resolved)
+	// The source's upgrader replaces this process once the source is
+	// committed and continues the rollback (Step rollback stays). That
+	// replacement is the handover, not a death: clear the death history so
+	// it does not read as the second consecutive rollback death
+	// (rollbackResumeIsTerminal) after a rollback that was itself resumed.
+	if err := d.mutateHeldFlag(func(f *UpgradeFlag) { f.PriorDeathStep = "" }); err != nil {
+		log.Printf("returnToSource: could not clear the death history before the handover: %v; the source's upgrader may stop at RESTORE-BROKE", err)
+	}
 	return r.ReturnToSource(context.Background(), sha)
 }
 
