@@ -298,7 +298,7 @@ func init() {
 		f.StringVar(&k8sUpgradeGitOps, "gitops", envOr("STATBUS_GITOPS", "argocd"), "GitOps tool that applies the site repository: argocd or flux")
 		f.DurationVar(&k8sUpgradeTimeout, "timeout", 20*time.Minute, "longest wait for the new version to be applied and migrated")
 		f.StringVar(&k8sUpgradeSiteURL, "site-url", os.Getenv("SITE_URL"), "the site's public URL (maintenance page check)")
-		f.StringVar(&k8sUpgradeRegistry, "registry", "ghcr.io/statisticsnorway", "registry of the StatBus images")
+		f.StringVar(&k8sUpgradeRegistry, "registry", envOr("STATBUS_REGISTRY", "ghcr.io/statisticsnorway"), "registry of the StatBus images (the chart value registry, passed as STATBUS_REGISTRY)")
 		f.StringVar(&k8sUpgradeSource, "source", "https://codeload.github.com/statisticsnorway/statbus/tar.gz", "where the chart of a version is fetched: <source>/<version> is a tar.gz of the StatBus repository")
 		f.StringVar(&k8sUpgradeDataDir, "data-dir", "/var/lib/postgresql/data", "the db's data volume as mounted in this pod (pgdata/ and statbus-tmp/)")
 	}
