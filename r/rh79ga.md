@@ -1,15 +1,20 @@
 ---
 id: rh79ga
 title: "Shutdown during rollback is recorded as ROLLBACK_FAILED_DB_RESTORE"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["calf"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T14:51"
+stage: "active"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -35,3 +40,7 @@ Mechanism: service.go signal.NotifyContext cancels ctx on SIGTERM on both platfo
 snail 13:53: top priority for hibiscus: blocks the k8s killed-during-rollback gate (c1b7dx). Order with the others: rh79ga, 1395y7, b39h6s, z73ets.
 
 Held state captured on flux before reset: tmp/rh79ga-flux/ in /Users/jhf/ssb/statbus_c on feat/k8s-prototype. Files: marker.json (phase rollback-restore-failed), row26.txt (in_progress), upgrade-26.log (the killed pod's full progress log, its stdout is gone with the pod), successor-upgrader-74b47f9f4c-2gdrl.log, pods.txt, maintenance-cm.yaml. Reproduce on a server with systemctl stop in the same window. Top priority per snail; master first, then c1b7dx rebases.
+
+
+## History
+- 2026-12-03T14:51 todo -> doing/active (take)
