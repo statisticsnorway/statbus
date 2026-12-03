@@ -12,7 +12,7 @@ import (
 // workerWorkQuery reads the worker's unfinished top-level work in the queues a person waits for
 // (recalculation and imports): what an upgrade's stop of the worker interrupts. The same rule as
 // app/src/app/admin/upgrades/interrupted-work.ts, which Upgrade Now's confirmation shows (tbs0cr).
-// A task's queue belongs to its command (worker.command_registry), as public.worker_task joins it.
+// A task's queue belongs to its command (worker.command_registry), as the worker_task view joins it.
 const workerWorkQuery = `
 SELECT t.command, COALESCE(t.process_start_at, t.created_at)
   FROM worker.tasks AS t
