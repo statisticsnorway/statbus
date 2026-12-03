@@ -21,9 +21,12 @@ ssh_box() { ssh -o StrictHostKeyChecking=accept-new "root@$K8S_BOX_IP" "$@"; }
 
 if [ "${2:-}" = firewall ]; then
     rule=(OUTPUT -p tcp -m multiport --dports 80,443 ! -d "$K8S_BOX_IP" -m addrtype ! --dst-type LOCAL -j REJECT)
+    rule6=(OUTPUT -p tcp -m multiport --dports 80,443 -m addrtype ! --dst-type LOCAL -j REJECT)
     case "${3:?on|off}" in
-    on)  ssh_box "iptables -C ${rule[*]} 2>/dev/null || iptables -I ${rule[*]}"; echo "node outbound 80/443 blocked" ;;
-    off) ssh_box "while iptables -D ${rule[*]} 2>/dev/null; do :; done"; echo "node outbound 80/443 open" ;;
+    on)  ssh_box "iptables -C ${rule[*]} 2>/dev/null || iptables -I ${rule[*]}; ip6tables -C ${rule6[*]} 2>/dev/null || ip6tables -I ${rule6[*]}"
+         echo "node outbound 80/443 blocked (IPv4 and IPv6)" ;;
+    off) ssh_box "while iptables -D ${rule[*]} 2>/dev/null; do :; done; while ip6tables -D ${rule6[*]} 2>/dev/null; do :; done"
+         echo "node outbound 80/443 open" ;;
     esac
     exit 0
 fi
