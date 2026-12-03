@@ -471,3 +471,24 @@ func TestGitRuntimeRenderedServingImagesReadsTheTemplates(t *testing.T) {
 		}
 	}
 }
+
+// PostgREST is reached on the rest Service; its readiness is the rest pod's
+// readiness probe (admin /ready) together with the Service routing to it.
+func TestGitRuntimePostgRESTThroughTheRestService(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	if u, err := g.PostgRESTHealthURL(); err != nil || u != "http://rest.statbus.svc:5432/rpc/auth_status" {
+		t.Fatalf("health URL = %q %v", u, err)
+	}
+	if s, err := g.ProbePostgRESTReady(nil); err != nil || s != 200 {
+		t.Fatalf("ready rest: %d %v", s, err)
+	}
+	f.unrouted["rest"] = true
+	if s, err := g.ProbePostgRESTReady(nil); err != nil || s != 503 {
+		t.Fatalf("rest not yet an endpoint: %d %v, want 503", s, err)
+	}
+	f.unrouted["rest"] = false
+	f.running["rest"] = false
+	if _, err := g.ProbePostgRESTReady(nil); err == nil {
+		t.Fatal("stopped rest probed ready or not-ready instead of unreachable")
+	}
+}

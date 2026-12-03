@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"time"
 )
 
@@ -105,6 +106,21 @@ type Runtime interface {
 	// failed rollback (sb install, run where the upgrader runs), as recovery
 	// guidance names it.
 	InstallCommand() string
+
+	// PostgRESTHealthURL is the URL of PostgREST's anonymous auth_status
+	// RPC as the upgrader reaches it: the functional health probe after a
+	// restart.
+	PostgRESTHealthURL() (string, error)
+
+	// PostgRESTReadyTarget names where PostgREST's readiness (connection
+	// pool and schema cache loaded, admin /ready) is read, for messages; it
+	// fails when the runtime cannot locate it.
+	PostgRESTReadyTarget() (string, error)
+
+	// ProbePostgRESTReady reads PostgREST's readiness once: 200 when ready,
+	// another status when PostgREST answered but is not ready, an error when
+	// it could not be reached.
+	ProbePostgRESTReady(client *http.Client) (status int, err error)
 }
 
 // ObserveQuery selects what Observe reads.

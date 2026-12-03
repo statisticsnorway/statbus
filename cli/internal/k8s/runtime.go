@@ -8,6 +8,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"io"
 	"net"
+	"net/http"
 	"net/url"
 	"os"
 	"os/exec"
@@ -219,11 +220,45 @@ func (g *GitRuntime) InspectServicesCommand() string {
 	return "kubectl -n " + g.Namespace + " get deployments,statefulsets,pods"
 }
 
-// InstallCommand is sb install in the upgrader pod. It cannot repair a
-// Kubernetes site yet (c1b7dx S3.6-S3.9), so the guidance says so rather
-// than point at a command that fails.
+// InstallCommand is sb install in the upgrader pod, which runs the same
+// crash recovery as on a server against the pod's runtime.
 func (g *GitRuntime) InstallCommand() string {
-	return "`kubectl -n " + g.Namespace + " exec deploy/upgrader -- sb install` once it can repair a Kubernetes site (not yet: c1b7dx S3.6-S3.9; until then the repair is by hand)"
+	return "kubectl -n " + g.Namespace + " exec deploy/upgrader -- sb install"
+}
+
+// PostgRESTHealthURL is auth_status on the rest Service, the address the
+// site's own clients use inside the cluster.
+func (g *GitRuntime) PostgRESTHealthURL() (string, error) {
+	port, err := g.servicePort("rest")
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("http://rest.%s.svc:%d/rpc/auth_status", g.Namespace, port), nil
+}
+
+// PostgRESTReadyTarget is the rest pod's readiness: the chart's readiness
+// probe GETs PostgREST's admin /ready inside the pod. The admin server has
+// no Service, so the upgrader reads the probe's verdict rather than the
+// admin port.
+func (g *GitRuntime) PostgRESTReadyTarget() (string, error) {
+	return "the rest pod's readiness (its probe GETs admin /ready) and the rest Service", nil
+}
+
+// ProbePostgRESTReady is 200 when rest is healthy as Observe reads it (pod
+// ready, a ready endpoint of the rest Service, the Service accepting a
+// connection) and 503 when its pod runs but is not yet healthy.
+func (g *GitRuntime) ProbePostgRESTReady(*http.Client) (int, error) {
+	states, err := g.Observe(context.Background(), upgrade.ObserveQuery{HealthOf: "rest"})
+	if len(states) > 0 && states[0].Healthy {
+		return http.StatusOK, nil
+	}
+	if len(states) > 0 && states[0].State == "running" {
+		return http.StatusServiceUnavailable, nil
+	}
+	if err == nil {
+		err = fmt.Errorf("rest has no running pod")
+	}
+	return 0, err
 }
 
 // RenderedServingImages reads each serving service's image from its
@@ -500,11 +535,8 @@ func (g *GitRuntime) publishedOnService(service, podName string) (bool, error) {
 	return false, nil
 }
 
-// answersOnService reports whether the service's Service accepts a TCP
-// connection on its first port, the address its clients dial. kube-proxy
-// programs the route a moment after the EndpointSlice marks the pod ready,
-// and until then the Service refuses connections.
-func (g *GitRuntime) answersOnService(service string) (bool, error) {
+// servicePort is the first port of the service's Service.
+func (g *GitRuntime) servicePort(service string) (int, error) {
 	var svc struct {
 		Spec struct {
 			Ports []struct {
@@ -513,12 +545,24 @@ func (g *GitRuntime) answersOnService(service string) (bool, error) {
 		} `json:"spec"`
 	}
 	if err := g.Kube.Get(fmt.Sprintf("/api/v1/namespaces/%s/services/%s", g.Namespace, service), &svc); err != nil {
-		return false, fmt.Errorf("read Service %s: %w", service, err)
+		return 0, fmt.Errorf("read Service %s: %w", service, err)
 	}
 	if len(svc.Spec.Ports) == 0 {
-		return false, fmt.Errorf("Service %s has no port", service)
+		return 0, fmt.Errorf("Service %s has no port", service)
 	}
-	address := fmt.Sprintf("%s.%s.svc:%d", service, g.Namespace, svc.Spec.Ports[0].Port)
+	return svc.Spec.Ports[0].Port, nil
+}
+
+// answersOnService reports whether the service's Service accepts a TCP
+// connection on its first port, the address its clients dial. kube-proxy
+// programs the route a moment after the EndpointSlice marks the pod ready,
+// and until then the Service refuses connections.
+func (g *GitRuntime) answersOnService(service string) (bool, error) {
+	port, err := g.servicePort(service)
+	if err != nil {
+		return false, err
+	}
+	address := fmt.Sprintf("%s.%s.svc:%d", service, g.Namespace, port)
 	dial := g.Dial
 	if dial == nil {
 		dial = func(address string) error {
