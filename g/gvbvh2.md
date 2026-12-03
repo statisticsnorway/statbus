@@ -1,0 +1,34 @@
+---
+id: gvbvh2
+title: "A stopped import is a cancelled import"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzx"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+Stop on an import becomes Cancel: final, the job reads Cancelled, links to its data, clears the Import indicator, and is redone by Clone.
+
+## Purpose
+Owner review of rc.04 (job 18 on dev): after stopping, the Import button kept its yellow 'work running' indicator, the job list row has no link to its data page, and 'Stopped' suggests a Start that does not exist.
+
+## Principle
+Name what it is: an import ended by a person is cancelled, not paused; Clone is the way to run it again. The indicator reflects actual running work. Every finished job, cancelled included, links to its data page. Rename consistently in UI and messages; the stored state value may stay if renaming it costs a risky migration, but its COMMENT ON says cancelled.
+
+## Details
+Dev job 18 (Clone of job #17), 'Stopped by jorgen, 0 rows imported'. Indicator: Import button outline + ⓘ in the nav (app). Job list row: app/src/app/import/jobs/page.tsx; job page: app/src/app/import/jobs/[jobSlug]/data; stop code app/src/app/import/jobs/stop-job.ts. Release notes call it 'Stop a running import'.
+
+## Depends on
+
+## Acceptance
+- [ ] After cancelling a running import, the Import button's running indicator clears within the page's normal refresh, without reload
+- [ ] The job list row of a cancelled job links to its data page, as finished jobs do
+- [ ] UI and messages say Cancel / Cancelled by <name>, <n> rows imported; no Stop or Start wording remains; Clone is offered; checked in Chromium and Firefox (screenshots)
+
+## Notes
