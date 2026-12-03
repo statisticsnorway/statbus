@@ -1,0 +1,34 @@
+---
+id: gx3dvj
+title: "Fault fleet runs only scenarios whose inputs changed since a passing RC"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+The release orchestrator dispatches only uncovered LXD fault scenarios, as smoke and arcs already do with release covered-subset.
+
+## Purpose
+A visual-only RC still runs all 29 fault scenarios (about 40 minutes). 1b7d8f23f (2026-09-04) made the fleet dispatch only uncovered scenarios; 06d2395c2 (2026-09-28, LXD fault gate) removed that decision step from release-fleet-orchestrator.yaml, so the fleet has always run in full since. Smoke and arcs kept their coverage step.
+
+## Principle
+One coverage authority: ./sb release covered-subset decides per scenario from prior passing RC evidence and each scenario's input paths; undecidable means the full suite, never a guessed skip. Evidence for a covered fault scenario is a successful whole LXD fleet run at an earlier RC whose scenario inputs are unchanged. Promotion still requires a successful LXD workflow at the RC commit, which a run of only the uncovered scenarios (or none) satisfies by stating what was covered by which earlier run.
+
+## Details
+Restore the 'Decision point: which scenarios are uncovered?' step for lxd-fleet.yaml (removed in 06d2395c2, see git show 06d2395c2 -- .github/workflows/release-fleet-orchestrator.yaml), with lxd-fleet.yaml accepting a scenarios input. Check cli/cmd/release/release_coverage_authority.go and cli/internal/release/workflow_check.go (WorkflowLXDFleet) for how promotion reads a partial fleet. Owner question 2026-12-03 08:55 found the regression.
+
+## Depends on
+
+## Acceptance
+- [ ] An RC whose only change since the previous passing RC is under app/ dispatches no fault scenario (or only those whose inputs include app/), and the run summary names the covering earlier run per scenario
+- [ ] An RC that changes postgres/ or cli/ dispatches the scenarios whose inputs include those paths
+- [ ] release stable on such an RC accepts the partial fleet with its covered evidence and refuses when a scenario has neither a pass nor coverage
+
+## Notes
