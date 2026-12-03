@@ -5582,16 +5582,10 @@ func (d *Service) loadTrustedSigners() error {
 	if err := os.WriteFile(allowedSignersPath, []byte(strings.Join(signerLines, "\n")+"\n"), 0644); err != nil {
 		return fmt.Errorf("write allowed-signers: %w", err)
 	}
+	// verifyCommitSignature passes this file to git per command (mtkk18): a
+	// checkout's git config can be shared with other worktrees, so the
+	// service leaves it as it found it.
 	d.allowedSignersPath = allowedSignersPath
-
-	// Configure git to use the allowed-signers file. If this fails
-	// verifyCommitSignature downstream will refuse to verify and the
-	// next upgrade that reaches signature verification will fail there
-	// with a hard error — so this is a log-only breadcrumb whose primary
-	// failure path is owned elsewhere.
-	if err := runCommand(d.projDir, "git", "config", "gpg.ssh.allowedSignersFile", allowedSignersPath); err != nil {
-		log.Printf("could not set git gpg.ssh.allowedSignersFile: %v", err)
-	}
 
 	fmt.Printf("Commit signature verification enabled (%d trusted signer(s))\n", len(signerLines))
 	return nil

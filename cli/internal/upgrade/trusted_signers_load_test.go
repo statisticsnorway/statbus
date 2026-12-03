@@ -112,3 +112,34 @@ func TestDaemonWithoutTheSignerInEnvRefusesVerification(t *testing.T) {
 		t.Fatalf("verification without a loaded signer must refuse, got %v", err)
 	}
 }
+
+// mtkk18: the live-db fixture is a `git worktree add` of the developer's
+// checkout, whose git config every worktree shares. Loading the signers must
+// leave that config as it was: verification passes the signer file per
+// command, so verify-commit in the other checkouts keeps the developer's own
+// setting.
+func TestDaemonLoadingSignersLeavesTheSharedGitConfigAlone(t *testing.T) {
+	mainDir, publicKey := signedFixtureRepo(t)
+	worktree := filepath.Join(t.TempDir(), "worktree")
+	cmd := exec.Command("git", testgit.Args("worktree", "add", "-q", "--detach", worktree, "HEAD")...)
+	cmd.Dir, cmd.Env = mainDir, testgit.Env()
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git worktree add: %v\n%s", err, out)
+	}
+	env := "CADDY_DEPLOYMENT_MODE=development\nUPGRADE_TRUSTED_SIGNER_jhf=" + publicKey + "\n"
+	if err := os.WriteFile(filepath.Join(worktree, ".env"), []byte(env), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := &Service{projDir: worktree}
+	if err := d.loadTrustedSigners(); err != nil {
+		t.Fatalf("loadTrustedSigners: %v", err)
+	}
+	if err := d.verifyCommitSignature("HEAD"); err != nil {
+		t.Fatalf("commit signed by the installed signer did not verify: %v", err)
+	}
+	get := exec.Command("git", testgit.Args("config", "--local", "--get-all", "gpg.ssh.allowedSignersFile")...)
+	get.Dir, get.Env = mainDir, testgit.Env()
+	if out, err := get.CombinedOutput(); err == nil || strings.TrimSpace(string(out)) != "" {
+		t.Fatalf("the shared git config now names an allowed-signers file: %q", strings.TrimSpace(string(out)))
+	}
+}
