@@ -56,5 +56,6 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
 
 check 1: jhf approved the agreed flow in Details at 2026-12-03 15:09 in session piglet
+Red 2026-12-03 15:13 on slot j (branch fix-invalid-identifiers, base 9ac27ea79): test/sql/464_identifier_clashes_and_correction_job.sql loads 4 LUs, next year's job fails rows 1-2 on identifier clashes and row 3 on a bad date; then ERROR: function public.import_job_identifier_clashes(integer) does not exist; no identifier_correction definition. Log: statbus_j/tmp/6xfw8b-red.log.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
