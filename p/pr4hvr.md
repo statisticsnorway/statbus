@@ -1,15 +1,20 @@
 ---
 id: pr4hvr
 title: "Fleet guests can fall below the install's disk floor mid-run"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["macaque"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T06:22"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_b"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Pool statbus-test is a 60 GiB btrfs loop on root@135.181.102.178, whose / has ab
 - [ ] When the pool cannot give a new guest the floor, the slot waits or the run fails naming the pool's free space, before the guest's install starts
 
 ## Notes
+
+
+## History
+- 2026-12-03T06:22 todo -> doing/active (take)
