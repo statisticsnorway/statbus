@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"log"
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/config"
@@ -211,8 +210,15 @@ func (d *Service) returnToSource(previousVersion string, progress *ProgressLog) 
 	// replacement is the handover, not a death: clear the death history so
 	// it does not read as the second consecutive rollback death
 	// (rollbackResumeIsTerminal) after a rollback that was itself resumed.
-	if err := d.mutateHeldFlag(func(f *UpgradeFlag) { f.PriorDeathStep = "" }); err != nil {
-		log.Printf("returnToSource: could not clear the death history before the handover: %v; the source's upgrader may stop at RESTORE-BROKE", err)
+	// Handing over with the history uncleared ends at RESTORE-BROKE with the
+	// site closed, so a failed clear is returned before the source is
+	// committed: the rollback records it as its own degraded terminal (the
+	// source-restore boundary in rollbackCompletionErrors), naming the cause.
+	// Without a held marker there is no history for a successor to read.
+	if d.flagLock != nil {
+		if err := d.mutateHeldFlag(func(f *UpgradeFlag) { f.PriorDeathStep = "" }); err != nil {
+			return fmt.Errorf("clear the rollback death history before handing over to the source's upgrader: %w", err)
+		}
 	}
 	return r.ReturnToSource(context.Background(), sha)
 }
