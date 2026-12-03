@@ -3,24 +3,34 @@ import { countryOptions } from "@/components/form/country-options";
 import type { SearchFilterOption } from "../search.d";
 
 /**
- * A search filter option's label: the row's current name with its code after it, "Name (CODE)", the
- * form the Country filter set. Two rows that share a name stay two distinct options (me90tg). A row
- * without a code shows its name; one without a name shows its code.
+ * How an option label leads: with what its list is ordered by. Lists ordered by code (activity
+ * categories, legal forms, regions, sectors) read "CODE Name", so the eye scans the codes; the others
+ * (data sources, countries) read "Name (CODE)" (bqqcqd).
+ */
+export type FilterOptionLabelForm = "code_first" | "name_first";
+
+/**
+ * A search filter option's label: the row's current name and its code, in the list's form. Two rows
+ * that share a name stay two distinct options (me90tg). A row without a code shows its name; one
+ * without a name shows its code.
  */
 export function filterOptionLabel(
   name: string | null | undefined,
-  code: string | null | undefined
+  code: string | null | undefined,
+  form: FilterOptionLabelForm
 ): string {
-  if (name && code) return `${name} (${code})`;
+  if (name && code)
+    return form === "code_first" ? `${code} ${name}` : `${name} (${code})`;
   return name || code || "";
 }
 
 const option = (
   name: string | null,
   code: string | null,
-  value: string
+  value: string,
+  form: FilterOptionLabelForm
 ): SearchFilterOption => {
-  const label = filterOptionLabel(name, code);
+  const label = filterOptionLabel(name, code, form);
   return { label, value, humanReadableValue: label };
 };
 
@@ -30,7 +40,7 @@ export function dataSourceFilterOptions(
 ): SearchFilterOption[] {
   return rows
     .filter((r) => r.code != null)
-    .map((r) => option(r.name, r.code, r.code!));
+    .map((r) => option(r.name, r.code, r.code!, "name_first"));
 }
 
 /** Legal forms units use; the filter's value is the code. */
@@ -39,7 +49,7 @@ export function legalFormFilterOptions(
 ): SearchFilterOption[] {
   return rows
     .filter((r) => r.code != null)
-    .map((r) => option(r.name, r.code, r.code!));
+    .map((r) => option(r.name, r.code, r.code!, "code_first"));
 }
 
 /** Sectors units use (with their ancestors); the filter's value is the path. */
@@ -48,7 +58,7 @@ export function sectorFilterOptions(
 ): SearchFilterOption[] {
   return rows
     .filter((r) => r.path != null)
-    .map((r) => option(r.name, r.code, String(r.path)));
+    .map((r) => option(r.name, r.code, String(r.path), "code_first"));
 }
 
 /** Regions units use (with their ancestors); the filter's value is the path. */
@@ -57,7 +67,7 @@ export function regionFilterOptions(
 ): SearchFilterOption[] {
   return rows
     .filter((r) => r.path != null)
-    .map((r) => option(r.name, r.code, String(r.path)));
+    .map((r) => option(r.name, r.code, String(r.path), "code_first"));
 }
 
 /** Activity categories units use (with their ancestors); the filter's value is the path. */
@@ -66,7 +76,7 @@ export function activityCategoryFilterOptions(
 ): SearchFilterOption[] {
   return rows
     .filter((r) => r.path != null)
-    .map((r) => option(r.name, r.code, String(r.path)));
+    .map((r) => option(r.name, r.code, String(r.path), "code_first"));
 }
 
 /**
@@ -80,6 +90,6 @@ export function countryFilterOptions(
   const byId = new Map(rows.map((r) => [r.id, r]));
   return countryOptions(rows, domesticCountryId).map(({ value }) => {
     const row = byId.get(value)!;
-    return option(row.name, row.iso_2, String(value));
+    return option(row.name, row.iso_2, String(value), "name_first");
   });
 }

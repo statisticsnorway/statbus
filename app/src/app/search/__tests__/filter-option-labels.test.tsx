@@ -1,7 +1,8 @@
 /**
- * me90tg: each /search list filter shows every option as "Name (CODE)", the form the Country filter set,
- * so two rows that share a name are two distinct options; the Country filter lists the installation's own
- * country first. Jest runs in node, so the filters render with renderToStaticMarkup and OptionsFilter is
+ * me90tg, bqqcqd: each /search list filter shows every option with its current name and code, so two
+ * rows that share a name are two distinct options. Lists ordered by code (legal form, sector, region,
+ * activity category) read "CODE Name"; data source and country read "Name (CODE)". The Country filter
+ * lists the installation's own country first. Jest runs in node, so the filters render with renderToStaticMarkup and OptionsFilter is
  * replaced by a list of its option labels.
  */
 import { renderToStaticMarkup } from "react-dom/server";
@@ -95,7 +96,7 @@ const labels = (html: string) =>
     m[1].replace(/&#x27;/g, "'")
   );
 
-describe("search list filters show 'Name (CODE)' per option", () => {
+describe("search list filters lead each option with what the list is ordered by", () => {
   it.each([
     [
       "Data source",
@@ -108,18 +109,14 @@ describe("search list filters show 'Name (CODE)' per option", () => {
     [
       "Legal form",
       <LegalFormFilter key="lf" />,
-      ["Aksjeselskap (AS)", "Aksjeselskap (ASA)"],
+      ["AS Aksjeselskap", "ASA Aksjeselskap"],
     ],
-    ["Sector", <SectorFilter key="s" />, ["Sector (1)", "Sector (2)"]],
-    [
-      "Region",
-      <RegionFilter key="r" />,
-      ["Missing", "Region (01)", "Region (02)"],
-    ],
+    ["Sector", <SectorFilter key="s" />, ["1 Sector", "2 Sector"]],
+    ["Region", <RegionFilter key="r" />, ["Missing", "01 Region", "02 Region"]],
     [
       "Activity category",
       <ActivityCategoryFilter key="a" />,
-      ["Missing", "Farming (A)", "Farming (B)"],
+      ["Missing", "A Farming", "B Farming"],
     ],
   ])(
     "%s: two rows with one name are two options",
