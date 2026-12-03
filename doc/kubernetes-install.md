@@ -202,6 +202,38 @@ kubectl -n statbus exec deploy/upgrader -- curl -sS --noproxy '*' -m 10 https://
 kubectl -n statbus exec deploy/app -- node -e 'require("net").connect({host:"example.com",port:443,timeout:8000}).on("connect",()=>{console.log("OPEN: not restricted");process.exit()}).on("error",e=>{console.log("blocked",e.code);process.exit()}).on("timeout",()=>{console.log("blocked, timeout");process.exit()})'
 ```
 
+## Registry mirror (Harbor proxy cache)
+
+Nodes pull StatBus's images from `ghcr.io/statisticsnorway` and PostgREST's
+from Docker Hub. A site without internet on its nodes pulls them through its
+own registry instead, with a proxy cache per upstream. In Harbor:
+
+1. Registries: add an endpoint of type GitHub GHCR (`https://ghcr.io`) and
+   one of type Docker Hub.
+2. Projects: create `ghcr` and `dockerhub`, each with Proxy Cache on and
+   the matching endpoint.
+3. A robot account with pull rights on both projects.
+4. Nodes trust Harbor's certificate (containerd; on k3s
+   `/etc/rancher/k3s/registries.yaml` `configs.<host>.tls.ca_file`).
+
+Then in `values-site.yaml`:
+
+```yaml
+registry: harbor.example.org/ghcr/statisticsnorway
+dockerHubRegistry: harbor.example.org/dockerhub
+imagePullSecrets: [statbus-registry]
+```
+
+and the pull secret, once:
+`kubectl -n statbus create secret docker-registry statbus-registry --docker-server=harbor.example.org --docker-username='robot$statbus' --docker-password=...`.
+With `egressProxy.enabled`, add Harbor's address to `upgraderEgress`: the
+upgrader checks the target's images there before an upgrade.
+
+Our test boxes use Zot the same way (`ops/k8s/zot-up.sh`: on-demand sync of
+`ghcr.io/statisticsnorway/**` under `ghcr/` and Docker Hub under
+`dockerhub/`), with the node's own outbound HTTP(S) blocked
+(`ops/k8s/zot-up.sh <flavour> firewall on`) to prove nothing pulls past it.
+
 ## Upgrade
 
 The upgrader pod (Deployment `upgrader`, values `upgrader.*`) is where
@@ -210,10 +242,12 @@ version, mounts volume `db-data` (PostgreSQL's `pgdata/`, and
 `statbus-tmp/` as `/statbus/tmp`) and `db-snapshots` (at
 `$HOME/statbus-upgrade-snapshots`, as on a server), uses ServiceAccount
 `statbus-upgrader` and the site repository's deploy key from Secret
-`statbus-site-deploy-key`. Start an upgrade in it:
+`statbus-site-deploy-key`. It runs `sb upgrade service`, the server's
+upgrader. Start an upgrade from the web UI, or with the same CLI as on a
+server, reached by `kubectl exec` instead of ssh:
 
 ```sh
-kubectl -n statbus exec deploy/upgrader -- sb k8s upgrade <version>
+kubectl -n statbus exec deploy/upgrader -- sb upgrade apply <full commit SHA or tag>
 ```
 
 Every change of what runs is a commit to the site repository, applied by
