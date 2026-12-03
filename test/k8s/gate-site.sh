@@ -17,7 +17,9 @@ flux)
     for f in .env.config .env.credentials .users.yml; do [ -f tmp/k8s-prototype/site-flux/$f ] && cp tmp/k8s-prototype/site-flux/$f $S/; done ;;
 argo)
     export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env
-    eval "$(ops/k8s-box.sh argo env)" >/dev/null
+    # set -a: the env file lists the mirror (STATBUS_REGISTRY, zot-up.sh) after
+    # its export lines, and site-up must see it to pull through the mirror.
+    set -a; eval "$(ops/k8s-box.sh argo env)" >/dev/null; set +a
     S=tmp/k8s-prototype/site-argo ;;
 *) echo "gate-site: flavour is flux or argo" >&2; exit 2 ;;
 esac
@@ -29,6 +31,11 @@ if ! grep -q '^STATBUS_REGISTRY=' tmp/statbus-k8s-$fl/env; then
     set -a; . tmp/statbus-k8s-$fl/env; set +a
 fi
 [ -n "${STATBUS_REGISTRY:-}" ] || { echo "gate-site: no Zot mirror (STATBUS_REGISTRY) for $fl" >&2; exit 1; }
+# Air-gap level 1 (K8S_GATE_AIRGAP, test/k8s/gates.sh): the node's own
+# outbound HTTP(S) is blocked before the site is installed, so a first
+# install on a fresh box also pulls only through the mirror. Zot's own image
+# is pulled above, before the block.
+[ -z "${K8S_GATE_AIRGAP:-}" ] || ops/k8s/zot-up.sh $fl firewall on
 git -C $S fetch -q origin "$v"; git -C $S checkout -q FETCH_HEAD; [ "$(git -C $S rev-parse HEAD)" = "$v" ]; (cd $S && ./dev.sh build-sb >/dev/null 2>&1)
 # The upgrader's own commits are on the site repository: start from them.
 export GIT_SSH_COMMAND="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
