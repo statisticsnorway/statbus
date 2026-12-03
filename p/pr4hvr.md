@@ -38,5 +38,6 @@ Pool statbus-test is a 60 GiB btrfs loop on root@135.181.102.178, whose / has ab
 ## Notes
 
 
+df0450e6: ops/lxd-fleet/pool.sh holds pool name, floor, parser; slot claim (admission.sh, under host flock) waits with exit 3 'POOL WAIT: LXD pool statbus-test has N GiB free; a new guest needs M GiB' unless free >= 20 GiB floor + 4 GiB x (held slots + 1); unreadable pool refuses. up.sh sizes statbus-test 140 GiB (grows existing, refuses if host would keep <30 GiB). Red: tmp/pr4hvr-admission-red.log (HEAD admits third guest at 31 GiB). Green: tmp/pr4hvr-admission-green.log; 25/25 lxd selftests tmp/pr4hvr-lxd-selftests.log (statbus_b). Pool NOT grown yet: host busy (5y6670 chain). Check 1 needs a fleet+arc run after the grow.
 ## History
 - 2026-12-03T06:22 todo -> doing/active (take)
