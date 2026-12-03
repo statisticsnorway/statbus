@@ -7,6 +7,7 @@
 
 commitShort: ""                 # required: the StatBus version (image tag)
 postgrestImage: ""              # required: written by sb k8s seal from docker-compose.rest.yml
+dockerHubRegistry: ""           # optional mirror for docker.io images (PostgREST), e.g. harbor.example.org/dockerhub
 registry: ghcr.io/statisticsnorway
 imagePullPolicy: IfNotPresent
 imagePullSecrets: []            # names of docker-registry Secrets for a private site registry

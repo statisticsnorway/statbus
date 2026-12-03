@@ -103,3 +103,15 @@ and the site registry direct; only the egress pod leaves the cluster. */ -}}
 {{- $registryHost := (splitList "/" (default "ghcr.io/statisticsnorway" .Values.registry)) | first -}}
 localhost,127.0.0.1,.svc,.cluster.local,db,rest,app,worker,proxy,proxy-internal,egress,$(KUBERNETES_SERVICE_HOST),{{ $registryHost }}
 {{- end }}
+
+{{- /* PostgREST's image (docker.io), through dockerHubRegistry when set: a
+mirror path such as a Harbor proxy-cache project for docker.io (task
+wmjjy4), e.g. harbor.example.org/dockerhub -> .../dockerhub/postgrest/postgrest:v12. */ -}}
+{{- define "statbus.postgrestImage" -}}
+{{- $img := required "postgrestImage is required (sb k8s seal writes it from docker-compose.rest.yml)" .Values.postgrestImage -}}
+{{- with .Values.dockerHubRegistry -}}
+{{ . }}/{{ trimPrefix "docker.io/" $img }}
+{{- else -}}
+{{ $img }}
+{{- end }}
+{{- end }}

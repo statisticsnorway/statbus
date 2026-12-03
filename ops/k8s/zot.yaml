@@ -1,0 +1,72 @@
+# Test prerequisite, not part of StatBus: Zot stands in for the partner's
+# Harbor (task wmjjy4, level 1). Like Soft Serve (soft-serve.yaml) it is box
+# preparation, applied by ops/k8s/zot-up.sh. On-demand pull-through caches,
+# one path per upstream, as Harbor proxy-cache projects:
+#   <host>:30500/ghcr/statisticsnorway/statbus-<x>  <- ghcr.io/statisticsnorway/...
+#   <host>:30500/dockerhub/<repo>                   <- docker.io/<repo>
+# TLS from the box's test CA, htpasswd login (Secret zot-auth).
+apiVersion: v1
+kind: Namespace
+metadata: {name: registry}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: zot-config, namespace: registry}
+data:
+  config.json: |
+    {
+      "storage": {"rootDirectory": "/var/lib/registry"},
+      "http": {
+        "address": "0.0.0.0", "port": "5000",
+        "tls": {"cert": "/tls/tls.crt", "key": "/tls/tls.key"},
+        "auth": {"htpasswd": {"path": "/auth/htpasswd"}}
+      },
+      "log": {"level": "info"},
+      "extensions": {"sync": {"enable": true, "registries": [
+        {"urls": ["https://ghcr.io"], "onDemand": true, "tlsVerify": true,
+         "content": [{"prefix": "/statisticsnorway/**", "destination": "/ghcr"}]},
+        {"urls": ["https://registry-1.docker.io"], "onDemand": true, "tlsVerify": true,
+         "content": [{"prefix": "/**", "destination": "/dockerhub"}]}
+      ]}}
+    }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: zot-data, namespace: registry}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 20Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: zot, namespace: registry}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: zot}}
+  template:
+    metadata: {labels: {app: zot}}
+    spec:
+      containers:
+        - name: zot
+          image: ghcr.io/project-zot/zot-linux-amd64:v2.1.23
+          args: ["serve", "/etc/zot/config.json"]
+          ports: [{containerPort: 5000}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/zot}
+            - {name: tls, mountPath: /tls}
+            - {name: auth, mountPath: /auth}
+            - {name: data, mountPath: /var/lib/registry}
+      volumes:
+        - {name: config, configMap: {name: zot-config}}
+        - {name: tls, secret: {secretName: zot-tls}}
+        - {name: auth, secret: {secretName: zot-auth}}
+        - {name: data, persistentVolumeClaim: {claimName: zot-data}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: zot, namespace: registry}
+spec:
+  selector: {app: zot}
+  type: NodePort
+  ports: [{port: 5000, targetPort: 5000, nodePort: 30500}]
