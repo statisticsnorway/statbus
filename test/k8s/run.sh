@@ -152,6 +152,7 @@ probe_before() {
 probe_kept() { [ "$(db "select v from public.k8s_gate_probe")" = "$scenario before $to" ]; }
 
 [ "$(running_version)" = "$from" ] || fail "site runs $(running_version), scenario needs $from"
+[ -z "$(db "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")" ] || fail "an upgrade is already scheduled: $(db "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")"
 say "start: $scenario on $flavour, $from -> $to, site https://$domain"
 probe_before
 
