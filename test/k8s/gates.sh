@@ -18,7 +18,7 @@ fl=$1; FROM=$2; HAPPY=$3; FAILING=$4; NOIMG=$5; UNSIGNED=$6; RUNSHA=$7
 # Beside run.sh: it resolves the checkout as ../.. of itself.
 run=test/k8s/.run-calf-$fl-${RUNSHA:0:8}.sh; git show $RUNSHA:test/k8s/run.sh > $run
 if [ $fl = flux ]; then set -a; . tmp/statbus-k8s-flux/env; set +a; site=tmp/k8s-prototype/site-flux-parrot; siteup="test/k8s/gate-site.sh flux"
-else export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env; eval "$(ops/k8s-box.sh argo env)" >/dev/null; site=tmp/k8s-prototype/site-argo; siteup="test/k8s/gate-site.sh argo"; fi
+else export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env; set -a; eval "$(ops/k8s-box.sh argo env)" >/dev/null; set +a; site=tmp/k8s-prototype/site-argo; siteup="test/k8s/gate-site.sh argo"; fi
 R=$site-repo
 job=calf-gates-$fl-$$
 release() { STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh $fl release $job >/dev/null 2>&1 || true; }
@@ -53,7 +53,14 @@ airgap() {
   echo "$why"
 }
 if [ -n "${K8S_GATE_AIRGAP:-}" ]; then
-  [ -n "${STATBUS_REGISTRY:-}" ] && grep -q '^registry:' $R/values-site.yaml || { echo "air-gap level 1: REFUSED, $fl's site has no registry mirror (STATBUS_REGISTRY, values registry:)" >> $sum; exit 1; }
+  # The mirror first (Zot's own image still comes from the internet), then
+  # the block; every re-site (gate-site.sh) keeps both, and the first install
+  # of a fresh box happens behind them.
+  if [ -z "${STATBUS_REGISTRY:-}" ]; then
+    ops/k8s/zot-up.sh $fl >/dev/null 2>&1
+    set -a; . tmp/statbus-k8s-$fl/env; set +a
+  fi
+  [ -n "${STATBUS_REGISTRY:-}" ] || { echo "air-gap level 1: REFUSED, no registry mirror on $fl (ops/k8s/zot-up.sh)" >> $sum; exit 1; }
   ops/k8s/zot-up.sh $fl firewall on >/dev/null 2>&1
   echo "air-gap level 1: node outbound 80/443 blocked, images only through ${STATBUS_REGISTRY%%/*}" >> $sum
 fi
