@@ -79,6 +79,12 @@ type Runtime interface {
 	// configuration, whether or not it runs. Its error text names what
 	// could not be read; the caller reports it as an unknown source era.
 	RenderedServingImages(ctx context.Context) (map[string]string, error)
+
+	// ImageReferenceID is the immutable identity (sha256:<hex>) image
+	// reference names now, in the form ServiceState.ImageID records for a
+	// running service, so a proof compares what a reference names with what
+	// runs. A missing image is an error.
+	ImageReferenceID(ctx context.Context, reference string) (string, error)
 }
 
 // ObserveQuery selects what Observe reads.

@@ -26,60 +26,136 @@ import (
 // (design sheet, failure test F-i). The upgrader checks every image first
 // and changes nothing when one is missing.
 func ImageExists(ref string) (bool, error) {
-	host, repo, tag, err := splitRef(ref)
+	status, _, err := manifest("HEAD", ref, manifestAccept)
 	if err != nil {
 		return false, err
 	}
+	return status == http.StatusOK, nil
+}
+
+// ImageConfigDigest is the image ID (the config digest, sha256:<hex>) that
+// ref (host/repo:tag or host/repo@sha256:<hex>) names for linux/arch: the
+// content identity a node keeps however many references name the image, the
+// same identity Docker reports as an image's ID. A multi-platform index is
+// resolved to the arch's manifest. A missing image is an error.
+//
+// Why the config digest and not the reference's manifest digest: a node
+// stores one image under every repository digest it was pulled by, and the
+// kubelet reports any one of them as a pod's imageID (an unchanged image
+// carries the digest of an older commit's tag). The config digest is the
+// same whichever was reported.
+func ImageConfigDigest(ref, arch string) (string, error) {
+	status, body, err := manifest("GET", ref, manifestAccept)
+	if err != nil {
+		return "", err
+	}
+	if status != http.StatusOK {
+		return "", fmt.Errorf("%s is not in the registry (HTTP %d)", ref, status)
+	}
+	var m struct {
+		MediaType string `json:"mediaType"`
+		Config    struct {
+			Digest string `json:"digest"`
+		} `json:"config"`
+		Manifests []struct {
+			Digest   string `json:"digest"`
+			Platform struct {
+				OS           string `json:"os"`
+				Architecture string `json:"architecture"`
+			} `json:"platform"`
+		} `json:"manifests"`
+	}
+	if err := json.Unmarshal(body, &m); err != nil {
+		return "", fmt.Errorf("%s: parse manifest: %v", ref, err)
+	}
+	if len(m.Manifests) > 0 {
+		for _, p := range m.Manifests {
+			if p.Platform.OS == "linux" && p.Platform.Architecture == arch {
+				return ImageConfigDigest(repository(ref)+"@"+p.Digest, arch)
+			}
+		}
+		return "", fmt.Errorf("%s has no linux/%s image", ref, arch)
+	}
+	if !digestPattern.MatchString(m.Config.Digest) {
+		return "", fmt.Errorf("%s: manifest names no config digest (%q)", ref, m.Config.Digest)
+	}
+	return m.Config.Digest, nil
+}
+
+const manifestAccept = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
+
+// repository is ref without its tag or digest.
+func repository(ref string) string {
+	if i := strings.Index(ref, "@"); i >= 0 {
+		return ref[:i]
+	}
+	if i := strings.LastIndex(ref, ":"); i > strings.LastIndex(ref, "/") {
+		return ref[:i]
+	}
+	return ref
+}
+
+// manifest asks the registry for the manifest of ref with the node's
+// credentials (see ImageExists): its HTTP status and, for GET, its body.
+// A registry that cannot answer is an error.
+func manifest(method, ref, accept string) (int, []byte, error) {
+	host, repo, tag, err := splitRef(ref)
+	if err != nil {
+		return 0, nil, err
+	}
 	client := &http.Client{Timeout: 20 * time.Second, Transport: registryTransport}
 	url := fmt.Sprintf("https://%s/v2/%s/manifests/%s", host, repo, tag)
-	accept := "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
-	head := func(authorization string) (*http.Response, error) {
-		req, _ := http.NewRequest("HEAD", url, nil)
+	do := func(authorization string) (*http.Response, error) {
+		req, _ := http.NewRequest(method, url, nil)
 		req.Header.Set("Accept", accept)
 		if authorization != "" {
 			req.Header.Set("Authorization", authorization)
 		}
 		return client.Do(req)
 	}
-	resp, err := head("")
+	resp, err := do("")
 	if err != nil {
-		return false, err
+		return 0, nil, err
 	}
-	resp.Body.Close()
 	if resp.StatusCode == http.StatusUnauthorized {
+		resp.Body.Close()
 		basic := registryAuth(host)
 		challenge := resp.Header.Get("WWW-Authenticate")
 		var authorization string
 		if strings.HasPrefix(challenge, "Basic") {
 			if basic == "" {
-				return false, fmt.Errorf("%s: registry wants credentials and the Docker config has none for %s", ref, host)
+				return 0, nil, fmt.Errorf("%s: registry wants credentials and the Docker config has none for %s", ref, host)
 			}
 			authorization = "Basic " + basic
 		} else {
 			token, terr := registryToken(client, challenge, repo, basic)
 			if terr != nil {
-				return false, terr
+				return 0, nil, terr
 			}
 			authorization = "Bearer " + token
 		}
-		if resp, err = head(authorization); err != nil {
-			return false, err
+		if resp, err = do(authorization); err != nil {
+			return 0, nil, err
 		}
-		resp.Body.Close()
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return 0, nil, fmt.Errorf("%s: read manifest: %v", ref, err)
 	}
 	switch resp.StatusCode {
-	case http.StatusOK:
-		return true, nil
-	case http.StatusNotFound:
-		return false, nil
+	case http.StatusOK, http.StatusNotFound:
+		return resp.StatusCode, body, nil
 	default:
-		return false, fmt.Errorf("%s: registry answered HTTP %d", ref, resp.StatusCode)
+		return 0, nil, fmt.Errorf("%s: registry answered HTTP %d", ref, resp.StatusCode)
 	}
 }
 
 // registryTransport is the HTTP transport registry checks use; nil is Go's
 // default (system CAs plus SSL_CERT_DIR, where the chart adds registryCA).
 var registryTransport http.RoundTripper
+
+var digestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 var challengeParam = regexp.MustCompile(`(\w+)="([^"]*)"`)
 
@@ -157,6 +233,11 @@ func registryToken(client *http.Client, challenge, repo, basic string) (string, 
 }
 
 func splitRef(ref string) (host, repo, tag string, err error) {
+	// host/repo@sha256:<hex>: the digest is what the manifests URL takes.
+	if at := strings.Index(ref, "@"); at >= 0 {
+		h, r, _, e := splitRef(ref[:at] + ":digest")
+		return h, r, ref[at+1:], e
+	}
 	slash := strings.Index(ref, "/")
 	colon := strings.LastIndex(ref, ":")
 	if slash < 0 || colon < slash {
