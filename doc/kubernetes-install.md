@@ -76,12 +76,14 @@ AppArmor: every StatBus pod runs under the container runtime's profiles
 (`RuntimeDefault` for AppArmor and seccomp). On nodes where containerd's
 AppArmor profile is stacked with `unconfined` (seen on Ubuntu 26.04.1,
 kernel 7.0.0-44, k3s v1.37.2 with containerd 2.3.7), signals between
-processes of one container are denied and PostgreSQL hangs at its first
-start. Check a node before installing, as root on it:
+processes of one container are denied (https://github.com/containerd/containerd/issues/14485): PostgreSQL
+hangs at its first start, the upgrader's rsync backup deadlocks, and
+dumb-init cannot pass a stop to the app and worker. Check a node before installing, as root on it:
 `journalctl -k | grep 'apparmor="DENIED" operation="signal"' | grep 'cri-containerd'`.
-Any line means: set `appArmorProfiles: {db: Unconfined}` in
-`values-site.yaml` (only the db; the other pods are proven to run under
-`RuntimeDefault`). Leave the global `appArmorProfile` alone: `Unconfined`
+Any line means: set
+`appArmorProfiles: {db: Unconfined, upgrader: Unconfined, app: Unconfined, worker: Unconfined}`
+in `values-site.yaml` (the pods whose processes signal each other; see
+`helm/statbus/values.yaml`). Proxy and egress keep `RuntimeDefault`. Leave the global `appArmorProfile` alone: `Unconfined`
 lets the node's own path-attached profiles confine programs in containers
 (Ubuntu's `tinyproxy` profile breaks the egress proxy).
 
