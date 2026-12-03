@@ -93,9 +93,12 @@ and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'
 
 ## Install
 
-1. Generate the configuration in a StatBus checkout of the version to run:
+1. Generate the configuration in a StatBus checkout of the version to run.
+   With your own certificate (TLS behind Traefik, no Let's Encrypt), place
+   it first; `--files-only` because this checkout runs no Caddy:
 
    ```sh
+   ./sb cert install --files-only fullchain.pem privkey.pem   # own certificate only
    ./sb config generate
    ```
 

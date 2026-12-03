@@ -141,6 +141,11 @@ Output fields:
 	},
 }
 
+// certInstallFilesOnly: place the certificate and regenerate the
+// configuration without restarting or probing a local Caddy, for a
+// checkout that configures a Kubernetes site (doc/kubernetes-install.md).
+var certInstallFilesOnly bool
+
 var certInstallCmd = &cobra.Command{
 	Use:   "install <cert-file> [<key-file>]",
 	Short: "Install a custom certificate (PFX or PEM pair) and reload Caddy",
@@ -236,6 +241,7 @@ Scope: standalone deployment mode only.`,
 
 func init() {
 	certCmd.AddCommand(certShowCmd)
+	certInstallCmd.Flags().BoolVar(&certInstallFilesOnly, "files-only", false, "place the certificate and regenerate the configuration only (Kubernetes site: no local Caddy to restart)")
 	certCmd.AddCommand(certInstallCmd)
 	certCmd.AddCommand(certRemoveCmd)
 	rootCmd.AddCommand(certCmd)
@@ -395,6 +401,14 @@ func runCertInstall(projDir string, args []string) error {
 		return fmt.Errorf("config generate: %w", err)
 	}
 	fmt.Println("✓ Configuration regenerated")
+	if certInstallFilesOnly {
+		// Kubernetes: this checkout runs no Caddy. `sb k8s seal` carries the
+		// files into Secret statbus-custom-certs and the new Caddyfile into
+		// the site repository; `sb k8s apply` and the GitOps tool deliver them.
+		fmt.Println("Files placed and configuration regenerated (no local Caddy to restart).")
+		fmt.Println("Next: ./sb k8s seal <site-repo> ... and ./sb k8s apply <site-repo> -n <namespace>, then push the site repository.")
+		return nil
+	}
 
 	// Restart proxy.
 	if err := runCmdDir(projDir, "docker", "compose", "restart", "proxy"); err != nil {

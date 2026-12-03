@@ -421,7 +421,7 @@ Log in:     ops/k8s-box.sh $flavour ssh      (root; KUBECONFIG is set)
 Scripts:    eval "\$(ops/k8s-box.sh $flavour env)"   (starts the tunnel; then kubectl, helm, sops just work)
 EOF
     tunnel_status || true
-    [ "$stack" = argo ] && echo "Argo UI:    ops/k8s-box.sh argo ui"
+    [ "$stack" = argo ] && echo "Argo UI:    ops/k8s-box.sh $flavour ui"
     return 0
 }
 
