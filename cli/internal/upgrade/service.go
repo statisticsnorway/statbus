@@ -11273,11 +11273,25 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 		// defer-reset is scoped to this arm via the closure, so a panic /
 		// early-return inside runCommandToLog can never leave gating disabled
 		// for a later step.
+		// The recreate deletes the database, and with it this upgrade's own
+		// row, so carry the server's state across (dbdump.ServerStateTables).
+		carryPath, carryErr := dbdump.CopyOutServerState(projDir, id)
+		if carryErr != nil {
+			return d.newSbUpgradingFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, ptrFailureCode(ErrMigrationFailed), fmt.Sprintf("copy out the upgrade history before --recreate: %v", carryErr), progress)
+		}
+		progress.Write("Copying out the upgrade history and server settings ... ok")
 		err := func() error {
 			progress.setDeferGating(true)
 			defer progress.setDeferGating(false)
 			return runCommandToLog(projDir, 30*time.Minute, progress.File(), "recreate-database", progress.bump, "./dev.sh", recreateDatabaseTarget)
 		}()
+		if err == nil {
+			if restoreErr := dbdump.RestoreServerState(projDir, carryPath); restoreErr != nil {
+				err = fmt.Errorf("restore the upgrade history after recreate: %w", restoreErr)
+			} else {
+				progress.Write("Restoring the upgrade history and server settings ... ok")
+			}
+		}
 		if err != nil {
 			if errors.Is(err, ErrCommandTimeout) {
 				// #14: recreate-database also runs psql in the db container, so a
