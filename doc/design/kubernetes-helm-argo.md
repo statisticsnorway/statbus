@@ -21,7 +21,7 @@ Branch `feat/k8s-prototype` (tip f1ac3c82, not on master). The sections below th
 | Upgrade rollout: `docker compose pull/up` | one Git commit (version and chart) to the site repository, applied by Argo CD or Flux |
 
 **How an upgrade runs (Kubernetes)**
-1. `kubectl exec deploy/upgrader -- sb k8s upgrade <version>`.
+1. The web UI, or `kubectl exec deploy/upgrader -- sb upgrade apply <version>`, writes the upgrade row; `sb upgrade service` in the upgrader pod runs it.
 2. Preflight: the images exist and the chart is fetched. If either fails, nothing changes.
 3. Maintenance page on.
 4. Snapshot: the upgrader writes `hold` on the backup volume. The supervisor stops PostgreSQL but keeps the container up. The upgrader copies the files and removes `hold`, and PostgreSQL starts again.

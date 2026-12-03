@@ -261,38 +261,13 @@ func k8sInstallStep(u *k8s.Upgrade) error {
 	return nil
 }
 
-var k8sUpgradeCmd = &cobra.Command{
-	Use:   "upgrade <version>",
-	Short: "Upgrade this Kubernetes site to <version> (run in the upgrader pod)",
-	Long: `Runs in the upgrader pod: kubectl -n statbus exec deploy/upgrader -- sb k8s upgrade <version>.
-
-Each runtime state change is a commit to the site repository (values
-running.<service> and commitShort), applied by the GitOps tool: preflight;
-maintenance page and read-only window on; services off; db off; snapshot
-of pgdata/; handover commit (version and chart, all off) that hands over to
-the new version's upgrader pod; db on; sb migrate up; services on; health;
-maintenance off, window lifted. A failure after the snapshot rolls back:
-old version all off, restore, all on. Progress is the server's marker
-/statbus/tmp/upgrade-in-progress.json; every upgrader pod resumes it.`,
-	Annotations: map[string]string{"freshness_probe": "true"},
-	Args:        cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		u, err := k8sUpgrader()
-		if err != nil {
-			return err
-		}
-		u.Target = args[0]
-		return u.Run()
-	},
-}
-
 var k8sUpgraderServeCmd = &cobra.Command{
 	Use:   "upgrader-serve",
 	Short: "The upgrader pod's main process: finish any interrupted upgrade, then wait",
 	Long: `The upgrader pod runs this. At start it finishes an upgrade or rollback
 an earlier upgrader pod recorded on the backup volume (the upgrade commit
 replaces the upgrader pod, so this is how every upgrade ends). Then it
-waits for upgrades started with sb k8s upgrade in the same pod.`,
+waits; upgrades run through sb upgrade service.`,
 	Annotations: map[string]string{"freshness_probe": "true"},
 	Args:        cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -317,7 +292,7 @@ waits for upgrades started with sb k8s upgrade in the same pod.`,
 }
 
 func init() {
-	for _, c := range []*cobra.Command{k8sUpgradeCmd, k8sUpgraderServeCmd} {
+	for _, c := range []*cobra.Command{k8sUpgraderServeCmd} {
 		f := c.Flags()
 		f.StringVar(&k8sUpgradeRepo, "repo", os.Getenv("STATBUS_SITE_REPO"), "site repository URL (ssh://...)")
 		f.StringVar(&k8sUpgradeGitOps, "gitops", envOr("STATBUS_GITOPS", "argocd"), "GitOps tool that applies the site repository: argocd or flux")
@@ -327,7 +302,7 @@ func init() {
 		f.StringVar(&k8sUpgradeSource, "source", "https://codeload.github.com/statisticsnorway/statbus/tar.gz", "where the chart of a version is fetched: <source>/<version> is a tar.gz of the StatBus repository")
 		f.StringVar(&k8sUpgradeDataDir, "data-dir", "/var/lib/postgresql/data", "the db's data volume as mounted in this pod (pgdata/ and statbus-tmp/)")
 	}
-	k8sCmd.AddCommand(k8sUpgradeCmd, k8sUpgraderServeCmd)
+	k8sCmd.AddCommand(k8sUpgraderServeCmd)
 }
 
 var (
