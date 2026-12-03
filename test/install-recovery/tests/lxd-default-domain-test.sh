@@ -14,6 +14,8 @@ cp "$ROOT/ops/lxd-fleet/"{marker,admission}.sh "$REPO/ops/lxd-fleet/"
 cat > "$REPO/test/install-recovery/lib/lxd-backend.sh" <<'EOF'
 _lxd_prune_other_bases() { :; }
 _lxd_require_pool_floor() { :; }
+_lxd_pool_free_gib() { echo 37; }
+LXD_POOL=statbus-test
 lxd_checkpoint_for_scenario() { echo stub-base; }
 lxd_base_for_candidate() { :; }
 _lxd_host() { return 1; }
@@ -54,6 +56,7 @@ git -C "$REPO" tag v2099.01.0-rc.2
 bash "$REPO/test/install-recovery/lxd/run-forks.sh" v2099.01.0-rc.2 >"$TMP_ROOT/populated.log" 2>&1 || { cat "$TMP_ROOT/populated.log" >&2; exit 1; }
 grep -Fxq 'STATUS=PASSED' "$LXD_FLEET_ARTIFACT_DIR/fleet-status.txt"
 grep -q $'^1-fault\t\t\tPASS\t' "$LXD_FLEET_ARTIFACT_DIR/comparison.tsv"
+head -1 "$LXD_FLEET_ARTIFACT_DIR/1-fault.log" | grep -Fxq 'POOL_FREE_GIB=37 pool=statbus-test' || { cat "$LXD_FLEET_ARTIFACT_DIR/1-fault.log" >&2; echo 'FAIL: fork log does not record pool free GiB before its install' >&2; exit 1; }
 [ "$(wc -l < "$LXD_FLEET_ARTIFACT_DIR/comparison.tsv" | tr -d ' ')" = 2 ] || { echo 'FAIL: default suite did not run exactly one fault' >&2; exit 1; }
 echo 'PASS: empty candidate-pinned fault domain fails, populated default suite passes'
 

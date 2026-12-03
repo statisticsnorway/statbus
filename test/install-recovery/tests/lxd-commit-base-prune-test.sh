@@ -72,6 +72,9 @@ if msg=$(_lxd_require_pool_floor 2>&1); then fail "16 GiB free passed the 20 GiB
 grep -q 'statbus-test has 16 GiB' <<< "$msg" || fail "floor message does not name free space: $msg"
 USED=$((16 * gib))
 _lxd_require_pool_floor 2>/dev/null || fail "44 GiB free failed the floor"
+[ "$(_lxd_pool_free_gib)" = 44 ] || fail "pool free GiB: $(_lxd_pool_free_gib)"
+_lxd_host() { return 1; }
+[ "$(_lxd_pool_free_gib)" = unknown ] || fail "unreadable pool not reported unknown"
 echo 'PASS: pool floor refuses below 20 GiB, naming the pool free space'
 
 # 4. Driver order: pool floor fails before any base build or fork.

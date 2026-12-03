@@ -192,7 +192,11 @@ for slug in "${scenarios[@]}"; do
         if [ -n "$LXD_MARKER_ID" ]; then
             lxd_slot_acquire "$LXD_HOST" "$LXD_MARKER_ID" "${FORK_SLOT_WAIT_S:-2700}" && slot=$LXD_SLOT || rc=1
         fi
-        [ "$rc" -ne 0 ] || LC_ALL="$scenario_locale" LXD_CANDIDATE="$TAG" LXD_LOG_DIR="$RUN_DIR" bash "$SHADOW_ROOT/test/install-recovery/scenarios/$slug.sh" "statbus-recovery-$slug" >"$RUN_DIR/$slug.log" 2>&1 || rc=$?
+        # Pool free space as this fork starts its install: concurrent forks
+        # share the pool, so the start-of-run floor check cannot speak for
+        # later forks (4qk13k).
+        [ "$rc" -ne 0 ] || printf 'POOL_FREE_GIB=%s pool=%s\n' "$(_lxd_pool_free_gib)" "$LXD_POOL" >"$RUN_DIR/$slug.log"
+        [ "$rc" -ne 0 ] || LC_ALL="$scenario_locale" LXD_CANDIDATE="$TAG" LXD_LOG_DIR="$RUN_DIR" bash "$SHADOW_ROOT/test/install-recovery/scenarios/$slug.sh" "statbus-recovery-$slug" >>"$RUN_DIR/$slug.log" 2>&1 || rc=$?
         [ -z "$slot" ] || lxd_slot_release "$LXD_HOST" "$slot" "$LXD_MARKER_ID"
         verdict=$(lxd_scenario_verdict "$RUN_DIR/$slug.log" "$rc")
         printf '%s\t\t\t%s\t%s\t%s\t%s\n' "$slug" "$verdict" "$(( $(date +%s) - started ))" "$rc" "$checkpoint" > "$RUN_DIR/$slug.row"

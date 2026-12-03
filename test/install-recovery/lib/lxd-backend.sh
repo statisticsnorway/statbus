@@ -243,6 +243,12 @@ _lxd_pool_free_bytes() {
     awk -F': *' '/^ *space used:/ {u=$2} /^ *total space:/ {t=$2}
         END { if (u == "" || t == "") exit 1; printf "%d\n", t - u }'
 }
+# Free GiB on the pool now, or "unknown" when LXD cannot say. Diagnostic only.
+_lxd_pool_free_gib() {
+    local free
+    free=$(_lxd_host lxc storage info "$LXD_POOL" --bytes 2>/dev/null | _lxd_pool_free_bytes) || { echo unknown; return 0; }
+    echo "$((free / 1024 / 1024 / 1024))"
+}
 _lxd_require_pool_floor() {
     local free
     free=$(_lxd_host lxc storage info "$LXD_POOL" --bytes | _lxd_pool_free_bytes) || {
