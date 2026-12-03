@@ -43,3 +43,4 @@ check 1: tmp/yebzac-repro.sh 20 16 (16 clones run setup.sql at once): before fix
 ## History
 - 2026-12-03T10:37 todo -> doing/active (take)
 - 2026-12-03T10:52 doing/active -> doing/review (review: mizaru ticked the last own check)
+- 2026-12-03T10:52 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
