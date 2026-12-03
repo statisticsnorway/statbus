@@ -37,6 +37,21 @@ func (g *GitRuntime) imageExists(ref string) (bool, error) {
 	return ImageExists(ref)
 }
 
+// ImagesPublished reports whether every image of version tag is in the
+// site's registry (g.Images), the check Handover repeats before it commits.
+// A registry error counts as not published; discovery asks again next cycle.
+func (g *GitRuntime) ImagesPublished(_ context.Context, tag string) bool {
+	if err := g.ensureClone(); err != nil {
+		return false
+	}
+	for _, ref := range g.Images(tag) {
+		if ok, err := g.imageExists(ref); err != nil || !ok {
+			return false
+		}
+	}
+	return true
+}
+
 // ensureClone clones the site repository once; commit fetches before each
 // change.
 func (g *GitRuntime) ensureClone() error {

@@ -54,6 +54,9 @@ type Runtime interface {
 	// an OS memory kill from a plain SIGKILL exit and a restart during the
 	// migration (migrate_oom_probe.go).
 	KilledForMemory(ctx context.Context, service string) (st ContainerExit, ok bool)
+	// ImagesPublished reports whether every image the version tagged tag
+	// (its commit_short) runs is published, so a candidate can be offered.
+	ImagesPublished(ctx context.Context, tag string) bool
 }
 
 // ObserveQuery selects what Observe reads.
