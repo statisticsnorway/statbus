@@ -14057,6 +14057,13 @@ func (d *Service) startRollbackDatabaseOnly(ctx context.Context, progress *Progr
 	if err := d.EnsureDBReachable(ctx); err != nil {
 		return fmt.Errorf("wait for restored database: %w", err)
 	}
+	// Harness-only seam (1395y7 arc): fail the restored database route AFTER the
+	// database is up and reachable, so the ROLLBACK_FAILED_DB_RESTORE hold's row
+	// write lands ('failed') and ./sb install's un-park path is exercised. Inert
+	// unless the injection env names it.
+	if err := inject.ErrorHere("rollback-restored-db-route"); err != nil {
+		return fmt.Errorf("restored database route: %w", err)
+	}
 	if err := d.reconnect(ctx); err != nil {
 		return fmt.Errorf("reconnect target recovery process: %w", err)
 	}

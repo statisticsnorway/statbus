@@ -175,6 +175,10 @@ var classes = map[string]Kind{
 	// the volume so restoreAndFinalize's held terminal can be exercised without
 	// starting or recreating any serving container.
 	"rollback-snapshot-restore": KindError,
+	// 1395y7 — fail the restored database route after the database is up and
+	// reachable, so the ROLLBACK_FAILED_DB_RESTORE hold's row write lands and
+	// ./sb install's un-park of a 'failed' row is exercised.
+	"rollback-restored-db-route": KindError,
 	// STATBUS-354 Sol P0 — simulate failure to durably change the held marker
 	// from the destructive StepRollback route to the daemon alive-idle phase.
 	"rollback-floor-failure-marker-write": KindError,

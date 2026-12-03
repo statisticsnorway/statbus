@@ -9,16 +9,19 @@
 # the marker fell to phase routing and install stopped at FLAG_PHASE_UNKNOWN
 # on "rollback-restore-failed", leaving the site closed with no way out.
 #
-# HOW: a real A->B(V_fail) upgrade with the rollback-snapshot-restore inject
-# armed (it fails the restore before it touches the volume). The rollback holds
-# the site closed with marker phase rollback-restore-failed. Then remove the
-# inject and run ./sb install once.
+# HOW: a real A->B(V_fail) upgrade with the rollback-restored-db-route inject
+# armed: the snapshot restore succeeds and the restored database starts, then
+# the route fails. The database is up, so the hold's row write lands 'failed'
+# (as on flux). With rollback-snapshot-restore instead, the database stays
+# stopped, the row write cannot land, the row stays in_progress and install's
+# un-park never matches it (run 47143059309), so that inject cannot show the
+# defect. Then remove the inject and run ./sb install once.
 #
 # Inputs (env): BASE_SHA, B_FULL (40-hex), B_BRANCH. VM name = $1.
 set -euo pipefail
 VM_NAME="${1:-statbus-arc-rollback-restore-failed-install}"
 TICK_WAIT_S="${TICK_WAIT_S:-120}"
-INJECT_CLASS=rollback-snapshot-restore
+INJECT_CLASS=rollback-restored-db-route
 # Bound literally: this runs before lib/assertions.sh is sourced (see
 # rollback-schema-floor-failure-arc.sh).
 UPGRADE_UNIT="statbus-upgrader@statbus.service"
