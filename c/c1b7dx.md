@@ -66,3 +66,5 @@ Check 2 evidence (partial, Hetzner manual runner ./dev.sh test-install-recovery)
 Check 8 obligation (snail 22:48): cli/cmd/upgrade_k8s.go useKubernetes runs k8sInstallStep (first-install migrate up + users) before Service.Run as a bridge from upgrader-serve. S3.7 must delete it: sb install in the pod does the first install, as on servers.
 
 parrot: 0da36e20a verifyArtifacts uses Runtime.ImagesPublished (pod has no docker, candidates stuck 'images still building', found by guppy on flux). Earlier commit: test/k8s run.sh applies the full SHA and missing-images asserts the image refusal, using fixture test/c1b7dx-no-images=90a886c9. go test ./... is green except STATBUS350 (5y6670). Argo re-site at 3a9b1a7a failed at site-up.sh line 189 (exit 127), routed to guppy.
+
+parrot: 2fba5fa13 registry checks use the site's pull secret (Docker config; Basic for Zot, token for ghcr). Argo re-site at 8abe03694 running.
