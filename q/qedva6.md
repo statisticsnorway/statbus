@@ -1,0 +1,32 @@
+---
+id: qedva6
+title: "Manual guests on the LXD fleet host are stopped between steps"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+Anyone running a hand-made guest on the shared LXD fleet host knows that a RUNNING guest blocks every fleet run, and stops it between steps.
+
+## Purpose
+On 2026-12-03 a running repro guest (ayq66p-initdb-0451) made fleet 47036586201 wait 20 minutes in drain and fail: ops/lxd-fleet/fleet-busy.sh counts any RUNNING guest not named for the candidate as another candidate. Nothing in the host docs said so.
+
+## Principle
+Document the rule where people read before using the host, at the definition (fleet-busy.sh comment already states it); do not loosen fleet-busy.sh, which correctly refuses to share the host.
+
+## Details
+ops/lxd-fleet/fleet-busy.sh lines 6-7 and 24-28. Stopped guests do not block; their disk still counts toward the pool floor (20 GiB). Candidate docs: test/install-recovery/README.md, ops/lxd-fleet README if any.
+
+## Depends on
+
+## Acceptance
+- [ ] The LXD fleet host guide states that a running guest not named for the candidate blocks fleet runs, and to stop or delete manual guests between steps
+
+## Notes
