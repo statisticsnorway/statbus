@@ -268,26 +268,63 @@ func (g *GitRuntime) ProbePostgRESTReady(*http.Client) (int, error) {
 func (g *GitRuntime) RenderedServingImages(context.Context) (map[string]string, error) {
 	images := map[string]string{}
 	for _, svc := range []string{"app", "worker", "rest", "proxy"} {
-		var d struct {
-			Spec struct {
-				Template struct {
-					Spec struct {
-						Containers []struct {
-							Image string `json:"image"`
-						} `json:"containers"`
-					} `json:"spec"`
-				} `json:"template"`
-			} `json:"spec"`
+		_, image, err := g.templateImage(svc)
+		if err != nil {
+			return nil, err
 		}
-		if err := g.Kube.Get(fmt.Sprintf("/apis/apps/v1/namespaces/%s/deployments/%s", g.Namespace, svc), &d); err != nil {
-			return nil, fmt.Errorf("read the %s Deployment: %v", svc, err)
-		}
-		if len(d.Spec.Template.Spec.Containers) == 0 || d.Spec.Template.Spec.Containers[0].Image == "" {
-			return nil, fmt.Errorf("the %s Deployment names no image", svc)
-		}
-		images[svc] = d.Spec.Template.Spec.Containers[0].Image
+		images[svc] = image
 	}
 	return images, nil
+}
+
+// templateImage reads the image a service's workload starts its pods from:
+// the StatefulSet db, the Deployment of every other service. It returns the
+// workload's name as kind/name.
+func (g *GitRuntime) templateImage(svc string) (workload, image string, err error) {
+	kind := "deployments"
+	if svc == "db" {
+		kind = "statefulsets"
+	}
+	var d struct {
+		Spec struct {
+			Template struct {
+				Spec struct {
+					Containers []struct {
+						Image string `json:"image"`
+					} `json:"containers"`
+				} `json:"spec"`
+			} `json:"template"`
+		} `json:"spec"`
+	}
+	if err := g.Kube.Get(fmt.Sprintf("/apis/apps/v1/namespaces/%s/%s/%s", g.Namespace, kind, svc), &d); err != nil {
+		return "", "", fmt.Errorf("read the %s workload: %v", svc, err)
+	}
+	if len(d.Spec.Template.Spec.Containers) == 0 || d.Spec.Template.Spec.Containers[0].Image == "" {
+		return "", "", fmt.Errorf("the %s workload names no image", svc)
+	}
+	return strings.TrimSuffix(kind, "s") + "/" + svc, d.Spec.Template.Spec.Containers[0].Image, nil
+}
+
+// stoppedState is a stopped service as Docker reports a stopped container:
+// what starting it runs. A workload at zero replicas has no pod, so its
+// identity is its pod template: ID the workload, image the template's
+// reference, image ID that reference's config digest (resolved each time,
+// as a tag may be moved).
+func (g *GitRuntime) stoppedState(svc string) (upgrade.ServiceState, error) {
+	workload, image, err := g.templateImage(svc)
+	if err != nil {
+		return upgrade.ServiceState{}, err
+	}
+	imageID, resolveErr := g.resolveConfigDigest(image)
+	s := upgrade.ServiceState{ID: workload, Service: svc, State: "exited", Image: image, ImageID: imageID}
+	s.RequestedImage = func(context.Context) (string, error) { return image, nil }
+	s.DaemonImageID = func(context.Context) (string, error) {
+		if resolveErr != nil {
+			return "", fmt.Errorf("%s template image identity: %v", workload, resolveErr)
+		}
+		return imageID, nil
+	}
+	return s, nil
 }
 
 // ensureClone clones the site repository once; commit fetches before each
@@ -484,8 +521,15 @@ func (g *GitRuntime) Observe(_ context.Context, q upgrade.ObserveQuery) ([]upgra
 			return nil, upgrade.ObserveFailed(upgrade.ObserveStageRun, err, "")
 		}
 		if len(pods) == 0 {
-			if q.Stopped || q.HealthOf != "" {
+			switch {
+			case q.HealthOf != "":
 				states = append(states, upgrade.ServiceState{Service: svc, State: "exited"})
+			case q.Stopped:
+				st, err := g.stoppedState(svc)
+				if err != nil {
+					return nil, upgrade.ObserveFailed(upgrade.ObserveStageRun, err, "")
+				}
+				states = append(states, st)
 			}
 			continue
 		}
