@@ -20,22 +20,24 @@ review_by: "rabbit"
 ---
 
 ## Goal
-In admin code-list editors a shipped row shows as shipped in the list, and its dialog locks name and code, leaving only Enabled to change.
+In admin code-list editors a system row (custom = false) shows as System, its dialog locks all but Enabled, and custom rows can be deleted.
 
 ## Purpose
-Owner review of rc.04 on /admin/unit-size: a shipped row's dialog lets you type a new name, then Save fails with 'unit_size row 2 is shipped with StatBus: only enabled can change, not name'. Nothing in the list or dialog says the row is shipped.
+Owner review of rc.04 on /admin/unit-size: a system row's dialog let you type a new name, then Save failed with the guard's error; nothing said the row was a system row, and custom rows had no Delete.
 
 ## Principle
-Show what is true before the user acts: lock what cannot change, don't let them fail. The database guard (admin.shipped_row_guard) stays the authority; the UI reads the same custom flag. One shared treatment for every list page with shipped rows.
+Show what is true before the user acts: lock what cannot change, don't let them fail. The database guard (admin.shipped_row_guard) stays the authority; the UI reads the same custom flag. Vocabulary is custom / system, never shipped. One shared treatment for every list page over a guarded table.
 
 ## Details
-Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts), and any other admin page over a guarded table (migration 20261202134447: activity_category, sector, legal_form, status, unit_size, region_version, country, ..., data_source). List today has a Custom ✓/✗ column. Dialog: name and code read-only with a short line ('Shipped with StatBus: only Enabled can be changed') at the top; list: a visual mark on shipped rows (e.g. 'Shipped' badge or lock). Custom rows edit as before.
+Pages: app/src/app/admin/{unit-size,data-sources,status} (the only admin editors over guarded tables). Owner decisions: (1) Custom column keeps its name; a system row shows a 'System' mark; dialog line 'System row: only Enabled can be changed'; guard messages reworded by a forward migration to 'system row (custom = false)'. (2) Custom rows get Delete in the dialog; system rows get none (disable instead); a custom row in use is refused in plain words with how many units use it, not the raw FK error.
 
 ## Depends on
 
 ## Acceptance
 - [x] On /admin/unit-size, /admin/data-sources and /admin/status a shipped row is visibly marked in the list, its dialog has name and code locked with the line at the top, and toggling Enabled saves
 - [x] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
+- [ ] A custom row's dialog has Delete (system rows have none); an unused custom row deletes; one in use is refused with the count of what uses it; checked in Chromium and Firefox
+- [ ] Guard messages say 'system row (custom = false)' (forward migration), test 447 expected output updated, ./dev.sh test fast green
 
 ## Notes
 
