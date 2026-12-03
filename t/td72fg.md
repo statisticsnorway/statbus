@@ -1,15 +1,21 @@
 ---
 id: td72fg
 title: "Upgrade log writes a step and its result on one line"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["ident-editor"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T11:23"
+doing_with: "13jcq7"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ Seen on no.statbus.org /admin/upgrades log: '12:21:22 Applying migration 2026120
 - [ ] An upgrade log on a guest shows each migration once, with its result and duration, and a failing migration still shows its error
 
 ## Notes
+
+
+## History
+- 2026-12-03T11:23 todo -> doing/active (take with 13jcq7)
