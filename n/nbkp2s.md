@@ -1,15 +1,21 @@
 ---
 id: nbkp2s
 title: "Commit-TO fork runs prune other commits' installed bases"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["kestrel"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzy1"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T14:33"
+doing_with: "ey4h3k"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "pipeline-fixes"
+worktree: "/Users/jhf/ssb/statbus_k"
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ See _lxd_prune_other_bases in test/install-recovery/lib/lxd-backend.sh (4qk13k a
 - [ ] An rc tag run still prunes superseded rc bases as before
 
 ## Notes
+
+
+## History
+- 2026-12-03T14:33 todo -> doing/active (take with ey4h3k)
