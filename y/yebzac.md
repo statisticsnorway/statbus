@@ -37,6 +37,7 @@ Error: tuple concurrently updated, from ALTER ROLE in test/setup.sql under paral
 
 
 check 1: tmp/yebzac-repro.sh 20 16 (16 clones run setup.sql at once): before fix 20/20 iterations with 'tuple concurrently updated' (tmp/yebzac-red.log); after 0/20 and 0/40 (tmp/yebzac-green.log). Fast suite 148/148. Pushed 7be65a6d70.
+landed 7be65a6 on master 2026-12-03: auth: user role writes wait for each other across databases (yebzac)
 ## History
 - 2026-12-03T10:37 todo -> doing/active (take)
 - 2026-12-03T10:52 doing/active -> doing/review (review: mizaru ticked the last own check)
