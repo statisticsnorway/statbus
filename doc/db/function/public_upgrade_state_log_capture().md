@@ -23,6 +23,15 @@ BEGIN
     -- CLI side of this contract (cli/internal/upgrade) wraps SET-then-write
     -- in one transaction; this trigger just reads whatever survived.
     v_actor := NULLIF(current_setting('statbus.actor', true), '');
+    -- 13jcq7: the upgrade service names its connections
+    -- statbus-upgrade-daemon-<pid> (cli/internal/upgrade recoveryDSN); a change
+    -- it makes without an operator's name is its own, recorded as
+    -- upgrade-service. Only the record changes: the transition guards read
+    -- public.upgrade_transition_actor_present(), which does not look at this.
+    IF v_actor IS NULL
+       AND current_setting('application_name', true) LIKE 'statbus-upgrade-daemon-%' THEN
+      v_actor := 'upgrade-service';
+    END IF;
     IF v_actor IS NOT NULL THEN
       v_actor_source := 'self-reported';
     ELSE

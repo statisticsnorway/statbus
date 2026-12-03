@@ -3992,10 +3992,14 @@ func connectInstallDB(dir string) (*pgx.Conn, error) {
 	return conn, nil
 }
 
-// installActor names ./sb install in upgrade_state_log (statbus.actor) for
-// transitions it makes on its own authority, such as completing the installed
-// version's row over a scheduled request it did not run.
+// installActor names ./sb install in upgrade_state_log (statbus.actor) when it
+// completes the installed version's row over a scheduled request it did not run.
 const installActor = "./sb install (repair)"
+
+// installRecordActor names ./sb install in upgrade_state_log when it records the
+// version it installed as completed, e.g. dev's deploy completing a discovered
+// ('available') row (13jcq7). Without it that change carried no actor.
+const installRecordActor = "./sb install"
 
 // completeInstallUpgradeRow creates a fresh `completed` upgrade row for the
 // current SHA (idempotent INSERT ... ON CONFLICT upsert). Used on
@@ -4062,15 +4066,20 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 	// transition scheduled -> completed under ./sb install, which shows the
 	// request was not run as an upgrade.
 	var unrunScheduledRecreate, unrunScheduled bool
+	recordActor := installRecordActor
 	if err := tx.QueryRow(ctx,
 		`SELECT recreate FROM public.upgrade WHERE commit_sha = $1 AND state = 'scheduled' FOR UPDATE`,
 		sha).Scan(&unrunScheduledRecreate); err == nil {
 		unrunScheduled = true
-		if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', $1, true)`, installActor); err != nil {
-			return err
-		}
+		recordActor = installActor
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("read scheduled request for the installed version: %w", err)
+	}
+	// The completion below is ./sb install's own change, so the state log names it.
+	// The actor is set for this one statement only and cleared after it: the
+	// statements that follow keep their own attribution rules.
+	if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', $1, true)`, recordActor); err != nil {
+		return err
 	}
 	var rowJSON string
 	err = tx.QueryRow(ctx,
@@ -4126,7 +4135,7 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 		upgrade.ClassifyReleaseShape(version).ReleaseStatus(),
 		logRelPath).Scan(&rowJSON)
 	unchanged := errors.Is(err, pgx.ErrNoRows)
-	if unrunScheduled && err == nil {
+	if err == nil || unchanged {
 		if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', '', true)`); err != nil {
 			return err
 		}

@@ -25,10 +25,10 @@ import type { SystemInfoRow } from "./install-failure-banner";
 const RUNNING_SHA = "bce5bf39b73fcb87ee55900fab927c36872e23c0";
 
 const LIST_KEY =
-  "/rest/upgrade?select=*,display_name,display_state,scheduled_by&order=committed_at.desc&limit=100";
+  "/rest/upgrade?select=*,display_name,display_state,scheduled_by,completed_by&order=committed_at.desc&limit=100";
 const SYSTEM_INFO_KEY = "/rest/system_info";
 const currentKey = (sha: string) =>
-  `/rest/upgrade?select=*,display_name,display_state,scheduled_by&commit_sha=eq.${sha}`;
+  `/rest/upgrade?select=*,display_name,display_state,scheduled_by,completed_by&commit_sha=eq.${sha}`;
 
 function makeUpgrade(overrides: Partial<Upgrade>): Upgrade {
   return {
@@ -40,6 +40,7 @@ function makeUpgrade(overrides: Partial<Upgrade>): Upgrade {
     display_name: "edge commit",
     display_state: "Available",
     scheduled_by: null,
+    completed_by: null,
     state: "available",
     summary: "",
     changes: null,
@@ -369,6 +370,20 @@ test("the serving card and an upgrade card name who scheduled the upgrade", () =
   });
   expect(html).toMatch(/Scheduled: [^<]+ by erik@example\.org</);
   expect(html).toMatch(/Scheduled: [^<]+ by operator-445</);
+});
+
+// 13jcq7: an upgrade completed without being scheduled (dev's deploy by ./sb
+// install, or the upgrade service on its own) names who completed it.
+test("the serving card names who completed the upgrade", () => {
+  for (const who of ["./sb install", "upgrade-service"]) {
+    const served = {
+      ...runningRow,
+      completed_at: "2026-10-09T09:52:00Z",
+      completed_by: who,
+    };
+    const html = renderPage({ currentRows: [served], rows: [served] });
+    expect(html).toContain(` by ${who}</span>`);
+  }
 });
 
 // ck1crs: an upgrade completed after the last ./sb install has its own log;
