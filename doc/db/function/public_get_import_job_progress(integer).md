@@ -20,7 +20,8 @@ BEGIN
         'SELECT json_build_object(
             ''pending'', COUNT(*) FILTER (WHERE state = ''pending''),
             ''analysing'', COUNT(*) FILTER (WHERE state = ''analysing''),
-            ''analysed'', COUNT(*) FILTER (WHERE state = ''analysed''),
+            ''analysed'', COUNT(*) FILTER (WHERE state = ''analysed'' AND action IS DISTINCT FROM ''hold''),
+            ''held_back'', COUNT(*) FILTER (WHERE action = ''hold''),
             ''processing'', COUNT(*) FILTER (WHERE state = ''processing''),
             ''processed'', COUNT(*) FILTER (WHERE state = ''processed''),
             ''error'', COUNT(*) FILTER (WHERE state = ''error'')

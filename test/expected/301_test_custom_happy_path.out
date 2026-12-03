@@ -429,7 +429,7 @@ Check constraints:
 CASE state
     WHEN 'pending'::import_data_state THEN batch_seq IS NULL AND action IS NULL
     WHEN 'analysing'::import_data_state THEN batch_seq IS NOT NULL
-    WHEN 'analysed'::import_data_state THEN batch_seq IS NOT NULL AND action IS NOT NULL
+    WHEN 'analysed'::import_data_state THEN action IS NOT NULL AND (batch_seq IS NOT NULL OR action = 'hold'::import_row_action_type)
     WHEN 'error'::import_data_state THEN true
     WHEN 'processing'::import_data_state THEN action = 'use'::import_row_action_type AND batch_seq IS NOT NULL
     WHEN 'processed'::import_data_state THEN action = 'use'::import_row_action_type AND batch_seq IS NOT NULL

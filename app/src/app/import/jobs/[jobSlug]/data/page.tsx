@@ -426,6 +426,7 @@ export default function ImportJobDataPage() {
     const actionOptions = [
       { label: "use", value: "use" },
       { label: "skip", value: "skip" },
+      { label: "hold", value: "hold" },
     ];
 
     const externalIdentCodes = externalIdentTypes
@@ -879,20 +880,14 @@ export default function ImportJobDataPage() {
     );
   }, [columnFilters]);
 
-  // Rows held back by a review that approved only the OK rows: action skip, no error,
-  // warnings kept (public.import_job.held_back_warning_row_count).
+  // Rows held back by a review that approved only the OK rows: action hold
+  // (public.import_row_action_type, counted by public.import_job.held_back_warning_row_count).
   const isHeldBackFilterActive = React.useMemo(() => {
     const actionFilter = columnFilters.find((f) => f.id === "action");
-    const errorsFilter = columnFilters.find((f) => f.id === "errors");
-    const warningsFilter = columnFilters.find((f) => f.id === "warnings");
     return (
       Array.isArray(actionFilter?.value) &&
       actionFilter.value.length === 1 &&
-      actionFilter.value[0] === "skip" &&
-      Array.isArray(errorsFilter?.value) &&
-      errorsFilter.value[0] === "is_null" &&
-      Array.isArray(warningsFilter?.value) &&
-      warningsFilter.value[0] === "not_null"
+      actionFilter.value[0] === "hold"
     );
   }, [columnFilters]);
 
@@ -900,12 +895,7 @@ export default function ImportJobDataPage() {
     setColumnFilters((prev) => {
       const newFilters = prev.filter((f) => !QUALITY_FILTER_IDS.includes(f.id));
       if (isHeldBackFilterActive) return newFilters;
-      return [
-        ...newFilters,
-        { id: "action", value: ["skip"] },
-        { id: "errors", value: ["is_null"] },
-        { id: "warnings", value: ["not_null"] },
-      ];
+      return [...newFilters, { id: "action", value: ["hold"] }];
     });
   }, [isHeldBackFilterActive]);
 

@@ -17271,7 +17271,7 @@ export type Database = {
           | "if_errors"
           | "always"
           | "never",
-      import_row_action_type: "use" | "skip",
+      import_row_action_type: "use" | "skip" | "hold",
       import_row_operation_type: "insert" | "update",
       import_source_expression: "now" | "default",
       import_step_phase: "analyse" | "process",
@@ -17546,7 +17546,7 @@ export const Constants = {
         "always",
         "never"
       ],
-      import_row_action_type: ["use", "skip"],
+      import_row_action_type: ["use", "skip", "hold"],
       import_row_operation_type: ["insert", "update"],
       import_source_expression: ["now", "default"],
       import_step_phase: ["analyse", "process"],

@@ -8,8 +8,8 @@ BEGIN;
 -- test/setup.sql done, test output follows
 \echo "Test 457: a job in review is approved for its OK rows only, or for its OK and warning rows."
 "Test 457: a job in review is approved for its OK rows only, or for its OK and warning rows."
-\echo "OK rows only: rows with a warning are held back (action skip, state error, no error, warnings kept);"
-"OK rows only: rows with a warning are held back (action skip, state error, no error, warnings kept);"
+\echo "OK rows only: rows with a warning are held back (action hold, state analysed, no error, warnings kept);"
+"OK rows only: rows with a warning are held back (action hold, state analysed, no error, warnings kept);"
 \echo "OK and warning rows: both go in. Rows with an error go in under neither. The job records who chose which."
 "OK and warning rows: both go in. Rows with an error go in under neither. The job records who chose which."
 CALL test.set_user_from_email('test.admin@statbus.org');
@@ -66,7 +66,7 @@ FROM public.import_457_ok_data ORDER BY row_id;
                   name_raw                  |   state   | action | has_error | has_warning 
 --------------------------------------------+-----------+--------+-----------+-------------
  C01 OK                                     | processed | use    | f         | f
- W01 Born earlier in the year of valid_from | error     | skip   | f         | t
+ W01 Born earlier in the year of valid_from | analysed  | hold   | f         | t
  E01 Unreadable valid_from                  | error     | skip   | t         | f
 (3 rows)
 

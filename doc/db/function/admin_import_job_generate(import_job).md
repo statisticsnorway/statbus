@@ -95,7 +95,7 @@ BEGIN
       CASE state
         WHEN 'pending' THEN batch_seq IS NULL AND action IS NULL
         WHEN 'analysing' THEN batch_seq IS NOT NULL
-        WHEN 'analysed' THEN batch_seq IS NOT NULL AND action IS NOT NULL
+        WHEN 'analysed' THEN action IS NOT NULL AND (batch_seq IS NOT NULL OR action = 'hold')
         WHEN 'error' THEN TRUE
         WHEN 'processing' THEN action = 'use' AND batch_seq IS NOT NULL
         WHEN 'processed' THEN action = 'use' AND batch_seq IS NOT NULL

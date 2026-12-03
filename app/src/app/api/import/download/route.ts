@@ -119,9 +119,9 @@ export async function GET(request: NextRequest) {
       ? `WHERE state = 'error'`
       : filter === "warning"
       ? `WHERE warnings IS NOT NULL AND warnings != '{}'::jsonb`
-      // Rows held back by a review that approved only the OK rows (public.import_job_approved_rows).
+      // Rows held back by a review that approved only the OK rows (public.import_row_action_type hold).
       : filter === "held_back"
-      ? `WHERE action = 'skip' AND (errors IS NULL OR errors = '{}'::jsonb) AND warnings IS NOT NULL AND warnings != '{}'::jsonb`
+      ? `WHERE action = 'hold'`
       : filter === "ok"
       ? `WHERE state != 'error' AND (errors IS NULL OR errors = '{}'::jsonb) AND (warnings IS NULL OR warnings = '{}'::jsonb)`
       : ''; // full — no filter

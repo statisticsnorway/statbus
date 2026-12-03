@@ -2,7 +2,7 @@ BEGIN;
 \i test/setup.sql
 
 \echo "Test 457: a job in review is approved for its OK rows only, or for its OK and warning rows."
-\echo "OK rows only: rows with a warning are held back (action skip, state error, no error, warnings kept);"
+\echo "OK rows only: rows with a warning are held back (action hold, state analysed, no error, warnings kept);"
 \echo "OK and warning rows: both go in. Rows with an error go in under neither. The job records who chose which."
 
 CALL test.set_user_from_email('test.admin@statbus.org');

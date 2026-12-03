@@ -126,9 +126,9 @@ FROM public.import_job WHERE slug = 'import_461_lu';
 "A2 row-state counts (the skipped rows are visible as error):"
 SELECT get_import_job_progress(id)->'row_states' AS row_states
 FROM public.import_job WHERE slug = 'import_461_lu';
-                                             row_states                                             
-----------------------------------------------------------------------------------------------------
- {"pending" : 0, "analysing" : 0, "analysed" : 0, "processing" : 0, "processed" : 10, "error" : 12}
+                                                     row_states                                                      
+---------------------------------------------------------------------------------------------------------------------
+ {"pending" : 0, "analysing" : 0, "analysed" : 0, "held_back" : 0, "processing" : 0, "processed" : 10, "error" : 12}
 (1 row)
 
 \echo "A3 every row: outcome and which error keys it carries"
@@ -277,9 +277,9 @@ NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys e
 SELECT slug, state, total_rows, imported_rows, error IS NOT NULL AS has_job_error,
        get_import_job_progress(id)->'row_states' AS row_states
 FROM public.import_job WHERE slug = 'import_461_lu_jp';
-       slug       |  state   | total_rows | imported_rows | has_job_error |                                            row_states                                            
-------------------+----------+------------+---------------+---------------+--------------------------------------------------------------------------------------------------
- import_461_lu_jp | finished |          4 |             2 | f             | {"pending" : 0, "analysing" : 0, "analysed" : 0, "processing" : 0, "processed" : 2, "error" : 2}
+       slug       |  state   | total_rows | imported_rows | has_job_error |                                                    row_states                                                     
+------------------+----------+------------+---------------+---------------+-------------------------------------------------------------------------------------------------------------------
+ import_461_lu_jp | finished |          4 |             2 | f             | {"pending" : 0, "analysing" : 0, "analysed" : 0, "held_back" : 0, "processing" : 0, "processed" : 2, "error" : 2}
 (1 row)
 
 \echo "B2 rows, keys and exact messages:"
@@ -325,10 +325,10 @@ SELECT slug, state, total_rows, imported_rows, error IS NOT NULL AS has_job_erro
        get_import_job_progress(id)->'row_states' AS row_states
 FROM public.import_job WHERE slug IN ('import_461_eswlu', 'import_461_esflu')
 ORDER BY slug;
-       slug       |  state   | total_rows | imported_rows | has_job_error |                                            row_states                                            
-------------------+----------+------------+---------------+---------------+--------------------------------------------------------------------------------------------------
- import_461_esflu | finished |          4 |             1 | f             | {"pending" : 0, "analysing" : 0, "analysed" : 0, "processing" : 0, "processed" : 1, "error" : 3}
- import_461_eswlu | finished |          5 |             3 | f             | {"pending" : 0, "analysing" : 0, "analysed" : 0, "processing" : 0, "processed" : 3, "error" : 2}
+       slug       |  state   | total_rows | imported_rows | has_job_error |                                                    row_states                                                     
+------------------+----------+------------+---------------+---------------+-------------------------------------------------------------------------------------------------------------------
+ import_461_esflu | finished |          4 |             1 | f             | {"pending" : 0, "analysing" : 0, "analysed" : 0, "held_back" : 0, "processing" : 0, "processed" : 1, "error" : 3}
+ import_461_eswlu | finished |          5 |             3 | f             | {"pending" : 0, "analysing" : 0, "analysed" : 0, "held_back" : 0, "processing" : 0, "processed" : 3, "error" : 2}
 (2 rows)
 
 \echo "C2 informal establishment rows, keys and exact messages:"

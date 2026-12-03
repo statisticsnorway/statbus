@@ -17,10 +17,11 @@ BEGIN
 
     IF p_for_processing THEN
         -- For processing phase: assign batch_seq only to rows with action = 'use'.
-        -- NULL out batch_seq for non-'use' rows. These rows should already be in 'error' state
+        -- NULL out batch_seq for skipped rows. These rows should already be in 'error' state
         -- (set by analyse_external_idents when action='skip'), but we defensively ensure it here
         -- to satisfy the CHECK constraint (which requires batch_seq IS NOT NULL for 'analysing' state).
-        EXECUTE format($$UPDATE public.%1$I SET batch_seq = NULL, state = 'error' WHERE action IS DISTINCT FROM 'use' AND state != 'error'$$, p_data_table_name);
+        -- Rows on hold (public.import_row_action_type) stay analysed, in no batch.
+        EXECUTE format($$UPDATE public.%1$I SET batch_seq = NULL, state = 'error' WHERE action IS DISTINCT FROM 'use' AND action IS DISTINCT FROM 'hold' AND state != 'error'$$, p_data_table_name);
         
         -- Re-assign batch_seq to 'use' rows, optionally updating state and priority atomically.
         EXECUTE format($$

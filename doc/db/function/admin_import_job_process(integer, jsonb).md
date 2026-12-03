@@ -173,13 +173,13 @@ BEGIN
             BEGIN
                 RAISE DEBUG '[Job %] Approved (%), transitioning to processing_data.', job_id, job.approved_rows;
                 -- Approved for its OK rows only (public.import_job.approved_rows): the analysed rows
-                -- with a warning are held back, so they can be fixed and loaded again. Like every row
-                -- that does not go in, a held-back row ends with action skip and state error; it has
-                -- no error of its own, and keeps its warnings.
+                -- with a warning are held back, so they can be fixed and loaded again. A held-back
+                -- row has action hold (public.import_row_action_type) and stays analysed, in no
+                -- batch (the processing steps work on a batch_seq), with its warnings and no error.
                 IF job.approved_rows = 'ok' THEN
                     EXECUTE format($$
                         UPDATE public.%I
-                        SET action = 'skip', state = 'error', batch_seq = NULL
+                        SET action = 'hold', batch_seq = NULL
                         WHERE state = 'analysed' AND action = 'use'
                           AND warnings IS NOT NULL AND warnings <> '{}'::jsonb
                     $$, job.data_table_name);
