@@ -29,10 +29,13 @@ run_recreate_upgrade() {
     [ "$unit_state" = active ] || { echo "✗ upgrader is '$unit_state' after the recreate, expected active" >&2; return 1; }
     [ "$flag" = gone ] || { echo "✗ tmp/upgrade-in-progress.json still present after the recreate" >&2; return 1; }
     echo "  upgrader active, in-progress flag gone"
-    VM_EXEC bash -c 'cd ~/statbus && f=$(ls -t tmp/upgrade-logs/*.log | head -1); echo "log: $f"; grep -E "Recreating database|Starting services|Health check" "$f" | head -20'
-    builds=$(VM_EXEC bash -c 'cd ~/statbus && f=$(ls -t tmp/upgrade-logs/*.log | head -1); grep -cE "Compiling|exporting layers|\[\+\] Building" "$f" || true' | tr -d '\r ')
+    local logf
+    logf=$(VM_EXEC bash -c 'ls -t ~/statbus/tmp/upgrade-logs/*.log | head -1' | tr -d '\r')
+    echo "  upgrade log: $logf"
+    VM_EXEC grep -E 'Copying out|Recreating database|Restoring the upgrade|Starting services|Health check' "$logf" || true
+    builds=$(VM_EXEC grep -cE 'Compiling|exporting layers|\[\+\] Building' "$logf" | tr -d '\r ') || true
     [ "$builds" = 0 ] || { echo "✗ upgrade log has $builds image build lines" >&2; return 1; }
-    code=$(VM_EXEC bash -c "curl -ks -o /dev/null -w '%{http_code}' --resolve statbus-test.local:443:127.0.0.1 https://statbus-test.local/rest/rpc/auth_status" | tr -d '\r') || true
+    code=$(VM_EXEC curl -ks -o /dev/null -w '%{http_code}' --resolve statbus-test.local:443:127.0.0.1 https://statbus-test.local/rest/rpc/auth_status | tr -d '\r') || true
     [ "$code" = 200 ] || { echo "✗ rest/rpc/auth_status answered HTTP $code" >&2; return 1; }
     echo "  auth_status HTTP 200"
     assert_health_passes "$vm"
