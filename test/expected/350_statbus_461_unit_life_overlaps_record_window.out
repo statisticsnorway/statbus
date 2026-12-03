@@ -74,11 +74,12 @@ ORDER BY d.slug;
  establishment_without_lu_source_dates  | source_columns  | establishment_informal | t
  generic_unit_stats_update_job_provided | job_provided    | generic_unit           | f
  generic_unit_stats_update_source_dates | source_columns  | generic_unit           | f
+ identifier_correction                  | source_columns  | identifier_correction  | f
  legal_relationship_job_provided        | job_provided    | legal_relationship     | f
  legal_relationship_source_dates        | source_columns  | legal_relationship     | f
  legal_unit_job_provided                | job_provided    | legal_unit             | t
  legal_unit_source_dates                | source_columns  | legal_unit             | t
-(10 rows)
+(11 rows)
 
 \echo
 

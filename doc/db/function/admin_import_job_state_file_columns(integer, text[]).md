@@ -82,6 +82,23 @@ BEGIN
                               ELSE 'Add the columns to the file.' END;
     END IF;
 
+    -- An identifier correction changes an identifier only where the file gives both the stored value
+    -- and the new one: a pair <code>_existing and <code> (public.import_mode identifier_correction).
+    IF v_job.definition_snapshot->'import_definition'->>'mode' = 'identifier_correction' AND NOT EXISTS (
+        SELECT 1
+          FROM public.external_ident_type_enabled AS eit
+         WHERE eit.shape = 'regular'
+           AND (eit.code || '_existing') = ANY (SELECT trim(c) FROM unnest(p_column_names) AS c)
+           AND eit.code::text = ANY (SELECT trim(c) FROM unnest(p_column_names) AS c)
+    ) THEN
+        RAISE EXCEPTION 'This file cannot be imported with %: it needs a pair of columns for an identifier it changes, <code>_existing and <code>, e.g. % and %.',
+                v_job.definition_snapshot->'import_definition'->>'name',
+                (SELECT eit.code || '_existing' FROM public.external_ident_type_enabled AS eit WHERE eit.shape = 'regular' ORDER BY eit.priority LIMIT 1),
+                (SELECT eit.code FROM public.external_ident_type_enabled AS eit WHERE eit.shape = 'regular' ORDER BY eit.priority LIMIT 1)
+            USING ERRCODE = 'check_violation',
+                  HINT = 'Download the identifier clashes of the failed job: that file has the pairs.';
+    END IF;
+
     DELETE FROM public.import_job_column WHERE job_id = p_job_id;
     INSERT INTO public.import_job_column (job_id, ordinal, column_name, use, data_column, reason)
     SELECT p_job_id, u.ordinal, u.column_name, u.use, u.data_column, u.reason
