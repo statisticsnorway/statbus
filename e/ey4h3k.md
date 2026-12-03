@@ -40,5 +40,6 @@ fast-tests.yaml jobs 'pg_regress fast suite' (line ~308) and 'import speed tests
 landed dd68fce on master 2026-12-03: ci: a late Images trigger for an older commit no longer cancels the tip's Fast…
 landed ff31356 on master 2026-12-03: ci: concurrency test knows classify's stale output; stale run cannot cancel the…
 check 1: dd68fcede+ff31356a1: stale runs take a group keyed on their own sha. Seen on GitHub: 47125128521 (older 178d29677, started 14:18:16, after 47125104986 for dd68fcede at 14:18:09) did not cancel it, and both finished. Stale 47128445956 (ff31356a1) and 47128746817 (471766593) finished success. Older non-stale runs were still cancelled by newer tips as intended (47129180264 d094d989d, 47126660815 d3c0e3aa0). Tip 2630627b7 run 47130817601: success. Before the fix: 47098815801 (2e796ee5c) cancelled 47097721758 (f09c1d9ea). Concurrency test red on the old yaml, green on the new.
+47125104986 (dd68fcede) red: import speed 401 LU analysis_meets_floor f, a runner throughput floor miss. The change is yaml-only, and the same code passed in 47125718708 and 47130817601.
 ## History
 - 2026-12-03T14:02 todo -> doing/active (take)
