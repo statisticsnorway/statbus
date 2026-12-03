@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# Offline contract for task 4qk13k: a fleet run frees the pool space held by
-# other commits' stopped s2-base-<sha>-* checkpoints before forking, and the
-# driver refuses to fork when the pool still lacks the install's 20 GB floor.
+# Offline contract for task 4qk13k: a release-candidate (rc tag) fleet run
+# frees the pool space held by superseded rc bases and other commits' stopped
+# s2-base-<sha>-* checkpoints before forking, and the driver refuses to fork
+# when the pool still lacks the install's 20 GB floor. nbkp2s: a commit-TO run
+# has no release order, so it prunes no other candidate's base; the reaper
+# removes commit bases with the box.
 # Never contacts the LXD host.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -29,19 +32,15 @@ expected=$(printf '%s\n' \
     s2-base-v2026-12-1-rc-01-hardened-nothing-installed)
 actual=$(_lxd_bases_to_prune v2026.12.2-rc.02 <<< "$names")
 [ "$actual" = "$expected" ] || fail "release candidate selection"$'\nexpected:\n'"$expected"$'\nactual:\n'"$actual"
-expected=$(printf '%s\n' \
-    s2-base-a1876753-installed-v2026-09-2-standalone \
-    s2-base-b6db22bc-hardened-nothing-installed)
 actual=$(_lxd_bases_to_prune c0ffee00 <<< "$names")
-[ "$actual" = "$expected" ] || fail "commit candidate selection"$'\nexpected:\n'"$expected"$'\nactual:\n'"$actual"
-echo 'PASS: other commits'"'"' stopped bases are selected; own, running and release-newer bases are kept'
+[ -z "$actual" ] || fail "commit-TO run selected other candidates' bases: $actual"
+echo 'PASS: an rc run selects superseded rc and stopped commit bases; a commit-TO run selects none'
 
-# A manual run (run.sh) keeps its own namespace: it prunes its own other-commit
-# bases and never the release fleet's, and the fleet never prunes its bases.
+# A manual run (run.sh) keeps its own namespace: the fleet never prunes its bases.
 manual_names="$names"$'\nmr-base-a1876753-hardened-nothing-installed,STOPPED\nmr-base-c0ffee00-hardened-nothing-installed,STOPPED'
 actual=$(_lxd_bases_to_prune c0ffee00 mr-base <<< "$manual_names")
-[ "$actual" = mr-base-a1876753-hardened-nothing-installed ] || fail "manual namespace selection: $actual"
-actual=$(_lxd_bases_to_prune c0ffee00 <<< "$manual_names")
+[ -z "$actual" ] || fail "manual commit run selected other bases: $actual"
+actual=$(_lxd_bases_to_prune v2026.12.2-rc.02 <<< "$manual_names")
 [ "$actual" = "$expected" ] || fail "fleet selection reached into the manual namespace: $actual"
 echo 'PASS: a manual run and the release fleet prune only their own namespace'
 
@@ -67,10 +66,12 @@ _lxd_host() {
     PATH="$FAKE:$PATH" bash -c "$script" "$@"
 }
 log=$(_lxd_prune_other_bases c0ffee00 2>&1) || fail "prune failed: $log"
-grep -Fxq 'prune other candidate base s2-base-a1876753-installed-v2026-09-2-standalone' <<< "$log" || fail "prune log does not name the stale commit base: $log"
-[ "$(sort "$FAKE/deleted")" = "$(printf '%s\n' s2-base-a1876753-installed-v2026-09-2-standalone s2-base-b6db22bc-hardened-nothing-installed)" ] \
+[ ! -e "$FAKE/deleted" ] || fail "commit-TO run deleted: $(cat "$FAKE/deleted")"
+log=$(_lxd_prune_other_bases v2026.12.2-rc.02 2>&1) || fail "prune failed: $log"
+grep -Fxq 'prune other candidate base s2-base-v2026-12-1-rc-01-hardened-nothing-installed' <<< "$log" || fail "prune log does not name the superseded rc base: $log"
+[ "$(sort "$FAKE/deleted")" = "$(printf '%s\n' "$expected" | sort)" ] \
     || fail "deleted: $(cat "$FAKE/deleted")"
-echo 'PASS: commit-pair run deletes other commits'"'"' stopped bases and names them in its log'
+echo 'PASS: a commit-TO run deletes no base; an rc run deletes superseded and stopped other bases, naming them'
 
 # 3. Pool floor.
 storage_info() { printf 'info:\n  description: ""\n  driver: btrfs\n  name: statbus-test\n  space used: "%s"\n  total space: "%s"\n' "$1" "$2"; }

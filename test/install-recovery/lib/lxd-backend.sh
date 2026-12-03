@@ -194,7 +194,9 @@ _lxd_bases_to_prune() {
             printf -v other '%08d%08d%08d%08d' "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))" "$((10#${BASH_REMATCH[4]}))" "$((10#${BASH_REMATCH[5]}))"
             [[ "$other" < "$cur" ]] && printf '%s\n' "$name"
         elif [[ "$name" =~ ^${ns}-([0-9a-f]{8})(-[a-zA-Z0-9-]+)?$ ]]; then
-            [ "${BASH_REMATCH[2]}" != "$cur_sha" ] && [ "$status" = STOPPED ] && printf '%s\n' "$name"
+            # nbkp2s: only an rc run (release order) frees stopped commit bases;
+            # a commit-TO run prunes nothing, the reaper removes its bases.
+            [ -n "$cur" ] && [ "$status" = STOPPED ] && printf '%s\n' "$name"
         fi
     done
     return 0
