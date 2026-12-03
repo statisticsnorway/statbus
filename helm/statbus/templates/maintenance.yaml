@@ -1,5 +1,5 @@
 # Maintenance marker (see proxy.yaml volume maintenance-flag). Created empty
-# by the chart; the upgrader (sb k8s upgrade) adds and removes key "active".
+# by the chart; the upgrader pod (sb upgrade service) adds and removes key "active".
 # The chart renders no data, so a sync (Argo CD apply, Helm 3-way merge)
 # leaves the upgrader's key in place; verified on both stacks (3rpv14).
 apiVersion: v1

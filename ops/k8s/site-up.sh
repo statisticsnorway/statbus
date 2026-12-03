@@ -204,7 +204,7 @@ fi
 
 step "Waiting for the migrations (upgrader pod) and the site"
 # The first upgrader pod brings the empty database to this version, as sb
-# install does on a server (sb k8s upgrader-serve).
+# install does on a server (sb upgrade service in the upgrader pod).
 for _ in $(seq 180); do
     # Captured first: grep -q closing the pipe early fails kubectl under pipefail.
     log=$(kubectl -n "$ns" logs deploy/upgrader -c upgrader 2>/dev/null || true)
