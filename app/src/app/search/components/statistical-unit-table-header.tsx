@@ -1,6 +1,5 @@
 "use client";
 
-import { IdentTypeName } from "@/app/search/filters/external-ident/ident-type-name";
 import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import SortableTableHead from "@/app/search/components/sortable-table-head";
 import { ColumnSelectorButton } from "@/app/search/components/column-selector-button";
@@ -42,15 +41,17 @@ export function StatisticalUnitTableHeader({
                   className="sticky left-0 z-[1] bg-gray-50"
                   data-pinned-edge="left"
                 >
+                  {/* The identifier codes only, as an import file names its columns; the
+                      Identifiers filter shows each type's name with its code. */}
                   <small className="flex">
                     {externalIdentTypes.map(
-                      (
-                        { name, code }: Tables<"external_ident_type_enabled">,
-                        i
-                      ) => (
-                        <span key={code ?? i}>
+                      ({ code }: Tables<"external_ident_type_enabled">, i) => (
+                        <span
+                          key={code ?? i}
+                          data-ident-code={code ?? undefined}
+                        >
                           {i > 0 && <span className="mx-1">|</span>}
-                          <IdentTypeName name={name} code={code} />
+                          {code}
                         </span>
                       )
                     )}
