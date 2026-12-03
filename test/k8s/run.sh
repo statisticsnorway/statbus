@@ -165,7 +165,11 @@ happy-upgrade)
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
-    pass "runs $to, data kept, serving"
+    # The scheduled logical backup runs in the upgrader pod (due at its
+    # start when no dump exists) and lands on the snapshot volume.
+    wait_log "Scheduled backup completed" || fail "no scheduled backup completed: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
+    kubectl -n "$ns" exec deploy/upgrader -- sh -c 'ls "$HOME"/statbus-upgrade-snapshots/dbdumps/*.pg_dump' >/dev/null 2>&1 || fail "no dump on the snapshot volume"
+    pass "runs $to, data kept, serving, scheduled backup on the snapshot volume"
     ;;
 missing-images)
     # As on a server, a version without published images is held: the row
