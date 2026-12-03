@@ -10063,10 +10063,6 @@ func extractImageDigest(image string) string {
 	return digest
 }
 
-func (d *Service) dockerContainerImageID(ctx context.Context, containerID string) (string, error) {
-	return d.docker().dockerContainerImageID(ctx, containerID)
-}
-
 // Docker-only, step 3: image identity; Git impl decides what at-target means
 // (doc/design/one-upgrader-inventory.md, "Open for step 3").
 func (r dockerRuntime) dockerContainerImageID(ctx context.Context, containerID string) (string, error) {
@@ -10081,12 +10077,6 @@ func (r dockerRuntime) dockerContainerImageID(ctx context.Context, containerID s
 		return "", fmt.Errorf("docker inspect container %q: %w (stderr: %s)", containerID, err, stderr)
 	}
 	return normalizedDockerImageID(string(out))
-}
-
-// dockerContainerConfigImage returns the image reference the container was
-// created from (Config.Image), unaffected by compose ps display fallbacks.
-func (d *Service) dockerContainerConfigImage(ctx context.Context, containerID string) (string, error) {
-	return d.docker().dockerContainerConfigImage(ctx, containerID)
 }
 
 // Docker-only, step 3: image identity; Git impl decides what at-target means

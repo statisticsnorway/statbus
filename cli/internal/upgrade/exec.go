@@ -1535,10 +1535,6 @@ func (d *Service) startDatabaseAndItsProxy(ctx context.Context) error {
 	return unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Docker: dockerApply{Mode: dockerRunUnprepared, StartProxyContainer: true}}))
 }
 
-func (d *Service) proxyContainerID(ctx context.Context) (string, error) {
-	return d.docker().proxyContainerID(ctx)
-}
-
 // Docker-only: Kubernetes runs the proxy too (a Caddy Deployment), but
 // starting an existing container by its ID is a Docker mechanism.
 // (doc/design/one-upgrader-inventory.md, "Open for step 3").
