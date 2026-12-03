@@ -1,7 +1,7 @@
 ---
 id: vhz18x
 title: "Shipped rows a user already edited become custom before the guard locks them"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzyq"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T17:24"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_on: "rc.02 carrying 2e3d1f706 with the guard ca83b676d"
-waiting_since: "2026-12-02T18:18"
-waiting_asked_by: "hibiscus"
+done_at: "2026-12-03T04:35"
 ---
 
 ## Goal
@@ -64,3 +60,4 @@ check 5: v2026.12.2-rc.04 (d10e913d6) carries the guard ca83b676d and this repai
 - 2026-12-02T17:24 todo -> doing/active (take)
 - 2026-12-02T18:18 doing/active -> doing/waiting (wait)
 - 2026-12-02T18:35 handed to rabbit: lizard's session went silent (last seen 2026-12-01 10:33)
+- 2026-12-03T04:35 doing/waiting -> done (done); was doing_since: 2026-12-02T17:24; waiting_asked_by: hibiscus; waiting_on: rc.02 carrying 2e3d1f706 with the guard ca83b676d; waiting_since: 2026-12-02T18:18
