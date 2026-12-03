@@ -205,7 +205,18 @@ BEGIN
                 WHEN (rc.checks->>'num_idents_provided')::int > 0 AND (rc.checks->>'found_lu')::int = 0
                     THEN (SELECT jsonb_object_agg(key, 'Legal unit not found with provided identifiers.') FROM jsonb_array_elements_text(COALESCE(rc.checks->'provided_input_ident_codes', '["%2$s"]'::jsonb)) AS key)
                 WHEN (rc.checks->>'distinct_lu_ids')::int > 1
-                    THEN (SELECT jsonb_object_agg(key, 'Provided identifiers resolve to different Legal Units.') FROM jsonb_array_elements_text(COALESCE(rc.checks->'provided_input_ident_codes', '["%2$s"]'::jsonb)) AS key)
+                    -- On each identifier, what each legal unit identifier in the row resolves to: its value
+                    -- and the legal unit's name and id, its own first (88xdxv).
+                    THEN (SELECT jsonb_object_agg(key, (
+                              SELECT 'Identifiers point at different legal units: ' || string_agg(
+                                  replace(ri.ident_code, '_raw', '') || ' ' || ri.ident_value || ' is legal unit ' ||
+                                  COALESCE((SELECT lu.name FROM public.legal_unit AS lu WHERE lu.id = ri.legal_unit_id
+                                            ORDER BY lu.valid_from DESC LIMIT 1), '?') ||
+                                  ' (id ' || ri.legal_unit_id || ')',
+                                  '; ' ORDER BY (ri.ident_code = key) DESC, ri.ident_code)
+                              FROM temp_resolved_idents AS ri
+                              WHERE ri.data_row_id = rc.data_row_id AND ri.legal_unit_id IS NOT NULL))
+                          FROM jsonb_array_elements_text(COALESCE(rc.checks->'provided_input_ident_codes', '["%2$s"]'::jsonb)) AS key)
                 WHEN rc.resolved_lu_id IS NOT NULL
                      AND NOT daterange(rc.est_valid_from, rc.est_valid_until, '[)') <@ luc.coverage
                     THEN (SELECT jsonb_object_agg(key, 'Establishment validity [' || rc.est_valid_from || ', ' || COALESCE(rc.est_valid_until::text, 'infinity') || ') not covered by legal unit validity.') FROM jsonb_array_elements_text(COALESCE(rc.checks->'provided_input_ident_codes', '["%2$s"]'::jsonb)) AS key)

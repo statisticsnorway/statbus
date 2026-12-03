@@ -159,9 +159,12 @@ export function ErrorDisplay({
         </div>
       )}
 
-      {/* Expanded view */}
+      {/* Expanded view: the full messages wrap within a fixed width (88xdxv). The table's cells
+          do not wrap their text and size to their content, so the view sets its own width and
+          whitespace; a long token such as a JSON object breaks anywhere rather than pushing the
+          cell off screen. */}
       {isExpanded && (
-        <div className="px-2 py-1.5">
+        <div className="px-2 py-1.5 w-[28rem] whitespace-normal">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-1">
               <ChevronDown className={cn("h-3 w-3", labelColor)} />
@@ -190,7 +193,12 @@ export function ErrorDisplay({
                 <div className={cn("text-[10px] mb-0.5", labelColor)}>
                   {formatFieldName(field)}
                 </div>
-                <div className={cn("font-medium break-words", textColor)}>
+                <div
+                  className={cn(
+                    "font-medium [overflow-wrap:anywhere]",
+                    textColor
+                  )}
+                >
                   {issueValueText(value)}
                 </div>
               </div>

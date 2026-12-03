@@ -899,6 +899,9 @@ BEGIN
                     FROM (SELECT key AS ident_code, value#>>'{}' AS input_value FROM jsonb_each(obe.entity_signature)) AS input_data
                     WHERE existing.idents ? input_data.ident_code
                       AND (existing.idents->>input_data.ident_code) IS DISTINCT FROM input_data.input_value
+                      -- With identifiers pointing at different units there is no one existing unit to
+                      -- compare with; the conflict message says what each identifier points at.
+                      AND obe.distinct_lu_ids <= 1 AND obe.distinct_est_ids <= 1
                 ) AS unstable_identifier_errors_jsonb,
                 (
                     COALESCE(
@@ -913,15 +916,41 @@ BEGIN
                          WHERE obe.num_raw_idents_with_value > 0 AND obe.num_valid_type_idents_with_value = 0),
                         '{}'::jsonb
                     ) ||
+                    -- A row whose identifiers point at different legal units says, on each identifier, what each
+                    -- identifier in the row resolves to: its value and the unit's name and id, its own first
+                    -- (88xdxv). Only conflicting rows reach the lookup.
                     COALESCE(
-                        (SELECT jsonb_object_agg(code, 'Provided identifiers resolve to different Legal Units')
-                         FROM unnest(obe.all_input_ident_codes_with_value) code
+                        (SELECT jsonb_object_agg(c.code, (
+                            SELECT 'Identifiers point at different legal units: ' || string_agg(
+                                tui.ident_type_code || ' ' || tui.ident_value || ' is legal unit ' ||
+                                COALESCE((SELECT u.name FROM public.legal_unit AS u WHERE u.id = tui.resolved_lu_id
+                                          ORDER BY u.valid_from DESC LIMIT 1), '?') ||
+                                ' (id ' || tui.resolved_lu_id || ')',
+                                '; ' ORDER BY (tui.source_ident_code = c.code) DESC, tui.ident_type_code)
+                            FROM temp_unpivoted_idents AS tui
+                            WHERE tui.data_row_id = obe.data_row_id
+                              AND tui.ident_type_id IS NOT NULL
+                              AND tui.resolved_lu_id IS NOT NULL))
+                         FROM unnest(obe.all_input_ident_codes_with_value) AS c(code)
                          WHERE obe.distinct_lu_ids > 1),
                         '{}'::jsonb
                     ) ||
+                    -- A row whose identifiers point at different establishments says, on each identifier, what each
+                    -- identifier in the row resolves to: its value and the unit's name and id, its own first
+                    -- (88xdxv). Only conflicting rows reach the lookup.
                     COALESCE(
-                        (SELECT jsonb_object_agg(code, 'Provided identifiers resolve to different Establishments')
-                         FROM unnest(obe.all_input_ident_codes_with_value) code
+                        (SELECT jsonb_object_agg(c.code, (
+                            SELECT 'Identifiers point at different establishments: ' || string_agg(
+                                tui.ident_type_code || ' ' || tui.ident_value || ' is establishment ' ||
+                                COALESCE((SELECT u.name FROM public.establishment AS u WHERE u.id = tui.resolved_est_id
+                                          ORDER BY u.valid_from DESC LIMIT 1), '?') ||
+                                ' (id ' || tui.resolved_est_id || ')',
+                                '; ' ORDER BY (tui.source_ident_code = c.code) DESC, tui.ident_type_code)
+                            FROM temp_unpivoted_idents AS tui
+                            WHERE tui.data_row_id = obe.data_row_id
+                              AND tui.ident_type_id IS NOT NULL
+                              AND tui.resolved_est_id IS NOT NULL))
+                         FROM unnest(obe.all_input_ident_codes_with_value) AS c(code)
                          WHERE obe.distinct_est_ids > 1),
                         '{}'::jsonb
                     ) ||
