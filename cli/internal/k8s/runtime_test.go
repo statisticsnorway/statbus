@@ -338,3 +338,21 @@ func TestGitRuntimeReturnToSourceKeepsServicesOff(t *testing.T) {
 		t.Fatal("a return at the source committed again")
 	}
 }
+
+// Discovery offers a version only when every image it runs is in the site's
+// registry; the pod has no docker, so the check is the registry API.
+func TestGitRuntimeImagesPublishedAsksTheSiteRegistry(t *testing.T) {
+	g, _, _ := newGitRuntime(t)
+	var asked []string
+	g.ImageExists = func(ref string) (bool, error) { asked = append(asked, ref); return true, nil }
+	if !g.ImagesPublished(context.Background(), "bbbb2222") {
+		t.Fatal("all images present, want published")
+	}
+	if want := g.Images("bbbb2222"); strings.Join(asked, " ") != strings.Join(want, " ") {
+		t.Fatalf("asked %v, want %v", asked, want)
+	}
+	g.ImageExists = func(ref string) (bool, error) { return !strings.Contains(ref, "app:"), nil }
+	if g.ImagesPublished(context.Background(), "bbbb2222") {
+		t.Fatal("app image missing, want not published")
+	}
+}
