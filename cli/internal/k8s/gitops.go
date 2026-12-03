@@ -50,24 +50,36 @@ func (a ArgoCD) Applied(rev string) (bool, string, error) {
 	return ok, state, nil
 }
 
-// Unstick terminates a running sync operation. Argo CD will not start a
-// new sync (the revert) while one waits for resources that never become
-// healthy (failure test F-i).
-func (a ArgoCD) Unstick() error {
+// Unstick terminates a sync operation that is still running on a revision
+// other than desired, and returns that revision ("" when none was ended).
+// Argo CD will not start a new sync (the next commit, such as a rollback's
+// revert) while one waits for resources that never become healthy, for
+// example a migration hook that never ends (failure test F-i).
+func (a ArgoCD) Unstick(desired string) (string, error) {
 	var app struct {
 		Status struct {
 			OperationState struct {
-				Phase string `json:"phase"`
+				Phase     string `json:"phase"`
+				Operation struct {
+					Sync struct {
+						Revision string `json:"revision"`
+					} `json:"sync"`
+				} `json:"operation"`
 			} `json:"operationState"`
 		} `json:"status"`
 	}
 	if err := a.Kube.Get(a.path(), &app); err != nil {
-		return err
+		return "", err
 	}
-	if app.Status.OperationState.Phase != "Running" {
-		return nil
+	op := app.Status.OperationState
+	rev := op.Operation.Sync.Revision
+	if op.Phase != "Running" || rev == "" || desired == "" || rev == desired {
+		return "", nil
 	}
-	return a.Kube.MergePatch(a.path(), map[string]any{"status": map[string]any{"operationState": map[string]any{"phase": "Terminating"}}})
+	if err := a.Kube.MergePatch(a.path(), map[string]any{"status": map[string]any{"operationState": map[string]any{"phase": "Terminating"}}}); err != nil {
+		return "", err
+	}
+	return rev, nil
 }
 
 // Flux drives a GitRepository and the HelmRelease built from it.
@@ -148,4 +160,4 @@ func fluxApplied(gitRev, attempted, rev string, ready bool) bool {
 
 // Unstick is not needed with Flux: a HelmRelease takes the next revision
 // once its remediation (timeout) ends; the upgrader waits on Applied.
-func (f Flux) Unstick() error { return nil }
+func (f Flux) Unstick(string) (string, error) { return "", nil }

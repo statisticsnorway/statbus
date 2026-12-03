@@ -165,14 +165,26 @@ func TestFluxAppliedMatchesFluxRevisionFormats(t *testing.T) {
 }
 
 // fakeGitOps counts refreshes and answers like a tool without the grant.
-type fakeGitOps struct{ refreshes int }
+type fakeGitOps struct {
+	refreshes int
+	stuck     string   // revision of a sync the tool still runs
+	unsticks  []string // the desired revision of each Unstick call
+}
 
 func (f *fakeGitOps) Refresh() error {
 	f.refreshes++
 	return &APIError{Status: 403, Method: "PATCH", Path: "app"}
 }
 func (f *fakeGitOps) Applied(string) (bool, string, error) { return false, "", nil }
-func (f *fakeGitOps) Unstick() error                       { return &APIError{Status: 403} }
+func (f *fakeGitOps) Unstick(desired string) (string, error) {
+	f.unsticks = append(f.unsticks, desired)
+	if f.stuck != "" && f.stuck != desired {
+		ended := f.stuck
+		f.stuck = ""
+		return ended, nil
+	}
+	return "", nil
+}
 
 // Each push asks the GitOps tool to read the repository, and a tool that
 // refuses (no grant) does not fail the upgrade: it is noted once.

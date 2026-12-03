@@ -38,6 +38,9 @@ type fakeCluster struct {
 	// refusing services have a ready endpoint that kube-proxy does not
 	// route yet: their Service refuses connections.
 	refusing map[string]bool
+	// lag watches pass before the cluster applies the pushed values (a sync
+	// that holds the next commit).
+	lag int
 }
 
 func (f *fakeCluster) apply(t *testing.T) {
@@ -77,7 +80,11 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 		switch {
 		case r.URL.Query().Get("watch") == "1":
 			f.watches++
-			f.apply(t)
+			if f.lag > 0 {
+				f.lag--
+			} else {
+				f.apply(t)
+			}
 			fmt.Fprintln(w, `{"type":"MODIFIED"}`)
 		case strings.HasPrefix(p, "/apis/apps/v1/namespaces/"+f.ns+"/"):
 			svc := p[strings.LastIndex(p, "/")+1:]
@@ -502,5 +509,55 @@ func TestGitRuntimePostgRESTThroughTheRestService(t *testing.T) {
 	f.running["rest"] = false
 	if _, err := g.ProbePostgRESTReady(nil); err == nil {
 		t.Fatal("stopped rest probed ready or not-ready instead of unreachable")
+	}
+}
+
+// While the workloads have not settled, the wait ends a sync the GitOps
+// tool still runs on a revision other than the one pushed (a hook that never
+// ends), so the pushed commit can be applied; it asks once.
+func TestGitRuntimeAwaitEndsASyncStuckOnAnOlderRevision(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	gitops := &fakeGitOps{stuck: "0ld5tuck"}
+	g.GitOps = gitops
+	var log strings.Builder
+	g.Log = &log
+	f.lag = 3
+	if err := g.Apply(context.Background(), upgrade.Desired{Stop: []string{"rest"}, VerifyStoppedWithin: 10 * time.Second}); err != nil {
+		t.Fatal(err)
+	}
+	if len(gitops.unsticks) != 1 || gitops.unsticks[0] != g.pushed || g.pushed == "" {
+		t.Fatalf("Unstick calls %v, want one for the pushed %q", gitops.unsticks, g.pushed)
+	}
+	if !strings.Contains(log.String(), "Ended the GitOps tool's sync of 0ld5tuck") {
+		t.Fatalf("log lacks the ended sync:\n%s", log.String())
+	}
+}
+
+// Argo CD's Unstick terminates a running operation only when it syncs a
+// revision other than the desired one.
+func TestArgoUnstickTerminatesOnlyASyncOfAnotherRevision(t *testing.T) {
+	for _, c := range []struct {
+		phase, rev, desired, ended string
+	}{
+		{"Running", "old", "new", "old"},
+		{"Running", "new", "new", ""},
+		{"Succeeded", "old", "new", ""},
+	} {
+		patched := false
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPatch {
+				b, _ := io.ReadAll(r.Body)
+				patched = strings.Contains(string(b), `"phase":"Terminating"`)
+				fmt.Fprintln(w, `{}`)
+				return
+			}
+			fmt.Fprintf(w, `{"status":{"operationState":{"phase":%q,"operation":{"sync":{"revision":%q}}}}}`, c.phase, c.rev)
+		}))
+		a := ArgoCD{Kube: NewKube(srv.URL, "token", srv.Client()), Namespace: "argocd", App: "statbus"}
+		ended, err := a.Unstick(c.desired)
+		srv.Close()
+		if err != nil || ended != c.ended || patched != (c.ended != "") {
+			t.Errorf("%+v: ended %q patched %v err %v", c, ended, patched, err)
+		}
 	}
 }
