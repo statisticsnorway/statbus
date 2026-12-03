@@ -30,7 +30,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 ## Acceptance
 - [ ] ~~sb upgrade service calls one apply interface with a Docker and a Git implementation~~ (not relevant: replaced by the check naming the Runtime jobs, snail, 2026-12-02)
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
-- [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
+- [x] An upgrade scheduled from the web UI runs on a Kubernetes site
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
 - [x] The six test/k8s gates (missing-images, unsigned-target, happy-upgrade, killed-after-commit, failed-migration, killed-during-rollback) pass on argo and on flux driven by sb upgrade service
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
@@ -103,3 +103,5 @@ killed-during-rollback walk on flux RED: a pod delete after the restore was pers
 Confirmation run at 0299df4a (not counted): flux 5/5, argo 4/5. argo missing-images failed on a reused fixture (row aged past manifestTimeout, product right). killed-during-rollback is red on rh79ga. Driver, site-up and fixtures are committed as test/k8s/gates.sh, gate-site.sh and gate-fixtures.sh (9da9d351c). The counted run uses committed copies at the tip after rh79ga is rebased in. Next after that: the UI gate on argo with the ns-admin kubeconfig.
 
 check 5: Counted run 2026-12-03 20:11-20:37 at FROM 863a72af9, driver test/k8s/gates.sh + run.sh at c228a9c35, fresh fixtures (happy 19edc682, failing b0ab01a8, noimages 8e85461d made 20:05, unsigned ae3ab870), upgrades started with sb upgrade apply (sb upgrade service runs them). flux 6/6 PASS, argo 6/6 PASS: missing-images (held, site untouched), unsigned-target (refused, untouched), happy-upgrade (runs target, data kept, serving, scheduled backup on the snapshot volume), killed-after-commit (new pod finished), failed-migration (rolled back, data of before), killed-during-rollback (new pod finished the rollback). Each gate's end state judged clean by gates.sh; finals both boxes: all pods 1/1, maintenance empty, read-only off. Summary tmp/k8s-counted-2011-summary.txt, per-gate logs tmp/k8s-gate/. Boxes cpx42 (cx43 unavailable).
+
+check 3: argo box (cpx42) 2026-12-03 20:52-20:55: test/k8s/run.sh (c228a9c35) with K8S_GATE_START=ui and the namespace-admin kubeconfig (ops/k8s/namespace-admin-kubeconfig.sh, ServiceAccount statbus-site-admin, no cluster rights): ui-schedule.sh logged in as the admin through https://statbus.5-222-20-19.sslip.io and called upgrade_schedule as the UI's Upgrade button does ('-> scheduled'); sb upgrade service ran it: PASS 'happy-upgrade (argo) runs 18e164e4, data kept, serving, scheduled backup on the snapshot volume' (tmp/k8s-gate/argo-happy-upgrade-18e164e4.log, tmp/k8s-ui-gate-argo-2048.log).
