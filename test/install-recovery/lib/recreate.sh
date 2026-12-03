@@ -2,8 +2,10 @@
 # Shared by 0-recreate-same-sha and 0-recreate-upgrade (task mwrsva).
 # run_recreate_upgrade VM SHA: schedules SHA with --recreate on the installed
 # server and asserts the outcome a recreate upgrade is defined to reach: the
-# row completed within RECREATE_BUDGET_S (default 900 s, the pulled images make
-# it minutes), no image build in the upgrade log, rest serving
+# row completed within RECREATE_BUDGET_S (default 900 s, the pulled images
+# make it minutes; the row survives because the upgrade history is carried
+# across the recreate), the upgrader active with its in-progress flag gone,
+# no image build in the upgrade log, rest serving
 # rpc/auth_status with 200, and a passing health check.
 run_recreate_upgrade() {
     local vm=$1 sha=$2 budget=${RECREATE_BUDGET_S:-900} t0 state code builds
@@ -17,6 +19,16 @@ run_recreate_upgrade() {
         sleep 5
     done
     echo "  recreate upgrade completed in $(( $(date +%s) - t0 ))s"
+    local unit_state flag
+    for _ in $(seq 1 12); do
+        unit_state=$(VM_EXEC systemctl --user is-active statbus-upgrader@statbus.service 2>/dev/null | tr -d ' \r\n') || true
+        flag=$(VM_EXEC bash -c 'test -e ~/statbus/tmp/upgrade-in-progress.json && echo present || echo gone' | tr -d '\r')
+        [ "$unit_state" = active ] && [ "$flag" = gone ] && break
+        sleep 5
+    done
+    [ "$unit_state" = active ] || { echo "✗ upgrader is '$unit_state' after the recreate, expected active" >&2; return 1; }
+    [ "$flag" = gone ] || { echo "✗ tmp/upgrade-in-progress.json still present after the recreate" >&2; return 1; }
+    echo "  upgrader active, in-progress flag gone"
     VM_EXEC bash -c 'cd ~/statbus && f=$(ls -t tmp/upgrade-logs/*.log | head -1); echo "log: $f"; grep -E "Recreating database|Starting services|Health check" "$f" | head -20'
     builds=$(VM_EXEC bash -c 'cd ~/statbus && f=$(ls -t tmp/upgrade-logs/*.log | head -1); grep -cE "Compiling|exporting layers|\[\+\] Building" "$f" || true' | tr -d '\r ')
     [ "$builds" = 0 ] || { echo "✗ upgrade log has $builds image build lines" >&2; return 1; }
