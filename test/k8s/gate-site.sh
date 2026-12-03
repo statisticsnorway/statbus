@@ -22,6 +22,13 @@ argo)
 *) echo "gate-site: flavour is flux or argo" >&2; exit 2 ;;
 esac
 R=$S-repo
+# The upgrader's egress reaches images only through the box's Zot mirror
+# (ops/k8s/zot-up.sh), which a recreated box does not have yet.
+if ! grep -q '^STATBUS_REGISTRY=' tmp/statbus-k8s-$fl/env; then
+    ops/k8s/zot-up.sh $fl
+    set -a; . tmp/statbus-k8s-$fl/env; set +a
+fi
+[ -n "${STATBUS_REGISTRY:-}" ] || { echo "gate-site: no Zot mirror (STATBUS_REGISTRY) for $fl" >&2; exit 1; }
 git -C $S fetch -q origin "$v"; git -C $S checkout -q FETCH_HEAD; [ "$(git -C $S rev-parse HEAD)" = "$v" ]; (cd $S && ./dev.sh build-sb >/dev/null 2>&1)
 # The upgrader's own commits are on the site repository: start from them.
 export GIT_SSH_COMMAND="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
@@ -34,5 +41,14 @@ api=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addr
 sed -i.bak -E "s#^(    - to: \[\{ipBlock: \{cidr: )[0-9.]+(/32\}\}, \{ipBlock: \{cidr: 10\.43\.)#\1$api\2#" $R/values-site.yaml && rm -f $R/values-site.yaml.bak
 grep -q "cidr: $api/32" $R/values-site.yaml || { echo "gate-site: values-site.yaml has no Kube API egress for $api" >&2; exit 1; }
 ops/k8s/site-up.sh $fl $S "${v:0:8}"
+# site-up returns once the site answers, which an already serving site does
+# before the GitOps tool rolls out a changed chart: wait for every workload
+# to run this version's images from the mirror and be ready.
+for _ in $(seq 90); do
+    stale=$(kubectl -n statbus get deploy,sts -o jsonpath='{range .items[*]}{.metadata.name}={.spec.template.spec.containers[0].image} {.status.readyReplicas}/{.spec.replicas}{"\n"}{end}' | grep -E 'statbus-' | grep -vE "=${STATBUS_REGISTRY%%/*}/[^ ]*:${v:0:8} " ; kubectl -n statbus get pods --no-headers | grep -v ' 1/1 ' || true)
+    [ -z "$stale" ] && break
+    sleep 10
+done
+[ -z "$stale" ] || { echo "gate-site: not rolled out to ${v:0:8}: $stale" >&2; exit 1; }
 exit
 }
