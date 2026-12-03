@@ -40,6 +40,7 @@ check 1: Branch mtkk18-signer-config 607f7c2ea (cherry-picked onto upgrade-actor
 
 Reviewed by hibiscus: every verifier passes the signer file per command (service verifyCommitSignature -c, install.go, upgrade.go); only release.go's developer-side verify-commit uses local config, by design. Cherry-picked onto master as 178d29677; go test ./internal/upgrade (TestDaemon*/Compose) ok 56s. Pushed 14:02.
 landed 178d296 on master 2026-12-03: upgrade: the service passes its signer file to git per command (mtkk18)
+CI: 178d29677's own Go Test was superseded (cancelled); at 311ceef8a (contains it) Go Test run 47122565601 has cli/internal/upgrade ok (139s); that run's only failure is cli/cmd concurrency test from ey4h3k, unrelated.
 ## History
 - 2026-12-03T13:04 todo -> doing/active (take with ac9968)
 - 2026-12-03T13:04 doing/active -> done (done); was doing_since: 2026-12-03T13:04; doing_with: ac9968
