@@ -1,7 +1,6 @@
 #!/bin/bash
 # Scenario: 0-recreate-same-sha
 # LXD_START=installed-candidate
-# HARNESS_SKIP_DEFAULT (on demand: run with --scenario 0-recreate-same-sha)
 #
 # Plain goal: an upgrade with --recreate (delete and recreate the database) to
 # the version already installed ends with the API serving the new schema, in

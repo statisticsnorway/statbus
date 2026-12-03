@@ -1,6 +1,5 @@
 #!/bin/bash
 # Scenario: 0-recreate-upgrade
-# HARNESS_SKIP_DEFAULT (on demand: run with --scenario 0-recreate-upgrade)
 #
 # Plain goal: a released server upgraded with --recreate to the candidate ends
 # with the API serving the candidate's schema, in minutes, without compiling

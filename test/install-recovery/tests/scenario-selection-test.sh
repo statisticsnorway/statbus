@@ -1,16 +1,18 @@
 #!/bin/bash
 # Offline contract for the release-default scenario set. The default set is every
 # scenario file without the HARNESS_SKIP_DEFAULT marker; a marked (on-demand)
-# scenario, such as the mwrsva recreate proofs 0-recreate-*, runs only when named
-# with its exact name. Named default scenarios must be in the default set
-# (STATBUS-357 AC 4 / STATBUS-485: 0-https-only-egress rejoined after its first
-# green real LXD run).
+# scenario runs only when named with its exact name. Named default scenarios must
+# be in the default set (STATBUS-357 AC 4 / STATBUS-485: 0-https-only-egress
+# rejoined after its first green real LXD run; xf3v06: the mwrsva recreate
+# proofs 0-recreate-* joined so every release proves a recreate upgrade).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 RUNNER="$ROOT/test/install-recovery/run.sh"
 DEFAULT=(
     0-https-only-egress
+    0-recreate-same-sha
+    0-recreate-upgrade
 )
 
 default_selected=$(bash "$RUNNER" --print-selected 2>/dev/null)
