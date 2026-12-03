@@ -1,15 +1,21 @@
 ---
 id: whejy4
 title: "A cancelled run's fleet marker blocks other candidates for 4 hours"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["kestrel"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzxv"
 created: 2026-12-03
 updated: 2026-12-03
+doing_with: "ey4h3k"
+doing_since: "2026-12-03T14:32"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "pipeline-fixes"
+worktree: "/Users/jhf/ssb/statbus_k"
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ Marker format: <safe-tag>.<run-id>-<job>-<pid>. Wait step: 'Wait only for a DIFF
 - [ ] A real cancelled fleet or smoke run on the LXD host leaves no marker that blocks the next candidate's run
 
 ## Notes
+
+
+## History
+- 2026-12-03T14:32 todo -> doing/active (take with ey4h3k)
