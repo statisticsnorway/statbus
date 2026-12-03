@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzy"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T00:41"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
+review_by: "rabbit"
+review_since: "2026-12-03T00:42"
 ---
 
 ## Goal
@@ -32,10 +34,12 @@ cli/internal/upgrade/worker_work.go workerWorkQuery; app/src/app/admin/upgrades/
 ## Depends on
 
 ## Acceptance
-- [ ] A livedb test with a processing import_job task returns it from readWorkerWork, red before the fix and green after
+- [x] A livedb test with a processing import_job task returns it from readWorkerWork, red before the fix and green after
 
 ## Notes
 
 
+check 1: local commit 1de0804d5: TestReadWorkerWorkReturnsProcessingAnalyticsTask red (tmp/s7bczn-red.log: column t.queue does not exist) and green after (tmp/s7bczn-green.log). Present since v2026.12.0 (e38bb5d47).
 ## History
 - 2026-12-03T00:41 todo -> doing/active (take)
+- 2026-12-03T00:42 doing/active -> doing/review (review: dromedary ticked the last own check)
