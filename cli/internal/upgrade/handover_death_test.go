@@ -65,3 +65,36 @@ func TestReturnToSourceHandoverIsNotARollbackDeath(t *testing.T) {
 		t.Fatal("the source's upgrader would stop the rollback as RESTORE-BROKE after a planned handover")
 	}
 }
+
+// When the held marker cannot be rewritten, the site is not handed over:
+// the error is returned before the source is committed, since a handover
+// with the history uncleared would end at RESTORE-BROKE.
+func TestReturnToSourceDoesNotHandOverWhenTheHistoryCannotBeCleared(t *testing.T) {
+	dir := t.TempDir()
+	if out, err := runCommandOutput(dir, "git", "init", "-q", "-b", "master"); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	if out, err := runCommandOutput(dir, "git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "source"); err != nil {
+		t.Fatalf("git commit: %v %s", err, out)
+	}
+	seed := UpgradeFlag{ID: 1, CommitSHA: "abc123", Holder: HolderService, Phase: PhaseNewSbUpgrading, Step: StepRollback, PriorDeathStep: StepRollback}
+	lock, err := acquireFlock(dir, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	d := &Service{projDir: dir, flagLock: lock}
+	h := &flagReadingHost{dir: dir}
+	d.UseHost(h)
+	if out, err := d.pinPreUpgrade(dir); err != nil {
+		t.Fatalf("pin: %v %s", err, out)
+	}
+	lock.file.Close() // the held marker can no longer be rewritten
+	err = d.restoreGitState("", nil)
+	if err == nil || !strings.Contains(err.Error(), "clear the rollback death history") {
+		t.Fatalf("restoreGitState = %v, want the failed clear", err)
+	}
+	if h.seen != nil {
+		t.Fatal("the site was handed over to the source's upgrader with the death history uncleared")
+	}
+}
