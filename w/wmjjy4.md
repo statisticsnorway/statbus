@@ -29,7 +29,7 @@ Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader r
 ## Acceptance
 - [ ] Level 1 on a k8s test box: node and pod egress blocked except Zot and GitHub; install and upgrade pass all gates; preflight checks the mirror with the pull secret
 - [ ] Level 1 with HTTPS_PROXY (Squid) instead of direct GitHub access passes the same gates
-- [ ] Level 2 design written and approved by owner
+- [ ] ~~Level 2 design written and approved by owner~~ (not relevant: owner 2026-12-03 08:52: Level 2 split off to 4adjhc (registry-only release source, master), snail, 2026-12-03)
 - [ ] Level 2 on a k8s test box: egress blocked except Zot; install and upgrade pass all gates
 - [ ] Install guide lists outbound domains per component and the Harbor proxy-cache setup
 - [x] With egressProxy.enabled on a k3s test box: the upgrader reaches GitHub through the proxy, a request to any other host is refused and logged, and pods other than the proxy cannot reach the internet directly
