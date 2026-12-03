@@ -1,15 +1,20 @@
 ---
 id: b37cvz
 title: "A unit's page shows each identifier's code"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["kikazaru"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T11:27"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "shipped-lock"
+worktree: "/Users/jhf/ssb/statbus_f"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Unit page: legal-units/[id] Identification (also establishments, enterprises, po
 - [ ] Legal unit, establishment and enterprise pages show 'Tax Identifier tax_ident' style labels for every identifier, in Chromium and Firefox (screenshots)
 
 ## Notes
+
+
+## History
+- 2026-12-03T11:27 todo -> doing/active (take)
