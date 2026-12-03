@@ -37,6 +37,7 @@ Unit page: legal-units/[id] Identification (also establishments, enterprises, po
 
 
 check 1: f09c1d9ea: IdentTypeName (moved to components/) labels identifiers on legal unit, establishment and enterprise Identification tabs: 'Tax Identifier tax_ident', 'Statistical Identifier stat_ident' read in Chromium and Firefox (/Users/jhf/ssb/statbus_f/tmp/shots-ident/{chromium,firefox}/{legal-unit,establishment,enterprise}.png); tsc clean, jest 772 green
+landed f09c1d9 on master 2026-12-03: app: a unit's identifier labels show the code as the search filter does (b37cvz)
 ## History
 - 2026-12-03T11:27 todo -> doing/active (take)
 - 2026-12-03T11:33 doing/active -> doing/review (review: kikazaru ticked the last own check)

@@ -49,6 +49,7 @@ check 3: 2e796ee5c: Chromium+Firefox: system dialogs hasDelete=0; custom 'Spare 
 check 4: 2e796ee5c: migration 20261203105600 (up/down from \sf); 447 expected now 'unit_size row <id> is a system row (custom = false): only enabled can change, not name'; ./dev.sh test fast: All 148 passed (tmp/test-fast.log in statbus_f); doc/db regenerated, no deletions
 Reflection (open, 2026-12-03, kikazaru): The task said 'shipped' throughout while the owner's vocabulary turned out to be custom/system, and setting up a fresh worktree slot had no written recipe (copying .env.config from another slot carried its POSTGRES_APP_DB and SITE_DOMAIN, which collided).
 check 3: b5f513736: count is now distinct units via public.code_list_row_usage; a 3-period legal unit shows '“Dormant” cannot be deleted: it is used by 1 legal unit.' in Chromium+Firefox (/Users/jhf/ssb/statbus_f/tmp/shots/{chromium,firefox}/status-5-in-use-refused.png); test 463 (3 rows, 1 unit) + jest code-list-usage.test.ts; fast suite 148/148
+landed b5f5137 on master 2026-12-03: admin: a code-list row in use counts units, not their periods (1j6hhw)
 ## History
 - 2026-12-03T10:52 todo -> doing/active (take)
 - 2026-12-03T11:16 doing/active -> doing/review (review: kikazaru ticked the last own check)
