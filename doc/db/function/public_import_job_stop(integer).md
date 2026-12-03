@@ -24,11 +24,12 @@ BEGIN
     IF (v_caller_role = 'none'
         OR v_job.user_id = v_uid
         OR EXISTS (SELECT 1 FROM auth.user AS u WHERE u.id = v_uid AND u.statbus_role = 'admin_user')) IS NOT TRUE THEN
-        RAISE EXCEPTION 'Only the user who made import job % or an admin can stop it.', job_id
+        RAISE EXCEPTION 'Only the user who made import job % or an admin can cancel it.', job_id
             USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF v_job.state IN ('finished', 'failed', 'stopped') THEN
-        RAISE EXCEPTION 'Import job % is already %; only a running job can be stopped.', job_id, v_job.state;
+        RAISE EXCEPTION 'Import job % is already %; only a running job can be cancelled.', job_id,
+            CASE v_job.state WHEN 'stopped' THEN 'cancelled' ELSE v_job.state::text END;
     END IF;
 
     -- The worker's step for the job holds the job's row from its start to its commit
@@ -45,7 +46,7 @@ BEGIN
                AND (t.payload->>'job_id')::integer = job_id
                AND t.worker_pid <> pg_backend_pid()
         LOOP
-            RAISE LOG '[Job %] Stopped by user %: ending the worker''s step in backend %', job_id, v_uid, v_pid;
+            RAISE LOG '[Job %] Cancelled by user %: ending the worker''s step in backend %', job_id, v_uid, v_pid;
             PERFORM pg_terminate_backend(v_pid, 10000);
         END LOOP;
         BEGIN
@@ -54,7 +55,7 @@ BEGIN
         EXCEPTION WHEN lock_not_available THEN
             v_attempt := v_attempt + 1;
             IF v_attempt >= 100 THEN
-                RAISE EXCEPTION 'Import job % could not be stopped: its row stays locked.', job_id
+                RAISE EXCEPTION 'Import job % could not be cancelled: its row stays locked.', job_id
                     USING HINT = 'Try again in a moment.';
             END IF;
             PERFORM pg_sleep(0.1);
@@ -77,6 +78,9 @@ BEGIN
        SET state = 'stopped', stopped_at = clock_timestamp(), stopped_by_user_id = v_uid
      WHERE j.id = job_id
     RETURNING * INTO v_job;
+    -- The worker's step was ended before it could report; report for it, so the Import indicator
+    -- clears when no other import runs (sent at commit).
+    CALL worker.notify_is_importing_stop();
     RETURN v_job;
 END;
 $function$

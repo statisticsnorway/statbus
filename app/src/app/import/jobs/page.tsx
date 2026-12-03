@@ -82,10 +82,10 @@ import { summarizeJob } from "@/lib/import-job-summary";
 import { InfoPopover } from "@/components/info-popover";
 import { statbusConfig } from "@/lib/statbus-config";
 import {
-  canStopImportJob,
-  stopImportJobQuestion,
-  stoppedJobText,
-} from "./stop-job";
+  canCancelImportJob,
+  cancelImportJobQuestion,
+  cancelledJobText,
+} from "./cancel-job";
 
 const SWR_KEY_IMPORT_JOBS = "/api/import-jobs";
 
@@ -120,7 +120,7 @@ const jobStatuses = [
   { value: "approved", label: "Approved", icon: ThumbsUp },
   { value: "finished", label: "Finished", icon: CheckCircle },
   { value: "rejected", label: "Rejected", icon: ThumbsDown },
-  { value: "stopped", label: "Stopped", icon: CircleStop },
+  { value: "stopped", label: "Cancelled", icon: CircleStop },
 ] as const;
 
 type JobStatusValue = (typeof jobStatuses)[number]["value"];
@@ -393,14 +393,14 @@ export default function ImportJobsPage() {
     [mutate]
   );
 
-  const handleStopJob = React.useCallback(
+  const handleCancelJob = React.useCallback(
     async (jobId: number, state: Enums<"import_job_state">) => {
-      if (!window.confirm(stopImportJobQuestion(state))) return;
+      if (!window.confirm(cancelImportJobQuestion(state))) return;
       const client = await getBrowserRestClient();
       const { error } = await client.rpc("import_job_stop", { job_id: jobId });
       if (error) {
-        console.error("Failed to stop import job:", error);
-        alert(`Error stopping the job: ${error.message}`);
+        console.error("Failed to cancel import job:", error);
+        alert(`Error cancelling the job: ${error.message}`);
       }
       mutate(swrKeyRef.current);
     },
@@ -622,12 +622,12 @@ export default function ImportJobsPage() {
               </div>
             );
           } else if (job.state === "stopped") {
-            const stoppedBy = statbusUsers.find(
+            const cancelledBy = statbusUsers.find(
               (user: Tables<"user">) => user.id === job.stopped_by_user_id
             )?.display_name;
             processingDetails = (
-              <div className="text-xs text-gray-500" data-job-stopped="">
-                {stoppedJobText(stoppedBy, job.imported_rows)}
+              <div className="text-xs text-gray-500" data-job-cancelled="">
+                {cancelledJobText(cancelledBy, job.imported_rows)}
               </div>
             );
           }
@@ -636,14 +636,14 @@ export default function ImportJobsPage() {
 
           return (
             <div>
+              {/* A job waiting for its file links to the upload; every other job, cancelled
+                  included, links to its data page (gvbvh2). */}
               {job.state === "waiting_for_upload" ? (
                 <Link href={getUploadPathForJob(job)}>{badgeAndError}</Link>
-              ) : job.state === "waiting_for_review" ? (
+              ) : (
                 <Link href={`/import/jobs/${job.slug}/data`}>
                   {badgeAndError}
                 </Link>
-              ) : (
-                badgeAndError
               )}
               {hasDetails && (
                 <div className="mt-1 space-y-0.5">
@@ -685,7 +685,8 @@ export default function ImportJobsPage() {
               state === "processing_data" ||
               state === "finished" ||
               state === "waiting_for_review" ||
-              state === "rejected") &&
+              state === "rejected" ||
+              state === "stopped") &&
             analysis_completed_pct !== null &&
             analysis_completed_pct !== undefined;
 
@@ -1108,14 +1109,14 @@ export default function ImportJobsPage() {
                     </DropdownMenuItem>
                   </>
                 )}
-                {canStopImportJob(job.state) && (
+                {canCancelImportJob(job.state) && (
                   <DropdownMenuItem
                     className="text-red-600"
-                    data-job-stop=""
-                    onClick={() => handleStopJob(job.id, job.state)}
+                    data-job-cancel=""
+                    onClick={() => handleCancelJob(job.id, job.state)}
                   >
                     <CircleStop className="mr-2 h-4 w-4" />
-                    Stop
+                    Cancel
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
@@ -1139,7 +1140,7 @@ export default function ImportJobsPage() {
       setErrorToShow,
       isDeleting,
       handleDeleteJobs,
-      handleStopJob,
+      handleCancelJob,
       statbusUsers,
       mutate,
       timeFrames,

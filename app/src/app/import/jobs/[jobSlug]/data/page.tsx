@@ -38,6 +38,7 @@ import {
 import {
   ChevronRight,
   CircleStop,
+  Copy,
   ThumbsUp,
   ThumbsDown,
   TriangleAlert,
@@ -47,10 +48,10 @@ import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useAtomValue, useSetAtom } from "jotai";
 import { externalIdentTypesAtom, useBaseData } from "@/atoms/base-data";
 import {
-  canStopImportJob,
-  stopImportJobQuestion,
-  stoppedJobText,
-} from "@/app/import/jobs/stop-job";
+  canCancelImportJob,
+  cancelImportJobQuestion,
+  cancelledJobText,
+} from "@/app/import/jobs/cancel-job";
 import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
 import { ErrorDisplay, warningText } from "@/components/import/ErrorDisplay";
@@ -1030,42 +1031,58 @@ export default function ImportJobDataPage() {
         />
       </div>
 
-      {/* Stop a job that has not ended (hzxry8); a stopped job says who stopped it. */}
-      {canStopImportJob(job.state) && (
+      {/* Cancel a job that has not ended (hzxry8, gvbvh2); a cancelled job says who cancelled it
+          and offers Clone, the way to run it again. */}
+      {canCancelImportJob(job.state) && (
         <div className="flex items-center justify-end">
           <Button
             variant="outline"
             size="sm"
             className="border-red-300 text-red-600 hover:bg-red-50"
-            data-job-stop=""
+            data-job-cancel=""
             onClick={async () => {
-              if (!window.confirm(stopImportJobQuestion(job.state))) return;
+              if (!window.confirm(cancelImportJobQuestion(job.state))) return;
               const client = await getBrowserRestClient();
               const { error } = await client.rpc("import_job_stop", {
                 job_id: job.id,
               });
               if (error) {
-                console.error("Stop failed:", error);
+                console.error("Cancel failed:", error);
                 alert(`Error: ${error.message}`);
               }
               mutateJob();
             }}
           >
             <CircleStop className="mr-1 h-4 w-4" />
-            Stop import
+            Cancel import
           </Button>
         </div>
       )}
       {job.state === "stopped" && (
         <div
-          className="p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm"
-          data-job-stopped=""
+          className="flex flex-wrap items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+          data-job-cancelled=""
         >
-          {stoppedJobText(
-            statbusUsers.find((user) => user.id === job.stopped_by_user_id)
-              ?.display_name,
-            job.imported_rows
-          )}
+          <span className="flex-grow">
+            {cancelledJobText(
+              statbusUsers.find((user) => user.id === job.stopped_by_user_id)
+                ?.display_name,
+              job.imported_rows
+            )}
+            . To run it again, clone it.
+          </span>
+          {/* The command palette on this page clones the job (its Clone items). */}
+          <Button
+            variant="outline"
+            size="sm"
+            data-job-clone=""
+            onClick={() =>
+              document.dispatchEvent(new Event("toggle-command-palette"))
+            }
+          >
+            <Copy className="mr-1 h-4 w-4" />
+            Clone…
+          </Button>
         </div>
       )}
 

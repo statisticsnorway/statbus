@@ -239,6 +239,8 @@ function NavLink({
           borderColor,
           needsAttention && "animate-pulse"
         )}
+        // Whether this link shows running work (its yellow outline); browser checks read it.
+        data-nav-running={isActive ? "true" : "false"}
         style={
           needsAttention
             ? { backgroundColor: "rgba(245, 158, 11, 0.2)" }

@@ -1,4 +1,4 @@
--- hzxry8: a person stops an import job at once, at any stage. public.import_job_stop ends the
+-- hzxry8, gvbvh2: a person cancels (stops) an import job at once, at any stage. public.import_job_stop ends the
 -- worker's running task for the job (its current batch rolls back), removes the job's queued tasks,
 -- and marks the job stopped with who stopped it; the rows already written stay, and the worker
 -- takes the next job. Before processing, stopping just ends the job.
@@ -61,12 +61,22 @@ SELECT dblink_connect('worker', 'dbname=' || current_database() || ' application
 SELECT dblink_send_query('worker', $$CALL worker.process_tasks(p_queue => 'import')$$) AS worker_started;
 CALL test_455_wait_for('import_455_analysing', 'analysing_data', 0);
 SELECT pid AS worker_pid FROM pg_stat_activity WHERE application_name = 'worker' AND datname = current_database() \gset
+-- gvbvh2: the app's Import indicator follows the worker_status channel; "listener" hears it.
+SELECT dblink_connect('listener', 'dbname=' || current_database() || ' application_name=listener') AS listener_connected;
+SELECT dblink_exec('listener', 'LISTEN worker_status') AS listening;
 
 BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 SET LOCAL lock_timeout = '8s';
 SELECT state FROM public.import_job_stop((SELECT id FROM public.import_job WHERE slug = 'import_455_analysing'));
 COMMIT;
+
+\echo "455.1b cancelling reports that no import runs, so the Import indicator clears (gvbvh2)"
+SELECT polled FROM dblink('listener', 'SELECT true') AS t(polled boolean);
+SELECT notify_name, extra::jsonb AS payload
+  FROM dblink_get_notify('listener')
+ WHERE extra::jsonb->>'type' = 'is_importing';
+SELECT dblink_disconnect('listener');
 
 SELECT count(*) AS worker_session_left FROM pg_stat_activity WHERE pid = :worker_pid;
 SELECT dblink_disconnect('worker');
