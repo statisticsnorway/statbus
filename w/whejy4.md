@@ -43,5 +43,6 @@ Marker format: <safe-tag>.<run-id>-<job>-<pid>. Wait step: 'Wait only for a DIFF
 check 1: 4717665: lxd-admission-test marker of cancelled run 1 passed as finished -> not busy; red before fix 'FAIL: marker of a finished (cancelled) run blocked', green after
 check 2: 4717665: same selftest, run 2 not passed (in progress) -> busy, message names marker and run
 Check 3 needs a real cancelled fleet/smoke run on the LXD host; left open per coordinator (CI-only, no host access). Workflow drain step now asks gh run view for each foreign marker's run (real run 47050447969 reports completed/cancelled, the case from the incident).
+landed 4717665 on master 2026-12-03: lxd-fleet: a cancelled run's marker no longer blocks other candidates (whejy4)
 ## History
 - 2026-12-03T14:32 todo -> doing/active (take with ey4h3k)

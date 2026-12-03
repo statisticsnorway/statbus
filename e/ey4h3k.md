@@ -38,5 +38,6 @@ fast-tests.yaml jobs 'pg_regress fast suite' (line ~308) and 'import speed tests
 
 
 landed dd68fce on master 2026-12-03: ci: a late Images trigger for an older commit no longer cancels the tip's Fast…
+landed ff31356 on master 2026-12-03: ci: concurrency test knows classify's stale output; stale run cannot cancel the…
 ## History
 - 2026-12-03T14:02 todo -> doing/active (take)
