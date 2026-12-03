@@ -36,6 +36,11 @@ Related: job clone (with settings / with upload), Advanced: Create and update vs
 - [ ] From a job with identifier errors, the download gives only identifier columns of the failing rows, and the prepared Update/Empty-clears job clears a wrong identifier so a following import repopulates it (SQL test red then green)
 - [ ] An uploaded note is added to existing notes, not replacing them (test)
 - [ ] The workflow is shown in Chromium and Firefox with screenshots read
+- [ ] [Owner] jhf approves the agreed flow recorded in this task's notes; approval starts the build
+- [ ] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with row_id, unit_type, name, plain identifiers, _existing/_upload/<code> per clashing type, notes; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
+- [ ] A correction job changes identifiers incl. a swap and appends notes; missing new value or note, or mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
+- [ ] Rerunning the failed job via clone settings and upload imports the rows that failed before (SQL test)
+- [ ] Data page Download menu, palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
 
 ## Notes
 
