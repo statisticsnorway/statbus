@@ -46,5 +46,6 @@ Local on master (not pushed): be9bf4919 fix + unit tests (RED before: the test r
 landed df426c6 on master 2026-12-03: test(install-recovery): arc postswap-rollback-stop (rh79ga)
 Docker RED genuine: arc run 47143059309 at 7582ceeb6. postswap-rollback-stop: after systemctl stop the marker became rollback-restore-failed / ROLLBACK_FAILED_DB_RESTORE '... docker compose ps -a: context canceled'. Fix commit is now 435f20ec4 (local, signed).
 Evidence so far (calf). Unit: TestRollbackTailStoppedLeavesMarkerForSuccessor RED on 2630627b7 (tmp/test-rh79ga-red.log: 'ROLLBACK_FAILED_DB_RESTORE ... docker compose ps -a: context canceled'), GREEN with the fix (tmp/test-rh79ga-green.log). TestRollbackStoppedClassification pins the rule. go test ./... 26 ok at 71ee973bb. Docker RED: arc postswap-rollback-stop, run 47143059309 at 7582ceeb6: marker step=rollback phase=new-sb-upgrading while parked, then after systemctl stop phase=rollback-restore-failed / ROLLBACK_FAILED_DB_RESTORE with the same 'context canceled' text (tmp/arc-red-47143059309/stop-job.log). Fix pushed as 435f20ec4 (arc df426c6bd); GREEN run pending at 435f20ec4.
+landed 435f20e on master 2026-12-03: fix(upgrade): a stop during the rollback is not a rollback failure (rh79ga)
 ## History
 - 2026-12-03T14:51 todo -> doing/active (take)
