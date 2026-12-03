@@ -22,6 +22,9 @@
 # The site must run <from> when a scenario starts (site-up.sh or an earlier
 # scenario). Prerequisite as for the install-recovery harness: <to>'s images
 # exist on ghcr.io (CI built them).
+# One block, read whole before it runs, so an edit to this shared file
+# cannot shift a running gate.
+{
 set -euo pipefail
 flavour=${1:?usage: run.sh <argo|flux> <site-dir> <scenario> <from> <to>}
 site=$(cd "${2:?}" && pwd)
@@ -239,3 +242,4 @@ unsigned-target)
     ;;
 *) fail "unknown scenario $scenario" ;;
 esac
+}
