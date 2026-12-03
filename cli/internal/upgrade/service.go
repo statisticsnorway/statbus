@@ -11271,7 +11271,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 		err := func() error {
 			progress.setDeferGating(true)
 			defer progress.setDeferGating(false)
-			return runCommandToLog(projDir, 30*time.Minute, progress.File(), "recreate-database", progress.bump, "./dev.sh", "recreate-database")
+			return runCommandToLog(projDir, 30*time.Minute, progress.File(), "recreate-database", progress.bump, "./dev.sh", "recreate-database-from-images")
 		}()
 		if err != nil {
 			if errors.Is(err, ErrCommandTimeout) {

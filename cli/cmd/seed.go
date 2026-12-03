@@ -372,6 +372,14 @@ func runSeedRestoreCmd(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("normalize sequences: %w", err)
 	}
 
+	// The schema appears here, so PostgREST is told here (mwrsva). A restore
+	// that leaves no migration to apply would otherwise leave PostgREST serving
+	// the schema it cached before the restore; migrate's own NOTIFY fires only
+	// when it applies something.
+	if _, err := migrate.QueryDB(projDir, dbName, "NOTIFY pgrst, 'reload config'; NOTIFY pgrst, 'reload schema';"); err != nil {
+		return fmt.Errorf("tell PostgREST to reload its schema after the seed restore: %w", err)
+	}
+
 	fmt.Printf("Seed restored to %s (migration %s)\n", dbName, meta.MigrationVersion)
 	return nil
 }
