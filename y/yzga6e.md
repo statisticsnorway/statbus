@@ -45,5 +45,6 @@ check 1: test 461 A1/A2 (e53e50a03): W01/W02 state analysed, action hold, no bat
 check 2: 461 A3: job finished, error_count 1 = rows with error, held_back_warning_row_count 2 = rows with action hold, import_completed_pct 100; held-back filter (action hold) shows 2 rows; get_import_job_progress counts held_back 2, analysed 0.
 check 3: 461 Part B: down migration then a job under released code (skip/error), up migration: both jobs' rows read analysed/hold/no batch, counts unchanged.
 check 4: Red on master (tmp/test-461-red.log: W01 state error, action skip; 'hold' invalid). Green after; fast suite: only expected diffs + 122 'tuple concurrently updated' in setup.sql ALTER ROLE race (passes alone, pre-existing). Chromium+Firefox: tmp/yzga6e-page.mjs, screenshots tmp/yzga6e-*-held-back.png.
+landed e53e50a on master 2026-12-03: import: review holds back warning rows with action hold, not state error…
 ## History
 - 2026-12-03T10:16 todo -> doing/active (take)
