@@ -53,6 +53,10 @@ spec:
           args:
             - |
               cp /project-files/.env /project-files/.env.credentials /statbus/
+              # .env.config: sealed from 2026-12-03 on (the scheduled backup
+              # reads DEPLOYMENT_SLOT_CODE there); a site sealed before
+              # has none until its next sb k8s seal and apply.
+              [ -f /project-files/.env.config ] && cp /project-files/.env.config /statbus/
               [ -f /project-files/.users.yml ] && cp /project-files/.users.yml /statbus/
               exec sb upgrade service
           env:
