@@ -1,7 +1,7 @@
 ---
 id: mtkk18
 title: "Live-DB Go tests rewrite the shared repo's git config"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["duckling"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T13:04"
-doing_with: "ac9968"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "upgrade-actor"
 worktree: "/Users/jhf/ssb/statbus_d"
+done_at: "2026-12-03T13:04"
 ---
 
 ## Goal
@@ -42,3 +40,4 @@ check 1: Branch mtkk18-signer-config 607f7c2ea (cherry-picked onto upgrade-actor
 
 ## History
 - 2026-12-03T13:04 todo -> doing/active (take with ac9968)
+- 2026-12-03T13:04 doing/active -> done (done); was doing_since: 2026-12-03T13:04; doing_with: ac9968
