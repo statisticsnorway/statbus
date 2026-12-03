@@ -4,7 +4,7 @@ title: "Shipped rows are locked in the admin list editors"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["shipped-lock-worker"]
+assignee: ["kikazaru"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
