@@ -1,15 +1,20 @@
 ---
 id: 6xfw8b
 title: "Fix invalid identifiers: download them and clear them with an update job"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["fixids"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T13:06"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ Related: job clone (with settings / with upload), Advanced: Create and update vs
 - [ ] The workflow is shown in Chromium and Firefox with screenshots read
 
 ## Notes
+
+
+## History
+- 2026-12-03T13:06 todo -> doing/active (take)
