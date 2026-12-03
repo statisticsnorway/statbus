@@ -147,7 +147,8 @@ wait_row_state() {
     local want=$1 budget=$2 start state
     start=$(date +%s)
     while :; do
-        state=$(row_field "state::text")
+        # The database restarts during a recreate; an unanswered poll is not a state.
+        state=$(row_field "state::text" 2>/dev/null) || state='?'
         [ "$state" = "$want" ] && return 0
         [ $(( $(date +%s) - start )) -ge "$budget" ] && fail "row for $TARGET_SHA is '$state', expected '$want' within ${budget}s"
         sleep 2
