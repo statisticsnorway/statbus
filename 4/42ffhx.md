@@ -1,15 +1,20 @@
 ---
 id: 42ffhx
 title: "Date error messages name their column and value, not the row"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["date-errors"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T12:51"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Approved wording: birth_date cell 'birth_date 2025-06-01 is on or after death_da
 - [ ] The job data page shows them in their cells in Chromium and Firefox (screenshots read)
 
 ## Notes
+
+
+## History
+- 2026-12-03T12:51 todo -> doing/active (take)
