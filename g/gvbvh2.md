@@ -45,6 +45,7 @@ check 1: cce68e731: import_job_stop calls worker.notify_is_importing_stop. Repro
 check 2: Status badge links to /import/jobs/<slug>/data for every state but waiting_for_upload; Analysis column shows cancelled jobs' counts with link. e2e asserts the 'Cancelled' link and navigates through it (both browsers).
 check 3: Menu 'Cancel', page 'Cancel import', confirm says final + clone, badge 'Cancelled', 'Cancelled by E2E Admin, 8 000 rows imported. To run it again, clone it.' + Clone… button opening palette Clone items; SQL errors reworded. Screenshots tmp/gvbvh2-{list,page,clone}-{chromium,firefox}.png in ~/ssb/statbus_g, read and checked.
 landed cce68e7 on master 2026-12-03: import: Stop becomes Cancel; cancelling clears the Import indicator, the job…
+Shipped in cce68e731 (master). Release notes for next RC: rename 'Stop a running import' to 'Cancel a running import'; cancelled jobs are rerun via Clone. Local-only helper app/playwright.gvbvh2.config.ts (uncommitted) runs specs in Chromium+Firefox on slot g.
 ## History
 - 2026-12-03T11:07 todo -> doing/active (take)
 - 2026-12-03T11:32 doing/active -> doing/review (review: iwazaru ticked the last own check)
