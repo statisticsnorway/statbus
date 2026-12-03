@@ -12889,7 +12889,7 @@ func (d *Service) maybeRunBackup(ctx context.Context) {
 
 	start := time.Now()
 	fmt.Println("Scheduled backup: starting pg_dump ...")
-	path, err := dbdump.DumpDatabase(d.projDir)
+	path, err := d.runtime().DumpDatabase(ctx)
 	if err != nil {
 		fmt.Printf("Scheduled backup FAILED: %v\n", err)
 		// Notify on failure only (reuse UPGRADE_CALLBACK); success is silent.
@@ -12906,7 +12906,7 @@ func (d *Service) maybeRunBackup(ctx context.Context) {
 	fmt.Printf("Scheduled backup completed: %s (%d bytes) in %s\n",
 		path, size, time.Since(start).Round(time.Second))
 
-	if deleted, pErr := dbdump.PurgeDumps(d.projDir, d.backupRetention); pErr != nil {
+	if deleted, pErr := dbdump.PurgeDumpsIn(d.runtime().DumpsDir(), d.backupRetention); pErr != nil {
 		// Retention purge failure is non-fatal — the fresh dump is safe and the
 		// next run catches up. Log, don't fail.
 		fmt.Printf("Scheduled backup: dump kept, retention purge failed: %v\n", pErr)
@@ -12927,7 +12927,7 @@ func (d *Service) backupGate() (run bool, skipReason string) {
 	if d.upgrading || IsFlockHeld(d.projDir) {
 		return false, "upgrade in progress"
 	}
-	if !backupDue(d.projDir, d.backupInterval) {
+	if !backupDue(d.runtime().DumpsDir(), d.backupInterval) {
 		return false, "" // a recent dump already covers this window — silent
 	}
 	return true, ""
@@ -12941,8 +12941,8 @@ func (d *Service) backupGate() (run bool, skipReason string) {
 // `>= interval` test would miss every other tick and halve the real cadence. The
 // slack is operationally irrelevant at a daily cadence and still prevents a
 // dump-on-every-restart at boot (a fresh dump is far younger than 0.9×interval).
-func backupDue(projDir string, interval time.Duration) bool {
-	newest, ok := dbdump.NewestDumpModTime(projDir)
+func backupDue(dumpsDir string, interval time.Duration) bool {
+	newest, ok := dbdump.NewestDumpModTimeIn(dumpsDir)
 	if !ok {
 		return true // no dump yet → due
 	}

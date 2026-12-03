@@ -66,6 +66,13 @@ type Runtime interface {
 	// QuiesceClients stops those of the database's clients (worker, app,
 	// rest) that run and returns the ones it stopped, before migrations.
 	QuiesceClients(ctx context.Context) ([]string, error)
+
+	// DumpsDir is where the scheduled logical backups (pg_dump -Fc) live.
+	DumpsDir() string
+
+	// DumpDatabase takes one scheduled logical backup into DumpsDir and
+	// returns its path (dbdump: atomic, slot-prefixed name).
+	DumpDatabase(ctx context.Context) (string, error)
 }
 
 // ObserveQuery selects what Observe reads.

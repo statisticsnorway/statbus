@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -53,6 +54,23 @@ func DumpsDir(projDir string) string {
 // This function performs NO user-facing I/O — callers (the cobra command, the
 // service runner) handle their own progress/log messages.
 func DumpDatabase(projDir string) (string, error) {
+	return DumpDatabaseWith(projDir, DumpsDir(projDir), func(dbName string) (*exec.Cmd, error) {
+		c, buildErr := compose.CommandContext(context.Background(), projDir, "exec", "-T", "db",
+			"pg_dump", "-Fc", "--no-owner",
+			"--exclude-table-data=auth.secrets",
+			"-U", "postgres", dbName)
+		if buildErr != nil {
+			return nil, fmt.Errorf("construct pg_dump command: %w", buildErr)
+		}
+		return c, nil
+	})
+}
+
+// DumpDatabaseWith is DumpDatabase writing into dumpsDir with the pg_dump
+// command that command builds for the app database: the same file name,
+// atomic write and error texts wherever pg_dump runs (in the db container
+// on a server, in the upgrader pod against the db Service on Kubernetes).
+func DumpDatabaseWith(projDir, dumpsDir string, command func(dbName string) (*exec.Cmd, error)) (string, error) {
 	dbName, err := loadDbName(projDir)
 	if err != nil {
 		return "", err
@@ -61,20 +79,16 @@ func DumpDatabase(projDir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dumpsDir, err := ensureDumpsDir(projDir)
-	if err != nil {
-		return "", err
+	if err := os.MkdirAll(dumpsDir, 0755); err != nil {
+		return "", fmt.Errorf("create dbdumps directory: %w", err)
 	}
 
 	finalPath := filepath.Join(dumpsDir, fmt.Sprintf("%s_%s.pg_dump", slotCode, dumpTimestamp()))
 
 	return finalPath, writeAtomic(finalPath, func(w io.Writer) error {
-		c, buildErr := compose.CommandContext(context.Background(), projDir, "exec", "-T", "db",
-			"pg_dump", "-Fc", "--no-owner",
-			"--exclude-table-data=auth.secrets",
-			"-U", "postgres", dbName)
+		c, buildErr := command(dbName)
 		if buildErr != nil {
-			return fmt.Errorf("construct pg_dump command: %w", buildErr)
+			return buildErr
 		}
 		c.Stdout = w
 		c.Stderr = os.Stderr
@@ -130,10 +144,15 @@ func writeAtomic(finalPath string, produce func(io.Writer) error) error {
 // the cobra command can preview + confirm before deleting; the service does not
 // use it (it deletes headlessly via PurgeDumps).
 func DumpsToPurge(projDir string, keepN int) ([]string, error) {
+	return DumpsToPurgeIn(DumpsDir(projDir), keepN)
+}
+
+// DumpsToPurgeIn is DumpsToPurge for the dumps in dir.
+func DumpsToPurgeIn(dir string, keepN int) ([]string, error) {
 	if keepN < 0 {
 		return nil, fmt.Errorf("keepN must be non-negative, got %d", keepN)
 	}
-	entries, err := filepath.Glob(filepath.Join(DumpsDir(projDir), "*.pg_dump"))
+	entries, err := filepath.Glob(filepath.Join(dir, "*.pg_dump"))
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +194,12 @@ func DumpsToPurge(projDir string, keepN int) ([]string, error) {
 // the service runner calls directly; the cobra command does its own confirm
 // then calls this.
 func PurgeDumps(projDir string, keepN int) ([]string, error) {
-	toDelete, err := DumpsToPurge(projDir, keepN)
+	return PurgeDumpsIn(DumpsDir(projDir), keepN)
+}
+
+// PurgeDumpsIn is PurgeDumps for the dumps in dir.
+func PurgeDumpsIn(dir string, keepN int) ([]string, error) {
+	toDelete, err := DumpsToPurgeIn(dir, keepN)
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +217,12 @@ func PurgeDumps(projDir string, keepN int) ([]string, error) {
 // the dumps dir. ok is false when no dump exists yet. The service's due-check
 // uses this — the dump artifacts ARE the schedule state (no separate persistence).
 func NewestDumpModTime(projDir string) (modTime time.Time, ok bool) {
-	matches, err := filepath.Glob(filepath.Join(DumpsDir(projDir), "*.pg_dump"))
+	return NewestDumpModTimeIn(DumpsDir(projDir))
+}
+
+// NewestDumpModTimeIn is NewestDumpModTime for the dumps in dir.
+func NewestDumpModTimeIn(dir string) (modTime time.Time, ok bool) {
+	matches, err := filepath.Glob(filepath.Join(dir, "*.pg_dump"))
 	if err != nil {
 		return time.Time{}, false
 	}
@@ -241,13 +270,4 @@ func loadSlotCode(projDir string) (string, error) {
 // dumpTimestamp returns a filename-safe timestamp: YYYYMMDD_HHMMSS.
 func dumpTimestamp() string {
 	return time.Now().Format("20060102_150405")
-}
-
-// ensureDumpsDir creates the dbdumps/ directory if it does not exist.
-func ensureDumpsDir(projDir string) (string, error) {
-	dir := DumpsDir(projDir)
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return "", fmt.Errorf("create dbdumps directory: %w", err)
-	}
-	return dir, nil
 }

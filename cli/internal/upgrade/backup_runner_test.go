@@ -94,7 +94,7 @@ func TestBackupDue(t *testing.T) {
 	proj := t.TempDir()
 	interval := 24 * time.Hour
 
-	if !backupDue(proj, interval) {
+	if !backupDue(dbdump.DumpsDir(proj), interval) {
 		t.Error("no dumps yet → must be due")
 	}
 
@@ -103,7 +103,7 @@ func TestBackupDue(t *testing.T) {
 	if err := os.Chtimes(dump, now, now); err != nil {
 		t.Fatal(err)
 	}
-	if backupDue(proj, interval) {
+	if backupDue(dbdump.DumpsDir(proj), interval) {
 		t.Error("a just-written dump → must NOT be due")
 	}
 
@@ -112,7 +112,7 @@ func TestBackupDue(t *testing.T) {
 	if err := os.Chtimes(dump, old, old); err != nil {
 		t.Fatal(err)
 	}
-	if !backupDue(proj, interval) {
+	if !backupDue(dbdump.DumpsDir(proj), interval) {
 		t.Error("a dump older than 0.9×interval → must be due")
 	}
 }

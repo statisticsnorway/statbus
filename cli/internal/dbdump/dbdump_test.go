@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -169,5 +171,35 @@ func TestNewestDumpModTime(t *testing.T) {
 	// Newest is the ~1h-old file, not the 48h-old one.
 	if time.Since(got) > 2*time.Hour {
 		t.Errorf("newest mod time = %v (age %v); want the ~1h-old dump", got, time.Since(got))
+	}
+}
+
+// DumpDatabaseWith writes the dump its command produces into the given
+// directory under the slot-prefixed name, as the scheduled backup does on
+// Kubernetes (dumps on the snapshot volume, pg_dump run in the upgrader pod).
+func TestDumpDatabaseWithWritesIntoTheGivenDir(t *testing.T) {
+	proj, dumps := t.TempDir(), filepath.Join(t.TempDir(), "dbdumps")
+	if err := os.WriteFile(filepath.Join(proj, ".env"), []byte("POSTGRES_APP_DB=statbus_x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(proj, ".env.config"), []byte("DEPLOYMENT_SLOT_CODE=x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var asked string
+	path, err := DumpDatabaseWith(proj, dumps, func(db string) (*exec.Cmd, error) {
+		asked = db
+		return exec.Command("sh", "-c", "printf dump"), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if asked != "statbus_x" || filepath.Dir(path) != dumps || !strings.HasPrefix(filepath.Base(path), "x_") {
+		t.Fatalf("dumped %q to %s", asked, path)
+	}
+	if data, _ := os.ReadFile(path); string(data) != "dump" {
+		t.Fatalf("dump content %q", data)
+	}
+	if newest, ok := NewestDumpModTimeIn(dumps); !ok || newest.IsZero() {
+		t.Fatal("NewestDumpModTimeIn does not see the dump")
 	}
 }

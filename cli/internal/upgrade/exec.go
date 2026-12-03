@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/diskpolicy"
 	"io"
 	"log"
@@ -2463,4 +2464,12 @@ func (r dockerRuntime) StorageRoot(ctx context.Context) (string, error) {
 // each running client in turn.
 func (r dockerRuntime) QuiesceClients(context.Context) ([]string, error) {
 	return compose.QuiesceClients(r.projDir)
+}
+
+// DumpsDir is <project>/dbdumps.
+func (r dockerRuntime) DumpsDir() string { return dbdump.DumpsDir(r.projDir) }
+
+// DumpDatabase runs pg_dump in the db container (dbdump.DumpDatabase).
+func (r dockerRuntime) DumpDatabase(context.Context) (string, error) {
+	return dbdump.DumpDatabase(r.projDir)
 }
