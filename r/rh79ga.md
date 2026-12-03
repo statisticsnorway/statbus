@@ -42,5 +42,6 @@ snail 13:53: top priority for hibiscus: blocks the k8s killed-during-rollback ga
 Held state captured on flux before reset: tmp/rh79ga-flux/ in /Users/jhf/ssb/statbus_c on feat/k8s-prototype. Files: marker.json (phase rollback-restore-failed), row26.txt (in_progress), upgrade-26.log (the killed pod's full progress log, its stdout is gone with the pod), successor-upgrader-74b47f9f4c-2gdrl.log, pods.txt, maintenance-cm.yaml. Reproduce on a server with systemctl stop in the same window. Top priority per snail; master first, then c1b7dx rebases.
 
 
+Local on master (not pushed): be9bf4919 fix + unit tests (RED before: the test reproduced 'ROLLBACK_FAILED_DB_RESTORE ... context canceled'; GREEN after; go test ./... ok). 19bcf880c arc postswap-rollback-stop (stall the restore, systemctl stop, release, start: expects rolled_back, maintenance off, /rest 200, data identical). The Docker run needs pushed refs + images; waiting on the reviewer.
 ## History
 - 2026-12-03T14:51 todo -> doing/active (take)
