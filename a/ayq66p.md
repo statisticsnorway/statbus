@@ -1,7 +1,7 @@
 ---
 id: ayq66p
 title: "Database first start proves completion with a marker"
-state: todo
+state: "doing"
 type: feature
 priority: "high"
 assignee: ["hibiscus"]
@@ -10,6 +10,12 @@ group: ""
 rank: "zzzzzzzzzzzh"
 created: 2026-12-02
 updated: 2026-12-02
+doing_with: "ck1crs"
+doing_since: "2026-12-03T05:32"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -77,3 +83,7 @@ Fix 060b6ae2e (master, images built): start-postgres.sh decides from disk. If a 
 hibiscus review of 060b6ae2e: accepted. The rule decides from files: no base/<oid> >= 16384 (FirstNormalObjectId) and empty pg_tblspc means only initdb's template1/template0/postgres exist, so no StatBus data can exist and planting the sentinel for the existing wipe is safe. A pre-marker cluster always has its app database (oid >= 16384), so it still goes through the probe and never gets wiped. The undeterminable paths now name ./sb install and the sentinel, and install's detection refusal points at the db log. CI on 060b6ae2e: Go Test, Images green. Remaining for check 1: guest green run (dromedary, bootstrap kill on 060b6ae2), and the commit-pair fleet 15068b7f9 -> 060b6ae2 for 0-install-over-v2026-09-0-schema.
 
 check 1: rc.04 guest red: a kill during initdb bootstrap left base/1 only. The container restart-looped with 'psql answered: error ... data left untouched', and ./sb install refused with 'could not be determined safely' (tmp/ayq66p-initdb-3..7). Green on 060b6ae2e, same guest: a kill during bootstrap leaves base/1 and no markers. The first install stops at Services. ./sb install restarts db, which logs 'no database beyond initdb's template0, template1 and postgres', then FATAL-RECOVERY, re-init, init-db [8/8] done. ./sb install rc=0. Six roles (anon,authenticated,authenticator,notify_reader,statbus_notify_test,statbus_test), app db statbus_test, .statbus-init-complete, auth_status HTTP 200 (tmp/ayq66p-initdb-8-green.log, -9-green-dblog.log). Local test test/postgres/start-postgres-first-start.sh: red rc.04, green 060b6ae2 (tmp/ayq66p/first-start-*.log).
+
+
+## History
+- 2026-12-03T05:32 todo -> doing/active (take with ck1crs)
