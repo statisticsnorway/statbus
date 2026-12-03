@@ -38,6 +38,7 @@ cli/internal/upgrade/service.go ~5592 runs 'git config gpg.ssh.allowedSignersFil
 check 1: Branch mtkk18-signer-config 607f7c2ea (cherry-picked onto upgrade-actor as 5d6ac3426). Red: the new TestDaemonLoadingSignersLeavesTheSharedGitConfigAlone failed with the shared config naming the scratch allowed-signers file. Green after the fix. Full ./dev.sh test-livedb live=0; afterwards git config --local --get gpg.ssh.allowedSignersFile is empty, and git verify-commit HEAD gives Good in statbus_d and statbus_test. Not pushed.
 
 
+Reviewed by hibiscus: every verifier passes the signer file per command (service verifyCommitSignature -c, install.go, upgrade.go); only release.go's developer-side verify-commit uses local config, by design. Cherry-picked onto master as 178d29677; go test ./internal/upgrade (TestDaemon*/Compose) ok 56s. Pushed 14:02.
 ## History
 - 2026-12-03T13:04 todo -> doing/active (take with ac9968)
 - 2026-12-03T13:04 doing/active -> done (done); was doing_since: 2026-12-03T13:04; doing_with: ac9968
