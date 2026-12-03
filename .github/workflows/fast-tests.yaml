@@ -125,6 +125,13 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       candidate: ${{ steps.tag.outputs.candidate }}
+      # ey4h3k: stale=true when a workflow_run exercises a commit that is no
+      # longer its branch tip (Images for an older commit finished late). Such
+      # a run takes a group keyed on its own sha, so it cannot cancel the run
+      # for the newer tip (runs 47098815801 for 2e796ee5c cancelled 47097721758
+      # for f09c1d9ea). Newer still cancels older: the tip run keeps the branch
+      # group and supersedes any in-flight run there.
+      stale: ${{ steps.tag.outputs.stale }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -140,11 +147,20 @@ jobs:
           else
             echo 'candidate=false' >> "$GITHUB_OUTPUT"
           fi
+          stale=false
+          if [ "${{ github.event_name }}" = workflow_run ]; then
+            tip=$(git ls-remote origin "refs/heads/${{ github.event.workflow_run.head_branch }}" | cut -f1)
+            if [ -n "$tip" ] && [ "$tip" != "$EXERCISED_SHA" ]; then
+              stale=true
+            fi
+            echo "exercised=$EXERCISED_SHA branch tip=$tip stale=$stale"
+          fi
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
 
   import-speed:
     needs: classify
     concurrency:
-      group: ${{ needs.classify.outputs.candidate == 'true' && format('import-speed-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || (github.event_name == 'pull_request' && format('import-speed-{0}', github.ref) || format('import-speed-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
+      group: ${{ needs.classify.outputs.candidate == 'true' && format('import-speed-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || needs.classify.outputs.stale == 'true' && format('import-speed-stale-{0}', github.event.workflow_run.head_sha) || (github.event_name == 'pull_request' && format('import-speed-{0}', github.ref) || format('import-speed-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
       cancel-in-progress: true
     # v7pn9g: the import speed tests 400 and 401 on a steady runner, beside the
     # fast suite so the run grows by at most a few minutes. Their rows/s ratings
@@ -306,7 +322,7 @@ jobs:
   fast-tests:
     needs: classify
     concurrency:
-      group: ${{ needs.classify.outputs.candidate == 'true' && format('fast-tests-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || (github.event_name == 'pull_request' && format('fast-tests-{0}', github.ref) || format('fast-tests-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
+      group: ${{ needs.classify.outputs.candidate == 'true' && format('fast-tests-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || needs.classify.outputs.stale == 'true' && format('fast-tests-stale-{0}', github.event.workflow_run.head_sha) || (github.event_name == 'pull_request' && format('fast-tests-{0}', github.ref) || format('fast-tests-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
       cancel-in-progress: true
     name: pg_regress fast suite
     runs-on: ubuntu-24.04
