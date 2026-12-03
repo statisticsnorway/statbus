@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"sync"
 	"time"
@@ -27,9 +28,15 @@ type GitRuntime struct {
 	// ImageExists reports whether an image is published; nil means the
 	// registry check (ImageExists).
 	ImageExists func(ref string) (bool, error)
+	// ImageConfigDigest resolves an image reference to its image ID for
+	// the nodes' architecture; nil means the registry (ImageConfigDigest).
+	ImageConfigDigest func(ref string) (string, error)
 	// HandoverDeadline bounds the wait for the rollout to replace this pod
 	// after the handover commit; zero means Upgrade.Timeout.
 	HandoverDeadline time.Duration
+
+	digestMu      sync.Mutex
+	configDigests map[string]string // by repository@sha256 digest: immutable
 
 	reasonMu         sync.Mutex
 	lastImagesReason map[string]string
@@ -129,6 +136,45 @@ func (g *GitRuntime) DumpDatabase(context.Context) (string, error) {
 		c.Env = env
 		return c, nil
 	})
+}
+
+// ImageReferenceID is the image ID (config digest) reference names now for
+// the nodes' architecture, the identity Observe reports for a pod.
+func (g *GitRuntime) ImageReferenceID(_ context.Context, reference string) (string, error) {
+	id, err := g.resolveConfigDigest(reference)
+	if err != nil {
+		return "", fmt.Errorf("resolve %s in the registry: %w", reference, err)
+	}
+	return id, nil
+}
+
+// configDigest resolves a repository@sha256 reference once: a digest names
+// the same content forever.
+func (g *GitRuntime) configDigest(ref string) (string, error) {
+	g.digestMu.Lock()
+	id, ok := g.configDigests[ref]
+	g.digestMu.Unlock()
+	if ok {
+		return id, nil
+	}
+	id, err := g.resolveConfigDigest(ref)
+	if err != nil {
+		return "", err
+	}
+	g.digestMu.Lock()
+	if g.configDigests == nil {
+		g.configDigests = map[string]string{}
+	}
+	g.configDigests[ref] = id
+	g.digestMu.Unlock()
+	return id, nil
+}
+
+func (g *GitRuntime) resolveConfigDigest(ref string) (string, error) {
+	if g.ImageConfigDigest != nil {
+		return g.ImageConfigDigest(ref)
+	}
+	return ImageConfigDigest(ref, goruntime.GOARCH)
 }
 
 // RenderedServingImages reads each serving service's image from its
@@ -349,7 +395,7 @@ func (g *GitRuntime) Observe(_ context.Context, q upgrade.ObserveQuery) ([]upgra
 			continue
 		}
 		for _, p := range pods {
-			states = append(states, podState(svc, p))
+			states = append(states, podState(svc, p, g.configDigest))
 		}
 	}
 	if q.HealthOf != "" && (len(states) == 0 || !states[0].Healthy) {
@@ -370,24 +416,35 @@ func immutableImageID(raw string) string {
 	return strings.TrimPrefix(raw, "docker-pullable://")
 }
 
-func podState(svc string, p pod) upgrade.ServiceState {
+// podState reads a pod as a ServiceState. ImageID is the image's content
+// identity (its config digest, as Docker's image ID): the kubelet's imageID
+// names the image by any one of the repository digests the node stored it
+// under, so resolve turns that digest into the config digest. When it cannot
+// (registry unreachable), ImageID stays empty and DaemonImageID reports why.
+func podState(svc string, p pod, resolve func(ref string) (string, error)) upgrade.ServiceState {
 	s := upgrade.ServiceState{ID: p.Metadata.Name, Service: svc, State: strings.ToLower(p.Status.Phase)}
 	image := ""
 	if len(p.Spec.Containers) > 0 {
 		image = p.Spec.Containers[0].Image
 	}
-	imageID := ""
+	var imageID string
+	var resolveErr error
 	if len(p.Status.ContainerStatuses) > 0 {
 		cs := p.Status.ContainerStatuses[0]
-		imageID = immutableImageID(cs.ImageID)
 		s.Healthy = cs.Ready
 		if cs.State.Running != nil {
 			s.State = "running"
+		}
+		if digest := immutableImageID(cs.ImageID); digest != "" {
+			imageID, resolveErr = resolve(repository(image) + "@" + digest)
 		}
 	}
 	s.Image, s.ImageID = image, imageID
 	s.RequestedImage = func(context.Context) (string, error) { return image, nil }
 	s.DaemonImageID = func(context.Context) (string, error) {
+		if resolveErr != nil {
+			return "", fmt.Errorf("pod %s image identity: %v", p.Metadata.Name, resolveErr)
+		}
 		if imageID == "" {
 			return "", fmt.Errorf("pod %s reports no image ID yet", p.Metadata.Name)
 		}

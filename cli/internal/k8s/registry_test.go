@@ -82,3 +82,42 @@ func TestImageExistsSendsDockerConfigCredentialsOnBasic(t *testing.T) {
 		}
 	}
 }
+
+// An index resolves to the architecture's manifest and its config digest;
+// a manifest asked by digest answers the same.
+func TestImageConfigDigestFollowsTheIndexToTheArchitecture(t *testing.T) {
+	cfgAmd := "sha256:" + strings.Repeat("a", 64)
+	cfgArm := "sha256:" + strings.Repeat("b", 64)
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/manifests/bbbb2222"):
+			w.Write([]byte(`{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[
+				{"digest":"sha256:amd","platform":{"os":"linux","architecture":"amd64"}},
+				{"digest":"sha256:att","platform":{"os":"unknown","architecture":"unknown"}},
+				{"digest":"sha256:arm","platform":{"os":"linux","architecture":"arm64"}}]}`))
+		case strings.HasSuffix(r.URL.Path, "/ghcr/x/proxy/manifests/sha256:amd"):
+			w.Write([]byte(`{"config":{"digest":"` + cfgAmd + `"}}`))
+		case strings.HasSuffix(r.URL.Path, "/ghcr/x/proxy/manifests/sha256:arm"):
+			w.Write([]byte(`{"config":{"digest":"` + cfgArm + `"}}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer ts.Close()
+	registryTransport = ts.Client().Transport
+	defer func() { registryTransport = nil }()
+	t.Setenv("DOCKER_CONFIG", t.TempDir())
+	ref := strings.TrimPrefix(ts.URL, "https://") + "/ghcr/x/proxy"
+	for _, c := range []struct{ ref, arch, want string }{
+		{ref + ":bbbb2222", "amd64", cfgAmd},
+		{ref + ":bbbb2222", "arm64", cfgArm},
+		{ref + "@sha256:amd", "amd64", cfgAmd},
+	} {
+		if got, err := ImageConfigDigest(c.ref, c.arch); err != nil || got != c.want {
+			t.Errorf("%s %s: %q %v, want %q", c.ref, c.arch, got, err, c.want)
+		}
+	}
+	if _, err := ImageConfigDigest(ref+":cccc3333", "amd64"); err == nil {
+		t.Error("a missing image resolved")
+	}
+}
