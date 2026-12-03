@@ -7,7 +7,7 @@ priority: ""
 assignee: ["dromedary"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzy"
+rank: "zzzzzzzzzzzw"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T00:41"
