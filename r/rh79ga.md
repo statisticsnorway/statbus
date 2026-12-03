@@ -33,3 +33,5 @@ Walk (tmp/journal-k8s-walk.md, flux, 13:45, c1b7dx): upgrade 26 18a89862->afed35
 ## Notes
 
 snail 13:53: top priority for hibiscus: blocks the k8s killed-during-rollback gate (c1b7dx). Order with the others: rh79ga, 1395y7, b39h6s, z73ets.
+
+Held state captured on flux before reset: tmp/rh79ga-flux/ in /Users/jhf/ssb/statbus_c on feat/k8s-prototype. Files: marker.json (phase rollback-restore-failed), row26.txt (in_progress), upgrade-26.log (the killed pod's full progress log, its stdout is gone with the pod), successor-upgrader-74b47f9f4c-2gdrl.log, pods.txt, maintenance-cm.yaml. Reproduce on a server with systemctl stop in the same window. Top priority per snail; master first, then c1b7dx rebases.
