@@ -40,6 +40,7 @@ cli/internal/upgrade/worker_work.go workerWorkQuery; app/src/app/admin/upgrades/
 
 
 check 1: local commit 1de0804d5: TestReadWorkerWorkReturnsProcessingAnalyticsTask red (tmp/s7bczn-red.log: column t.queue does not exist) and green after (tmp/s7bczn-green.log). Present since v2026.12.0 (e38bb5d47).
+check 1: pushed 1de0804d5
 ## History
 - 2026-12-03T00:41 todo -> doing/active (take)
 - 2026-12-03T00:42 doing/active -> doing/review (review: dromedary ticked the last own check)
