@@ -13,7 +13,7 @@ updated: 2026-12-02
 ---
 
 ## Goal
-Servers and Kubernetes run one upgrader program, differing only in how a desired state is applied.
+Servers and Kubernetes run one upgrader, sb upgrade service, driving its platform only through the Runtime (Docker or Git).
 
 ## Purpose
 Owner principle 2026-12-02: one way, minimal differences. Two upgraders would need every recovery bug found and fixed twice and would drift apart.
