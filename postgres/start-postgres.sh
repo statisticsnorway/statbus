@@ -88,8 +88,38 @@ PG_PARAMS="$PG_PARAMS -c log_min_duration_statement=${LOG_MIN_DURATION_STATEMENT
 # (no-wrong-without-intent).
 #
 # A kill during initdb itself, or between initdb and the init-db.sh hook, leaves
-# a cluster without the sentinel. The completion marker check below covers it.
+# a cluster without the sentinel. The on-disk check below plants it for them.
 STATBUS_PGDATA="${PGDATA:-/var/lib/postgresql/data}"
+
+# NO USER DATABASE ON DISK (ayq66p): a markerless cluster whose files hold no
+# database other than initdb's own is incomplete, decided from the files and
+# never from whether postgres answers. initdb lays the cluster out in a fixed
+# order: bootstrap writes template1 as base/1, post-bootstrap copies it to
+# template0 (base/4) and postgres (base/5), with OIDs fixed since PostgreSQL 15.
+# Every database created afterwards, StatBus's app database first, gets an OID
+# of at least 16384 (FirstNormalObjectId), so its directory is base/<oid> with
+# oid >= 16384, or sits under a tablespace in pg_tblspc. A cluster with neither
+# was killed before init-db.sh created any data (during initdb's bootstrap, the
+# rc.04 finding where postgres never accepts connections), so planting the
+# sentinel lets the wipe above re-initialize it. A cluster that has one goes on
+# to the completion marker check below, which never deletes.
+statbus_has_user_database() {
+    [ -n "$(ls -A "$STATBUS_PGDATA/pg_tblspc" 2>/dev/null)" ] && return 0
+    for statbus_db_dir in "$STATBUS_PGDATA"/base/*; do
+        statbus_db_oid=${statbus_db_dir##*/}
+        case "$statbus_db_oid" in
+            ''|*[!0-9]*) continue ;;
+        esac
+        [ "$statbus_db_oid" -ge 16384 ] && return 0
+    done
+    return 1
+}
+if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_PGDATA/.statbus-init-complete" ] \
+    && [ ! -f "$STATBUS_PGDATA/.statbus-init-incomplete" ] \
+    && [ -n "$(ls -A "$STATBUS_PGDATA" 2>/dev/null)" ] && ! statbus_has_user_database; then
+    echo "No completion marker in $STATBUS_PGDATA and no database beyond initdb's template0, template1 and postgres; initialization never reached StatBus data." >&2
+    touch "$STATBUS_PGDATA/.statbus-init-incomplete"
+fi
 if [ -n "$STATBUS_PGDATA" ] && [ -f "$STATBUS_PGDATA/.statbus-init-incomplete" ]; then
     echo "FATAL-RECOVERY: a previous database initialization NEVER COMPLETED (sentinel $STATBUS_PGDATA/.statbus-init-incomplete present)." >&2
     echo "  A half-initialized cluster would otherwise boot 'healthy' but be missing roles/schema (STATBUS-151)." >&2
@@ -139,7 +169,8 @@ if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_INIT_COMPLETE" ] && [ -n "$(ls -
         # A cluster postgres cannot start may still hold data, so it is not
         # marked for re-initialization. Its postgres log above names the cause.
         echo "FATAL: postgres could not start on $STATBUS_PGDATA to check whether its first initialization finished." >&2
-        echo "  The data is left untouched. Fix the cause in the log above, then start the database again." >&2
+        echo "  It holds a database beyond initdb's own, so the data is left untouched." >&2
+        echo "  Fix the cause in the postgres log above, then run ./sb install. If the data is not needed, plant $STATBUS_PGDATA/.statbus-init-incomplete (Docker volume <slot>-db-data) to re-initialize it." >&2
         exit 1
     fi
     STATBUS_FOUND=$(gosu postgres psql -X -U postgres -d postgres -tA \
@@ -158,7 +189,8 @@ EOSQL
         f) statbus_refuse "the StatBus roles and database are missing" ;;
         *)
             echo "FATAL: could not check $STATBUS_PGDATA for the StatBus roles (psql answered: $STATBUS_FOUND)." >&2
-            echo "  The data is left untouched. Fix the cause, then start the database again." >&2
+            echo "  It holds a database beyond initdb's own, so the data is left untouched." >&2
+            echo "  Fix the cause in the psql error above, then run ./sb install. If the data is not needed, plant $STATBUS_PGDATA/.statbus-init-incomplete (Docker volume <slot>-db-data) to re-initialize it." >&2
             exit 1
             ;;
     esac

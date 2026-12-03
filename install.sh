@@ -1169,9 +1169,9 @@ if [ "$sb_rc" -eq 78 ]; then
         # constructed from trusted shell values, never printed verbatim from
         # the log.
         if [ "${STATBUS_INSTALL_PROGRAM_AND_CHECKOUT_SWAPPED:-}" = 1 ]; then
-            echo "the install state could not be determined safely. The program and checkout are already at the target; the running services and the database were not changed. Run the same install command again: $STATBUS_INSTALL_RERUN_COMMAND"
+            echo "the install state could not be determined safely. The program and checkout are already at the target; the running services and the database were not changed. If the database keeps restarting, its own log names what to do: cd ~/statbus && docker compose logs db. Run the same install command again: $STATBUS_INSTALL_RERUN_COMMAND"
         else
-            echo "the install state could not be determined safely; nothing was changed. Run the same install command again: $STATBUS_INSTALL_RERUN_COMMAND"
+            echo "the install state could not be determined safely; nothing was changed. If the database keeps restarting, its own log names what to do: cd ~/statbus && docker compose logs db. Run the same install command again: $STATBUS_INSTALL_RERUN_COMMAND"
         fi
         detect_bundle=$(grep -E '^the install state could not be determined safely[.;] ' "$install_output" | tail -1 | sed -E 's/^.*send this file to StatBus support: //' || true)
         case "$detect_bundle" in

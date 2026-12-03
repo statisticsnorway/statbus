@@ -236,11 +236,18 @@ const installSwappedProgramEnv = "STATBUS_INSTALL_PROGRAM_AND_CHECKOUT_SWAPPED"
 // not change. install.sh has already swapped the program and checkout by the
 // time it calls ./sb install, so claiming "nothing was changed" there is false
 // and hides the fact that the box is already carrying the target release.
+//
+// installDetectionDatabaseHint names the next step when detection stopped
+// because the database container is restarting: start-postgres.sh prints the
+// action for a cluster it will not start, so the operator reads that log
+// rather than the raw probe error, which never reaches them.
+const installDetectionDatabaseHint = "If the database keeps restarting, its own log names what to do: cd ~/statbus && docker compose logs db."
+
 func installDetectionRefusal(bundlePath string) error {
 	if os.Getenv(installSwappedProgramEnv) == "1" {
-		return fmt.Errorf("the install state could not be determined safely. The program and checkout are already at the target; the running services and the database were not changed. Run the same install command again: %s. If it stops again, send this file to StatBus support: %s", diskpolicy.RerunCommand(), bundlePath)
+		return fmt.Errorf("the install state could not be determined safely. The program and checkout are already at the target; the running services and the database were not changed. %s Run the same install command again: %s. If it stops again, send this file to StatBus support: %s", installDetectionDatabaseHint, diskpolicy.RerunCommand(), bundlePath)
 	}
-	return fmt.Errorf("the install state could not be determined safely; nothing was changed. Run the same install command again: %s. If it stops again, send this file to StatBus support: %s", diskpolicy.RerunCommand(), bundlePath)
+	return fmt.Errorf("the install state could not be determined safely; nothing was changed. %s Run the same install command again: %s. If it stops again, send this file to StatBus support: %s", installDetectionDatabaseHint, diskpolicy.RerunCommand(), bundlePath)
 }
 
 type stdinNotTerminalError struct{}
