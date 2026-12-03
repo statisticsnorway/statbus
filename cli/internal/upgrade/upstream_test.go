@@ -181,3 +181,19 @@ func TestProbeUpstreamGoesThroughTheEnvironmentProxy(t *testing.T) {
 		t.Fatalf("proxy refuses: got %v, want UpstreamUnreachableError for github.com", err)
 	}
 }
+
+// The probed image host is the configured registry: ghcr.io on a server,
+// the site's registry (STATBUS_REGISTRY) on a Kubernetes site.
+func TestUpstreamImageRegistryHostFollowsConfiguration(t *testing.T) {
+	for registry, want := range map[string]string{
+		"":                                      "ghcr.io:443",
+		"ghcr.io/statisticsnorway":              "ghcr.io:443",
+		"10.0.0.5:30500/ghcr/statisticsnorway":  "10.0.0.5:30500",
+		"registry.example.org/statisticsnorway": "registry.example.org:443",
+	} {
+		t.Setenv("STATBUS_REGISTRY", registry)
+		if got := UpstreamImageRegistryHost(); got != want {
+			t.Errorf("STATBUS_REGISTRY=%q: %s, want %s", registry, got, want)
+		}
+	}
+}
