@@ -15,6 +15,8 @@ import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { loadAllImportDefinitionsAtom, createImportJobFromDefinitionAtom } from "@/atoms/import";
 import { useBaseData } from "@/atoms/base-data";
 import { excelDataRowsFit } from "@/lib/excel-limits";
+import { importJobDownloadSections, type ImportJobDownloadSection } from "@/lib/import-download-sections";
+import { IMPORT_DOWNLOAD_FILENAME_SUFFIX, type ImportDownloadFilter } from "@/lib/import-download-query";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { toast } from "@/hooks/use-toast";
 import { useProgressDownload } from "@/hooks/use-progress-download";
@@ -92,9 +94,6 @@ export function CommandPalette() {
   const [search, setSearch] = useState('');
   const page = pages[pages.length - 1];
 
-  // Download flow state
-  const [downloadFilter, setDownloadFilter] = useState('');
-
   // Create-job flow state
   const [allDefinitions, setAllDefinitions] = useState<Tables<'import_definition'>[]>([]);
   const [selectedDefinition, setSelectedDefinition] = useState<Tables<'import_definition'> | null>(null);
@@ -160,7 +159,6 @@ export function CommandPalette() {
   const resetPages = () => {
     setPages([]);
     setSearch('');
-    setDownloadFilter('');
     setSelectedDefinition(null);
     setSelectedTimeFrameIdent(null);
     setCloneSourceJob(null);
@@ -206,33 +204,73 @@ export function CommandPalette() {
 
   // --- Download flow ---
   const { startDownload } = useProgressDownload();
-  const handleDownload = (filter: string, format: string) => {
+  const handleDownload = (filter: ImportDownloadFilter, format: 'csv' | 'xlsx') => {
     if (!importDownloadContext) return;
     setOpen(false);
     resetPages();
     const url = `/api/import/download?slug=${encodeURIComponent(importDownloadContext.jobSlug)}&filter=${encodeURIComponent(filter)}&format=${format}`;
-    const filename = `${importDownloadContext.jobSlug}-${filter}.${format}`;
+    const filename = `${importDownloadContext.jobSlug}${IMPORT_DOWNLOAD_FILENAME_SUFFIX[filter]}.${format}`;
     startDownload(url, filename, {
       onError: (message) => toast({ title: "Download failed", description: message, variant: "destructive" }),
     });
     toast({ title: "Download started", description: `Downloading ${filename}...` });
   };
-  const getFilterRowCount = (filter: string) => {
-    if (!importDownloadContext) return 0;
-    const { totalRows, errorCount, warningCount } = importDownloadContext;
-    if (filter === 'full') return totalRows;
-    if (filter === 'ok') return totalRows - errorCount - warningCount;
-    if (filter === 'warning') return warningCount;
-    if (filter === 'error') return errorCount;
-    return 0;
-  };
-  const getFilterLabel = (filter: string) => {
-    const count = getFilterRowCount(filter);
-    if (filter === 'full') return `All rows (${count.toLocaleString()})`;
-    if (filter === 'ok') return `OK rows (${count.toLocaleString()})`;
-    if (filter === 'warning') return `Warnings (${count.toLocaleString()})`;
-    if (filter === 'error') return `Errors (${count.toLocaleString()})`;
-    return filter;
+  // The job's downloads, as its Download menu lists them (importJobDownloadSections, 6xfw8b).
+  const downloadSections = importDownloadContext ? importJobDownloadSections(importDownloadContext) : [];
+  // Each kind of rows as two commands, CSV and Excel: on the Download page, and found by typing at the top.
+  const downloadItems = (sections: ImportJobDownloadSection[]) =>
+    sections.map((section) => {
+      const label = `${section.label} (${section.rows.toLocaleString()})`;
+      const excelFits = excelDataRowsFit(section.rows);
+      return (
+        <React.Fragment key={section.filter}>
+          <CommandItem
+            onSelect={() => handleDownload(section.filter, 'csv')}
+            value={`Download ${section.label}: CSV`}
+            keywords={["download", "export", "csv", section.filter.replace(/_/g, " ")]}
+          >
+            <FileSpreadsheet className="mr-2 h-4 w-4" />
+            <span>{label}: CSV</span>
+          </CommandItem>
+          <CommandItem
+            onSelect={() => excelFits && handleDownload(section.filter, 'xlsx')}
+            disabled={!excelFits}
+            value={`Download ${section.label}: Excel`}
+            keywords={["download", "export", "excel", "xlsx", section.filter.replace(/_/g, " ")]}
+          >
+            <FileSpreadsheet className={`mr-2 h-4 w-4 ${excelFits ? "" : "text-gray-300"}`} />
+            <span className={excelFits ? undefined : "text-gray-400"}>
+              {label}: Excel{excelFits ? "" : " (too many rows, use CSV)"}
+            </span>
+          </CommandItem>
+        </React.Fragment>
+      );
+    });
+
+  // --- Identifier correction (6xfw8b) ---
+  // A job of the identifier_correction definition, waiting for the corrected clash file; the upload
+  // page's Advanced offers Empty clears, which removes an identifier left empty.
+  const handleCreateIdentifierCorrectionJob = async () => {
+    setOpen(false);
+    resetPages();
+    try {
+      const defs = await doLoadAllDefinitions();
+      const def = defs.find((d) => d.slug === 'identifier_correction');
+      if (!def) throw new Error("No identifier_correction definition");
+      const job = await doCreateJob({
+        definitionId: def.id,
+        description: def.name,
+        timeFrameIdent: null,
+        defaultValidFrom: null,
+        defaultValidTo: null,
+        review: DEFAULT_REVIEW_MODE,
+        emptyCells: null,
+      });
+      router.push(getUploadPath(def.mode, job.slug));
+      toast({ title: `Created job ${job.id}` });
+    } catch {
+      toast({ title: "Failed to create the identifier correction job", variant: "destructive" });
+    }
   };
 
   // --- Create-job flow ---
@@ -326,8 +364,7 @@ export function CommandPalette() {
   };
 
   const placeholders: Record<string, string> = {
-    'download-filter': 'Which rows to download?',
-    'download-format': 'Choose format...',
+    'download-filter': 'Which rows, CSV or Excel?',
     'create-job-definition': 'Search definitions...',
     'create-job-time': 'Select time frame...',
     'create-job-review': 'Select review mode...',
@@ -387,22 +424,23 @@ export function CommandPalette() {
           {!page && (
             <>
               {importDownloadContext && canImport && (() => {
-                const { totalRows, errorCount, warningCount } = importDownloadContext;
-                const okCount = totalRows - errorCount - warningCount;
+                const { totalRows, errorCount, identifierClashCount } = importDownloadContext;
                 return (
                   <>
                     <CommandGroup heading={`Job ${importDownloadContext.jobId}`}>
                       <CommandItem
                         onSelect={() => { setPages([...pages, 'download-filter']); setSearch(''); }}
-                        value="Download rows"
-                        keywords={["export", "csv", "excel", "spreadsheet"]}
+                        value={`Download job ${importDownloadContext.jobSlug}`}
+                        keywords={["download", "export", "csv", "excel", "spreadsheet", "rows"]}
                       >
                         <Download className="mr-2 h-4 w-4" />
-                        <span>Download rows...</span>
+                        <span>Download job {importDownloadContext.jobSlug}…</span>
                         <span className="ml-auto text-xs text-muted-foreground">
-                          {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{warningCount > 0 ? `, ${warningCount} warnings` : ''}
+                          {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{identifierClashCount > 0 ? `, ${identifierClashCount} identifier clashes` : ''}
                         </span>
                       </CommandItem>
+                      {/* Typed at the top, a download is found without opening the Download page. */}
+                      {search.trim() !== '' && downloadItems(downloadSections)}
                       <CommandItem
                         onSelect={() => handleCloneJob('settings')}
                         value="Clone settings…"
@@ -429,6 +467,15 @@ export function CommandPalette() {
               {canImport && (
                 <>
                   <CommandGroup heading="Import Actions">
+                    <CommandItem
+                      onSelect={handleCreateIdentifierCorrectionJob}
+                      value="Create job to correct identifiers"
+                      keywords={["identifier", "clash", "fix", "correction", "tax_ident", "stat_ident"]}
+                    >
+                      <Plus className="mr-2 h-4 w-4" />
+                      <span>Create job to correct identifiers</span>
+                      <span className="ml-auto text-xs text-muted-foreground">upload a job&apos;s identifier clash file</span>
+                    </CommandItem>
                     <CommandItem
                       onSelect={handleShowCreateJob}
                       value="Create import job from definition"
@@ -680,72 +727,15 @@ export function CommandPalette() {
             </>
           )}
 
-          {/* ===== DOWNLOAD: PICK FILTER ===== */}
-          {page === 'download-filter' && importDownloadContext && (() => {
-            const { totalRows, errorCount, warningCount } = importDownloadContext;
-            const okCount = totalRows - errorCount - warningCount;
-            return (
-              <CommandGroup heading={crumbHeading(
-                { label: `Job ${importDownloadContext.jobId}`, goToDepth: 0 },
-                { label: 'Download' },
-              )}>
-                <CommandItem onSelect={() => { setDownloadFilter('full'); setPages([...pages, 'download-format']); setSearch(''); }}
-                  value="Download all rows" keywords={["full"]}>
-                  Download all rows ({totalRows})
-                </CommandItem>
-                {okCount > 0 && (
-                  <CommandItem onSelect={() => { setDownloadFilter('ok'); setPages([...pages, 'download-format']); setSearch(''); }}
-                    value="Download OK rows" keywords={["good"]}>
-                    <span className="text-green-700">Download OK rows ({okCount})</span>
-                  </CommandItem>
-                )}
-                {warningCount > 0 && (
-                  <CommandItem onSelect={() => { setDownloadFilter('warning'); setPages([...pages, 'download-format']); setSearch(''); }}
-                    value="Download warnings" keywords={["invalid", "codes"]}>
-                    <span className="text-amber-600">Download warnings ({warningCount})</span>
-                  </CommandItem>
-                )}
-                {errorCount > 0 && (
-                  <CommandItem onSelect={() => { setDownloadFilter('error'); setPages([...pages, 'download-format']); setSearch(''); }}
-                    value="Download errors">
-                    <span className="text-red-600">Download errors ({errorCount})</span>
-                  </CommandItem>
-                )}
-              </CommandGroup>
-            );
-          })()}
-
-          {/* ===== DOWNLOAD: PICK FORMAT ===== */}
-          {page === 'download-format' && importDownloadContext && (() => {
-            const filterRows = getFilterRowCount(downloadFilter);
-            // filterRows counts data rows; the sheet also needs a header row.
-            const excelDisabled = !excelDataRowsFit(filterRows);
-            return (
-              <CommandGroup heading={crumbHeading(
-                { label: `Job ${importDownloadContext.jobId}`, goToDepth: 0 },
-                { label: getFilterLabel(downloadFilter), goToDepth: 1 },
-                { label: 'Format' },
-              )}>
-                <CommandItem onSelect={() => handleDownload(downloadFilter, 'csv')} value="csv">
-                  <FileSpreadsheet className="mr-2 h-4 w-4" />
-                  CSV
-                </CommandItem>
-                {excelDisabled ? (
-                  <CommandItem disabled value="Excel (XLSX) disabled">
-                    <FileSpreadsheet className="mr-2 h-4 w-4 text-gray-300" />
-                    <span className="text-gray-400">
-                      Excel — {filterRows.toLocaleString()} rows exceeds ~1M limit
-                    </span>
-                  </CommandItem>
-                ) : (
-                  <CommandItem onSelect={() => handleDownload(downloadFilter, 'xlsx')} value="Excel (XLSX)">
-                    <FileSpreadsheet className="mr-2 h-4 w-4" />
-                    Excel (XLSX)
-                  </CommandItem>
-                )}
-              </CommandGroup>
-            );
-          })()}
+          {/* ===== DOWNLOAD: EACH KIND OF ROWS, CSV OR EXCEL ===== */}
+          {page === 'download-filter' && importDownloadContext && (
+            <CommandGroup heading={crumbHeading(
+              { label: `Job ${importDownloadContext.jobId}`, goToDepth: 0 },
+              { label: `Download job ${importDownloadContext.jobSlug}` },
+            )}>
+              {downloadItems(downloadSections)}
+            </CommandGroup>
+          )}
 
           {/* ===== CREATE JOB: PICK DEFINITION ===== */}
           {page === 'create-job-definition' && (() => {

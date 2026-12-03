@@ -43,7 +43,8 @@ import {
   ThumbsDown,
   TriangleAlert,
 } from "lucide-react";
-import { ProgressDownloadButton } from "@/components/progress-download-button";
+import { ImportJobDownloadMenu } from "@/components/import-job-download-menu";
+import { importJobDownloadCounts } from "@/lib/import-download-sections";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useAtomValue, useSetAtom } from "jotai";
 import { externalIdentTypesAtom, useBaseData } from "@/atoms/base-data";
@@ -121,7 +122,7 @@ const jobFetcher = async (key: string): Promise<ImportJob> => {
   const [, slug] = key.split("/");
   const { data, error } = await client
     .from("import_job")
-    .select("*, import_definition(name)")
+    .select("*, import_definition(name), identifier_clash_count")
     .eq("slug", slug)
     .single();
   if (error) {
@@ -393,6 +394,8 @@ export default function ImportJobDataPage() {
         totalRows: job.total_rows ?? 0,
         errorCount: job.error_count ?? 0,
         warningCount: job.warning_count ?? 0,
+        identifierClashCount: job.identifier_clash_count ?? 0,
+        heldBackCount: job.held_back_warning_row_count ?? 0,
       });
       return () => {
         setImportDownloadContext(null);
@@ -404,6 +407,8 @@ export default function ImportJobDataPage() {
       job?.total_rows,
       job?.error_count,
       job?.warning_count,
+      job?.identifier_clash_count,
+      job?.held_back_warning_row_count,
       setImportDownloadContext,
     ],
     "ImportJobDataPage:downloadContext"
@@ -1265,14 +1270,6 @@ export default function ImportJobDataPage() {
                   </span>
                   &nbsp;warn
                 </Button>
-                {job?.slug && (
-                  <ProgressDownloadButton
-                    slug={job.slug}
-                    filter="warning"
-                    rowCount={job.warning_count ?? 0}
-                    className="h-8 px-2 text-amber-600 hover:bg-amber-50"
-                  />
-                )}
               </>
             )}
             {(job?.held_back_warning_row_count ?? 0) > 0 && (
@@ -1293,14 +1290,6 @@ export default function ImportJobDataPage() {
                   </span>
                   &nbsp;held back
                 </Button>
-                {job?.slug && (
-                  <ProgressDownloadButton
-                    slug={job.slug}
-                    filter="held_back"
-                    rowCount={job.held_back_warning_row_count ?? 0}
-                    className="h-8 px-2 text-slate-700 hover:bg-slate-50"
-                  />
-                )}
               </>
             )}
             {(job?.error_count ?? 0) > 0 && (
@@ -1320,17 +1309,16 @@ export default function ImportJobDataPage() {
                   </span>
                   &nbsp;err
                 </Button>
-                {job?.slug && (
-                  <ProgressDownloadButton
-                    slug={job.slug}
-                    filter="error"
-                    rowCount={job.error_count ?? 0}
-                    className="h-8 px-2 text-red-600 hover:bg-red-50"
-                  />
-                )}
-                {/* Downloads for "ok" and "full" filters are in the command palette (Ctrl+K)
-                    to keep this toolbar lean — only error/warning downloads shown inline. */}
               </>
+            )}
+            {/* One Download for every kind of rows the job has (6xfw8b); the command palette
+                lists the same under Download job. */}
+            {job?.slug && (
+              <ImportJobDownloadMenu
+                slug={job.slug}
+                counts={importJobDownloadCounts(job)}
+                className="h-8"
+              />
             )}
           </DataTableToolbar>
         </DataTable>

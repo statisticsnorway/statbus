@@ -221,6 +221,15 @@ The import system is built around several key database tables and concepts:
         *   `import_source_column_list`: An array of `public.import_source_column` JSON objects for the definition.
         *   `import_mapping_list`: An array of enriched mapping objects, each containing the mapping, source column, and target data column records.
 
+## Identifier clashes and the identifier correction job
+
+Other imports never change or remove a stored identifier (`public.external_ident`): a row that names a unit by one identifier but gives another value for a second one (an unstable identifier), or whose identifiers point at different units, fails. Those rows are the job's identifier clashes (`public.import_job_identifier_clashes`, counted by `job.identifier_clash_count`). A clash row is about the unit its first identifier, by type priority, names.
+
+1.  **Download**: the failed job's Download menu (and the command palette, Download job) offers "Identifier clashes" apart from "Errors without identifier clashes", as CSV or Excel (`<slug>-identifier-clashes.csv`). Its header is `public.import_job_identifier_clash_columns`: `failed_row`, `unit_type`, `name`, the identifiers that agree, then for each identifier type that clashes `<code>_existing` (stored), `<code>_upload` (the failed file's value) and `<code>` (empty, for the corrected value), and `notes`.
+2.  **Correct**: the person writes the right value in `<code>` and why in `notes` (required).
+3.  **Identifier correction job**: "Create job to correct identifiers" (command palette) makes a job of the `identifier_correction` definition (mode `identifier_correction`, Update only, no time frame). Its file needs at least one `<code>_existing`/`<code>` pair. Every identifier the row gives must name the same unit, of the row's `unit_type`. The job changes each identifier whose stored value matches `<code>_existing`, in one batch, so two units can swap values; a value another unit holds is refused unless that unit gives it up in the same job. Empty keeps (default): an empty `<code>` is an error, to fix and upload again. Empty clears (Advanced): an empty `<code>` removes the identifier, as long as the unit keeps one. Each change is added to the unit's notes (`public.unit_notes`): `<code> <old> → <new>: <note>`; the notes are the history, old values are not kept elsewhere.
+4.  **Run the failed job again** with Clone settings and upload: its clash rows now import.
+
 ## Import Process Flow
 
 1.  **Job Creation**: A user selects an `import_definition` via the UI and creates a new `import_job`.

@@ -184,7 +184,27 @@ SELECT * FROM import_data_column_baseline;
       19 |       11 | legal_relationship_id                | INTEGER                          | pk_id        | t           |               | f
       20 |          | cluster_root_legal_unit_id           | INTEGER                          | internal     | t           |               | f
       20 |          | derived_power_group_id               | INTEGER                          | internal     | t           |               | f
-(134 rows)
+      23 |        1 | failed_row_raw                       | TEXT                             | source_input | t           |               | f
+      23 |        2 | unit_type_raw                        | TEXT                             | source_input | t           |               | f
+      23 |        3 | name_raw                             | TEXT                             | source_input | t           |               | f
+      23 |        4 | notes_raw                            | TEXT                             | source_input | t           |               | f
+      23 |        5 | unit_type                            | TEXT                             | internal     | t           |               | f
+      23 |        6 | unit_id                              | INTEGER                          | internal     | t           |               | f
+      23 |        7 | changes                              | JSONB                            | internal     | t           |               | f
+      23 |        8 | operation                            | public.import_row_operation_type | internal     | t           |               | f
+      23 |        9 | action                               | public.import_row_action_type    | internal     | t           |               | f
+      23 |       10 | valid_from                           | DATE                             | internal     | t           |               | f
+      23 |       11 | valid_until                          | DATE                             | internal     | t           |               | f
+      23 |      130 | tax_ident_existing_raw               | TEXT                             | source_input | t           |               | f
+      23 |      131 | tax_ident_upload_raw                 | TEXT                             | source_input | t           |               | f
+      23 |      132 | tax_ident_raw                        | TEXT                             | source_input | t           |               | f
+      23 |      160 | stat_ident_existing_raw              | TEXT                             | source_input | t           |               | f
+      23 |      161 | stat_ident_upload_raw                | TEXT                             | source_input | t           |               | f
+      23 |      162 | stat_ident_raw                       | TEXT                             | source_input | t           |               | f
+      23 |      190 | person_ident_existing_raw            | TEXT                             | source_input | t           |               | f
+      23 |      191 | person_ident_upload_raw              | TEXT                             | source_input | t           |               | f
+      23 |      192 | person_ident_raw                     | TEXT                             | source_input | t           |               | f
+(154 rows)
 
 \echo "Initial import_source_column state (default definitions):"
 "Initial import_source_column state (default definitions):"
@@ -455,7 +475,20 @@ SELECT * FROM import_source_column_baseline;
             10 |        2 | influenced_tax_ident
             10 |        3 | rel_type_code
             10 |        4 | percentage
-(264 rows)
+            11 |        1 | failed_row
+            11 |        2 | unit_type
+            11 |        3 | name
+            11 |        4 | notes
+            11 |      130 | tax_ident_existing
+            11 |      131 | tax_ident_upload
+            11 |      132 | tax_ident
+            11 |      160 | stat_ident_existing
+            11 |      161 | stat_ident_upload
+            11 |      162 | stat_ident
+            11 |      190 | person_ident_existing
+            11 |      191 | person_ident_upload
+            11 |      192 | person_ident
+(277 rows)
 
 \echo "Initial import_mapping state (default definitions):"
 "Initial import_mapping state (default definitions):"
@@ -736,7 +769,20 @@ SELECT * FROM import_mapping_baseline;
             10 | influencing_tax_ident            |                   | influencing_tax_ident_raw            | source_input               | f          | 
             10 | percentage                       |                   | percentage_raw                       | source_input               | f          | 
             10 | rel_type_code                    |                   | rel_type_code_raw                    | source_input               | f          | 
-(274 rows)
+            11 | failed_row                       |                   |                                      |                            | t          | 
+            11 | name                             |                   |                                      |                            | t          | 
+            11 | notes                            |                   | notes_raw                            | source_input               | f          | 
+            11 | person_ident                     |                   | person_ident_raw                     | source_input               | f          | 
+            11 | person_ident_existing            |                   | person_ident_existing_raw            | source_input               | f          | 
+            11 | person_ident_upload              |                   |                                      |                            | t          | 
+            11 | stat_ident                       |                   | stat_ident_raw                       | source_input               | f          | 
+            11 | stat_ident_existing              |                   | stat_ident_existing_raw              | source_input               | f          | 
+            11 | stat_ident_upload                |                   |                                      |                            | t          | 
+            11 | tax_ident                        |                   | tax_ident_raw                        | source_input               | f          | 
+            11 | tax_ident_existing               |                   | tax_ident_existing_raw               | source_input               | f          | 
+            11 | tax_ident_upload                 |                   |                                      |                            | t          | 
+            11 | unit_type                        |                   | unit_type_raw                        | source_input               | f          | 
+(287 rows)
 
 \echo "---"
 "---"
@@ -1216,7 +1262,13 @@ ORDER BY step_id, priority NULLS FIRST, column_name;
        2 |       26 | stat_ident_raw            | TEXT        | source_input | t           |               | t
        5 |       11 | legal_unit_tax_ident_raw  | TEXT        | source_input | t           |               | f
        5 |       21 | legal_unit_stat_ident_raw | TEXT        | source_input | t           |               | f
-(4 rows)
+      23 |      130 | tax_ident_existing_raw    | TEXT        | source_input | t           |               | f
+      23 |      131 | tax_ident_upload_raw      | TEXT        | source_input | t           |               | f
+      23 |      132 | tax_ident_raw             | TEXT        | source_input | t           |               | f
+      23 |      160 | stat_ident_existing_raw   | TEXT        | source_input | t           |               | f
+      23 |      161 | stat_ident_upload_raw     | TEXT        | source_input | t           |               | f
+      23 |      162 | stat_ident_raw            | TEXT        | source_input | t           |               | f
+(10 rows)
 
 \echo "Added import_data_column rows:"
 "Added import_data_column rows:"
@@ -1239,7 +1291,13 @@ ORDER BY step_id, priority NULLS FIRST, column_name;
        2 |        8 | pin_raw                  | TEXT        | source_input | t           |               | t
        5 |        2 | legal_unit_tax_ident_raw | TEXT        | source_input | t           |               | f
        5 |        3 | legal_unit_pin_raw       | TEXT        | source_input | t           |               | f
-(4 rows)
+      23 |      103 | tax_ident_existing_raw   | TEXT        | source_input | t           |               | f
+      23 |      104 | tax_ident_upload_raw     | TEXT        | source_input | t           |               | f
+      23 |      105 | tax_ident_raw            | TEXT        | source_input | t           |               | f
+      23 |      106 | pin_existing_raw         | TEXT        | source_input | t           |               | f
+      23 |      107 | pin_upload_raw           | TEXT        | source_input | t           |               | f
+      23 |      108 | pin_raw                  | TEXT        | source_input | t           |               | f
+(10 rows)
 
 \echo "Check generated code from external_ident_type modifications for source columns"
 "Check generated code from external_ident_type modifications for source columns"
@@ -1266,7 +1324,13 @@ ORDER BY definition_id, priority, column_name;
              6 |       37 | stat_ident
              7 |        2 | stat_ident
              8 |        4 | stat_ident
-(10 rows)
+            11 |      130 | tax_ident_existing
+            11 |      131 | tax_ident_upload
+            11 |      132 | tax_ident
+            11 |      160 | stat_ident_existing
+            11 |      161 | stat_ident_upload
+            11 |      162 | stat_ident
+(16 rows)
 
 \echo "Added import_source_column rows:"
 "Added import_source_column rows:"
@@ -1279,8 +1343,8 @@ WHERE definition_id IN (SELECT id FROM public.import_definition WHERE custom = f
 EXCEPT
 SELECT * FROM import_source_column_baseline_2
 ORDER BY definition_id, priority, column_name;
- definition_id | priority |  column_name   
----------------+----------+----------------
+ definition_id | priority |    column_name     
+---------------+----------+--------------------
              1 |       44 | pin
              2 |       46 | pin
              3 |       46 | pin
@@ -1291,7 +1355,13 @@ ORDER BY definition_id, priority, column_name;
              6 |       45 | pin
              7 |       10 | pin
              8 |       12 | pin
-(10 rows)
+            11 |      103 | tax_ident_existing
+            11 |      104 | tax_ident_upload
+            11 |      105 | tax_ident
+            11 |      106 | pin_existing
+            11 |      107 | pin_upload
+            11 |      108 | pin
+(16 rows)
 
 \echo "Check generated code from external_ident_type modifications for mappings"
 "Check generated code from external_ident_type modifications for mappings"
@@ -1324,7 +1394,10 @@ ORDER BY definition_id, source_column_name NULLS FIRST, source_expression, targe
              6 | stat_ident            |                   | stat_ident_raw            | source_input               | f          | 
              7 | stat_ident            |                   | stat_ident_raw            | source_input               | f          | 
              8 | stat_ident            |                   | stat_ident_raw            | source_input               | f          | 
-(10 rows)
+            11 | stat_ident            |                   | stat_ident_raw            | source_input               | f          | 
+            11 | stat_ident_existing   |                   | stat_ident_existing_raw   | source_input               | f          | 
+            11 | stat_ident_upload     |                   |                           |                            | t          | 
+(13 rows)
 
 \echo "Added import_mapping rows:"
 "Added import_mapping rows:"
@@ -1355,7 +1428,10 @@ ORDER BY definition_id, source_column_name NULLS FIRST, source_expression, targe
              6 | pin                |                   | pin_raw                 | source_input               | f          | 
              7 | pin                |                   | pin_raw                 | source_input               | f          | 
              8 | pin                |                   | pin_raw                 | source_input               | f          | 
-(10 rows)
+            11 | pin                |                   | pin_raw                 | source_input               | f          | 
+            11 | pin_existing       |                   | pin_existing_raw        | source_input               | f          | 
+            11 | pin_upload         |                   |                         |                            | t          | 
+(13 rows)
 
 \echo "---"
 "---"
@@ -1842,7 +1918,10 @@ SELECT * FROM import_data_column_baseline EXCEPT SELECT step_id, priority, colum
 ---------+----------+-----------------------------+-------------+--------------+-------------+---------------+-------------------------
        2 |       36 | person_ident_raw            | TEXT        | source_input | t           |               | t
        5 |       31 | legal_unit_person_ident_raw | TEXT        | source_input | t           |               | f
-(2 rows)
+      23 |      190 | person_ident_existing_raw   | TEXT        | source_input | t           |               | f
+      23 |      191 | person_ident_upload_raw     | TEXT        | source_input | t           |               | f
+      23 |      192 | person_ident_raw            | TEXT        | source_input | t           |               | f
+(5 rows)
 
 \echo "Added import_data_column rows after reset (should be empty - deterministic priorities):"
 "Added import_data_column rows after reset (should be empty - deterministic priorities):"
@@ -2120,7 +2199,20 @@ SELECT definition_id, column_name FROM import_source_column_baseline ORDER BY de
             10 | influencing_tax_ident
             10 | percentage
             10 | rel_type_code
-(264 rows)
+            11 | failed_row
+            11 | name
+            11 | notes
+            11 | person_ident
+            11 | person_ident_existing
+            11 | person_ident_upload
+            11 | stat_ident
+            11 | stat_ident_existing
+            11 | stat_ident_upload
+            11 | tax_ident
+            11 | tax_ident_existing
+            11 | tax_ident_upload
+            11 | unit_type
+(277 rows)
 
 \echo "Current import_source_column content after reset (ordered by column_name for comparison):"
 "Current import_source_column content after reset (ordered by column_name for comparison):"
@@ -2384,7 +2476,17 @@ ORDER BY definition_id, column_name;
             10 | influencing_tax_ident
             10 | percentage
             10 | rel_type_code
-(254 rows)
+            11 | failed_row
+            11 | name
+            11 | notes
+            11 | stat_ident
+            11 | stat_ident_existing
+            11 | stat_ident_upload
+            11 | tax_ident
+            11 | tax_ident_existing
+            11 | tax_ident_upload
+            11 | unit_type
+(264 rows)
 
 \echo "Baseline import_mapping content (ordered by columns for comparison):"
 "Baseline import_mapping content (ordered by columns for comparison):"
@@ -2667,7 +2769,20 @@ ORDER BY definition_id, source_column_name, target_data_column_name;
             10 | rel_type_code                    | rel_type_code_raw
             10 |                                  | valid_from_raw
             10 |                                  | valid_to_raw
-(274 rows)
+            11 | failed_row                       | 
+            11 | name                             | 
+            11 | notes                            | notes_raw
+            11 | person_ident                     | person_ident_raw
+            11 | person_ident_existing            | person_ident_existing_raw
+            11 | person_ident_upload              | 
+            11 | stat_ident                       | stat_ident_raw
+            11 | stat_ident_existing              | stat_ident_existing_raw
+            11 | stat_ident_upload                | 
+            11 | tax_ident                        | tax_ident_raw
+            11 | tax_ident_existing               | tax_ident_existing_raw
+            11 | tax_ident_upload                 | 
+            11 | unit_type                        | unit_type_raw
+(287 rows)
 
 \echo "Current import_mapping content after reset (ordered by columns for comparison):"
 "Current import_mapping content after reset (ordered by columns for comparison):"
@@ -2943,6 +3058,16 @@ ORDER BY m.definition_id, isc.column_name, idc.column_name;
             10 | rel_type_code                    | rel_type_code_raw
             10 |                                  | valid_from_raw
             10 |                                  | valid_to_raw
-(264 rows)
+            11 | failed_row                       | 
+            11 | name                             | 
+            11 | notes                            | notes_raw
+            11 | stat_ident                       | stat_ident_raw
+            11 | stat_ident_existing              | stat_ident_existing_raw
+            11 | stat_ident_upload                | 
+            11 | tax_ident                        | tax_ident_raw
+            11 | tax_ident_existing               | tax_ident_existing_raw
+            11 | tax_ident_upload                 | 
+            11 | unit_type                        | unit_type_raw
+(274 rows)
 
 ROLLBACK;

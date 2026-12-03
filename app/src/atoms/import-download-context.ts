@@ -1,11 +1,9 @@
 import { atom } from 'jotai';
+import type { ImportJobDownloadCounts } from '@/lib/import-download-sections';
 
-export interface ImportDownloadContext {
+export interface ImportDownloadContext extends ImportJobDownloadCounts {
   jobId: number;
   jobSlug: string;
-  totalRows: number;
-  errorCount: number;
-  warningCount: number;
 }
 
 export const importDownloadContextAtom = atom<ImportDownloadContext | null>(null);

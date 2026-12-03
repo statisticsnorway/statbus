@@ -22,13 +22,16 @@ BEGIN
         RETURN;
     END IF;
 
-    -- 1. Time Validity Method Check
-    IF NOT EXISTS (SELECT 1 FROM public.import_definition_step ids JOIN public.import_step s ON s.id = ids.step_id WHERE ids.definition_id = p_definition_id AND s.code = 'valid_time') THEN
+    -- 1. Time Validity Method Check. An identifier correction has no time: a unit's identifiers are not
+    -- temporal (public.import_mode identifier_correction).
+    IF v_definition.mode <> 'identifier_correction' AND NOT EXISTS (SELECT 1 FROM public.import_definition_step ids JOIN public.import_step s ON s.id = ids.step_id WHERE ids.definition_id = p_definition_id AND s.code = 'valid_time') THEN
         v_is_valid := false;
         v_error_messages := array_append(v_error_messages, 'All import definitions must include the "valid_time" step.');
     END IF;
 
-    IF v_definition.valid_time_from = 'source_columns' THEN
+    IF v_definition.mode = 'identifier_correction' THEN
+        NULL;
+    ELSIF v_definition.valid_time_from = 'source_columns' THEN
         SELECT EXISTS (
             SELECT 1 FROM public.import_mapping im
             JOIN public.import_data_column idc ON im.target_data_column_id = idc.id JOIN public.import_step s ON idc.step_id = s.id
@@ -103,6 +106,11 @@ BEGIN
         END IF;
     ELSIF v_definition.mode = 'generic_unit' THEN
         RAISE DEBUG '[Validate Def ID %] Mode is generic_unit, skipping LU/ES specific step checks.', p_definition_id;
+    ELSIF v_definition.mode = 'identifier_correction' THEN
+        IF NOT ('identifier_correction' = ANY(v_step_codes)) THEN
+            v_is_valid := false;
+            v_error_messages := array_append(v_error_messages, 'Mode "identifier_correction" requires the "identifier_correction" step.');
+        END IF;
     ELSIF v_definition.mode = 'legal_relationship' THEN
         IF NOT ('legal_relationship' = ANY(v_step_codes)) THEN
             v_is_valid := false;
@@ -130,7 +138,8 @@ BEGIN
     END IF;
 
     -- 3. Check for mandatory steps
-    IF v_definition.mode != 'legal_relationship' THEN
+    -- An identifier correction finds its units itself, by the values it replaces (identifier_correction step).
+    IF v_definition.mode NOT IN ('legal_relationship', 'identifier_correction') THEN
         IF NOT ('external_idents' = ANY(v_step_codes)) THEN
             v_is_valid := false;
             v_error_messages := array_append(v_error_messages, 'The "external_idents" step is mandatory.');
@@ -167,7 +176,8 @@ BEGIN
         END;
     END IF;
 
-    IF v_definition.data_source_id IS NULL THEN
+    -- An identifier correction writes no data source: identifiers carry none.
+    IF v_definition.data_source_id IS NULL AND v_definition.mode <> 'identifier_correction' THEN
         DECLARE
             v_data_source_code_mapped BOOLEAN;
             v_data_source_code_data_column_exists BOOLEAN;

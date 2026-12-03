@@ -213,6 +213,24 @@ export default function GenericUploadPage({
         <ImportJobDetails job={job} definition={definition} className="mt-1 justify-center" />
       </div>
 
+      {definition?.mode === "identifier_correction" && (
+        // The example correction file (6xfw8b): on the demo legal units, a change, a swap and a removal.
+        <p className="text-center text-sm text-gray-600" data-identifier-correction-demo="">
+          Example file:{" "}
+          <a href="/demo/identifier_correction_demo.csv" download="identifier_correction_demo.csv" className="underline">
+            CSV demo
+          </a>{" "}
+          /{" "}
+          <a
+            href={`/api/import/template?definitionId=${definition.id}&demoFile=identifier_correction_demo.csv`}
+            download
+            className="underline text-blue-600"
+          >
+            Excel demo
+          </a>
+        </p>
+      )}
+
       <ImportJobUpload
         jobSlug={jobSlug}
         job={job}

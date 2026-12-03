@@ -144,7 +144,7 @@ Enumerated types used across the schema, with their possible values.
 - **`public.import_job_approved_rows`**: `ok`, `ok_and_warning`
 - **`public.import_job_column_use`**: `used`, `ignored`, `unknown`, `filled_by_job`
 - **`public.import_job_state`**: `waiting_for_upload`, `upload_completed`, `preparing_data`, `analysing_data`, `waiting_for_review`, `approved`, `rejected`, `processing_data`, `failed`, `finished`, `stopped`
-- **`public.import_mode`**: `legal_unit`, `establishment_formal`, `establishment_informal`, `generic_unit`, `legal_relationship`
+- **`public.import_mode`**: `legal_unit`, `establishment_formal`, `establishment_informal`, `generic_unit`, `legal_relationship`, `identifier_correction`
 - **`public.import_review_mode`**: `if_warnings_or_errors`, `if_errors`, `always`, `never`
 - **`public.import_row_action_type`**: `use`, `skip`, `hold`
 - **`public.import_row_operation_type`**: `insert`, `update`

@@ -15427,6 +15427,12 @@ export type Database = {
         }
         Returns: Record<string, unknown>[]
       },
+      identifier_clash_count: {
+        Args: {
+          job?: Database["public"]["Tables"]["import_job"]["Row"]
+        }
+        Returns: number
+      },
       idx: {
         Args: {
           arg0?: number[]
@@ -15470,6 +15476,24 @@ export type Database = {
           p_review?: Database["public"]["Enums"]["import_review_mode"]
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
+      import_job_identifier_clash_columns: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: string[]
+      },
+      import_job_identifier_clash_file: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: Record<string, unknown>[]
+      },
+      import_job_identifier_clashes: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: Record<string, unknown>[]
       },
       import_job_preview_columns: {
         Args: {
@@ -17276,7 +17300,8 @@ export type Database = {
           | "establishment_formal"
           | "establishment_informal"
           | "generic_unit"
-          | "legal_relationship",
+          | "legal_relationship"
+          | "identifier_correction",
       import_review_mode: 
           | "if_warnings_or_errors"
           | "if_errors"
@@ -17549,7 +17574,8 @@ export const Constants = {
         "establishment_formal",
         "establishment_informal",
         "generic_unit",
-        "legal_relationship"
+        "legal_relationship",
+        "identifier_correction"
       ],
       import_review_mode: [
         "if_warnings_or_errors",

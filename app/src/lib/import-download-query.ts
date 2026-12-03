@@ -1,0 +1,123 @@
+// The SQL behind a job's downloads (app/api/import/download/route.ts): which rows each download has
+// and which columns. Kept apart from the route so the choice of rows and columns is tested on its own.
+
+export const IMPORT_DOWNLOAD_FILTERS = [
+  "error",
+  "identifier_clashes",
+  "warning",
+  "held_back",
+  "ok",
+  "full",
+] as const;
+export type ImportDownloadFilter = (typeof IMPORT_DOWNLOAD_FILTERS)[number];
+
+export function isImportDownloadFilter(value: string | null): value is ImportDownloadFilter {
+  return value !== null && (IMPORT_DOWNLOAD_FILTERS as readonly string[]).includes(value);
+}
+
+export interface SourceColumnEntry {
+  dataCol: string;
+  sourceCol: string;
+}
+
+export interface ImportDownloadQuery {
+  /** SELECT ... ORDER BY, for COPY and the Excel cursor. */
+  selectBody: string;
+  /** SELECT COUNT(*)::int AS total ..., the rows the download has. */
+  countSql: string;
+  /** Columns before the file's own columns: row_id, errors, warnings. */
+  prefixColumnCount: number;
+  /** The file's own columns, as data columns named <column>_raw, for the Excel reference sheets. */
+  referenceColumnNames: string[];
+  /** File name: <slug><suffix>.csv|xlsx. */
+  filenameSuffix: string;
+}
+
+export function quoteIdent(name: string): string {
+  return `"${name.replace(/"/g, '""')}"`;
+}
+
+/** File name suffix per download, e.g. <slug>-identifier-clashes.csv. */
+export const IMPORT_DOWNLOAD_FILENAME_SUFFIX: Record<ImportDownloadFilter, string> = {
+  error: "-errors",
+  identifier_clashes: "-identifier-clashes",
+  warning: "-warnings",
+  held_back: "-held-back",
+  ok: "-ok-rows",
+  full: "-full",
+};
+
+// The rows of a job whose identifiers clash (public.import_job_identifier_clashes): their own download,
+// settled by an identifier correction job, so the error download leaves them out.
+function clashRowIds(jobId: number): string {
+  return `SELECT c.row_id FROM public.import_job_identifier_clashes(${Number(jobId)}) AS c`;
+}
+
+export function buildImportDownloadQuery(args: {
+  filter: ImportDownloadFilter;
+  jobId: number;
+  dataTable: string;
+  sourceColumns: SourceColumnEntry[];
+  /** The clash file's header (public.import_job_identifier_clash_columns), for identifier_clashes. */
+  clashColumns?: string[];
+}): ImportDownloadQuery {
+  const { filter, jobId, dataTable, sourceColumns } = args;
+  const filenameSuffix = IMPORT_DOWNLOAD_FILENAME_SUFFIX[filter];
+
+  if (filter === "identifier_clashes") {
+    // The clash file: its columns are those public.import_job_identifier_clash_columns names, each read
+    // from the line public.import_job_identifier_clash_file gives per clash row.
+    const columns = args.clashColumns ?? [];
+    const from = `FROM public.import_job_identifier_clash_file(${Number(jobId)}) AS f`;
+    const select = columns.length
+      ? columns.map((c) => `f.line->>${quoteLiteral(c)} AS ${quoteIdent(c)}`).join(", ")
+      : `NULL::text AS "failed_row"`;
+    return {
+      selectBody: `SELECT ${select} ${from} ORDER BY f.row_id`,
+      countSql: `SELECT COUNT(*)::int AS total ${from}`,
+      prefixColumnCount: 0,
+      referenceColumnNames: [],
+      filenameSuffix,
+    };
+  }
+
+  const sourceSelect = sourceColumns
+    .map((e) => `${quoteIdent(e.dataCol)} AS ${quoteIdent(e.sourceCol)}`)
+    .join(", ");
+
+  // row_id and errors/warnings are added so users can identify problem rows and see what went wrong:
+  // download, correct in Excel or CSV, upload again. The upload strips these columns again
+  // (api/import/upload/route.ts and lib/excel-to-csv.ts). The error download has errors and warnings.
+  const problemColumns =
+    filter === "error"
+      ? `errors::text AS "errors", warnings::text AS "warnings"`
+      : filter === "warning" || filter === "held_back"
+        ? `warnings::text AS "warnings"`
+        : null;
+
+  const where =
+    filter === "error"
+      ? `WHERE state = 'error' AND row_id NOT IN (${clashRowIds(jobId)})`
+      : filter === "warning"
+        ? `WHERE warnings IS NOT NULL AND warnings != '{}'::jsonb`
+        : // Rows held back by a review that approved only the OK rows (public.import_row_action_type hold).
+          filter === "held_back"
+          ? `WHERE action = 'hold'`
+          : filter === "ok"
+            ? `WHERE state != 'error' AND (errors IS NULL OR errors = '{}'::jsonb) AND (warnings IS NULL OR warnings = '{}'::jsonb)`
+            : "";
+
+  const from = `FROM ${quoteIdent(dataTable)} ${where}`.trim();
+  const selectColumns = problemColumns ? `row_id, ${problemColumns}, ${sourceSelect}` : `row_id, ${sourceSelect}`;
+  return {
+    selectBody: `SELECT ${selectColumns} ${from} ORDER BY row_id`,
+    countSql: `SELECT COUNT(*)::int AS total ${from}`,
+    prefixColumnCount: filter === "error" ? 3 : filter === "warning" || filter === "held_back" ? 2 : 1,
+    referenceColumnNames: sourceColumns.map((e) => e.dataCol.replace(/_raw$/, "")),
+    filenameSuffix,
+  };
+}
+
+function quoteLiteral(value: string): string {
+  return `'${value.replace(/'/g, "''")}'`;
+}

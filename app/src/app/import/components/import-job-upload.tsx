@@ -102,6 +102,9 @@ export function ImportJobUpload({
   // dates are not read (owner 2026-12-01 17:21).
   const [sourceDatesDefinition, setSourceDatesDefinition] = useState<string | null>(null);
   const definitionMode = definition?.mode ?? null;
+  // An identifier correction (public.import_mode identifier_correction) changes only identifiers of
+  // units that exist: it has no choice of units, and an empty new value is its own question.
+  const correctsIdentifiers = definitionMode === "identifier_correction";
   useGuardedEffect(
     () => {
       setSourceDatesDefinition(null);
@@ -411,6 +414,15 @@ export function ImportJobUpload({
 
         {state === "waiting_for_upload" && (
           <div className="mt-4">
+            {correctsIdentifiers && (
+              <p className="mb-3 text-sm text-gray-700" data-identifier-correction-hint="">
+                Upload the identifier clash file of a failed job (its Download, Identifier clashes). For
+                each row, write the right value in the identifier column and why in notes; the note is
+                added to the unit&apos;s notes. To remove an identifier, leave its column empty and
+                choose Empty clears under Advanced. Then run the failed job again with Clone settings
+                and upload.
+              </p>
+            )}
             {phase === "idle" && (
               <div className="border-2 border-dashed border-gray-300 rounded-md p-4 text-center">
                 <input
@@ -531,7 +543,11 @@ export function ImportJobUpload({
                     "Empty clears"). A column the file does not carry is untouched either way. */}
                 {/* Which units this job may touch (public.import_job.strategy): Simple states the
                     definition's; Advanced chooses, before the header is checked against it. */}
-                {!advanced ? (
+                {correctsIdentifiers ? (
+                  <p className="text-xs text-gray-500" data-units-simple="">
+                    Changes only identifiers of units that exist.
+                  </p>
+                ) : !advanced ? (
                   <p className="text-xs text-gray-500" data-units-simple="">
                     {unitsLine(definitionStrategy)}
                   </p>
@@ -569,7 +585,7 @@ export function ImportJobUpload({
 
                 {!advanced ? (
                   <p className="text-xs text-gray-500" data-empty-cells-simple="">
-                    {emptyValuesLine(definitionEmptyCells)}
+                    {emptyValuesLine(definitionEmptyCells, correctsIdentifiers)}
                   </p>
                 ) : (
                   <fieldset className="text-xs text-gray-700 space-y-1" data-empty-cells="">
@@ -583,7 +599,10 @@ export function ImportJobUpload({
                         onChange={() => setEmptyCells("patch")}
                       />
                       <span>
-                        <span className="font-medium">Empty keeps</span>: empty values change nothing
+                        <span className="font-medium">Empty keeps</span>:{" "}
+                        {correctsIdentifiers
+                          ? "an empty new value is an error, to fix and upload again"
+                          : "empty values change nothing"}
                       </span>
                     </label>
                     <label className="flex items-center gap-2">
@@ -595,13 +614,18 @@ export function ImportJobUpload({
                         onChange={() => setEmptyCells("upsert")}
                       />
                       <span>
-                        <span className="font-medium">Empty clears</span>: empty values clear the stored value
+                        <span className="font-medium">Empty clears</span>:{" "}
+                        {correctsIdentifiers
+                          ? "an empty new value removes the identifier"
+                          : "empty values clear the stored value"}
                       </span>
                     </label>
-                    <p className="text-gray-500">
-                      Columns the file does not have keep their values either way. To clear some
-                      columns and keep others, leave the others out of the file.
-                    </p>
+                    {!correctsIdentifiers && (
+                      <p className="text-gray-500">
+                        Columns the file does not have keep their values either way. To clear some
+                        columns and keep others, leave the others out of the file.
+                      </p>
+                    )}
                   </fieldset>
                 )}
 

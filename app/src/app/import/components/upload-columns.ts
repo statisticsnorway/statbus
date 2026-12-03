@@ -115,7 +115,12 @@ export function fileDatesMessage(
 }
 
 /** What an empty value in the file does, for Simple. */
-export function emptyValuesLine(emptyCells: "patch" | "upsert"): string {
+export function emptyValuesLine(emptyCells: "patch" | "upsert", correctsIdentifiers = false): string {
+  if (correctsIdentifiers) {
+    return emptyCells === "upsert"
+      ? "An empty new value removes the identifier."
+      : "An empty new value is an error: write the corrected value.";
+  }
   return emptyCells === "upsert"
     ? "Empty values clear the stored value."
     : "Empty values change nothing.";

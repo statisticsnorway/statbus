@@ -9,6 +9,12 @@ import type { DefinitionSnapshot } from "@/atoms/import";
 import { fetchReferenceData, writeReferenceSheets, getColumnValidationMap } from '@/lib/excel-reference-sheets';
 import { describeError } from "@/lib/error-format";
 import { EXCEL_MAX_DATA_ROWS, excelDataRowsFit } from "@/lib/excel-limits";
+import {
+  buildImportDownloadQuery,
+  IMPORT_DOWNLOAD_FILTERS,
+  isImportDownloadFilter,
+  type SourceColumnEntry,
+} from "@/lib/import-download-query";
 
 const getDbConfig = () => {
   const { dbHost, dbPort, dbName } = getDbHostPort();
@@ -30,8 +36,8 @@ export async function GET(request: NextRequest) {
     if (!slug) {
       return NextResponse.json({ message: "Missing slug parameter" }, { status: 400 });
     }
-    if (!filter || !["error", "warning", "held_back", "ok", "full"].includes(filter)) {
-      return NextResponse.json({ message: "filter must be 'error', 'warning', 'held_back', 'ok', or 'full'" }, { status: 400 });
+    if (!isImportDownloadFilter(filter)) {
+      return NextResponse.json({ message: `filter must be one of ${IMPORT_DOWNLOAD_FILTERS.join(", ")}` }, { status: 400 });
     }
 
     const format = searchParams.get("format") || "csv";
@@ -48,7 +54,7 @@ export async function GET(request: NextRequest) {
     const client = await getServerRestClient();
     const { data: job, error: jobError } = await client
       .from("import_job")
-      .select("data_table_name, definition_snapshot, slug")
+      .select("id, data_table_name, definition_snapshot, slug")
       .eq("slug", slug)
       .single();
 
@@ -73,8 +79,8 @@ export async function GET(request: NextRequest) {
       priorityMap.set(sc.column_name, sc.priority);
     }
 
-    // Build SELECT column list: source_input columns only, aliased back to source names
-    const columnEntries: Array<{ dataCol: string; sourceCol: string; priority: number }> = [];
+    // The file's own columns: source_input columns, named as in the file, in source column order.
+    const columnEntries: Array<SourceColumnEntry & { priority: number }> = [];
     for (const mapping of snapshot.import_mapping_list) {
       if (!mapping.source_column) continue; // skip source_expression-only mappings
       if (mapping.target_data_column.purpose !== "source_input") continue;
@@ -85,8 +91,6 @@ export async function GET(request: NextRequest) {
         priority,
       });
     }
-
-    // Sort by source column priority
     columnEntries.sort((a, b) => a.priority - b.priority);
 
     if (columnEntries.length === 0) {
@@ -96,41 +100,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Build SQL column expressions with aliases
-    const sourceColumns = columnEntries
-      .map(e => `${quoteIdent(e.dataCol)} AS ${quoteIdent(e.sourceCol)}`)
-      .join(", ");
-
-    // row_id and errors/warnings are added so users can identify problem rows and
-    // see what went wrong. This enables a fix-and-reupload workflow: download errors,
-    // correct the data in Excel/CSV, re-upload the same file.
-    // On re-upload these columns are stripped automatically:
-    //   - Server-side: api/import/upload/route.ts (for CSV and curl uploads)
-    //   - Client-side: lib/excel-to-csv.ts (for browser Excel uploads)
-    // The "error" filter includes both errors AND warnings — all problems in one file.
-    const errorColumn = filter === "error"
-      ? `errors::text AS "errors", warnings::text AS "warnings"`
-      : filter === "warning" || filter === "held_back"
-      ? `warnings::text AS "warnings"`
-      : null;
-
-    // Build WHERE clause
-    const whereClause = filter === "error"
-      ? `WHERE state = 'error'`
-      : filter === "warning"
-      ? `WHERE warnings IS NOT NULL AND warnings != '{}'::jsonb`
-      // Rows held back by a review that approved only the OK rows (public.import_row_action_type hold).
-      : filter === "held_back"
-      ? `WHERE action = 'hold'`
-      : filter === "ok"
-      ? `WHERE state != 'error' AND (errors IS NULL OR errors = '{}'::jsonb) AND (warnings IS NULL OR warnings = '{}'::jsonb)`
-      : ''; // full — no filter
-
     const dataTable = job.data_table_name;
-    const selectColumns = errorColumn
-      ? `row_id, ${errorColumn}, ${sourceColumns}`
-      : `row_id, ${sourceColumns}`;
-    const selectBody = `SELECT ${selectColumns} FROM ${quoteIdent(dataTable)} ${whereClause} ORDER BY row_id`;
 
     // Connect to PG and switch to user's role
     const dbConfig = getDbConfig();
@@ -153,11 +123,17 @@ export async function GET(request: NextRequest) {
       pool.end();
     };
 
-    const filterSuffix = filter === "full" ? "-full"
-      : filter === "ok" ? "-ok-rows"
-      : filter === "error" ? "-errors"
-      : filter === "held_back" ? "-held-back"
-      : "-warnings";
+    // The identifier clash file's columns depend on which identifier types clash in the job.
+    let clashColumns: string[] | undefined;
+    if (filter === "identifier_clashes") {
+      const header = await pgClient.query(
+        "SELECT public.import_job_identifier_clash_columns($1) AS columns",
+        [job.id]
+      );
+      clashColumns = header.rows[0]?.columns ?? [];
+    }
+    const { selectBody, countSql, prefixColumnCount, referenceColumnNames, filenameSuffix: filterSuffix } =
+      buildImportDownloadQuery({ filter, jobId: job.id, dataTable, sourceColumns: columnEntries, clashColumns });
 
     if (format === "xlsx") {
       const numericOids = new Set([20, 21, 23, 700, 701, 1700]);
@@ -168,9 +144,7 @@ export async function GET(request: NextRequest) {
 
       // Excel holds 1,048,576 rows per sheet INCLUDING the header row, so at
       // most EXCEL_MAX_DATA_ROWS data rows.
-      const countResult = await pgClient.query(
-        `SELECT COUNT(*)::int AS total FROM ${quoteIdent(dataTable)} ${whereClause}`
-      );
+      const countResult = await pgClient.query(countSql);
       const totalRows: number = countResult.rows[0].total;
       if (!excelDataRowsFit(totalRows)) {
         cleanup();
@@ -181,9 +155,7 @@ export async function GET(request: NextRequest) {
       }
 
       // Prepare reference data and validation info before streaming
-      const prefixColumnCount =
-        filter === "error" ? 3 : filter === "warning" || filter === "held_back" ? 2 : 1;
-      const standardizedColumnNames = columnEntries.map(e => e.dataCol.replace(/_raw$/, ''));
+      const standardizedColumnNames = referenceColumnNames;
 
       const settingsResult = await client.from("settings").select("region_version_id").single();
       const regionVersionId = settingsResult.data?.region_version_id;
@@ -327,6 +299,3 @@ export async function GET(request: NextRequest) {
   }
 }
 
-function quoteIdent(name: string): string {
-  return `"${name.replace(/"/g, '""')}"`;
-}

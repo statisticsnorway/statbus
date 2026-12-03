@@ -81,6 +81,8 @@ export type DefinitionSnapshot = {
 export type ImportJobWithDetails = Tables<"import_job"> & {
   import_definition: Pick<Tables<'import_definition'>, 'slug' | 'name' | 'mode' | 'custom'> | null;
   definition_snapshot?: DefinitionSnapshot | null;
+  /** How many failed rows are identifier clashes (public.identifier_clash_count), when selected. */
+  identifier_clash_count?: number | null;
 };
 
 // ============================================================================
