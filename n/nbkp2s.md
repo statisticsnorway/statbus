@@ -39,6 +39,7 @@ See _lxd_prune_other_bases in test/install-recovery/lib/lxd-backend.sh (4qk13k a
 
 check 1: d094d989d: lxd-commit-base-prune-test, commit c0ffee00 run with stopped s2-base-a1876753/b6db22bc present selects and deletes none; red before fix (selected both), green after
 check 2: same test: v2026.12.2-rc.02 run still deletes s2-base-v2026-12-1-rc-01 and stopped commit bases, log names them
+landed d094d98 on master 2026-12-03: install-recovery: a commit-TO run prunes no other candidate's bases (nbkp2s)
 ## History
 - 2026-12-03T14:33 todo -> doing/active (take with ey4h3k)
 - 2026-12-03T14:34 doing/active -> done (done); was doing_since: 2026-12-03T14:33; doing_with: ey4h3k
