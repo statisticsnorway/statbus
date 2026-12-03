@@ -66,3 +66,4 @@ check 5: Chromium and Firefox via tmp/6xfw8b-shots.mjs on slot j (job fixids_202
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
+- 2026-12-03T15:47 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
