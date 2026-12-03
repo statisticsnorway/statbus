@@ -159,20 +159,29 @@ BEGIN
                            || ', on or before the start of this row''s validity period ' || d.window_text
                            || ', so the unit cannot exist in that period. Correct the death date or the period.'
                        END AS death_message,
+                       -- 42ffhx: each message below starts with the column and value of the cell it is
+                       -- shown in, then the reason, then the fix; the row shows its number and unit.
                        CASE WHEN d.born_on_or_after_death THEN
-                           'Row ' || d.row_id || ': ' || d.unit_text || ' was born ' || d.birth_date::TEXT
-                           || ', on or after its death ' || d.death_date::TEXT
-                           || ', so the unit never exists. Correct the birth date or the death date.'
+                           'birth_date ' || d.birth_date::TEXT || ' is on or after death_date ' || d.death_date::TEXT
+                           || ', so the unit never exists. Correct birth_date or death_date.'
                        END AS birth_death_message,
+                       CASE WHEN d.born_on_or_after_death THEN
+                           'death_date ' || d.death_date::TEXT || ' is on or before birth_date ' || d.birth_date::TEXT
+                           || ', so the unit never exists. Correct birth_date or death_date.'
+                       END AS death_birth_message,
                        CASE WHEN d.born_after_analysis THEN
-                           'Row ' || d.row_id || ': ' || d.unit_text || ' was born ' || d.birth_date::TEXT
-                           || ', after ' || %7$L || ', the day this import was analysed, so the birth has not happened yet. Correct the birth date.'
+                           'birth_date ' || d.birth_date::TEXT || ' is after ' || %7$L
+                           || ', the day this import was analysed, so the birth has not happened yet. Correct birth_date.'
                        END AS future_birth_message,
                        CASE WHEN d.died_after_window THEN
-                           'Row ' || d.row_id || ': ' || d.unit_text || ' died ' || d.death_date::TEXT
-                           || ', after the end of this row''s validity period ' || d.window_text
-                           || '. A death is stated in the row whose period ends at it. Correct the death date or the period.'
-                       END AS late_death_message
+                           'death_date ' || d.death_date::TEXT || ' is after this row''s period, '
+                           || d.valid_from::TEXT || ' to ' || d.valid_to::TEXT
+                           || '. A death belongs in the row whose period ends at it. Correct death_date or the period.'
+                       END AS late_death_message,
+                       CASE WHEN d.died_after_window THEN
+                           'valid_to ' || d.valid_to::TEXT || ' ends before death_date ' || d.death_date::TEXT
+                           || '. A death belongs in the row whose period ends at it. Correct death_date or the period.'
+                       END AS late_death_valid_to_message
                 FROM described AS d
             )
             UPDATE public.%1$I AS dt SET
@@ -187,8 +196,8 @@ BEGIN
                 errors = (COALESCE(dt.errors, '{}'::jsonb) - %3$L::TEXT[])
                          || jsonb_strip_nulls(jsonb_build_object(
                                 'birth_date_raw', NULLIF(concat_ws(' ', COALESCE(m.birth_message, m.later_year_message), m.birth_death_message, m.future_birth_message), ''),
-                                'valid_to_raw',   NULLIF(concat_ws(' ', m.birth_message, m.late_death_message), ''),
-                                'death_date_raw', NULLIF(concat_ws(' ', m.death_message, m.birth_death_message, m.late_death_message), ''),
+                                'valid_to_raw',   NULLIF(concat_ws(' ', m.birth_message, m.late_death_valid_to_message), ''),
+                                'death_date_raw', NULLIF(concat_ws(' ', m.death_message, m.death_birth_message, m.late_death_message), ''),
                                 'valid_from_raw', COALESCE(m.death_message, m.later_year_message)
                             )),
                 last_completed_priority = %6$L
