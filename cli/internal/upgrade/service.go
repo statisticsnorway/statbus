@@ -13632,6 +13632,9 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 			progress.Write("Inspect docker compose ps -a, stop any remaining clients, then run: %s", d.installCommand())
 			return true, nil
 		}
+		if rollbackStopped(ctx, dbRestoreErr) {
+			return true, d.leaveRollbackForSuccessor(progress, id, "the database restore", dbRestoreErr)
+		}
 		clientsStoppedErr := d.ensureRecoveryClientsStopped(ctx, progress)
 		if holdErr := d.holdRollbackRestoreFailure(id, backupPath, attemptsAtCall, progress, dbRestoreErr, clientsStoppedErr); holdErr != nil {
 			return true, holdErr
@@ -13648,6 +13651,9 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 	}
 	if backupPath != "" {
 		if floorErr := d.reapplyRollbackDaemonSchemaFloor(progress); floorErr != nil {
+			if rollbackStopped(ctx, floorErr) {
+				return true, d.leaveRollbackForSuccessor(progress, id, "the schema floor replay", floorErr)
+			}
 			clientsStoppedErr := d.ensureRecoveryClientsStopped(ctx, progress)
 			if holdErr := d.holdRollbackSchemaFloorFailure(ctx, id, backupPath, progress, floorErr, clientsStoppedErr); holdErr != nil {
 				return true, holdErr
@@ -13794,6 +13800,9 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 	// sibling .bundle.txt available.
 	d.writeDiagnosticBundle(ctx, id, progress)
 
+	if restoreErrors.degraded() && rollbackStopped(ctx, restoreErrors.joined()) {
+		return true, d.leaveRollbackForSuccessor(progress, id, "the return to the previous version", restoreErrors.joined())
+	}
 	if restoreErrors.degraded() {
 		detail := ""
 		for _, failure := range restoreErrors.details() {
@@ -13968,6 +13977,28 @@ func (d *Service) persistRollbackHold(id int, backupPath string, attempts int, p
 	}
 	d.markTerminal(failureCode.String(), fmt.Sprintf("id=%d; backup=%s; progress=%s; row_landed=%t; error=%s", id, backupPath, progressPath, rowLanded, failureDetail))
 	return nil
+}
+
+// rollbackStopped reports whether a step of the rollback tail failed because
+// this process is stopping. Service.Run's context ends on SIGINT or SIGTERM
+// (systemctl stop or restart on a server, a pod deletion on Kubernetes), and a
+// step that fails then (a cancelled docker or kubectl call, a child killed by
+// the stop, a dropped reconnect) tells nothing about the database or the
+// services. A context deadline is a real timeout and does not count.
+func rollbackStopped(ctx context.Context, err error) bool {
+	return err != nil && (errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled))
+}
+
+// leaveRollbackForSuccessor ends a stopped rollback tail without recording a
+// failure. The held marker keeps Step rollback, so the next start of the
+// upgrade service continues the rollback (routeHeldRecoveryFlag) instead of
+// holding the site closed (hug rh79ga). The returned error carries
+// context.Canceled whatever form the step's own error took: a child killed
+// by the stop reports only its signal.
+func (d *Service) leaveRollbackForSuccessor(progress *ProgressLog, id int, at string, err error) error {
+	d.releaseUpgradeFlagLockKeepingFile()
+	progress.Write("Stopping during the rollback (%s: %v). The rollback marker stays; the next start of the upgrade service continues the rollback.", at, err)
+	return fmt.Errorf("rollback of upgrade %d stopped during %s: %w", id, at, errors.Join(err, context.Canceled))
 }
 
 func (d *Service) holdRollbackRestoreFailure(id int, backupPath string, attempts int, progress *ProgressLog, restoreErr, clientsStoppedErr error) error {

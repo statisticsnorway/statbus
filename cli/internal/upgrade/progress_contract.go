@@ -109,6 +109,13 @@ func (e rollbackCompletionErrors) degraded() bool {
 		e.readOnly != nil
 }
 
+// joined is every recorded failure as one error, for classifying them
+// together (rollbackStopped).
+func (e rollbackCompletionErrors) joined() error {
+	return errors.Join(e.databaseRestore, e.sourceRestore, e.configGenerate, e.servicesStart,
+		e.databaseHealth, e.reconnect, e.maintenance, e.readOnly)
+}
+
 func (e rollbackCompletionErrors) details() []string {
 	details := make([]string, 0, 8)
 	for _, item := range []struct {
