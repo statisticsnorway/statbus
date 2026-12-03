@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statbus Course Certificate</title>
+<script src="config.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+  h1 { color: #0a3622; margin-bottom: 4px; font-size: 22px; }
+  .subtitle { color: #666; margin-bottom: 16px; font-size: 14px; }
+  .cert-error { color: #c0392b; margin-top: 8px; font-size: 14px; }
+
+  .exam-card {
+      background: #fff; border: 1px solid #ddd; border-radius: 6px;
+      padding: 20px; max-width: 700px; margin: 16px auto;
+  }
+  .exam-card h2 { color: #0a3622; font-size: 18px; margin-bottom: 10px; }
+
+  /* ---- Certificate ---- */
+  .certificate {
+      display: none; width: 800px; max-width: 100%;
+      margin: 0 auto; padding: 0;
+  }
+  .cert-page {
+      background: #fff; border: 8px solid #0a3622; border-radius: 4px;
+      padding: 50px 60px; position: relative;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      --cert-inner-border: #c9a84c; --cert-outer-trim: #e2cc7e;
+  }
+  .cert-page::before {
+      content: ''; position: absolute;
+      top: 12px; left: 12px; right: 12px; bottom: 12px;
+      border: 2px solid var(--cert-inner-border); border-radius: 2px; pointer-events: none;
+  }
+  .cert-page::after {
+      content: ''; position: absolute;
+      top: 18px; left: 18px; right: 18px; bottom: 18px;
+      border: 1px solid var(--cert-outer-trim); border-radius: 2px; pointer-events: none;
+  }
+  .cert-header { text-align: center; margin-bottom: 10px; }
+  .cert-logos {
+      display: flex; justify-content: center; align-items: center;
+      gap: 48px; margin-bottom: 40px; flex-wrap: nowrap;
+  }
+  .cert-logos img { height: 28px; max-width: 100px; object-fit: contain; }
+  .cert-title {
+      font-family: Georgia, 'Times New Roman', serif; font-size: 36px;
+      color: #0a3622; letter-spacing: 3px; text-transform: uppercase; margin: 0;
+  }
+  .cert-subtitle {
+      font-family: Georgia, 'Times New Roman', serif; font-size: 16px;
+      color: var(--cert-inner-border); letter-spacing: 2px; margin-top: 4px;
+  }
+  .cert-body { text-align: center; margin: 30px 0; }
+  .cert-presented { font-size: 14px; color: #666; margin-bottom: 8px; }
+  .cert-name {
+      font-family: Georgia, 'Times New Roman', serif; font-size: 34px;
+      color: #0a3622; border-bottom: 3px solid var(--cert-inner-border);
+      display: inline-block; padding: 4px 40px 8px; margin-bottom: 20px;
+  }
+  .cert-description {
+      font-size: 15px; color: #444; line-height: 1.7;
+      max-width: 550px; margin: 0 auto;
+  }
+  .cert-advanced {
+      font-size: 14px; color: #0a3622; font-style: italic;
+      line-height: 1.6; max-width: 550px; margin: 16px auto 0;
+  }
+  .cert-footer {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-top: 50px; padding-top: 20px;
+  }
+  .cert-footer-col { text-align: center; min-width: 160px; }
+  .cert-footer-line {
+      border-top: 2px solid var(--cert-inner-border); padding-top: 6px;
+      font-size: 12px; color: #666;
+  }
+  .cert-date-value, .cert-issuer-value {
+      font-family: Georgia, 'Times New Roman', serif; font-size: 15px;
+      color: #333; margin-bottom: 4px;
+  }
+  .cert-signature { text-align: center; }
+  .cert-signature-name {
+      font-family: 'Brush Script MT', 'Segoe Script', cursive;
+      font-size: 26px; color: #1a3a5c;
+  }
+  .cert-signature-title { font-size: 11px; color: #666; margin-top: 2px; }
+  .cert-bottom {
+      display: flex; justify-content: space-between; align-items: flex-end; margin-top: 16px;
+  }
+  .cert-stamp-left { text-align: center; font-size: 10px; color: #aaa; }
+  .cert-stamp-right {
+      text-align: center; padding: 8px 14px; border: 3px solid #0a3622;
+      border-radius: 8px; transform: rotate(-6deg); opacity: 0.7;
+  }
+  .cert-stamp-right-text {
+      font-family: Georgia, 'Times New Roman', serif; font-size: 11px;
+      font-weight: bold; color: #0a3622; text-transform: uppercase;
+      letter-spacing: 1px; line-height: 1.4;
+  }
+  .cert-stamp-right-sub { font-size: 8px; color: #666; margin-top: 2px; }
+  .cert-actions { text-align: center; margin: 20px 0; }
+  .cert-actions button {
+      padding: 10px 28px; background: #0a3622; color: #fff; border: none;
+      border-radius: 6px; font-size: 15px; cursor: pointer; margin: 0 8px;
+  }
+  .cert-actions button:hover { background: #20c997; color: #000; }
+
+  @media print {
+      @page { margin: 0; size: A4 landscape; }
+      body { margin: 0; }
+      body * { visibility: hidden; }
+      .certificate, .certificate * { visibility: visible; }
+      .certificate {
+          position: fixed; left: 0; top: 0; width: 100vw; height: 100vh;
+          display: flex; align-items: center; justify-content: center;
+      }
+      .cert-page {
+          box-shadow: none; border-width: 8px; width: 96vw; height: 92vh;
+          display: flex; flex-direction: column; justify-content: center; padding: 40px 60px;
+      }
+      .cert-body { margin: auto 0; }
+      .cert-logos img { height: 40px; }
+      .cert-title { font-size: 42px; }
+      .cert-name { font-size: 40px; }
+      .cert-description { font-size: 16px; }
+      .cert-actions, .exam-card, h1, .subtitle { display: none; }
+  }
+</style>
+</head>
+<body>
+<h1>Statbus Course Certificate</h1>
+<div class="subtitle">Pass the exam and paste your API key to generate your personal certificate.</div>
+
+<div class="exam-card" id="exam-card">
+    <h2>Exam</h2>
+    <p style="margin-bottom:12px;">Which of the following statements about Statbus are true?<br>
+    To generate your certificate, you must pass the exam.</p>
+    <div style="font-size:14px;line-height:2.2;">
+        <label style="display:block;cursor:pointer;">
+            <input type="checkbox" class="exam-q" value="q1"> Upgradable and sustainable software
+        </label>
+        <label style="display:block;cursor:pointer;">
+            <input type="checkbox" class="exam-q" value="q2"> Keeps track of units history
+        </label>
+        <label style="display:block;cursor:pointer;">
+            <input type="checkbox" class="exam-q" value="q3"> Smooth drilldown charts
+        </label>
+        <label style="display:block;cursor:pointer;">
+            <input type="checkbox" class="exam-q" value="q4"> Simple to use, customizable and flexible
+        </label>
+    </div>
+    <div id="exam-error" class="cert-error"></div>
+
+    <hr style="border:0;border-top:1px solid #ccc;margin:14px 0 10px">
+    <label for="apikey" style="font-size:14px;color:#333;display:block;margin-bottom:6px;">
+        Paste your Statbus API key (from your user profile):
+    </label>
+    <textarea id="apikey" placeholder="eyJhbGciOiJIUzI1NiIs..." style="width:100%;height:70px;font-family:monospace;font-size:12px;padding:10px;border:2px solid #0a3622;border-radius:6px;resize:vertical;opacity:0.4" disabled></textarea>
+    <button id="gen-btn" onclick="generateCertificate()" disabled style="margin-top:10px;padding:10px 28px;background:#0a3622;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer;opacity:0.4">Generate Certificate</button>
+    <div id="error" class="cert-error"></div>
+</div>
+
+<div class="certificate" id="certificate">
+    <div class="cert-page">
+        <div class="cert-header">
+            <div class="cert-logos">
+                <img src="https://www.statbus.org/images/logo_finland.png" alt="Statistics Finland">
+                <img src="https://www.statbus.org/images/logo_dst.svg" alt="Statistics Denmark">
+                <img src="https://www.statbus.org/images/logo.png" alt="Statbus">
+                <img src="https://www.statbus.org/images/logo_scb.svg" alt="Statistics Sweden">
+                <img src="https://www.statbus.org/images/ssb.svg" alt="Statistics Norway" style="height:35px">
+            </div>
+            <div class="cert-title">Certificate</div>
+            <div class="cert-subtitle">of Course Completion</div>
+        </div>
+
+        <div class="cert-body">
+            <div class="cert-presented">This certificate is presented to</div>
+            <div class="cert-name" id="cert-name"></div>
+            <div class="cert-description">
+                for successfully completing the <strong>Statbus Statistical Business
+                Register</strong> training course, demonstrating proficiency in the
+                use and administration of the Statbus system for managing
+                statistical business registers in accordance with
+                UNECE international guidelines.
+            </div>
+            <div class="cert-advanced" id="cert-advanced" style="display:none;"></div>
+            <canvas id="cert-chart" style="display:none; margin:16px auto 0; max-width:500px; width:100%;"></canvas>
+        </div>
+
+        <div class="cert-footer">
+            <div class="cert-footer-col">
+                <div class="cert-date-value" id="cert-date"></div>
+                <div class="cert-footer-line">Date of Issue</div>
+            </div>
+            <div class="cert-footer-col cert-signature">
+                <div class="cert-signature-name">Erik Soeberg</div>
+                <div class="cert-signature-title">Erik Soeberg &middot; Statbus Manager</div>
+                <div class="cert-footer-line">Signature</div>
+            </div>
+            <div class="cert-footer-col">
+                <div class="cert-issuer-value">Statistics Norway</div>
+                <div class="cert-footer-line">Issued by</div>
+            </div>
+        </div>
+
+        <div class="cert-bottom">
+            <div class="cert-stamp-left">www.statbus.org</div>
+            <div class="cert-stamp-right" style="transform:rotate(3deg)">
+                <div class="cert-stamp-right-text">Time-Limited Exclusive<br>until January 1st <span id="cert-valid-year"></span></div>
+                <div class="cert-stamp-right-sub">Certificate must be renewed</div>
+            </div>
+            <div class="cert-stamp-right">
+                <div class="cert-stamp-right-text">SSB Statbus<br>Norway</div>
+                <div class="cert-stamp-right-sub">Issued by Statistics Norway</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cert-actions">
+        <button onclick="window.print()">Print / Save as PDF</button>
+    </div>
+</div>
+
+<script>
+{
+    if (typeof API_URL === 'undefined') var API_URL = '';
+    if (typeof API_KEY === 'undefined') var API_KEY = '';
+
+    var failMessages = [
+        'Failed. Please try again, with a real API key. Remember to visit the dashboard and see if there are units that can be cleaned.',
+        'Failed. Please try again, with a real API key. Remember Statbus is a serious customizable, sustainable and secure software.'
+    ];
+
+    function decodeJwtPayload(token) {
+        var parts = token.trim().split('.');
+        if (parts.length !== 3) throw new Error(failMessages[Math.floor(Math.random() * failMessages.length)]);
+        var payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (payload.length % 4) payload += '=';
+        var binary = atob(payload);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        var decoded = new TextDecoder('utf-8').decode(bytes);
+        return JSON.parse(decoded);
+    }
+
+    function formatDisplayName(name) {
+        return name.split(/[._]/).map(function(w) {
+            return w.charAt(0).toUpperCase() + w.slice(1);
+        }).join(' ');
+    }
+
+    function getFirstName(displayName) {
+        return displayName.split(' ')[0];
+    }
+
+    // Same-origin API fetch using credentials (cookie auth — no Bearer token needed)
+    async function apiFetch(path) {
+        var apiUrl = API_URL || window.location.origin;
+        var resp = await fetch(apiUrl + path, {
+            headers: { 'Accept': 'application/json' },
+            credentials: 'include'
+        });
+        if (!resp.ok) return null;
+        return resp;
+    }
+
+    async function fetchUnitCounts() {
+        try {
+            var today = new Date().toISOString().split('T')[0];
+            var base = '/rest/statistical_unit?select=unit_type&used_for_counting=is.true&valid_from=lte.' + today + '&valid_to=gte.' + today + '&limit=0';
+            var luResp = await fetch((API_URL || window.location.origin) + base + '&unit_type=eq.legal_unit', {
+                headers: { 'Accept': 'application/json', 'Prefer': 'count=exact' },
+                credentials: 'include'
+            });
+            var estResp = await fetch((API_URL || window.location.origin) + base + '&unit_type=eq.establishment', {
+                headers: { 'Accept': 'application/json', 'Prefer': 'count=exact' },
+                credentials: 'include'
+            });
+            if (!luResp.ok || !estResp.ok) return null;
+            var luRange = luResp.headers.get('Content-Range') || '';
+            var estRange = estResp.headers.get('Content-Range') || '';
+            return {
+                legal_units: parseInt((luRange.split('/')[1]) || '0') || 0,
+                establishments: parseInt((estRange.split('/')[1]) || '0') || 0
+            };
+        } catch (e) {
+            console.log('fetchUnitCounts error:', e.message);
+            return null;
+        }
+    }
+
+    async function fetchUnitHistory() {
+        var apiUrl = API_URL || window.location.origin;
+        try {
+            var luResp = await fetch(apiUrl + '/rest/statistical_history?select=year,countable_count&unit_type=eq.legal_unit&resolution=eq.year&order=year.asc', {
+                headers: { 'Accept': 'application/json' }, credentials: 'include'
+            });
+            var estResp = await fetch(apiUrl + '/rest/statistical_history?select=year,countable_count&unit_type=eq.establishment&resolution=eq.year&order=year.asc', {
+                headers: { 'Accept': 'application/json' }, credentials: 'include'
+            });
+            if (!luResp.ok) return null;
+            var luData = await luResp.json();
+            var estData = estResp.ok ? await estResp.json() : [];
+            return { legal_units: luData, establishments: estData };
+        } catch (e) { return null; }
+    }
+
+    function drawHistoryChart(canvas, history) {
+        var lu = history.legal_units || [];
+        var est = history.establishments || [];
+        if (lu.length === 0) return;
+
+        var yearSet = {};
+        lu.forEach(function(r) { yearSet[r.year] = true; });
+        est.forEach(function(r) { yearSet[r.year] = true; });
+        var years = Object.keys(yearSet).map(Number).sort(function(a,b) { return a - b; });
+        if (years.length === 0) return;
+
+        var luMap = {};
+        lu.forEach(function(r) { luMap[r.year] = r.countable_count || 0; });
+        var estMap = {};
+        est.forEach(function(r) { estMap[r.year] = r.countable_count || 0; });
+        var hasEst = est.length > 0 && years.some(function(y) { return (estMap[y] || 0) > 0; });
+
+        var dpr = window.devicePixelRatio || 1;
+        var w = 500, h = 180;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+        var ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        var pad = { top: 24, right: 16, bottom: 32, left: 50 };
+        var chartW = w - pad.left - pad.right;
+        var chartH = h - pad.top - pad.bottom;
+
+        var maxVal = 0;
+        years.forEach(function(y) {
+            var total = (luMap[y] || 0) + (hasEst ? (estMap[y] || 0) : 0);
+            if (total > maxVal) maxVal = total;
+        });
+        if (maxVal === 0) maxVal = 1;
+
+        var barGroupW = chartW / years.length;
+        var barW = hasEst ? barGroupW * 0.35 : barGroupW * 0.6;
+        var gap = hasEst ? barGroupW * 0.05 : 0;
+
+        ctx.font = 'bold 11px Arial';
+        ctx.fillStyle = '#333';
+        ctx.textAlign = 'center';
+        ctx.fillText('Countable units by year', w / 2, 14);
+
+        ctx.strokeStyle = '#e0e0e0';
+        ctx.lineWidth = 0.5;
+        for (var i = 0; i <= 4; i++) {
+            var yVal = Math.round(maxVal * i / 4);
+            var yPos = pad.top + chartH - (chartH * i / 4);
+            ctx.beginPath(); ctx.moveTo(pad.left, yPos); ctx.lineTo(w - pad.right, yPos); ctx.stroke();
+            ctx.font = '9px Arial'; ctx.fillStyle = '#888'; ctx.textAlign = 'right';
+            ctx.fillText(yVal.toLocaleString(), pad.left - 4, yPos + 3);
+        }
+
+        var luColor = '#2ecc71';
+        var estColor = '#5b9bd5';
+        years.forEach(function(y, idx) {
+            var x0 = pad.left + idx * barGroupW;
+            var luVal = luMap[y] || 0;
+            var luH = (luVal / maxVal) * chartH;
+            var luX = hasEst ? x0 + (barGroupW - 2 * barW - gap) / 2 : x0 + (barGroupW - barW) / 2;
+            ctx.fillStyle = luColor;
+            ctx.fillRect(luX, pad.top + chartH - luH, barW, luH);
+            if (hasEst) {
+                var estVal = estMap[y] || 0;
+                var estH = (estVal / maxVal) * chartH;
+                ctx.fillStyle = estColor;
+                ctx.fillRect(luX + barW + gap, pad.top + chartH - estH, barW, estH);
+            }
+            ctx.font = '9px Arial'; ctx.fillStyle = '#555'; ctx.textAlign = 'center';
+            ctx.fillText(String(y), x0 + barGroupW / 2, pad.top + chartH + 14);
+        });
+
+        var legendY = h - 6;
+        ctx.font = '9px Arial';
+        ctx.fillStyle = luColor;
+        ctx.fillRect(w / 2 - (hasEst ? 100 : 40), legendY - 7, 8, 8);
+        ctx.fillStyle = '#555'; ctx.textAlign = 'left';
+        ctx.fillText('Legal units', w / 2 - (hasEst ? 90 : 30), legendY);
+        if (hasEst) {
+            ctx.fillStyle = estColor;
+            ctx.fillRect(w / 2 + 10, legendY - 7, 8, 8);
+            ctx.fillStyle = '#555';
+            ctx.fillText('Establishments', w / 2 + 22, legendY);
+        }
+        canvas.style.display = 'block';
+    }
+
+    function updateExamState() {
+        var boxes = document.querySelectorAll('.exam-q');
+        var allChecked = true;
+        for (var i = 0; i < boxes.length; i++) { if (!boxes[i].checked) allChecked = false; }
+        document.getElementById('apikey').disabled = !allChecked;
+        document.getElementById('apikey').style.opacity = allChecked ? '1' : '0.4';
+        document.getElementById('gen-btn').disabled = !allChecked;
+        document.getElementById('gen-btn').style.opacity = allChecked ? '1' : '0.4';
+    }
+
+    document.querySelectorAll('.exam-q').forEach(function(cb) {
+        cb.addEventListener('click', updateExamState);
+    });
+
+    window.generateCertificate = async function() {
+        var key = document.getElementById('apikey').value.trim();
+        var errorEl = document.getElementById('error');
+        var examError = document.getElementById('exam-error');
+        errorEl.textContent = '';
+        examError.textContent = '';
+
+        // Validate exam
+        var boxes = document.querySelectorAll('.exam-q');
+        var allChecked = true;
+        for (var i = 0; i < boxes.length; i++) { if (!boxes[i].checked) allChecked = false; }
+        if (!allChecked) {
+            examError.textContent = 'Please answer all exam questions before generating your certificate.';
+            return;
+        }
+        if (!key) { errorEl.textContent = 'Please paste your API key.'; return; }
+
+        // Validate JWT only — no API call needed for auth
+        try {
+            var payload = decodeJwtPayload(key);
+        } catch (e) {
+            errorEl.textContent = e.message || failMessages[Math.floor(Math.random() * failMessages.length)];
+            return;
+        }
+
+        var name = payload.display_name || payload.email || payload.role;
+        if (!name) {
+            errorEl.textContent = failMessages[Math.floor(Math.random() * failMessages.length)];
+            return;
+        }
+        if (payload.exp && payload.exp * 1000 < Date.now()) {
+            errorEl.textContent = 'This API key has expired. Please request a new key from your Statbus administrator.';
+            return;
+        }
+
+        var displayName = formatDisplayName(name);
+        document.getElementById('cert-name').textContent = displayName;
+
+        var today = new Date();
+        document.getElementById('cert-date').textContent = today.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+        // Fetch unit counts using same-origin credentials (already logged in)
+        var advancedEl = document.getElementById('cert-advanced');
+        advancedEl.style.display = 'none';
+        advancedEl.textContent = '';
+
+        var counts = await fetchUnitCounts();
+        var lu = counts ? counts.legal_units : 0;
+        var tier = lu >= 500 ? 'gold' : lu >= 50 ? 'silver' : lu > 0 ? 'bronze' : 'none';
+        var tierColors = {
+            gold:   { border: '#c9a84c', inner: '#e2cc7e', outer: '#a08530' },
+            silver: { border: '#a0a0a0', inner: '#c0c0c0', outer: '#808080' },
+            bronze: { border: '#cd7f32', inner: '#daa06d', outer: '#a0622a' },
+            none:   { border: '#1a3a6b', inner: '#3a5a8b', outer: '#0a2a5b' }
+        };
+        var tc = tierColors[tier];
+        var certPage = document.querySelector('.cert-page');
+        certPage.style.borderColor = tc.outer;
+        certPage.style.setProperty('--cert-inner-border', tc.border);
+        certPage.style.setProperty('--cert-outer-trim', tc.inner);
+
+        var firstName = getFirstName(displayName);
+        var hostName = (API_URL || window.location.origin).replace(/^https?:\/\//, '');
+        var isLive = !hostName.endsWith('.statbus.org') || hostName === 'no.statbus.org';
+        var stars = isLive ? ' &#9733;&#9733;&#9733;&#9733;' : '';
+        if (lu > 0) {
+            var tierLabel = tier === 'gold' ? 'Gold' : tier === 'silver' ? 'Silver' : 'Bronze';
+            var html = '<strong>' + firstName + '</strong>' +
+                ' has obtained a <strong>' + tierLabel + '</strong>' + stars + ' Statbus skill certificate' +
+                ' and shown outstanding motivation to ensure Statbus (' + hostName + ')' +
+                ' is loaded with ' + counts.legal_units.toLocaleString() + ' legal units';
+            if (counts.establishments > 0) html += ' and ' + counts.establishments.toLocaleString() + ' establishments';
+            html += '.';
+            advancedEl.innerHTML = html;
+            advancedEl.style.display = 'block';
+        } else {
+            advancedEl.innerHTML = '<strong>' + firstName + '</strong> can improve this certificate by loading units into Statbus (' + hostName + ').';
+            advancedEl.style.display = 'block';
+        }
+
+        // History chart
+        var chartCanvas = document.getElementById('cert-chart');
+        chartCanvas.style.display = 'none';
+        var history = await fetchUnitHistory();
+        if (history) drawHistoryChart(chartCanvas, history);
+
+        document.getElementById('cert-valid-year').textContent = today.getFullYear() + 1;
+        document.getElementById('certificate').style.display = 'block';
+        document.getElementById('exam-card').style.display = 'none';
+        document.getElementById('certificate').scrollIntoView({ behavior: 'smooth' });
+
+        // --- Certificate logging (comment out to disable) ---
+        try {
+            fetch('https://script.google.com/macros/s/AKfycbzigTxbf6S2LEojJEkclygPS7v84cyjKp0hf9W7PE54y7sO8oNXsugYgC4_bUYFDYOYeg/exec', {
+                method: 'POST', mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify({
+                    timestamp: new Date().toISOString(),
+                    name: displayName,
+                    domain: hostName,
+                    email: payload.email || '',
+                    role: payload.statbus_role || '',
+                    legal_units: counts ? counts.legal_units : 'err',
+                    establishments: counts ? counts.establishments : 'err',
+                    tier: tier
+                })
+            });
+        } catch (e) { /* best-effort */ }
+        // --- End certificate logging ---
+    };
+}
+</script>
+</body>
+</html>
