@@ -10,7 +10,10 @@ postgrestImage: ""              # required: written by sb k8s seal from docker-c
 dockerHubRegistry: ""           # optional mirror for docker.io images (PostgREST), e.g. harbor.example.org/dockerhub
 registry: ghcr.io/statisticsnorway
 imagePullPolicy: IfNotPresent
-imagePullSecrets: []            # names of docker-registry Secrets for a private site registry
+imagePullSecrets: []
+# ConfigMap holding the site registry's CA certificate (key ca.crt), when
+# it is not publicly trusted: the upgrader checks images there.
+registryCA: ""            # names of docker-registry Secrets for a private site registry
 # AppArmor profile type for every StatBus pod: the container runtime's
 # profile (RuntimeDefault). Unconfined lets the node's path-attached
 # profiles confine programs instead; set it only to diagnose.

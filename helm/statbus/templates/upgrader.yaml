@@ -69,6 +69,9 @@ spec:
             - {name: DOCKER_PSQL, value: "0"}
             - {name: STATBUS_DB_HOST, value: db}
             - {name: STATBUS_DB_PORT, value: "5432"}
+            {{- if $.Values.registryCA }}
+            - {name: SSL_CERT_DIR, value: "/etc/ssl/certs:/registry-ca"}
+            {{- end }}
             {{- include "statbus.egressEnv" $ | nindent 12 }}
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
@@ -80,6 +83,9 @@ spec:
             # The site registry's login (first imagePullSecret), as Docker's
             # config file: the upgrader checks the target's images there.
             - {name: registry-auth, mountPath: /home/statbus/.docker/config.json, subPath: .dockerconfigjson, readOnly: true}
+            {{- end }}
+            {{- if $.Values.registryCA }}
+            - {name: registry-ca, mountPath: /registry-ca, readOnly: true}
             {{- end }}
       volumes:
         - name: data
@@ -93,6 +99,11 @@ spec:
         {{- with $.Values.imagePullSecrets }}
         - name: registry-auth
           secret: {secretName: {{ first . }}}
+        {{- end }}
+        {{- with $.Values.registryCA }}
+        # The site registry's CA, trusted beside the system's (SSL_CERT_DIR).
+        - name: registry-ca
+          configMap: {name: {{ . }}}
         {{- end }}
 {{- end }}
 {{- end }}
