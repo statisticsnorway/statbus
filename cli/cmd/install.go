@@ -316,6 +316,9 @@ install NEVER changes which version is on disk. To change the version:
 
   curl -fsSL https://statbus.org/install.sh | bash`,
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if onKubernetes() {
+			return runK8sInstall()
+		}
 		err := runInstall()
 		if err != nil {
 			reportInstallFailure(cmd.ErrOrStderr(), err)

@@ -207,3 +207,10 @@ func (d *Service) returnToSource(previousVersion string, progress *ProgressLog) 
 	progress.Write("Returning the site to the source version %s (%s) ...", ShortForDisplay(sha), resolved)
 	return r.ReturnToSource(context.Background(), sha)
 }
+
+// Keeps is keeps for callers outside the package (the install ladder's
+// crash recovery): whether this host's upgrader runs step for c, logging
+// what keeps it instead when it does not.
+func (d *Service) Keeps(c Concern, step string) bool {
+	return d.keeps(c, step)
+}
