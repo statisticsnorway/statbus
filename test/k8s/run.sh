@@ -219,7 +219,7 @@ failed-migration)
     # migrate Job's log must show it got that far, or the gate proves only
     # a version rollback, not the snapshot restore.
     { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
-    [ "$(upgrade_state "$to")" = failed ] || fail "upgrade row is $(upgrade_state "$to"), want failed (rolled back)"
+    [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back (rollback finished: rolled_back_at set, see the state CHECK on public.upgrade)"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -234,7 +234,7 @@ killed-during-rollback)
     kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
     say "killed the upgrader pod as its rollback started"
     [ "$(wait_settled)" = settled ] || fail "rollback did not settle"
-    [ "$(upgrade_state "$to")" = failed ] || fail "upgrade row is $(upgrade_state "$to"), want failed (rolled back)"
+    [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back (rollback finished: rolled_back_at set, see the state CHECK on public.upgrade)"
     services_stayed_off || fail "app/worker ran before the source upgrader: $(cat "$log.services")"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
