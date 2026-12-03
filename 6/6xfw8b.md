@@ -41,5 +41,8 @@ Related: job clone (with settings / with upload), Advanced: Create and update vs
 
 
 Jørgen H. Fjeld set assignee ["piglet"] here at 2026-12-03T13:06:48Z (commit b0a6ac5a4ce6 "hug task set 6xfw8b"); the board had ["fixids"]; kept ["fixids"]
+
+
+Plan sent to hibiscus 2026-12-03 13:07 for owner approval. Findings: Empty clears never deletes external_ident (helper_process_external_idents MERGE skips empty cells); unit_notes has no import column today.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
