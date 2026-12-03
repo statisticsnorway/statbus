@@ -1,0 +1,24 @@
+# Applied by the CLUSTER administrator (namespace argocd): point Argo CD at
+# the StatBus site repository (doc/kubernetes-install.md, Install step 4).
+# A namespace-only site administrator cannot create these. Replace:
+#   @REPO_URL@   the site repository's SSH URL as the cluster reaches it
+#   @NAMESPACE@  the site namespace
+# and create the repository credentials beside it (deploy key, read access
+# is enough for Argo CD):
+#   kubectl -n argocd create secret generic repo-statbus-site \
+#     --from-literal=type=git --from-literal=url=@REPO_URL@ \
+#     --from-file=sshPrivateKey=deploy_key
+#   kubectl -n argocd label secret repo-statbus-site argocd.argoproj.io/secret-type=repository
+# and add the Git host's key line to ConfigMap argocd-ssh-known-hosts-cm.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: statbus, namespace: argocd}
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: "@NAMESPACE@"}
+  source:
+    repoURL: "@REPO_URL@"
+    targetRevision: main
+    path: chart
+    helm: {releaseName: statbus, valueFiles: [../values-site.yaml]}
+  syncPolicy: {automated: {prune: false, selfHeal: true}}
