@@ -40,5 +40,6 @@ Related: job clone (with settings / with upload), Advanced: Create and update vs
 ## Notes
 
 
+Jørgen H. Fjeld set assignee ["piglet"] here at 2026-12-03T13:06:48Z (commit b0a6ac5a4ce6 "hug task set 6xfw8b"); the board had ["fixids"]; kept ["fixids"]
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
