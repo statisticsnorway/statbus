@@ -32,12 +32,13 @@ Dev job 18 (Clone of job #17), 'Stopped by jorgen, 0 rows imported'. Indicator: 
 ## Depends on
 
 ## Acceptance
-- [ ] After cancelling a running import, the Import button's running indicator clears within the page's normal refresh, without reload
+- [x] After cancelling a running import, the Import button's running indicator clears within the page's normal refresh, without reload
 - [ ] The job list row of a cancelled job links to its data page, as finished jobs do
 - [ ] UI and messages say Cancel / Cancelled by <name>, <n> rows imported; no Stop or Start wording remains; Clone is offered; checked in Chromium and Firefox (screenshots)
 
 ## Notes
 
 
+check 1: cce68e731: import_job_stop calls worker.notify_is_importing_stop. Repro on master: nav Import still border-yellow 15s after stop (tmp/gvbvh2-repro-list-chromium.png, tmp/journal.md). After: e2e import-job-cancel asserts data-nav-running=false without reload, Chromium+Firefox pass (tmp/gvbvh2-e2e.log); SQL 455.1b hears {is_importing:false}; tmp/gvbvh2-notify-check.sql gives 0 notifications before, 1 after.
 ## History
 - 2026-12-03T11:07 todo -> doing/active (take)
