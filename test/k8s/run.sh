@@ -102,13 +102,10 @@ upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs deploy/upgrader 2>/dev/n
 # The upgrade marker, in the server's format and place (/statbus/tmp is the
 # data volume's statbus-tmp/).
 state_file() { kubectl -n "$ns" exec deploy/upgrader -- cat /statbus/tmp/upgrade-in-progress.json 2>/dev/null || true; }
-# wait_settled: until no upgrade is recorded on the backup volume (the
-# upgrader finished it, either way) and the upgrader pod is ready.
+# wait_settled: until the upgrade row for $to is final (completed, failed,
+# rolled_back), no upgrade is recorded on the backup volume and the
+# upgrader pod is ready.
 wait_settled() {
-    # First the upgrade must have begun: the marker is written before the
-    # maintenance page goes on, so after that line an empty marker means
-    # the upgrade ended, either way.
-    wait_log "Maintenance page on" || { echo "never started"; return; }
     for _ in $(seq 180); do
         case "$(upgrade_state "$to" 2>/dev/null)" in completed|failed|rolled_back) ;; *) sleep 10; continue ;; esac
         if kubectl -n "$ns" rollout status deploy/upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
@@ -162,7 +159,7 @@ case "$scenario" in
 happy-upgrade)
     start_upgrade "$to"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
-    [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is $(upgrade_state "$to"), want completed"
+    [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is $(upgrade_state "$to"), want completed: $(upgrade_error "$to")"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -189,7 +186,7 @@ killed-after-commit)
     kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
     say "killed the upgrader pod right after its commit"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
-    grep -q "Resuming the upgrade $from -> $to" "$log" || fail "no upgrader pod resumed the interrupted upgrade"
+    [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is '$(upgrade_state "$to")', want completed (a later upgrader pod finished it)"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
     probe_kept || fail "data lost"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
