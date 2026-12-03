@@ -1,0 +1,32 @@
+---
+id: yebzac
+title: "Parallel SQL tests race on ALTER ROLE in setup"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzx"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+./dev.sh test fast never fails with 'tuple concurrently updated' from test/setup.sql run by parallel tests.
+
+## Purpose
+122_crash_recovery failed once in a fast run (mizaru, 2026-12-03, yzga6e) on setup.sql ALTER ROLE and passed alone; an intermittent suite failure hides real ones and trains people to rerun.
+
+## Principle
+Diagnose, never dismiss as flaky: reproduce the race, find the concurrent writers of pg_authid, fix the cause (serialize or make setup idempotent without catalog writes) rather than retrying.
+
+## Details
+Error: tuple concurrently updated, from ALTER ROLE in test/setup.sql under parallel ./dev.sh test fast. Log in ~/ssb/statbus_e/tmp (mizaru).
+
+## Depends on
+
+## Acceptance
+- [ ] A reproduction (looped parallel runs) shows the failure before the fix and none in the same loop after
+
+## Notes
