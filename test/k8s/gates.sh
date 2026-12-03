@@ -38,8 +38,25 @@ endstate() {
   [ -n "$(psqlc "select 1 from pg_db_role_setting s join pg_database d on d.oid=s.setdatabase where d.datname=current_database() and s.setrole=0 and 'default_transaction_read_only=on'=any(s.setconfig)")" ] && why="$why database read-only;"
   kubectl -n statbus get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}x{{end}}{{end}}' 2>/dev/null | grep -q x && why="$why maintenance on;"
   for s in app worker rest; do [ "$(kubectl -n statbus get deploy $s -o jsonpath='{.status.readyReplicas}')" = 1 ] || why="$why $s not serving;"; done
+  [ -n "${K8S_GATE_AIRGAP:-}" ] && why="$why$(airgap)"
   echo "$why"
 }
+# K8S_GATE_AIRGAP=1 runs the gates at air-gap level 1 (wmjjy4): the node's
+# own outbound HTTP(S) is blocked (ops/k8s/zot-up.sh firewall on) and every
+# pod runs an image pulled through the site's registry mirror.
+# airgap: why the site is not at level 1 ("" when it is).
+airgap() {
+  local why="" reg=${STATBUS_REGISTRY%%/*}
+  [ "$(ssh -o BatchMode=yes root@$K8S_BOX_IP 'iptables -S OUTPUT' 2>/dev/null | grep -c 'dports 80,443.*REJECT')" -ge 1 ] || why=" node firewall off;"
+  off=$(kubectl -n statbus get pods -o jsonpath='{range .items[*]}{.metadata.name}={.status.containerStatuses[0].imageID}{"\n"}{end}' | grep -v "=$reg/" | tr '\n' ' ')
+  [ -n "$off" ] && why="$why images not from the mirror $reg: $off;"
+  echo "$why"
+}
+if [ -n "${K8S_GATE_AIRGAP:-}" ]; then
+  [ -n "${STATBUS_REGISTRY:-}" ] && grep -q '^registry:' $R/values-site.yaml || { echo "air-gap level 1: REFUSED, $fl's site has no registry mirror (STATBUS_REGISTRY, values registry:)" >> $sum; exit 1; }
+  ops/k8s/zot-up.sh $fl firewall on >/dev/null 2>&1
+  echo "air-gap level 1: node outbound 80/443 blocked, images only through ${STATBUS_REGISTRY%%/*}" >> $sum
+fi
 # clean <label>: put the site back to the clean state; every action is logged under <label>.
 clean() {
   m=$(kubectl -n statbus exec deploy/upgrader -c upgrader -- cat /statbus/tmp/upgrade-in-progress.json 2>/dev/null | tr -d '\n' | cut -c1-200)
