@@ -1,7 +1,7 @@
 ---
 id: yzga6e
 title: "Held-back warning rows are not marked as errors"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["held-back"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T10:16"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-03T10:36"
 ---
 
 ## Goal
@@ -47,5 +46,7 @@ check 3: 461 Part B: down migration then a job under released code (skip/error),
 check 4: Red on master (tmp/test-461-red.log: W01 state error, action skip; 'hold' invalid). Green after; fast suite: only expected diffs + 122 'tuple concurrently updated' in setup.sql ALTER ROLE race (passes alone, pre-existing). Chromium+Firefox: tmp/yzga6e-page.mjs, screenshots tmp/yzga6e-*-held-back.png.
 landed e53e50a on master 2026-12-03: import: review holds back warning rows with action hold, not state error…
 Pushed e53e50a03. CI: app build & lint success; images, Go test, harness in progress at report time. Pre-existing race seen once in fast suite: 122_crash_recovery setup.sql ALTER ROLE 'tuple concurrently updated' under parallel tests (passes alone).
+Reflection (open, 2026-12-03, mizaru): Check 1 offered 'State or Action' and check 2 said 'finishes as before'; the hold choice needed the CHECK chk_batch_seq_state_action on every data table, which the details did not name. Instructions otherwise guided well.
 ## History
 - 2026-12-03T10:16 todo -> doing/active (take)
+- 2026-12-03T10:36 doing/active -> done (done); was doing_since: 2026-12-03T10:16
