@@ -167,18 +167,21 @@ happy-upgrade)
     pass "runs $to, data kept, serving"
     ;;
 missing-images)
+    # As on a server, a version without published images is held: the row
+    # stays scheduled with its images 'building' (the upgrader looks each
+    # discovery cycle) and nothing is claimed, so the site keeps running.
     start_upgrade "$to" || true
-    for _ in $(seq 60); do
-        case "$(upgrade_state "$to")" in failed|"") ;; *) sleep 5; continue ;; esac
-        break
-    done
-    [ "$(upgrade_state "$to")" = failed ] || fail "upgrade row is '$(upgrade_state "$to")', want failed (refused)"
-    upgrade_error "$to" | grep -q "does not exist" || fail "refused for another reason than the missing images: $(upgrade_error "$to")"
+    wait_log "images still building" || fail "the upgrader never looked at the images of $to"
+    sleep 60
+    [ "$(upgrade_state "$to")" = scheduled ] || fail "upgrade row is '$(upgrade_state "$to")', want scheduled (held for images): $(upgrade_error "$to")"
+    [ "$(db "select docker_images_status from public.upgrade where left(commit_sha, 8) = '${to:0:8}' order by id desc limit 1")" = building ] || fail "images of $to not 'building'"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from unchanged"
-    [ -z "$(maintenance_key)" ] || fail "maintenance page on after a refusal"
-    [ -z "$(state_file)" ] || fail "an upgrade is recorded after a refusal"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page on while held"
+    [ -z "$(state_file)" ] || fail "an upgrade is recorded while held"
     probe_kept || fail "data changed"
-    pass "refused at preflight, site untouched"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    kubectl -n "$ns" exec deploy/upgrader -- sb upgrade dismiss "$(git -C "$root" rev-parse "$to")" >> "$log" 2>&1 || true
+    pass "held for its images, site untouched"
     ;;
 killed-after-commit)
     start_upgrade "$to"
