@@ -16,13 +16,13 @@ updated: 2026-12-03
 A stop signal during the rollback tail leaves a marker the next upgrader resumes from, not a terminal hold.
 
 ## Purpose
-On Kubernetes the upgrader pod is deleted routinely (drain, sync, eviction). Today one delete during rollback leaves the site in maintenance with sb install as the only way out. Docker: systemctl stop/restart in the same window takes the same path, because service.go signal.NotifyContext cancels ctx.
+Kubernetes deletes the upgrader pod routinely (drain, sync, eviction), and servers restart their service; one such stop during a rollback must not leave a site in maintenance with sb install as the only way out.
 
 ## Principle
 A cancelled context is not evidence about the database. Record a failure only on an observed failure. Do not add a k8s-only branch to the ladder.
 
 ## Details
-Walk (tmp/journal-k8s-walk.md, flux, 13:45, c1b7dx): upgrade 26 18a89862->afed350d (failing-migration fixture). The restore finished ok (0.1s), then the pod was deleted. 1-4 s later, restoreAndFinalize -> startRollbackDatabaseOnly -> StartDatabaseRouteServingMustBeStopped returned a ctx-cancel error; holdRollbackRestoreFailure wrote phase rollback-restore-failed with ROLLBACK_FAILED_DB_RESTORE. The successor pod saw the marker and held (No serving containers were started). Since 59406c183 the k8s await error wraps context.Canceled ('stopped while waiting'), so errors.Is(err, context.Canceled) can tell a stop from a failure. Related: 1395y7 (sb install dead-ends on a held rollback-restore-failed marker).
+Mechanism: service.go signal.NotifyContext cancels ctx on SIGTERM on both platforms (Docker: systemctl stop/restart in the same window). Walk (tmp/journal-k8s-walk.md, flux, 13:45, c1b7dx): upgrade 26 18a89862->afed350d (failing-migration fixture). The restore finished ok (0.1s), then the pod was deleted. 1-4 s later, restoreAndFinalize -> startRollbackDatabaseOnly -> StartDatabaseRouteServingMustBeStopped returned a ctx-cancel error; holdRollbackRestoreFailure wrote phase rollback-restore-failed with ROLLBACK_FAILED_DB_RESTORE. The successor pod saw the marker and held. Since 59406c183 the k8s await error wraps context.Canceled ('stopped while waiting'), so errors.Is(err, context.Canceled) can tell a stop from a failure. Related: 1395y7.
 
 ## Depends on
 
