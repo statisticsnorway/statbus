@@ -1,15 +1,20 @@
 ---
 id: 1j6hhw
 title: "Shipped rows are locked in the admin list editors"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["shipped-lock-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T10:52"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts
 - [ ] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
 
 ## Notes
+
+
+## History
+- 2026-12-03T10:52 todo -> doing/active (take)
