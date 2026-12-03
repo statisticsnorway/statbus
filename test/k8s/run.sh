@@ -181,7 +181,8 @@ missing-images)
     [ -z "$(state_file)" ] || fail "an upgrade is recorded while held"
     probe_kept || fail "data changed"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
-    kubectl -n "$ns" exec deploy/upgrader -- sb upgrade dismiss "$(git -C "$root" rev-parse "$to")" >> "$log" 2>&1 || true
+    # Unschedule as the admin UI does, so the next scenario starts clean.
+    db "update public.upgrade set state = 'available', scheduled_at = null where state = 'scheduled'" >/dev/null
     pass "held for its images, site untouched"
     ;;
 killed-after-commit)
