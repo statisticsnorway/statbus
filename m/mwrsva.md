@@ -1,7 +1,7 @@
 ---
 id: mwrsva
 title: "Recreate upgrade serves a stale API schema and takes 19 minutes"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["rabbit"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzz3"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T00:43"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
+done_at: "2026-12-03T10:20"
 ---
 
 ## Goal
@@ -45,6 +44,8 @@ Rebased onto df0450e66: 9241ada2d, f7f12591b, plus c202aa16b adding on-demand sc
 tigress 10:15: carry fix on mwrsva-recreate (9f38df563 dbdump/carry.go + service.go recreate arm; b7aa776e2 tip). Hand (statbus_b/tmp/mwrsva-lxd-interactive.log): table set confirmed = public.upgrade, upgrade_state_log, system_info (merged by key); fix rc.04->1f0e20bc recreate: copy-out, recreate+restore 40s, row completed, upgrader active, flag and carry file gone, state log intact, install_last_* kept, auth 200. Scripted LXD (run-forks): RED 12446774 (df0450e6+scenarios) FAIL '✗ row ... is ? after 900s' (row lost, server build); GREEN same-sha b7aa776e PASS 136s (recreate 94s); GREEN cross rc.02->b7aa776e PASS 193s (recreate 126s). Logs statbus_b/tmp/mwrsva-lxd-{red,green-same-sha,green-cross}-scenario.log. Host clean.
 Rebased onto master and pushed as f544f96ff (6 commits, 9e14718bb..f544f96ff). go test ./internal/dbdump ./internal/upgrade pass after rebase. LXD evidence (tigress): red 12446774b FAIL row lost after 900s; green same-sha PASS 136s; cross from rc.02 PASS 193s. Ships in v2026.12.2-rc.05.
 check 1: f544f96ff on master. LXD scenario 0-recreate-same-sha: red at 12446774b FAIL (row lost after 900s, server build); green at b7aa776e2 PASS 136s, recreate step 94s, auth_status 200, upgrade row completed. Cross rc.02 -> b7aa776e2 PASS 193s. Root cause in notes (server build in create-db; no NOTIFY pgrst after seed restore; upgrade rows lost with the old database).
+Reflection (open, 2026-12-03, hibiscus): The task named only the stale API and build time; the lost upgrade row surfaced only in the scripted LXD run. Nothing in the instructions misled.
 ## History
 - 2026-12-03T00:43 todo -> doing/active (take)
 - 2026-12-03T07:27 handed to rabbit: dromedary's session went silent (last seen 2026-12-01 10:33)
+- 2026-12-03T10:20 doing/active -> done (done); was doing_since: 2026-12-03T00:43
