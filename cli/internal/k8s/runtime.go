@@ -303,10 +303,20 @@ func (g *GitRuntime) ensureClone() error {
 // waits until the site answers accordingly. The note stays on the page the
 // chart renders; the ConfigMap only switches it.
 func (g *GitRuntime) SetMaintenance(on bool, _ string) error {
+	state := map[bool]string{true: "on", false: "off"}[on]
+	// The kubelet applies a changed ConfigMap to the proxy within about a
+	// minute; this line says what the wait is for.
+	g.logf("Waiting: maintenance %s: the site answers accordingly once the kubelet applies the ConfigMap (up to about a minute)", state)
+	start := time.Now()
+	set := g.Maint.Off
 	if on {
-		return g.Maint.On()
+		set = g.Maint.On
 	}
-	return g.Maint.Off()
+	if err := set(); err != nil {
+		return err
+	}
+	g.logf("Applied: maintenance %s (%s)", state, time.Since(start).Round(time.Second))
+	return nil
 }
 
 // DataPaths are the data volume's pgdata/ and the snapshot volume, both
