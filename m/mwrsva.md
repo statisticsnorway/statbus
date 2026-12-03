@@ -40,5 +40,6 @@ Root cause (dromedary, from tmp/ck1crs-recreate-upgrade-progress.log + dev.sh): 
 
 
 dromedary: fix on branch mwrsva-recreate 258ce7f46 (images dispatched, run 47006726216): upgrader --recreate runs ./dev.sh recreate-database-from-images (create-db-from-images never builds; create-db = build + create-db-from-images for developers); seed restore (cli/cmd/seed.go) sends NOTIFY pgrst reload config/schema. Box test: tmp/mwrsva-0-recreate-same-sha.sh, red at master 025426cf, green at 258ce7f46, via tmp/mwrsva-run-both.sh.
+Branch mwrsva-recreate fc284952: recreate runs ./dev.sh recreate-database-from-images (no server build); seed restore normalizes sequences then reloadPostgrest. Unit TestRecreateRunsOnThePulledImages red tmp/mwrsva-unit-red.log, green; livedb TestMwrsvaSeedRestoreReloadsPostgrest red tmp/mwrsva-livedb-red.log, green tmp/mwrsva-livedb-green.log. go test ./internal/upgrade and ./cmd pass (TestTypedComposeAuthorityGate needed the literal ./dev.sh executable). Images run 47025513560. Box red/green queued (tmp/mwrsva-run-both.sh) waiting for a Hetzner IP slot.
 ## History
 - 2026-12-03T00:43 todo -> doing/active (take)
