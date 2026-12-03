@@ -36,6 +36,19 @@
 #                                       write access); writes STATBUS_SITE_*
 #                                       to the env file for ops/k8s/site-up.sh
 #   ops/k8s-box.sh <argo|flux> down     delete it (billing stops)
+#   ops/k8s-box.sh <argo|flux> hold ID | release ID
+#                                       mark a job active on the box (a file
+#                                       under /root/k8s-active), so reap
+#                                       leaves it alone; release on exit
+#   ops/k8s-box.sh <argo|flux> reap     delete the box only when it is idle:
+#                                       no held job and no use for
+#                                       K8S_BOX_IDLE_S (default 3 hours, as
+#                                       the LXD fleet reaper). Use is the
+#                                       /root/last-k8s-activity stamp that
+#                                       env, ssh, hold and release refresh.
+#                                       Holds older than 8 hours count as
+#                                       left by a killed job and are swept.
+#                                       Exit 42 means 'not idle yet'.
 #   ops/k8s-box.sh <argo|flux> status   address, versions, cluster state
 #
 # Secrets: tmp/<name>/age.key (kept across rebuild and down, reused by up),
@@ -105,6 +118,12 @@ ip_of() { jq -er '.public_net.ipv4.ip' <<<"$1"; }
 require_ours() {
     [ "$(jq -r '.labels["statbus-purpose"] // empty' <<<"$1")" = k8s-box ] \
         || { echo "REFUSE: server '$name' exists but is not labelled $label" >&2; exit 1; }
+}
+
+# The box's last-use stamp, read by reap. Every way a person or script starts
+# using the box (env, ssh, hold, release) refreshes it.
+touch_activity() {
+    ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$1" 'date +%s > /root/last-k8s-activity' >/dev/null
 }
 
 require_server() {
@@ -449,6 +468,7 @@ git)
     ;;
 ssh)
     require_server
+    touch_activity "$ip"
     exec ssh -t "root@$ip"
     ;;
 ui)
@@ -481,7 +501,38 @@ env)
     require_server
     [ -f "$env_file" ] || save_secrets "$ip" >/dev/null
     tunnel_up "$ip" >&2
+    touch_activity "$ip"
     cat "$env_file"
+    ;;
+hold|release)
+    job=${3:?Usage: ops/k8s-box.sh $flavour $cmd JOB_ID}
+    [[ "$job" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Job id may hold only letters, digits, . _ -" >&2; exit 2; }
+    require_server
+    if [ "$cmd" = hold ]; then
+        ssh -o BatchMode=yes "root@$ip" "mkdir -p /root/k8s-active && touch /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
+    else
+        ssh -o BatchMode=yes "root@$ip" "rm -f /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
+    fi
+    ;;
+reap)
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'; nothing to reap."; exit 0; }
+    require_ours "$server"
+    ip=$(ip_of "$server")
+    idle=${K8S_BOX_IDLE_S:-10800}
+    ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$ip" "IDLE=$idle bash -s" <<'REMOTE'
+set -euo pipefail
+find /root/k8s-active -type f -mmin +480 -print -delete 2>/dev/null | sed 's/^/swept stale hold: /' >&2 || true
+active=$(ls -A /root/k8s-active 2>/dev/null || true)
+[ -z "$active" ] || { echo "REFUSE: jobs hold the box: $active" >&2; exit 42; }
+marker=/root/last-k8s-activity
+[ -f "$marker" ] || { echo 'REFUSE: activity stamp missing' >&2; exit 1; }
+read -r last < "$marker"
+[[ "$last" =~ ^[0-9]+$ ]] || { echo 'REFUSE: invalid activity stamp' >&2; exit 1; }
+now=$(date +%s)
+(( now >= last + IDLE )) || { echo "REFUSE: used $(( (now - last) / 60 )) minutes ago" >&2; exit 42; }
+REMOTE
+    exec "$0" "$flavour" down
     ;;
 rebuild)
     require_server
