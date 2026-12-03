@@ -230,9 +230,12 @@ unsigned-target)
     # server's does (commit signature verification), before any image tag
     # is committed to the site repository.
     start_upgrade "$to" || true
-    sleep 30
-    [ "$(upgrade_state "$to")" != completed ] || fail "an unsigned target was upgraded to"
-    { grep -qi "signature" "$log" || upgrader_logs | grep -qi "signature"; } || fail "no signature refusal in the logs"
+    for _ in $(seq 60); do
+        case "$(upgrade_state "$to")" in failed|"") ;; *) sleep 5; continue ;; esac
+        break
+    done
+    { [ "$(upgrade_state "$to")" = failed ] && upgrade_error "$to" | grep -qi "signature"; } || { grep -qi "signature" "$log" && [ -z "$(upgrade_state "$to")" ]; } \
+        || fail "not refused for its signature: row '$(upgrade_state "$to")' $(upgrade_error "$to")"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from unchanged"
     [ -z "$(maintenance_key)" ] || fail "maintenance page on after a refusal"
     probe_kept || fail "data changed"
