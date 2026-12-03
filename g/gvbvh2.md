@@ -47,3 +47,4 @@ check 3: Menu 'Cancel', page 'Cancel import', confirm says final + clone, badge 
 ## History
 - 2026-12-03T11:07 todo -> doing/active (take)
 - 2026-12-03T11:32 doing/active -> doing/review (review: iwazaru ticked the last own check)
+- 2026-12-03T11:32 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
