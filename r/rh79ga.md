@@ -55,3 +55,4 @@ check 1: Counted run 2026-12-03 20:11-20:37, FROM 863a72af9 (feat/k8s-prototype,
 ## History
 - 2026-12-03T14:51 todo -> doing/active (take)
 - 2026-12-03T20:43 doing/active -> doing/review (review: calf ticked the last own check)
+- 2026-12-03T20:43 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
