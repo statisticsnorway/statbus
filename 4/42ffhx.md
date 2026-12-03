@@ -1,0 +1,33 @@
+---
+id: 42ffhx
+title: "Date error messages name their column and value, not the row"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+Each date error reads as one sentence that starts with its own column and value, as the code and identifier errors do.
+
+## Purpose
+The owner found the date errors repeat what the row already shows (row number, unit name, identifier) and repeat the same text in both cells. He approved this wording on 2026-12-03.
+
+## Principle
+Same style as '<code> is not a region in use. Fix the code…': column and value first, then the reason, then the fix. No row number, name or identifier. Red then green; migration from \sf dumps.
+
+## Details
+Approved wording: birth_date cell 'birth_date 2025-06-01 is on or after death_date 2025-03-01, so the unit never exists. Correct birth_date or death_date.' death_date cell 'death_date 2025-03-01 is on or before birth_date 2025-06-01, so the unit never exists. Correct birth_date or death_date.' future birth 'birth_date 2026-12-03 is after 2026-12-02, the day this import was analysed, so the birth has not happened yet. Correct birth_date.' death after period: death_date cell 'death_date 2026-12-31 is after this row's period, 2025-01-01 to 2025-12-31. A death belongs in the row whose period ends at it. Correct death_date or the period.'; valid_to cell 'valid_to 2025-12-31 ends before death_date 2026-12-31. A death belongs in the row whose period ends at it. Correct death_date or the period.' Current text: import_analyse_date_consistency (doc/db/function). Example data: test slot jobs 46 (legal units) and 47 (establishments), rows 1, 2, 4, 6.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test shows each of the five messages exactly as worded above for legal units and establishments, failing before the change
+- [ ] The job data page shows them in their cells in Chromium and Firefox (screenshots read)
+
+## Notes
