@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 )
@@ -18,6 +19,21 @@ const UpstreamReleaseHost = "github.com:443"
 
 // UpstreamImageHost is where an upgrade downloads its ./sb binary and images.
 const UpstreamImageHost = "ghcr.io:443"
+
+// UpstreamImageRegistryHost is the host:port of the configured image
+// registry: STATBUS_REGISTRY (the chart value registry on a Kubernetes site,
+// its mirror when it has one), else UpstreamImageHost, as on a server.
+func UpstreamImageRegistryHost() string {
+	registry := os.Getenv("STATBUS_REGISTRY")
+	if registry == "" {
+		return UpstreamImageHost
+	}
+	host, _, _ := strings.Cut(registry, "/")
+	if _, _, err := net.SplitHostPort(host); err != nil {
+		host = net.JoinHostPort(host, "443")
+	}
+	return host
+}
 
 // upstreamDialTimeout bounds one reachability probe. A box whose firewall
 // silently drops packets would otherwise wait for the TCP connect timeout of
