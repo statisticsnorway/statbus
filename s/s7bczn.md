@@ -43,3 +43,4 @@ check 1: local commit 1de0804d5: TestReadWorkerWorkReturnsProcessingAnalyticsTas
 ## History
 - 2026-12-03T00:41 todo -> doing/active (take)
 - 2026-12-03T00:42 doing/active -> doing/review (review: dromedary ticked the last own check)
+- 2026-12-03T00:42 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
