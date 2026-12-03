@@ -57,6 +57,15 @@ type Runtime interface {
 	// ImagesPublished reports whether every image the version tagged tag
 	// (its commit_short) runs is published, so a candidate can be offered.
 	ImagesPublished(ctx context.Context, tag string) bool
+
+	// StorageRoot is the directory whose filesystem holds the services'
+	// data (images and volumes), checked against the disk policy before an
+	// upgrade, beside the backup root.
+	StorageRoot(ctx context.Context) (string, error)
+
+	// QuiesceClients stops those of the database's clients (worker, app,
+	// rest) that run and returns the ones it stopped, before migrations.
+	QuiesceClients(ctx context.Context) ([]string, error)
 }
 
 // ObserveQuery selects what Observe reads.

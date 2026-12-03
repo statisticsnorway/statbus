@@ -8308,8 +8308,9 @@ func (d *Service) executeScheduled(ctx context.Context, artifactsChecked ...bool
 	// row, instead of waiting scheduled until the network returns and then
 	// starting by itself long after the person who scheduled it moved on.
 	// A local-channel box builds its own images and needs no internet.
+	// The hosts come from configuration (UpstreamImageRegistryHost).
 	if d.channel != "local" {
-		if err := ProbeUpstream(ctx, UpstreamReleaseHost, UpstreamImageHost); err != nil {
+		if err := ProbeUpstream(ctx, UpstreamReleaseHost, UpstreamImageRegistryHost()); err != nil {
 			d.failScheduledUnreachable(ctx, id, err)
 			return
 		}
@@ -8561,7 +8562,8 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 
 	// Check disk space. Apply the same 20 GB floor and 40 GB recommendation as first install and
 	// post-upgrade fixup to both Docker service data and backup filesystems.
-	dockerRoot, rootErr := diskpolicy.DockerRoot(ctx, d.projDir)
+	// The runtime names where service data lives (Runtime.StorageRoot).
+	dockerRoot, rootErr := d.runtime().StorageRoot(ctx)
 	if rootErr != nil {
 		d.failUpgrade(ctx, id, rootErr.Error(), progress)
 		return rootErr
@@ -11190,7 +11192,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// unconditionally as the natural resume point — no separate
 	// ResumeClients call needed here. db, proxy, caddy stay running
 	// throughout (db is the DDL target).
-	quiescedClients, quiesceErr := compose.QuiesceClients(projDir)
+	quiescedClients, quiesceErr := d.runtime().QuiesceClients(ctx)
 	if quiesceErr != nil {
 		return d.newSbUpgradingFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil,
 			fmt.Sprintf("quiesce clients before migrations: %v (must not proceed with DDL on live services)", quiesceErr), progress)

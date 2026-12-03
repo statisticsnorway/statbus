@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/diskpolicy"
 	"io"
 	"log"
 	"net/http"
@@ -2450,4 +2451,16 @@ func (r dockerRuntime) ImagesPublished(_ context.Context, tag string) bool {
 		}
 	}
 	return true
+}
+
+// StorageRoot is Docker's data root (docker info), where images and volumes
+// live.
+func (r dockerRuntime) StorageRoot(ctx context.Context) (string, error) {
+	return diskpolicy.DockerRoot(ctx, r.projDir)
+}
+
+// QuiesceClients is compose.QuiesceClients: probe and docker compose stop
+// each running client in turn.
+func (r dockerRuntime) QuiesceClients(context.Context) ([]string, error) {
+	return compose.QuiesceClients(r.projDir)
 }
