@@ -2516,3 +2516,6 @@ func (r dockerRuntime) RestoreData(out io.Writer, source string) error {
 
 // InspectServicesCommand: docker compose ps -a lists stopped containers too.
 func (r dockerRuntime) InspectServicesCommand() string { return "docker compose ps -a" }
+
+// InstallCommand: ./sb install in the project directory (installcmd.Local).
+func (r dockerRuntime) InstallCommand() string { return InstallCommand(r.projDir) }

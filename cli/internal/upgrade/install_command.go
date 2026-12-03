@@ -18,7 +18,7 @@ import (
 // latest release. The absolute path makes it work from any directory.
 func InstallCommand(projDir string) string { return installcmd.Local(projDir) }
 
-func (d *Service) installCommand() string { return InstallCommand(d.projDir) }
+func (d *Service) installCommand() string { return d.runtime().InstallCommand() }
 
 // ParkedResumeGuidance is what the operator reads when an upgrade parks: how
 // to fix the cause and resume. A park keeps the database read-only for every

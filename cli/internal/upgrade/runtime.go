@@ -100,6 +100,11 @@ type Runtime interface {
 	// InspectServicesCommand is the command an operator runs to see every
 	// service, stopped ones included, named in recovery guidance.
 	InspectServicesCommand() string
+
+	// InstallCommand is the repair an operator runs after a park or a
+	// failed rollback (sb install, run where the upgrader runs), as recovery
+	// guidance names it.
+	InstallCommand() string
 }
 
 // ObserveQuery selects what Observe reads.
