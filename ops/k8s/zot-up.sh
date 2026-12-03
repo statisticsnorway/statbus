@@ -64,6 +64,7 @@ STATBUS_REGISTRY=$host/ghcr/statisticsnorway
 STATBUS_DOCKERHUB_REGISTRY=$host/dockerhub
 STATBUS_REGISTRY_USER=statbus
 STATBUS_REGISTRY_PASSWORD=$password
+STATBUS_REGISTRY_CA=$ca_dir/ca.crt
 EOT
 mv "$box/env.new" "$box/env"; chmod 600 "$box/env"
 code=$(curl -s --cacert "$ca_dir/ca.crt" -u "statbus:$password" -o /dev/null -w '%{http_code}' "https://$host/v2/")

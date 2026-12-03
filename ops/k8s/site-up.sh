@@ -92,14 +92,16 @@ sed -i.bak '/^appArmorProfile:/d' "$repo/values-site.yaml" && rm -f "$repo/value
 grep -q '^appArmorProfiles:' "$repo/values-site.yaml" || echo 'appArmorProfiles: {db: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
 # A site registry mirror (ops/k8s/zot-up.sh on a test box; a partner's
 # Harbor): STATBUS_REGISTRY, STATBUS_DOCKERHUB_REGISTRY and the pull
-# secret's login STATBUS_REGISTRY_USER/PASSWORD. Unset: ghcr.io and Docker Hub.
-sed -i.bak -E '/^(registry|dockerHubRegistry|imagePullSecrets):/d' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
+# secret's login STATBUS_REGISTRY_USER/PASSWORD, and STATBUS_REGISTRY_CA
+# (its CA file, when not publicly trusted). Unset: ghcr.io and Docker Hub.
+sed -i.bak -E '/^(registry|dockerHubRegistry|imagePullSecrets|registryCA):/d' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
 if [ -n "${STATBUS_REGISTRY:-}" ]; then
     cat >> "$repo/values-site.yaml" <<EOF
 registry: "$STATBUS_REGISTRY"
 dockerHubRegistry: "${STATBUS_DOCKERHUB_REGISTRY:?with STATBUS_REGISTRY}"
 imagePullSecrets: [statbus-registry]
 EOF
+    [ -z "${STATBUS_REGISTRY_CA:-}" ] || echo 'registryCA: statbus-registry-ca' >> "$repo/values-site.yaml"
 fi
 if [ "$flavour" = argo ]; then
     domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
@@ -134,6 +136,8 @@ if [ -n "${STATBUS_REGISTRY:-}" ]; then
     kubectl -n "$ns" create secret docker-registry statbus-registry \
         --docker-server="${STATBUS_REGISTRY%%/*}" --docker-username="$STATBUS_REGISTRY_USER" \
         --docker-password="$STATBUS_REGISTRY_PASSWORD" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    [ -z "${STATBUS_REGISTRY_CA:-}" ] || kubectl -n "$ns" create configmap statbus-registry-ca \
+        --from-file=ca.crt="$STATBUS_REGISTRY_CA" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 fi
 
 if [ "$flavour" = argo ]; then
