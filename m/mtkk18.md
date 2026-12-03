@@ -27,6 +27,8 @@ cli/internal/upgrade/service.go ~5592 runs 'git config gpg.ssh.allowedSignersFil
 ## Depends on
 
 ## Acceptance
-- [ ] After the live-db Go tests run, git config --local --get gpg.ssh.allowedSignersFile in the main checkout is unset and git verify-commit HEAD still passes
+- [x] After the live-db Go tests run, git config --local --get gpg.ssh.allowedSignersFile in the main checkout is unset and git verify-commit HEAD still passes
 
 ## Notes
+
+check 1: Branch mtkk18-signer-config 607f7c2ea (cherry-picked onto upgrade-actor as 5d6ac3426). Red: the new TestDaemonLoadingSignersLeavesTheSharedGitConfigAlone failed with the shared config naming the scratch allowed-signers file. Green after the fix. Full ./dev.sh test-livedb live=0; afterwards git config --local --get gpg.ssh.allowedSignersFile is empty, and git verify-commit HEAD gives Good in statbus_d and statbus_test. Not pushed.
