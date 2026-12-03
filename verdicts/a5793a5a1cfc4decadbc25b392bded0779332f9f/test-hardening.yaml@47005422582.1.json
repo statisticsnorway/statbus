@@ -1,0 +1,10 @@
+{
+  "sha": "a5793a5a1cfc4decadbc25b392bded0779332f9f",
+  "workflow": "test-hardening.yaml",
+  "name": "Test Hardening",
+  "run_id": 47005422582,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/47005422582",
+  "finished_at": "2026-12-03T00:53:44Z"
+}
