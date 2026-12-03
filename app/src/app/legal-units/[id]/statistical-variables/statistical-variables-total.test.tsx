@@ -1,6 +1,7 @@
 /**
- * batabk: a unit's Statistical variables page shows under each own value its Σ total, the line the
- * Links tree shows: "Σ 728" for a sum variable, "Σ 11 = max(11, 11)" when max applies, with the ⓘ.
+ * batabk, 3m95em: a unit's Statistical variables page shows under each own value its Σ total, the line
+ * the Links tree shows: "Σ 728 = 700 + 28" for a legal unit's sum variable, "Σ 11 = max(11, 11)" when
+ * max applies, with the ⓘ; an enterprise's "Σ 728".
  * The legal unit form and the enterprise form render with renderToStaticMarkup (Jest runs in node),
  * their data hooks given by the test.
  */
@@ -102,8 +103,8 @@ describe("a legal unit's Statistical variables", () => {
   it("shows Σ with max(own, establishments) under a max variable", () => {
     expect(text(html)).toContain("Σ11= max(11, 11)");
   });
-  it("shows a plain Σ under a sum variable", () => {
-    expect(text(html)).toMatch(/Σ728(?!=)/);
+  it("shows Σ = own + establishments under a sum variable", () => {
+    expect(text(html)).toContain("Σ728= 700 + 28");
   });
   it("has the ⓘ for each total", () => {
     expect(

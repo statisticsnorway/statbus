@@ -1,8 +1,8 @@
 import { test, expect, rest } from "./fixtures";
 
-// batabk (owner 2026-12-02): a unit's Statistical variables page shows under each own value its Σ
-// total, the line the Links tree shows, with max(own, establishments) only when max applies. The
-// unit is a legal unit with an establishment whose employees (a max variable) are counted.
+// batabk (owner 2026-12-02), 3m95em: a unit's Statistical variables page shows under each own value
+// its Σ total, the line the Links tree shows, with how it was made. The unit is a legal unit with an
+// establishment whose employees (a max variable) are counted.
 test("a legal unit's and its enterprise's Statistical variables show the Σ line the Links tree shows", async ({
   signedIn: page,
 }) => {
@@ -44,9 +44,10 @@ test("a legal unit's and its enterprise's Statistical variables show the Σ line
   });
 });
 
-// A sum variable's total reads plainly, "Σ N" with no formula. It runs on a legal unit whose turnover
-// (a sum variable) and its establishments' turnover are both set, as entered through the app.
-test("a legal unit's sum variable shows a plain Σ with the sum rule's ⓘ", async ({
+// A sum variable's total shows its parts, "Σ 1 234 = 1 000 + 234", the same text as the unit's Links
+// card (3m95em). It runs on a legal unit whose turnover (a sum variable) and its establishments'
+// turnover are both set, as entered through the app.
+test("a legal unit's sum variable shows Σ = own + establishments, as its Links card does", async ({
   signedIn: page,
 }) => {
   const [lu] = await rest<{ unit_id: number; turnover: number }[]>(
@@ -63,10 +64,11 @@ test("a legal unit's sum variable shows a plain Σ with the sum rule's ⓘ", asy
   const turnover = page.locator(
     '[data-stat-variable="turnover"] [data-total-formula]'
   );
-  await expect(turnover).toHaveText(
-    `Σ${lu.turnover.toLocaleString("en-US").replace(/,/g, " ")}`
+  await expect(turnover).toContainText(
+    `Σ${lu.turnover.toLocaleString("en-US").replace(/,/g, " ")}= `
   );
-  await expect(turnover).toHaveAttribute("data-total-formula", "");
+  await expect(turnover).toHaveAttribute("data-total-formula", / \+ /);
+  const formula = await turnover.getAttribute("data-total-formula");
   await turnover
     .getByRole("button", { name: "How this Turnover total is made" })
     .click();
@@ -76,4 +78,8 @@ test("a legal unit's sum variable shows a plain Σ with the sum rule's ⓘ", asy
   await page.screenshot({
     path: `../tmp/batabk-sum-${test.info().project.name}.png`,
   });
+  await page.goto(`/legal-units/${lu.unit_id}/links?details=true`);
+  await expect(
+    page.locator(`[data-total-formula="${formula}"]`).first()
+  ).toBeVisible();
 });

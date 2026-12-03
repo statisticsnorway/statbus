@@ -112,17 +112,21 @@ export default function StatisticalVariablesForm({
                   column: `value_${statDefinition.type}`,
                 }}
               />
-              <StatTotalLine
-                unitType="legal_unit"
-                statDefinition={statDefinition}
-                own={typeof own === "number" ? own : undefined}
-                total={total && "sum" in total ? total.sum : undefined}
-                establishmentValues={
-                  hierarchyUnit && statDefinition.id !== null
-                    ? establishmentValues(hierarchyUnit, statDefinition.id)
-                    : []
-                }
-              />
+              {/* px-2: the field's own padding (EditableFieldWithMetadata's p-2), so Σ starts
+                  at the input's left edge. */}
+              <div className="px-2">
+                <StatTotalLine
+                  unitType="legal_unit"
+                  statDefinition={statDefinition}
+                  own={typeof own === "number" ? own : undefined}
+                  total={total && "sum" in total ? total.sum : undefined}
+                  establishmentValues={
+                    hierarchyUnit && statDefinition.id !== null
+                      ? establishmentValues(hierarchyUnit, statDefinition.id)
+                      : []
+                  }
+                />
+              </div>
             </div>
           );
         }
