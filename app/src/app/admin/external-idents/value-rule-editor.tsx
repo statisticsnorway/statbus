@@ -232,235 +232,9 @@ export function ValueRuleEditor({
     ? new Set(failingValues.map((value) => value.ident)).size
     : 0;
 
-  return (
-    <div
-      className="grid gap-3 bg-gray-50 border-1 rounded-md p-3"
-      data-testid="value-rule-editor"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <Label className="text-xs uppercase text-gray-600">Value rule</Label>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="rule-check-values" className="text-sm">
-            Check values
-          </Label>
-          <Switch
-            id="rule-check-values"
-            checked={checking}
-            onCheckedChange={changeChecking}
-          />
-        </div>
-      </div>
-      {!checking && !isChanged && (
-        <span className="text-xs text-gray-500">
-          Any value is accepted. Turn on to require a pattern or a check digit.
-        </span>
-      )}
-      {checking && !open && (
-        <div className="flex items-center justify-between gap-2 text-sm">
-          <code className="font-mono truncate" data-testid="rule-summary">
-            {ruleSummary(form, checkFunction) || "Any value"}
-          </code>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setOpen(true)}
-          >
-            Edit rule
-          </Button>
-        </div>
-      )}
-      {checking && open && (
-        <>
-          <RadioGroup
-            value={form.kind}
-            onValueChange={(kind) => {
-              switch (kind) {
-                case "digits_exactly":
-                  return changeForm({ kind, length: 9 });
-                case "digits_between":
-                  return changeForm({ kind, min: 1, max: 9 });
-                case "custom":
-                  return changeForm({ kind, expression });
-                default:
-                  return changeForm({ kind: "none" });
-              }
-            }}
-            className="grid gap-2"
-          >
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="none" id="rule-none" />
-              <Label htmlFor="rule-none">Any value</Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="digits_exactly" id="rule-digits-exactly" />
-              <Label htmlFor="rule-digits-exactly">Digits, exactly</Label>
-              {form.kind === "digits_exactly" && (
-                <Input
-                  aria-label="Number of digits"
-                  type="number"
-                  min={1}
-                  className="w-20 h-7"
-                  value={form.length}
-                  onChange={(event) =>
-                    changeForm({ ...form, length: Number(event.target.value) })
-                  }
-                />
-              )}
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="digits_between" id="rule-digits-between" />
-              <Label htmlFor="rule-digits-between">Digits, from</Label>
-              {form.kind === "digits_between" && (
-                <>
-                  <Input
-                    aria-label="Fewest digits"
-                    type="number"
-                    min={0}
-                    className="w-20 h-7"
-                    value={form.min}
-                    onChange={(event) =>
-                      changeForm({ ...form, min: Number(event.target.value) })
-                    }
-                  />
-                  <span>to</span>
-                  <Input
-                    aria-label="Most digits"
-                    type="number"
-                    min={1}
-                    className="w-20 h-7"
-                    value={form.max}
-                    onChange={(event) =>
-                      changeForm({ ...form, max: Number(event.target.value) })
-                    }
-                  />
-                </>
-              )}
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="custom" id="rule-custom" />
-              <Label htmlFor="rule-custom">Custom expression</Label>
-            </div>
-          </RadioGroup>
-
-          {form.kind === "custom" ? (
-            <Input
-              aria-label="Regular expression"
-              className="font-mono"
-              placeholder="e.g. ^[A-Z]{2}[0-9]{6}$"
-              value={form.expression}
-              onChange={(event) =>
-                changeForm({ kind: "custom", expression: event.target.value })
-              }
-            />
-          ) : (
-            expression !== "" && (
-              <div className="text-xs text-gray-600">
-                Expression:{" "}
-                <code data-testid="rule-expression" className="font-mono">
-                  {expression}
-                </code>
-              </div>
-            )
-          )}
-
-          {explanation && (
-            <div
-              className="text-xs text-gray-700"
-              data-testid="rule-explanation"
-            >
-              {explanation.explained ? (
-                <ul className="list-disc pl-5">
-                  {explanation.lines.map((line, index) => (
-                    <li key={index}>{line}</li>
-                  ))}
-                </ul>
-              ) : (
-                <span>
-                  <code className="font-mono">{expression}</code>: cannot
-                  explain this part. The tester below shows what import accepts.
-                </span>
-              )}
-            </div>
-          )}
-
-          {expression !== "" && (
-            <div className="grid gap-1">
-              <Label htmlFor="rule-message" className="text-xs">
-                Message for a value that fails
-              </Label>
-              <Input
-                id="rule-message"
-                value={ruleMessage}
-                placeholder={generatedRuleMessage(code, expression)}
-                onChange={(event) => setRuleMessage(event.target.value)}
-              />
-            </div>
-          )}
-
-          <div className="grid gap-1">
-            <Label htmlFor="rule-check-function" className="text-xs">
-              Check function
-            </Label>
-            <select
-              id="rule-check-function"
-              className="border rounded-md p-1 text-sm bg-white"
-              value={checkFunction}
-              onChange={(event) => {
-                setCheckFunction(event.target.value);
-                setFailingValues(null);
-                setApplyMessage(null);
-              }}
-            >
-              <option value="">None</option>
-              {checkFunctions.map((fn) => (
-                <option key={fn.name} value={fn.name}>
-                  {checkFunctionOptionLabel(fn)}
-                </option>
-              ))}
-            </select>
-            {checkFunction !== "" && (
-              <span
-                className="text-xs text-gray-600"
-                data-testid="check-function-description"
-              >
-                {checkFunctions.find((fn) => fn.name === checkFunction)
-                  ?.description ?? ""}
-              </span>
-            )}
-          </div>
-
-          <div className="grid gap-1">
-            <Label htmlFor="rule-samples" className="text-xs">
-              Test values, one per line
-            </Label>
-            <textarea
-              id="rule-samples"
-              className="border rounded-md p-2 font-mono text-sm bg-white"
-              rows={3}
-              value={samples}
-              onChange={(event) => setSamples(event.target.value)}
-            />
-            {sampleResults.length > 0 && (
-              <ul className="text-sm" data-testid="rule-sample-results">
-                {sampleResults.map((result, index) => (
-                  <li key={index} data-sample={result.sample}>
-                    <code className="font-mono">{result.sample}</code>{" "}
-                    {result.error === null ? (
-                      <span className="text-green-700">passes</span>
-                    ) : (
-                      <span className="text-red-700">
-                        fails: {result.error}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
-      )}
-
+  // Whether the rule being edited holds against stored values, and applying it.
+  const outcome = (
+    <>
       {ruleError && (
         <div className="text-sm text-red-700" role="alert">
           {ruleError}
@@ -509,20 +283,269 @@ export function ValueRuleEditor({
           {applyMessage}
         </div>
       )}
+    </>
+  );
 
-      {open && exemptions.length > 0 && (
-        <div className="grid gap-1" data-testid="rule-exemptions">
-          <Label className="text-xs">Exempted values</Label>
-          <ul className="text-xs max-h-32 overflow-auto">
-            {exemptions.map((exemption) => (
-              <li key={exemption.id}>
-                <code className="font-mono">{exemption.ident}</code>:{" "}
-                {exemption.reason}
-              </li>
-            ))}
-          </ul>
+  return (
+    <div
+      className="grid gap-3 bg-gray-50 border-1 rounded-md p-3"
+      data-testid="value-rule-editor"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-xs uppercase text-gray-600">Value rule</Label>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="rule-check-values" className="text-sm">
+            Check values
+          </Label>
+          <Switch
+            id="rule-check-values"
+            checked={checking}
+            onCheckedChange={changeChecking}
+          />
+        </div>
+      </div>
+      {!checking && !isChanged && (
+        <span className="text-xs text-gray-500">
+          Any value is accepted. Turn on to require a pattern or a check digit.
+        </span>
+      )}
+      {checking && !open && (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <code className="font-mono truncate" data-testid="rule-summary">
+            {ruleSummary(form, checkFunction) || "Any value"}
+          </code>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setOpen(true)}
+          >
+            Edit rule
+          </Button>
         </div>
       )}
+      {checking && open && (
+        <div className="grid gap-3 md:grid-cols-2 md:gap-6">
+          <div className="flex flex-col gap-3 min-w-0" data-testid="rule-pick">
+            <RadioGroup
+              value={form.kind}
+              onValueChange={(kind) => {
+                switch (kind) {
+                  case "digits_exactly":
+                    return changeForm({ kind, length: 9 });
+                  case "digits_between":
+                    return changeForm({ kind, min: 1, max: 9 });
+                  case "custom":
+                    return changeForm({ kind, expression });
+                  default:
+                    return changeForm({ kind: "none" });
+                }
+              }}
+              className="grid gap-2"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="none" id="rule-none" />
+                <Label htmlFor="rule-none">Any value</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem
+                  value="digits_exactly"
+                  id="rule-digits-exactly"
+                />
+                <Label htmlFor="rule-digits-exactly">Digits, exactly</Label>
+                {form.kind === "digits_exactly" && (
+                  <Input
+                    aria-label="Number of digits"
+                    type="number"
+                    min={1}
+                    className="w-20 h-7"
+                    value={form.length}
+                    onChange={(event) =>
+                      changeForm({
+                        ...form,
+                        length: Number(event.target.value),
+                      })
+                    }
+                  />
+                )}
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem
+                  value="digits_between"
+                  id="rule-digits-between"
+                />
+                <Label htmlFor="rule-digits-between">Digits, from</Label>
+                {form.kind === "digits_between" && (
+                  <>
+                    <Input
+                      aria-label="Fewest digits"
+                      type="number"
+                      min={0}
+                      className="w-20 h-7"
+                      value={form.min}
+                      onChange={(event) =>
+                        changeForm({ ...form, min: Number(event.target.value) })
+                      }
+                    />
+                    <span>to</span>
+                    <Input
+                      aria-label="Most digits"
+                      type="number"
+                      min={1}
+                      className="w-20 h-7"
+                      value={form.max}
+                      onChange={(event) =>
+                        changeForm({ ...form, max: Number(event.target.value) })
+                      }
+                    />
+                  </>
+                )}
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="custom" id="rule-custom" />
+                <Label htmlFor="rule-custom">Custom expression</Label>
+              </div>
+            </RadioGroup>
+
+            {form.kind === "custom" ? (
+              <Input
+                aria-label="Regular expression"
+                className="font-mono"
+                placeholder="e.g. ^[A-Z]{2}[0-9]{6}$"
+                value={form.expression}
+                onChange={(event) =>
+                  changeForm({ kind: "custom", expression: event.target.value })
+                }
+              />
+            ) : (
+              expression !== "" && (
+                <div className="text-xs text-gray-600">
+                  Expression:{" "}
+                  <code data-testid="rule-expression" className="font-mono">
+                    {expression}
+                  </code>
+                </div>
+              )
+            )}
+
+            {explanation && (
+              <div
+                className="text-xs text-gray-700"
+                data-testid="rule-explanation"
+              >
+                {explanation.explained ? (
+                  <ul className="list-disc pl-5">
+                    {explanation.lines.map((line, index) => (
+                      <li key={index}>{line}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span>
+                    <code className="font-mono">{expression}</code>: cannot
+                    explain this part. The tester below shows what import
+                    accepts.
+                  </span>
+                )}
+              </div>
+            )}
+
+            {expression !== "" && (
+              <div className="grid gap-1">
+                <Label htmlFor="rule-message" className="text-xs">
+                  Message for a value that fails
+                </Label>
+                <Input
+                  id="rule-message"
+                  value={ruleMessage}
+                  placeholder={generatedRuleMessage(code, expression)}
+                  onChange={(event) => setRuleMessage(event.target.value)}
+                />
+              </div>
+            )}
+
+            <div className="grid gap-1">
+              <Label htmlFor="rule-check-function" className="text-xs">
+                Check function
+              </Label>
+              <select
+                id="rule-check-function"
+                className="border rounded-md p-1 text-sm bg-white w-full min-w-0"
+                value={checkFunction}
+                onChange={(event) => {
+                  setCheckFunction(event.target.value);
+                  setFailingValues(null);
+                  setApplyMessage(null);
+                }}
+              >
+                <option value="">None</option>
+                {checkFunctions.map((fn) => (
+                  <option key={fn.name} value={fn.name}>
+                    {checkFunctionOptionLabel(fn)}
+                  </option>
+                ))}
+              </select>
+              {checkFunction !== "" && (
+                <span
+                  className="text-xs text-gray-600"
+                  data-testid="check-function-description"
+                >
+                  {checkFunctions.find((fn) => fn.name === checkFunction)
+                    ?.description ?? ""}
+                </span>
+              )}
+            </div>
+          </div>
+          <div
+            className="flex flex-col gap-3 min-w-0"
+            data-testid="rule-validate"
+          >
+            <div className="grid gap-1">
+              <Label htmlFor="rule-samples" className="text-xs">
+                Test values, one per line
+              </Label>
+              <textarea
+                id="rule-samples"
+                className="border rounded-md p-2 font-mono text-sm bg-white"
+                rows={3}
+                value={samples}
+                onChange={(event) => setSamples(event.target.value)}
+              />
+              {sampleResults.length > 0 && (
+                <ul className="text-sm" data-testid="rule-sample-results">
+                  {sampleResults.map((result, index) => (
+                    <li key={index} data-sample={result.sample}>
+                      <code className="font-mono">{result.sample}</code>{" "}
+                      {result.error === null ? (
+                        <span className="text-green-700">passes</span>
+                      ) : (
+                        <span className="text-red-700">
+                          fails: {result.error}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {outcome}
+            {exemptions.length > 0 && (
+              <div className="grid gap-1" data-testid="rule-exemptions">
+                <Label className="text-xs">Exempted values</Label>
+                <ul className="text-xs max-h-32 overflow-auto">
+                  {exemptions.map((exemption) => (
+                    <li key={exemption.id}>
+                      <code className="font-mono">{exemption.ident}</code>:{" "}
+                      {exemption.reason}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!(checking && open) && outcome}
     </div>
   );
 }

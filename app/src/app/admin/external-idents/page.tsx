@@ -18,12 +18,13 @@ const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
     header: "Description",
     className: "whitespace-normal max-w-52",
   },
-  { key: "shape", header: "Type" },
   {
-    key: "labels",
-    header: "Levels",
+    key: "shape",
+    header: "Type",
     render: (record) =>
-      record.shape === "hierarchical" ? (record.labels ?? "") : "",
+      record.shape === "hierarchical" && record.labels
+        ? `hierarchical: ${record.labels}`
+        : record.shape,
   },
   {
     key: "value_expression",

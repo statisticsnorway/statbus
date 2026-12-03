@@ -61,7 +61,7 @@ export function ExternalIdentTypeForm({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[525px] max-h-[calc(100dvh-2rem)] flex flex-col">
+      <DialogContent className="sm:max-w-[525px] md:max-w-4xl max-h-[calc(100dvh-2rem)] flex flex-col">
         {/* The body scrolls between the title and the footer, so Save and Cancel stay on screen. */}
         <form
           action={formAction}
