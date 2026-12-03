@@ -1,15 +1,21 @@
 ---
 id: mtkk18
 title: "Live-DB Go tests rewrite the shared repo's git config"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["duckling"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T13:04"
+doing_with: "ac9968"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "upgrade-actor"
+worktree: "/Users/jhf/ssb/statbus_d"
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ cli/internal/upgrade/service.go ~5592 runs 'git config gpg.ssh.allowedSignersFil
 ## Notes
 
 check 1: Branch mtkk18-signer-config 607f7c2ea (cherry-picked onto upgrade-actor as 5d6ac3426). Red: the new TestDaemonLoadingSignersLeavesTheSharedGitConfigAlone failed with the shared config naming the scratch allowed-signers file. Green after the fix. Full ./dev.sh test-livedb live=0; afterwards git config --local --get gpg.ssh.allowedSignersFile is empty, and git verify-commit HEAD gives Good in statbus_d and statbus_test. Not pushed.
+
+
+## History
+- 2026-12-03T13:04 todo -> doing/active (take with ac9968)
