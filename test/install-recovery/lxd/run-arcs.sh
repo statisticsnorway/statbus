@@ -221,7 +221,7 @@ MARKER_HELD=1
 # change to the other.
 arc_lineage_for() {
     case "$1" in
-        failing|postswap-rollback-restore-watchdog|restore-broke-reattempt|deploy-status-proof|boot-migrate-churn-alive-idle|rollback-schema-floor-failure) echo failing ;;
+        failing|postswap-rollback-restore-watchdog|postswap-rollback-stop|restore-broke-reattempt|deploy-status-proof|boot-migrate-churn-alive-idle|rollback-schema-floor-failure) echo failing ;;
         postswap-migration-oom)       echo oom ;;
         postswap-migration-ceiling)   echo ceiling ;;
         postswap-health-park)         echo healthpark ;;
