@@ -46,5 +46,6 @@ check 2: 461 A3: job finished, error_count 1 = rows with error, held_back_warnin
 check 3: 461 Part B: down migration then a job under released code (skip/error), up migration: both jobs' rows read analysed/hold/no batch, counts unchanged.
 check 4: Red on master (tmp/test-461-red.log: W01 state error, action skip; 'hold' invalid). Green after; fast suite: only expected diffs + 122 'tuple concurrently updated' in setup.sql ALTER ROLE race (passes alone, pre-existing). Chromium+Firefox: tmp/yzga6e-page.mjs, screenshots tmp/yzga6e-*-held-back.png.
 landed e53e50a on master 2026-12-03: import: review holds back warning rows with action hold, not state error…
+Pushed e53e50a03. CI: app build & lint success; images, Go test, harness in progress at report time. Pre-existing race seen once in fast suite: 122_crash_recovery setup.sql ALTER ROLE 'tuple concurrently updated' under parallel tests (passes alone).
 ## History
 - 2026-12-03T10:16 todo -> doing/active (take)
