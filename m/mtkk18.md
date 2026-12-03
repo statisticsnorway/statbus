@@ -20,13 +20,13 @@ done_at: "2026-12-03T13:04"
 Running the live-database Go tests leaves the developer's repository git config unchanged.
 
 ## Purpose
-At 12:12 a live-db test run set gpg.ssh.allowedSignersFile in ~/ssb/statbus_test/.git/config to a deleted scratch path, so git verify-commit failed for every worktree and the rc.05 release check refused HEAD as unsigned.
+A test run must not change settings that every checkout shares, or signature checks fail in checkouts the test never touched.
 
 ## Principle
 Verification passes the signer file per command (git -c gpg.ssh.allowedSignersFile=... verify-commit), as install.go does; nothing persists into a config that other checkouts share. Red then green.
 
 ## Details
-cli/internal/upgrade/service.go ~5592 runs 'git config gpg.ssh.allowedSignersFile <tmp>' in projDir. cli/internal/livedbtest/fixture.go makes projectDir with 'git worktree add', and a worktree's git config writes the common .git/config. Repaired by hand: git config --local --unset gpg.ssh.allowedSignersFile.
+cli/internal/upgrade/service.go ~5592 ran 'git config gpg.ssh.allowedSignersFile <tmp>' in projDir. cli/internal/livedbtest/fixture.go makes projectDir with 'git worktree add', and a worktree's git config writes the common .git/config. Incident 2026-12-03 12:12: a live-db run pointed ~/ssb/statbus_test/.git/config at a deleted scratch file, verify-commit failed in every worktree and the rc.05 release check refused HEAD as unsigned; repaired by hand with git config --local --unset gpg.ssh.allowedSignersFile.
 
 ## Depends on
 
