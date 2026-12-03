@@ -7,7 +7,7 @@ priority: ""
 assignee: ["iwazaru"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzw"
+rank: "zzzzzzzzzzzu"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T11:07"
