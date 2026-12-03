@@ -1,0 +1,35 @@
+---
+id: 6xfw8b
+title: "Fix invalid identifiers: download them and clear them with an update job"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzv"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+A job with identifier errors lets a person download its identifier columns and clear wrong stored identifiers, with a note why.
+
+## Purpose
+Owner workflow 2026-12-03: units loaded one year with wrong identifiers make next year's import fail, because an identifier changed. Today there is no direct way to clear the wrong stored values so the next import can repopulate them.
+
+## Principle
+One clear workflow under its own heading 'Fix invalid identifiers' on the job: (1) download CSV or Excel with the identifier columns of the failing rows, (2) create a job to upload corrected identifiers, prepared as Upload > Advanced > Update only + Empty clears. Also a command palette command for the same. Notes are additive by default: an uploaded note is added to the unit's notes, never replacing them. Suggest writing a note on why values were cleared or kept. Plan first, owner approves, then build.
+
+## Details
+Related: job clone (with settings / with upload), Advanced: Create and update vs Update only, Empty keeps vs Empty clears, the job data page error download, identifier conflict messages (88xdxv, dyq6td).
+
+## Depends on
+
+## Acceptance
+- [ ] Owner approves a written plan (screens, the download's columns, the prepared job's settings, notes behaviour)
+- [ ] From a job with identifier errors, the download gives only identifier columns of the failing rows, and the prepared Update/Empty-clears job clears a wrong identifier so a following import repopulates it (SQL test red then green)
+- [ ] An uploaded note is added to existing notes, not replacing them (test)
+- [ ] The workflow is shown in Chromium and Firefox with screenshots read
+
+## Notes

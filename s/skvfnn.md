@@ -7,7 +7,7 @@ priority: ""
 assignee: ["worker-skvfnn"]
 labels: []
 group: ""
-rank: "zzzzzzzzzztl"
+rank: "zzzzzzzzzzt7"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T16:12"

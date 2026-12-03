@@ -7,7 +7,7 @@ priority: ""
 assignee: ["hibiscus"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzwh"
+rank: "zzzzzzzzzzu5"
 created: 2026-12-01
 updated: 2026-12-01
 model: "claude-opus-5-5"
