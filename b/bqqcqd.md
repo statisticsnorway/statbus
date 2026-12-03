@@ -1,7 +1,7 @@
 ---
 id: bqqcqd
 title: "Search filters keep the code first where the list is ordered by code"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["ident-editor"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T09:09"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-03T09:14"
 ---
 
 ## Goal
@@ -42,3 +41,4 @@ check 1: e763ca8de, /search on test DB, both browsers: '01 Jordbruk og tjenester
 check 2: filter-option-labels.test.tsx asserts CODE Name for legal form/sector/region/activity and Name (CODE) for data source/country; tsc 0 errors, lint ok, test 770/770; screenshots as check 1
 ## History
 - 2026-12-03T09:09 todo -> doing/active (take)
+- 2026-12-03T09:14 doing/active -> done (done); was doing_since: 2026-12-03T09:09
