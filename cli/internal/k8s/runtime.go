@@ -7,6 +7,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"io"
+	"net"
 	"net/url"
 	"os"
 	"os/exec"
@@ -36,6 +37,9 @@ type GitRuntime struct {
 	// HandoverDeadline bounds the wait for the rollout to replace this pod
 	// after the handover commit; zero means Upgrade.Timeout.
 	HandoverDeadline time.Duration
+	// Dial opens a TCP connection to a Service address (host:port); nil
+	// means net.DialTimeout with a one-second bound.
+	Dial func(address string) error
 
 	digestMu      sync.Mutex
 	configDigests map[string]string // by repository@sha256 digest: immutable
@@ -449,6 +453,12 @@ func (g *GitRuntime) Observe(_ context.Context, q upgrade.ObserveQuery) ([]upgra
 		if err != nil {
 			return states, upgrade.ObserveFailed(upgrade.ObserveStageRun, err, "")
 		}
+		if published {
+			published, err = g.answersOnService(q.HealthOf)
+			if err != nil {
+				return states, upgrade.ObserveFailed(upgrade.ObserveStageRun, err, "")
+			}
+		}
 		states[0].Healthy = published
 	}
 	if q.HealthOf != "" && (len(states) == 0 || !states[0].Healthy) {
@@ -488,6 +498,38 @@ func (g *GitRuntime) publishedOnService(service, podName string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// answersOnService reports whether the service's Service accepts a TCP
+// connection on its first port, the address its clients dial. kube-proxy
+// programs the route a moment after the EndpointSlice marks the pod ready,
+// and until then the Service refuses connections.
+func (g *GitRuntime) answersOnService(service string) (bool, error) {
+	var svc struct {
+		Spec struct {
+			Ports []struct {
+				Port int `json:"port"`
+			} `json:"ports"`
+		} `json:"spec"`
+	}
+	if err := g.Kube.Get(fmt.Sprintf("/api/v1/namespaces/%s/services/%s", g.Namespace, service), &svc); err != nil {
+		return false, fmt.Errorf("read Service %s: %w", service, err)
+	}
+	if len(svc.Spec.Ports) == 0 {
+		return false, fmt.Errorf("Service %s has no port", service)
+	}
+	address := fmt.Sprintf("%s.%s.svc:%d", service, g.Namespace, svc.Spec.Ports[0].Port)
+	dial := g.Dial
+	if dial == nil {
+		dial = func(address string) error {
+			c, err := net.DialTimeout("tcp", address, time.Second)
+			if err == nil {
+				c.Close()
+			}
+			return err
+		}
+	}
+	return dial(address) == nil, nil
 }
 
 // immutableImageID is the digest of a container status's imageID in the

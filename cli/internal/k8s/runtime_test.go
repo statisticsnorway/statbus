@@ -35,6 +35,9 @@ type fakeCluster struct {
 	// unrouted services' pods are Ready but not yet ready endpoints of
 	// their Service (kube-proxy has not caught up).
 	unrouted map[string]bool
+	// refusing services have a ready endpoint that kube-proxy does not
+	// route yet: their Service refuses connections.
+	refusing map[string]bool
 }
 
 func (f *fakeCluster) apply(t *testing.T) {
@@ -120,6 +123,8 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 				})
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"endpoints": endpoints}}})
+		case strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/services/"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"spec": map[string]any{"ports": []any{map[string]any{"port": 5432}}}})
 		case strings.HasSuffix(p, "/log"):
 			fmt.Fprintf(w, "last %s lines\n", r.URL.Query().Get("tailLines"))
 		default:
@@ -153,7 +158,7 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 	gitIn(t, person, "commit", "-q", "-m", "install")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}}
+	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}, refusing: map[string]bool{}}
 	f.apply(t)
 	srv := f.server(t)
 	t.Cleanup(srv.Close)
@@ -173,6 +178,17 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 	// The fake cluster's pods report bare image IDs; they are their own
 	// config digests.
 	g.ImageConfigDigest = func(ref string) (string, error) { return ref[strings.LastIndex(ref, "@")+1:], nil }
+	// The fake Service address <service>.<ns>.svc:<port> answers unless
+	// the test marks the service refusing.
+	g.Dial = func(address string) error {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		svc, _, _ := strings.Cut(address, ".")
+		if f.refusing[svc] || !f.running[svc] {
+			return fmt.Errorf("dial %s: connection refused", address)
+		}
+		return nil
+	}
 	return g, f, person
 }
 
@@ -266,6 +282,11 @@ func TestGitRuntimeObserveReadsPods(t *testing.T) {
 		t.Fatalf("db Ready but not a ready endpoint of its Service reported healthy: %+v %v", h, err)
 	}
 	f.unrouted["db"] = false
+	f.refusing["db"] = true
+	if h, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "db"}); err == nil || h[0].Healthy {
+		t.Fatalf("db whose Service refuses connections reported healthy: %+v %v", h, err)
+	}
+	f.refusing["db"] = false
 	if _, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "worker"}); err == nil {
 		t.Fatal("a stopped worker reported healthy")
 	}
