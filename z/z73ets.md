@@ -30,3 +30,5 @@ images.yaml:710, imagetools inspect after curl -f PUT. Found by calf on feat/k8s
 - [ ] The verify retries with a bounded backoff and fails with the tag and attempts when the index never appears
 
 ## Notes
+
+Same area, another transient: run 47103903432 (2026-12-03 12:16, test/c1b7dx-happy) arm64 app job failed in buildx setup: Head registry-1.docker.io/v2/moby/buildkit/manifests/buildx-stable-1 -> auth.docker.io unreachable. Rerun of the failed job was green. A bounded retry of the buildx setup would cover it.
