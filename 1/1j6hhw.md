@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzt"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T10:52"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+review_since: "2026-12-03T11:16"
+review_by: "rabbit"
 ---
 
 ## Goal
@@ -33,7 +35,7 @@ Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts
 
 ## Acceptance
 - [x] On /admin/unit-size, /admin/data-sources and /admin/status a shipped row is visibly marked in the list, its dialog has name and code locked with the line at the top, and toggling Enabled saves
-- [ ] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
+- [x] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
 
 ## Notes
 
@@ -41,5 +43,7 @@ Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts
 Owner 10:53: a custom row (e.g. unit size 'Mini' m) can't be deleted from the UI today; there is no Delete. Add Delete for custom rows only, in the same dialog; shipped rows offer no Delete (disable instead). A custom row in use by units cannot be deleted (FK): say so before or on Delete with how many units use it, in plain words, not the raw constraint error.
 Owner 10:54: vocabulary is custom/system, not 'shipped' (system = custom false). UI: 'System' mark, dialog 'System row: only Enabled can be changed'. DB guard messages reworded in a forward migration: 'is a system row (custom = false)'.
 check 1: 2e796ee5c: unit-size/data-sources/status lists show a locked 'System' badge in the Custom column; system dialog shows 'System row: only Enabled can be changed', name/code (and status priority/switches) read-only; Enabled off+on saved via enabled-only update in Chromium and Firefox (DB rows back to enabled=t). Shots: /Users/jhf/ssb/statbus_f/tmp/shots/{chromium,firefox}/*-1-list.png, *-2-system-dialog.png, *-3-system-disabled.png
+check 2: 2e796ee5c: custom unit size name+code edited and saved (Tiny chromium / Tiny firefox); system rows have no Delete; custom 'Spare' deleted; custom 'Dormant' used by a legal unit refused with '“Dormant” cannot be deleted: it is used by 1 legal unit. Turn off Enabled to hide it instead.' Migration 20261203105600 rewords guard to 'system row (custom = false)'; ./dev.sh test fast 148/148, 447+451 pass; tsc/lint/jest 770 green. Shots: /Users/jhf/ssb/statbus_f/tmp/shots/{chromium,firefox}/unit-size-4/5, status-4/5(/6 chromium)
 ## History
 - 2026-12-03T10:52 todo -> doing/active (take)
+- 2026-12-03T11:16 doing/active -> doing/review (review: kikazaru ticked the last own check)
