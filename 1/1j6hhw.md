@@ -37,7 +37,7 @@ Pages: app/src/app/admin/{unit-size,data-sources,status} (the only admin editors
 - [x] On /admin/unit-size, /admin/data-sources and /admin/status a shipped row is visibly marked in the list, its dialog has name and code locked with the line at the top, and toggling Enabled saves
 - [x] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
 - [x] A custom row's dialog has Delete (system rows have none); an unused custom row deletes; one in use is refused with the count of what uses it; checked in Chromium and Firefox
-- [ ] Guard messages say 'system row (custom = false)' (forward migration), test 447 expected output updated, ./dev.sh test fast green
+- [x] Guard messages say 'system row (custom = false)' (forward migration), test 447 expected output updated, ./dev.sh test fast green
 
 ## Notes
 
@@ -49,6 +49,7 @@ check 2: 2e796ee5c: custom unit size name+code edited and saved (Tiny chromium /
 In-use counts are rows of each referencing table (a unit with several periods counts once per period); exact enough for the message. Data-source references that ON DELETE SET NULL (activity, location, stat_for_unit) do not block delete and are not counted.
 landed 2e796ee on master 2026-12-03: admin: system rows locked to Enabled, custom rows deletable, guard says system…
 check 3: 2e796ee5c: Chromium+Firefox: system dialogs hasDelete=0; custom 'Spare (unused)' deleted (0 rows after); custom 'Dormant' used by 1 legal unit refused: '“Dormant” cannot be deleted: it is used by 1 legal unit. Turn off Enabled to hide it instead.' Shots /Users/jhf/ssb/statbus_f/tmp/shots/*/status-4-confirm-delete.png, status-5-in-use-refused.png, chromium/status-6-after-delete.png
+check 4: 2e796ee5c: migration 20261203105600 (up/down from \sf); 447 expected now 'unit_size row <id> is a system row (custom = false): only enabled can change, not name'; ./dev.sh test fast: All 148 passed (tmp/test-fast.log in statbus_f); doc/db regenerated, no deletions
 ## History
 - 2026-12-03T10:52 todo -> doing/active (take)
 - 2026-12-03T11:16 doing/active -> doing/review (review: kikazaru ticked the last own check)
