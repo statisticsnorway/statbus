@@ -29,6 +29,10 @@ spec:
       containers:
         - name: soft-serve
           image: charmcli/soft-serve:v0.12.4
+          # Ubuntu 26.04 nodes: RuntimeDefault denies signals between processes in
+          # one container (helm/statbus/values.yaml appArmorProfiles), so soft-serve
+          # cannot kill its finished git children; they pile up as zombies.
+          securityContext: {appArmorProfile: {type: Unconfined}}
           env:
             - {name: SOFT_SERVE_INITIAL_ADMIN_KEYS, value: "@OPERATOR_SSH_PUBLIC_KEY@"}
             # The NodePort is on the box's public address: keys only.
