@@ -25,9 +25,9 @@
 #       own) ends completed with recreate cleared, and upgrade_state_log
 #       shows scheduled -> completed by ./sb install;
 #     restore egress; Check -> a new discovery time and the error key gone.
-#   Online: schedule the candidate --recreate -> completed, with a new log file
-#   of its own that exists on disk.
-# Throughout: no row reaches in_progress except the final online schedule.
+# Throughout: no row reaches in_progress. The online upgrade with its own log
+# is 0-happy-upgrade's proof (a real version hop); this scenario ends at the
+# online Check.
 #
 # The upgrader is stopped before the second schedule so the row is still
 # scheduled when ./sb install looks (a running upgrader fails it at once,
@@ -233,16 +233,7 @@ for mode in $NO_EGRESS_MODES; do
     echo "  ✓ nothing started by itself"
 done
 
-echo ""
-echo "════ online upgrade (recreate of the candidate) ════"
-VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $TARGET_SHA --recreate --operator 0-no-egress 2>&1 | tail -5"
-wait_row_state completed 1200
-FINAL_LOG=$(row_field "coalesce(log_relative_file_path, '')")
-[ -n "$FINAL_LOG" ] && [ "$FINAL_LOG" != "$INSTALL_LOG" ] || fail "upgrade log '$FINAL_LOG' is not its own (install log '$INSTALL_LOG')"
-VM_EXEC bash -c "cd ~/statbus && test -s 'tmp/upgrade-logs/$FINAL_LOG'" || fail "upgrade log tmp/upgrade-logs/$FINAL_LOG is missing or empty"
-echo "  ✓ completed with its own log: $FINAL_LOG"
-[ "$(in_progress_count)" = 1 ] || fail "expected exactly one in_progress transition (the online schedule), saw $(in_progress_count)"
-echo "  ✓ only the scheduled upgrade ran"
+[ "$(in_progress_count)" = 0 ] || fail "an upgrade ran although none was scheduled online"
 
 assert_health_passes "$VM_NAME"
 assert_systemd_active "$VM_NAME"
