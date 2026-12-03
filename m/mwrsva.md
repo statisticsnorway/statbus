@@ -4,7 +4,7 @@ title: "Recreate upgrade serves a stale API schema and takes 19 minutes"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["dromedary"]
+assignee: ["rabbit"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzt"
@@ -44,3 +44,4 @@ Branch mwrsva-recreate fc284952: recreate runs ./dev.sh recreate-database-from-i
 Rebased onto df0450e66: 9241ada2d, f7f12591b, plus c202aa16b adding on-demand scenarios 0-recreate-same-sha (installed-candidate fork) and 0-recreate-upgrade (FROM baseline), shared lib/recreate.sh; Images dispatched. LXD runs to follow.
 ## History
 - 2026-12-03T00:43 todo -> doing/active (take)
+- 2026-12-03T07:27 handed to rabbit: dromedary's session went silent (last seen 2026-12-01 10:33)
