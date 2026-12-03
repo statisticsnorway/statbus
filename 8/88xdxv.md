@@ -1,7 +1,7 @@
 ---
 id: 88xdxv
 title: "Import identifier conflict errors say which units and wrap"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["ident-editor"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T11:03"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+done_at: "2026-12-03T11:17"
 ---
 
 ## Goal
@@ -42,3 +41,4 @@ check 1: 109c54dca: test/sql/462 red before migration (/Users/jhf/ssb/statbus_d/
 check 2: Data page at 1366 in Chromium and Firefox: expanded error ended at x=1470 (off screen) before, 823 after, page scrollWidth 1366, for the conflict, the identifier change (1e+06) and link errors. /Users/jhf/ssb/statbus_d/tmp/88xdxv/88xdxv-{before,after}-{chromium,firefox}-*.png; tsc/lint/test 770 pass
 ## History
 - 2026-12-03T11:03 todo -> doing/active (take)
+- 2026-12-03T11:17 doing/active -> done (done); was doing_since: 2026-12-03T11:03
