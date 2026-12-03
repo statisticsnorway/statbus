@@ -268,6 +268,18 @@ func TestGitRuntimeObserveReadsPods(t *testing.T) {
 	if len(all) != 5 {
 		t.Fatalf("all states = %d, want 5", len(all))
 	}
+	// A stopped service is what starting it runs, as Docker reports a
+	// stopped container: its workload and the template's image identity.
+	for _, s := range all {
+		if s.Service != "worker" {
+			continue
+		}
+		ref, _ := s.RequestedImage(ctx)
+		id, err := s.DaemonImageID(ctx)
+		if s.State != "exited" || s.ID != "deployment/worker" || ref != "ghcr.io/x/worker:aaaa1111" || err != nil || id != "ghcr.io/x/worker:aaaa1111" {
+			t.Fatalf("stopped worker = %+v ref %q id %q %v", s, ref, id, err)
+		}
+	}
 	db := states[0]
 	ref, _ := db.RequestedImage(ctx)
 	id, _ := db.DaemonImageID(ctx)
