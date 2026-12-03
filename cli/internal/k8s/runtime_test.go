@@ -219,7 +219,7 @@ func TestGitRuntimeObserveReadsPods(t *testing.T) {
 	db := states[0]
 	ref, _ := db.RequestedImage(ctx)
 	id, _ := db.DaemonImageID(ctx)
-	if db.Service != "db" || db.State != "running" || !db.Healthy || ref != "ghcr.io/x/db:aaaa1111" || id != "ghcr.io/x/db@sha256:db" {
+	if db.Service != "db" || db.State != "running" || !db.Healthy || ref != "ghcr.io/x/db:aaaa1111" || id != "sha256:db" {
 		t.Fatalf("db state = %+v ref %q id %q", db, ref, id)
 	}
 	if h, err := g.Observe(ctx, upgrade.ObserveQuery{HealthOf: "db"}); err != nil || !h[0].Healthy {
@@ -374,5 +374,22 @@ func TestGitRuntimeQuiesceClientsStopsTheRunningClients(t *testing.T) {
 	}
 	if again, err := g.QuiesceClients(ctx); err != nil || len(again) != 0 {
 		t.Fatalf("second quiesce stopped %v (%v), want none", again, err)
+	}
+}
+
+// The kubelet's imageID forms become the sha256:<hex> identity the upgrader
+// records and compares.
+func TestImmutableImageIDFromKubeletForms(t *testing.T) {
+	const d = "sha256:5ce030c153500fe90ba157da4da8ba99ab51d3bc7b95e071bd0b544b67a632f7"
+	for raw, want := range map[string]string{
+		"docker.io/postgrest/postgrest@" + d:                             d,
+		"ghcr.io/statisticsnorway/statbus-db@" + d:                       d,
+		"116.203.199.176:30500/ghcr/statisticsnorway/statbus-app@" + d:   d,
+		"docker-pullable://ghcr.io/statisticsnorway/statbus-worker@" + d: d,
+		d: d,
+	} {
+		if got := immutableImageID(raw); got != want {
+			t.Errorf("%s: %s, want %s", raw, got, want)
+		}
 	}
 }

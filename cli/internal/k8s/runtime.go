@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
@@ -26,6 +27,9 @@ type GitRuntime struct {
 	// HandoverDeadline bounds the wait for the rollout to replace this pod
 	// after the handover commit; zero means Upgrade.Timeout.
 	HandoverDeadline time.Duration
+
+	reasonMu         sync.Mutex
+	lastImagesReason map[string]string
 }
 
 var _ upgrade.Runtime = (*GitRuntime)(nil)
@@ -42,14 +46,37 @@ func (g *GitRuntime) imageExists(ref string) (bool, error) {
 // A registry error counts as not published; discovery asks again next cycle.
 func (g *GitRuntime) ImagesPublished(_ context.Context, tag string) bool {
 	if err := g.ensureClone(); err != nil {
+		g.imagesReason(tag, fmt.Sprintf("clone site repository: %v", err))
 		return false
 	}
 	for _, ref := range g.Images(tag) {
-		if ok, err := g.imageExists(ref); err != nil || !ok {
+		ok, err := g.imageExists(ref)
+		if err != nil {
+			g.imagesReason(tag, fmt.Sprintf("%s: %v", ref, err))
+			return false
+		}
+		if !ok {
+			g.imagesReason(tag, ref+" is not published")
 			return false
 		}
 	}
 	return true
+}
+
+// imagesReason logs why the images of tag are not published, once per
+// distinct reason, so the repeated discovery check stays quiet until the
+// reason changes.
+func (g *GitRuntime) imagesReason(tag, reason string) {
+	g.reasonMu.Lock()
+	defer g.reasonMu.Unlock()
+	if g.lastImagesReason[tag] == reason {
+		return
+	}
+	if g.lastImagesReason == nil {
+		g.lastImagesReason = map[string]string{}
+	}
+	g.lastImagesReason[tag] = reason
+	g.logf("Images of %s not ready: %s", tag, reason)
 }
 
 // QuiesceClients switches off the clients (worker, app, rest) that run,
@@ -275,6 +302,18 @@ func (g *GitRuntime) Observe(_ context.Context, q upgrade.ObserveQuery) ([]upgra
 	return states, nil
 }
 
+// immutableImageID is the digest of a container status's imageID in the
+// form the upgrader records an image's identity: sha256:<hex>. The kubelet
+// reports it as <repository>@sha256:<hex> (docker.io/..., ghcr.io/..., a
+// registry host:port/...), sometimes with a docker-pullable:// prefix, or
+// as the bare digest.
+func immutableImageID(raw string) string {
+	if i := strings.LastIndex(raw, "@"); i >= 0 {
+		return raw[i+1:]
+	}
+	return strings.TrimPrefix(raw, "docker-pullable://")
+}
+
 func podState(svc string, p pod) upgrade.ServiceState {
 	s := upgrade.ServiceState{ID: p.Metadata.Name, Service: svc, State: strings.ToLower(p.Status.Phase)}
 	image := ""
@@ -284,7 +323,7 @@ func podState(svc string, p pod) upgrade.ServiceState {
 	imageID := ""
 	if len(p.Status.ContainerStatuses) > 0 {
 		cs := p.Status.ContainerStatuses[0]
-		imageID = cs.ImageID
+		imageID = immutableImageID(cs.ImageID)
 		s.Healthy = cs.Ready
 		if cs.State.Running != nil {
 			s.State = "running"
