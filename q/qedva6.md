@@ -1,15 +1,21 @@
 ---
 id: qedva6
 title: "Manual guests on the LXD fleet host are stopped between steps"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["kestrel"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzxq"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T14:43"
+doing_with: "ey4h3k"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "pipeline-fixes"
+worktree: "/Users/jhf/ssb/statbus_k"
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ ops/lxd-fleet/fleet-busy.sh lines 6-7 and 24-28. Stopped guests do not block; th
 - [ ] The LXD fleet host guide states that a running guest not named for the candidate blocks fleet runs, and to stop or delete manual guests between steps
 
 ## Notes
+
+
+## History
+- 2026-12-03T14:43 todo -> doing/active (take with ey4h3k)
