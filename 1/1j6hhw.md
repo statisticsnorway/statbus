@@ -32,7 +32,7 @@ Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts
 ## Depends on
 
 ## Acceptance
-- [ ] On /admin/unit-size, /admin/data-sources and /admin/status a shipped row is visibly marked in the list, its dialog has name and code locked with the line at the top, and toggling Enabled saves
+- [x] On /admin/unit-size, /admin/data-sources and /admin/status a shipped row is visibly marked in the list, its dialog has name and code locked with the line at the top, and toggling Enabled saves
 - [ ] A custom row's dialog edits name and code and saves; no shipped-row error can be reached from the UI; checked in Chromium and Firefox (screenshots)
 
 ## Notes
@@ -40,5 +40,6 @@ Pages: app/src/app/admin/{unit-size,data-sources,status}/page.tsx (+ update-*.ts
 
 Owner 10:53: a custom row (e.g. unit size 'Mini' m) can't be deleted from the UI today; there is no Delete. Add Delete for custom rows only, in the same dialog; shipped rows offer no Delete (disable instead). A custom row in use by units cannot be deleted (FK): say so before or on Delete with how many units use it, in plain words, not the raw constraint error.
 Owner 10:54: vocabulary is custom/system, not 'shipped' (system = custom false). UI: 'System' mark, dialog 'System row: only Enabled can be changed'. DB guard messages reworded in a forward migration: 'is a system row (custom = false)'.
+check 1: 2e796ee5c: unit-size/data-sources/status lists show a locked 'System' badge in the Custom column; system dialog shows 'System row: only Enabled can be changed', name/code (and status priority/switches) read-only; Enabled off+on saved via enabled-only update in Chromium and Firefox (DB rows back to enabled=t). Shots: /Users/jhf/ssb/statbus_f/tmp/shots/{chromium,firefox}/*-1-list.png, *-2-system-dialog.png, *-3-system-disabled.png
 ## History
 - 2026-12-03T10:52 todo -> doing/active (take)
