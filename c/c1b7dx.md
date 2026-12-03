@@ -32,7 +32,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
 - [ ] An upgrade scheduled from the web UI runs on a Kubernetes site
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
-- [ ] The six test/k8s gates (missing-images, unsigned-target, happy-upgrade, killed-after-commit, failed-migration, killed-during-rollback) pass on argo and on flux driven by sb upgrade service
+- [x] The six test/k8s gates (missing-images, unsigned-target, happy-upgrade, killed-after-commit, failed-migration, killed-during-rollback) pass on argo and on flux driven by sb upgrade service
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
 - [x] sb k8s upgrade is gone from the CLI
@@ -101,3 +101,5 @@ Partner gap (with the quiesce question, for the owner): on argo 13:16, after an 
 killed-during-rollback walk on flux RED: a pod delete after the restore was persisted as ROLLBACK_FAILED_DB_RESTORE (ctx cancel on SIGTERM), and the successor holds. Filed rh79ga. The k8s await now reports the stop honestly (59406c183).
 
 Confirmation run at 0299df4a (not counted): flux 5/5, argo 4/5. argo missing-images failed on a reused fixture (row aged past manifestTimeout, product right). killed-during-rollback is red on rh79ga. Driver, site-up and fixtures are committed as test/k8s/gates.sh, gate-site.sh and gate-fixtures.sh (9da9d351c). The counted run uses committed copies at the tip after rh79ga is rebased in. Next after that: the UI gate on argo with the ns-admin kubeconfig.
+
+check 5: Counted run 2026-12-03 20:11-20:37 at FROM 863a72af9, driver test/k8s/gates.sh + run.sh at c228a9c35, fresh fixtures (happy 19edc682, failing b0ab01a8, noimages 8e85461d made 20:05, unsigned ae3ab870), upgrades started with sb upgrade apply (sb upgrade service runs them). flux 6/6 PASS, argo 6/6 PASS: missing-images (held, site untouched), unsigned-target (refused, untouched), happy-upgrade (runs target, data kept, serving, scheduled backup on the snapshot volume), killed-after-commit (new pod finished), failed-migration (rolled back, data of before), killed-during-rollback (new pod finished the rollback). Each gate's end state judged clean by gates.sh; finals both boxes: all pods 1/1, maintenance empty, read-only off. Summary tmp/k8s-counted-2011-summary.txt, per-gate logs tmp/k8s-gate/. Boxes cpx42 (cx43 unavailable).
