@@ -33,11 +33,12 @@ See _lxd_prune_other_bases in test/install-recovery/lib/lxd-backend.sh (4qk13k a
 ## Depends on
 
 ## Acceptance
-- [ ] A selftest where a commit-TO run starts with another commit's stopped base present keeps that base, red before the fix and green after
+- [x] A selftest where a commit-TO run starts with another commit's stopped base present keeps that base, red before the fix and green after
 - [ ] An rc tag run still prunes superseded rc bases as before
 
 ## Notes
 
 
+check 1: d094d989d: lxd-commit-base-prune-test, commit c0ffee00 run with stopped s2-base-a1876753/b6db22bc present selects and deletes none; red before fix (selected both), green after
 ## History
 - 2026-12-03T14:33 todo -> doing/active (take with ey4h3k)
