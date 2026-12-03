@@ -1,7 +1,7 @@
 ---
 id: 5vcdrr
 title: "./sb upgrade register \u003ctag\u003e fetches a tag the box has not fetched yet"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,10 @@ group: ""
 rank: "zzzzzzzzzzz3"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T17:29"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_on: "v2026.12.2-rc.02's LXD fleet: 0-https-only-egress passes (check 2)"
-waiting_since: "2026-12-02T17:29"
-waiting_asked_by: "hibiscus"
+done_at: "2026-12-03T04:35"
 ---
 
 ## Goal
@@ -49,3 +45,4 @@ check 2: rc.04 (v2026.12.2-rc.04 at d10e913d6, carries 21a25ef3e) LXD fleet 4702
 ## History
 - 2026-12-02T17:29 todo -> doing/active (take)
 - 2026-12-02T17:29 doing/active -> doing/waiting (wait)
+- 2026-12-03T04:35 doing/waiting -> done (done); was doing_since: 2026-12-02T17:29; waiting_asked_by: hibiscus; waiting_on: v2026.12.2-rc.02's LXD fleet: 0-https-only-egress passes (check 2); waiting_since: 2026-12-02T17:29
