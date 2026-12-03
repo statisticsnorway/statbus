@@ -2,6 +2,7 @@
 import { getServerRestClient } from "@/context/RestClientStore";
 import { zfd } from "zod-form-data";
 import { describeInvalidForm } from "@/components/form/metadata-validation";
+import { describeRowInUse } from "./code-list-usage";
 
 /**
  * Writes shared by the admin code-list editors (unit sizes, data sources,
@@ -12,80 +13,6 @@ import { describeInvalidForm } from "@/components/form/metadata-validation";
  * reaches its errors.
  */
 export type CodeListTable = "unit_size" | "data_source" | "status";
-
-/**
- * The tables whose rows point at a code-list row, as `noun` for the message
- * that says why a custom row in use cannot be deleted, counted as rows of the referencing
- * table (a unit with several periods counts once per period). Only references that
- * block the delete (ON DELETE RESTRICT / NO ACTION) are listed: the rest are
- * set to null by the database and do not stop it.
- */
-const blockingReferences: Record<
-  CodeListTable,
-  ReadonlyArray<{ table: string; column: string; noun: [string, string] }>
-> = {
-  unit_size: [
-    {
-      table: "legal_unit",
-      column: "unit_size_id",
-      noun: ["legal unit", "legal units"],
-    },
-    {
-      table: "establishment",
-      column: "unit_size_id",
-      noun: ["establishment", "establishments"],
-    },
-    {
-      table: "power_group",
-      column: "unit_size_id",
-      noun: ["power group", "power groups"],
-    },
-  ],
-  status: [
-    {
-      table: "legal_unit",
-      column: "status_id",
-      noun: ["legal unit", "legal units"],
-    },
-    {
-      table: "establishment",
-      column: "status_id",
-      noun: ["establishment", "establishments"],
-    },
-  ],
-  data_source: [
-    {
-      table: "legal_unit",
-      column: "data_source_id",
-      noun: ["legal unit", "legal units"],
-    },
-    {
-      table: "establishment",
-      column: "data_source_id",
-      noun: ["establishment", "establishments"],
-    },
-    {
-      table: "power_group",
-      column: "data_source_id",
-      noun: ["power group", "power groups"],
-    },
-    {
-      table: "contact",
-      column: "data_source_id",
-      noun: ["contact", "contacts"],
-    },
-    {
-      table: "person_for_unit",
-      column: "data_source_id",
-      noun: ["person link", "person links"],
-    },
-    {
-      table: "import_definition",
-      column: "data_source_id",
-      noun: ["import definition", "import definitions"],
-    },
-  ],
-};
 
 const enabledOnly = zfd.formData({ enabled: zfd.checkbox() });
 
@@ -112,7 +39,7 @@ export async function updateSystemRowEnabled(
 
 /**
  * Deletes a custom row. A row that units still use cannot go (foreign key):
- * the message says how many use it and points to Enabled instead of showing
+ * the message says how many units use it (public.code_list_row_usage) and points to Enabled instead of showing
  * the constraint error.
  */
 export async function deleteCustomRow(
@@ -133,25 +60,18 @@ export async function deleteCustomRow(
   if (error.code !== "23503" && error.code !== "23001") {
     return { status: "error", message: error.message };
   }
-  const uses: string[] = [];
-  for (const ref of blockingReferences[table]) {
-    const { count, error: countError } = await client
-      .from(ref.table as "legal_unit")
-      .select("id", { count: "exact", head: true })
-      .eq(ref.column as "id", id);
-    if (countError) {
-      return { status: "error", message: countError.message };
-    }
-    const n = count ?? 0;
-    if (n > 0) {
-      uses.push(
-        `${n.toLocaleString("en")} ${n === 1 ? ref.noun[0] : ref.noun[1]}`
-      );
-    }
+  const { data: usage, error: usageError } = await client.rpc(
+    "code_list_row_usage",
+    { p_table: table, p_id: id }
+  );
+  if (usageError) {
+    return { status: "error", message: usageError.message };
   }
-  const usedBy = uses.length > 0 ? uses.join(", ") : "other records";
-  return {
-    status: "error",
-    message: `“${name}” cannot be deleted: it is used by ${usedBy}. Turn off Enabled to hide it instead.`,
-  };
+  return { status: "error", message: describeRowInUse(
+      name,
+      (usage ?? []).map((u) => ({
+        table_name: String(u.table_name),
+        uses: Number(u.uses),
+      }))
+    ) };
 }

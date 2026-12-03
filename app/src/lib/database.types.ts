@@ -12972,6 +12972,13 @@ export type Database = {
         }
         Returns: string
       },
+      code_list_row_usage: {
+        Args: {
+          p_table?: unknown
+          p_id?: number
+        }
+        Returns: Record<string, unknown>[]
+      },
       connect_legal_unit_to_enterprise: {
         Args: {
           legal_unit_id?: number
