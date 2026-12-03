@@ -1,7 +1,7 @@
 ---
 id: yebzac
 title: "Parallel SQL tests race on ALTER ROLE in setup"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["mizaru"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzw"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T10:37"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "held-back"
 worktree: "/Users/jhf/ssb/statbus_e"
-review_since: "2026-12-03T10:52"
-review_by: "rabbit"
+done_at: "2026-12-03T10:52"
 ---
 
 ## Goal
@@ -44,3 +41,4 @@ check 1: tmp/yebzac-repro.sh 20 16 (16 clones run setup.sql at once): before fix
 - 2026-12-03T10:37 todo -> doing/active (take)
 - 2026-12-03T10:52 doing/active -> doing/review (review: mizaru ticked the last own check)
 - 2026-12-03T10:52 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-03T10:52 doing/review -> done (done); was doing_since: 2026-12-03T10:37; review_by: rabbit; review_since: 2026-12-03T10:52
