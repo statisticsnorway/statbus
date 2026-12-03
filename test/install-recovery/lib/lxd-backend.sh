@@ -172,8 +172,12 @@ _lxd_mark() { printf '%s | %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
 #   claims their pool space (rc.02 fleet run 47008878340 lost 24 of 29
 #   scenarios to them). A running or status-unknown base may be mid-build by a
 #   concurrent run and is kept.
+# PREFIX (default s2-base, which also covers the retired fleet-base) scopes the
+# selection to one namespace: a manual run (run.sh, LXD_BASE_PREFIX=mr-base)
+# prunes only its own older bases, never the release fleet's.
 _lxd_bases_to_prune() {
-    local tag=$1 line name status cur='' cur_sha=''
+    local tag=$1 prefix=${2:-s2-base} ns line name status cur='' cur_sha=''
+    if [ "$prefix" = s2-base ]; then ns='(fleet|s2)-base'; else ns="($prefix)"; fi
     if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-rc\.([0-9]+)$ ]]; then
         printf -v cur '%08d%08d%08d%08d' "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))" "$((10#${BASH_REMATCH[4]}))"
     elif [[ "$tag" =~ ^[0-9a-f]{8}$ ]]; then
@@ -184,12 +188,12 @@ _lxd_bases_to_prune() {
     while IFS= read -r line; do
         name=${line%%,*}
         status=''; [ "$name" = "$line" ] || status=${line#*,}
-        if [[ "$name" =~ ^(fleet|s2)-base-v([0-9]+)-([0-9]+)-([0-9]+)-rc-([0-9]+)(-[a-zA-Z0-9-]+)?$ ]]; then
+        if [[ "$name" =~ ^${ns}-v([0-9]+)-([0-9]+)-([0-9]+)-rc-([0-9]+)(-[a-zA-Z0-9-]+)?$ ]]; then
             [ -n "$cur" ] || continue
             local other
             printf -v other '%08d%08d%08d%08d' "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))" "$((10#${BASH_REMATCH[4]}))" "$((10#${BASH_REMATCH[5]}))"
             [[ "$other" < "$cur" ]] && printf '%s\n' "$name"
-        elif [[ "$name" =~ ^(fleet|s2)-base-([0-9a-f]{8})(-[a-zA-Z0-9-]+)?$ ]]; then
+        elif [[ "$name" =~ ^${ns}-([0-9a-f]{8})(-[a-zA-Z0-9-]+)?$ ]]; then
             [ "${BASH_REMATCH[2]}" != "$cur_sha" ] && [ "$status" = STOPPED ] && printf '%s\n' "$name"
         fi
     done
@@ -229,8 +233,8 @@ names=$(lxc list -c ns --format csv)
 while IFS= read -r name; do
     echo "prune other candidate base $name"
     lxc delete "$name" --force
-done < <(_lxd_bases_to_prune "$1" <<< "$names")
-' _ "$tag"
+done < <(_lxd_bases_to_prune "$1" "$2" <<< "$names")
+' _ "$tag" "$LXD_BASE_PREFIX"
 }
 # Pool name, install floor and free-space parser (_lxd_pool_free_bytes) live
 # in ops/lxd-fleet/pool.sh, shared with slot admission. The driver checks the

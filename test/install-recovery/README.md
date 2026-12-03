@@ -1,32 +1,45 @@
 # Install Recovery Test Harness
 
 > **Read first: [The only way to know if install and upgrade work is to run them](../../doc/install-upgrade-testing.md).**
-> You cannot reason out whether these paths work. Commit → push → build the per-commit image → run the LXD fault fleet or the separate VM smoke/arc workflow → observe → iterate. Offline selftests can run before a push; the actual install and upgrade proofs require published images.
+> You cannot reason out whether these paths work. Commit → push → build the per-commit image → run the scenario on the LXD host → observe → iterate. Offline selftests can run before a push; the actual install and upgrade proofs require published images.
 
-End-to-end regression tests for the install ladder's recovery surface. The **release fault gate** is the LXD fleet; `./dev.sh test-install-recovery` remains a local/manual fresh-VM diagnostic runner. Smoke and upgrade arcs still use VMs.
+End-to-end regression tests for the install ladder's recovery surface. Every run, manual or release, uses the shared LXD fleet host (`statbus-lxd-fleet`, ramped on demand by `ops/lxd-fleet/up.sh`): `./dev.sh test-install-recovery` forks each scenario from its checkpoint there, as the release fault gate does. A standalone Hetzner server is the operator's choice in `ops/manual-box.sh` (a real VM), and `ops/bench-box.sh` measures speed on its own production-sized server.
+
+## Discovery is interactive, confirmation is scripted
+
+When a behaviour is new or a scripted run fails, fork a guest and drive the steps one at a time, observing each, before writing or re-running a script. A scripted scenario confirms what the hand-driven run already showed. A hand-driven guest is one command:
+
+```bash
+ops/lxd-fleet/guest.sh up probe --candidate <label>   # fork the candidate's installed checkpoint
+ops/lxd-fleet/guest.sh up probe --pristine            # or a stock Ubuntu 26.04 box (ubuntu + your keys)
+ops/lxd-fleet/guest.sh enter probe                    # shell (statbus on a fork, ubuntu on pristine)
+ops/lxd-fleet/guest.sh stop probe                     # between steps: frees the host slot
+ops/lxd-fleet/guest.sh down probe                     # remove it
+```
+
+`<label>` is a release tag or a commit's 8-hex label. `./dev.sh test-install-recovery 0-happy-install` at that commit builds the checkpoint a manual fork starts from (`mr-base-<label>-installed-<label>-standalone`); `--base <instance>` forks any other base's `checkpoint` snapshot. `up` prints the `ssh -J` command that enters a pristine guest from your own machine. Guests are named `manual-<name>` and labelled `user.statbus.purpose=manual-guest`; `guest.sh` acts on nothing else.
 
 ## Cost and prerequisites
 
-The **manual runner** provisions paid ephemeral [Hetzner Cloud](https://hetzner.cloud) VMs (CX23, ~€0.0072/hr; Hetzner bills hourly with a 1-hour minimum, so a single scenario run costs at least €0.0072). `HCLOUD_TOKEN` must be set in `.env.credentials` before a manual run. The release LXD fleet rents one separate on-demand host and forks isolated guests there.
+Runs use the one on-demand LXD host (Hetzner ccx33). `HCLOUD_TOKEN` in `.env.credentials` (or the file named by `STATBUS_CREDENTIALS_FILE`) lets `ops/lxd-fleet/up.sh` find or ramp it; SSH as root to it with the operator key. Nothing else is rented, so a run needs no Hetzner address of its own.
 
-The manual VM runner's primary image is **Ubuntu 26.04 LTS** (`ubuntu-26.04`).
-The VM smoke fresh install, manually dispatched VM recovery scenarios, and
-upgrade arcs use that image; LXD builds its own Ubuntu 26.04 guests on one host.
-Exactly one scenario, `0-happy-upgrade`, explicitly uses **Ubuntu 24.04 LTS** to
+The host is shared with the release fleet, smoke, arcs and other people's manual runs. Each guest holds one admission slot (`ops/lxd-fleet/admission.sh`, `LXD_HOST_SLOTS=8`, plus pool room), so a run waits while the host is full. A manual run keeps its own namespace: forks `mr-<label>-<scenario>` and checkpoints `mr-base-<label>-*`, never the fleet's `s2-*`/`s2-base-*`, and its prune touches only older `mr-base-*` bases. It holds its own marker in `/root/fleet-active` while it runs.
+
+The guests are **Ubuntu 26.04 LTS**. Exactly one scenario, `0-happy-upgrade`, explicitly uses **Ubuntu 24.04 LTS** to
 prove that a box running the fleet's OS can upgrade from the previous release to
-the candidate. `HARNESS_VM_IMAGE` is resolved centrally in `lib/vm-bootstrap.sh`;
-scenarios must not add further OS overrides without deliberately changing this
+the candidate. Scenarios must not add further OS overrides without deliberately changing this
 two-version coverage contract.
 
-VM creation defaults to the ordered location fallback list `hel1 fsn1 nbg1`. Set space-separated `HCLOUD_LOCATIONS` to choose another ordered list. The legacy `HCLOUD_LOCATION=fsn1` override remains a single-location pin and is used only when `HCLOUD_LOCATIONS` is unset. A transient capacity failure moves immediately to the next location; after every location fails, the harness waits 60 seconds before the next round. The five-attempt budget applies per location.
-
 ```bash
-./dev.sh test-install-recovery                    # all scenarios (~90 min)
+./dev.sh test-install-recovery 0-happy-install    # installs HEAD; leaves its installed checkpoint
+./dev.sh test-install-recovery                    # all default scenarios
 ./dev.sh test-install-recovery 2-preswap          # all scenarios in a phase (phase prefix)
 ./dev.sh test-install-recovery bool-text          # by slug fragment
 ./dev.sh test-install-recovery --list             # show available
-./dev.sh test-install-recovery --keep-vm 5-install-seed-on-populated   # leave VM alive on failure (€0.17/day if forgotten)
+./dev.sh test-install-recovery --keep-vm 5-install-seed-on-populated   # leave a failed guest for inspection
 ```
+
+The happy baselines (`0-happy-install`, `0-happy-upgrade`) run through `lxd/run-smoke.sh`; every other selected scenario is a fork through `lxd/run-forks.sh`, which builds any checkpoint it is missing (the hardened base first). TO is HEAD (its release tag, or the commit, installed with `install.sh --commit`); FROM is `--from`, else for a commit the newest release merged into HEAD. Logs: `tmp/install-recovery-<slug>.log` for a happy baseline, `tmp/install-recovery-lxd-<UTC stamp>/` (`comparison.tsv`, `run-forks.log`, the per-scenario logs) for forks.
 
 **Prerequisite: CI images must exist on ghcr.io.** Each scenario installs StatBus by pulling `statbus-*:<commit_short>` images from ghcr.io. If the target commit's images have not been built and pushed by CI, the install fails with a pull error. Only run the harness against a commit whose images are green on ghcr.
 
@@ -46,7 +59,7 @@ In a single session (rc.04 → rc.12), eleven recovery-related bugs shipped beca
 
 A working install should pass the applicable default fault suite. A regression that re-introduces any of fixes 6/7/8/9/10/11 should fail the corresponding scenario after bootstrap.
 
-The manual VM runner writes `tmp/install-recovery-<scenario>.log` and a local `tmp/install-recovery-test-passed-sha` stamp. That stamp is **not** the release gate. Stable promotion checks the whole successful LXD workflow at the candidate commit.
+The manual runner writes its logs (above) and a local `tmp/install-recovery-test-passed-sha` stamp. That stamp is **not** the release gate. Stable promotion checks the whole successful LXD workflow at the candidate commit.
 
 ## Architecture
 
@@ -54,15 +67,17 @@ The manual VM runner writes `tmp/install-recovery-<scenario>.log` and a local `t
 test/install-recovery/
 ├── README.md                — this file
 ├── lib/
-│   ├── vm-bootstrap.sh      — Hetzner Cloud VM provision + harden + statbus user
+│   ├── lxd-backend.sh       — the LXD guest backend every run uses (forks, checkpoints)
+│   ├── vm-bootstrap.sh      — scenario helpers; lxd/run-*.sh put lxd-backend.sh in its place
 │   ├── wedge-helpers.sh     — simulate_* primitives (one per failure mode)
 │   └── assertions.sh        — assert_* helpers (health, upgrade row, systemd, etc.)
+├── lxd/                     — run-smoke.sh, run-forks.sh, run-arcs.sh: the LXD drivers
 ├── scenarios/
 │   └── NN-name.sh           — one scenario per file, individually runnable
-└── run.sh                   — dispatcher
+└── run.sh                   — dispatcher (selection, then the LXD drivers)
 ```
 
-The manual runner uses a fresh Hetzner Cloud VM per scenario. The LXD release gate uses isolated forks of candidate-pinned installed guest checkpoints on one rented host. Smoke, fault forks and upgrade arcs all run on that host in the release gate; only this manual runner uses fresh Hetzner VMs.
+Every run forks isolated guests from candidate-pinned checkpoints on the one LXD host: the release gate under `s2-*`, a manual `./dev.sh test-install-recovery` run under `mr-*`, hand-driven guests under `manual-*`.
 
 ## Scenario catalogue (16 scenarios; retired rows kept as supersession records)
 
@@ -72,7 +87,7 @@ Every entry leads with its **plain goal** — read it as **die HERE → the oper
 
 | Scenario | What it proves | Grounding |
 |---|---|---|
-| `0-happy-install` | A fresh VM installs the candidate via its real `install.sh`, tagged binary asset and published commit images. Binary version, newest `public.upgrade` row and health must match the candidate. | No wedge; `install-works` (STATBUS-359), release-ladder rung 4 |
+| `0-happy-install` | A fresh hardened Ubuntu 26.04 guest installs the candidate via its real `install.sh`, tagged binary asset and published commit images. Binary version, newest `public.upgrade` row and health must match the candidate. | No wedge; `install-works` (STATBUS-359), release-ladder rung 4 |
 | `0-happy-upgrade` | A normal unattended upgrade (v2026.05.2 → HEAD via the upgrade service) completes, data intact, with no watchdog or unexpected restart firing. | Supervised unit notify path (READY=1 / WATCHDOG=1) the inline scenarios miss; load-bearing: state=`completed`, NRestarts delta ≤ 2 |
 | `0-no-egress` | On the installed candidate, all public egress is cut (REJECT, then DROP). Check for upgrades records 'cannot reach github.com' and the upgrader keeps running; a scheduled upgrade fails at once saying so; one `./sb install` exits 0 and supersedes a still-scheduled row; after egress returns, Check clears the error and a scheduled upgrade completes with its own log. Nothing starts unless scheduled. | ck1crs: discover off the watchdog's goroutine, discover error stamped, fail-fast claim, install supersedes; asserts `system_info`, row states/errors, NRestarts, `upgrade_state_log` |
 | `0-install-over-v2026-09-0-schema` | A box installed at v2026.09.0 has `install.sh --version <candidate>` run over it; the install completes, the binary and database schema reach the candidate, and the box serves. No wedge: a real old-schema box is the input. | Pre-migration state probes must resolve on a schema that predates `rollback_finish_pending_at` / `state` (STATBUS-559); asserts the old schema first, then the candidate's binary, schema, upgrade row and health |
@@ -298,36 +313,27 @@ names itself in the arc log instead of costing a run to diagnose.
 
 ## Debugging a failing scenario
 
-Re-run with `--keep-vm` so the scenario's **Hetzner VM** survives the failure (it keeps billing ~€0.0072/hr until you delete it). The harness prints the exact connect commands on exit; in general, for VM `statbus-recovery-<slug>`:
+Fork a guest at the state the scenario starts from and drive its steps by hand (`ops/lxd-fleet/guest.sh`, above): that shows what happens at each step. To inspect the failed guest itself, re-run with `--keep-vm`: the failed fork `mr-<label>-<slug>` stays on the host after the run (no slot held; the sweep removes it after 4 h).
 
 ```bash
 ./dev.sh test-install-recovery --keep-vm 5-install-bool-text-regression
-ip=$(hcloud server ip statbus-recovery-5-install-bool-text-regression)   # the VM's IP
-ssh root@$ip                                   # root shell
-ssh statbus@$ip                                # the statbus service user (cd ~/statbus)
-ssh root@$ip 'sudo -i -u statbus -- ./sb psql -c "SELECT * FROM public.upgrade ORDER BY id DESC LIMIT 3;"'
-ssh root@$ip journalctl --user -u 'statbus-upgrader@*' -u 'statbus-upgrade@*' --no-pager -n 200
+host=root@$(ops/lxd-fleet/up.sh)                                   # the fleet host
+ssh -t $host lxc exec mr-<label>-5-install-bool-text-regression -- sudo -iu statbus
+ssh $host lxc exec mr-<label>-5-install-bool-text-regression -- sudo -iu statbus ./statbus/sb psql -c "SELECT * FROM public.upgrade ORDER BY id DESC LIMIT 3;"
+ssh $host lxc delete mr-<label>-5-install-bool-text-regression --force   # when done
 ```
 
-The manual VM runner writes `tmp/install-recovery-<vm_name>.log` locally; it no longer has a CI matrix that uploads `install-recovery-log-<slug>`. For CI fault evidence, download the `lxd-fleet-comparison` artifact from the LXD child run (instructions below), which includes `comparison.tsv`, `fleet-status.txt` and per-scenario logs. Smoke and arc runs publish their own distinct artifacts.
+For CI fault evidence, download the `lxd-fleet-comparison` artifact from the LXD child run (instructions below), which includes `comparison.tsv`, `fleet-status.txt` and per-scenario logs. Smoke and arc runs publish their own distinct artifacts.
 
 ## Cleanup
 
-VMs are deleted by `cleanup_vm` on scenario exit unless `--keep-vm` (`KEEP_VM=1`). Manually:
-
-```bash
-hcloud server list                                                       # see what's running
-hcloud server list -o columns=name | grep '^statbus-recovery-'           # just this harness's VMs
-hcloud server delete statbus-recovery-5-install-bool-text-regression     # delete by name
-```
-
-A VM left running by `--keep-vm` bills ~€0.17/day until deleted.
+`cleanup_vm` deletes each fork on scenario exit unless `--keep-vm` (`KEEP_VM=1`). A run releases its marker and slots on exit; the host's sweep (`ops/lxd-fleet/fleet-sweep.sh`) removes markers and `s2-*`/`mr-*` forks older than 4 h that a killed run left, and `ops/lxd-fleet/reap.sh` deletes an idle host after 3 h. Hand-driven guests: `ops/lxd-fleet/guest.sh ls` and `guest.sh down <name>`.
 
 ## CI integration
 
 The release fault gate is `.github/workflows/lxd-fleet.yaml`, dispatched by `release-fleet-orchestrator.yaml` after the dev canary. It ramps the named Ubuntu 26.04 `statbus-lxd-fleet` host on demand, builds candidate-pinned installed bases from pristine hardened guests using the real installer, and forks the required scenarios from checkpoints. Its `lxd-fleet-comparison` artifact holds `comparison.tsv`, per-scenario logs, and `fleet-status.txt`. The stable-release pre-flight requires a **successful whole LXD workflow at the RC commit** (`WorkflowLXDFleet`), not historical VM per-scenario marks. `SKIP_INSTALL_RECOVERY=1` is the retained operator bypass. A SUPERSEDED child is neutral to orchestration but cannot satisfy promotion. The former 40 GB disk scenario was dropped by owner decision on 2026-09-28 (STATBUS-417): LXD cannot present a real 40 GB filesystem without KVM, the 20/40 GB policy is unit-tested in `cli/internal/diskpolicy`, and smoke installs on real 40 GB VMs every candidate.
 
-`test-smoke.yaml` and `upgrade-arc-harness.yaml` also run on the LXD host (M4). Each candidate-A arc forks smoke's `installed-<candidate>-standalone` with the demo dataset already loaded (the `-demo` layer below; missing or unproven fails loud, never a pristine reinstall); a historical base forks an exact-SHA checkpoint (`lxd_arc_a_ensure`); `LXD_ARC_A_REUSE=0` restores a fresh per-arc install and `LXD_ARC_DEMO_LAYER=0` a per-arc demo load, both for diagnosis only; host capacity is bounded by slots (`ops/lxd-fleet/admission.sh`), and `run-arcs.sh` and the workflow's `run-arc` job share `lxd/arc-job.sh`. The local runner and `lib/vm-bootstrap.sh` are retained for manual diagnosis. Each candidate needs its per-commit images built by `images.yaml` before the LXD base build.
+`test-smoke.yaml` and `upgrade-arc-harness.yaml` also run on the LXD host (M4). Each candidate-A arc forks smoke's `installed-<candidate>-standalone` with the demo dataset already loaded (the `-demo` layer below; missing or unproven fails loud, never a pristine reinstall); a historical base forks an exact-SHA checkpoint (`lxd_arc_a_ensure`); `LXD_ARC_A_REUSE=0` restores a fresh per-arc install and `LXD_ARC_DEMO_LAYER=0` a per-arc demo load, both for diagnosis only; host capacity is bounded by slots (`ops/lxd-fleet/admission.sh`), and `run-arcs.sh` and the workflow's `run-arc` job share `lxd/arc-job.sh`. `./dev.sh test-install-recovery` drives the same `lxd/run-smoke.sh` and `lxd/run-forks.sh` under its own `mr-*` namespace. Each candidate needs its per-commit images built by `images.yaml` before the LXD base build.
 
 ### Any commit pair: FROM -> TO (5y6670)
 
@@ -342,7 +348,7 @@ gh workflow run upgrade-arc-harness.yaml --ref my-branch -f from=cd47eedcc -f sc
 test/install-recovery/lxd/run-smoke.sh --from cd47eedcc <to-sha> 0-happy-upgrade
 test/install-recovery/lxd/run-forks.sh --from cd47eedcc <to-sha> --scenario 1-boot-startup-timeout
 test/install-recovery/lxd/run-arcs.sh  --from cd47eedcc <to-sha> --arc working
-# Manual Hetzner runner: HEAD is TO; an untagged HEAD is a commit target.
+# Manual runner (LXD, mr-* namespace): HEAD is TO; an untagged HEAD is a commit target.
 ./dev.sh test-install-recovery --from cd47eedcc 0-happy-install
 ```
 

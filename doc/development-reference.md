@@ -200,7 +200,7 @@ For direct standalone PostgreSQL access, use the public hostname, port 5432, `PG
 
 `./sb install` probes installation state and selects first-install, config refresh, repair, recovery, or pending-upgrade execution. For live/crashed upgrades, parked rows, restore reattempts, legacy refusal, and post-upgrader restart, follow the [upgrade timeline](upgrade-timeline.md) and [recovery model](upgrade-recovery-model.md).
 
-Read [install/upgrade testing](install-upgrade-testing.md) before changing these paths. Run `./dev.sh test-install-recovery [selector]` using the [recovery runner guide](../test/install-recovery/README.md), which documents the shared LXD fleet, credentials, smoke checkpoints, upgrade arcs, and concurrency limits. Release acceptance follows the [release ladder](release-ladder.md).
+Read [install/upgrade testing](install-upgrade-testing.md) before changing these paths. Run `./dev.sh test-install-recovery [selector]` using the [recovery runner guide](../test/install-recovery/README.md), which documents the shared LXD fleet, credentials, smoke checkpoints, upgrade arcs, and concurrency limits. Every manual run uses the LXD host: scenarios run as forks there, `ops/lxd-fleet/guest.sh` gives a hand-driven guest in one command (discover by hand, then confirm with a script), and `ops/manual-box.sh` gives the operator an LXD guest or, with `MANUAL_BOX_ON=hetzner`, a standalone Hetzner server. Release acceptance follows the [release ladder](release-ladder.md).
 
 ## Performance investigation
 

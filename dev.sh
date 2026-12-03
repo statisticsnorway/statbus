@@ -3390,14 +3390,15 @@ EOS
         echo "Install test complete."
       ;;
     'test-install-recovery' )
-        # End-to-end install RECOVERY tests (Hetzner Cloud). Sister to
+        # End-to-end install RECOVERY tests on the shared LXD host. Sister to
         # test-install: validates wedge-recovery scenarios that the install
         # ladder must survive (Stage A killed migrate, B pool exhaustion,
         # C systemd failed, D advisory zombie, E worker busy, F SIGKILL
         # mid-upgrade, plus happy paths and bool-text regression).
         #
-        # Each scenario is a fresh Hetzner cx23 VM. ~15-25 min per scenario.
-        # See test/install-recovery/README.md for the catalogue.
+        # Each scenario is a guest forked from its checkpoint on the LXD fleet
+        # host (lxd/run-smoke.sh, lxd/run-forks.sh), under the manual mr-*
+        # namespace. See test/install-recovery/README.md for the catalogue.
         exec bash "$WORKSPACE/test/install-recovery/run.sh" "$@"
       ;;
     'test-livedb' )

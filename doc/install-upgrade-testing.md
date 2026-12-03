@@ -23,8 +23,8 @@ run it for real and look at what happened.
 1. Commit your change.
 2. Push to `master`.
 3. CI builds a Docker image for that exact commit.
-4. The install-recovery tests pull that image onto a fresh VM and run a real
-   install or upgrade.
+4. The install-recovery tests pull that image into a guest on the LXD host
+   (`./dev.sh test-install-recovery`) and run a real install or upgrade.
 5. You read the result.
 6. You almost always learn something you could not have predicted — so you change
    the code and go around again.
@@ -37,7 +37,31 @@ on **Ubuntu 24.04 LTS** because that is the path the real fleet takes: Norway/ru
 and niue run 24.04. All recovery scenarios and upgrade arcs run on Ubuntu 26.04.
 Offline shell tests can verify that this matrix is configured correctly, but they
 cannot prove that package installation, hardening, Docker, SSH, or systemd
-behavior works on either image. Only the paid VM run establishes readiness.
+behavior works on either image. Only the real run on the LXD host establishes
+readiness.
+
+## Discovery is interactive, confirmation is scripted
+
+When a behaviour is new or a scripted run fails, fork an LXD guest and drive the
+steps one at a time, observing each, before writing or re-running a script. A
+scripted scenario confirms what the hand-driven run already showed; it is not
+where you find out what happens.
+
+- `ops/lxd-fleet/guest.sh up NAME --candidate LABEL` forks the candidate's
+  installed checkpoint (built by `./dev.sh test-install-recovery 0-happy-install`
+  at that commit); `--pristine` gives a stock Ubuntu 26.04 box instead. It prints
+  how to enter the guest; `guest.sh stop NAME` frees its host slot between
+  steps and `guest.sh down NAME` removes it.
+- `ops/manual-box.sh` is the operator's clean box for setup.sh, install.sh and
+  uninstall.sh by hand: an LXD guest by default (ready in about a minute,
+  entered with the printed `ssh -J` command), or a standalone Hetzner server
+  with `MANUAL_BOX_ON=hetzner` when the test needs a real VM (its own kernel,
+  public address, disk, or the offline firewall).
+- `ops/bench-box.sh` measures speed on its own production-sized server.
+
+The LXD host is shared: every guest holds an admission slot, and a run touches
+only its own guests, checkpoints and marker
+([recovery runner guide](../test/install-recovery/README.md)).
 
 ## Why these tests are not like the others
 

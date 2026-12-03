@@ -7,7 +7,13 @@
 # firewall, no DNS name. The point is to prove the published scripts work on
 # a default box, along the path most operators take (ubuntu, then sudo).
 #
-#   ops/manual-box.sh up       create the server (or show it if it exists)
+# The box is an LXD guest on the shared fleet host (default, MANUAL_BOX_ON=lxd:
+# ready in about a minute, one admission slot, reached with ssh -J through the
+# host) or a standalone Hetzner server (MANUAL_BOX_ON=hetzner: a real VM with
+# its own kernel, public address and disk, and the offline/online firewall).
+# 'up' records the choice in tmp/<name>.on; later commands follow it.
+#
+#   ops/manual-box.sh up       create the box (or show it if it exists)
 #   ops/manual-box.sh ssh [user]
 #                              log in (as ubuntu by default) in a logged tmux
 #                              session; reattaches if that session is open
@@ -26,14 +32,15 @@
 #                              an install can start with no certificate to find
 #   ops/manual-box.sh guide    print the test walkthrough (setup, certificate,
 #                              install, health, uninstall)
-#   ops/manual-box.sh offline  cut the box off the internet the way an
+#   ops/manual-box.sh offline  (Hetzner) cut the box off the internet the way an
 #                              administrator would: a Hetzner Cloud firewall
 #                              that drops all outbound traffic and all inbound
 #                              except SSH on the box's ssh port, so logins
 #                              (and the open tmux session) keep working
 #   ops/manual-box.sh online   remove that firewall: full internet again
-#   ops/manual-box.sh rebuild  wipe it back to a blank Ubuntu 26.04 (same IP)
-#   ops/manual-box.sh down     delete it (billing stops)
+#   ops/manual-box.sh rebuild  wipe it back to a blank Ubuntu 26.04
+#   ops/manual-box.sh down     delete it (billing stops; on LXD only this
+#                              box's own guest is removed, its slot freed)
 #   ops/manual-box.sh status   (or info) the box: address, live logins, ssh
 #                              commands and session log
 #
@@ -44,8 +51,9 @@
 # Every command here then reaches the box on that port; set the
 # same variable for later commands. Default 22.
 #
-# Cost: cx33 (4 cores, 8 GB) is about EUR 0.017 per hour, billed hourly.
-# Delete it when the session is over.
+# Cost: on LXD, a slot on the fleet host (stop work there and run down when
+# done). On Hetzner, cx33 (4 cores, 8 GB) is about EUR 0.017 per hour, billed
+# hourly. Delete it when the session is over.
 
 # The whole script is one block, so bash reads it completely before running:
 # an ssh session lasts hours, and editing this file meanwhile (a commit, a
@@ -68,8 +76,34 @@ log="$ROOT/tmp/$name-session.log"
 ssh_port=${MANUAL_BOX_SSH_PORT:-22}
 [[ "$ssh_port" =~ ^[0-9]+$ ]] && [ "$ssh_port" -ge 1 ] && [ "$ssh_port" -le 65535 ] \
     || { echo "MANUAL_BOX_SSH_PORT must be a port number, got: $ssh_port" >&2; exit 1; }
+# Where the box lives: an LXD guest on the shared fleet host (the default:
+# ready in a minute, no Hetzner address of its own) or a standalone Hetzner
+# server (a real VM: its own kernel, public address and 40 GB disk, and the
+# Hetzner firewall behind offline/online). 'up' records the choice in
+# tmp/<name>.on and every later command follows it; MANUAL_BOX_ON=lxd|hetzner
+# picks it for 'up'.
+on_file="$ROOT/tmp/$name.on"
+recorded_on=$(cat "$on_file" 2>/dev/null || true)
+on=${MANUAL_BOX_ON:-${recorded_on:-lxd}}
+case "$on" in lxd|hetzner) ;; *) echo "MANUAL_BOX_ON must be lxd or hetzner, got: $on" >&2; exit 1 ;; esac
+if [ -n "$recorded_on" ] && [ "$on" != "$recorded_on" ] && [ "${1:-}" != guide ]; then
+    echo "REFUSE: box '$name' is on $recorded_on; run ops/manual-box.sh down first, then up with MANUAL_BOX_ON=$on" >&2; exit 1
+fi
+# The LXD guest is reached through the fleet host (ssh -J). Resolved on first
+# use: up.sh ramps the host when none runs and prints its address.
+lxd_host() {
+    [ -n "${LXD_HOST:-}" ] || LXD_HOST=root@$(LANG=C.UTF-8 LC_ALL=C.UTF-8 "$ROOT/ops/lxd-fleet/up.sh")
+    export LXD_HOST
+}
+guest() { GUEST_SSH_PORT=$ssh_port "$ROOT/ops/lxd-fleet/guest.sh" "$@"; }
 # Every ssh to the box goes through this, so a moved port applies everywhere.
-ssh() { command ssh -p "$ssh_port" "$@"; }
+# A guest's bridge address is reused by later guests: its host key is not kept.
+ssh_jump=()
+if [ "$on" = lxd ] && [ "${1:-}" != guide ] && [ -n "${1:-}" ]; then
+    lxd_host
+    ssh_jump=(-J "$LXD_HOST" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
+fi
+ssh() { command ssh -p "$ssh_port" ${ssh_jump[@]+"${ssh_jump[@]}"} "$@"; }
 # The login user of a stock Ubuntu cloud image. Setup later adds devops and
 # statbus; the guide reaches statbus with sudo -iu, as an operator would.
 login_user=ubuntu
@@ -139,25 +173,44 @@ wait_for_ssh() {
     exit 1
 }
 
+# The box's address: the Hetzner server's public IPv4, or the LXD guest's
+# bridge address (reached through the fleet host).
+box_ip() {
+    local server
+    if [ "$on" = lxd ]; then
+        guest ip "$name" 2>/dev/null | grep -m1 . || { echo "No LXD guest for '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
+        return 0
+    fi
+    server=$(describe)
+    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
+    require_ours "$server"
+    jq -er '.public_net.ipv4.ip' <<<"$server"
+}
+
 show() {
-    local server=$1 ip created logins user
-    ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
-    created=$(jq -r '.created' <<<"$server")
+    local ip=$1 where plain logins user
+    if [ "$on" = lxd ]; then
+        where="LXD guest manual-$name on $LXD_HOST ($ip, Ubuntu 26.04)"
+        plain="ssh -J $LXD_HOST -p $ssh_port <user>@$ip"
+    else
+        where="$ip ($type, $image, $location), created $(describe | jq -r '.created')"
+        plain="ssh -p $ssh_port <user>@$ip"
+    fi
     # Which accounts take this key right now (ubuntu always; devops and
     # statbus once setup has created them). A quick BatchMode probe each.
     logins=""
     for user in "$login_user" devops statbus; do
-        if ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$user@$ip" true 2>/dev/null; then
+        if ssh -o BatchMode=yes -o ConnectTimeout=5 "$user@$ip" true 2>/dev/null; then
             logins="${logins:+$logins, }$user"
         fi
     done
     cat <<EOF
-Box:          $name, $ip ($type, $image, $location), created $created
+Box:          $name, $where
 Site name:    $cert_domain (not in DNS; the test certificate covers it)
 Logins now:   ${logins:-none answer yet}
 
 Log in:       ops/manual-box.sh ssh [user]      (logged tmux session, default $login_user)
-Plain ssh:    ssh -p $ssh_port <user>@$ip
+Plain ssh:    $plain
 Internet:     $(net_state)
 Session log:  $log
 Walkthrough:  ops/manual-box.sh guide
@@ -171,6 +224,7 @@ EOF
 # dropped. Replies to the allowed inbound SSH still flow.
 fw_name="$name-offline"
 net_state() {
+    [ "$on" = hetzner ] || { echo "online (LXD guest; offline/online need MANUAL_BOX_ON=hetzner)"; return 0; }
     if hcloud firewall describe "$fw_name" -o json 2>/dev/null \
         | jq -e '[.applied_to[]? | select(.type == "server")] | length > 0' >/dev/null 2>&1; then
         echo "OFFLINE (firewall $fw_name: only SSH on port $ssh_port in, nothing out; undo: ops/manual-box.sh online)"
@@ -237,7 +291,7 @@ connect() {
     if ! tmux has-session -t "=$session" 2>/dev/null; then
         printf '\n===== %s session start as %s %s =====\n' "$name" "$user" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$log"
         tmux new-session -d -s "$session" \
-            "sleep 0.5; exec env LANG=C.UTF-8 LC_ALL=C.UTF-8 ssh -p $ssh_port -o StrictHostKeyChecking=accept-new $user@$ip"
+            "sleep 0.5; exec env LANG=C.UTF-8 LC_ALL=C.UTF-8 ssh -p $ssh_port ${ssh_jump[*]:-} -o StrictHostKeyChecking=accept-new $user@$ip"
         # pipe-pane takes a pane target: '=name:' is the exact session's
         # current window and pane ('=name' alone is rejected).
         tmux pipe-pane -o -t "=$session:" "cat >> '$log'"
@@ -319,6 +373,14 @@ EOF
 
 case "${1:-}" in
 up)
+    if [ "$on" = lxd ]; then
+        mkdir -p "$(dirname "$on_file")"; echo lxd > "$on_file"
+        guest up "$name" --pristine >&2
+        ip=$(box_ip)
+        wait_for_ssh "$ip"
+        show "$ip"
+        exit
+    fi
     server=$(describe)
     if [ -z "$server" ]; then
         hcloud server create --name "$name" --type "$type" --image "$image" \
@@ -327,15 +389,13 @@ up)
         server=$(describe)
     fi
     require_ours "$server"
+    mkdir -p "$(dirname "$on_file")"; echo hetzner > "$on_file"
     wait_for_ssh "$(jq -er '.public_net.ipv4.ip' <<<"$server")"
-    show "$server"
+    show "$(jq -er '.public_net.ipv4.ip' <<<"$server")"
     ;;
 ssh|connect)
     [[ "${2:-$login_user}" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Not a user name: ${2:-}" >&2; exit 1; }
-    server=$(describe)
-    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
-    require_ours "$server"
-    connect "$(jq -er '.public_net.ipv4.ip' <<<"$server")" "${2:-$login_user}"
+    connect "$(box_ip)" "${2:-$login_user}"
     ;;
 try-ssh)
     # Setup's SSH stage asks the operator to prove a new login works from a
@@ -344,11 +404,8 @@ try-ssh)
     # alone. BatchMode: a key that does not work fails instead of prompting.
     user=${2:-statbus}
     [[ "$user" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Not a user name: $user" >&2; exit 1; }
-    server=$(describe)
-    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
-    require_ours "$server"
-    ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
-    echo "ssh -p $ssh_port $user@$ip"
+    ip=$(box_ip)
+    echo "ssh -p $ssh_port ${ssh_jump[*]:+-J $LXD_HOST }$user@$ip"
     if ssh -o BatchMode=yes -o ConnectTimeout=10 "$user@$ip" 'echo "Logged in as $(id -un) on $(hostname)"'; then
         echo "That connected: answer y."
     else
@@ -363,13 +420,11 @@ cert)
         check|remove) ;;
         *) echo "Usage: ops/manual-box.sh cert [pfx|pem|check|remove]   (pfx is a Windows-style PFX export; pem is fullchain.pem + privkey.pem; check shows what the site serves; remove takes the handed-out files away)" >&2; exit 2 ;;
     esac
-    server=$(describe)
-    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
-    require_ours "$server"
+    ip=$(box_ip)
     if [ "$format" = check ]; then
         # Asked on the box itself: the site name is not in DNS, so only the
         # box resolves it (setup put it in /etc/hosts) and trusts the test CA.
-        ssh -o BatchMode=yes "$login_user@$(jq -er '.public_net.ipv4.ip' <<<"$server")" "DOMAIN='$cert_domain' bash -s" <<'REMOTE'
+        ssh -o BatchMode=yes "$login_user@$ip" "DOMAIN='$cert_domain' bash -s" <<'REMOTE'
 cert=$(echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOMAIN" 2>/dev/null | openssl x509 -noout -subject -issuer -enddate 2>/dev/null)
 if [ -z "$cert" ]; then
     echo "https://$DOMAIN serves no certificate (nothing answers on 443, or the TLS handshake fails)."
@@ -385,7 +440,7 @@ REMOTE
         # Only the folder `cert` hands out. The test CA stays in the trust
         # store and under /root, so a later `cert` gives the same certificate
         # and an installed copy keeps verifying.
-        ssh -o BatchMode=yes "$login_user@$(jq -er '.public_net.ipv4.ip' <<<"$server")" 'sudo bash -s' <<'REMOTE'
+        ssh -o BatchMode=yes "$login_user@$ip" 'sudo bash -s' <<'REMOTE'
 set -euo pipefail
 home=$(getent passwd statbus | cut -d: -f6)
 [ -n "$home" ] || { echo "There is no statbus user."; exit 0; }
@@ -399,30 +454,27 @@ fi
 REMOTE
         exit $?
     fi
-    give_certificate "$(jq -er '.public_net.ipv4.ip' <<<"$server")" "$cert_domain" "$format"
+    give_certificate "$ip" "$cert_domain" "$format"
     ;;
 guide)
     guide_text
     ;;
-offline)
+offline|online)
+    # The Hetzner Cloud firewall is what cuts the box off; an LXD guest has none.
+    [ "$on" = hetzner ] || { echo "offline/online use a Hetzner Cloud firewall: run the box with MANUAL_BOX_ON=hetzner" >&2; exit 1; }
     server=$(describe)
     [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
     require_ours "$server"
-    if hcloud firewall describe "$fw_name" >/dev/null 2>&1; then
-        hcloud firewall replace-rules "$fw_name" --rules-file <(fw_rules) >/dev/null
-    else
-        hcloud firewall create --name "$fw_name" --label "$label" --rules-file <(fw_rules) >/dev/null
-    fi
-    if [ "$(net_state)" = online ]; then
-        hcloud firewall apply-to-resource "$fw_name" --type server --server "$name" >/dev/null
-    fi
-    echo "Internet: $(net_state)"
-    ;;
-online)
-    server=$(describe)
-    [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
-    require_ours "$server"
-    if hcloud firewall describe "$fw_name" >/dev/null 2>&1; then
+    if [ "$1" = offline ]; then
+        if hcloud firewall describe "$fw_name" >/dev/null 2>&1; then
+            hcloud firewall replace-rules "$fw_name" --rules-file <(fw_rules) >/dev/null
+        else
+            hcloud firewall create --name "$fw_name" --label "$label" --rules-file <(fw_rules) >/dev/null
+        fi
+        if [ "$(net_state)" = online ]; then
+            hcloud firewall apply-to-resource "$fw_name" --type server --server "$name" >/dev/null
+        fi
+    elif hcloud firewall describe "$fw_name" >/dev/null 2>&1; then
         [ "$(net_state)" = online ] \
             || hcloud firewall remove-from-resource "$fw_name" --type server --server "$name" >/dev/null
         hcloud firewall delete "$fw_name" >/dev/null
@@ -430,30 +482,51 @@ online)
     echo "Internet: $(net_state)"
     ;;
 rebuild)
+    if [ "$on" = lxd ]; then
+        box_ip >/dev/null
+        guest down "$name" >&2
+        guest up "$name" --pristine >&2
+        ip=$(box_ip)
+        wait_for_ssh "$ip"
+        show "$ip"
+        exit
+    fi
     server=$(describe)
     [ -n "$server" ] || { echo "No server '$name'; run: ops/manual-box.sh up" >&2; exit 1; }
     require_ours "$server"
     hcloud server rebuild "$name" --image "$image" \
         --user-data-from-file <(stock_ubuntu_user_data) >/dev/null
     wait_for_ssh "$(jq -er '.public_net.ipv4.ip' <<<"$server")"
-    show "$server"
+    show "$(jq -er '.public_net.ipv4.ip' <<<"$server")"
     ;;
 down)
+    if [ "$on" = lxd ]; then
+        # guest.sh deletes only its own manual-<name> guest and its marker.
+        guest down "$name"
+        rm -f "$on_file"
+        exit
+    fi
     server=$(describe)
-    [ -n "$server" ] || { echo "No server '$name'; nothing to delete."; exit 0; }
+    [ -n "$server" ] || { echo "No server '$name'; nothing to delete."; rm -f "$on_file"; exit 0; }
     require_ours "$server"
     ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
     hcloud server delete "$name" >/dev/null
     hcloud firewall delete "$fw_name" >/dev/null 2>&1 || true
     ssh-keygen -R "$ip" >/dev/null 2>&1 || true
     ssh-keygen -R "[$ip]:$ssh_port" >/dev/null 2>&1 || true
+    rm -f "$on_file"
     echo "Deleted $name ($ip). Billing has stopped."
     ;;
 status|info)
+    if [ "$on" = lxd ]; then
+        ip=$(guest ip "$name" 2>/dev/null) || { echo "No LXD guest for '$name'."; exit 0; }
+        show "$ip"
+        exit
+    fi
     server=$(describe)
     [ -n "$server" ] || { echo "No server '$name'."; exit 0; }
     require_ours "$server"
-    show "$server"
+    show "$(jq -er '.public_net.ipv4.ip' <<<"$server")"
     ;;
 *)
     # The header comment is the help: every line up to the first non-comment.

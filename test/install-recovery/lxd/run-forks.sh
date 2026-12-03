@@ -183,7 +183,7 @@ for slug in "${scenarios[@]}"; do
     checkpoint=$(lxd_checkpoint_for_scenario "$slug")
     (
         started=$(date +%s)
-        name="s2-${TAG//[^a-zA-Z0-9-]/-}-$slug"
+        name="${LXD_FORK_PREFIX:-s2}-${TAG//[^a-zA-Z0-9-]/-}-$slug"
         # Only our own prefixed instance, reset before every invocation.
         if _lxd_host lxc info "$name" >/dev/null 2>&1; then _lxd_host lxc delete "$name" --force; fi
         rc=0

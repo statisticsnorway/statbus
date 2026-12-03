@@ -73,6 +73,12 @@ export LXC_LIST_CMD="printf ''"
 touch "$FLEET_HARDENING"
 bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null && fail "hardening ignored"
 rm -f "$FLEET_HARDENING"
+# A hand-driven guest (guest.sh) holds a slot, not the drain: its marker and
+# running guest leave every candidate free to start.
+touch "$FLEET_ACTIVE_DIR/manual.manual-box"
+export LXC_LIST_CMD="printf 'manual-box,RUNNING\n'"
+bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null || fail "manual guest blocked a candidate"
+rm "$FLEET_ACTIVE_DIR/manual.manual-box"; export LXC_LIST_CMD="printf ''"
 echo 'PASS: fleet-busy waits only for foreign candidates/hardening, not siblings or stale markers'
 
 # fleet-sweep selector: only old s2-* forks, never bases
@@ -83,7 +89,9 @@ s2-base-v2026-09-3-rc-17-hardened-nothing-installed 1000
 fleet-base-v2026-09-3-rc-17 1000
 other 1000
 s2-v2026-09-3-rc-17-noepoch
+mr-c0ffee00-0-no-egress 1000
+mr-base-c0ffee00-hardened-nothing-installed 1000
 IN
 )
-[ "$sel" = s2-v2026-09-3-rc-17-old ] || fail "sweep selected: $sel"
+[ "$sel" = $'s2-v2026-09-3-rc-17-old\nmr-c0ffee00-0-no-egress' ] || fail "sweep selected: $sel"
 echo 'PASS: orphan sweep selects only aged job forks'

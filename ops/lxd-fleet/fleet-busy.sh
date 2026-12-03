@@ -17,13 +17,16 @@ if [ -d "$act" ]; then
         id=${f##*/}
         mt=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f")
         [ $((now - mt)) -lt "$stale" ] || continue
-        case "$id" in "$safe".*) ;; *) echo "foreign marker: $id"; busy=1 ;; esac
+        # manual.* markers belong to hand-driven guests (guest.sh): each holds
+        # an admission slot, so capacity bounds them, not this drain.
+        case "$id" in "$safe".*|manual.*) ;; *) echo "foreign marker: $id"; busy=1 ;; esac
     done
 fi
 [ ! -e "${FLEET_HARDENING:-/root/fleet-hardening.active}" ] || { echo "hardening active"; busy=1; }
 guests=$(eval "${LXC_LIST_CMD:-lxc list -c ns --format csv}")
 while IFS=, read -r name state; do
     [ "$state" = RUNNING ] || continue
+    [[ "$name" =~ ^manual- ]] && continue
     if [[ ! "$name" =~ ^(s2|s2-base|fleet-base)-${safe}(-|$) ]]; then echo "foreign guest: $name"; busy=1; fi
 done <<< "$guests"
 [ "$busy" -eq 0 ]

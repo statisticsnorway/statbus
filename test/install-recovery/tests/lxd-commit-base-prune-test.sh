@@ -36,6 +36,15 @@ actual=$(_lxd_bases_to_prune c0ffee00 <<< "$names")
 [ "$actual" = "$expected" ] || fail "commit candidate selection"$'\nexpected:\n'"$expected"$'\nactual:\n'"$actual"
 echo 'PASS: other commits'"'"' stopped bases are selected; own, running and release-newer bases are kept'
 
+# A manual run (run.sh) keeps its own namespace: it prunes its own other-commit
+# bases and never the release fleet's, and the fleet never prunes its bases.
+manual_names="$names"$'\nmr-base-a1876753-hardened-nothing-installed,STOPPED\nmr-base-c0ffee00-hardened-nothing-installed,STOPPED'
+actual=$(_lxd_bases_to_prune c0ffee00 mr-base <<< "$manual_names")
+[ "$actual" = mr-base-a1876753-hardened-nothing-installed ] || fail "manual namespace selection: $actual"
+actual=$(_lxd_bases_to_prune c0ffee00 <<< "$manual_names")
+[ "$actual" = "$expected" ] || fail "fleet selection reached into the manual namespace: $actual"
+echo 'PASS: a manual run and the release fleet prune only their own namespace'
+
 # 2. The real prune script, run locally with a fake lxc and marker root.
 FAKE=$(mktemp -d "${TMPDIR:-/tmp}/statbus-commit-prune.XXXXXX")
 trap 'rm -rf "$FAKE"' EXIT

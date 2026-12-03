@@ -7,7 +7,7 @@
 #   ./dev.sh test-install-recovery 3-postswap-worker-ddl-deadlock   # one scenario by slug
 #   ./dev.sh test-install-recovery 1-boot 5-install    # several by phase prefix
 #   ./dev.sh test-install-recovery bool-text       # run by name fragment
-#   ./dev.sh test-install-recovery --keep-vm 5-install-seed-on-populated   # leave VM running on fail
+#   ./dev.sh test-install-recovery --keep-vm 5-install-seed-on-populated   # leave a failed guest on the host
 #   ./dev.sh test-install-recovery --exact 0-happy-install  # one discovery-emitted slug
 #
 # After all selected scenarios pass, writes the stamp
@@ -116,8 +116,7 @@ check_no_fabrication_or_ledger_writes() {
 
 # Append a scenario path to SELECTED unless it is already there. Selection MUST be
 # duplicate-free: a repeated scenario becomes two matrix jobs with the same name →
-# two Hetzner VMs both named "statbus-recovery-<scenario>" → an `hcloud server
-# create` name collision that fails BOTH jobs (and the scenario the operator
+# two guests with one name → a name collision that fails BOTH jobs (and the scenario the operator
 # actually wanted may never run). This dedup is the single source of truth the CI
 # matrix consumes via --print-selected, so it protects the matrix too.
 _add_selected() {
@@ -131,7 +130,7 @@ _add_selected() {
 }
 
 # Parse flags (anything starting with --) and positional args.
-KEEP_VM="${KEEP_VM:-0}"   # env or --keep-vm; both mean: leave a failed VM for inspection
+KEEP_VM="${KEEP_VM:-0}"   # env or --keep-vm; both mean: leave a failed guest for inspection
 LIST_ONLY=0
 PRINT_SELECTED=0
 EXACT_MODE=0
@@ -180,7 +179,7 @@ Flags:
                      same-commit --print-selected discovery. Does not enumerate
                      or inspect sibling scenarios. Cannot be mixed with selectors,
                      --list, --print-selected, or --keep-vm.
-  --keep-vm          Leave VMs running on failure (debug)
+  --keep-vm          Leave a failed guest on the LXD host (debug)
   --from REF         Ladder FROM: the tag or commit every baseline scenario
                      upgrades from (default: the newest release below the
                      target). HEAD is TO: its release tag, or on an untagged
@@ -325,13 +324,13 @@ fi
 mkdir -p "$HARNESS_ROOT/tmp"
 
 # ── STATBUS-132: fail fast if the sb build commit is not on origin ──────────────
-# dev.sh rebuilds ./sb embedding `git rev-parse HEAD`; the VM's clone has ONLY
+# dev.sh rebuilds ./sb embedding `git rev-parse HEAD`; the guest's clone has ONLY
 # origin. If HEAD is a LOCAL commit (any commit not yet pushed; task edits no
 # longer commit here, they go to the hug/tasks branch), the
-# uploaded sb's embedded commit is unresolvable on the VM and the VM-side
+# uploaded sb's embedded commit is unresolvable in the guest and the guest-side
 # freshness check dies late with "fatal: bad object" — AFTER provisioning +
-# bootstrap + install, i.e. a paid Hetzner VM + ~10 min to discover something
-# knowable here in milliseconds. Refuse BEFORE the first VM. Runs only on an
+# bootstrap + install, i.e. a host slot + ~10 min to discover something
+# knowable here in milliseconds. Refuse BEFORE the first guest. Runs only on an
 # actual run (after --list / --print-selected have exited above).
 preflight_head_on_origin() {
     local sha
@@ -341,7 +340,7 @@ preflight_head_on_origin() {
     }
     # Fast path (no network): an ORIGIN remote-tracking branch already contains
     # it. Filtered to origin/ — a fork remote containing HEAD must not pass,
-    # since origin is what the VM clones (reviewer tightening).
+    # since origin is what the guest clones (reviewer tightening).
     if git -C "$HARNESS_ROOT" branch -r --contains "$sha" 2>/dev/null | grep -q '^ *origin/'; then
         return 0
     fi
@@ -376,26 +375,32 @@ preflight_head_on_origin() {
 preflight_head_on_origin
 
 # ── Ladder FROM -> TO (candidate-ref.sh) ─────────────────────────────────────
-# TO is HEAD. A release tag at HEAD keeps the tagged scenarios' own target
-# resolution. An untagged HEAD is a commit target: the scenarios that install
-# "the candidate" (0-happy-*, 0-interactive-*, 4-install-*, 0-https-only-egress,
-# 0-install-over-*) read INSTALL_TARGET_COMMIT and install it via
-# install.sh --commit. --from pins every baseline scenario's starting ref.
+# TO is HEAD: its release tag, or on an untagged commit HEAD itself (the LXD
+# runners install it via install.sh --commit, so its per-commit images must be
+# published). FROM is --from, else for a commit TO the newest release merged
+# into HEAD (release-baseline.sh), which is what every baseline scenario
+# upgrades from. A tag TO without --from keeps the release ladder's own
+# baseline selection.
 source "$HARNESS_DIR/lib/candidate-ref.sh"
+LXD_TO=""
+LXD_FROM="$LADDER_FROM"
 preflight_ladder_refs() {
     local head head_tags
     head="$(git -C "$HARNESS_ROOT" rev-parse HEAD)"
     head_tags="$(git -C "$HARNESS_ROOT" tag --points-at HEAD | grep -E "$CANDIDATE_REF_TAG_RE" || true)"
-    if [ -z "$head_tags" ] && [ -z "${INSTALL_TARGET_TAG:-}" ] && [ -z "${INSTALL_TARGET_COMMIT:-}" ]; then
-        # Its images are checked with FROM below, or by install.sh --commit,
-        # which refuses an unpublished image by name.
-        export INSTALL_TARGET_COMMIT="$head"
+    if [ -n "$head_tags" ]; then
+        LXD_TO="$(printf '%s\n' "$head_tags" | LC_ALL=C sort -V | tail -n 1)"
+        echo "── TO: tag $LXD_TO"
+    else
+        LXD_TO="$head"
         echo "── TO: commit ${head:0:8} (untagged HEAD; installs via install.sh --commit)"
+        if [ -z "$LXD_FROM" ]; then
+            source "$HARNESS_DIR/lib/release-baseline.sh"
+            LXD_FROM="$(select_release_baseline_from_repo "$HARNESS_ROOT")" || {
+                echo "REFUSE: no release merged into HEAD to upgrade from; name one with --from" >&2; exit 3; }
+        fi
     fi
-    if [ -n "$LADDER_FROM" ]; then
-        candidate_ref_preflight "$HARNESS_ROOT" "$LADDER_FROM" "$head" || exit 3
-        export HARNESS_FROM_REF="$CANDIDATE_FROM_LABEL"
-    fi
+    [ -z "$LXD_FROM" ] || echo "── FROM: $LXD_FROM"
 }
 preflight_ladder_refs
 
@@ -408,32 +413,99 @@ echo ""
 echo "── The only way to know if install/upgrade works is to run it. You are doing that now."
 echo "   Why this is the only way (commit→push→build→run→observe→iterate): doc/install-upgrade-testing.md"
 
-# Run each selected scenario, capturing per-run logs.
+# ── Every scenario runs on the shared LXD fleet host ─────────────────────────
+# The happy baselines run through lxd/run-smoke.sh: 0-happy-install installs the
+# candidate on the hardened base and leaves the installed-<TO>-standalone
+# checkpoint behind. Every other scenario is a fork of its checkpoint
+# (lib/lxd-backend.sh lxd_checkpoint_for_scenario) through lxd/run-forks.sh,
+# which builds any missing checkpoint first. Each guest holds an admission
+# slot under this run's marker (ops/lxd-fleet/admission.sh), so the run shares
+# LXD_HOST_SLOTS with fleet, smoke and arc runs and touches only its own
+# guests. The host is LXD_HOST, else the one ops/lxd-fleet/up.sh ramps.
+LXD_DIR="$HARNESS_DIR/lxd"
+if [ -z "${LXD_HOST:-}" ]; then
+    fleet_ip="$("$HARNESS_ROOT/ops/lxd-fleet/up.sh")" || {
+        echo "REFUSE: could not reach or ramp the LXD fleet host (ops/lxd-fleet/up.sh)" >&2; exit 3; }
+    LXD_HOST="root@$fleet_ip"
+fi
+export LXD_HOST
+# A manual run keeps its own guest and checkpoint namespace (mr-*, mr-base-*):
+# the release fleet may be running the same candidate under s2-*, and neither
+# run may replace, prune or reset the other's guests and checkpoints.
+export LXD_FORK_PREFIX="${LXD_FORK_PREFIX:-mr}" LXD_BASE_PREFIX="${LXD_BASE_PREFIX:-mr-base}"
+export JCODE_SCRATCH_DIR="${JCODE_SCRATCH_DIR:-$HARNESS_ROOT/tmp}"
+source "$HARNESS_ROOT/ops/lxd-fleet/marker.sh"
+source "$HARNESS_ROOT/ops/lxd-fleet/admission.sh"
+LXD_RUN_LABEL="$LXD_TO"
+[[ "$LXD_TO" =~ ^[0-9a-f]{40}$ ]] && LXD_RUN_LABEL="${LXD_TO:0:8}"
+RUN_MARKER="$(lxd_marker_id "$LXD_RUN_LABEL" recovery)"
+lxd_marker_acquire_wait "$LXD_HOST" "$RUN_MARKER"
+RUN_SLOT=""
+release_run() {
+    [ -z "$RUN_SLOT" ] || lxd_slot_release "$LXD_HOST" "$RUN_SLOT" "$RUN_MARKER"
+    lxd_slot_release_owned "$LXD_HOST" "$RUN_MARKER" >/dev/null 2>&1 || true
+    lxd_marker_release "$LXD_HOST" "$RUN_MARKER"
+}
+trap release_run EXIT
+FROM_ARGS=()
+[ -z "$LXD_FROM" ] || FROM_ARGS=(--from "$LXD_FROM")
+RUN_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+
 PASS_COUNT=0
 FAIL_COUNT=0
 FAILED_NAMES=()
-
-for s in "${SELECTED[@]}"; do
-    base=$(basename "$s" .sh)
-    slug="$base"  # the canonical slug IS the filename, e.g. "3-postswap-worker-ddl-deadlock"
-    vm_name="statbus-recovery-${base}"  # unique per scenario (one VM per scenario name)
-    log_file="$HARNESS_ROOT/tmp/install-recovery-${base}.log"
-
-    echo ""
-    echo "═══════════════════════════════════════════════════════════════"
-    echo "▶ Running scenario: $slug (VM=$vm_name)"
-    echo "  Log: $log_file"
-    echo "═══════════════════════════════════════════════════════════════"
-
-    if bash "$s" "$vm_name" 2>&1 | tee "$log_file"; then
+record() {
+    if [ "$2" = PASS ]; then
         PASS_COUNT=$((PASS_COUNT + 1))
-        printf 'PASS  %s\n' "$slug"
     else
         FAIL_COUNT=$((FAIL_COUNT + 1))
-        FAILED_NAMES+=("$slug")
-        printf 'FAIL  %s\n' "$slug"
+        FAILED_NAMES+=("$1")
     fi
+    printf '%-4s  %s\n' "$2" "$1"
+}
+
+FORK_SLUGS=()
+for s in "${SELECTED[@]}"; do
+    slug=$(basename "$s" .sh)
+    case "$slug" in
+        0-happy-install|0-happy-upgrade) ;;
+        *) FORK_SLUGS+=("$slug"); continue ;;
+    esac
+    log_file="$HARNESS_ROOT/tmp/install-recovery-${slug}.log"
+    echo ""
+    echo "═══════════════════════════════════════════════════════════════"
+    echo "▶ Running scenario: $slug (LXD guest on $LXD_HOST)"
+    echo "  Log: $log_file"
+    echo "═══════════════════════════════════════════════════════════════"
+    lxd_slot_acquire "$LXD_HOST" "$RUN_MARKER" "${FORK_SLOT_WAIT_S:-2700}"
+    RUN_SLOT="$LXD_SLOT"
+    if bash "$LXD_DIR/run-smoke.sh" ${FROM_ARGS[@]+"${FROM_ARGS[@]}"} "$LXD_TO" "$slug" 2>&1 | tee "$log_file"; then
+        record "$slug" PASS
+    else
+        record "$slug" FAIL
+    fi
+    lxd_slot_release "$LXD_HOST" "$RUN_SLOT" "$RUN_MARKER"
+    RUN_SLOT=""
 done
+
+if [ ${#FORK_SLUGS[@]} -gt 0 ]; then
+    artifact_dir="$HARNESS_ROOT/tmp/install-recovery-lxd-$RUN_STAMP"
+    mkdir -p "$artifact_dir"
+    fork_args=()
+    for slug in "${FORK_SLUGS[@]}"; do fork_args+=(--scenario "$slug"); done
+    echo ""
+    echo "═══════════════════════════════════════════════════════════════"
+    echo "▶ Running ${#FORK_SLUGS[@]} scenario(s) as LXD forks on $LXD_HOST: ${FORK_SLUGS[*]}"
+    echo "  Logs: $artifact_dir"
+    echo "═══════════════════════════════════════════════════════════════"
+    LXD_MARKER_ID="$RUN_MARKER" LXD_FLEET_ARTIFACT_DIR="$artifact_dir" \
+        bash "$LXD_DIR/run-forks.sh" ${FROM_ARGS[@]+"${FROM_ARGS[@]}"} "$LXD_TO" "${fork_args[@]}" 2>&1 \
+        | tee "$artifact_dir/run-forks.log" || true
+    for slug in "${FORK_SLUGS[@]}"; do
+        verdict=$(awk -F '\t' -v s="$slug" '$1 == s {print $4}' "$artifact_dir/comparison.tsv" 2>/dev/null | tail -n 1)
+        if [ "$verdict" = PASS ]; then record "$slug" PASS; else record "$slug" "FAIL${verdict:+ ($verdict)}"; fi
+    done
+fi
 
 echo ""
 echo "═══════════════════════════════════════════════════════════════"

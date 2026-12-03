@@ -15,7 +15,7 @@ FAKEBIN="$TMP_ROOT/fakebin"
 TRACE_LOG="$TMP_ROOT/trace.log"
 mkdir -p "$SCENARIOS_DIR" "$ARCS_DIR" "$FAKEBIN" "$TMP_ROOT/tmp"
 cp "$RUNNER" "$HARNESS_DIR/run.sh"
-mkdir -p "$HARNESS_DIR/lib" && cp "$(dirname "$RUNNER")/lib/candidate-ref.sh" "$HARNESS_DIR/lib/"
+mkdir -p "$HARNESS_DIR/lib" && cp "$(dirname "$RUNNER")/lib/candidate-ref.sh" "$(dirname "$RUNNER")/lib/release-baseline.sh" "$HARNESS_DIR/lib/"
 chmod +x "$HARNESS_DIR/run.sh"
 
 cat > "$SCENARIOS_DIR/scenario-a.sh" <<'EOF'
@@ -45,6 +45,35 @@ set -euo pipefail
 echo ARC_EXECUTED
 EOF
 chmod +x "$SCENARIOS_DIR"/*.sh "$ARCS_DIR"/*.sh
+
+# The runner executes every scenario on the LXD fleet host. Stand-ins for the
+# host's admission (marker/slot) and the fork driver record what they are asked
+# and run the scenario file, so the selection boundary stays observable.
+export LXD_HOST=root@lxd.invalid
+mkdir -p "$TMP_ROOT/ops/lxd-fleet" "$HARNESS_DIR/lxd"
+cat > "$TMP_ROOT/ops/lxd-fleet/marker.sh" <<'EOF'
+lxd_marker_acquire_wait() { echo "marker-acquire $2" >> "${TRACE_LOG:?}"; }
+lxd_marker_release() { echo "marker-release $2" >> "${TRACE_LOG:?}"; }
+EOF
+cat > "$TMP_ROOT/ops/lxd-fleet/admission.sh" <<'EOF'
+lxd_marker_id() { printf '%s.manual-%s-1' "$1" "$2"; }
+lxd_slot_acquire() { LXD_SLOT=1; }
+lxd_slot_release() { :; }
+lxd_slot_release_owned() { :; }
+EOF
+cat > "$HARNESS_DIR/lxd/run-forks.sh" <<'EOF'
+#!/bin/bash
+set -euo pipefail
+echo "run-forks $* marker=${LXD_MARKER_ID:-}" >> "${TRACE_LOG:?}"
+[ "$1" != --from ] || shift 2
+shift
+here=$(cd "$(dirname "$0")/.." && pwd)
+while [ $# -gt 0 ]; do
+    slug=$2; shift 2
+    if bash "$here/scenarios/$slug.sh"; then v=PASS; else v=FAIL; fi
+    printf '%s\t\t\t%s\t1\t0\tcp\n' "$slug" "$v" >> "$LXD_FLEET_ARTIFACT_DIR/comparison.tsv"
+done
+EOF
 
 REAL_GREP="$(command -v grep)"
 REAL_FIND="$(command -v find)"
@@ -98,6 +127,7 @@ printf '\n' >> "$TRACE_LOG"
 case " $* " in
     *' rev-parse HEAD '*) echo 0123456789abcdef0123456789abcdef01234567; exit 0 ;;
     *' branch -r --contains '*) echo '  origin/master'; exit 0 ;;
+    *' tag --merged '*) echo v2026.01.0; exit 0 ;;
 esac
 exec "$REAL_GIT" "$@"
 EOF
@@ -197,6 +227,8 @@ if "$REAL_GREP" -q 'find .*\/scenarios\|find .*\/arcs\|scenario-b\.sh' "$TRACE_L
     fail "exact execution enumerated/read a sibling domain:\n$(cat "$TRACE_LOG")"
 fi
 assert_contains "$(cat "$TRACE_LOG")" "bash <$SCENARIOS_DIR/scenario-a.sh>" "exact execution joins the shared execution loop"
+assert_contains "$(cat "$TRACE_LOG")" "run-forks --from v2026.01.0 0123456789abcdef0123456789abcdef01234567 --scenario scenario-a marker=01234567.manual-recovery-1" "exact execution forks on the LXD host under its own marker"
+assert_contains "$(cat "$TRACE_LOG")" "marker-release 01234567.manual-recovery-1" "the run releases its host marker"
 echo "PASS: exact execution neither reads siblings nor writes the full-suite stamp"
 
 run_runner exact-missing 0 --exact missing-scenario

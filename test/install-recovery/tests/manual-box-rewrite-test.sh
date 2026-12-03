@@ -32,7 +32,7 @@ esac
 EOF
 chmod +x "$work/bin/hcloud" "$work/bin/tmux"
 
-out="$(env -u TMUX PATH="$work/bin:$PATH" STATBUS_CREDENTIALS_FILE="$work/creds" bash "$work/ops/manual-box.sh" ssh statbus 2>&1)"
+out="$(env -u TMUX MANUAL_BOX_ON=hetzner PATH="$work/bin:$PATH" STATBUS_CREDENTIALS_FILE="$work/creds" bash "$work/ops/manual-box.sh" ssh statbus 2>&1)"
 rc=$?
 if [ "$rc" -eq 0 ] && [ "$out" = "session ended" ]; then
     echo "PASS the session ends cleanly after the script is edited"
