@@ -89,3 +89,5 @@ S3.6-S3.9 step (calf): sb install in the upgrader pod has no Kubernetes repair p
 calf 11:05: flux walk found (1) host AppArmor stacked-label denies in-container signals: rsync backup deadlock; per-pod Unconfined db/upgrader/app/worker (89dae09a2, site-up 19c3f996d); (2) restored-DB wait passed on pod Ready while the Service had no endpoint: health now needs a ready EndpointSlice endpoint (c7a44ec90, test red/green); (3) server: sb install dead-ends on held rollback-restore-failed (1395y7). Flux reset by hand (marker removal + maintenance key), zero SQL; journal tmp/journal-k8s-walk.md.
 
 Partner question for later (not this walk): when the upgrader itself has a defect mid-upgrade (here: warmup dialled Docker loopback in the pod, upgrade 21 paused forward), how does a fixed version take over a held upgrade? Today: manual reset; an outside site-up is refused by the era guard.
+
+12:24 happy-upgrade walked clean on flux: upgrade 22 eb41b4a5 -> 4fc76172 in 2m15s by the pod alone (backup, switch, handover, health, maintenance off, read-only off). Next: encode, confirm on argo, walk failed-migration.
