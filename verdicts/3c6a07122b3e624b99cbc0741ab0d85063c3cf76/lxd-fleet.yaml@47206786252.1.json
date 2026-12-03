@@ -1,0 +1,10 @@
+{
+  "sha": "3c6a07122b3e624b99cbc0741ab0d85063c3cf76",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD Fork Fleet",
+  "run_id": 47206786252,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/47206786252",
+  "finished_at": "2026-12-03T21:57:53Z"
+}
