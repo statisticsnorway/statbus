@@ -35,7 +35,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] The five test/k8s gates pass on argo and on flux driven by sb upgrade service
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
-- [ ] sb k8s upgrade is gone from the CLI
+- [x] sb k8s upgrade is gone from the CLI
 - [ ] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
 - [ ] sb upgrade service drives its platform only through the Runtime interface (Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance, DataPaths), with a Docker and a Git implementation
 
@@ -68,3 +68,5 @@ Check 8 obligation (snail 22:48): cli/cmd/upgrade_k8s.go useKubernetes runs k8sI
 parrot: 0da36e20a verifyArtifacts uses Runtime.ImagesPublished (pod has no docker, candidates stuck 'images still building', found by guppy on flux). Earlier commit: test/k8s run.sh applies the full SHA and missing-images asserts the image refusal, using fixture test/c1b7dx-no-images=90a886c9. go test ./... is green except STATBUS350 (5y6670). Argo re-site at 3a9b1a7a failed at site-up.sh line 189 (exit 127), routed to guppy.
 
 parrot: 2fba5fa13 registry checks use the site's pull secret (Docker config; Basic for Zot, token for ghcr). Argo re-site at 8abe03694 running.
+
+check 8: 8abe03694 removed k8sUpgradeCmd and its docs; go test ./... 26 ok, only STATBUS350 (5y6670)
