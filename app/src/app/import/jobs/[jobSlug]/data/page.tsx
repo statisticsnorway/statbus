@@ -54,7 +54,11 @@ import {
 } from "@/app/import/jobs/cancel-job";
 import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
-import { ErrorDisplay, warningText } from "@/components/import/ErrorDisplay";
+import {
+  ErrorDisplay,
+  issueValueText,
+  warningText,
+} from "@/components/import/ErrorDisplay";
 import {
   APPROVED_ROWS,
   approveJob,
@@ -716,6 +720,40 @@ export default function ImportJobDataPage() {
       const columnCell = ({ row }: { row: Row<ImportJobDataRow> }) => {
         const content = cellContent(row);
         if (baseKey === "warnings" || baseKey === "errors") return content;
+        // A row's errors are keyed the same way (import_analyse_date_consistency writes
+        // birth_date_raw, death_date_raw, valid_from_raw, valid_to_raw): the cell they are
+        // about shows a triangle that opens the message.
+        const rowErrors = row.original.errors;
+        const errored =
+          rowErrors && typeof rowErrors === "object"
+            ? columnDataKeys.filter((k) => k in rowErrors)
+            : [];
+        if (errored.length > 0) {
+          return (
+            <div
+              data-cell-error
+              className="-mx-1 flex min-h-5 items-center gap-1 rounded border border-red-300 bg-red-50 px-1"
+            >
+              <div className="min-w-0">{content}</div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="rounded p-0.5 text-red-600 hover:bg-red-100"
+                    aria-label={`Error for ${headerText}`}
+                  >
+                    <TriangleAlert className="h-4 w-4 shrink-0" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 border-red-300 bg-red-50 text-sm text-red-800">
+                  {errored.map((k) => (
+                    <p key={k}>{issueValueText(rowErrors![k])}</p>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            </div>
+          );
+        }
         const rowWarnings = row.original.warnings;
         const warned =
           rowWarnings && typeof rowWarnings === "object"
