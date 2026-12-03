@@ -46,7 +46,7 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] jhf approves the agreed flow in Details; approval starts the build
+- [x] [Owner] jhf approves the agreed flow in Details; approval starts the build
 - [ ] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with the columns in Details 3; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
 - [ ] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
 - [ ] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
@@ -55,5 +55,6 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
 
+check 1: jhf approved the agreed flow in Details at 2026-12-03 15:09 in session piglet
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
