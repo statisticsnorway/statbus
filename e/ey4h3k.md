@@ -1,7 +1,7 @@
 ---
 id: ey4h3k
 title: "Fast Tests: a late trigger for an older commit cancels the newest commit's run"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["kestrel"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzj"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T14:02"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "pipeline-fixes"
 worktree: "/Users/jhf/ssb/statbus_k"
+done_at: "2026-12-03T15:00"
 ---
 
 ## Goal
@@ -43,3 +42,4 @@ check 1: dd68fcede+ff31356a1: stale runs take a group keyed on their own sha. Se
 47125104986 (dd68fcede) red: import speed 401 LU analysis_meets_floor f, a runner throughput floor miss. The change is yaml-only, and the same code passed in 47125718708 and 47130817601.
 ## History
 - 2026-12-03T14:02 todo -> doing/active (take)
+- 2026-12-03T15:00 doing/active -> done (done); was doing_since: 2026-12-03T14:02
