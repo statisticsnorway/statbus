@@ -157,34 +157,49 @@ _lxd_name() {
     printf '%s-%s' "$LXD_BASE_PREFIX" "${1//[^a-zA-Z0-9-]/-}"
 }
 _lxd_mark() { printf '%s | %s\n' "$(date -u +%FT%TZ)" "$*" >&2; }
-# Pure selector: read instance names on stdin and print only OLDER candidates'
-# bases (STATBUS-425 M4: a newer candidate's checkpoints may already exist on
-# the shared box while this candidate's faults run; never prune those). Parse
-# the tag BEFORE any checkpoint suffix, which itself may contain a historical
-# release name unrelated to the base's owning candidate. Ordering is numeric
-# on (year, month, patch, rc), never lexical.
+# Pure selector: read instance lines ("name" or "name,STATUS", as printed by
+# `lxc list -c ns --format csv`) on stdin and print the bases this candidate
+# may delete.
+# - Release bases (s2-base-vX-Y-Z-rc-N-*): only OLDER candidates' (STATBUS-425
+#   M4: a newer candidate's checkpoints may already exist on the shared box
+#   while this candidate's faults run; never prune those). Parse the tag
+#   BEFORE any checkpoint suffix, which itself may contain a historical release
+#   name unrelated to the base's owning candidate. Ordering is numeric on
+#   (year, month, patch, rc), never lexical. A commit candidate has no release
+#   order, so it never prunes release bases.
+# - Commit bases (s2-base-<8-hex sha>-*): every OTHER commit's base whose
+#   status is STOPPED. Commit-pair runs leave these behind and nothing else
+#   claims their pool space (rc.02 fleet run 47008878340 lost 24 of 29
+#   scenarios to them). A running or status-unknown base may be mid-build by a
+#   concurrent run and is kept.
 _lxd_bases_to_prune() {
-    local tag=$1 name
-    [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-rc\.([0-9]+)$ ]] || return 2
-    local cur
-    printf -v cur '%08d%08d%08d%08d' "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))" "$((10#${BASH_REMATCH[4]}))"
-    while IFS= read -r name; do
+    local tag=$1 line name status cur='' cur_sha=''
+    if [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)-rc\.([0-9]+)$ ]]; then
+        printf -v cur '%08d%08d%08d%08d' "$((10#${BASH_REMATCH[1]}))" "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))" "$((10#${BASH_REMATCH[4]}))"
+    elif [[ "$tag" =~ ^[0-9a-f]{8}$ ]]; then
+        cur_sha=$tag
+    else
+        return 2
+    fi
+    while IFS= read -r line; do
+        name=${line%%,*}
+        status=''; [ "$name" = "$line" ] || status=${line#*,}
         if [[ "$name" =~ ^(fleet|s2)-base-v([0-9]+)-([0-9]+)-([0-9]+)-rc-([0-9]+)(-[a-zA-Z0-9-]+)?$ ]]; then
+            [ -n "$cur" ] || continue
             local other
             printf -v other '%08d%08d%08d%08d' "$((10#${BASH_REMATCH[2]}))" "$((10#${BASH_REMATCH[3]}))" "$((10#${BASH_REMATCH[4]}))" "$((10#${BASH_REMATCH[5]}))"
             [[ "$other" < "$cur" ]] && printf '%s\n' "$name"
+        elif [[ "$name" =~ ^(fleet|s2)-base-([0-9a-f]{8})(-[a-zA-Z0-9-]+)?$ ]]; then
+            [ "${BASH_REMATCH[2]}" != "$cur_sha" ] && [ "$status" = STOPPED ] && printf '%s\n' "$name"
         fi
     done
+    return 0
 }
 _lxd_prune_other_bases() {
     local tag=$1 selector
     # Commit runs have no release order to call another candidate older;
     # their bases age out through the reaper, never through this prune.
-    if candidate_ref_is_commit_label "$tag"; then
-        _lxd_mark "commit candidate $tag: no superseded-base prune (release-order only)"
-        return 0
-    fi
-    [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || return 2
+    candidate_ref_is_commit_label "$tag" || [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]] || return 2
     # CI/driver acquired an occupancy marker (marker.sh) before entering here.
     # The flock serializes this destructive catalog maintenance with reaper
     # and ramp-up. "Active" is directory-non-empty: smoke, the fault driver
@@ -210,12 +225,33 @@ active=$(ls -A /root/fleet-active 2>/dev/null || true)
     echo "REFUSE: no active occupancy marker, or reaper/hardening active; refusing to prune" >&2
     exit 1
 }
-names=$(lxc list -c n --format csv)
+names=$(lxc list -c ns --format csv)
 while IFS= read -r name; do
-    echo "prune superseded base $name"
+    echo "prune other candidate base $name"
     lxc delete "$name" --force
 done < <(_lxd_bases_to_prune "$1" <<< "$names")
 ' _ "$tag"
+}
+# The install refuses below 20 GB free on /var/lib/docker, and a guest's
+# statfs on the shared btrfs pool reports the POOL's free space. The driver
+# checks the pool after pruning and before any fork, so a full pool fails the
+# run naming its free space instead of failing every scenario at install.
+LXD_POOL=${LXD_POOL:-statbus-test}
+LXD_INSTALL_FLOOR_BYTES=${LXD_INSTALL_FLOOR_BYTES:-$((20 * 1024 * 1024 * 1024))}
+# Pure parser: free bytes from `lxc storage info POOL --bytes` on stdin.
+_lxd_pool_free_bytes() {
+    awk -F': *' '/^ *space used:/ {u=$2} /^ *total space:/ {t=$2}
+        END { if (u == "" || t == "") exit 1; printf "%d\n", t - u }'
+}
+_lxd_require_pool_floor() {
+    local free
+    free=$(_lxd_host lxc storage info "$LXD_POOL" --bytes | _lxd_pool_free_bytes) || {
+        echo "POOL FLOOR: could not read free space of LXD pool $LXD_POOL" >&2; return 1; }
+    if [ "$free" -lt "$LXD_INSTALL_FLOOR_BYTES" ]; then
+        echo "POOL FLOOR: LXD pool $LXD_POOL has $((free / 1024 / 1024 / 1024)) GiB ($free bytes) free after pruning; guests need $((LXD_INSTALL_FLOOR_BYTES / 1024 / 1024 / 1024)) GiB for the install. Refusing to fork." >&2
+        return 1
+    fi
+    _lxd_mark "LXD pool $LXD_POOL has $((free / 1024 / 1024 / 1024)) GiB free (floor $((LXD_INSTALL_FLOOR_BYTES / 1024 / 1024 / 1024)) GiB)"
 }
 _lxd_upload() { command scp -q "${LXD_SSH_OPTS[@]}" "$1" "$LXD_HOST:$2"; }
 # `lxc file push` talks to a per-instance forkfile helper that LXD 5.21 exits

@@ -145,6 +145,12 @@ if ! fresh_fork_batch; then exit 0; fi
 _lxd_prune_other_bases "$TAG" >"$RUN_DIR/prune-bases.log" 2>&1 || {
     echo "BASE PRUNE FAILED; see $RUN_DIR/prune-bases.log" >&2; exit 1;
 }
+phase=pool-floor
+_lxd_require_pool_floor 2>&1 | tee "$RUN_DIR/pool-floor.log" >&2
+[ "${PIPESTATUS[0]}" -eq 0 ] || {
+    printf 'STATUS=FAILED\nPHASE=pool-floor\nDETAIL=%s\n' "$(tail -1 "$RUN_DIR/pool-floor.log")" > "$RUN_DIR/fleet-status.txt"
+    exit 1
+}
 for slug in "${scenarios[@]}"; do
     phase="checkpoint-$slug"
     if ! fresh_fork_batch; then

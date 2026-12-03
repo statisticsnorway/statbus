@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Offline contract for task 4qk13k: a fleet run frees the pool space held by
+# other commits' stopped s2-base-<sha>-* checkpoints before forking, and the
+# driver refuses to fork when the pool still lacks the install's 20 GB floor.
+# Never contacts the LXD host.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+# shellcheck disable=SC1091
+source "$ROOT/test/install-recovery/lib/lxd-backend.sh"
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+
+# 1. Selector, on `lxc list -c ns --format csv` lines.
+names=$(cat <<'NAMES'
+s2-base-a1876753-installed-v2026-09-2-standalone,STOPPED
+s2-base-b6db22bc-hardened-nothing-installed,STOPPED
+s2-base-bbfbfb11-installed-v2026-09-2-standalone,RUNNING
+s2-base-c0ffee00-hardened-nothing-installed,STOPPED
+s2-base-v2026-12-2-rc-02-hardened-nothing-installed,STOPPED
+s2-base-v2026-12-1-rc-01-hardened-nothing-installed,STOPPED
+s2-v2026-12-2-rc-02-some-scenario,RUNNING
+s2-a1876753-some-scenario,STOPPED
+other-instance,STOPPED
+NAMES
+)
+expected=$(printf '%s\n' \
+    s2-base-a1876753-installed-v2026-09-2-standalone \
+    s2-base-b6db22bc-hardened-nothing-installed \
+    s2-base-c0ffee00-hardened-nothing-installed \
+    s2-base-v2026-12-1-rc-01-hardened-nothing-installed)
+actual=$(_lxd_bases_to_prune v2026.12.2-rc.02 <<< "$names")
+[ "$actual" = "$expected" ] || fail "release candidate selection"$'\nexpected:\n'"$expected"$'\nactual:\n'"$actual"
+expected=$(printf '%s\n' \
+    s2-base-a1876753-installed-v2026-09-2-standalone \
+    s2-base-b6db22bc-hardened-nothing-installed)
+actual=$(_lxd_bases_to_prune c0ffee00 <<< "$names")
+[ "$actual" = "$expected" ] || fail "commit candidate selection"$'\nexpected:\n'"$expected"$'\nactual:\n'"$actual"
+echo 'PASS: other commits'"'"' stopped bases are selected; own, running and release-newer bases are kept'
+
+# 2. The real prune script, run locally with a fake lxc and marker root.
+FAKE=$(mktemp -d "${TMPDIR:-/tmp}/statbus-commit-prune.XXXXXX")
+trap 'rm -rf "$FAKE"' EXIT
+printf '%s\n' "$names" > "$FAKE/list"
+cat > "$FAKE/lxc" <<SH
+#!/usr/bin/env bash
+case "\$1" in
+  list) cat "$FAKE/list" ;;
+  delete) echo "\$2" >> "$FAKE/deleted" ;;
+  *) exit 1 ;;
+esac
+SH
+chmod +x "$FAKE/lxc"
+mkdir -p "$FAKE/root/fleet-active"; touch "$FAKE/root/fleet-active/run"
+_lxd_host() {
+    [ "$1" = flock ] || return 1
+    shift 2
+    local script=$3; shift 3
+    script=${script//\/root\//$FAKE/root/}
+    PATH="$FAKE:$PATH" bash -c "$script" "$@"
+}
+log=$(_lxd_prune_other_bases c0ffee00 2>&1) || fail "prune failed: $log"
+grep -Fxq 'prune other candidate base s2-base-a1876753-installed-v2026-09-2-standalone' <<< "$log" || fail "prune log does not name the stale commit base: $log"
+[ "$(sort "$FAKE/deleted")" = "$(printf '%s\n' s2-base-a1876753-installed-v2026-09-2-standalone s2-base-b6db22bc-hardened-nothing-installed)" ] \
+    || fail "deleted: $(cat "$FAKE/deleted")"
+echo 'PASS: commit-pair run deletes other commits'"'"' stopped bases and names them in its log'
+
+# 3. Pool floor.
+storage_info() { printf 'info:\n  description: ""\n  driver: btrfs\n  name: statbus-test\n  space used: %s\n  total space: %s\n' "$1" "$2"; }
+gib=$((1024 * 1024 * 1024))
+_lxd_host() { [ "$*" = "lxc storage info statbus-test --bytes" ] || return 1; storage_info "$USED" "$((60 * gib))"; }
+USED=$((44 * gib))
+if msg=$(_lxd_require_pool_floor 2>&1); then fail "16 GiB free passed the 20 GiB floor"; fi
+grep -q 'statbus-test has 16 GiB' <<< "$msg" || fail "floor message does not name free space: $msg"
+USED=$((16 * gib))
+_lxd_require_pool_floor 2>/dev/null || fail "44 GiB free failed the floor"
+echo 'PASS: pool floor refuses below 20 GiB, naming the pool free space'
+
+# 4. Driver order: pool floor fails before any base build or fork.
+grep -n '_lxd_prune_other_bases "\$TAG"\|_lxd_require_pool_floor\|lxd_base_for_candidate "\$TAG"\|lxd_fork ' "$ROOT/test/install-recovery/lxd/run-forks.sh" > "$FAKE/order"
+first=$(cut -d: -f1 "$FAKE/order" | head -1); floor=$(grep -m1 _lxd_require_pool_floor "$FAKE/order" | cut -d: -f1)
+build=$(grep -m1 lxd_base_for_candidate "$FAKE/order" | cut -d: -f1)
+[ -n "$floor" ] && [ "$first" -lt "$floor" ] && [ "$floor" -lt "$build" ] || fail "run-forks.sh does not check the pool floor between prune and base build: $(cat "$FAKE/order")"
+echo 'PASS: driver checks the pool floor after pruning and before any base build or fork'
