@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -304,9 +305,12 @@ func trimString(s string) string {
 func runPsqlSQL(projDir string, psqlArgs []string, env []string, sql string) error {
 	// psqlArgs[0] is the command name (psql or docker), rest are prefix args
 	if _, err := exec.LookPath(psqlArgs[0]); err != nil {
-		return fmt.Errorf("%s not found: %w", psqlArgs[0], err)
+		return fmt.Errorf("could not save the administrator: %s not found: %w", psqlArgs[0], err)
 	}
-	args := append(psqlArgs[1:], "-q", "-v", "ON_ERROR_STOP=on")
+	// VERBOSITY=sqlstate makes psql report an error as its SQLSTATE only:
+	// the cause without the message text, detail or statement, which could
+	// echo the submitted secret.
+	args := append(psqlArgs[1:], "-q", "-v", "ON_ERROR_STOP=on", "-v", "VERBOSITY=sqlstate")
 	cmd, buildErr := migrate.Command(projDir, psqlArgs[0], args...)
 	if buildErr != nil {
 		return fmt.Errorf("construct users psql command: %w", buildErr)
@@ -315,12 +319,28 @@ func runPsqlSQL(projDir string, psqlArgs []string, env []string, sql string) err
 	cmd.Stdin = strings.NewReader(sql)
 	// user_create returns a password column. Neither it nor SQL errors that
 	// could echo the submitted SQL may enter the terminal or install log.
+	var stderr strings.Builder
 	cmd.Stdout = io.Discard
-	cmd.Stderr = io.Discard
+	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("could not save the administrator; check the database and run the same install command again")
+		return fmt.Errorf("could not save the administrator (%s: %v%s); check the database and run the same install command again", psqlArgs[0], err, psqlSQLState(stderr.String()))
 	}
 	return nil
+}
+
+// psqlSQLState is ", SQLSTATE <code> (<name>)" for the first error psql
+// reported with VERBOSITY=sqlstate, or "" when it reported none; a known
+// code carries its condition name.
+func psqlSQLState(stderr string) string {
+	m := regexp.MustCompile(`ERROR:\s+([0-9A-Z]{5})\b`).FindStringSubmatch(stderr)
+	if m == nil {
+		return ""
+	}
+	names := map[string]string{"25006": "read_only_sql_transaction", "42P01": "undefined_table", "28P01": "invalid_password", "57P03": "cannot_connect_now", "3D000": "invalid_catalog_name"}
+	if n, ok := names[m[1]]; ok {
+		return ", SQLSTATE " + m[1] + " " + n
+	}
+	return ", SQLSTATE " + m[1]
 }
 
 // ensureJWTSecret loads the JWT secret from .env.credentials into auth.secrets.

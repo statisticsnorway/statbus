@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -239,8 +240,18 @@ func k8sInstallStep(u *k8s.Upgrade) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		conn, err := u.DB(ctx)
 		if err == nil {
+			inFlight, qerr := upgradeInFlight(ctx, conn)
 			conn.Close(ctx)
 			cancel()
+			if qerr != nil {
+				return fmt.Errorf("check for an upgrade in flight: %w", qerr)
+			}
+			if inFlight != "" {
+				// The service's recovery owns this state (as with a marker):
+				// migrating or creating users here would write into it.
+				fmt.Printf("Install step skipped: %s; the upgrade service recovers it\n", inFlight)
+				return nil
+			}
 			break
 		}
 		cancel()
@@ -384,4 +395,33 @@ func init() {
 	k8sSealCmd.Flags().StringVar(&k8sVersion, "version", "", "commitShort to run (images ghcr.io/statisticsnorway/statbus-*:<version>)")
 	k8sCmd.AddCommand(k8sRenderCmd, k8sSealCmd, k8sApplyCmd)
 	rootCmd.AddCommand(k8sCmd)
+}
+
+// upgradeInFlight names the upgrade the database shows in flight (a row
+// in_progress, or the read-only upgrade window on), "" when there is none
+// or the upgrade table does not exist yet (a new site).
+func upgradeInFlight(ctx context.Context, conn *pgx.Conn) (string, error) {
+	var readOnly, hasTable bool
+	if err := conn.QueryRow(ctx, `SELECT EXISTS (
+	    SELECT 1 FROM pg_db_role_setting s JOIN pg_database d ON d.oid = s.setdatabase
+	     WHERE d.datname = current_database() AND s.setrole = 0
+	       AND 'default_transaction_read_only=on' = ANY(s.setconfig)),
+	  to_regclass('public.upgrade') IS NOT NULL`).Scan(&readOnly, &hasTable); err != nil {
+		return "", err
+	}
+	if hasTable {
+		var id int
+		var sha string
+		err := conn.QueryRow(ctx, `SELECT id, left(commit_sha, 8) FROM public.upgrade WHERE state = 'in_progress' ORDER BY id LIMIT 1`).Scan(&id, &sha)
+		if err == nil {
+			return fmt.Sprintf("upgrade %d to %s is in progress", id, sha), nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return "", err
+		}
+	}
+	if readOnly {
+		return "the database is in the read-only upgrade window", nil
+	}
+	return "", nil
 }
