@@ -2055,7 +2055,7 @@ func (d *Service) healthCheck(progress *ProgressLog, retries int, interval time.
 		return err
 	}
 
-	healthURL, err := d.healthURL()
+	healthURL, err := d.runtime().PostgRESTHealthURL()
 	if err != nil {
 		return err
 	}
@@ -2187,7 +2187,7 @@ func (d *Service) waitForRestReady(progress *ProgressLog, pollInterval, progress
 }
 
 func (d *Service) waitForRestReadyElapsed(progress *ProgressLog, pollInterval, progressInterval, timeout time.Duration) (time.Duration, error) {
-	readyURL, err := d.readyURL()
+	readyURL, err := d.runtime().PostgRESTReadyTarget()
 	if err != nil {
 		return 0, err
 	}
@@ -2217,18 +2217,15 @@ func (d *Service) waitForRestReadyElapsed(progress *ProgressLog, pollInterval, p
 
 	for {
 		polls++
-		resp, getErr := client.Get(readyURL)
+		status, getErr := d.runtime().ProbePostgRESTReady(client)
 		switch {
-		case getErr == nil && resp.StatusCode == http.StatusOK:
-			_ = resp.Body.Close()
+		case getErr == nil && status == http.StatusOK:
 			return waitForRestReadyNow().Sub(start), nil
 		case getErr != nil:
 			lastDetail = fmt.Sprintf("connection error: %v", getErr)
 		default:
-			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1024)) // best-effort drain so the connection can be reused
-			_ = resp.Body.Close()
 			sawConnection = true
-			lastDetail = fmt.Sprintf("status=%d (schema cache still loading)", resp.StatusCode)
+			lastDetail = fmt.Sprintf("status=%d (schema cache still loading)", status)
 		}
 
 		// STATBUS-289: the progress emission runs BEFORE the deadline check
@@ -2519,6 +2516,30 @@ func (r dockerRuntime) InspectServicesCommand() string { return "docker compose 
 
 // InstallCommand: ./sb install in the project directory (installcmd.Local).
 func (r dockerRuntime) InstallCommand() string { return InstallCommand(r.projDir) }
+
+// PostgRESTHealthURL is auth_status on REST_BIND_ADDRESS from .env (healthURL).
+func (r dockerRuntime) PostgRESTHealthURL() (string, error) { return r.upgrader.healthURL() }
+
+// PostgRESTReadyTarget is the admin /ready URL on REST_ADMIN_BIND_ADDRESS
+// from .env, the loopback-only admin server (readyURL).
+func (r dockerRuntime) PostgRESTReadyTarget() (string, error) { return r.upgrader.readyURL() }
+
+// ProbePostgRESTReady GETs the admin /ready URL once.
+func (r dockerRuntime) ProbePostgRESTReady(client *http.Client) (int, error) {
+	readyURL, err := r.upgrader.readyURL()
+	if err != nil {
+		return 0, err
+	}
+	resp, err := client.Get(readyURL)
+	if err != nil {
+		return 0, err
+	}
+	if resp.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1024)) // best-effort drain so the connection can be reused
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode, nil
+}
 
 // StartServingServices starts the serving services (app, worker, rest,
 // proxy) at the configured version and waits until they run: the end of a

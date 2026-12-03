@@ -212,6 +212,15 @@ upgrader pod), and recovery guidance names `Runtime.InspectServicesCommand`
 (Docker: `docker compose ps -a`; Kubernetes: `kubectl -n <ns> get
 deployments,statefulsets,pods`).
 
+Also closed in step 3: the post-restart health check reaches PostgREST
+through the Runtime. `PostgRESTHealthURL` is the auth_status probe and
+`ProbePostgRESTReady` the schema-cache warmup (Docker: REST_BIND_ADDRESS
+and the loopback admin REST_ADMIN_BIND_ADDRESS from .env, unchanged;
+Kubernetes: the rest Service, and the rest pod's readiness, whose probe
+GETs admin /ready, with the Service routing to it). A service's health on
+Kubernetes is its pod Ready and not terminating, a ready endpoint of its
+Service, and the Service accepting a connection.
+
 ## Risks seen in the inventory
 
 - **Observe is where recovery decides direction.** Its outputs drive forward-or-rollback. A Git implementation must report "at target" only when the pods really run the target images, never from Git alone.
