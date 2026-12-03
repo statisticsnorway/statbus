@@ -10,7 +10,9 @@ import (
 // TestMigrateNarrator_RealisticSequence drives the narrator with the stdout a
 // real `./sb migrate up --verbose` child prints (Norway rc.02 shape: a slow
 // extension update, then a pending count, a fast migration and one that runs
-// for minutes) and asserts the M lines the progress page shows, in order.
+// for minutes) and asserts the M lines the progress page shows, in order. A
+// result right after its start line adds only the outcome; after still-running
+// lines it names the step again (td72fg).
 func TestMigrateNarrator_RealisticSequence(t *testing.T) {
 	var got []string
 	base := time.Date(2026, 11, 28, 10, 24, 0, 0, time.UTC)
@@ -54,7 +56,7 @@ func TestMigrateNarrator_RealisticSequence(t *testing.T) {
 		"Extension sql_saga: 1.14 -> 1.15 (direct update to image default) ... ok (1m10s)",
 		"Applying database migrations: 2 pending ...",
 		"Applying migration 20261127100000_small.up.sql ...",
-		"Applying migration 20261127100000_small.up.sql ... ok (812ms)",
+		"... ok (812ms)",
 		"Applying migration 20261127162620_statistical_unit.up.sql ...",
 		"Still applying 20261127162620_statistical_unit.up.sql (30s) ...",
 		"Still applying 20261127162620_statistical_unit.up.sql (1m0s) ...",
@@ -78,7 +80,7 @@ func TestMigrateNarrator_Failure(t *testing.T) {
 	n.Line("[migrate] Applying 1_x.up.sql ... failed after 5s")
 	now = now.Add(time.Minute)
 	n.Tick()
-	want := []string{"Applying migration 1_x.up.sql ...", "Applying migration 1_x.up.sql ... failed after 5s"}
+	want := []string{"Applying migration 1_x.up.sql ...", "... failed after 5s"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %q want %q", got, want)
 	}

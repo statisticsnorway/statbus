@@ -25,6 +25,11 @@ const migrateNarratorTickInterval = 5 * time.Second
 // writes the start and the result as M lines and, while one step runs, an M
 // still-running line every migrateStillRunningInterval. The O lines carry the
 // full child output unchanged; this is the operator-facing summary of it.
+//
+// A result that follows its own start line directly reads "... ok (812ms)", so
+// the log adds only the result; after other M lines (still-running lines), it
+// repeats the subject, "Applying migration X ... ok (1m8s)", so it says which
+// step finished (td72fg).
 type migrateNarrator struct {
 	mu    sync.Mutex
 	write func(format string, args ...interface{})
@@ -33,6 +38,26 @@ type migrateNarrator struct {
 	running   string // display name of the running step, "" when idle
 	startedAt time.Time
 	nextStill time.Duration
+
+	// lastStart is the subject of the last M line written when it was a start
+	// line, "" after any other line: a result for it needs only its outcome.
+	lastStart string
+}
+
+// emit writes one M line; start names the step when the line is its start line.
+func (n *migrateNarrator) emit(start, format string, args ...interface{}) {
+	n.write(format, args...)
+	n.lastStart = start
+}
+
+// result writes a step's result line: the outcome alone when the step's start
+// line was the last line written, else the full line naming the step.
+func (n *migrateNarrator) result(subject, outcome, full string) {
+	if n.lastStart == subject {
+		n.emit("", "... %s", outcome)
+		return
+	}
+	n.emit("", "%s", full)
 }
 
 func newMigrateNarrator(write func(format string, args ...interface{}), now func() time.Time) *migrateNarrator {
@@ -43,7 +68,7 @@ func newMigrateNarrator(write func(format string, args ...interface{}), now func
 func (n *migrateNarrator) PendingCount(count int) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.write("Applying database migrations: %d pending ...", count)
+	n.emit("", "Applying database migrations: %d pending ...", count)
 }
 
 // Line consumes one child stdout line.
@@ -61,22 +86,27 @@ func (n *migrateNarrator) Line(line string) {
 			return
 		}
 		if done {
-			n.write("Applying migration %s ... %s", file, result)
+			n.result("migration "+file, result, "Applying migration "+file+" ... "+result)
 			n.running = ""
 			return
 		}
-		n.write("Applying migration %s ...", file)
+		n.emit("migration "+file, "Applying migration %s ...", file)
 		n.start(file)
 		return
 	}
 	if rest, ok := strings.CutPrefix(line, "[migrate] Extension "); ok {
 		name, _, _ := strings.Cut(rest, ":")
-		if _, _, done := splitStepResult(rest); done {
+		subject, result, done := splitStepResult(rest)
+		switch {
+		case done:
 			n.running = ""
-		} else if strings.HasSuffix(rest, " ...") {
+			n.result("extension "+subject, result, "Extension "+rest)
+		case strings.HasSuffix(rest, " ..."):
 			n.start("extension " + name)
+			n.emit("extension "+subject, "Extension %s", rest)
+		default:
+			n.emit("", "Extension %s", rest)
 		}
-		n.write("Extension %s", rest)
 	}
 }
 
@@ -92,7 +122,7 @@ func (n *migrateNarrator) Tick() {
 	if elapsed < n.nextStill {
 		return
 	}
-	n.write("Still applying %s (%s) ...", n.running, elapsed.Truncate(time.Second))
+	n.emit("", "Still applying %s (%s) ...", n.running, elapsed.Truncate(time.Second))
 	for n.nextStill <= elapsed {
 		n.nextStill += migrateStillRunningInterval
 	}
