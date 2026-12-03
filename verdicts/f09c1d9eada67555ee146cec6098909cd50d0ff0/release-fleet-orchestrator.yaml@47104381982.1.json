@@ -1,0 +1,10 @@
+{
+  "sha": "f09c1d9eada67555ee146cec6098909cd50d0ff0",
+  "workflow": "release-fleet-orchestrator.yaml",
+  "name": "Release Fleet Orchestrator",
+  "run_id": 47104381982,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/47104381982",
+  "finished_at": "2026-12-03T13:54:20Z"
+}
