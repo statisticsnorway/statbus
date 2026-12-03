@@ -68,8 +68,29 @@ if ! command -v btrfs >/dev/null 2>&1; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y btrfs-progs </dev/null >/dev/null
 fi
 if ! snap list lxd >/dev/null 2>&1; then snap install lxd </dev/null >/dev/null; fi
+# statbus-test is the btrfs loop pool every fleet, smoke and arc guest lives
+# on, and a guest's statfs reports the POOL's free space, so the install's
+# 20 GB floor on /var/lib/docker is a claim on this pool shared by up to
+# LXD_HOST_SLOTS concurrent guests plus the stopped bases. At 60 GiB a fork
+# that started with 31 GiB free fell to 19 GB mid-install while sibling forks
+# and an arc run grew (fleet 47045870960, pr4hvr). 140 GiB holds the bases plus
+# eight guests' growth above the floor; slot acquire also waits for pool room
+# (ops/lxd-fleet/pool.sh). The loop file is sparse, and the ccx33's 240 GB
+# disk keeps at least POOL_HOST_MARGIN_GIB free for the host even when the
+# pool is full. An existing smaller pool is grown in place (btrfs grows live).
+POOL_SIZE_GIB=140
+POOL_HOST_MARGIN_GIB=30
 if ! lxc storage show statbus-test >/dev/null 2>&1; then
-    lxc storage create statbus-test btrfs size=60GiB </dev/null
+    lxc storage create statbus-test btrfs size=${POOL_SIZE_GIB}GiB </dev/null
+fi
+pool_total=$(lxc storage info statbus-test --bytes | awk -F': *' '/^ *total space:/ {gsub(/"/, "", $2); print $2}')
+if [ "$pool_total" -lt $((POOL_SIZE_GIB * 1024 * 1024 * 1024)) ]; then
+    grow=$((POOL_SIZE_GIB * 1024 * 1024 * 1024 - pool_total))
+    host_free=$(df -B1 --output=avail /var/snap/lxd/common/lxd/disks | tail -1)
+    [ $((host_free - grow)) -ge $((POOL_HOST_MARGIN_GIB * 1024 * 1024 * 1024)) ] || {
+        echo "REFUSE: growing statbus-test to ${POOL_SIZE_GIB} GiB would leave the host under ${POOL_HOST_MARGIN_GIB} GiB free ($((host_free / 1024 / 1024 / 1024)) GiB free now)" >&2; exit 1; }
+    echo "Growing LXD pool statbus-test from $((pool_total / 1024 / 1024 / 1024)) GiB to ${POOL_SIZE_GIB} GiB" >&2
+    lxc storage set statbus-test size=${POOL_SIZE_GIB}GiB </dev/null
 fi
 # STATBUS-425 M3a: un-park-to-completion-arc.sh fallocates the FORK's own
 # disk down to a few GB free (arcs/un-park-to-completion-arc.sh:372-377) to

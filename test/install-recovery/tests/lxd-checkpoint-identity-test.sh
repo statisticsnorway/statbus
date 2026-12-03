@@ -19,7 +19,8 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/lxd-checkpoint-identity.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT
 REPO="$TMP/repo"
-mkdir -p "$REPO/test/install-recovery/lib" "$REPO/test/install-recovery/scenarios"
+mkdir -p "$REPO/test/install-recovery/lib" "$REPO/test/install-recovery/scenarios" "$REPO/ops/lxd-fleet"
+cp "$ROOT/ops/lxd-fleet/pool.sh" "$REPO/ops/lxd-fleet/"
 cp "$ROOT/test/install-recovery/lib/lxd-backend.sh" "$REPO/test/install-recovery/lib/"
 cp "$ROOT/test/install-recovery/lib/release-baseline.sh" "$REPO/test/install-recovery/lib/"
 cp "$ROOT/test/install-recovery/lib/candidate-ref.sh" "$REPO/test/install-recovery/lib/"

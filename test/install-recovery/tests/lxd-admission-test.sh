@@ -11,6 +11,11 @@ source "$ROOT/ops/lxd-fleet/admission.sh"
 flock() { shift 1; "$@"; }; export -f flock
 _lxd_marker_ssh() { shift 5; bash -c "$1"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
+gib=$((1024 * 1024 * 1024))
+# Host pool stand-in: a 140 GiB statbus-test with $1 GiB free.
+pool_free() { printf '  space used: "%s"\n  total space: "%s"\n' $((140 * gib - $1 * gib)) $((140 * gib)) > "$TMP/pool-info"; }
+pool_free 120
+export LXD_POOL_INFO_CMD="cat $TMP/pool-info"
 
 id=$(GITHUB_RUN_ID=77 lxd_marker_id v2026.09.3-rc.17 faultfleet)
 [[ "$id" == v2026-09-3-rc-17.77-faultfleet-* ]] || fail "marker id $id"
@@ -31,6 +36,27 @@ lxd_slot_acquire h d 0; [ "$LXD_SLOT" = "$sb" ] || fail "orphaned slot not recla
 lxd_slot_acquire h ghost 0 2>/dev/null && fail "slot granted to owner without marker"
 lxd_slot_release h 1 wrongowner; [ -e "$FLEET_SLOT_DIR/1" ] || fail "release by non-owner freed slot"
 echo 'PASS: slots are bounded, owner-scoped and orphan-reclaimable'
+
+# pool room: a guest is admitted only while the pool holds the install floor
+# plus a 4 GiB growth margin for it and for every guest already holding a slot.
+rm -rf "$FLEET_SLOT_DIR"; LXD_HOST_SLOTS=8
+touch "$FLEET_ACTIVE_DIR/p1" "$FLEET_ACTIVE_DIR/p2" "$FLEET_ACTIVE_DIR/p3"
+pool_free 31   # fleet 47045870960's fork saw 31 GiB
+lxd_slot_acquire h p1 0 || fail "31 GiB free refused the first guest (needs 24)"
+lxd_slot_acquire h p2 0 || fail "31 GiB free refused the second guest (needs 28)"
+msg=$(lxd_slot_acquire h p3 0 2>&1) && fail "31 GiB free admitted a third guest (needs 32): $msg"
+grep -q 'POOL WAIT: LXD pool statbus-test has 31 GiB free; a new guest needs 32 GiB' <<< "$msg" || fail "pool wait does not name free GiB: $msg"
+grep -q 'no slot within 0s: POOL WAIT' <<< "$msg" || fail "budget expiry does not name the pool: $msg"
+# Pool frees while waiting: the waiting guest gets its slot.
+( sleep 2; pool_free 40 ) &
+sleep() { command sleep 1; }
+lxd_slot_acquire h p3 30 2>/dev/null || fail "waiting guest not admitted once the pool freed"
+unset -f sleep; wait
+export LXD_POOL_INFO_CMD=false
+msg=$(lxd_slot_acquire h p3 0 2>&1) && fail "unreadable pool admitted a guest"
+grep -q 'could not read free space of LXD pool statbus-test' <<< "$msg" || fail "unreadable pool not named: $msg"
+export LXD_POOL_INFO_CMD="cat $TMP/pool-info"
+echo 'PASS: slot acquire waits for pool room and names the pool free GiB'
 
 # fleet-busy: siblings do not block, foreign candidates and hardening do, stale ignored
 rm -rf "$FLEET_ACTIVE_DIR"; mkdir -p "$FLEET_ACTIVE_DIR"

@@ -11,6 +11,9 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 TMP=$(mktemp -d); trap 'kill -KILL -- "-${GRP:-0}" 2>/dev/null || true; rm -rf "$TMP"' EXIT
 source "$ROOT/test/install-recovery/tests/fake-lxc.sh"; mk_fake_env "$TMP/env"
 export FLEET_ACTIVE_DIR=$TMP/root/fleet-active FLEET_SLOT_DIR=$TMP/root/fleet-slots LXD_HOST_SLOTS=1 LXD_HOST=h
+# Pool stand-in with room for any guest (pool admission: lxd-admission-test.sh).
+printf '  space used: "0"\n  total space: "150323855360"\n' > "$TMP/pool-info"
+export LXD_POOL_INFO_CMD="cat $TMP/pool-info"
 mkdir -p "$FLEET_ACTIVE_DIR"
 source "$ROOT/ops/lxd-fleet/marker.sh"; source "$ROOT/ops/lxd-fleet/admission.sh"
 source "$ROOT/test/install-recovery/lxd/arc-job.sh"

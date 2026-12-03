@@ -232,21 +232,11 @@ while IFS= read -r name; do
 done < <(_lxd_bases_to_prune "$1" <<< "$names")
 ' _ "$tag"
 }
-# The install refuses below 20 GB free on /var/lib/docker, and a guest's
-# statfs on the shared btrfs pool reports the POOL's free space. The driver
-# checks the pool after pruning and before any fork, so a full pool fails the
-# run naming its free space instead of failing every scenario at install.
-LXD_POOL=${LXD_POOL:-statbus-test}
-LXD_INSTALL_FLOOR_BYTES=${LXD_INSTALL_FLOOR_BYTES:-$((20 * 1024 * 1024 * 1024))}
-# Pure parser: free bytes from `lxc storage info POOL --bytes` on stdin.
-_lxd_pool_free_bytes() {
-    # LXD prints the values quoted (space used: "9124302848"). Each must be all
-    # digits once the quotes are stripped, else the pool is unreadable (exit 1).
-    awk -F': *' '/^ *space used:/ {u=$2} /^ *total space:/ {t=$2}
-        END { gsub(/"/, "", u); gsub(/"/, "", t)
-              if (u !~ /^[0-9]+$/ || t !~ /^[0-9]+$/) exit 1
-              printf "%d\n", t - u }'
-}
+# Pool name, install floor and free-space parser (_lxd_pool_free_bytes) live
+# in ops/lxd-fleet/pool.sh, shared with slot admission. The driver checks the
+# pool after pruning and before any fork, so a full pool fails the run naming
+# its free space instead of failing every scenario at install.
+source "$(cd "$(dirname "$_lxd_backend_self")/../../../ops/lxd-fleet" && pwd)/pool.sh"
 # Free GiB on the pool now, or "unknown" when LXD cannot say. Diagnostic only.
 _lxd_pool_free_gib() {
     local free

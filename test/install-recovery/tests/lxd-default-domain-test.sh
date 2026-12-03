@@ -10,7 +10,7 @@ cp "$ROOT/test/install-recovery/lxd/"{run-forks,verdict,fleet-status}.sh "$REPO/
 cp "$ROOT/test/install-recovery/lxd/fleet-status.sh" "$REPO/test/install-recovery/lib/fleet-status.sh"
 cp "$ROOT/test/install-recovery/lib/candidate-ref.sh" "$REPO/test/install-recovery/lib/"
 mkdir -p "$REPO/ops/lxd-fleet"
-cp "$ROOT/ops/lxd-fleet/"{marker,admission}.sh "$REPO/ops/lxd-fleet/"
+cp "$ROOT/ops/lxd-fleet/"{marker,admission,pool}.sh "$REPO/ops/lxd-fleet/"
 cat > "$REPO/test/install-recovery/lib/lxd-backend.sh" <<'EOF'
 _lxd_prune_other_bases() { :; }
 _lxd_require_pool_floor() { :; }

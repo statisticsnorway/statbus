@@ -16,7 +16,8 @@ ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 REPO=$TMP/repo
-mkdir -p "$REPO/test/install-recovery/lib" "$REPO/test/install-recovery/scenarios" "$REPO/tmp"
+mkdir -p "$REPO/test/install-recovery/lib" "$REPO/test/install-recovery/scenarios" "$REPO/tmp" "$REPO/ops/lxd-fleet"
+cp "$ROOT/ops/lxd-fleet/pool.sh" "$REPO/ops/lxd-fleet/"
 cp "$ROOT/test/install-recovery/lib/"{lxd-backend,release-baseline,data-helpers,candidate-ref}.sh "$REPO/test/install-recovery/lib/"
 S_DIR=$REPO/test/install-recovery/scenarios
 printf '#!/bin/bash\n# LXD_START=installed-candidate\nINSTALL_VERSION="${INSTALL_VERSION:-}"\nbootstrap_install_test_vm "$VM_NAME" "$INSTALL_VERSION"\n' > "$S_DIR/5-install-first.sh"
