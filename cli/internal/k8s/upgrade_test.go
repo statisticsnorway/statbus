@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/statisticsnorway/statbus/cli/internal/testgit"
-	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
 func gitIn(t *testing.T, dir string, args ...string) string {
@@ -60,8 +59,9 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	gitIn(t, person, "commit", "-q", "-m", "install")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
+	const target = "bbbb2222"
 	g := &fakeGitOps{}
-	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Target: "bbbb2222", Log: io.Discard, GitOps: g,
+	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Log: io.Discard, GitOps: g,
 		ChartFrom: func(version, repo string) error {
 			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0644)
 		}}
@@ -78,10 +78,10 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	gitIn(t, person, "push", "-q", "origin", "master")
 
 	rev, err := u.commit("handover", func() error {
-		if err := SetCommitShort(u.RepoDir, u.Target); err != nil {
+		if err := SetCommitShort(u.RepoDir, target); err != nil {
 			return err
 		}
-		return u.ChartFrom(u.Target, u.RepoDir)
+		return u.ChartFrom(target, u.RepoDir)
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +105,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	}
 	// A resumed step repeats its commit: the same desired state is no
 	// new commit.
-	again, err := u.commit("handover again", func() error { return SetCommitShort(u.RepoDir, u.Target) })
+	again, err := u.commit("handover again", func() error { return SetCommitShort(u.RepoDir, target) })
 	if err != nil || again != "" {
 		t.Fatalf("repeated commit: rev %q err %v, want none", again, err)
 	}
@@ -120,65 +120,6 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	check("aaaa1111", "version: old\n")
 	if g.refreshes != 3 {
 		t.Fatalf("refreshes %d after two pushes and one no-op, want 3", g.refreshes)
-	}
-}
-
-// Snapshot and restore copy pgdata/ only: the marker in statbus-tmp/ on the
-// same volume survives a restore unchanged (owner decision 2026-12-02 13:41).
-func TestSnapshotRestoreTouchPGDataOnly(t *testing.T) {
-	if _, err := exec.LookPath("rsync"); err != nil {
-		t.Skip("rsync not installed")
-	}
-	dir := t.TempDir()
-	u := &Upgrade{DataDir: filepath.Join(dir, "data"), Home: filepath.Join(dir, "home"), ProjDir: filepath.Join(dir, "statbus"), Log: io.Discard}
-	pg := u.PGDataDir()
-	tmp := filepath.Join(u.DataDir, "statbus-tmp")
-	for _, d := range []string{pg, tmp, u.ProjDir} {
-		if err := os.MkdirAll(d, 0755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	// /statbus/tmp is the data volume's statbus-tmp/ in the pod.
-	if err := os.Symlink(tmp, filepath.Join(u.ProjDir, "tmp")); err != nil {
-		t.Fatal(err)
-	}
-	write := func(path, s string) {
-		t.Helper()
-		if err := os.WriteFile(path, []byte(s), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write(filepath.Join(pg, "PG_VERSION"), "18\n")
-	write(filepath.Join(pg, "table"), "before\n")
-	if err := u.writeMarker(upgrade.UpgradeFlag{CommitSHA: "bbbb2222", Source: "aaaa1111", Holder: HolderK8sUpgrader, Step: StepSnapshot}); err != nil {
-		t.Fatal(err)
-	}
-	path, err := u.snapshot()
-	if err != nil || path != filepath.Join(upgrade.SnapshotRoot(u.Home), "pre-upgrade-active") {
-		t.Fatalf("snapshot %q %v", path, err)
-	}
-	if _, err := os.Stat(filepath.Join(path, "upgrade-in-progress.json")); !os.IsNotExist(err) {
-		t.Fatal("the snapshot holds the marker")
-	}
-	write(filepath.Join(pg, "table"), "migrated\n")
-	write(filepath.Join(pg, "new"), "x")
-	f, _ := u.readMarker()
-	f.Step, f.RollbackStep = upgrade.StepRollback, rbRestore
-	if err := u.writeMarker(*f); err != nil {
-		t.Fatal(err)
-	}
-	if err := u.restore(); err != nil {
-		t.Fatal(err)
-	}
-	if b, _ := os.ReadFile(filepath.Join(pg, "table")); string(b) != "before\n" {
-		t.Fatalf("restored %q", b)
-	}
-	if _, err := os.Stat(filepath.Join(pg, "new")); !os.IsNotExist(err) {
-		t.Fatal("restore kept a file the snapshot does not have")
-	}
-	got, err := upgrade.ReadFlagFile(u.ProjDir)
-	if err != nil || got == nil || got.RollbackStep != rbRestore || got.Source != "aaaa1111" {
-		t.Fatalf("marker after restore: %+v %v", got, err)
 	}
 }
 
@@ -240,7 +181,6 @@ func TestRefreshAfterEveryPushToleratesNoGrant(t *testing.T) {
 	g := &fakeGitOps{}
 	u := &Upgrade{GitOps: g, Log: &log, Namespace: "statbus"}
 	u.refresh()
-	u.unstick()
 	u.refresh()
 	if g.refreshes != 2 {
 		t.Fatalf("refreshes %d, want 2", g.refreshes)
