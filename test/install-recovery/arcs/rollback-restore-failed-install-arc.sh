@@ -29,6 +29,8 @@ UPGRADE_UNIT="statbus-upgrader@statbus.service"
 : "${B_FULL:?B_FULL required}"
 : "${B_BRANCH:?B_BRANCH required}"
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
+# run_accepting_rollback_control_exit (rollback()'s exit 75 is a success here).
+source "$LIB_DIR/schema-floor-assertions.sh"
 source "$LIB_DIR/vm-bootstrap.sh"
 source "$LIB_DIR/data-helpers.sh"
 source "$LIB_DIR/wedge-helpers.sh"
