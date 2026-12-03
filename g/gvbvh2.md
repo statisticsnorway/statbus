@@ -4,7 +4,7 @@ title: "A stopped import is a cancelled import"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["cancel-worker"]
+assignee: ["iwazaru"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
