@@ -31,3 +31,5 @@ Walk (tmp/journal-k8s-walk.md, flux, 13:45, c1b7dx): upgrade 26 18a89862->afed35
 - [ ] On Docker, a SIGTERM to the service in the same window ends the same way after the service restarts.
 
 ## Notes
+
+snail 13:53: top priority for hibiscus: blocks the k8s killed-during-rollback gate (c1b7dx). Order with the others: rh79ga, 1395y7, b39h6s, z73ets.
