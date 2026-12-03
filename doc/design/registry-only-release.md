@@ -63,11 +63,11 @@ then serves them, with the tree as one more OCI artifact.
 
 ## Open questions
 
-1. Does Harbor's proxy cache answer `tags/list` with upstream tags, or only cached ones (then a release index artifact is needed)?
+1. ~~Does Harbor's proxy cache answer `tags/list` with upstream tags?~~ Answered by experiment 2026-12-03 (Harbor v2.15.5, proxy-cache project for ghcr.io): yes, before any pull it returned all 15730 tags of statbus-db (ghcr.io itself caps one unpaginated answer at 1000). Zot v2.1.23 on-demand sync returns only the tags it has cached (2). So tag discovery works through Harbor; Zot as a stand-in needs its sync to poll tags, or a release index artifact.
 2. Sign with the existing SSH release key (ssh-keygen -Y, same allowed-signers) or adopt cosign/sigstore?
 3. Restore release-tag image tags (dropped in rc.63) or publish a separate release index artifact?
 4. Chart from the db image or a separate OCI Helm chart (Argo CD/Flux could then read it directly)?
 5. Must servers reach level 2 too, and when?
 6. Is `releaseSource` a site value, or does a site with `registry` != ghcr.io imply it?
-7. Who mirrors signature referrers into Harbor: does its proxy cache fetch referrers on demand?
+7. ~~Does a proxy cache serve referrers?~~ Answered by experiment 2026-12-03: ghcr.io does not implement the OCI referrers API (GET /v2/<repo>/referrers/<digest> answers 404 MANIFEST_UNKNOWN), so an upstream referrer can only be published with the OCI referrers tag schema (an index tagged `sha256-<digest>`) or cosign's `sha256-<digest>.sig` tags. Through Harbor's proxy cache the referrers API answers 200 with an empty index for a subject that has a fallback-tag referrer upstream (fluxcd/source-controller, subject sha256:1405a9e4...), while the fallback tag itself passes through (200, the index with its artifact). Pushed directly (no proxy), both Harbor and Zot serve the referrers API (200, our test artifact listed). Consequence for item 3: publish the signature under the referrers tag schema and have the upgrader read the tag `sha256-<digest>` (or the .sig tag), not the referrers API.
 8. c1b7dx makes one upgrade sequence for both runtimes: is a Kubernetes-only release source acceptable as a Runtime difference, or must it wait until servers take it too?
