@@ -1,0 +1,34 @@
+---
+id: whejy4
+title: "A cancelled run's fleet marker blocks other candidates for 4 hours"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+A fleet-host marker counts as live only while the job that wrote it runs, so a cancelled job never blocks another candidate.
+
+## Purpose
+Fleet 47052961538 (df0450e6) waited the full 20 minutes and failed: /root/fleet-active held 060b6ae2.47050447969-smoke-0-happy-install-2150 from smoke run 47050447969, cancelled at 06:31 UTC with no guest left behind. ops/lxd-fleet/fleet-busy.sh ignores a marker only after LXD_STALE_S (14400 s, 4 h), so one cancel blocks every other candidate for hours and the ladder fails for a reason unrelated to the release.
+
+## Principle
+Liveness comes from the writer, not from age: the marker names its GitHub run id, and the waiting step (which has gh) can ask whether that run is still in progress. Keep the age bound only as the fallback when the run cannot be queried, and name the marker and its run in the wait message. Do not delete other candidates' markers while their run is in progress.
+
+## Details
+Marker format: <safe-tag>.<run-id>-<job>-<pid>. Wait step: 'Wait only for a DIFFERENT candidate on the box (bounded 20 minutes)'; the check runs on the host via ssh fleet-busy.sh SAFE_TAG. Workaround 07:15: removed that one marker by hand (its run cancelled, no guest), re-dispatched fleet 47056484921. Cancelled jobs evidently skip marker removal; check whether it runs under if: always() / cancelled().
+
+## Depends on
+
+## Acceptance
+- [ ] A selftest with a marker whose run is completed/cancelled reports not busy, red before the fix and green after
+- [ ] A selftest with a marker whose run is in_progress still reports busy
+- [ ] A real cancelled fleet or smoke run on the LXD host leaves no marker that blocks the next candidate's run
+
+## Notes
