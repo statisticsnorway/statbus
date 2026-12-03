@@ -3,8 +3,11 @@ package k8s
 import (
 	"context"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
+	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -102,6 +105,30 @@ func (g *GitRuntime) QuiesceClients(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 	return stop, nil
+}
+
+// DumpsDir is dbdumps/ on the snapshot volume, which outlives every pod
+// (the upgrade snapshots there are pre-upgrade-* directories, so the two
+// never meet).
+func (g *GitRuntime) DumpsDir() string { return filepath.Join(g.snapshotRoot(), "dbdumps") }
+
+// DumpDatabase runs pg_dump in this pod (the db image carries it) against
+// the db Service, with the connection sb uses for migrations
+// (migrate.PgDumpCommand, DOCKER_PSQL=0), into DumpsDir.
+func (g *GitRuntime) DumpDatabase(context.Context) (string, error) {
+	return dbdump.DumpDatabaseWith(g.ProjDir, g.DumpsDir(), func(dbName string) (*exec.Cmd, error) {
+		_, prefix, env, err := migrate.PgDumpCommand(g.ProjDir)
+		if err != nil {
+			return nil, fmt.Errorf("construct pg_dump command: %w", err)
+		}
+		if len(prefix) > 0 {
+			return nil, fmt.Errorf("construct pg_dump command: the upgrader pod runs pg_dump itself; set DOCKER_PSQL=0")
+		}
+		c := exec.Command("pg_dump", "-Fc", "--no-owner", "--exclude-table-data=auth.secrets", "-U", "postgres", dbName)
+		c.Dir = g.ProjDir
+		c.Env = env
+		return c, nil
+	})
 }
 
 // ensureClone clones the site repository once; commit fetches before each

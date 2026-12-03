@@ -78,6 +78,7 @@ var allowedComposeUpCalls = map[string]approvedLaunch{
 // an existing site, or rerouting a tool through another launcher all fail until
 // the specific combination is reviewed.
 var allowedProcessLaunches = map[string]approvedLaunch{
+	"internal/k8s/runtime.go:DumpDatabase|os/exec|pg_dump":                                            {Count: 1, Reason: "the scheduled logical backup on Kubernetes runs pg_dump in the upgrader pod (db image) against the db Service, into the snapshot volume (c1b7dx)"},
 	"internal/k8s/site.go:Apply|os/exec|kubectl":                                                      {Count: 3, Reason: "sb k8s apply checks or creates the site namespace and applies the decrypted objects (3rpv14)"},
 	"cmd/k8s.go:k8sGrantsCmd.RunE|os/exec|kubectl":                                                    {Count: 3, Reason: "sb k8s grants asks auth can-i, applies the upgrader's GitOps grant, reads Argo CD's sync timeout (3rpv14 D5)"},
 	"internal/k8s/site.go:Seal|os/exec|sops":                                                          {Count: 1, Reason: "sb k8s seal encrypts each Secret for the site's age recipient (3rpv14)"},
