@@ -106,10 +106,12 @@ http://{{.Domain}} {
         file_server
     }
 
-    # Per-upgrade log files and support bundles under tmp/upgrade-logs/ —
-    # always accessible so operators can triage a failed upgrade from the
-    # admin UI even while maintenance mode is active.
-    handle /upgrade-logs/* {
+    # Run logs and support bundles under tmp/logs/ (ac9968): plain files,
+    # served by Caddy alone so they read with the database and app down,
+    # maintenance mode included. Each name carries an unguessable random part,
+    # which is what keeps a log private; file_server has no browse, so the
+    # directory itself is not listed. Caddy's /statbus-tmp mount is read-only.
+    handle /logs/* {
         root * /statbus-tmp
         file_server
     }
@@ -147,7 +149,7 @@ http://{{.Domain}} {
         }
         not path /maintenance.html
         not path /upgrade-progress.log
-        not path /upgrade-logs/*
+        not path /logs/*
         not path /monitor
     }
     handle @maintenance {

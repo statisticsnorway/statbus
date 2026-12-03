@@ -107,7 +107,7 @@ _dump_crollback_failure_diagnostics() {
     _crollback_instrumentation "failure diagnostics" >&2 || true
     if [ -n "$C_ORIGINAL_LOG" ]; then
         echo "── original C claim log (retained across the retry's new row pointer) ──" >&2
-        VM_EXEC bash -c "cat ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG" >&2 || true
+        VM_EXEC bash -c "{ cat ~/statbus/tmp/logs/$C_ORIGINAL_LOG 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG; }" >&2 || true
     fi
     echo "══════════ end failure diagnostics ══════════" >&2
 }
@@ -375,7 +375,7 @@ C_CLAIM_AUDIT_ID=$(psql_scalar "SELECT max(id) FROM public.upgrade_state_log WHE
 B_DISPLACED_SQL="SELECT count(*) FROM public.upgrade AS u WHERE u.id = $B_ROW_ID AND u.state = 'superseded' AND u.recovery_parked_at IS NULL AND u.error LIKE '%displaced by the claim of upgrade id=$C_ROW_ID%' AND (SELECT count(*) FROM public.upgrade_state_log AS l WHERE l.upgrade_id = u.id AND l.old_state = 'in_progress' AND l.new_state = 'superseded' AND l.old_parked_at IS NOT NULL AND l.new_parked_at IS NULL) = 1;"
 [ "$(psql_scalar "$B_DISPLACED_SQL")" = 1 ] || { echo "✗ C did not genuinely displace B's park before the cut" >&2; exit 1; }
 echo "  ✓ genuine C=$C_FULL pre-marker claim: $C_CUT; audit=$C_CLAIM_AUDIT_ID; B displaced"
-VM_EXEC bash -c "cat ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG"
+VM_EXEC bash -c "{ cat ~/statbus/tmp/logs/$C_ORIGINAL_LOG 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG; }"
 
 # Kill the CURRENT unit owner, then confirm its held Git subprocess is gone too.
 # Never disarm on a missed kill. Restart=no keeps post-crash evidence immutable.
@@ -416,7 +416,7 @@ C_ARC_LOG=""
 
 # The original log, not the retry's overwritten row pointer, proves this precise
 # flagless route completed convergence. Its durable audit survives immediate retry.
-VM_EXEC bash -c "cat ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG; grep -F \"Recovering the displaced park's serving tier against the checked-out tree before retrying source capture ...\" ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG && grep -F \"Recovering the displaced park's serving tier against the checked-out tree ... converged and returned to scheduled retry\" ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG"
+VM_EXEC bash -c "{ cat ~/statbus/tmp/logs/$C_ORIGINAL_LOG 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG; }; grep -F \"Recovering the displaced park's serving tier against the checked-out tree before retrying source capture ...\" ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG && grep -F \"Recovering the displaced park's serving tier against the checked-out tree ... converged and returned to scheduled retry\" ~/statbus/tmp/upgrade-logs/$C_ORIGINAL_LOG"
 C_RETRY_AUDIT=$(psql_scalar "SELECT count(*) FROM public.upgrade_state_log AS reschedule JOIN public.upgrade_state_log AS retry ON retry.upgrade_id = reschedule.upgrade_id AND retry.id > reschedule.id AND retry.old_state = 'scheduled' AND retry.new_state = 'in_progress' WHERE reschedule.upgrade_id = $C_ROW_ID AND reschedule.id > $C_CLAIM_AUDIT_ID AND reschedule.old_state = 'in_progress' AND reschedule.new_state = 'scheduled' AND reschedule.old_log_relative_file_path = '$C_ORIGINAL_LOG';")
 [ "$C_RETRY_AUDIT" = 1 ] || { echo "✗ original C claim did not converge through exactly one audited scheduled retry (got '$C_RETRY_AUDIT')" >&2; exit 1; }
 [ "$(psql_scalar "SELECT count(*) FROM public.upgrade_state_log WHERE upgrade_id = $C_ROW_ID AND new_state = 'completed';")" = 0 ] || { echo "✗ C was falsely completed instead of recovering its convergence obligation" >&2; exit 1; }

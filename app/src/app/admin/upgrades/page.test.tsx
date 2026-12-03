@@ -323,6 +323,30 @@ test("a failed upgrade row offers Report Issue", () => {
   expect(html).toContain("Report Issue");
 });
 
+// ac9968: an upgrade's log links to the plain file Caddy serves at /logs/,
+// which reads with the database and app down.
+test("a failed upgrade row links its whole log at /logs/<name>", () => {
+  const name = "20261008T100500Z-227601-v2026.10.0-rc.22-q7k2m5x4w3p6d3n6.log";
+  const failed = makeUpgrade({
+    id: 227601,
+    commit_sha: "b".repeat(40),
+    committed_at: "2026-10-08T10:00:00Z",
+    commit_tags: ["v2026.10.0-rc.22"],
+    release_status: "prerelease",
+    display_name: "v2026.10.0-rc.22",
+    display_state: "Failed",
+    state: "failed",
+    started_at: "2026-10-08T10:05:00Z",
+    error: "migration 42 failed",
+    log_relative_file_path: name,
+  });
+  const html = renderPage({
+    currentRows: [runningRow],
+    rows: [failed, runningRow],
+  });
+  expect(html).toContain(`href="/logs/${name}"`);
+});
+
 // h9j48q: the serving card and an upgrade card name a tagged version's release
 // notes in words, linking to its GitHub release; the version name alone was a
 // link only on hover, and the serving card's name was no link at all.
@@ -407,6 +431,9 @@ test("the last ./sb install shows on the serving card only when it came after th
 });
 
 test("an install log is named in the folder it was written to", () => {
+  expect(
+    installLogPath("20261203T113000Z-0-v2026.12.2-rc.05-q7k2m5x4w3p6d3n6.log")
+  ).toBe("tmp/logs/20261203T113000Z-0-v2026.12.2-rc.05-q7k2m5x4w3p6d3n6.log");
   expect(installLogPath("0-v2026.12.2-rc.01-20261202T210149Z.log")).toBe(
     "tmp/upgrade-logs/0-v2026.12.2-rc.01-20261202T210149Z.log"
   );

@@ -167,8 +167,8 @@ _dump_migration_oom_failure_diagnostics() {
     local log_rel
     log_rel=$(VM_EXEC bash -c "cd ~/statbus && echo \"SELECT COALESCE(log_relative_file_path,'') FROM public.upgrade WHERE commit_sha = '${B_FULL:-}' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n') || { echo "  (could not query B's row log path — VM/DB unreachable)" >&2; log_rel=""; }
     if [ -n "$log_rel" ]; then
-        echo "── B's upgrade progress log (tmp/upgrade-logs/$log_rel) ──" >&2
-        VM_EXEC bash -c "cat ~/statbus/tmp/upgrade-logs/'$log_rel' 2>/dev/null" >&2 || echo "  (could not read the progress log)" >&2
+        echo "── B's upgrade progress log (tmp/logs/$log_rel) ──" >&2
+        VM_EXEC bash -c "{ cat ~/statbus/tmp/logs/'$log_rel' 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/'$log_rel'; } 2>/dev/null" >&2 || echo "  (could not read the progress log)" >&2
     else
         echo "  (no log_relative_file_path found for B's row — row absent or DB unreachable)" >&2
     fi

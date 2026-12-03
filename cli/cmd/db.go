@@ -284,7 +284,7 @@ var dbDumpCmd = &cobra.Command{
 	},
 }
 
-// writeLogsCompanionForLocalDump archives tmp/upgrade-logs/ (minus symlinks)
+// writeLogsCompanionForLocalDump archives tmp/logs/ and tmp/upgrade-logs/ (minus symlinks)
 // plus the tmp/install-logs/ files the database references into
 // <stem>.logs.tar.zst (gzip fallback) beside the dump.
 func writeLogsCompanionForLocalDump(projDir, dumpPath string) error {
@@ -408,7 +408,7 @@ func resolveFleetSlot(projDir, code string) (fleet.Slot, error) {
 	return registry.Lookup(code)
 }
 
-// downloadLogsCompanion streams the remote tmp/upgrade-logs/ (regular files
+// downloadLogsCompanion streams the remote tmp/logs/ and tmp/upgrade-logs/ (regular files
 // only — the `latest` symlink never crosses) plus the tmp/install-logs/ files
 // the remote database references into <stem>.logs.tar.gz beside the dump. The
 // remote side produces the tar stream; nothing is staged on the box. A
@@ -428,7 +428,7 @@ func downloadLogsCompanion(projDir, dumpPath string, slot fleet.Slot) {
 	// quoting layer is needed.
 	remoteDB := slot.Database()
 	remoteScript := fmt.Sprintf(`cd %[1]s
-{ find tmp/upgrade-logs -mindepth 1 -type f 2>/dev/null
+{ find tmp/logs tmp/upgrade-logs -mindepth 1 -type f 2>/dev/null
   docker compose exec -T db psql -U postgres -d %[2]s -At -c "%[3]s" \
     | tr -d '\r' \
     | sed -e 's#^tmp/install-logs/##' -e 's#^install-logs/##' \

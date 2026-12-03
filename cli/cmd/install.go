@@ -991,22 +991,10 @@ func runInstall() (installErr error) {
 	// Capability separation: install runs the step-table; the upgrader
 	// owns public.upgrade (discovery + ledger).
 	//
-	// Log layout by detected state:
-	//   StateNothingScheduled        → tmp/install-logs/<ver>-<ts>.log
-	//                                  (no row authored; system_info stamps
-	//                                  install_last_log_relative_file_path +
-	//                                  install_last_at on success; daemon
-	//                                  materializes the public.upgrade row on
-	//                                  its next tick via NOTIFY upgrade_check)
-	//   StateFresh/HalfConfigured/
-	//   StateDBUnreachable           → tmp/upgrade-logs/0-<ver>-<ts>.log
-	//                                  (fresh row authored via rowID=0 INSERT
-	//                                  path in completeInstallUpgradeRow,
-	//                                  stamping log_relative_file_path on the
-	//                                  new row)
-	//
-	// The daemon / scheduled-upgrade path uses executeUpgrade's own NewUpgradeLog
-	// with a real row id — those calls happen elsewhere in the upgrader.
+	// Log: one file per upgrade row in tmp/logs (ac9968). The install starts
+	// tmp/logs/<time>-0-<ver>-<token>.log and links it to the row of the
+	// checked-out commit once the database answers (linkInstallLogToRow);
+	// the daemon / scheduled-upgrade path appends to the same row's log.
 	// Install itself never authors an in_progress row under A20 capability
 	// separation, so upgradeRowID stays 0 for the completion-defer path.
 	var upgradeRowID int64
@@ -1021,11 +1009,10 @@ func runInstall() (installErr error) {
 	var pipeW *os.File
 	var teeDone chan struct{}
 	if !bypass && version != "dev" {
-		if detectedState == install.StateNothingScheduled {
-			installLog = upgrade.NewInstallLog(installDir, version, time.Now().UTC())
-		} else {
-			installLog = upgrade.NewUpgradeLog(installDir, upgradeRowID, version, time.Now().UTC())
-		}
+		// ac9968: the log starts with row id 0, since the database may not
+		// answer yet; linkInstallLogToRow links it to the version's row as
+		// soon as it does.
+		installLog = upgrade.NewInstallLog(installDir, version, time.Now().UTC())
 		// Tee stdout to the log file for the entire install duration.
 		origStdout = os.Stdout
 		pr, pw, pipeErr := os.Pipe()
@@ -1118,6 +1105,9 @@ func runInstall() (installErr error) {
 			}
 
 			if installErr == nil {
+				// The link normally happened after Migrations; this covers a
+				// run whose database first answered only now.
+				linkInstallLogToRow(installDir, conn, version, installLog)
 				logRelPath := ""
 				if installLog != nil {
 					logRelPath = installLog.RelPath()
@@ -1407,6 +1397,7 @@ func runInstall() (installErr error) {
 			// can resume.
 			if s.name == "Migrations" {
 				resumeIfQuiesced()
+				linkInstallLogWhenDatabaseAnswers(installDir, version, installLog)
 			}
 			continue
 		}
@@ -1450,6 +1441,7 @@ func runInstall() (installErr error) {
 		// passes branch above handles that case.
 		if s.name == "Migrations" {
 			resumeIfQuiesced()
+			linkInstallLogWhenDatabaseAnswers(installDir, version, installLog)
 		}
 	}
 
@@ -3992,6 +3984,100 @@ func connectInstallDB(dir string) (*pgx.Conn, error) {
 	return conn, nil
 }
 
+// linkInstallLogWhenDatabaseAnswers links the install's log to its version's
+// upgrade row once the database has its schema (after Migrations), so
+// /admin/upgrades shows the log while the install is still running (ac9968).
+// A database that does not answer yet leaves the log as it is; the completion
+// links it.
+func linkInstallLogWhenDatabaseAnswers(installDir, version string, installLog *upgrade.ProgressLog) {
+	if installLog == nil {
+		return
+	}
+	conn, err := connectInstallDB(installDir)
+	if err != nil {
+		fmt.Printf("  The install log is linked to its upgrade row when the database answers (not yet: %v)\n", err)
+		return
+	}
+	defer func() { _ = conn.Close(context.Background()) }()
+	linkInstallLogToRow(installDir, conn, version, installLog)
+}
+
+// linkInstallLogToRow finds or creates the upgrade row of the checked-out
+// commit and links the install's log to it (upgrade.LinkInstallLog): one log
+// file per row, served at /logs/<name>. It first moves logs of earlier
+// releases into tmp/logs and links logs an interrupted install left behind.
+// Best-effort: a failure is reported and the log keeps its id-0 name, which
+// the next install or the upgrade service links.
+func linkInstallLogToRow(installDir string, conn *pgx.Conn, version string, installLog *upgrade.ProgressLog) {
+	if installLog == nil || conn == nil {
+		return
+	}
+	ctx := context.Background()
+	if _, err := upgrade.MoveRowLogs(ctx, conn, installDir); err != nil {
+		fmt.Printf("  Moving upgrade logs into tmp/logs ... failed: %v\n", err)
+	}
+	id, err := findOrCreateInstallRow(ctx, conn, installDir, version)
+	if err != nil {
+		fmt.Printf("  Linking the install log to its upgrade row ... failed: %v\n", err)
+		return
+	}
+	if err := upgrade.LinkInstallLog(ctx, conn, installDir, id, installLog); err != nil {
+		fmt.Printf("  Linking the install log to upgrade %d ... failed: %v\n", id, err)
+		return
+	}
+	if _, err := upgrade.AdoptOrphanInstallLogs(ctx, conn, installDir, installLog.RelPath()); err != nil {
+		fmt.Printf("  Linking logs of interrupted installs ... failed: %v\n", err)
+	}
+}
+
+// findOrCreateInstallRow returns the id of the upgrade row of the checked-out
+// commit, creating it as available when the upgrade service has not
+// discovered it yet. The completion (completeInstallUpgradeRow) later records
+// it completed.
+func findOrCreateInstallRow(ctx context.Context, conn *pgx.Conn, installDir, version string) (int64, error) {
+	sha, commitDate := gitHeadInfo(installDir)
+	if sha == "" || commitDate == "" {
+		return 0, fmt.Errorf("cannot identify the checked-out commit")
+	}
+	var id int64
+	err := conn.QueryRow(ctx, `SELECT id FROM public.upgrade WHERE commit_sha = $1`, sha).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return 0, err
+	}
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', $1, true)`, installRecordActor); err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(ctx,
+		`INSERT INTO public.upgrade (
+		   commit_sha, committed_at, summary, commit_version, commit_tags,
+		   release_status, docker_images_status, release_builds_status
+		 ) VALUES ($1, $2::timestamptz, $3, $4, ARRAY[$4]::text[],
+		           $5::release_status_type, 'ready', 'ready')
+		 ON CONFLICT (commit_sha) DO NOTHING
+		 RETURNING id`,
+		sha, commitDate, fmt.Sprintf(installRowSummary, version), version,
+		upgrade.ClassifyReleaseShape(version).ReleaseStatus()).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = tx.QueryRow(ctx, `SELECT id FROM public.upgrade WHERE commit_sha = $1`, sha).Scan(&id)
+	}
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit(ctx)
+}
+
+// installRowSummary is the summary of an upgrade row ./sb install creates for
+// the version it installs: provenance stored on the row.
+const installRowSummary = "Installed via ./sb install (%s)"
+
 // installActor names ./sb install in upgrade_state_log (statbus.actor) when it
 // completes the installed version's row over a scheduled request it did not run.
 const installActor = "./sb install (repair)"
@@ -4075,9 +4161,18 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("read scheduled request for the installed version: %w", err)
 	}
-	// The completion below is ./sb install's own change, so the state log names it.
-	// The actor is set for this one statement only and cleared after it: the
-	// statements that follow keep their own attribution rules.
+	// The completion below is ./sb install's own change, so the state log names it:
+	// by the actor this transaction already carries (the pinned-install re-arm names
+	// itself in detail), else as ./sb install. The actor is set for this one
+	// statement only and restored after it: the statements that follow keep their
+	// own attribution rules.
+	var priorActor string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(current_setting('statbus.actor', true), '')`).Scan(&priorActor); err != nil {
+		return err
+	}
+	if priorActor != "" && !unrunScheduled {
+		recordActor = priorActor
+	}
 	if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', $1, true)`, recordActor); err != nil {
 		return err
 	}
@@ -4130,13 +4225,13 @@ func completeInstallUpgradeRow(installDir string, conn *pgx.Conn, logRelPath str
 		 RETURNING to_jsonb(upgrade.*)`,
 		sha,
 		commitDate,
-		fmt.Sprintf("Installed via ./sb install (%s)", version),
+		fmt.Sprintf(installRowSummary, version),
 		version,
 		upgrade.ClassifyReleaseShape(version).ReleaseStatus(),
 		logRelPath).Scan(&rowJSON)
 	unchanged := errors.Is(err, pgx.ErrNoRows)
 	if err == nil || unchanged {
-		if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', '', true)`); err != nil {
+		if _, err := tx.Exec(ctx, `SELECT set_config('statbus.actor', $1, true)`, priorActor); err != nil {
 			return err
 		}
 	}

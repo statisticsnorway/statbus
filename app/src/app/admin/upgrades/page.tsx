@@ -1154,20 +1154,30 @@ export function installIsLatestChange(
   return new Date(installLastAt) >= new Date(row.completed_at);
 }
 
-/** Where an install's log file lives. An install that found an upgrade row
- *  writes an upgrade log named "0-<version>-<time>.log" under
- *  tmp/upgrade-logs/; a plain install writes under tmp/install-logs/
- *  (cli/internal/upgrade/progress.go NewUpgradeLog / NewInstallLog). */
+/** A log name in the form every log has had since ac9968:
+ *  <UTC time>-<row id>-<version>-<16 random base32>.log, in tmp/logs/
+ *  (cli/internal/upgrade/progress.go RowLogName). */
+const rowLogNameRe = /^\d{8}T\d{6}Z-\d+-.+-[a-z2-7]{16}\.log$/;
+
+/** Where an install's log file lives: tmp/logs/ for a log named since
+ *  ac9968; an earlier release wrote "0-<version>-<time>.log" under
+ *  tmp/upgrade-logs/ and other install logs under tmp/install-logs/. */
 export function installLogPath(relPath: string): string {
+  if (rowLogNameRe.test(relPath)) return `tmp/logs/${relPath}`;
   return relPath.startsWith("0-")
     ? `tmp/upgrade-logs/${relPath}`
     : `tmp/install-logs/${relPath}`;
 }
 
-/** Fetches the upgrade's log file from Caddy (/upgrade-logs/<relPath>) when
- *  the collapsible opens, shows the last 50 lines. Log files live on disk
- *  under tmp/upgrade-logs/ so they survive DB dumps/restores; the row's
- *  log_relative_file_path column is the pointer. */
+/** The URL of an upgrade row's log: Caddy serves tmp/logs/ as plain files at
+ *  /logs/ (ac9968), so it reads with the database and app down. */
+export function upgradeLogUrl(relPath: string): string {
+  return `/logs/${relPath}`;
+}
+
+/** Fetches the upgrade's log file from Caddy (upgradeLogUrl) when the
+ *  collapsible opens, shows the last 50 lines, and links the whole file.
+ *  The row's log_relative_file_path column names the file. */
 function UpgradeLogViewer({
   id,
   relPath,
@@ -1188,7 +1198,7 @@ function UpgradeLogViewer({
       if (!open || !relPath || rawContent !== null || fetchError !== null)
         return;
       let cancelled = false;
-      fetch(`/upgrade-logs/${relPath}`, { credentials: "include" })
+      fetch(upgradeLogUrl(relPath), { credentials: "include" })
         .then(async (resp) => {
           if (!resp.ok) {
             // Remember the status so a genuine 404 renders as "not available
@@ -1243,7 +1253,15 @@ function UpgradeLogViewer({
         Log
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2">
-        <div className="mb-1 flex justify-end">
+        <div className="mb-1 flex justify-end gap-3">
+          <a
+            href={upgradeLogUrl(relPath)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-blue-600 underline hover:text-blue-800"
+          >
+            Open the whole log
+          </a>
           <button
             onClick={() => setShowRaw((v) => !v)}
             className="text-xs text-slate-400 hover:text-slate-200"
@@ -1581,12 +1599,13 @@ function UpgradeCard({
           </div>
         )}
 
-        {/* Progress log: Caddy serves /upgrade-logs/<file> read-only from
-            tmp/upgrade-logs/. We fetch on expand and show the last 50 lines.
-            Opened by default on failures so the operator sees what happened
-            without an extra click. Only rendered once the upgrade has started;
-            "available" rows have nothing to show yet. */}
-        {u.started_at && (
+        {/* Progress log: Caddy serves /logs/<file> read-only from tmp/logs/.
+            We fetch on expand and show the last 50 lines. Opened by default
+            on failures so the operator sees what happened without an extra
+            click. Rendered once the upgrade has started or has a log (an
+            ./sb install completes a row without starting it); "available"
+            rows have nothing to show yet. */}
+        {(u.started_at || u.log_relative_file_path) && (
           <UpgradeLogViewer
             id={u.id}
             relPath={u.log_relative_file_path}

@@ -34,7 +34,7 @@ assert_health_passes "$VM_NAME"
 assert_harness_https_passes "$VM_NAME"
 INSTALL_CAPTURE="${HARNESS_ROOT:-$REPO_ROOT}/tmp/install-recovery-${VM_NAME}-install.log"
 if grep -qF 'test-install-password-2026' "$INSTALL_CAPTURE" ||
-    VM_EXEC bash -c 'cd ~/statbus && grep -F -q test-install-password-2026 tmp/install-last-run-output.txt tmp/install-logs/*.log tmp/upgrade-logs/*.log 2>/dev/null'; then
+    VM_EXEC bash -c 'cd ~/statbus && grep -F -q test-install-password-2026 tmp/install-last-run-output.txt tmp/logs/*.log tmp/install-logs/*.log tmp/upgrade-logs/*.log 2>/dev/null'; then
     echo 'administrator password leaked to terminal or support/install log' >&2
     exit 1
 fi

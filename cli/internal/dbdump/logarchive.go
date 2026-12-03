@@ -9,7 +9,7 @@
 // actually written).
 //
 // Contents (member paths are rooted at the project dir):
-//   - tmp/upgrade-logs/** — everything EXCEPT symlinks (the `latest`
+//   - tmp/logs/** and tmp/upgrade-logs/** — everything EXCEPT symlinks (the `latest`
 //     convenience link would dangle on the restore side). This directory is
 //     already bounded by pruneUpgradeLogs(20).
 //   - tmp/install-logs/** — ONLY the files referenced by the dumped
@@ -148,27 +148,30 @@ type companionMember struct {
 }
 
 // collectLogsCompanionMembers builds the deterministic member set:
-// tmp/upgrade-logs/** regular files (symlinks excluded — never ship a
+// tmp/logs/** and tmp/upgrade-logs/** regular files (symlinks excluded — never ship a
 // dangling link) plus the referenced tmp/install-logs/ files that actually
 // exist. Missing directories are not an error.
 func collectLogsCompanionMembers(projDir string, installLogRefs []string) []companionMember {
 	members := map[string]companionMember{}
 
-	upgradeDir := filepath.Join(projDir, "tmp", "upgrade-logs")
-	_ = filepath.Walk(upgradeDir, func(path string, info os.FileInfo, err error) error {
-		if err != nil {
-			return nil // best-effort: an unreadable entry is skipped, not fatal
-		}
-		if info.IsDir() || !info.Mode().IsRegular() {
-			return nil // skip dirs and symlinks (latest et al.)
-		}
-		rel, err := filepath.Rel(projDir, path)
-		if err != nil {
+	// tmp/logs holds every run log since ac9968; tmp/upgrade-logs holds those
+	// of earlier releases until the upgrade service renames them into tmp/logs.
+	for _, dir := range []string{"logs", "upgrade-logs"} {
+		_ = filepath.Walk(filepath.Join(projDir, "tmp", dir), func(path string, info os.FileInfo, err error) error {
+			if err != nil {
+				return nil // best-effort: an unreadable entry is skipped, not fatal
+			}
+			if info.IsDir() || !info.Mode().IsRegular() {
+				return nil // skip dirs and symlinks (latest et al.)
+			}
+			rel, err := filepath.Rel(projDir, path)
+			if err != nil {
+				return nil
+			}
+			members[filepath.ToSlash(rel)] = companionMember{name: filepath.ToSlash(rel), absPath: path}
 			return nil
-		}
-		members[filepath.ToSlash(rel)] = companionMember{name: filepath.ToSlash(rel), absPath: path}
-		return nil
-	})
+		})
+	}
 
 	installDir := filepath.Join(projDir, "tmp", "install-logs")
 	seenRefs := map[string]bool{}
@@ -256,7 +259,7 @@ func writeCompressedTar(tmpPath string, out io.Writer, members []companionMember
 }
 
 // writeTar writes every member as a regular-file tar entry. Member names are
-// relative to the project dir (tmp/upgrade-logs/...), so extraction with -C
+// relative to the project dir (tmp/logs/...), so extraction with -C
 // <projDir> lands files exactly where a box keeps them.
 func writeTar(w io.Writer, members []companionMember) error {
 	tw := tar.NewWriter(w)

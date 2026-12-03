@@ -36,8 +36,8 @@ func TestNewUpgradeLogSameSecondUsesDistinctPathWithoutTruncation(t *testing.T) 
 	if first.RelPath() == second.RelPath() {
 		t.Fatalf("same-second upgrade logs reused path %q", first.RelPath())
 	}
-	if !strings.HasSuffix(second.RelPath(), "-1.log") {
-		t.Fatalf("second same-second path = %q, want numeric suffix before .log", second.RelPath())
+	if !IsRowLogName(second.RelPath()) || !strings.HasPrefix(second.RelPath(), "20260901T123456Z-333-v2026.09.0-rc.1-") {
+		t.Fatalf("second same-second path = %q, want the same time, id and version with its own token", second.RelPath())
 	}
 
 	after, err := os.ReadFile(first.AbsPath())

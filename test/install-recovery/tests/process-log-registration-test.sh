@@ -136,7 +136,7 @@ VM_EXEC() {
     echo 'Starting services for the previous version ... failed: inner cause'
 }
 dump_latest_upgrade_progress_tail statbus-recovery-test 2> "$TMP_ROOT/progress.stderr"
-grep -Fq 'ls -1t ~/statbus/tmp/upgrade-logs/*.log ~/statbus/tmp/upgrade-progress.log' "$TMP_ROOT/progress-command"
+grep -Fq 'ls -1t ~/statbus/tmp/logs/*.log ~/statbus/tmp/upgrade-logs/*.log ~/statbus/tmp/upgrade-progress.log' "$TMP_ROOT/progress-command"
 grep -Fq 'tail -n 200' "$TMP_ROOT/progress-command"
 grep -Fq 'Starting services for the previous version ... failed: inner cause' "$TMP_ROOT/progress.stderr"
 echo 'PASS: shared failure visibility prints the newest 200-line progress tail'

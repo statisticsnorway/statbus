@@ -137,7 +137,7 @@ func writeSupportBundle(projDir, outPath string, trig upgrade.Trigger) error {
 
 // latestUpgradeLog returns the absolute path of the most recent upgrade log.
 // Uses the upgrade-progress.log symlink if it resolves to an existing file,
-// otherwise picks the lexicographically last .log file in tmp/upgrade-logs/.
+// otherwise picks the last .log file in tmp/logs/, whose names sort by time.
 // Returns an empty string if no log is found (WriteBundleSections will
 // insert a "(log unavailable)" placeholder for that section).
 func latestUpgradeLog(projDir string) string {
@@ -148,7 +148,7 @@ func latestUpgradeLog(projDir string) string {
 		}
 	}
 
-	logsDir := filepath.Join(projDir, "tmp", "upgrade-logs")
+	logsDir := upgrade.LogsDir(projDir)
 	entries, err := os.ReadDir(logsDir)
 	if err != nil {
 		return ""

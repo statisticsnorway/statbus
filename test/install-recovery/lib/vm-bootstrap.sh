@@ -2231,7 +2231,7 @@ REMOTE
 dump_latest_upgrade_progress_tail() {
     local vm_name="$1"
     echo "──────── latest upgrade progress tail ($vm_name, last 200 lines) ────────" >&2
-    VM_EXEC bash -c "latest=\$(ls -1t ~/statbus/tmp/upgrade-logs/*.log ~/statbus/tmp/upgrade-progress.log 2>/dev/null | head -1); if [ -n \"\$latest\" ]; then echo \"path: \$latest\"; tail -n 200 \"\$latest\"; else echo '(no upgrade progress log found)'; fi" >&2 \
+    VM_EXEC bash -c "latest=\$(ls -1t ~/statbus/tmp/logs/*.log ~/statbus/tmp/upgrade-logs/*.log ~/statbus/tmp/upgrade-progress.log 2>/dev/null | head -1); if [ -n \"\$latest\" ]; then echo \"path: \$latest\"; tail -n 200 \"\$latest\"; else echo '(no upgrade progress log found)'; fi" >&2 \
         || echo "  (could not read latest upgrade progress log — VM unreachable?)" >&2
     echo "──────── end latest upgrade progress tail ────────" >&2
     return 0

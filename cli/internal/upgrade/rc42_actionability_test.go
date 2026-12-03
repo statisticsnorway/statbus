@@ -23,7 +23,7 @@ import (
 // confirm directory + file path computation is correct.
 func TestCaptureContainerLogs_PathComputation(t *testing.T) {
 	projDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(projDir, "tmp", "upgrade-logs"), 0755); err != nil {
+	if err := os.MkdirAll(LogsDir(projDir), 0755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -35,7 +35,7 @@ func TestCaptureContainerLogs_PathComputation(t *testing.T) {
 	captureContainerLogs(projDir, progress, []string{"svc-a", "svc-b"})
 
 	base := strings.TrimSuffix(progress.RelPath(), filepath.Ext(progress.RelPath()))
-	dir := filepath.Join(projDir, "tmp", "upgrade-logs", base+".containers")
+	dir := filepath.Join(LogsDir(projDir), base+".containers")
 
 	if _, err := os.Stat(dir); err != nil {
 		t.Fatalf("expected containers dir at %s, got: %v", dir, err)
@@ -80,7 +80,7 @@ func TestHealthCheck_PerAttemptLogging(t *testing.T) {
 	defer readySrv.Close()
 
 	projDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(projDir, "tmp", "upgrade-logs"), 0755); err != nil {
+	if err := os.MkdirAll(LogsDir(projDir), 0755); err != nil {
 		t.Fatal(err)
 	}
 	progress := NewUpgradeLog(projDir, 100, "v0.0.0-rc.health", time.Now())

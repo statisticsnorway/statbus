@@ -1,28 +1,28 @@
 package upgrade
 
 import (
+	"crypto/rand"
+	"encoding/base32"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
 
 // ProgressLog writes timestamped progress to a per-run log file.
 //
-// Two layouts exist, selected by the constructor:
-//   - Upgrade logs: <projDir>/tmp/upgrade-logs/<id>-<safe_version>-<ts>.log,
-//     owned by a public.upgrade row. The basename is stored on
-//     public.upgrade.log_relative_file_path so the admin UI and the service
-//     can locate the file later (e.g. to append the recovery narrative when
-//     resurrecting a crashed run).
-//   - Install logs: <projDir>/tmp/install-logs/<safe_version>-<ts>.log,
-//     owned by a single install invocation (no row authored). The basename
-//     is stored in public.system_info under install_last_log_relative_file_path
-//     by the successful-completion path.
+// Every log is <projDir>/tmp/logs/<RowLogName>, one file per public.upgrade
+// row (ac9968). The basename is stored on public.upgrade.log_relative_file_path
+// so the admin UI links /logs/<name> and every later run for the row, by the
+// upgrade service or ./sb install, appends to the same file. An ./sb install
+// run with no row writes a file with id 0, whose basename is stored in
+// public.system_info under install_last_log_relative_file_path.
 //
 // A transitional symlink <projDir>/tmp/upgrade-progress.log points at the
 // active upgrade log. It keeps the legacy Caddy /upgrade-progress.log handle
@@ -33,6 +33,10 @@ type ProgressLog struct {
 	relPath string
 	absPath string
 	file    *os.File
+
+	// mu guards file, relPath and absPath: ./sb install moves its log into the
+	// row's log (AdoptInto, RenameTo) while its stdout tee keeps writing.
+	mu sync.Mutex
 
 	// lastAdvanceAt is the UnixNano of the most recent pipeline ADVANCE,
 	// for the #3 progress-gated watchdog (plan upgrade-resume-structural-whole.md).
@@ -64,13 +68,21 @@ type ProgressLog struct {
 	deferGating atomic.Bool
 }
 
-func upgradeLogsDir(projDir string) string {
-	return filepath.Join(projDir, "tmp", "upgrade-logs")
+// logsDirName is the directory under <projDir>/tmp that holds every run log
+// (ac9968): one file per upgrade row, named by RowLogName, which Caddy serves
+// as plain files at /logs/<name>. The name is the access control: its random
+// part cannot be guessed, so a log is public to whoever was given its link.
+const logsDirName = "logs"
+
+// LogsDir is <projDir>/tmp/logs, the directory of run logs and their support
+// bundles.
+func LogsDir(projDir string) string {
+	return filepath.Join(projDir, "tmp", logsDirName)
 }
 
-func installLogsDir(projDir string) string {
-	return filepath.Join(projDir, "tmp", "install-logs")
-}
+func upgradeLogsDir(projDir string) string { return LogsDir(projDir) }
+
+func installLogsDir(projDir string) string { return LogsDir(projDir) }
 
 // UpgradeLogAbsPath returns the absolute path on disk for a given per-upgrade
 // log basename (the value stored on public.upgrade.log_relative_file_path).
@@ -101,52 +113,85 @@ func sanitizeVersion(version string) string {
 	}, version)
 }
 
-// BuildLogRelPath returns the per-upgrade log basename derived from id,
-// version, and startTime. The value is what gets stored on
-// public.upgrade.log_relative_file_path.
-func BuildLogRelPath(id int64, version string, startTime time.Time) string {
-	return fmt.Sprintf("%d-%s-%s.log",
+// logTokenEncoding writes a log name's random part: lowercase base32 without
+// padding, so 10 random bytes (80 bits) give exactly 16 characters.
+var logTokenEncoding = base32.NewEncoding("abcdefghijklmnopqrstuvwxyz234567").WithPadding(base32.NoPadding)
+
+// NewLogToken returns the random part of a log name: 80 bits from crypto/rand
+// in 16 lowercase base32 characters. It is what makes a /logs/ URL unguessable.
+func NewLogToken() string {
+	var b [10]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(fmt.Sprintf("crypto/rand failed: %v", err)) // the OS random source is gone; no safe name exists
+	}
+	return logTokenEncoding.EncodeToString(b[:])
+}
+
+// rowLogNameRE matches a name made by RowLogName: UTC time, row id (0 when
+// the run had no row), version, 16-character token.
+var rowLogNameRE = regexp.MustCompile(`^(\d{8}T\d{6}Z)-(\d+)-(.+)-([a-z2-7]{16})\.log$`)
+
+// RowLogName names an upgrade row's log file (ac9968), e.g.
+// 20261203T113000Z-712-v2026.12.2-rc.05-q7k2m9x4w1p8d3n6.log. The leading UTC
+// time sorts the files by time in a plain ls; the id and version tell an
+// operator which upgrade it is; the token makes the served URL unguessable.
+func RowLogName(startTime time.Time, id int64, version, token string) string {
+	return fmt.Sprintf("%s-%d-%s-%s.log",
+		startTime.UTC().Format("20060102T150405Z"),
 		id,
 		sanitizeVersion(version),
-		startTime.UTC().Format("20060102T150405Z"),
+		token,
 	)
 }
 
-// buildInstallLogRelPath returns the install-log basename. No id is encoded
-// because install invocations do not author a public.upgrade row.
-func buildInstallLogRelPath(version string, startTime time.Time) string {
-	return fmt.Sprintf("%s-%s.log",
-		sanitizeVersion(version),
-		startTime.UTC().Format("20060102T150405Z"),
-	)
+// IsRowLogName reports whether name is in the RowLogName form, so it lives in
+// tmp/logs rather than in a directory of an earlier release.
+func IsRowLogName(name string) bool {
+	return rowLogNameRE.MatchString(name)
 }
 
-func progressLogWithFile(projDir, relPath, absPath string, f *os.File) *ProgressLog {
-	// Write legend so every log is self-describing. Best-effort — a write
-	// failure here leaves an incomplete legend, not a broken upgrade.
+// BuildLogRelPath returns a fresh per-upgrade log basename for row id, with a
+// new random token. The value is what gets stored on
+// public.upgrade.log_relative_file_path.
+func BuildLogRelPath(id int64, version string, startTime time.Time) string {
+	return RowLogName(startTime, id, version, NewLogToken())
+}
+
+// writeLegend starts a new log file with the key to its line prefixes, so
+// every log is self-describing. Best-effort: a write failure leaves an
+// incomplete legend, not a broken upgrade.
+func writeLegend(f *os.File) {
 	_, _ = fmt.Fprintf(f, "# Statbus upgrade log v1\n")
 	_, _ = fmt.Fprintf(f, "# M <time> content               main service narration\n")
 	_, _ = fmt.Fprintf(f, "# O <name> <time> content        child stdout  (name: migrate, docker-compose, git, rsync)\n")
 	_, _ = fmt.Fprintf(f, "# E <name> <time> content        child stderr\n")
 	_, _ = fmt.Fprintf(f, "# ---\n")
+}
 
+// writeRunHeader marks where one program's run begins in a row's log. The
+// upgrade service and ./sb install both write to the same file for a row
+// (ac9968), each run after the last, so each run states when it began, which
+// process it is and the command it was started with.
+func writeRunHeader(f *os.File) {
+	_, _ = fmt.Fprintf(f, "# === run %s pid %d: %s\n",
+		time.Now().UTC().Format(time.RFC3339), os.Getpid(), strings.Join(os.Args, " "))
+}
+
+func progressLogWithFile(projDir, relPath, absPath string, f *os.File) *ProgressLog {
+	writeLegend(f)
+	writeRunHeader(f)
 	return &ProgressLog{projDir: projDir, relPath: relPath, absPath: absPath, file: f}
 }
 
-// createProgressLogFile uses the same exclusive numbered collision policy as
-// upgrade logs, so a same-second install retry cannot truncate prior evidence.
-func createProgressLogFile(projDir, relPath, absPath string) *ProgressLog {
-	dir := filepath.Dir(absPath)
-	ext := filepath.Ext(relPath)
-	stem := strings.TrimSuffix(relPath, ext)
-	base := relPath
-	for suffix := 0; ; suffix++ {
-		if suffix > 0 {
-			relPath = fmt.Sprintf("%s-%d%s", stem, suffix, ext)
-			absPath = filepath.Join(dir, relPath)
-		} else {
-			relPath = base
-		}
+// createProgressLogFile creates relPath exclusively. A collision means the
+// same token was drawn twice, so it draws a new name rather than truncate
+// another run's evidence.
+func createProgressLogFile(projDir string, id int64, version string, startTime time.Time) *ProgressLog {
+	dir := LogsDir(projDir)
+	_ = os.MkdirAll(dir, 0755) // best-effort; the exclusive OpenFile below surfaces any real failure
+	for {
+		relPath := RowLogName(startTime, id, version, NewLogToken())
+		absPath := filepath.Join(dir, relPath)
 		f, err := os.OpenFile(absPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 		if err == nil {
 			return progressLogWithFile(projDir, relPath, absPath, f)
@@ -159,54 +204,27 @@ func createProgressLogFile(projDir, relPath, absPath string) *ProgressLog {
 	}
 }
 
-// NewUpgradeLog creates a new per-upgrade log under tmp/upgrade-logs/. Use
+// NewUpgradeLog creates a new log for upgrade row id under tmp/logs/. Use
 // RelPath() to get the value to persist on public.upgrade.log_relative_file_path.
+// A row that already has a log appends to it with AppendProgressLog instead.
 func NewUpgradeLog(projDir string, id int64, version string, startTime time.Time) *ProgressLog {
-	dir := upgradeLogsDir(projDir)
-	_ = os.MkdirAll(dir, 0755) // best-effort; OpenFile below surfaces any real failure
-
-	baseRelPath := BuildLogRelPath(id, version, startTime)
-	ext := filepath.Ext(baseRelPath)
-	stem := strings.TrimSuffix(baseRelPath, ext)
-	for suffix := 0; ; suffix++ {
-		relPath := baseRelPath
-		if suffix > 0 {
-			relPath = fmt.Sprintf("%s-%d%s", stem, suffix, ext)
-		}
-		absPath := filepath.Join(dir, relPath)
-		f, err := os.OpenFile(absPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
-		if err == nil {
-			p := progressLogWithFile(projDir, relPath, absPath, f)
-			refreshLegacySymlink(projDir, relPath)
-			return p
-		}
-		if errors.Is(err, os.ErrExist) {
-			continue
-		}
-		fmt.Fprintf(os.Stderr, "Warning: cannot create progress log %s: %v\n", absPath, err)
-		refreshLegacySymlink(projDir, relPath)
-		return &ProgressLog{projDir: projDir, relPath: relPath, absPath: absPath}
-	}
+	p := createProgressLogFile(projDir, id, version, startTime)
+	refreshLegacySymlink(projDir, p.relPath)
+	return p
 }
 
-// NewInstallLog creates a new install-invocation log under tmp/install-logs/.
-// No public.upgrade row is authored for install invocations; the basename is
-// persisted via public.system_info.install_last_log_relative_file_path on
-// successful completion.
+// NewInstallLog creates the log of an ./sb install run that has no upgrade
+// row (id 0 in its name). Its basename is persisted via
+// public.system_info.install_last_log_relative_file_path on successful
+// completion.
 func NewInstallLog(projDir string, version string, startTime time.Time) *ProgressLog {
-	dir := installLogsDir(projDir)
-	_ = os.MkdirAll(dir, 0755) // best-effort; exclusive OpenFile below surfaces any real failure
-
-	relPath := buildInstallLogRelPath(version, startTime)
-	absPath := filepath.Join(dir, relPath)
-
-	return createProgressLogFile(projDir, relPath, absPath)
+	return createProgressLogFile(projDir, 0, version, startTime)
 }
 
-// AppendProgressLog opens an existing per-upgrade log in append mode. Used
-// by recoverFromFlag and completeInProgressUpgrade so the reconciliation
-// narrative lands in the same file the crashed run produced. Returns nil if
-// the file cannot be opened; callers fall back to stdout-only logging.
+// AppendProgressLog opens a row's existing log in append mode and marks the
+// start of this run in it. The upgrade service and ./sb install use it so
+// every run for one row lands in one file. Returns nil if the file cannot be
+// opened; callers then create a new log.
 func AppendProgressLog(projDir, relPath string) *ProgressLog {
 	if relPath == "" {
 		return nil
@@ -219,17 +237,18 @@ func AppendProgressLog(projDir, relPath string) *ProgressLog {
 	if err != nil {
 		return nil
 	}
+	writeRunHeader(f)
 	refreshLegacySymlink(projDir, relPath)
 	return &ProgressLog{projDir: projDir, relPath: relPath, absPath: absPath, file: f}
 }
 
-// refreshLegacySymlink keeps <projDir>/tmp/upgrade-progress.log pointing at
-// the currently active per-upgrade log. Best-effort — symlink errors are
-// non-fatal.
+// refreshLegacySymlink keeps <projDir>/tmp/upgrade-progress.log, which the
+// maintenance page reads at /upgrade-progress.log, pointing at the currently
+// active row log. Best-effort: symlink errors are non-fatal.
 func refreshLegacySymlink(projDir, relPath string) {
 	symlinkPath := filepath.Join(projDir, "tmp", "upgrade-progress.log")
-	_ = os.Remove(symlinkPath)                                          // best-effort, see doc comment above
-	_ = os.Symlink(filepath.Join("upgrade-logs", relPath), symlinkPath) // best-effort, see doc comment above
+	_ = os.Remove(symlinkPath)                                       // best-effort, see doc comment above
+	_ = os.Symlink(filepath.Join(logsDirName, relPath), symlinkPath) // best-effort, see doc comment above
 }
 
 // RelPath returns the basename of the log file — the value stored on
@@ -238,6 +257,8 @@ func (p *ProgressLog) RelPath() string {
 	if p == nil {
 		return ""
 	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	return p.relPath
 }
 
@@ -246,6 +267,8 @@ func (p *ProgressLog) AbsPath() string {
 	if p == nil {
 		return ""
 	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	return p.absPath
 }
 
@@ -253,9 +276,22 @@ func (p *ProgressLog) AbsPath() string {
 // writers. Returns io.Discard when the log is nil or already closed.
 func (p *ProgressLog) File() io.Writer {
 	if p != nil && p.file != nil {
-		return p.file
+		return progressLogWriter{p}
 	}
 	return io.Discard
+}
+
+// progressLogWriter writes to whichever file the log has now, so output keeps
+// reaching the log when ./sb install moves it into the row's log.
+type progressLogWriter struct{ p *ProgressLog }
+
+func (w progressLogWriter) Write(b []byte) (int, error) {
+	w.p.mu.Lock()
+	defer w.p.mu.Unlock()
+	if w.p.file == nil {
+		return len(b), nil
+	}
+	return w.p.file.Write(b)
 }
 
 // HOW TO WRITE A LINE HERE (STATBUS-318 — the standing rule for this log).
@@ -299,12 +335,16 @@ func (p *ProgressLog) Write(format string, args ...interface{}) {
 
 	fmt.Print(line)
 
-	if p != nil && p.file != nil {
-		// Best-effort: stdout (above) is the primary channel; the file is
-		// the secondary on-disk narrative. A disk write failure here must
-		// not abort the upgrade the log is narrating.
-		_, _ = p.file.WriteString(line)
-		_ = p.file.Sync()
+	if p != nil {
+		p.mu.Lock()
+		if p.file != nil {
+			// Best-effort: stdout (above) is the primary channel; the file is
+			// the secondary on-disk narrative. A disk write failure here must
+			// not abort the upgrade the log is narrating.
+			_, _ = p.file.WriteString(line)
+			_ = p.file.Sync()
+		}
+		p.mu.Unlock()
 	}
 
 	// Heartbeat. Nil ProgressLog still fires sd_notify + file touch
@@ -378,7 +418,13 @@ func (p *ProgressLog) shouldPingWatchdog(stallThreshold time.Duration) bool {
 
 // Close closes the log file.
 func (p *ProgressLog) Close() {
-	if p != nil && p.file != nil {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.file != nil {
 		_ = p.file.Close() // best-effort; nothing further writes to this log after Close
+		p.file = nil
 	}
 }

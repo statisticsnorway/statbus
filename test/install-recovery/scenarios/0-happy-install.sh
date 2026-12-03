@@ -113,7 +113,7 @@ echo '  ✓ fresh install born serving the supplied certificate through the prod
 # fixture password in terminal capture, installer log, or support output.
 FIXTURE_PASSWORD=test-install-password-2026
 if grep -qF "$FIXTURE_PASSWORD" "$INSTALL_CAPTURE" ||
-    VM_EXEC bash -c 'cd ~/statbus && grep -F -q test-install-password-2026 tmp/install-last-run-output.txt tmp/install-logs/*.log tmp/upgrade-logs/*.log 2>/dev/null'; then
+    VM_EXEC bash -c 'cd ~/statbus && grep -F -q test-install-password-2026 tmp/install-last-run-output.txt tmp/logs/*.log tmp/install-logs/*.log tmp/upgrade-logs/*.log 2>/dev/null'; then
     echo 'administrator password leaked to installation output or support log' >&2
     exit 1
 fi

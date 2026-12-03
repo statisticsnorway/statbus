@@ -631,9 +631,9 @@ StatBus keeps two kinds of database copy, each named for what it is
 **Upgrade logs travel with the backup** (STATBUS-456): `./sb db backup create` and
 `./sb db download <code>` also write a companion archive
 `dbdumps/<stem>.logs.tar.zst` (gzip when the `zstd` binary is unavailable)
-beside the `.pg_dump`. It carries `tmp/upgrade-logs/` (minus the `latest`
-symlink) plus only the `tmp/install-logs/` files the dumped database actually
-references, so a restored copy can show the logs its `public.upgrade` rows
+beside the `.pg_dump`. It carries `tmp/logs/` and any `tmp/upgrade-logs/` of
+an earlier release (minus the `latest` symlink) plus only the `tmp/install-logs/`
+files the dumped database actually references, so a restored copy can show the logs its `public.upgrade` rows
 point at. `./sb db restore <file>` unpacks the companion into `tmp/`,
 merging with what is already on disk; when no companion exists the restore
 still succeeds and prints that logs were not included. `db backup list` shows
@@ -1099,6 +1099,8 @@ Configure upgrade behavior in `.env.config`, then run `./sb config generate`:
 ```bash
 ./sb upgrade list
 ```
+
+**Logs**: each upgrade has one log file, `tmp/logs/<UTC time>-<id>-<version>-<16 random characters>.log`. The upgrade service and `./sb install` both add to it, and each run starts with its own header. `ls tmp/logs` lists the logs in time order. Caddy serves them as plain files at `/logs/<name>`, so a log can be read while the database and app are down. The random part of the name keeps a log private: only someone given its link can find it. `/admin/upgrades` links each upgrade's log.
 
 ### Manual Trigger
 
