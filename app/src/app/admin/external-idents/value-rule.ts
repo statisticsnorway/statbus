@@ -190,3 +190,53 @@ function describeQuantifier(quantifier: Quantifier): string {
       return `${quantifier.from} to ${quantifier.to} times`;
   }
 }
+
+/** A check function's name without its schema: ident_check.luhn is shown as luhn. */
+export function checkFunctionShortName(name: string): string {
+  return name.slice(name.lastIndexOf(".") + 1);
+}
+
+/**
+ * What uses a check function, read from the "Used by ..." sentence of its
+ * COMMENT ON FUNCTION (public.ident_check_function.description), without the
+ * parenthesised expression it is paired with: "Used by the Norwegian
+ * organisation number (with ^[0-9]{9}$)." gives "Norwegian organisation number".
+ * Null when the comment has no such sentence.
+ */
+export function checkFunctionUsedBy(
+  description: string | null | undefined
+): string | null {
+  const match = /\bUsed by (?:the )?([^(.]+)/.exec(description ?? "");
+  return match ? match[1].trim() : null;
+}
+
+/** The dropdown text of a check function: its name, and what uses it. */
+export function checkFunctionOptionLabel(fn: {
+  name: string;
+  description: string | null;
+}): string {
+  const usedBy = checkFunctionUsedBy(fn.description);
+  const name = checkFunctionShortName(fn.name);
+  return usedBy ? `${name}: ${usedBy}` : name;
+}
+
+/** One line for a rule: its form and check function, e.g. "Digits, exactly 9 · mod11_weights_2_7". */
+export function ruleSummary(
+  form: ValueRuleForm,
+  checkFunction: string
+): string {
+  const parts: string[] = [];
+  switch (form.kind) {
+    case "digits_exactly":
+      parts.push(`Digits, exactly ${form.length}`);
+      break;
+    case "digits_between":
+      parts.push(`Digits, ${form.min} to ${form.max}`);
+      break;
+    case "custom":
+      if (form.expression !== "") parts.push(form.expression);
+      break;
+  }
+  if (checkFunction !== "") parts.push(checkFunctionShortName(checkFunction));
+  return parts.join(" · ");
+}

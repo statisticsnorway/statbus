@@ -21,8 +21,9 @@ const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
   { key: "shape", header: "Type" },
   {
     key: "labels",
-    header: "Labels",
-    render: (record) => record.labels ?? "",
+    header: "Levels",
+    render: (record) =>
+      record.shape === "hierarchical" ? (record.labels ?? "") : "",
   },
   {
     key: "value_expression",

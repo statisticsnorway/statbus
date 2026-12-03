@@ -79,6 +79,7 @@ test("the value rule is written as a simple form, recognised again, and tested b
   try {
     await setRule("");
     let editor = await openEditor();
+    await editor.getByRole("switch", { name: "Check values" }).click();
 
     await editor.getByLabel("Digits, exactly").click();
     await editor.getByLabel("Number of digits").fill("9");
@@ -131,6 +132,10 @@ test("the value rule is written as a simple form, recognised again, and tested b
       page.getByRole("row", { name: /e2e_rule_ident/ })
     ).toContainText("^[0-9]{5,9}$");
     editor = await openEditor();
+    await expect(editor.getByTestId("rule-summary")).toHaveText(
+      "Digits, 5 to 9"
+    );
+    await editor.getByRole("button", { name: "Edit rule" }).click();
     await expect(editor.getByLabel("Digits, from")).toBeChecked();
     await expect(editor.getByLabel("Fewest digits")).toHaveValue("5");
     await expect(editor.getByLabel("Most digits")).toHaveValue("9");
