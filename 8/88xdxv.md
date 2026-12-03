@@ -1,0 +1,33 @@
+---
+id: 88xdxv
+title: "Import identifier conflict errors say which units and wrap"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+Identifier conflict errors name each identifier's value and the legal unit it found, and long import errors wrap on the data page.
+
+## Purpose
+Owner, urgent: a row whose identifiers point at two legal units gets the same bare message on each identifier, so nobody can see which value belongs to which unit. The other error is clear but runs off screen as one line.
+
+## Principle
+Reproduce first, red then green. An error names the facts needed to act: per identifier, its value and the unit (name, id) it resolves to. Set-based SQL. Error text wraps; jsonb values may show monospace. Same for Establishments and the link step.
+
+## Details
+Messages: import_analyse_external_idents (doc/db/function/import_analyse_external_idents(integer, integer, text).md ~895-923, last changed in migration 20261202212929) and import_analyse_link_establishment_to_legal_unit (~208). Owner's case: hcp_ident 100000027, ice_ident 002083123000062, tax_ident 25274263, cnss_ident 1e+06 (Excel turned 1000000 into 1e+06); one row matched two legal units, another matched one unit but changed cnss_ident ('Input {...} matches existing unit {...} but attempts to change cnss_ident from 1000000 to 1e+06'). Data page error cell: app/src/app/import/jobs/[jobSlug]/data.
+
+## Depends on
+
+## Acceptance
+- [ ] A SQL test with a row whose identifiers resolve to two legal units shows the bare message before the fix and, after, each identifier's value with the legal unit (name, id) it resolves to
+- [ ] On the job data page both errors wrap within the cell at 1366 px with no horizontal overflow, in Chromium and Firefox (screenshots)
+
+## Notes
