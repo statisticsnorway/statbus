@@ -1,7 +1,7 @@
 ---
 id: pr4hvr
 title: "Fleet guests can fall below the install's disk floor mid-run"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["macaque"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T06:22"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
+done_at: "2026-12-03T07:45"
 ---
 
 ## Goal
@@ -44,5 +43,7 @@ Pool grown 06:32 via ops/lxd-fleet/up.sh at df0450e6 on idle host (0 running gue
 Live check running: arcs 47052921744 + fleet 47056484921 together on df0450e6, pool 140 GiB. First fleet 47052961538 never forked (stale-marker wait, whejy4).
 check 1: Arcs 47052921744 (39/39) and fleet 47056484921 (29/29 PASS) ran together on df0450e6, pool 140 GiB; no scenario failed on the install's disk floor (no 'Only N GB free' in the artifact tmp/df0450e6-fleet/).
 check 2: test/install-recovery tests: 'slot acquire waits for pool room and names the pool free GiB' fails at the parent (statbus_b/tmp/pr4hvr-admission-red.log) and passes at df0450e6 (pr4hvr-admission-green.log); the live runs on the 140 GiB pool never reached the wait.
+Reflection (open, 2026-12-03, hibiscus): nothing: the 20 GB floor and pool sizing were clear once the live failure named 'Only 19 GB free'.
 ## History
 - 2026-12-03T06:22 todo -> doing/active (take)
+- 2026-12-03T07:45 doing/active -> done (done); was doing_since: 2026-12-03T06:22
