@@ -36,6 +36,7 @@ fi
 INSTALL_VERSION=$(select_release_baseline_from_repo "$REPO_ROOT" "$INSTALL_TARGET_TAG")
 source "$LIB_DIR/vm-bootstrap.sh"
 source "$LIB_DIR/assertions.sh"
+source "$LIB_DIR/data-helpers.sh"
 source "$LIB_DIR/recreate.sh"
 
 trap 'rc=$?; cleanup_vm "$VM_NAME"; exit $rc' EXIT
