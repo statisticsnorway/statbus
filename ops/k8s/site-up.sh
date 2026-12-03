@@ -90,10 +90,11 @@ fi
 # Pods run under the runtime's AppArmor profile (chart default
 # RuntimeDefault); an older site file's Unconfined line is dropped.
 sed -i.bak '/^appArmorProfile:/d' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
-# Test boxes are Ubuntu 26.04 nodes, where RuntimeDefault denies PostgreSQL's
-# in-container signals (helm/statbus/values.yaml appArmorProfiles); only
-# the db is proven to need Unconfined there.
-grep -q '^appArmorProfiles:' "$repo/values-site.yaml" || echo 'appArmorProfiles: {db: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
+# Test boxes are Ubuntu 26.04 nodes, where RuntimeDefault denies signals
+# between processes in one container (helm/statbus/values.yaml
+# appArmorProfiles names, per pod, the signals the kernel log showed denied).
+sed -i.bak '/^appArmorProfiles:/d' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
+echo 'appArmorProfiles: {db: Unconfined, upgrader: Unconfined, app: Unconfined, worker: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$repo/values-site.yaml"
 # A site registry mirror (ops/k8s/zot-up.sh on a test box; a partner's
 # Harbor): STATBUS_REGISTRY, STATBUS_DOCKERHUB_REGISTRY and the pull
 # secret's login STATBUS_REGISTRY_USER/PASSWORD, and STATBUS_REGISTRY_CA
