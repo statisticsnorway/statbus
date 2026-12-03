@@ -238,3 +238,8 @@ func atomicWriteFile(path string, contents []byte, mode os.FileMode) error {
 	cleanup = false
 	return nil
 }
+
+// OperatorConfigSnapshotDir is the snapshot subdirectory holding the
+// operator configuration, which a data restore leaves out
+// (Runtime.RestoreData).
+const OperatorConfigSnapshotDir = operatorConfigSnapshotDirName

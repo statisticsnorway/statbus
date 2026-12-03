@@ -99,7 +99,7 @@ func TestRollbackWatchdogCover_SourceOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read exec.go: %v", err)
 	}
-	restoreBody := extractFuncBody(t, string(execSrc), "func (d *Service) restoreDatabase(")
+	restoreBody := extractFuncBody(t, string(execSrc), "func (r dockerRuntime) RestoreData(")
 	if !strings.Contains(restoreBody, "RestoreDBTimeout") {
 		t.Error("restoreDatabase must bound its rsync with the shared RestoreDBTimeout (STATBUS-031), " +
 			"not a site-local 10*time.Minute literal.")
