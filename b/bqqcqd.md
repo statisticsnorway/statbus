@@ -1,15 +1,20 @@
 ---
 id: bqqcqd
 title: "Search filters keep the code first where the list is ordered by code"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["ident-editor"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T09:09"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ app/src/app/search/filters/filter-options.ts filterOptionLabel; callers in activ
 - [ ] filter-option-labels test asserts both forms; pnpm run tsc, lint, test pass; screenshots in Chromium and Firefox
 
 ## Notes
+
+
+## History
+- 2026-12-03T09:09 todo -> doing/active (take)
