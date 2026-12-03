@@ -393,3 +393,19 @@ func TestImmutableImageIDFromKubeletForms(t *testing.T) {
 		}
 	}
 }
+
+// The source era's rendered images are the serving Deployments' templates,
+// also for a service switched off.
+func TestGitRuntimeRenderedServingImagesReadsTheTemplates(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	f.running["worker"] = false
+	images, err := g.RenderedServingImages(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, svc := range []string{"app", "worker", "rest", "proxy"} {
+		if want := "ghcr.io/x/" + svc + ":aaaa1111"; images[svc] != want {
+			t.Errorf("%s: %q, want %q", svc, images[svc], want)
+		}
+	}
+}

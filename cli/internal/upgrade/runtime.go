@@ -73,6 +73,12 @@ type Runtime interface {
 	// DumpDatabase takes one scheduled logical backup into DumpsDir and
 	// returns its path (dbdump: atomic, slot-prefixed name).
 	DumpDatabase(ctx context.Context) (string, error)
+
+	// RenderedServingImages is the image reference each serving service
+	// (sourceServingServices) is configured to run from the current
+	// configuration, whether or not it runs. Its error text names what
+	// could not be read; the caller reports it as an unknown source era.
+	RenderedServingImages(ctx context.Context) (map[string]string, error)
 }
 
 // ObserveQuery selects what Observe reads.
