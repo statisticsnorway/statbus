@@ -1,0 +1,33 @@
+---
+id: nbkp2s
+title: "Commit-TO fork runs prune other commits' installed bases"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-03
+updated: 2026-12-03
+---
+
+## Goal
+A run whose TO is a commit removes no other candidate's s2-base checkpoints, as its own comment promises.
+
+## Purpose
+On 2026-12-03 tigress ran test/install-recovery/lxd/run-forks.sh --from v2026.12.2-rc.02 c202aa16b (commit TO) and the prune deleted s2-base-df0450e6-* bases of another commit, although the README and the code say commit runs never prune as superseded. A manual or branch run can so destroy checkpoints a concurrent ladder run on another commit needs.
+
+## Principle
+Pruning removes only bases superseded in release order (tags); a commit run never prunes; bases of commit runs are removed by the reaper with the box. Keep the pool-floor prune of STOPPED bases (4qk13k) only where release order applies.
+
+## Details
+See _lxd_prune_other_bases in test/install-recovery/lib/lxd-backend.sh (4qk13k added stopped other-commit base pruning for commit-pair runs) vs README.md line ~349 'Its bases are never pruned as superseded'. Evidence: tigress's run 07:54 UTC, log in statbus_b/tmp/mwrsva-lxd-green-cross.log; report to hibiscus 08:34.
+
+## Depends on
+
+## Acceptance
+- [ ] A selftest where a commit-TO run starts with another commit's stopped base present keeps that base, red before the fix and green after
+- [ ] An rc tag run still prunes superseded rc bases as before
+
+## Notes
