@@ -19,14 +19,20 @@ registryCA: ""            # names of docker-registry Secrets for a private site 
 # profiles confine programs instead; set it only to diagnose.
 appArmorProfile: RuntimeDefault
 # Per-component override of appArmorProfile, e.g. {db: Unconfined}.
-# db: Unconfined is needed on Ubuntu 26.04.1 (kernel 7.0.0-44-generic) with
-# k3s v1.37.2+k3s1 (containerd 2.3.7-k3s1): RuntimeDefault labels the
-# container "cri-containerd.apparmor.d//&unconfined" and the kernel denies
-# signals between its own processes, so PostgreSQL hangs at its first start:
+# On Ubuntu 26.04.1 (kernel 7.0.0-44-generic) with k3s v1.37.2+k3s1
+# (containerd 2.3.7-k3s1), RuntimeDefault labels each container
+# "cri-containerd.apparmor.d//&unconfined" and the kernel denies signals
+# between the processes of one container (https://github.com/containerd/containerd/issues/14485):
 #   apparmor="DENIED" operation="signal" profile="cri-containerd.apparmor.d"
 #   comm="postgres" signal=term peer="cri-containerd.apparmor.d//&unconfined"
-# Remove it when the node's containerd profile allows in-container signals
-# (doc/kubernetes-install.md shows the check).
+# The pods whose processes signal each other need Unconfined there:
+#   db: PostgreSQL's postmaster signals its children; it hangs at first start.
+#   upgrader: rsync (backup and restore) signals its own child and deadlocks;
+#     a command timeout cannot kill what the upgrader runs.
+#   app, worker: dumb-init forwards SIGTERM to the program, so a stop
+#     ends only in SIGKILL after the grace period.
+# Remove them when k3s ships https://github.com/containerd/containerd/pull/14487, which lets the profile allow
+# the stacked peer (doc/kubernetes-install.md shows the check).
 appArmorProfiles: {}
 
 db:
