@@ -28,7 +28,7 @@ Mechanism: service.go signal.NotifyContext cancels ctx on SIGTERM on both platfo
 
 ## Acceptance
 - [ ] Deleting the upgrader pod at any rollback step after the restore starts ends with the successor finishing the rollback: row rolled_back, probe restored, maintenance off, site 200, zero manual steps (test/k8s/run.sh killed-during-rollback on flux and argo).
-- [ ] On Docker, a SIGTERM to the service in the same window ends the same way after the service restarts.
+- [ ] On Docker, a SIGTERM to the service in the same window, then the service restarting, ends with row rolled_back, probe restored, maintenance off, site 200, zero manual steps (install-recovery scenario).
 
 ## Notes
 
