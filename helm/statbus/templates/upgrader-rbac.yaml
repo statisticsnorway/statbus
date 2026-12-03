@@ -20,10 +20,15 @@ rules:
     resources: [pods]
     verbs: [get, list]
   # A service is healthy when its Service routes to the pod: a ready
-  # endpoint in its EndpointSlices (cli/internal/k8s publishedOnService).
+  # endpoint in its EndpointSlices (cli/internal/k8s publishedOnService)
+  # and a connection to the Service's port (answersOnService).
   - apiGroups: [discovery.k8s.io]
     resources: [endpointslices]
     verbs: [list]
+  - apiGroups: [""]
+    resources: [services]
+    resourceNames: [db, rest, app, proxy]
+    verbs: [get]
   # Each step's commit is judged applied from the workloads themselves
   # (cli/internal/k8s waitRunning).
   - apiGroups: [apps]
