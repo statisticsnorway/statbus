@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzw"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T10:37"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "held-back"
 worktree: "/Users/jhf/ssb/statbus_e"
+review_since: "2026-12-03T10:52"
+review_by: "rabbit"
 ---
 
 ## Goal
@@ -32,10 +34,12 @@ Error: tuple concurrently updated, from ALTER ROLE in test/setup.sql under paral
 ## Depends on
 
 ## Acceptance
-- [ ] A reproduction (looped parallel runs) shows the failure before the fix and none in the same loop after
+- [x] A reproduction (looped parallel runs) shows the failure before the fix and none in the same loop after
 
 ## Notes
 
 
+check 1: tmp/yebzac-repro.sh 20 16 (16 clones run setup.sql at once): before fix 20/20 iterations with 'tuple concurrently updated' (tmp/yebzac-red.log); after 0/20 and 0/40 (tmp/yebzac-green.log). Fast suite 148/148. Pushed 7be65a6d70.
 ## History
 - 2026-12-03T10:37 todo -> doing/active (take)
+- 2026-12-03T10:52 doing/active -> doing/review (review: mizaru ticked the last own check)
