@@ -489,6 +489,9 @@ func astraClaimConnection(t *testing.T, s *astraClaimDB, projects ...string) *pg
 			case strings.HasPrefix(text, "UPDATE public.upgrade SET state = 'scheduled'"):
 				s.state = "scheduled"
 				tag = "UPDATE 1"
+			case strings.HasPrefix(text, "SELECT log_relative_file_path FROM public.upgrade WHERE id"):
+				// ac9968: the claimed row has no log yet, so executeUpgrade starts one.
+				tag = "SELECT 0"
 			case strings.HasPrefix(text, "SELECT to_jsonb(u)::text"):
 				// A missing optional diagnostic row avoids exercising the bundle shell.
 			default:

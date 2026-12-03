@@ -970,7 +970,7 @@ func (d *Service) backupDatabase(progress *ProgressLog, stamp string) (databaseB
 	return databaseBackup{Path: activeDir, Bytes: snapshotBytes, CopiedBytes: copiedBytes, Elapsed: elapsed}, nil
 }
 
-// cascadeUpgradeLogsIntoBackup mirrors the current tmp/upgrade-logs/
+// cascadeUpgradeLogsIntoBackup mirrors the current tmp/logs/
 // snapshot into <root>/upgrade-logs-<stamp>/ — a sibling of the
 // pre-upgrade-<stamp> backup directory rather than a subdirectory of it.
 //
@@ -1276,11 +1276,11 @@ func installedIDStr(installedID *int) string {
 	return strconv.Itoa(*installedID)
 }
 
-// pruneUpgradeLogs trims tmp/upgrade-logs/ to the `keep` newest log+bundle
+// pruneUpgradeLogs trims tmp/logs/ to the `keep` newest log+bundle
 // pairs. Sibling of pruneBackups. Safe to call on every service tick —
 // O(entries) readdir, cheap. Any upgrade row that still references a
 // just-deleted log file will see empty content when the admin UI
-// fetches /upgrade-logs/<name>; retention v2's row DELETE is expected
+// fetches /logs/<name>; retention v2's row DELETE is expected
 // to run first, so dangling references are transient.
 //
 // Pairs share a stem — the `.log` basename without suffix is also the

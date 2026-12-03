@@ -389,7 +389,7 @@ func printCanaryExplanation(slot canarySlot, outcome canaryOutcome, probe canary
 		}
 		fmt.Printf("      Your next move: watch it, and re-run `./sb release stable` when it finishes:\n")
 		fmt.Printf("        ssh %s 'cd statbus && ./sb upgrade list'\n", slot.sshTarget)
-		fmt.Printf("        Live log:  ssh %s 'cd statbus && tail -f tmp/upgrade-logs/*.log'\n", slot.sshTarget)
+		fmt.Printf("        Live log:  ssh %s 'cd statbus && tail -f tmp/logs/*.log'\n", slot.sshTarget)
 
 	case canarySuperseded:
 		// NOTHING WAS TRIED. Sending this reader to an upgrade log would be
@@ -426,7 +426,7 @@ func printCanaryExplanation(slot canarySlot, outcome canaryOutcome, probe canary
 			fmt.Printf("      The box's own reason:\n        %s\n", strings.ReplaceAll(e, "\n", "\n        "))
 		}
 		fmt.Printf("      Your next move, in order:\n")
-		fmt.Printf("        1. Read the box's upgrade log:  ssh %s 'cd statbus && ls -t tmp/upgrade-logs/ | head -3'\n", slot.sshTarget)
+		fmt.Printf("        1. Read the box's upgrade log:  ssh %s 'cd statbus && ls -t tmp/logs/ | head -3'\n", slot.sshTarget)
 		fmt.Printf("        2. See the row in full:         ssh %s 'cd statbus && ./sb upgrade list'\n", slot.sshTarget)
 		fmt.Printf("        3. Recover / re-attempt:        ssh %s 'cd statbus && ./sb install'\n", slot.sshTarget)
 		fmt.Printf("      Do NOT promote past this: a canary that failed to install is the signal this gate exists to catch.\n")

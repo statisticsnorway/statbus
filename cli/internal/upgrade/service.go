@@ -2240,7 +2240,7 @@ func (d *Service) recoverFromFlag(ctx context.Context) (err error) {
 	}
 
 	// Append recovery narrative to the crashed run's progress log so the
-	// on-disk log (served via /upgrade-logs/<name>) captures both the
+	// on-disk log (served via /logs/<name>) captures both the
 	// pre-crash lines and the reconciliation summary. If the log file
 	// doesn't exist (legacy flag, missing run, row already cleared), the
 	// lookup returns an empty relPath and AppendProgressLog returns nil —
@@ -4038,6 +4038,9 @@ func (d *Service) Run(ctx context.Context) error {
 				d.reportDiskSpace(ctx)
 				// STATBUS-574: move a pre-rename snapshot folder before reconcile reads the paths.
 				migrateSnapshotRoot(ctx, d.projDir, os.Getenv("HOME"), d.queryConn)
+				// ac9968: give logs of earlier releases their unguessable tmp/logs name.
+				moveRowLogs(ctx, d.projDir, d.queryConn)
+				adoptOrphanInstallLogs(ctx, d.projDir, d.queryConn)
 				d.reconcileBackupDir(ctx) // reconcile before prune: avoids BACKUP_MISSING for just-pruned rows
 				d.pruneBackups(ctx, 3)
 				d.pruneUpgradeLogs(20) // keep the 20 newest upgrade-log + bundle pairs
@@ -4928,7 +4931,7 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	}
 
 	// Append recovery narrative to the prior run's progress log so the
-	// on-disk log (served via /upgrade-logs/<name>) captures both the
+	// on-disk log (served via /logs/<name>) captures both the
 	// pre-crash lines and the post-restart verification summary.
 	logRelPath := d.loadLogRelPath(ctx, int64(id))
 	appendLog := AppendProgressLog(d.projDir, logRelPath)
@@ -5080,7 +5083,7 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	// The tail + its dispositions write to a progress log unconditionally; ensure one
 	// exists even if AppendProgressLog returned nil (missing on-disk log), mirroring
 	// resumeNewSb's fallback. Kept OPEN through the completed write + window flip so the
-	// whole serve-proof narrative reaches the on-disk log served at /upgrade-logs
+	// whole serve-proof narrative reaches the on-disk log served at /logs
 	// (STATBUS-192 build note a). The deferred Close (armed above, or here) closes it.
 	if appendLog == nil {
 		appendLog = NewUpgradeLog(d.projDir, int64(id), displayName, time.Now().UTC())
@@ -8425,7 +8428,12 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	}
 
 	projDir := d.projDir
-	progress := NewUpgradeLog(projDir, int64(id), displayName, time.Now().UTC())
+	// One log per row (ac9968): a row that already has a log, from an earlier
+	// attempt or an ./sb install, gets this run appended to it.
+	progress := AppendProgressLog(projDir, d.loadLogRelPath(ctx, int64(id)))
+	if progress == nil {
+		progress = NewUpgradeLog(projDir, int64(id), displayName, time.Now().UTC())
+	}
 	defer progress.Close()
 
 	// Stamp log_relative_file_path on the row as early as possible so crash
@@ -13187,7 +13195,7 @@ func (d *Service) failUpgradeWithFlagDisposition(ctx context.Context, id int, fa
 		// Persist independently of the failed operation's canceled context or
 		// cached connection. Never erase recovery intent after an unsettled write.
 		// The on-disk log (referenced by log_relative_file_path) holds the
-		// full narrative; the admin UI fetches it via /upgrade-logs/<name>.
+		// full narrative; the admin UI fetches it via /logs/<name>.
 		// state='failed' requires started_at IS NOT NULL — executeScheduled
 		// always sets started_at before executeUpgrade runs, so that holds.
 		where := "WHERE id = $3 AND state = 'in_progress'"
@@ -13238,7 +13246,7 @@ func captureContainerLogs(projDir string, progress *ProgressLog, services []stri
 		return
 	}
 	base := strings.TrimSuffix(progress.RelPath(), filepath.Ext(progress.RelPath()))
-	dirRel := filepath.Join("tmp", "upgrade-logs", base+".containers")
+	dirRel := filepath.Join("tmp", logsDirName, base+".containers")
 	dirAbs := filepath.Join(projDir, dirRel)
 	if err := os.MkdirAll(dirAbs, 0755); err != nil {
 		progress.Write("Warning: could not create container log dir %s: %v", dirRel, err)
@@ -13788,7 +13796,7 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 	// Persist the real failure reason in `error` (short, one-line). The
 	// full narrative lives in the on-disk log (referenced by
 	// log_relative_file_path) and is fetched by the admin UI's "Log"
-	// collapsible via /upgrade-logs/<name>.
+	// collapsible via /logs/<name>.
 	errMsg := reason
 	if reason == "" {
 		errMsg = "Rollback completed (no reason captured — caller did not pass one)"

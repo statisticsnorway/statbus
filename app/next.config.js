@@ -113,10 +113,10 @@ if (isDevelopment) {
       },
       {
         // STATBUS-456: in dev the browser must reach the same log route a
-        // real box serves via Caddy (handle /upgrade-logs/*), not a
+        // real box serves via Caddy (handle /logs/*, ac9968), not a
         // dev-only 404.
-        source: '/upgrade-logs/:path*',
-        destination: `${caddyTargetForRewriteRule}/upgrade-logs/:path*`,
+        source: '/logs/:path*',
+        destination: `${caddyTargetForRewriteRule}/logs/:path*`,
       },
     ];
   };

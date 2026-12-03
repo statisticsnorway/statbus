@@ -18,12 +18,14 @@ func TestNewInstallLogSameStartPreservesEarlierAttribution(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, suffix := range []string{"-1.log", "-2.log"} {
+	seen := map[string]bool{first.RelPath(): true}
+	for range 2 {
 		retry := NewInstallLog(dir, "v2026.10.0", start)
 		retry.Close()
-		if retry.RelPath() == first.RelPath() || !strings.HasSuffix(retry.RelPath(), suffix) {
-			t.Fatalf("retry path=%s, want distinct %s", retry.RelPath(), suffix)
+		if seen[retry.RelPath()] || !strings.HasPrefix(retry.RelPath(), "20261006T130000Z-0-v2026.10.0-") {
+			t.Fatalf("retry path=%s, want a distinct name with the same start", retry.RelPath())
 		}
+		seen[retry.RelPath()] = true
 		after, err := os.ReadFile(first.AbsPath())
 		if err != nil {
 			t.Fatal(err)

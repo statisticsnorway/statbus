@@ -150,11 +150,12 @@ http://127.0.0.1:19999 {
         }
     }
 
-    # Per-upgrade log files and support bundles under tmp/upgrade-logs/ —
-    # served directly by Caddy so admin UI can fetch log/bundle content
-    # regardless of app state. Upgrade service writes to tmp/upgrade-logs/
-    # and Caddy's /statbus-tmp mount is read-only.
-    handle /upgrade-logs/* {
+    # Run logs and support bundles under tmp/logs/ (ac9968): plain files,
+    # served by Caddy alone so they read with the database and app down,
+    # maintenance mode included. Each name carries an unguessable random part,
+    # which is what keeps a log private; file_server has no browse, so the
+    # directory itself is not listed. Caddy's /statbus-tmp mount is read-only.
+    handle /logs/* {
         root * /statbus-tmp
         file_server
     }

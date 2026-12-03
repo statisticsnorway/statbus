@@ -311,6 +311,23 @@ var rewindAudit = map[siteKey]rewindDisposition{
 		Class: classSuccessPathOnly, Count: 1,
 		Why: "The fresh-install record, written by install rather than by an upgrade. No upgrade window exists around it.",
 	},
+	// ac9968: one log per row in tmp/logs.
+	{"cli/cmd/install.go", "INSERT", "commit_sha,committed_at,summary,commit_version,commit_tags,release_status,docker_images_status,release_builds_status"}: {
+		Class: classSuccessPathOnly, Count: 1,
+		Why: "./sb install creates the available row of the version it installs, so its log is linked while it runs. " +
+			"It is written by install, which holds the install lock: no upgrade window exists around it.",
+	},
+	{"cli/internal/upgrade/rowlog_move.go", "UPDATE", "log_relative_file_path"}: {
+		Class: classSelfHealing, Count: 2,
+		Why: "Moving an earlier release's log into tmp/logs runs on the idle poll and in ./sb install, never inside an " +
+			"upgrade window. A restore that rewinds the row to the old name is re-derived on the next poll: movedLogOf " +
+			"finds the moved file by the row id and start time its name keeps.",
+	},
+	{"cli/internal/upgrade/rowlog_adopt.go", "UPDATE", "log_relative_file_path"}: {
+		Class: classOutsideWindow, Count: 1,
+		Why: "Linking an ./sb install log to its row runs in ./sb install (holding the install lock) and on the idle " +
+			"poll, never between an upgrade's snapshot and its restore.",
+	},
 	{"cli/internal/upgrade/snapshot_root.go", "UPDATE", "backup_path"}: {
 		Class: classSuccessPathOnly, Count: 1,
 		Why: "STATBUS-574 points a pre-rename recorded snapshot path at the moved folder. It runs only while the marker " +

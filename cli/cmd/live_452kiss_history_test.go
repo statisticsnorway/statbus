@@ -222,8 +222,10 @@ func Test452KissHistoricalRepairNormalInstall(t *testing.T) {
 				if err := runInstall(); err != nil {
 					t.Fatal(err)
 				}
+				// ac9968: the retry adds its run to the row's one log; the
+				// original attribution stays as written before it.
 				retained, err := os.ReadFile(upgrade.InstallLogAbsPath(dir, currentLog))
-				if err != nil || !bytes.Equal(retained, audit) {
+				if err != nil || !bytes.HasPrefix(retained, audit) {
 					t.Fatalf("normal retry changed original attribution log %s: err=%v", currentLog, err)
 				}
 				if e = conn.QueryRow(ctx, "SELECT count(*) FROM public.upgrade_state_log WHERE upgrade_id=$1", id).Scan(&eventsAfter); e != nil {

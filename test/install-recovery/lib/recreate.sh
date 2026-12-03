@@ -30,7 +30,7 @@ run_recreate_upgrade() {
     [ "$flag" = gone ] || { echo "✗ tmp/upgrade-in-progress.json still present after the recreate" >&2; return 1; }
     echo "  upgrader active, in-progress flag gone"
     local logf
-    logf=$(VM_EXEC bash -c 'ls -t ~/statbus/tmp/upgrade-logs/*.log | head -1' | tr -d '\r')
+    logf=$(VM_EXEC bash -c 'ls -t ~/statbus/tmp/logs/*.log ~/statbus/tmp/upgrade-logs/*.log 2>/dev/null | head -1' | tr -d '\r')
     echo "  upgrade log: $logf"
     VM_EXEC grep -E 'Copying out|Recreating database|Restoring the upgrade|Starting services|Health check' "$logf" || true
     builds=$(VM_EXEC grep -cE 'Compiling|exporting layers|\[\+\] Building' "$logf" | tr -d '\r ') || true
