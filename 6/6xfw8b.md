@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
+review_since: "2026-12-03T15:47"
+review_by: "rabbit"
 ---
 
 ## Goal
@@ -50,7 +52,7 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 - [x] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with the columns in Details 3; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
 - [x] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
 - [x] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
-- [ ] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
+- [x] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -60,5 +62,7 @@ Red 2026-12-03 15:13 on slot j (branch fix-invalid-identifiers, base 9ac27ea79):
 check 2: Test 464.2-464.3 (import_job_identifier_clashes, _clash_columns, _clash_file) hold only clash rows with Details-3 columns; errors-without-clashes excludes them; jest import-download-query.test.ts passes. Commits 94ab71cf2, b1662264f on fix-invalid-identifiers.
 check 3: Test 464.4-464.6 and 464.8: change, swap, notes, the 5 error rows, Empty clears removal, header refusal; demo csv imports with change+swap+removal and notes. Red tmp/6xfw8b-red.log, green tmp/test-6xfw8b-464b.log; fast suite green tmp/test-6xfw8b-fast2.log.
 check 4: Test 464.7: import_job_clone_settings_and_upload of the failed job imports ALFA AS and BETA AS.
+check 5: Chromium and Firefox via tmp/6xfw8b-shots.mjs on slot j (job fixids_2026): menu shows Errors without identifier clashes (1), Identifier clashes (2), OK rows, All rows; palette Download job sub-page same; Create job to correct identifiers opens upload page. Screenshots read: statbus_j/tmp/6xfw8b-shots/{chromium,firefox}-*.png.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
+- 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
