@@ -48,7 +48,7 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 ## Acceptance
 - [x] [Owner] jhf approves the agreed flow in Details; approval starts the build
 - [x] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with the columns in Details 3; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
-- [ ] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
+- [x] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
 - [ ] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
 - [ ] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
 
@@ -58,5 +58,6 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 check 1: jhf approved the agreed flow in Details at 2026-12-03 15:09 in session piglet
 Red 2026-12-03 15:13 on slot j (branch fix-invalid-identifiers, base 9ac27ea79): test/sql/464_identifier_clashes_and_correction_job.sql loads 4 LUs, next year's job fails rows 1-2 on identifier clashes and row 3 on a bad date; then ERROR: function public.import_job_identifier_clashes(integer) does not exist; no identifier_correction definition. Log: statbus_j/tmp/6xfw8b-red.log.
 check 2: Test 464.2-464.3 (import_job_identifier_clashes, _clash_columns, _clash_file) hold only clash rows with Details-3 columns; errors-without-clashes excludes them; jest import-download-query.test.ts passes. Commits 94ab71cf2, b1662264f on fix-invalid-identifiers.
+check 3: Test 464.4-464.6 and 464.8: change, swap, notes, the 5 error rows, Empty clears removal, header refusal; demo csv imports with change+swap+removal and notes. Red tmp/6xfw8b-red.log, green tmp/test-6xfw8b-464b.log; fast suite green tmp/test-6xfw8b-fast2.log.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
