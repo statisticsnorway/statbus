@@ -1,9 +1,13 @@
 package upgrade
 
 import (
+	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"net"
+	"net/http"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -127,5 +131,53 @@ func TestFetchReleaseTagsOfflineFailsFastWithoutFetching(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("took %s, want about the 50ms probe bound", elapsed)
+	}
+}
+
+// Behind an egress proxy (HTTPS_PROXY on a Kubernetes site) the probe asks
+// the proxy for a tunnel to the host, as git does, and the proxy's answer is
+// the reachability verdict.
+func TestProbeUpstreamGoesThroughTheEnvironmentProxy(t *testing.T) {
+	var asked []string
+	allow := true
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			req, err := http.ReadRequest(bufio.NewReader(c))
+			if err == nil {
+				asked = append(asked, req.Method+" "+req.Host)
+				if allow {
+					fmt.Fprint(c, "HTTP/1.1 200 Connection established\r\n\r\n")
+				} else {
+					fmt.Fprint(c, "HTTP/1.1 403 Access violation\r\n\r\n")
+				}
+			}
+			c.Close()
+		}
+	}()
+	proxy, _ := url.Parse("http://" + ln.Addr().String())
+	old := upstreamProxyFunc
+	upstreamProxyFunc = func(u *url.URL) (*url.URL, error) { return proxy, nil }
+	defer func() { upstreamProxyFunc = old }()
+
+	if err := ProbeUpstream(context.Background(), UpstreamReleaseHost); err != nil {
+		t.Fatalf("proxy allows github.com: %v", err)
+	}
+	if len(asked) != 1 || asked[0] != "CONNECT github.com:443" {
+		t.Fatalf("proxy was asked %v, want [CONNECT github.com:443]", asked)
+	}
+	allow = false
+	err = ProbeUpstream(context.Background(), UpstreamReleaseHost)
+	var unreachable *UpstreamUnreachableError
+	if !errors.As(err, &unreachable) || unreachable.Host != UpstreamReleaseHost {
+		t.Fatalf("proxy refuses: got %v, want UpstreamUnreachableError for github.com", err)
 	}
 }

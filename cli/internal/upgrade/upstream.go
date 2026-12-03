@@ -1,9 +1,12 @@
 package upgrade
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"net"
+	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -22,10 +25,78 @@ const UpstreamImageHost = "ghcr.io:443"
 // WatchdogSec; a refusing firewall answers within milliseconds either way.
 var upstreamDialTimeout = 10 * time.Second
 
-// dialUpstream opens the probe connection. Tests replace it.
+// dialUpstream opens the probe connection the way git and the HTTP clients
+// reach address: through the proxy the environment names for it
+// (HTTPS_PROXY/NO_PROXY, as on a Kubernetes site behind its egress proxy),
+// else directly. Tests replace it.
 var dialUpstream = func(ctx context.Context, address string) (net.Conn, error) {
+	proxy, err := upstreamProxy(address)
+	if err != nil {
+		return nil, err
+	}
 	var d net.Dialer
-	return d.DialContext(ctx, "tcp", address)
+	if proxy == nil {
+		return d.DialContext(ctx, "tcp", address)
+	}
+	return dialThroughProxy(ctx, &d, proxy, address)
+}
+
+// upstreamProxyFunc is the environment's proxy choice for a URL (re-read on
+// each call so tests can set it).
+var upstreamProxyFunc = func(u *url.URL) (*url.URL, error) {
+	return http.ProxyFromEnvironment(&http.Request{URL: u})
+}
+
+// upstreamProxy is the proxy for an HTTPS connection to address, nil for none.
+func upstreamProxy(address string) (*url.URL, error) {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, err
+	}
+	scheme := "https"
+	if port == "80" {
+		scheme = "http"
+	}
+	return upstreamProxyFunc(&url.URL{Scheme: scheme, Host: net.JoinHostPort(host, port)})
+}
+
+// dialThroughProxy opens a tunnel to address with HTTP CONNECT: the proxy's
+// 200 means address accepted the connection, as a direct dial would.
+func dialThroughProxy(ctx context.Context, d *net.Dialer, proxy *url.URL, address string) (net.Conn, error) {
+	proxyAddr := proxy.Host
+	if proxy.Port() == "" {
+		proxyAddr = net.JoinHostPort(proxy.Hostname(), "80")
+	}
+	conn, err := d.DialContext(ctx, "tcp", proxyAddr)
+	if err != nil {
+		return nil, fmt.Errorf("proxy %s: %w", proxyAddr, err)
+	}
+	if deadline, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(deadline)
+	}
+	req := &http.Request{Method: http.MethodConnect, URL: &url.URL{Opaque: address}, Host: address, Header: http.Header{}}
+	if u := proxy.User; u != nil {
+		p, _ := u.Password()
+		req.SetBasicAuth(u.Username(), p)
+		req.Header.Set("Proxy-Authorization", req.Header.Get("Authorization"))
+		req.Header.Del("Authorization")
+	}
+	if err := req.Write(conn); err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("proxy %s: %w", proxyAddr, err)
+	}
+	resp, err := http.ReadResponse(bufio.NewReader(conn), req)
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("proxy %s: %w", proxyAddr, err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		conn.Close()
+		return nil, fmt.Errorf("proxy %s refused the connection: %s", proxyAddr, resp.Status)
+	}
+	_ = conn.SetDeadline(time.Time{})
+	return conn, nil
 }
 
 // UpstreamUnreachableError says which host a probe could not reach and why.
