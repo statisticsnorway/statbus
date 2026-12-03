@@ -1,10 +1,10 @@
 ---
 id: 6xfw8b
-title: "Fix invalid identifiers: download them and clear them with an update job"
+title: "Identifier clashes: download them and fix them with a correction job"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["fixids"]
+assignee: ["piglet"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzv"
@@ -18,39 +18,42 @@ worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
-A job with identifier errors lets a person download its identifier columns and clear wrong stored identifiers, with a note why.
+A failed import job whose rows clash on identifiers lets a person download the clashes, decide the right identifier for each unit with a note why, upload them as an identifier correction job, and then rerun the failed job so those rows import.
 
 ## Purpose
-Owner workflow 2026-12-03: units loaded one year with wrong identifiers make next year's import fail, because an identifier changed. Today there is no direct way to clear the wrong stored values so the next import can repopulate them.
+Owner workflow 2026-12-03: units loaded one year with wrong identifiers make next year's import fail, because an identifier changed or points at another unit. Normal update jobs never change or remove a stored identifier (they may use any unique subset), so today there is no principled way to correct one.
 
 ## Principle
-One clear workflow under its own heading 'Fix invalid identifiers' on the job: (1) download CSV or Excel with the identifier columns of the failing rows, (2) create a job to upload corrected identifiers, prepared as Upload > Advanced > Update only + Empty clears. Also a command palette command for the same. Notes are additive by default: an uploaded note is added to the unit's notes, never replacing them. Suggest writing a note on why values were cleared or kept. Plan first, owner approves, then build.
+Principled blocks, not machinery: the correction job is its own import type and is not linked to the failed job; the person reruns the failed job with clone settings and upload. Every identifier given must match as strictly as in a normal upload. History of a change lives in the unit's notes (added, never replacing); old identifiers are not kept as disabled rows. Unresolved rows are errors, so the person iterates: download errors, fix, upload again. Normal update jobs keep never removing identifiers.
 
 ## Details
-Related: job clone (with settings / with upload), Advanced: Create and update vs Update only, Empty keeps vs Empty clears, the job data page error download, identifier conflict messages (88xdxv, dyq6td).
+Agreed flow (jhf, 2026-12-03):
+
+1. Clash: an unstable identifier (the stored value differs from the file's for the same unit) or identifiers pointing at different units. A duplicate within the file is not a clash.
+2. Failed job's data page: one Download button opens a menu. Headings, each with CSV and Excel, shown when its count > 0: Errors without identifier clashes, Identifier clashes, Warnings, Held back, OK rows, All rows. A row with a clash goes only to Identifier clashes. File name: <slug>-identifier-clashes.csv|xlsx.
+3. Clash file columns: row_id, unit_type, name, the plain (non-clashing) identifiers, then per clashing identifier type only: <code>_existing (stored), <code>_upload (from the file, for reading), <code> (empty, to fill), and notes (empty, to fill).
+   Example: row_id,unit_type,name,stat_ident,tax_ident_existing,tax_ident_upload,tax_ident,notes
+4. Command palette: 'Download job <slug>...' opens a sub-page with the same headings (also found by typing at top level). 'Create job to correct identifiers' is available everywhere and opens the upload page of a new correction job.
+5. Correction job: new import mode and one definition 'identifier_correction' for all unit types (external_ident is one table). Update only, no time frame, regular identifiers only in this version (a hierarchical column is an error). Steps: identifier_correction analysis, edit_info, metadata. Header check: at least one <code>_existing/<code> pair; row_id, name and <code>_upload are ignored.
+6. Analysis per row: the unit is found from every <code>_existing and plain identifier, all must point at the same unit; unit_type must match that unit; the new value passes its type's rule and is not held by a unit outside the job (swaps inside the job are allowed); notes are required.
+7. Empty values follow the same Simple | Advanced setting: Empty keeps (default) makes an empty new value a row error; Advanced Empty clears removes that identifier, but the unit must keep at least one identifier.
+8. Processing: the whole job in one batch so swaps work: delete the changed old identifiers, insert the new ones, add 'code old -> new: note' to the unit's notes.
+9. Example files identifier_correction_demo.csv and .xlsx with the other demo files, on demo legal units: a change, a swap and a removal (removal only under Empty clears).
+10. Then the person reruns the failed job with clone settings and upload.
+
+Related: 88xdxv, dyq6td (identifier conflict messages).
 
 ## Depends on
 
 ## Acceptance
-- [ ] Owner approves a written plan (screens, the download's columns, the prepared job's settings, notes behaviour)
-- [ ] From a job with identifier errors, the download gives only identifier columns of the failing rows, and the prepared Update/Empty-clears job clears a wrong identifier so a following import repopulates it (SQL test red then green)
-- [ ] An uploaded note is added to existing notes, not replacing them (test)
-- [ ] The workflow is shown in Chromium and Firefox with screenshots read
-- [ ] [Owner] jhf approves the agreed flow recorded in this task's notes; approval starts the build
-- [ ] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with row_id, unit_type, name, plain identifiers, _existing/_upload/<code> per clashing type, notes; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
-- [ ] A correction job changes identifiers incl. a swap and appends notes; missing new value or note, or mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
-- [ ] Rerunning the failed job via clone settings and upload imports the rows that failed before (SQL test)
-- [ ] Data page Download menu, palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
+- [ ] [Owner] jhf approves the agreed flow in Details; approval starts the build
+- [ ] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with the columns in Details 3; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
+- [ ] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
+- [ ] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
+- [ ] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
 
 ## Notes
+2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
 
-
-Jørgen H. Fjeld set assignee ["piglet"] here at 2026-12-03T13:06:48Z (commit b0a6ac5a4ce6 "hug task set 6xfw8b"); the board had ["fixids"]; kept ["fixids"]
-
-
-Plan sent to hibiscus 2026-12-03 13:07 for owner approval. Findings: Empty clears never deletes external_ident (helper_process_external_idents MERGE skips empty cells); unit_notes has no import column today.
-Agreed flow with jhf 2026-12-03 (so far): Command palette first; job page button when clashes detected. Failed job offers two downloads: 'Errors without identifier clashes' (fix+reupload as usual) and 'Identifier clashes' (rows with any clash go here only). Clash = unstable identifier (stored differs from file for same unit) or identifiers pointing at different units; in-file duplicates are not clashes. Clash file: row_id,unit_type,name,<agreeing idents>,<code>_existing,<code>_upload,<code>,notes. New import mode+single definition 'identifier_correction' (update_only, no time frame, regular identifiers only in v1); steps: identifier_correction analysis, edit_info, metadata. Analysis: unit found from all given existing values with normal-upload strictness; unit_type only validated; new value must pass type rule, not be held by a unit outside job (swaps within job allowed); notes required. Processing in one batch: delete old idents, insert new, append note 'code old -> new: note' to unit_notes. No enabled=false history: notes only. Then rerun the failed job via clone settings and upload.
-Agreed: correction job not linked to the failed job (person reruns via clone settings and upload). Job data page: one Download button opens a menu with headings (Errors without identifier clashes, Identifier clashes, Warnings, Held back, OK rows, All rows), each with CSV/Excel, shown when count>0. Palette: 'Download job <slug>...' opens a sub-page with the same headings (also findable by typing at top level); 'Create job to correct identifiers' everywhere. Correction row without a new value is an error (download errors and continue).
-Agreed: removing an identifier happens only in the correction job, via the same Advanced 'Empty clears' setting (Empty keeps: empty new value = row error; Empty clears: removes it, existing must match, note required, unit must keep >=1 identifier). Normal update jobs never remove identifiers (they may use any unique subset). Correction file must carry at least one <code>_existing/<code> pair (header check refuses otherwise); the download includes pairs only for identifier types that clash in that job; other identifier columns stay plain to find the unit.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
