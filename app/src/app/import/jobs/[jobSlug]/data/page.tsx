@@ -1081,7 +1081,7 @@ export default function ImportJobDataPage() {
 
       {/* Approve/Reject bar for review workflow */}
       {job.state === "waiting_for_review" && (
-        <div className="flex items-center gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+        <div className="flex flex-wrap items-center gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg">
           <span className="text-sm font-medium text-amber-800 flex-grow">
             This job is waiting for your review.
           </span>
