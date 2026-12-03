@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { DataSourceForm } from "./data-sources-form";
 import BooleanBadge from "../boolean-badge";
+import { CustomOrSystemBadge } from "../system-row";
 
 
 const columns: ColumnDefinition<Tables<"data_source">>[] = [
@@ -16,7 +17,7 @@ const columns: ColumnDefinition<Tables<"data_source">>[] = [
   {
     key: "custom",
     header: "Custom",
-    render: (record) => <BooleanBadge value={record.custom} />,
+    render: (record) => <CustomOrSystemBadge custom={record.custom} />,
   },
   {
     key: "enabled",

@@ -14,6 +14,7 @@ import { SubmissionFeedbackDebugInfo } from "@/components/form/submission-feedba
 import { SwitchField } from "@/components/form/switch-field";
 import { createStatusCode, updateStatusCode } from "./update-statuses";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
+import { DeleteCustomRowButton, SystemRowNotice } from "@/app/admin/system-row";
 
 export function StatusForm({
   statusCode,
@@ -28,8 +29,9 @@ export function StatusForm({
 }) {
   const isEdit = !!statusCode;
   const action = isEdit
-    ? updateStatusCode.bind(null, statusCode.id)
+    ? updateStatusCode.bind(null, statusCode.id, !statusCode.custom)
     : createStatusCode;
+  const isSystem = isEdit && !statusCode.custom;
   const [state, formAction, pending] = useActionState(action, null);
 
   useGuardedEffect(
@@ -52,11 +54,13 @@ export function StatusForm({
               {isEdit ? "Edit status" : "Create new status"}
             </DialogTitle>
           </DialogHeader>
+          {isSystem && <SystemRowNotice />}
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <FormField
                 label="Name"
                 name="name"
+                readonly={isSystem}
                 response={state}
                 value={isEdit ? statusCode.name : ""}
               />
@@ -68,6 +72,7 @@ export function StatusForm({
               <FormField
                 label="Code"
                 name="code"
+                readonly={isSystem}
                 response={state}
                 value={isEdit ? statusCode.code : ""}
               />
@@ -82,6 +87,7 @@ export function StatusForm({
             <FormField
               label="Priority"
               name="priority"
+              readonly={isSystem}
               type="number"
               response={state}
               value={isEdit ? (statusCode.priority ?? "") : ""}
@@ -92,6 +98,7 @@ export function StatusForm({
               <div className="grid gap-2">
                 <SwitchField
                   name="assigned_by_default"
+                  disabled={isSystem}
                   label={
                     <div className="flex flex-col space-x-2 space-y-1">
                       <span>Assigned by default</span>
@@ -107,6 +114,7 @@ export function StatusForm({
               <div className="grid gap-2">
                 <SwitchField
                   name="used_for_counting"
+                  disabled={isSystem}
                   label={
                     <div className="flex flex-col space-x-2 space-y-1">
                       <span>Used in statistics</span>
@@ -136,7 +144,22 @@ export function StatusForm({
               />
             </div>
           </div>
-          <AdminDialogFooter submitLabel={isEdit ? "Save changes" : "Create"} pending={pending} state={state} />
+          {isEdit && statusCode.custom && (
+            <DeleteCustomRowButton
+              table="status"
+              id={statusCode.id}
+              name={statusCode.name}
+              onDeleted={() => {
+                onSuccess();
+                onOpenChange(false);
+              }}
+            />
+          )}
+          <AdminDialogFooter
+            submitLabel={isEdit ? "Save changes" : "Create"}
+            pending={pending}
+            state={state}
+          />
         </form>
       </DialogContent>
       <SubmissionFeedbackDebugInfo state={state} />

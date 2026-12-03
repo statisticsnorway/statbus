@@ -8,6 +8,7 @@ interface SwitchFieldProps {
   label: string | ReactNode;
   value?: boolean;
   response?: UpdateResponse;
+  disabled?: boolean;
 }
 
 export function SwitchField({
@@ -15,6 +16,7 @@ export function SwitchField({
   label,
   value,
   response,
+  disabled,
 }: SwitchFieldProps) {
   const error =
     response?.status === "error"
@@ -30,6 +32,7 @@ export function SwitchField({
         key={String(value)}
         name={name}
         defaultChecked={Boolean(value)}
+        disabled={disabled}
         aria-invalid={!!error}
         className="data-[state=checked]:bg-green-500 m-0"
       />

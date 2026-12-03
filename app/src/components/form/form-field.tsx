@@ -46,7 +46,7 @@ export function FormField({
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           autoComplete="off"
-          className="read-only:opacity-80 read-only:focus:outline-none read-only:focus:ring-0 read-only:focus:shadow-none read-only:focus:border-zinc-200 bg-white"
+          className="read-only:opacity-80 read-only:focus:outline-none read-only:focus:ring-0 read-only:focus:shadow-none read-only:focus:border-zinc-200 bg-white read-only:bg-gray-100 read-only:text-gray-600 read-only:cursor-not-allowed"
         />
       </Label>
       {error ? (

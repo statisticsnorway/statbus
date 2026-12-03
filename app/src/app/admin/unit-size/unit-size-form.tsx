@@ -14,7 +14,7 @@ import { SubmissionFeedbackDebugInfo } from "@/components/form/submission-feedba
 import { SwitchField } from "@/components/form/switch-field";
 import { createUnitSize, updateUnitSize } from "./update-unit-sizes";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-
+import { DeleteCustomRowButton, SystemRowNotice } from "@/app/admin/system-row";
 
 export function UnitSizeForm({
   unitSize,
@@ -28,7 +28,10 @@ export function UnitSizeForm({
   readonly onSuccess: () => void;
 }) {
   const isEdit = !!unitSize;
-  const action = isEdit ? updateUnitSize.bind(null, unitSize.id) : createUnitSize;
+  const action = isEdit
+    ? updateUnitSize.bind(null, unitSize.id, !unitSize.custom)
+    : createUnitSize;
+  const isSystem = isEdit && !unitSize.custom;
   const [state, formAction, pending] = useActionState(action, null);
 
   useGuardedEffect(
@@ -51,11 +54,13 @@ export function UnitSizeForm({
               {isEdit ? "Edit unit size" : "Create new unit size"}
             </DialogTitle>
           </DialogHeader>
+          {isSystem && <SystemRowNotice />}
           <div className="grid gap-4 py-4">
             <div className="grid gap-1">
               <FormField
                 label="Name"
                 name="name"
+                readonly={isSystem}
                 response={state}
                 value={isEdit ? unitSize.name : ""}
               />
@@ -67,6 +72,7 @@ export function UnitSizeForm({
               <FormField
                 label="Code"
                 name="code"
+                readonly={isSystem}
                 response={state}
                 value={isEdit ? unitSize.code : ""}
               />
@@ -94,7 +100,22 @@ export function UnitSizeForm({
               />
             </div>
           </div>
-          <AdminDialogFooter submitLabel={isEdit ? "Save changes" : "Create"} pending={pending} state={state} />
+          {isEdit && unitSize.custom && (
+            <DeleteCustomRowButton
+              table="unit_size"
+              id={unitSize.id}
+              name={unitSize.name}
+              onDeleted={() => {
+                onSuccess();
+                onOpenChange(false);
+              }}
+            />
+          )}
+          <AdminDialogFooter
+            submitLabel={isEdit ? "Save changes" : "Create"}
+            pending={pending}
+            state={state}
+          />
         </form>
       </DialogContent>
       <SubmissionFeedbackDebugInfo state={state} />

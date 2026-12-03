@@ -13,7 +13,7 @@ import { SubmissionFeedbackDebugInfo } from "@/components/form/submission-feedba
 import { SwitchField } from "@/components/form/switch-field";
 import { createDataSource, updateDataSource } from "./update-data-sources";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-
+import { DeleteCustomRowButton, SystemRowNotice } from "@/app/admin/system-row";
 
 export function DataSourceForm({
   dataSource,
@@ -27,7 +27,10 @@ export function DataSourceForm({
   readonly onSuccess: () => void;
 }) {
   const isEdit = !!dataSource;
-  const action = isEdit ? updateDataSource.bind(null, dataSource.id) : createDataSource;
+  const action = isEdit
+    ? updateDataSource.bind(null, dataSource.id, !dataSource.custom)
+    : createDataSource;
+  const isSystem = isEdit && !dataSource.custom;
   const [state, formAction, pending] = useActionState(action, null);
 
   useGuardedEffect(
@@ -50,11 +53,13 @@ export function DataSourceForm({
               {isEdit ? "Edit data source" : "Create new data source"}
             </DialogTitle>
           </DialogHeader>
+          {isSystem && <SystemRowNotice />}
           <div className="grid gap-4 py-4">
             <div className="grid gap-1">
               <FormField
                 label="Name"
                 name="name"
+                readonly={isSystem}
                 response={state}
                 value={isEdit ? dataSource.name : ""}
               />
@@ -66,6 +71,7 @@ export function DataSourceForm({
               <FormField
                 label="Code"
                 name="code"
+                readonly={isSystem}
                 response={state}
                 value={isEdit ? dataSource.code : ""}
               />
@@ -93,7 +99,22 @@ export function DataSourceForm({
               />
             </div>
           </div>
-          <AdminDialogFooter submitLabel={isEdit ? "Save changes" : "Create"} pending={pending} state={state} />
+          {isEdit && dataSource.custom && (
+            <DeleteCustomRowButton
+              table="data_source"
+              id={dataSource.id}
+              name={dataSource.name}
+              onDeleted={() => {
+                onSuccess();
+                onOpenChange(false);
+              }}
+            />
+          )}
+          <AdminDialogFooter
+            submitLabel={isEdit ? "Save changes" : "Create"}
+            pending={pending}
+            state={state}
+          />
         </form>
       </DialogContent>
       <SubmissionFeedbackDebugInfo state={state} />

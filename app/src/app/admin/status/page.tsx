@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { Tables } from "@/lib/database.types";
 import AdminTable, { ColumnDefinition } from "../admin-table";
 import { useAdminForm } from "../use-admin-form";
@@ -8,7 +8,7 @@ import { Plus } from "lucide-react";
 import { useStatusCodes } from "./use-statuses";
 import { StatusForm } from "./status-form";
 import BooleanBadge from "../boolean-badge";
-
+import { CustomOrSystemBadge } from "../system-row";
 
 const columns: ColumnDefinition<Tables<"status">>[] = [
   { key: "name", header: "Name" },
@@ -16,7 +16,7 @@ const columns: ColumnDefinition<Tables<"status">>[] = [
   {
     key: "custom",
     header: "Custom",
-    render: (record) => <BooleanBadge value={record.custom} />,
+    render: (record) => <CustomOrSystemBadge custom={record.custom} />,
   },
   {
     key: "assigned_by_default",

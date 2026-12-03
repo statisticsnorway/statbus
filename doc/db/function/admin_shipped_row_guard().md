@@ -4,13 +4,13 @@ CREATE OR REPLACE FUNCTION admin.shipped_row_guard()
  LANGUAGE plpgsql
 AS $function$
 DECLARE
-    -- Columns a user may change on a shipped row: enabled, updated_at, and the
+    -- Columns a user may change on a system row: enabled, updated_at, and the
     -- columns this table names as trigger arguments (state the system derives).
     allowed_columns text[] := ARRAY['enabled', 'updated_at'] || TG_ARGV;
     changed_columns text[];
 BEGIN
     -- A writer bypassing row-level security (postgres: migrations, the worker,
-    -- SECURITY DEFINER functions owned by postgres) maintains what StatBus ships.
+    -- SECURITY DEFINER functions owned by postgres) maintains the system rows.
     IF NOT row_security_active(TG_RELID) THEN
         IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
         RETURN NEW;
@@ -18,7 +18,7 @@ BEGIN
 
     IF TG_OP = 'INSERT' THEN
         IF NOT NEW.custom THEN
-            RAISE EXCEPTION '%: a new row must be custom (custom = true); only StatBus ships rows with custom = false', TG_TABLE_NAME
+            RAISE EXCEPTION '%: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)', TG_TABLE_NAME
                 USING ERRCODE = 'insufficient_privilege';
         END IF;
         RETURN NEW;
@@ -26,7 +26,7 @@ BEGIN
 
     IF TG_OP = 'DELETE' THEN
         IF NOT OLD.custom THEN
-            RAISE EXCEPTION '% row % is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead', TG_TABLE_NAME, OLD.id
+            RAISE EXCEPTION '% row % is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead', TG_TABLE_NAME, OLD.id
                 USING ERRCODE = 'insufficient_privilege';
         END IF;
         RETURN OLD;
@@ -44,9 +44,9 @@ BEGIN
       FROM jsonb_each(to_jsonb(NEW) - allowed_columns) AS n
      WHERE n.value IS DISTINCT FROM (to_jsonb(OLD) -> n.key);
     IF changed_columns IS NOT NULL THEN
-        RAISE EXCEPTION '% row % is shipped with StatBus: only enabled can change, not %', TG_TABLE_NAME, OLD.id, array_to_string(changed_columns, ', ')
+        RAISE EXCEPTION '% row % is a system row (custom = false): only enabled can change, not %', TG_TABLE_NAME, OLD.id, array_to_string(changed_columns, ', ')
             USING ERRCODE = 'insufficient_privilege',
-                  HINT = 'Disable the shipped row and add a custom row instead.';
+                  HINT = 'Disable the system row and add a custom row instead.';
     END IF;
     RETURN NEW;
 END;

@@ -20,7 +20,7 @@ BEGIN
      WHERE d.id = ANY(definition_ids) AND NOT d.custom
      LIMIT 1;
     IF FOUND THEN
-        RAISE EXCEPTION '% belongs to import_definition % shipped with StatBus: its steps, source columns and mappings cannot change; copy it to a custom definition instead', TG_TABLE_NAME, shipped_id
+        RAISE EXCEPTION '% belongs to import_definition %, a system row (custom = false): its steps, source columns and mappings cannot change; copy it to a custom definition instead', TG_TABLE_NAME, shipped_id
             USING ERRCODE = 'insufficient_privilege';
     END IF;
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;

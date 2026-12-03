@@ -89,140 +89,140 @@ SELECT pg_temp.attempt(format(insert_sql, 'zz1', 'false')) AS postgres_inserts_s
 "An admin user may switch a shipped row on and off and keep custom rows; every other change to what is shipped is refused:"
 CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT * FROM pg_temp.user_attempts();
-      table_name       |       action        |                                                      outcome                                                       
------------------------+---------------------+--------------------------------------------------------------------------------------------------------------------
- activity_category     | rename shipped      | activity_category row <id> is shipped with StatBus: only enabled can change, not name
+      table_name       |       action        |                                                           outcome                                                           
+-----------------------+---------------------+-----------------------------------------------------------------------------------------------------------------------------
+ activity_category     | rename shipped      | activity_category row <id> is a system row (custom = false): only enabled can change, not name
  activity_category     | disable shipped     | ok
  activity_category     | enable shipped      | ok
- activity_category     | make shipped custom | activity_category row <id> is shipped with StatBus: only enabled can change, not custom
- activity_category     | insert shipped      | activity_category: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- activity_category     | delete shipped      | activity_category row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ activity_category     | make shipped custom | activity_category row <id> is a system row (custom = false): only enabled can change, not custom
+ activity_category     | insert shipped      | activity_category: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ activity_category     | delete shipped      | activity_category row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  activity_category     | add custom          | ok
  activity_category     | rename custom       | ok
  activity_category     | delete custom       | ok
- country               | rename shipped      | country row <id> is shipped with StatBus: only enabled can change, not name
+ country               | rename shipped      | country row <id> is a system row (custom = false): only enabled can change, not name
  country               | disable shipped     | ok
  country               | enable shipped      | ok
- country               | make shipped custom | country row <id> is shipped with StatBus: only enabled can change, not custom
- country               | insert shipped      | country: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- country               | delete shipped      | country row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ country               | make shipped custom | country row <id> is a system row (custom = false): only enabled can change, not custom
+ country               | insert shipped      | country: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ country               | delete shipped      | country row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  country               | add custom          | ok
  country               | rename custom       | ok
  country               | delete custom       | ok
- data_source           | rename shipped      | data_source row <id> is shipped with StatBus: only enabled can change, not name
+ data_source           | rename shipped      | data_source row <id> is a system row (custom = false): only enabled can change, not name
  data_source           | disable shipped     | ok
  data_source           | enable shipped      | ok
- data_source           | make shipped custom | data_source row <id> is shipped with StatBus: only enabled can change, not custom
- data_source           | insert shipped      | data_source: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- data_source           | delete shipped      | data_source row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ data_source           | make shipped custom | data_source row <id> is a system row (custom = false): only enabled can change, not custom
+ data_source           | insert shipped      | data_source: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ data_source           | delete shipped      | data_source row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  data_source           | add custom          | ok
  data_source           | rename custom       | ok
  data_source           | delete custom       | ok
- foreign_participation | rename shipped      | foreign_participation row <id> is shipped with StatBus: only enabled can change, not name
+ foreign_participation | rename shipped      | foreign_participation row <id> is a system row (custom = false): only enabled can change, not name
  foreign_participation | disable shipped     | ok
  foreign_participation | enable shipped      | ok
- foreign_participation | make shipped custom | foreign_participation row <id> is shipped with StatBus: only enabled can change, not custom
- foreign_participation | insert shipped      | foreign_participation: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- foreign_participation | delete shipped      | foreign_participation row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ foreign_participation | make shipped custom | foreign_participation row <id> is a system row (custom = false): only enabled can change, not custom
+ foreign_participation | insert shipped      | foreign_participation: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ foreign_participation | delete shipped      | foreign_participation row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  foreign_participation | add custom          | ok
  foreign_participation | rename custom       | ok
  foreign_participation | delete custom       | ok
- import_definition     | rename shipped      | import_definition row <id> is shipped with StatBus: only enabled can change, not name
+ import_definition     | rename shipped      | import_definition row <id> is a system row (custom = false): only enabled can change, not name
  import_definition     | disable shipped     | ok
  import_definition     | enable shipped      | ok
- import_definition     | make shipped custom | import_definition row <id> is shipped with StatBus: only enabled can change, not custom
- import_definition     | insert shipped      | import_definition: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- import_definition     | delete shipped      | import_definition row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ import_definition     | make shipped custom | import_definition row <id> is a system row (custom = false): only enabled can change, not custom
+ import_definition     | insert shipped      | import_definition: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ import_definition     | delete shipped      | import_definition row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  import_definition     | add custom          | ok
  import_definition     | rename custom       | ok
  import_definition     | delete custom       | ok
- legal_form            | rename shipped      | legal_form row <id> is shipped with StatBus: only enabled can change, not name
+ legal_form            | rename shipped      | legal_form row <id> is a system row (custom = false): only enabled can change, not name
  legal_form            | disable shipped     | ok
  legal_form            | enable shipped      | ok
- legal_form            | make shipped custom | legal_form row <id> is shipped with StatBus: only enabled can change, not custom
- legal_form            | insert shipped      | legal_form: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- legal_form            | delete shipped      | legal_form row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ legal_form            | make shipped custom | legal_form row <id> is a system row (custom = false): only enabled can change, not custom
+ legal_form            | insert shipped      | legal_form: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ legal_form            | delete shipped      | legal_form row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  legal_form            | add custom          | ok
  legal_form            | rename custom       | ok
  legal_form            | delete custom       | ok
- legal_rel_type        | rename shipped      | legal_rel_type row <id> is shipped with StatBus: only enabled can change, not name
+ legal_rel_type        | rename shipped      | legal_rel_type row <id> is a system row (custom = false): only enabled can change, not name
  legal_rel_type        | disable shipped     | ok
  legal_rel_type        | enable shipped      | ok
- legal_rel_type        | make shipped custom | legal_rel_type row <id> is shipped with StatBus: only enabled can change, not custom
- legal_rel_type        | insert shipped      | legal_rel_type: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- legal_rel_type        | delete shipped      | legal_rel_type row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ legal_rel_type        | make shipped custom | legal_rel_type row <id> is a system row (custom = false): only enabled can change, not custom
+ legal_rel_type        | insert shipped      | legal_rel_type: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ legal_rel_type        | delete shipped      | legal_rel_type row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  legal_rel_type        | add custom          | ok
  legal_rel_type        | rename custom       | ok
  legal_rel_type        | delete custom       | ok
- legal_reorg_type      | rename shipped      | legal_reorg_type row <id> is shipped with StatBus: only enabled can change, not name
+ legal_reorg_type      | rename shipped      | legal_reorg_type row <id> is a system row (custom = false): only enabled can change, not name
  legal_reorg_type      | disable shipped     | ok
  legal_reorg_type      | enable shipped      | ok
- legal_reorg_type      | make shipped custom | legal_reorg_type row <id> is shipped with StatBus: only enabled can change, not custom
- legal_reorg_type      | insert shipped      | legal_reorg_type: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- legal_reorg_type      | delete shipped      | legal_reorg_type row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ legal_reorg_type      | make shipped custom | legal_reorg_type row <id> is a system row (custom = false): only enabled can change, not custom
+ legal_reorg_type      | insert shipped      | legal_reorg_type: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ legal_reorg_type      | delete shipped      | legal_reorg_type row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  legal_reorg_type      | add custom          | ok
  legal_reorg_type      | rename custom       | ok
  legal_reorg_type      | delete custom       | ok
- person_role           | rename shipped      | person_role row <id> is shipped with StatBus: only enabled can change, not name
+ person_role           | rename shipped      | person_role row <id> is a system row (custom = false): only enabled can change, not name
  person_role           | disable shipped     | ok
  person_role           | enable shipped      | ok
- person_role           | make shipped custom | person_role row <id> is shipped with StatBus: only enabled can change, not custom
- person_role           | insert shipped      | person_role: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- person_role           | delete shipped      | person_role row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ person_role           | make shipped custom | person_role row <id> is a system row (custom = false): only enabled can change, not custom
+ person_role           | insert shipped      | person_role: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ person_role           | delete shipped      | person_role row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  person_role           | add custom          | ok
  person_role           | rename custom       | ok
  person_role           | delete custom       | ok
- power_group_type      | rename shipped      | power_group_type row <id> is shipped with StatBus: only enabled can change, not name
+ power_group_type      | rename shipped      | power_group_type row <id> is a system row (custom = false): only enabled can change, not name
  power_group_type      | disable shipped     | ok
  power_group_type      | enable shipped      | ok
- power_group_type      | make shipped custom | power_group_type row <id> is shipped with StatBus: only enabled can change, not custom
- power_group_type      | insert shipped      | power_group_type: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- power_group_type      | delete shipped      | power_group_type row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ power_group_type      | make shipped custom | power_group_type row <id> is a system row (custom = false): only enabled can change, not custom
+ power_group_type      | insert shipped      | power_group_type: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ power_group_type      | delete shipped      | power_group_type row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  power_group_type      | add custom          | ok
  power_group_type      | rename custom       | ok
  power_group_type      | delete custom       | ok
- region_version        | rename shipped      | region_version row <id> is shipped with StatBus: only enabled can change, not name
+ region_version        | rename shipped      | region_version row <id> is a system row (custom = false): only enabled can change, not name
  region_version        | disable shipped     | ok
  region_version        | enable shipped      | ok
- region_version        | make shipped custom | region_version row <id> is shipped with StatBus: only enabled can change, not custom
- region_version        | insert shipped      | region_version: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- region_version        | delete shipped      | region_version row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ region_version        | make shipped custom | region_version row <id> is a system row (custom = false): only enabled can change, not custom
+ region_version        | insert shipped      | region_version: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ region_version        | delete shipped      | region_version row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  region_version        | add custom          | ok
  region_version        | rename custom       | ok
  region_version        | delete custom       | ok
- sector                | rename shipped      | sector row <id> is shipped with StatBus: only enabled can change, not name
+ sector                | rename shipped      | sector row <id> is a system row (custom = false): only enabled can change, not name
  sector                | disable shipped     | ok
  sector                | enable shipped      | ok
- sector                | make shipped custom | sector row <id> is shipped with StatBus: only enabled can change, not custom
- sector                | insert shipped      | sector: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- sector                | delete shipped      | sector row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ sector                | make shipped custom | sector row <id> is a system row (custom = false): only enabled can change, not custom
+ sector                | insert shipped      | sector: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ sector                | delete shipped      | sector row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  sector                | add custom          | ok
  sector                | rename custom       | ok
  sector                | delete custom       | ok
- status                | rename shipped      | status row <id> is shipped with StatBus: only enabled can change, not name
+ status                | rename shipped      | status row <id> is a system row (custom = false): only enabled can change, not name
  status                | disable shipped     | ok
  status                | enable shipped      | ok
- status                | make shipped custom | status row <id> is shipped with StatBus: only enabled can change, not custom
- status                | insert shipped      | status: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- status                | delete shipped      | status row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ status                | make shipped custom | status row <id> is a system row (custom = false): only enabled can change, not custom
+ status                | insert shipped      | status: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ status                | delete shipped      | status row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  status                | add custom          | ok
  status                | rename custom       | ok
  status                | delete custom       | ok
- tag                   | rename shipped      | tag row <id> is shipped with StatBus: only enabled can change, not name
+ tag                   | rename shipped      | tag row <id> is a system row (custom = false): only enabled can change, not name
  tag                   | disable shipped     | ok
  tag                   | enable shipped      | ok
- tag                   | make shipped custom | tag row <id> is shipped with StatBus: only enabled can change, not custom
- tag                   | insert shipped      | tag: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- tag                   | delete shipped      | tag row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ tag                   | make shipped custom | tag row <id> is a system row (custom = false): only enabled can change, not custom
+ tag                   | insert shipped      | tag: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ tag                   | delete shipped      | tag row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  tag                   | add custom          | ok
  tag                   | rename custom       | ok
  tag                   | delete custom       | ok
- unit_size             | rename shipped      | unit_size row <id> is shipped with StatBus: only enabled can change, not name
+ unit_size             | rename shipped      | unit_size row <id> is a system row (custom = false): only enabled can change, not name
  unit_size             | disable shipped     | ok
  unit_size             | enable shipped      | ok
- unit_size             | make shipped custom | unit_size row <id> is shipped with StatBus: only enabled can change, not custom
- unit_size             | insert shipped      | unit_size: a new row must be custom (custom = true); only StatBus ships rows with custom = false
- unit_size             | delete shipped      | unit_size row <id> is shipped with StatBus and cannot be deleted; disable it (enabled = false) instead
+ unit_size             | make shipped custom | unit_size row <id> is a system row (custom = false): only enabled can change, not custom
+ unit_size             | insert shipped      | unit_size: a new row must be custom (custom = true); only StatBus ships system rows (custom = false)
+ unit_size             | delete shipped      | unit_size row <id> is a system row (custom = false) and cannot be deleted; disable it (enabled = false) instead
  unit_size             | add custom          | ok
  unit_size             | rename custom       | ok
  unit_size             | delete custom       | ok
@@ -279,9 +279,9 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT pg_temp.attempt($$DELETE FROM public.import_definition_step WHERE definition_id = (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_job_provided') AND step_id = (SELECT min(step_id) FROM public.import_definition_step WHERE definition_id = (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_job_provided'))$$) AS remove_step,
        pg_temp.attempt($$UPDATE public.import_source_column SET column_name = column_name || '_x' WHERE id = (SELECT min(id) FROM public.import_source_column WHERE definition_id = (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_job_provided'))$$) AS rename_source_column,
        pg_temp.attempt($$DELETE FROM public.import_mapping WHERE id = (SELECT min(id) FROM public.import_mapping WHERE definition_id = (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_job_provided'))$$) AS remove_mapping;
-                                                                               remove_step                                                                                |                                                                          rename_source_column                                                                          |                                                                          remove_mapping                                                                          
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------
- import_definition_step belongs to import_definition 1 shipped with StatBus: its steps, source columns and mappings cannot change; copy it to a custom definition instead | import_source_column belongs to import_definition 1 shipped with StatBus: its steps, source columns and mappings cannot change; copy it to a custom definition instead | import_mapping belongs to import_definition 1 shipped with StatBus: its steps, source columns and mappings cannot change; copy it to a custom definition instead
+                                                                                    remove_step                                                                                     |                                                                               rename_source_column                                                                               |                                                                               remove_mapping                                                                               
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ import_definition_step belongs to import_definition 1, a system row (custom = false): its steps, source columns and mappings cannot change; copy it to a custom definition instead | import_source_column belongs to import_definition 1, a system row (custom = false): its steps, source columns and mappings cannot change; copy it to a custom definition instead | import_mapping belongs to import_definition 1, a system row (custom = false): its steps, source columns and mappings cannot change; copy it to a custom definition instead
 (1 row)
 
 \echo "A custom import definition's parts are the user's to change:"
