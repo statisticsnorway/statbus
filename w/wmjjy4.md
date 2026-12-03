@@ -25,7 +25,6 @@ Same upgrade path on servers and Kubernetes; registry location and pull secret a
 Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader reaches GitHub. Level 2: nothing reaches GitHub; chart, release list and version files come from the registry (OCI chart per 3rpv14 Q5, release discovery from tags). Known gaps: preflight image check asks ghcr.io directly without credentials; PostgREST is from Docker Hub; HTTPS_PROXY pass-through to the upgrader (Q2 option b). Builds on c1b7dx.
 
 ## Depends on
-
 - c1b7dx
 ## Acceptance
 - [ ] Level 1 on a k8s test box: node and pod egress blocked except Zot and GitHub; install and upgrade pass all gates; preflight checks the mirror with the pull secret
@@ -49,3 +48,5 @@ check 6: Flux k3s box nbg1 (k3s enforces NetworkPolicy), chart d85041e1, egressP
 check 7: doc/kubernetes-install.md 'Restricted outbound traffic (egress proxy)': per-component outbound host table and the admin's verify commands (same commands run on the flux box above)
 
 AppArmor finding 2026-12-02 23:10 (flux box, Ubuntu 26.04, kernel 7.0.0-44, k3s containerd): with pod appArmorProfile Unconfined the host's path-attached profile 'tinyproxy' (/etc/apparmor.d/tinyproxy, attached by /usr/bin/tinyproxy) confined tinyproxy and denied our filter file ('filter file: Permission denied'). Under RuntimeDefault the container gets 'cri-containerd.apparmor.d//&unconfined (enforce)' and the kernel denies signals between the container's own processes: postgres initdb hung after 'server started', kernel: apparmor=DENIED operation=signal profile=cri-containerd.apparmor.d comm=postgres signal=term peer=cri-containerd.apparmor.d//&unconfined (same for soft-serve). So RuntimeDefault is the right default but breaks PostgreSQL on this node type.
+
+Per-pod AppArmor proof 2026-12-02 23:33, flux box (Ubuntu 26.04.1, kernel 7.0.0-44-generic, k3s v1.37.2+k3s1, containerd 2.3.7-k3s1), chart 3a9b1a7a9: egress, app, worker, proxy, upgrader run under RuntimeDefault ('cri-containerd.apparmor.d//&unconfined (enforce)') and are Ready; db under RuntimeDefault hangs at initdb (kernel: apparmor=DENIED operation=signal profile=cri-containerd.apparmor.d comm=postgres signal=term peer=cri-containerd.apparmor.d//&unconfined), so only appArmorProfiles.db=Unconfined. Site HTTPS 200 via test CA. Gates with egress: missing-images ran but passed for the wrong reason (commit_short not resolvable; parrot fixed run.sh); happy-upgrade blocked: verifyArtifacts uses docker manifest inspect in the pod (parrot). Registry from the upgrader: 200 for db/app/worker/proxy/egress/sb a5b87c24.
