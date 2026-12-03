@@ -136,4 +136,36 @@ CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, stat_ident_raw, tax_ident_raw, action, errors
   FROM public.import_464_rerun_data ORDER BY row_id;
 
+\echo "464.8 the demo file app/public/demo/identifier_correction_demo.csv, under Empty clears, on the first four demo legal units: a change, a swap and a removal"
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+SELECT id, 'import_464_demo_lu', 'Test 464 demo legal units', 'Test 464', 'never'
+FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_demo_lu'),
+    p_column_names => ARRAY['valid_from', 'valid_to', 'stat_ident', 'tax_ident', 'name']);
+INSERT INTO public.import_464_demo_lu_upload (valid_from, valid_to, stat_ident, tax_ident, name) VALUES
+    ('2024-01-01', 'infinity', '1', '2212760144', 'NILE PEARL WATER'),
+    ('2024-01-01', 'infinity', '2', '2812760140', 'EQUATOR GLOBE SOLUTIONS'),
+    ('2024-01-01', 'infinity', '3', '2212760084', 'EQUATOR CIRCLE CONSTRUCTION'),
+    ('2024-01-01', 'infinity', '4', '2612760138', 'LIRA FRESH FRUIT EXPORTERS');
+CALL worker.process_tasks(p_queue => 'import');
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review, empty_cells)
+SELECT id, 'import_464_demo', 'Test 464 demo correction', 'Test 464', 'never', 'upsert'
+FROM public.import_definition WHERE slug = 'identifier_correction';
+SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
+    p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_demo'),
+    p_column_names => ARRAY['failed_row', 'unit_type', 'name', 'stat_ident', 'tax_ident_existing', 'tax_ident_upload', 'tax_ident', 'notes']);
+\copy public.import_464_demo_upload(failed_row, unit_type, name, stat_ident, tax_ident_existing, tax_ident_upload, tax_ident, notes) FROM 'app/public/demo/identifier_correction_demo.csv' WITH (FORMAT csv, HEADER true);
+CALL worker.process_tasks(p_queue => 'import');
+SELECT row_id, action, errors FROM public.import_464_demo_data ORDER BY row_id;
+SELECT DISTINCT lu.name, eit.code, ei.ident
+  FROM public.external_ident AS ei
+  JOIN public.external_ident_type AS eit ON eit.id = ei.type_id
+  JOIN public.legal_unit AS lu ON lu.id = ei.legal_unit_id
+ WHERE lu.name IN ('NILE PEARL WATER', 'EQUATOR GLOBE SOLUTIONS', 'EQUATOR CIRCLE CONSTRUCTION', 'LIRA FRESH FRUIT EXPORTERS')
+ ORDER BY lu.name, eit.code;
+SELECT DISTINCT lu.name, un.notes FROM public.unit_notes AS un JOIN public.legal_unit AS lu ON lu.id = un.legal_unit_id
+ WHERE lu.name IN ('NILE PEARL WATER', 'EQUATOR GLOBE SOLUTIONS', 'EQUATOR CIRCLE CONSTRUCTION', 'LIRA FRESH FRUIT EXPORTERS')
+ ORDER BY lu.name;
+
 ROLLBACK;
