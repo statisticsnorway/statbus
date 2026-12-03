@@ -1,15 +1,20 @@
 ---
 id: 88xdxv
 title: "Import identifier conflict errors say which units and wrap"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["ident-editor"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-03T11:03"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Messages: import_analyse_external_idents (doc/db/function/import_analyse_externa
 - [ ] On the job data page both errors wrap within the cell at 1366 px with no horizontal overflow, in Chromium and Firefox (screenshots)
 
 ## Notes
+
+
+## History
+- 2026-12-03T11:03 todo -> doing/active (take)
