@@ -40,5 +40,6 @@ admin.import_job_process, WHEN 'approved' (migration 20261202192742_review_appro
 ## Notes
 
 
+Jørgen H. Fjeld set assignee ["mizaru"] here at 2026-12-03T10:16:24Z (commit d286f2cdcab5 "hug task set yzga6e"); the board had ["held-back"]; kept ["held-back"]
 ## History
 - 2026-12-03T10:16 todo -> doing/active (take)
