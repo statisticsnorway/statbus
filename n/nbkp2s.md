@@ -1,7 +1,7 @@
 ---
 id: nbkp2s
 title: "Commit-TO fork runs prune other commits' installed bases"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["kestrel"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzy1"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T14:33"
-doing_with: "ey4h3k"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "pipeline-fixes"
 worktree: "/Users/jhf/ssb/statbus_k"
+done_at: "2026-12-03T14:34"
 ---
 
 ## Goal
@@ -43,3 +41,4 @@ check 1: d094d989d: lxd-commit-base-prune-test, commit c0ffee00 run with stopped
 check 2: same test: v2026.12.2-rc.02 run still deletes s2-base-v2026-12-1-rc-01 and stopped commit bases, log names them
 ## History
 - 2026-12-03T14:33 todo -> doing/active (take with ey4h3k)
+- 2026-12-03T14:34 doing/active -> done (done); was doing_since: 2026-12-03T14:33; doing_with: ey4h3k
