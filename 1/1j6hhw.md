@@ -1,6 +1,6 @@
 ---
 id: 1j6hhw
-title: "Shipped rows are locked in the admin list editors"
+title: "System rows are locked in the admin list editors"
 state: "done"
 type: feature
 priority: ""
