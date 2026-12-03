@@ -1,0 +1,75 @@
+#!/bin/bash
+# Throwaway gate fixtures for test/k8s/gates.sh, all on base commit $1, pushed
+# to test/c1b7dx-* refs (deleted after the run) with their Images runs started:
+#   happy    empty commit (happy-upgrade, killed-after-commit)
+#   failing  a migration that changes data on a gate site and then fails
+#            (failed-migration, killed-during-rollback)
+#   big      as failing, and it also rewrites public.k8s_gate_pad when present,
+#            so the rollback's restore copies hundreds of MB (a kill mid-rsync)
+#   noimg    empty commit with no Images run (missing-images; the upgrader marks
+#            its row failed 20 min after discovery, so make it just before the run)
+#   unsigned empty unsigned commit (unsigned-target)
+# Prints the five SHAs.
+#
+#   test/k8s/gate-fixtures.sh <base-commit>
+{
+set -eu
+root=$(cd "$(dirname "$0")/../.." && pwd)
+clone=$root/tmp/fixture-clone
+[ -d $clone/.git ] || git clone -q "$(git -C "$root" remote get-url origin)" $clone
+cd $clone
+git fetch -q origin
+base=$(git rev-parse "$1")
+mig=migrations/20261202235000_k8s_rollback_test_fails_on_purpose
+fixture() { # name message [pad]
+    git checkout -q --detach $base
+    if [ -n "${2:-}" ]; then
+        { cat <<'EOF'
+-- THROWAWAY gate fixture (c1b7dx), on a test/c1b7dx-* ref deleted after the
+-- run. On a gate site (public.k8s_gate_probe exists, created by
+-- test/k8s/run.sh) it changes data and commits, then fails, so only the
+-- rollback's snapshot restore brings the data back. Without the probe (the
+-- image's seed build) it does nothing, so the images build.
+BEGIN;
+DO $$ BEGIN
+  IF to_regclass('public.k8s_gate_probe') IS NOT NULL THEN
+    UPDATE public.k8s_gate_probe SET v = 'changed by the failing migration' WHERE true;
+  END IF;
+EOF
+          [ "$2" = pad ] && cat <<'EOF'
+  -- The walk creates the pad before the upgrade, so it is in the snapshot:
+  -- rewriting it makes the restore copy those pages back.
+  IF to_regclass('public.k8s_gate_pad') IS NOT NULL THEN
+    UPDATE public.k8s_gate_pad SET v = reverse(v) WHERE true;
+  END IF;
+EOF
+          cat <<'EOF'
+END $$;
+COMMIT;
+DO $$ BEGIN
+  IF to_regclass('public.k8s_gate_probe') IS NOT NULL THEN
+    RAISE EXCEPTION 'k8s rollback gate: fails on purpose';
+  END IF;
+END $$;
+EOF
+        } > $mig.up.sql
+        printf -- '-- THROWAWAY (c1b7dx), see the up migration.\nSELECT 1;\n' > $mig.down.sql
+        git add $mig.up.sql $mig.down.sql
+        git commit -q -m "$1"
+    else
+        git ${3:-} commit -q --allow-empty -m "$1"
+    fi
+    git rev-parse HEAD
+}
+H=$(fixture "THROWAWAY gate fixture: happy-upgrade target (c1b7dx, ref deleted after the run)")
+F=$(fixture "THROWAWAY gate fixture: failing migration (c1b7dx, ref deleted after the run)" plain)
+B=$(fixture "THROWAWAY gate fixture: failing migration rewriting the pad, for a mid-rsync kill (c1b7dx, ref deleted after the run)" pad)
+N=$(fixture "THROWAWAY gate fixture: no images (c1b7dx, ref deleted after the run)")
+U=$(fixture "THROWAWAY gate fixture: unsigned target (c1b7dx, ref deleted after the run)" "" "-c commit.gpgsign=false")
+git push -q -f origin $H:refs/heads/test/c1b7dx-happy $F:refs/heads/test/c1b7dx-failing-migration $B:refs/heads/test/c1b7dx-failing-big \
+    $N:refs/heads/test/c1b7dx-no-images $U:refs/heads/test/c1b7dx-unsigned 2>&1 | grep -v '^remote' || true
+for r in test/c1b7dx-happy test/c1b7dx-failing-migration test/c1b7dx-failing-big test/c1b7dx-unsigned; do gh workflow run images.yaml --ref $r; done
+git -C "$root" fetch -q origin test/c1b7dx-happy test/c1b7dx-failing-migration test/c1b7dx-failing-big test/c1b7dx-no-images test/c1b7dx-unsigned
+echo "happy=$H failing=$F big=$B noimages=$N unsigned=$U"
+exit
+}
