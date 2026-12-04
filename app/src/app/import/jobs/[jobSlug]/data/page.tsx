@@ -57,9 +57,11 @@ import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
 import {
   ErrorDisplay,
+  IssueHelpButton,
   issueValueText,
   warningText,
 } from "@/components/import/ErrorDisplay";
+import { issueHelpFor } from "@/lib/import-issue-help";
 import {
   APPROVED_ROWS,
   approveJob,
@@ -751,9 +753,16 @@ export default function ImportJobDataPage() {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 border-red-300 bg-red-50 text-sm text-red-800">
-                  {errored.map((k) => (
-                    <p key={k}>{issueValueText(rowErrors![k])}</p>
-                  ))}
+                  {errored.map((k) => {
+                    const message = issueValueText(rowErrors![k]);
+                    const help = issueHelpFor(message);
+                    return (
+                      <div key={k}>
+                        <p className="[overflow-wrap:anywhere]">{message}</p>
+                        {help && <IssueHelpButton help={help} />}
+                      </div>
+                    );
+                  })}
                 </PopoverContent>
               </Popover>
             </div>

@@ -3,7 +3,9 @@
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
-import { ChevronDown, ChevronRight, Copy, Check } from "lucide-react";
+import { ChevronDown, ChevronRight, Copy, Check, CircleHelp } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { issueHelpFor, type IssueHelp } from "@/lib/import-issue-help";
 
 interface ErrorDisplayProps {
   errors: Record<string, string> | null | undefined;
@@ -57,6 +59,41 @@ export function issueValueText(value: unknown): string {
 /** One warning as a line of text: its column and its value. */
 export function warningText(field: string, value: unknown): string {
   return `${formatFieldName(field)}: ${issueValueText(value)}`;
+}
+
+/**
+ * "What now?": what a person does about an error of a known kind (lib/import-issue-help.ts).
+ * Opens on its own; the message it belongs to stays a plain statement of what was found.
+ */
+export function IssueHelpButton({ help }: { help: IssueHelp }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-issue-help={help.kind}
+          className="mt-1 inline-flex items-center gap-1 rounded px-1 py-0.5 text-[11px] font-medium text-sky-700 hover:bg-sky-100"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <CircleHelp className="h-3.5 w-3.5" />
+          What now?
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[26rem] space-y-2 text-sm"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="font-semibold">{help.kind}</div>
+        <p>{help.meaning}</p>
+        <p className="font-medium">{help.decide}</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          {help.fixes.map((fix) => (
+            <li key={fix}>{fix}</li>
+          ))}
+        </ol>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 /**
@@ -201,6 +238,10 @@ export function ErrorDisplay({
                 >
                   {issueValueText(value)}
                 </div>
+                {(() => {
+                  const help = issueHelpFor(issueValueText(value));
+                  return help ? <IssueHelpButton help={help} /> : null;
+                })()}
               </div>
             ))}
           </div>
