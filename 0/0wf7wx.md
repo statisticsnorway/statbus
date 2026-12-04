@@ -33,5 +33,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 - [ ] A first install on a fresh Kubernetes box needs no bridge step: clone, signature check, sb fetch, ./sb install
 - [ ] The six k8s gates, the UI gate and the level 1 air-gap gates pass on argo and flux with the new pod
 - [ ] The server ladder (smoke, lxd-fleet, all arcs) passes on the branch tip FROM the latest stable
+- [ ] Clean ship: no code, chart value, workflow step or doc for the replaced model remains: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade, and the pause/job install options; grep for each finds only history
+- [ ] Design docs describe only the host-pod model: k8s-host-pod.md is the reference, and kubernetes-helm-argo.md, one-upgrader-inventory.md, registry-only-release.md, test/k8s/README.md and doc/kubernetes-install.md are updated or point to it
 
 ## Notes
