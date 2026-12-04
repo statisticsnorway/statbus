@@ -1,0 +1,145 @@
+# The upgrader pod as a small host
+
+Status: proposal for owner review (2026-12-04). Nothing here is built yet.
+Related: [one-upgrader inventory](one-upgrader-inventory.md),
+[registry-only release source](registry-only-release.md) (level 2, 4adjhc),
+[Kubernetes with Helm and Argo](kubernetes-helm-argo.md).
+
+## Decision asked
+
+On Kubernetes, the upgrader pod stops being "the target version's image" and
+becomes a miniature of the server host: a small, stable supervisor image with a
+volume that holds a checkout of the site's version, exactly as `~/statbus` does
+on a server. The supervisor runs `sb upgrade service` the way systemd does, and
+an operator runs `./sb ...` in the pod the way they would over ssh.
+
+## Why
+
+The branch today puts the version's files into images: the db image carries
+`sb`, `migrations/`, `dbseed/`, the Helm chart, rsync and openssh, because a
+pod has no checkout. That one choice causes most of the remaining differences
+between the two installations:
+
+- The db image differs between server and Kubernetes, so servers are not
+  byte-identical, and master's image workflow cannot build the branch (the
+  server recovery arcs could not run at 3c6a07122, run 47206839999).
+- The pod upgrader runs a frozen version, so a version change is "the next
+  image takes over" rather than "check out, fetch its sb, hand over". The two
+  Kubernetes-only handover defects of 2026-12-03 (c998a0709, 4577fafda) came
+  from that difference.
+- The upgrader is PID 1, so `sb install` in the pod cannot stop it before a
+  repair the way it stops the systemd unit on a server (the open S3.7
+  question).
+
+## The model
+
+One pod, still called the upgrader, standing in for the server host.
+
+| Server host | Upgrader pod |
+|---|---|
+| Ubuntu with systemd | a small supervisor image, the supervisor as PID 1 |
+| `statbus-upgrader@statbus.service` runs `./sb upgrade service` | the supervisor runs `./sb upgrade service` as its child |
+| `~/statbus`, a git checkout of the site's version | a volume mounted at the same path, holding the same checkout |
+| `./sb` downloaded from `statbus-sb:<commit>` | the same |
+| `systemctl stop/start` the unit | the supervisor's control command, same verbs |
+| an operator over ssh runs `./sb install` | an operator over `kubectl exec` runs `./sb install` |
+| Docker Compose applies the services | Git plus Argo or Flux applies them (Runtime) |
+| the maintenance file | the ConfigMap key (Runtime) |
+
+`sb install` stops the upgrader through the Host interface before it repairs:
+systemd on a server, the supervisor in the pod. That is the same hard stop on
+both, so the "cooperative pause" and "separate repair job" options fall away.
+
+### One pod or two
+
+Two pods (a manager that controls a separate upgrader pod) would need the
+manager to stop and start the upgrader through the Kubernetes API (scale to
+zero), which a GitOps tool may revert, and which brings back a Kubernetes-only
+control path. One pod with a supervisor keeps the parent-child relationship a
+server has, so the upgrade code sees the same thing on both. Recommendation:
+one pod.
+
+### The supervisor
+
+It must be small and change rarely, because it is the one piece not upgraded
+by the checkout (as systemd is not upgraded by StatBus). Two candidates:
+
+- A tiny Go program in this repository (`statbus-host`), its own image,
+  released with StatBus but expected to change rarely. It runs the child,
+  restarts it on exit, forwards SIGTERM, and offers `stop`, `start`, `status`
+  on a local socket. `sb` calls it through Host as it calls systemctl.
+- An off-the-shelf supervisor (s6-overlay). Mature, but its control verbs and
+  restart semantics are another thing to map.
+
+Recommendation: the small Go program, because its semantics can mirror what
+the upgrader relies on from systemd (restart policy, stop timeout, notify) and
+nothing more.
+
+### What the image carries
+
+The supervisor image: the supervisor, git, rsync, ca-certificates, a shell.
+No StatBus version content. The checkout volume holds the version; `sb` comes
+from `statbus-sb:<commit>` as on a server.
+
+## What becomes identical
+
+| Today on the branch | With the host pod |
+|---|---|
+| db image carries sb, migrations, seed data, chart, rsync, ssh | one plain db image for both |
+| Kubernetes reads migrations and seed data from the image | both read them from the checkout |
+| version change: the next image takes over | both: check out, fetch its sb, hand over |
+| rollback returns to an old image | both check out the previous commit |
+| `sb install` cannot stop the upgrader | both stop it first (systemd, supervisor) |
+| version trust: image digests on Kubernetes, git signature on a server | both: the git commit signature |
+| image workflow differs from master's | master's workflow builds everything (plus the optional egress image) |
+
+## What legitimately stays different
+
+These four are what Runtime and Host already abstract:
+
+- applying services: Docker Compose, or a Git push read by Argo or Flux;
+- the supervisor: systemd, or the pod's supervisor;
+- the maintenance switch: a file, or a ConfigMap key;
+- where data lives: host directories and Docker volumes, or Kubernetes
+  volumes.
+
+## Level 2 air gap (4adjhc)
+
+A git checkout makes GitHub the release source again, which level 2 (registry
+only) excludes. To keep the model ready for it: publish each commit's source
+tree as a signed source image (`statbus-source:<commit>`) next to the service
+images. Where the site has no git access, the supervisor image extracts that
+image into the checkout volume instead of `git checkout`; the volume holds the
+same files either way, and the signature check moves to the image signature.
+A standalone server can use the same path offline. This is not needed for
+level 1 and can be built with 4adjhc.
+
+## Placement and storage
+
+The upgrader copies pgdata for snapshots, so it mounts the database's volume.
+With ReadWriteOnce storage the upgrader and the database must run on the same
+node; ReadWriteOncePod storage would refuse the second pod. This is unchanged
+from the branch today. The checkout volume is new and small (the repository
+plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
+
+## Cost
+
+- Rework of the pod model on the branch: the supervisor image and program,
+  the checkout volume in the chart, Host for the pod (stop, start, notify),
+  and removal of the version content from the db image.
+- The upgrade logic proven on 2026-12-03 stays; its Kubernetes-only handover
+  path shrinks to the server's.
+- Every Kubernetes gate is re-walked by hand, then the 12-gate counted run,
+  the UI gate and the level 1 air-gap gates are re-run. The server ladder,
+  arcs included, can then run on the branch unchanged.
+
+## Order of work, after approval
+
+1. Supervisor program and image, with its stop/start/status verbs and a unit
+   test of restart and stop semantics.
+2. Host for the pod: `sb install` stops and starts the upgrader through it.
+3. Chart: the upgrader pod gets the supervisor image and the checkout volume;
+   the db image loses the version content.
+4. First install in the pod: clone, verify the signature, fetch `sb`, run
+   `./sb install` (replaces the bridge first-install step).
+5. Walk each gate by hand on one box, then the counted runs.
