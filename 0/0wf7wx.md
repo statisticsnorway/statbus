@@ -47,6 +47,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 - [x] Design docs describe only the host-pod model: k8s-host-pod.md is the reference, and kubernetes-helm-argo.md, one-upgrader-inventory.md, registry-only-release.md, test/k8s/README.md and doc/kubernetes-install.md are updated or point to it
 - [x] Clean ship: nothing the replaced model needed remains in code, chart, workflows or docs: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade; a grep for each finds only history
 - [x] [Owner] The owner's answer to A (pod speaks systemd's interface through systemctl/journalctl/loginctl shims, sb unchanged) or B (sb calls the supervisor through Host) is recorded in k8s-host-pod.md; the chart checkout volume, first start and sb install in the pod are built only after it
+- [ ] ./sb install run in the pod stops the upgrader through UpgraderManager (the supervisor implementation) before repairing and starts it after, as it stops the systemd unit on a server
 
 ## Questions
 - 2026-12-04T19:14 question 1 by snail to jhf (check 10):
