@@ -3,3 +3,5 @@
 /bin/
 /.shards/
 *.dwarf
+# go build output of the supervisor (cli/statbus-upgrader)
+/statbus-upgrader/statbus-upgrader
