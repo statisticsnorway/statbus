@@ -61,10 +61,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 
 	const target = "bbbb2222"
 	g := &fakeGitOps{}
-	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Log: io.Discard, GitOps: g,
-		ChartFrom: func(version, repo string) error {
-			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0644)
-		}}
+	u := &Upgrade{Repo: bare, RepoDir: filepath.Join(dir, "work"), Log: io.Discard, GitOps: g}
 	if err := u.clone(); err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +78,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 		if err := SetCommitShort(u.RepoDir, target); err != nil {
 			return err
 		}
-		return u.ChartFrom(target, u.RepoDir)
+		return os.WriteFile(filepath.Join(u.RepoDir, "chart", "Chart.yaml"), []byte("version: "+target+"\n"), 0644)
 	})
 	if err != nil {
 		t.Fatal(err)

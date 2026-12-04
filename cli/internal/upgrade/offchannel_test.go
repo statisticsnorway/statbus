@@ -181,7 +181,7 @@ func TestSweepCannotRetireNewCandidateCreatedAfterReady(t *testing.T) {
 
 	serviceBody := string(packageGoSources(t)["service.go"])
 	cutoff := strings.Index(serviceBody, ".Scan(&d.offChannelSweepCutoff)")
-	ready := strings.Index(serviceBody, `d.host().Notify("READY=1")`)
+	ready := strings.Index(serviceBody, `sdNotify("READY=1")`)
 	if cutoff < 0 || ready < 0 {
 		t.Fatalf("could not find cutoff capture (%d) or READY signal (%d)", cutoff, ready)
 	}
