@@ -22,7 +22,9 @@ var dbMemoryEnvCmd = &cobra.Command{
 			return err
 		}
 		for _, kv := range env {
-			fmt.Fprintf(cmd.OutOrStdout(), "export %s='%s'\n", kv[0], kv[1])
+			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "export %s='%s'\n", kv[0], kv[1]); err != nil {
+				return err
+			}
 		}
 		return nil
 	},

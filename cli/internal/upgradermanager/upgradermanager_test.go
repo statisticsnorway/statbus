@@ -21,7 +21,7 @@ func supervised(t *testing.T) (Supervisor, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	unitDir := filepath.Join(dir, "units")
 	if err := os.MkdirAll(unitDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -45,8 +45,8 @@ func supervised(t *testing.T) (Supervisor, string) {
 	t.Cleanup(func() {
 		m.StopAll()
 		close(stop)
-		l.Close()
-		j.Close()
+		_ = l.Close()
+		_ = j.Close()
 	})
 	return Supervisor{Socket: sock}, unitDir
 }

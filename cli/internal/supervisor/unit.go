@@ -40,7 +40,7 @@ type Unit struct {
 
 	// Restart is "no", "always" or "on-failure".
 	Restart    string
-	RestartSec time.Duration
+	RestartSec time.Duration //nolint:staticcheck // ST1011: each field is named as its unit-file directive
 	// RestartForceExitStatus restarts on these exit statuses whatever Restart
 	// says; RestartPreventExitStatus never restarts on these; an exit status
 	// in SuccessExitStatus counts as success, as 0 does.
@@ -51,9 +51,10 @@ type Unit struct {
 	// SyslogIdentifier names the unit's own lines in the journal.
 	SyslogIdentifier string
 
-	WatchdogSec     time.Duration // 0: no watchdog
-	TimeoutStartSec time.Duration // notify: READY=1 within this, else stopped and failed
-	TimeoutStopSec  time.Duration // SIGTERM, then SIGKILL after this
+	// Named as their unit-file directives (ST1011 does not apply).
+	WatchdogSec     time.Duration //nolint:staticcheck // 0: no watchdog
+	TimeoutStartSec time.Duration //nolint:staticcheck // notify: READY=1 within this, else stopped and failed
+	TimeoutStopSec  time.Duration //nolint:staticcheck // SIGTERM, then SIGKILL after this
 }
 
 // Specifiers are the values of the unit specifiers the file uses: %h the
@@ -66,8 +67,8 @@ type Specifiers struct {
 
 // systemd's defaults (systemd.service(5), systemd-system.conf(5)).
 const (
-	defaultRestartSec         = 100 * time.Millisecond
-	defaultTimeoutSec         = 90 * time.Second
+	defaultRestartDelay       = 100 * time.Millisecond
+	defaultTimeout            = 90 * time.Second
 	defaultStartLimitInterval = 10 * time.Second
 	defaultStartLimitBurst    = 5
 )
@@ -82,11 +83,11 @@ func ParseUnit(name, text string, spec Specifiers) (*Unit, error) {
 		Name:                     name,
 		Type:                     "simple",
 		Restart:                  "no",
-		RestartSec:               defaultRestartSec,
+		RestartSec:               defaultRestartDelay,
 		StartLimitInterval:       defaultStartLimitInterval,
 		StartLimitBurst:          defaultStartLimitBurst,
-		TimeoutStartSec:          defaultTimeoutSec,
-		TimeoutStopSec:           defaultTimeoutSec,
+		TimeoutStartSec:          defaultTimeout,
+		TimeoutStopSec:           defaultTimeout,
 		RestartForceExitStatus:   map[int]bool{},
 		RestartPreventExitStatus: map[int]bool{},
 		SuccessExitStatus:        map[int]bool{},

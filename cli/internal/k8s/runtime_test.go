@@ -84,7 +84,7 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 			} else {
 				f.apply(t)
 			}
-			fmt.Fprintln(w, `{"type":"MODIFIED"}`)
+			_, _ = fmt.Fprintln(w, `{"type":"MODIFIED"}`)
 		case strings.HasPrefix(p, "/apis/apps/v1/namespaces/"+f.ns+"/"):
 			svc := p[strings.LastIndex(p, "/")+1:]
 			want := int32(0)
@@ -100,7 +100,7 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 			_ = json.NewEncoder(w).Encode(o)
 		case p == "/api/v1/namespaces/"+f.ns+"/pods/db-0":
 			if f.running["db"] {
-				fmt.Fprintln(w, `{}`)
+				_, _ = fmt.Fprintln(w, `{}`)
 			} else {
 				http.Error(w, `{}`, http.StatusNotFound)
 			}
@@ -132,7 +132,7 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 		case strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/services/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{"spec": map[string]any{"ports": []any{map[string]any{"port": 5432}}}})
 		case strings.HasSuffix(p, "/log"):
-			fmt.Fprintf(w, "last %s lines\n", r.URL.Query().Get("tailLines"))
+			_, _ = fmt.Fprintf(w, "last %s lines\n", r.URL.Query().Get("tailLines"))
 		default:
 			http.Error(w, "unexpected "+p, http.StatusNotFound)
 		}
@@ -529,10 +529,10 @@ func TestArgoUnstickTerminatesOnlyASyncOfAnotherRevision(t *testing.T) {
 			if r.Method == http.MethodPatch {
 				b, _ := io.ReadAll(r.Body)
 				patched = strings.Contains(string(b), `"phase":"Terminating"`)
-				fmt.Fprintln(w, `{}`)
+				_, _ = fmt.Fprintln(w, `{}`)
 				return
 			}
-			fmt.Fprintf(w, `{"status":{"operationState":{"phase":%q,"operation":{"sync":{"revision":%q}}}}}`, c.phase, c.rev)
+			_, _ = fmt.Fprintf(w, `{"status":{"operationState":{"phase":%q,"operation":{"sync":{"revision":%q}}}}}`, c.phase, c.rev)
 		}))
 		a := ArgoCD{Kube: NewKube(srv.URL, "token", srv.Client()), Namespace: "argocd", App: "statbus"}
 		ended, err := a.Unstick(c.desired)

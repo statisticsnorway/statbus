@@ -636,7 +636,7 @@ func (g *GitRuntime) servicePort(service string) (int, error) {
 		return 0, fmt.Errorf("read Service %s: %w", service, err)
 	}
 	if len(svc.Spec.Ports) == 0 {
-		return 0, fmt.Errorf("Service %s has no port", service)
+		return 0, fmt.Errorf("the Service %s has no port", service)
 	}
 	return svc.Spec.Ports[0].Port, nil
 }
@@ -656,7 +656,7 @@ func (g *GitRuntime) answersOnService(service string) (bool, error) {
 		dial = func(address string) error {
 			c, err := net.DialTimeout("tcp", address, time.Second)
 			if err == nil {
-				c.Close()
+				_ = c.Close()
 			}
 			return err
 		}

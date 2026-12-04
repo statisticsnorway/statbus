@@ -125,7 +125,7 @@ func TestExtractImageFileFromGHCR(t *testing.T) {
 	head := make([]byte, 4)
 	f, _ := os.Open(dest)
 	_, _ = f.Read(head)
-	f.Close()
+	_ = f.Close()
 	if string(head) != "\x7fELF" {
 		t.Fatalf("extracted sb is not an ELF binary: %q", head)
 	}

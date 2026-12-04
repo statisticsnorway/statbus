@@ -68,7 +68,7 @@ func ServeControl(path string, m *Manager) (net.Listener, error) {
 }
 
 func serveOne(c net.Conn, m *Manager) {
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	var req Request
 	if err := json.NewDecoder(c).Decode(&req); err != nil {
 		_ = json.NewEncoder(c).Encode(Reply{Error: fmt.Sprintf("bad request: %v", err)})
@@ -128,7 +128,7 @@ func (c Client) Do(req Request) (Reply, error) {
 	if err != nil {
 		return Reply{}, fmt.Errorf("reach the statbus-upgrader supervisor at %s: %w", c.Path, err)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	if err := json.NewEncoder(conn).Encode(req); err != nil {
 		return Reply{}, fmt.Errorf("send %s to the statbus-upgrader supervisor: %w", req.Op, err)
 	}

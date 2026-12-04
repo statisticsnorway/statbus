@@ -20,7 +20,7 @@ func managerFixture(t *testing.T, mode string) (*Manager, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func TestOperationsSbUses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { l.Close() })
+	t.Cleanup(func() { _ = l.Close() })
 	c := Client{Path: sock}
 	do := func(req Request) Reply {
 		t.Helper()
@@ -179,7 +179,7 @@ func TestUnknownUnit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { l.Close() })
+	t.Cleanup(func() { _ = l.Close() })
 	if _, err := (Client{Path: sock}).Do(Request{Op: OpStart, Unit: legacy}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("start of an unknown unit: %v", err)
 	}

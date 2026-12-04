@@ -52,7 +52,7 @@ func supervise() error {
 	if err != nil {
 		return fmt.Errorf("open the journal: %w", err)
 	}
-	defer j.Close()
+	defer func() { _ = j.Close() }()
 
 	unitDir := supervisor.UnitDir()
 	notify := supervisor.NotifySocket()
@@ -66,12 +66,12 @@ func supervise() error {
 	if err != nil {
 		return fmt.Errorf("notify socket: %w", err)
 	}
-	defer nconn.Close()
+	defer func() { _ = nconn.Close() }()
 	ctl, err := supervisor.ServeControl(supervisor.ControlSocket(), m)
 	if err != nil {
 		return fmt.Errorf("control socket: %w", err)
 	}
-	defer ctl.Close()
+	defer func() { _ = ctl.Close() }()
 
 	term := make(chan os.Signal, 1)
 	signal.Notify(term, syscall.SIGTERM, syscall.SIGINT)

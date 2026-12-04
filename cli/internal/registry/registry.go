@@ -112,7 +112,7 @@ func manifest(method, ref, accept string) (int, []byte, error) {
 	if err != nil {
 		return 0, nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return 0, nil, fmt.Errorf("%s: read manifest: %v", ref, err)
@@ -146,7 +146,7 @@ func registryRequest(client *http.Client, method, host, repo, url, accept, ref s
 	if resp.StatusCode != http.StatusUnauthorized {
 		return resp, nil
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	basic := registryAuth(host)
 	challenge := resp.Header.Get("WWW-Authenticate")
 	var authorization string
@@ -234,7 +234,7 @@ func registryToken(client *http.Client, challenge, repo, basic string) (string, 
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("registry token: HTTP %d", resp.StatusCode)
@@ -359,7 +359,7 @@ func extractFromLayer(client *http.Client, host, repo, ref, digest, name, dest s
 	if err != nil {
 		return false, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return false, fmt.Errorf("%s: layer %s: registry answered HTTP %d", ref, digest, resp.StatusCode)
 	}
@@ -369,8 +369,8 @@ func extractFromLayer(client *http.Client, host, repo, ref, digest, name, dest s
 	if err != nil {
 		return false, err
 	}
-	defer os.Remove(tmp.Name())
-	defer tmp.Close()
+	defer func() { _ = os.Remove(tmp.Name()) }()
+	defer func() { _ = tmp.Close() }()
 	h := sha256.New()
 	if _, err := io.Copy(io.MultiWriter(tmp, h), resp.Body); err != nil {
 		return false, fmt.Errorf("%s: read layer %s: %w", ref, digest, err)
@@ -403,12 +403,12 @@ func extractFromLayer(client *http.Client, host, repo, ref, digest, name, dest s
 			return false, err
 		}
 		if _, err := io.Copy(f, tr); err != nil {
-			f.Close()
-			os.Remove(part)
+			_ = f.Close()
+			_ = os.Remove(part)
 			return false, fmt.Errorf("%s: extract /%s: %w", ref, name, err)
 		}
 		if err := f.Close(); err != nil {
-			os.Remove(part)
+			_ = os.Remove(part)
 			return false, err
 		}
 		return true, os.Rename(part, dest)

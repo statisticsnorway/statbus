@@ -377,7 +377,7 @@ func (m *Manager) Run(ident, dir string, env []string, argv ...string) error {
 	copied := make(chan struct{})
 	go func() {
 		defer close(copied)
-		defer r.Close()
+		defer func() { _ = r.Close() }()
 		sc := bufio.NewScanner(r)
 		sc.Buffer(make([]byte, 64*1024), 1024*1024)
 		for sc.Scan() {
