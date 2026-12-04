@@ -38,12 +38,12 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 
 	"github.com/statisticsnorway/statbus/cli/internal/diskpolicy"
+	"github.com/statisticsnorway/statbus/cli/internal/upgradermanager"
 )
 
 // State is the specific way a box can sit below its floor. The states are
@@ -230,12 +230,12 @@ func FileMatchesRepo(dir string) bool {
 	}
 }
 
-// UserUnitPath is the install destination for the user-level upgrader unit. The
-// unit is copied here verbatim (the %h/%i/%u specifiers resolve at systemd
-// runtime, not at copy time), which is why a byte-compare is the exact drift
-// check.
+// UserUnitPath is the install destination for the user-level upgrader unit,
+// in the unit directory of this host's UpgraderManager. The unit is copied
+// here verbatim (the %h/%i/%u specifiers resolve when the manager loads it,
+// not at copy time), which is why a byte-compare is the exact drift check.
 func UserUnitPath() string {
-	return filepath.Join(os.Getenv("HOME"), ".config", "systemd", "user", "statbus-upgrader@.service")
+	return filepath.Join(upgradermanager.ForThisHost().UnitDir(), "statbus-upgrader@.service")
 }
 
 // RepoTemplatePath is the repository's unit template the on-disk copy must
@@ -255,30 +255,33 @@ func InstanceName(user string) string {
 	return fmt.Sprintf("statbus-upgrader@%s.service", user)
 }
 
+// isActiveSystemd asks this host's UpgraderManager (systemd on a server)
+// whether the unit runs; activating counts as running.
 func isActiveSystemd(instance string) bool {
-	out, err := exec.Command("systemctl", "--user", "is-active", instance).Output()
-	return systemdActivityIsRunning(string(out), err)
+	state, err := upgradermanager.ForThisHost().ActiveState(instance)
+	if err != nil {
+		return false
+	}
+	return classifyActivity(state) != activityInactive
 }
 
-type systemdActivity int
+// activity is the unit's progress as its ActiveState tells it.
+type activity int
 
 const (
-	systemdInactive systemdActivity = iota
-	systemdActivating
-	systemdReady
+	activityInactive activity = iota
+	activityActivating
+	activityReady
 )
 
-func classifySystemdActivity(output string, err error) systemdActivity {
-	state := strings.TrimSpace(output)
-	if state == "activating" {
-		return systemdActivating
+// classifyActivity reads an ActiveState: activating is startup progress,
+// active is ready, anything else is not running.
+func classifyActivity(state string) activity {
+	switch state {
+	case "activating":
+		return activityActivating
+	case "active":
+		return activityReady
 	}
-	if err == nil || state == "active" {
-		return systemdReady
-	}
-	return systemdInactive
-}
-
-func systemdActivityIsRunning(output string, err error) bool {
-	return classifySystemdActivity(output, err) != systemdInactive
+	return activityInactive
 }

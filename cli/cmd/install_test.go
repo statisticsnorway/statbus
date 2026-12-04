@@ -157,8 +157,8 @@ func TestRunInstallServiceNeverStartsSynchronously(t *testing.T) {
 		t.Error("installUpgraderUnit must never start the unit — starting is `sb upgrader start` or the deferred final action")
 	}
 	enableFn := funcBody(t, string(shared), "func enableUpgraderUnit(")
-	if !strings.Contains(enableFn, `"is-enabled"`) {
-		t.Error("enableUpgraderUnit must verify the boot-enable symlink (is-enabled)")
+	if !strings.Contains(enableFn, ".EnabledState(instance)") {
+		t.Error("enableUpgraderUnit must verify the unit is enabled (EnabledState)")
 	}
 
 	// The deferred final dispatch is --no-block (the install flock is held

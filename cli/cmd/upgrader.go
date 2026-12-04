@@ -14,6 +14,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/unitfloor"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
+	"github.com/statisticsnorway/statbus/cli/internal/upgradermanager"
 )
 
 // STATBUS-527: each long-running StatBus program has a NOUN command group, and
@@ -49,17 +50,25 @@ const (
 var upgraderPlatform = runtime.GOOS
 
 // upgraderSystemctl is the systemd seam for the upgrader's lifecycle
-// operations: one runner so tests can drive the commands against a recorded
-// systemd state instead of a live user manager. Arguments DO NOT include
-// `--user`; it is prepended here.
+// operations on a server: one runner so tests can drive the commands against
+// a recorded systemd state instead of a live user manager. Arguments DO NOT
+// include `--user`; it is prepended here.
 var upgraderSystemctl = func(args ...string) (string, error) {
 	out, err := exec.Command("systemctl", append([]string{"--user"}, args...)...).CombinedOutput()
 	return string(out), err
 }
 
-// upgraderUserUnitDir is where user-level units live for this box's user.
+// upgraderManager is UpgraderManager for this host: the statbus-upgrader
+// supervisor in the Kubernetes upgrader pod, systemd (through the
+// upgraderSystemctl seam) on a server (doc/design/k8s-host-pod.md).
+var upgraderManager = func() upgradermanager.Manager {
+	return upgradermanager.ForThisHostWith(upgraderSystemctl)
+}
+
+// upgraderUserUnitDir is where the upgrader's unit file lives for this
+// box's user (the manager's unit directory).
 func upgraderUserUnitDir() string {
-	return filepath.Join(os.Getenv("HOME"), ".config", "systemd", "user")
+	return upgraderManager().UnitDir()
 }
 
 // legacyUpgraderUserUnitPath is where the PRE-STATBUS-527 unit was installed.
@@ -81,19 +90,18 @@ func upgraderUnitActive(instance string) bool {
 	if instance == "" {
 		return false
 	}
-	out, _ := upgraderSystemctl("is-active", instance)
-	state := strings.TrimSpace(out)
+	state, _ := upgraderManager().ActiveState(instance)
 	return state == "active" || state == "activating"
 }
 
 // upgraderUnitLoadState reports the unit's LoadState ("loaded", "not-found",
 // ...). "" when the query itself failed.
 func upgraderUnitLoadState(instance string) string {
-	out, err := upgraderSystemctl("show", instance, "-p", "LoadState", "--value")
+	state, err := upgraderManager().Property(instance, "LoadState")
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSpace(out)
+	return state
 }
 
 // resolveUpgraderInstance picks the unit instance name lifecycle operations
@@ -158,9 +166,10 @@ func writeUpgraderUnitFile(dir string) error {
 	if err := os.Chmod(destFile, 0o644); err != nil {
 		return fmt.Errorf("copy unit file: %w", err)
 	}
-	fmt.Println("  Running systemctl --user daemon-reload")
-	if out, err := upgraderSystemctl("daemon-reload"); err != nil {
-		return fmt.Errorf("systemctl --user daemon-reload: %w: %s", err, strings.TrimSpace(out))
+	m := upgraderManager()
+	fmt.Printf("  Reloading %s\n", m.Name())
+	if err := m.Reload(); err != nil {
+		return err
 	}
 	return nil
 }
@@ -172,14 +181,13 @@ func writeUpgraderUnitFile(dir string) error {
 // regress on its next reboot.
 func enableUpgraderUnit(instance string) error {
 	fmt.Printf("  Enabling %s\n", instance)
-	if out, err := upgraderSystemctl("enable", instance); err != nil {
-		return serviceFailureWithJournal("enable the upgrader", instance, true,
-			fmt.Errorf("%w: %s", err, strings.TrimSpace(out)))
+	m := upgraderManager()
+	if err := m.Enable(instance); err != nil {
+		return serviceFailureWithJournal("enable the upgrader", instance, err)
 	}
-	out, isEnabledErr := upgraderSystemctl("is-enabled", instance)
-	state := strings.TrimSpace(out)
+	state, isEnabledErr := m.EnabledState(instance)
 	if state != "enabled" {
-		return fmt.Errorf("enable reported success but is-enabled=%q (err=%v); the upgrader will not start on boot — investigate systemctl user-bus / loginctl linger", state, isEnabledErr)
+		return fmt.Errorf("enable reported success but the enabled state is %q (err=%v); the upgrader will not start on boot — investigate %s", state, isEnabledErr, m.Name())
 	}
 	return nil
 }
@@ -197,15 +205,14 @@ func enableUpgraderUnit(instance string) error {
 func submitUpgraderAction(instance, action string, noBlock bool) error {
 	// A unit that hit systemd's start-rate limit refuses every further start
 	// until its failed state is cleared. Harmless on a healthy unit.
-	_, _ = upgraderSystemctl("reset-failed", instance)
-	args := []string{}
-	if noBlock {
-		args = append(args, "--no-block")
+	_ = upgraderManager().ResetFailed(instance)
+	m := upgraderManager()
+	do := m.Start
+	if action == "restart" {
+		do = m.Restart
 	}
-	args = append(args, action, instance)
-	if out, err := upgraderSystemctl(args...); err != nil {
-		return serviceFailureWithJournal(action+" the upgrader", instance, true,
-			fmt.Errorf("%w: %s", err, strings.TrimSpace(out)))
+	if err := do(instance, noBlock); err != nil {
+		return serviceFailureWithJournal(action+" the upgrader", instance, err)
 	}
 	return nil
 }
@@ -228,11 +235,11 @@ var (
 // upgraderMainPID reads the unit's MainPID; 0 when the unit has no main
 // process (stopped) or the property cannot be read as a number.
 func upgraderMainPID(instance string) int {
-	out, err := upgraderSystemctl("show", instance, "-p", "MainPID", "--value")
+	out, err := upgraderManager().Property(instance, "MainPID")
 	if err != nil {
 		return 0
 	}
-	pid, _ := strconv.Atoi(strings.TrimSpace(out))
+	pid, _ := strconv.Atoi(out)
 	return pid
 }
 
@@ -250,9 +257,8 @@ func stopUpgraderUnitAndWait(instance string) error {
 		return nil
 	}
 	fmt.Printf("Stopping the upgrader (%s); waiting for its main process to exit.\n", instance)
-	if out, err := upgraderSystemctl("stop", instance); err != nil {
-		return serviceFailureWithJournal("stop the upgrader", instance, true,
-			fmt.Errorf("%w: %s", err, strings.TrimSpace(out)))
+	if err := upgraderManager().Stop(instance, false); err != nil {
+		return serviceFailureWithJournal("stop the upgrader", instance, err)
 	}
 	deadline := time.Now().Add(upgraderStopVerifyTimeout)
 	for {
@@ -261,7 +267,7 @@ func stopUpgraderUnitAndWait(instance string) error {
 			return nil
 		}
 		if !time.Now().Before(deadline) {
-			return fmt.Errorf("the upgrader unit %s still has a main process after `systemctl stop` returned; investigate with `systemctl --user status %s`", instance, instance)
+			return fmt.Errorf("the upgrader unit %s still has a main process after the stop returned; investigate with ./sb upgrader status", instance)
 		}
 		time.Sleep(upgraderStopPollInterval)
 	}
@@ -290,16 +296,16 @@ func retireLegacyUpgraderUnit(dir string) error {
 		return nil
 	}
 	fmt.Printf("  Retiring the pre-rename upgrader unit: %s\n", legacy)
-	if out, err := upgraderSystemctl("disable", legacy); err != nil {
+	if err := upgraderManager().Disable(legacy); err != nil {
 		// Best-effort: the unit file deletion below is the load-bearing half;
 		// a stale wants symlink without a unit file is inert.
-		fmt.Printf("  Note: systemctl --user disable %s failed: %v: %s (continuing — removing the unit file is what counts)\n", legacy, err, strings.TrimSpace(out))
+		fmt.Printf("  Note: disabling %s failed: %v (continuing — removing the unit file is what counts)\n", legacy, err)
 	}
 	if err := os.Remove(legacyUpgraderUserUnitPath()); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("remove legacy upgrader unit file: %w", err)
 	}
-	if out, err := upgraderSystemctl("daemon-reload"); err != nil {
-		return fmt.Errorf("systemctl --user daemon-reload after removing the legacy unit: %w: %s", err, strings.TrimSpace(out))
+	if err := upgraderManager().Reload(); err != nil {
+		return fmt.Errorf("reload after removing the legacy unit: %w", err)
 	}
 	return nil
 }
@@ -369,12 +375,14 @@ func installUpgraderUnit(dir string, lockHeldByCaller, insideUnit bool) (string,
 	// rune wedge — StartLimitBurst after repeated SIGKILL → restart cycles)
 	// refuses later start requests. Probe and reset-failed first. Idempotent:
 	// a healthy unit reports active/inactive and the reset is skipped.
-	if probeOut, probeErr := upgraderSystemctl("show", instance, "--property=ActiveState", "--property=Result"); probeErr == nil {
-		if strings.Contains(probeOut, "ActiveState=failed") || strings.Contains(probeOut, "Result=start-limit-hit") {
+	m := upgraderManager()
+	active, activeErr := m.Property(instance, "ActiveState")
+	result, resultErr := m.Property(instance, "Result")
+	if activeErr == nil && resultErr == nil {
+		if active == "failed" || result == "start-limit-hit" {
 			fmt.Printf("  Unit %s is in failed state — running reset-failed\n", instance)
-			if out, err := upgraderSystemctl("reset-failed", instance); err != nil {
-				return "", serviceFailureWithJournal("reset-failed the upgrader", instance, true,
-					fmt.Errorf("%w: %s", err, strings.TrimSpace(out)))
+			if err := m.ResetFailed(instance); err != nil {
+				return "", serviceFailureWithJournal("reset-failed the upgrader", instance, err)
 			}
 		}
 	}
@@ -422,11 +430,12 @@ var observeUpgrader = func(dir string) upgraderObservation {
 	}
 	obs.legacy = strings.HasPrefix(obs.instance, legacyUpgraderUnitBase+"@")
 	obs.loadState = upgraderUnitLoadState(obs.instance)
-	if out, err := upgraderSystemctl("is-active", obs.instance); err == nil || strings.TrimSpace(out) != "" {
-		obs.activeState = strings.TrimSpace(out)
+	m := upgraderManager()
+	if state, err := m.ActiveState(obs.instance); err == nil {
+		obs.activeState = state
 	}
-	if out, err := upgraderSystemctl("is-enabled", obs.instance); err == nil {
-		obs.enabled = strings.TrimSpace(out)
+	if state, err := m.EnabledState(obs.instance); err == nil && state == "enabled" {
+		obs.enabled = state
 	}
 	obs.mainPID = upgraderMainPID(obs.instance)
 	if obs.activeState != "active" || obs.mainPID == 0 {
@@ -508,13 +517,16 @@ var upgraderCmd = &cobra.Command{
 	Short:   "Manage the upgrader — the program that performs upgrades",
 	GroupID: operationsGroupID,
 	Long: `The upgrader is the long-running program that discovers, prepares and
-performs software upgrades on this box. systemd manages it on the host.
+performs software upgrades on this box. On a server systemd manages it; in
+the Kubernetes upgrader pod the statbus-upgrader supervisor does (both
+through UpgraderManager, cli/internal/upgradermanager).
 
   run       The long-running process itself (this is what the unit starts)
-  install   Write + enable the systemd unit (migrates a pre-rename unit)
+  install   Write + enable the unit (migrates a pre-rename unit)
   start     Start the unit
   stop      Stop the unit under the upgrade lock, waiting for its exit
   status    Show the unit's state and whether it runs the ./sb on disk
+  logs      Show the unit's last lines of output
 
 Actions ON upgrades (apply, check, schedule, dismiss, list) live under
 'sb upgrade'.`,
@@ -704,6 +716,29 @@ running a different program.`,
 	},
 }
 
+var upgraderLogsLines int
+
+var upgraderLogsCmd = &cobra.Command{
+	Use:   "logs",
+	Short: "Show the upgrader's last lines of output",
+	Long: `Read-only: the upgrader unit's last lines of output, from its manager's
+journal (journalctl on a server, the statbus-upgrader supervisor's journal in
+the Kubernetes upgrader pod).`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		instance := resolveUpgraderInstance()
+		if instance == "" {
+			return fmt.Errorf("could not determine the upgrader's unit name (USER is unset)")
+		}
+		out, err := upgraderManager().Journal(instance, upgraderLogsLines)
+		if err != nil {
+			return err
+		}
+		fmt.Println(out)
+		return nil
+	},
+}
+
 // upgraderStatusVerdict is the exit-code half of `sb upgrader status` (review
 // F4): scripts and harness assertions get a non-zero exit when the upgrader is
 // not installed, not active, or running a different program than the ./sb on
@@ -734,6 +769,8 @@ func init() {
 	upgraderCmd.AddCommand(upgraderStartCmd)
 	upgraderCmd.AddCommand(upgraderStopCmd)
 	upgraderCmd.AddCommand(upgraderStatusCmd)
+	upgraderLogsCmd.Flags().IntVarP(&upgraderLogsLines, "lines", "n", 100, "how many lines to show")
+	upgraderCmd.AddCommand(upgraderLogsCmd)
 	upgraderCmd.AddCommand(upgraderRetireLegacyCmd)
 	rootCmd.AddCommand(upgraderCmd)
 }
