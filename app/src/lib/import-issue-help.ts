@@ -11,13 +11,29 @@ export interface IssueHelp {
   meaning: string;
   /** The question the person answers before choosing a fix. */
   decide: string;
-  /** The fixes to choose from, in order. */
-  fixes: string[];
+  /** The fixes to choose from, one per answer to the question. */
+  choices: IssueChoice[];
 }
 
-const RERUN = "Then run this job again: Clone settings and upload, from the job's menu or the command palette.";
-const CORRECTION =
-  "Download Identifier clashes from this job's Download menu, write the right value in the identifier's column and why in notes, and upload it with Create job to correct identifiers (command palette).";
+/**
+ * One fix: the answer it follows from, then the steps in the order they are clicked. A step writes
+ * what is clicked in **bold**, word for word as the screen shows it (the Download menu,
+ * components/import-job-download-menu.tsx; the command palette, command-palette.tsx), and
+ * {palette} for the palette's keys, which depend on the computer (shortcutLabel).
+ */
+export interface IssueChoice {
+  when: string;
+  steps: string[];
+}
+
+const OPEN_PALETTE = "Open the command palette (**{palette}**)";
+const DOWNLOAD_CLASHES =
+  "On this job's page, click **Download** above the table, and under **Identifier clashes** choose **Excel (.xlsx)** or **CSV**.";
+const FILL_IN =
+  "In the file, write the right value in the identifier's column (for example **tax_ident**), and why in **notes**.";
+const CORRECT = `${OPEN_PALETTE}, choose **Create job to correct identifiers**, and upload the file.`;
+const RERUN_SAME = `Back on this job's page, ${OPEN_PALETTE.toLowerCase()} and choose **Clone settings and upload…**: the rows that failed run again.`;
+const UPLOAD_CORRECTED = `On this job's page, ${OPEN_PALETTE.toLowerCase()}, choose **Clone settings…**, and upload the corrected file.`;
 
 export const ISSUE_HELP: readonly IssueHelp[] = [
   {
@@ -26,9 +42,15 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
       "The file finds a unit by one identifier, but gives another identifier a value that differs from the one stored on that unit. An import never changes a stored identifier.",
     decide:
       "Which value is right, the file's or the stored one? Use what you know besides the file: the register, the unit's name, address and history.",
-    fixes: [
-      `The file is wrong: correct the value in your file. ${RERUN}`,
-      `The stored value is wrong: ${CORRECTION} ${RERUN}`,
+    choices: [
+      {
+        when: "If the file is wrong",
+        steps: ["Correct the value in your file.", UPLOAD_CORRECTED],
+      },
+      {
+        when: "If the stored value is wrong",
+        steps: [DOWNLOAD_CLASHES, FILL_IN, CORRECT, RERUN_SAME],
+      },
     ],
   },
   {
@@ -37,21 +59,52 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
       "The file's identifiers find different units: each identifier is stored on another unit, so the row cannot say which unit it is about.",
     decide:
       "Which unit is the row about? Compare the units' names and identifiers with what you know about the unit in the file.",
-    fixes: [
-      `The file mixes two units' identifiers: correct your file so every identifier in the row belongs to the same unit. ${RERUN}`,
-      `A stored identifier is on the wrong unit: ${CORRECTION} When two units have each other's values, correct both in the same file (a swap). ${RERUN}`,
+    choices: [
+      {
+        when: "If the file mixes two units' identifiers",
+        steps: ["Correct the row in your file, so every identifier in it belongs to the same unit.", UPLOAD_CORRECTED],
+      },
+      {
+        when: "If a stored identifier is on the wrong unit",
+        steps: [
+          DOWNLOAD_CLASHES,
+          `${FILL_IN} When two units have each other's values, correct both rows: they change together (a swap).`,
+          CORRECT,
+          RERUN_SAME,
+        ],
+      },
     ],
   },
   {
     kind: "Identifier taken",
     meaning: "The new value is already stored on another unit, and this file does not give that unit a new value.",
     decide: "Does the other unit really hold this value, or is your new value wrong?",
-    fixes: [
-      "Your new value is wrong: correct it in the file and upload again.",
-      "The other unit's value is wrong too: add a row for it in the same file with its right value, so both change together (a swap).",
+    choices: [
+      {
+        when: "If your new value is wrong",
+        steps: ["Correct the value in your file.", UPLOAD_CORRECTED],
+      },
+      {
+        when: "If the other unit's value is wrong too",
+        steps: [
+          "Add a row for the other unit to your file, with its stored value and its right value, so both change together (a swap).",
+          UPLOAD_CORRECTED,
+        ],
+      },
     ],
   },
 ];
+
+/** A step's text in pieces, each clicked label marked bold. */
+export function helpPieces(text: string, palette: string): { text: string; bold: boolean }[] {
+  return text
+    .replaceAll("{palette}", palette)
+    .split(/(\*\*[^*]+\*\*)/)
+    .filter((piece) => piece !== "")
+    .map((piece) =>
+      piece.startsWith("**") ? { text: piece.slice(2, -2), bold: true } : { text: piece, bold: false }
+    );
+}
 
 /** The help for an error message, found by the kind it leads with; null when there is none. */
 export function issueHelpFor(message: string): IssueHelp | null {
@@ -76,13 +129,21 @@ export const IDENTIFIER_CLASH_FILE_GUIDE: readonly string[] = [
   "If the failed file was wrong, not the stored value: delete the row here, and correct the failed file instead.",
   "When two units have each other's values, keep both rows: they change together (a swap).",
   "",
-  "Then upload this file with Create job to correct identifiers (command palette).",
-  "Finally run the failed job again with Clone settings and upload.",
-  "",
   ...ISSUE_HELP.flatMap((h) => [
-    `${h.kind}: ${h.meaning}`,
+    h.kind,
+    `  ${h.meaning}`,
     `  ${h.decide}`,
-    ...h.fixes.map((f, i) => `  ${i + 1}. ${f}`),
+    ...h.choices.flatMap((c) => [
+      `  ${c.when}:`,
+      ...c.steps.map((step, i) => `    ${i + 1}. ${plainStep(step)}`),
+    ]),
     "",
   ]),
 ];
+
+/** A step as plain text, for a sheet: clicked labels in quotes, the palette's keys for both computers. */
+function plainStep(step: string): string {
+  return helpPieces(step, "⌘⇧K on a Mac, Ctrl⇧K elsewhere")
+    .map((p) => (p.bold ? `"${p.text}"` : p.text))
+    .join("");
+}
