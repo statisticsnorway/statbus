@@ -26,6 +26,9 @@ import (
 //	STATBUS_REGISTRY      the registry with statbus-sb:<commit>
 //	STATBUS_PROJECT_FILES the site's sealed configuration (.env,
 //	                      .env.credentials, .env.config, .users.yml)
+//	STATBUS_CUSTOM_CERTS  the site's provided TLS certificate (Secret
+//	                      statbus-custom-certs; empty with Let's Encrypt),
+//	                      which a server keeps in caddy/data/custom-certs/
 //
 // The version is COMMIT_SHORT of the sealed .env, the version sb k8s seal
 // wrote into the site repository; the pod's own spec never names a
@@ -34,10 +37,10 @@ import (
 // install writes them once; afterwards they live in the checkout and the
 // upgrades regenerate .env there, as on a server.
 type firstStart struct {
-	home, repo, registry, projectFiles, arch string
-	user                                     string
-	run                                      func(ident, dir string, argv ...string) error
-	fetchSb                                  func(ref, arch, dest string) error
+	home, repo, registry, projectFiles, customCerts, arch string
+	user                                                  string
+	run                                                   func(ident, dir string, argv ...string) error
+	fetchSb                                               func(ref, arch, dest string) error
 }
 
 func newFirstStart(m *supervisor.Manager) (firstStart, error) {
@@ -50,6 +53,7 @@ func newFirstStart(m *supervisor.Manager) (firstStart, error) {
 		repo:         os.Getenv("STATBUS_REPOSITORY"),
 		registry:     os.Getenv("STATBUS_REGISTRY"),
 		projectFiles: os.Getenv("STATBUS_PROJECT_FILES"),
+		customCerts:  os.Getenv("STATBUS_CUSTOM_CERTS"),
 		arch:         goruntime.GOARCH,
 		user:         u.Username,
 		run: func(ident, dir string, argv ...string) error {
@@ -138,6 +142,42 @@ func (f firstStart) copyConfiguration(dir string) error {
 			return fmt.Errorf("the site's sealed configuration: %w", err)
 		}
 		if err := os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			return err
+		}
+	}
+	return f.copyCustomCerts(dir)
+}
+
+// copyCustomCerts puts the site's provided certificate where `sb cert
+// install` puts it on a server, caddy/data/custom-certs/, which `sb config
+// generate` checks TLS_CERT_FILE and TLS_KEY_FILE against. A site on
+// Let's Encrypt has none.
+func (f firstStart) copyCustomCerts(dir string) error {
+	if f.customCerts == "" {
+		return nil
+	}
+	entries, err := os.ReadDir(f.customCerts)
+	if err != nil {
+		return fmt.Errorf("the site's provided certificate: %w", err)
+	}
+	dest := filepath.Join(dir, "caddy", "data", "custom-certs")
+	for _, e := range entries {
+		// A mounted Secret holds its files behind ..data links; the
+		// visible names are the keys.
+		if strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(dest, e.Name())); err == nil {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(f.customCerts, e.Name()))
+		if err != nil {
+			return fmt.Errorf("the site's provided certificate: %w", err)
+		}
+		if err := os.MkdirAll(dest, 0o700); err != nil {
+			return err
+		}
+		if err := os.WriteFile(filepath.Join(dest, e.Name()), data, 0o600); err != nil {
 			return err
 		}
 	}

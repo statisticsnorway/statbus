@@ -50,6 +50,7 @@ spec:
             # statbus-project-files), which seed the checkout once.
             - {name: STATBUS_REPOSITORY, value: {{ .statbusRepository | quote }}}
             - {name: STATBUS_PROJECT_FILES, value: /project-files}
+            - {name: STATBUS_CUSTOM_CERTS, value: /custom-certs}
             - {name: STATBUS_SITE_REPO, value: {{ .repo | quote }}}
             - {name: STATBUS_GITOPS, value: {{ .gitops | quote }}}
             # The registry with statbus-sb:<commit> and the images the
@@ -78,6 +79,7 @@ spec:
             - {name: snapshots, mountPath: /home/statbus/statbus-upgrade-snapshots}
             - {name: git, mountPath: /git, readOnly: true}
             - {name: project-files, mountPath: /project-files, readOnly: true}
+            - {name: custom-certs, mountPath: /custom-certs, readOnly: true}
             {{- with $.Values.imagePullSecrets }}
             # The site registry's login (first imagePullSecret), as Docker's
             # config file: sb fetches statbus-sb and checks the target's
@@ -98,6 +100,10 @@ spec:
           secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
         - name: project-files
           secret: {secretName: statbus-project-files}
+        # The site's provided certificate (sb k8s seal), seeded into the
+        # checkout at the first start; empty with Let's Encrypt.
+        - name: custom-certs
+          secret: {secretName: statbus-custom-certs, optional: true}
         {{- with $.Values.imagePullSecrets }}
         - name: registry-auth
           secret:
