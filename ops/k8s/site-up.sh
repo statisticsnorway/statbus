@@ -129,7 +129,6 @@ sed -i.bak -E "s#^(traefikPassthrough: \{enabled: true, domain: \").*(\"\})#\1$d
 sed -i.bak '/^upgrader:/,/^[^ ]/{/^upgrader:/d;/^  /d;}' "$repo/values-site.yaml" && rm -f "$repo/values-site.yaml.bak"
 cat >> "$repo/values-site.yaml" <<EOF
 upgrader:
-  enabled: true
   repo: "$url"
   gitops: "$([ "${K8S_BOX_STACK:-$flavour}" = argo ] && echo argocd || echo flux)"
   siteURL: "https://$domain"
@@ -215,16 +214,16 @@ EOF
     (cd "$site" && ./sb k8s grants --gitops flux -n "$ns" --out "$repo/../statbus-upgrader-grant.yaml")
 fi
 
-step "Waiting for the migrations (upgrader pod) and the site"
-# The first upgrader pod brings the empty database to this version, as sb
-# install does on a server (sb upgrade service in the upgrader pod).
+step "Waiting for the first start (statbus-upgrader pod) and the site"
+# The first statbus-upgrader pod clones this version and runs ./sb install,
+# as install.sh does on a server (cli/statbus-upgrader firststart.go).
 for _ in $(seq 180); do
     # Captured first: grep -q closing the pipe early fails kubectl under pipefail.
-    log=$(kubectl -n "$ns" logs deploy/upgrader -c upgrader 2>/dev/null || true)
-    grep -q "Database at this version" <<<"$log" && break
+    log=$(kubectl -n "$ns" logs deploy/statbus-upgrader 2>/dev/null || true)
+    grep -q "First start: installed." <<<"$log" && break
     sleep 10
 done
-grep -q "Database at this version" <<<"$log" || { kubectl -n "$ns" logs deploy/upgrader | tail -20 >&2; echo "the upgrader pod did not migrate the database" >&2; exit 1; }
+grep -q "First start: installed." <<<"$log" || { tail -20 <<<"$log" >&2; echo "the statbus-upgrader pod did not install StatBus" >&2; exit 1; }
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 for _ in $(seq 120); do
     code=$(curl -s --cacert "$ca_dir/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)

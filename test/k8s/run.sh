@@ -66,7 +66,7 @@ start_upgrade() {
     sha=$(git -C "$root" rev-parse --verify -q "$1^{commit}" 2>/dev/null || echo "$1")
     # K8S_GATE_START=ui schedules as the web UI does (ui-schedule.sh).
     if [ "${K8S_GATE_START:-cli}" = ui ]; then "$root/test/k8s/ui-schedule.sh" "$flavour" "$site" "$sha" >> "$log" 2>&1; return; fi
-    kubectl -n "$ns" exec deploy/upgrader -- sb upgrade apply "$sha" >> "$log" 2>&1
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb upgrade apply "$1"' sh "$sha" >> "$log" 2>&1
 }
 # upgrade_error VERSION: why the newest public.upgrade row for VERSION failed.
 upgrade_error() { db "select coalesce(failure_code::text, '') || ': ' || coalesce(error, '') from public.upgrade where left(commit_sha, 8) = '${1:0:8}' order by id desc limit 1"; }
@@ -100,17 +100,17 @@ stop_followers() {
     exit "$rc"
 }
 trap stop_followers EXIT
-upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs deploy/upgrader 2>/dev/null || true; }
-# The upgrade marker, in the server's format and place (/statbus/tmp is the
-# data volume's statbus-tmp/).
-state_file() { kubectl -n "$ns" exec deploy/upgrader -- cat /statbus/tmp/upgrade-in-progress.json 2>/dev/null || true; }
+upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs deploy/statbus-upgrader 2>/dev/null || true; }
+# The upgrade marker, in the server's format and place (the checkout's tmp/
+# on the upgrader's home volume).
+state_file() { kubectl -n "$ns" exec deploy/statbus-upgrader -- cat /home/statbus/statbus/tmp/upgrade-in-progress.json 2>/dev/null || true; }
 # wait_settled: until the upgrade row for $to is final (completed, failed,
 # rolled_back), no upgrade is recorded on the backup volume and the
 # upgrader pod is ready.
 wait_settled() {
     for _ in $(seq 180); do
         case "$(upgrade_state "$to" 2>/dev/null)" in completed|failed|rolled_back) ;; *) sleep 10; continue ;; esac
-        if kubectl -n "$ns" rollout status deploy/upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
+        if kubectl -n "$ns" rollout status deploy/statbus-upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
             upgrader_logs >> "$log"
             echo settled; return
         fi
@@ -174,7 +174,7 @@ happy-upgrade)
     # Scheduled logical backups run in the upgrader pod (due at its start
     # when the newest dump is older than BACKUP_INTERVAL, 24h) and land on
     # the snapshot volume: after the upgrade a dump younger than 24h is there.
-    fresh_dump() { kubectl -n "$ns" exec deploy/upgrader -- sh -c 'find "$HOME"/statbus-upgrade-snapshots/dbdumps -name "*.pg_dump" -mmin -1440 | grep -q .' >/dev/null 2>&1; }
+    fresh_dump() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'find "$HOME"/statbus-upgrade-snapshots/dbdumps -name "*.pg_dump" -mmin -1440 | grep -q .' >/dev/null 2>&1; }
     for _ in $(seq 120); do fresh_dump && break; sleep 2; done
     fresh_dump || fail "no dump younger than 24h on the snapshot volume: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
     pass "runs $to, data kept, serving, scheduled backup on the snapshot volume"
