@@ -44,12 +44,12 @@ BEGIN
               LEFT JOIN public.external_ident AS ei
                      ON ei.type_id = g.type_id AND ei.ident = g.value AND ei.shape = 'regular'
         ),
-        -- The unit a row is about: the one its first identifier (by type priority) names.
+        -- Each unit the row finds: a row whose identifiers find two units is a line about each of them,
+        -- so the person decides about one unit at a time.
         anchor AS (
-            SELECT DISTINCT ON (r.row_id) r.row_id, r.held_by_type AS unit_type, r.held_by_id AS unit_id
+            SELECT DISTINCT r.row_id, r.held_by_type AS unit_type, r.held_by_id AS unit_id
               FROM resolved AS r
              WHERE r.held_by_id IS NOT NULL
-             ORDER BY r.row_id, r.type_priority, r.code
         ),
         judged AS (
             SELECT r.row_id, r.code, r.type_priority, r.value, a.unit_type, a.unit_id, stored.ident::text AS stored,
@@ -71,7 +71,7 @@ BEGIN
           FROM judged AS j
          GROUP BY j.row_id, j.unit_type, j.unit_id
         HAVING bool_or(j.clash)
-         ORDER BY j.row_id
+         ORDER BY j.row_id, min(j.type_priority) FILTER (WHERE NOT j.clash) NULLS LAST, j.unit_id
     $$, v_given /* %1$s */);
 END;
 $function$

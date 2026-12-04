@@ -511,12 +511,12 @@ BEGIN
               LEFT JOIN public.external_ident AS ei
                      ON ei.type_id = g.type_id AND ei.ident = g.value AND ei.shape = 'regular'
         ),
-        -- The unit a row is about: the one its first identifier (by type priority) names.
+        -- Each unit the row finds: a row whose identifiers find two units is a line about each of them,
+        -- so the person decides about one unit at a time.
         anchor AS (
-            SELECT DISTINCT ON (r.row_id) r.row_id, r.held_by_type AS unit_type, r.held_by_id AS unit_id
+            SELECT DISTINCT r.row_id, r.held_by_type AS unit_type, r.held_by_id AS unit_id
               FROM resolved AS r
              WHERE r.held_by_id IS NOT NULL
-             ORDER BY r.row_id, r.type_priority, r.code
         ),
         judged AS (
             SELECT r.row_id, r.code, r.type_priority, r.value, a.unit_type, a.unit_id, stored.ident::text AS stored,
@@ -538,13 +538,13 @@ BEGIN
           FROM judged AS j
          GROUP BY j.row_id, j.unit_type, j.unit_id
         HAVING bool_or(j.clash)
-         ORDER BY j.row_id
+         ORDER BY j.row_id, min(j.type_priority) FILTER (WHERE NOT j.clash) NULLS LAST, j.unit_id
     $$, v_given /* %1$s */);
 END;
 $import_job_identifier_clashes$;
 
 COMMENT ON FUNCTION public.import_job_identifier_clashes(integer) IS
-'The failed rows of a job whose identifiers clash with what is stored, one row each: the unit the row is about (the one its first identifier, by type priority, names), the identifiers that agree with that unit (identifiers: {code: value}) and those that clash (clashes: {code: {existing, upload}}). An identifier clashes when its value belongs to another unit, or when the unit has another value of that type: other imports never change a stored identifier, so such rows stay failed until an identifier_correction job (public.import_mode) settles them. Read from the stored identifiers now, so a clash that is corrected is gone. A row whose identifiers name no unit, or a duplicate within the file, is not a clash.';
+'The failed rows of a job whose identifiers clash with what is stored, one line for each unit a row finds (a row whose identifiers find two units is two lines): the unit, the identifiers that agree with that unit (identifiers: {code: value}) and those that clash (clashes: {code: {existing, upload}}). An identifier clashes when its value belongs to another unit, or when the unit has another value of that type: other imports never change a stored identifier, so such rows stay failed until an identifier_correction job (public.import_mode) settles them. Read from the stored identifiers now, so a clash that is corrected is gone. A row whose identifiers name no unit, or a duplicate within the file, is not a clash.';
 
 CREATE FUNCTION public.import_job_identifier_clash_columns(p_job_id integer)
 RETURNS text[]
@@ -565,7 +565,7 @@ AS $import_job_identifier_clash_columns$
         SELECT code.code, min(code.priority) AS priority, bool_or(code.clashes) AS clashes FROM code GROUP BY code.code
     )
     SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM clash) THEN ARRAY[]::text[] ELSE
-           ARRAY['failed_row', 'unit_type', 'name']
+           ARRAY['failed_row', 'fix', 'unit_type', 'name']
            || COALESCE((SELECT array_agg(g.code ORDER BY g.priority) FROM grouped AS g WHERE NOT g.clashes), ARRAY[]::text[])
            || COALESCE((SELECT array_agg(col ORDER BY g.priority, part)
                           FROM grouped AS g,
@@ -575,18 +575,18 @@ AS $import_job_identifier_clash_columns$
 $import_job_identifier_clash_columns$;
 
 COMMENT ON FUNCTION public.import_job_identifier_clash_columns(integer) IS
-'The header of a failed job''s identifier clash file, the file an identifier_correction job (public.import_mode) imports: failed_row (the row of the failed job), unit_type and name of the unit, then each identifier type that only agrees, then for each type that clashes <code>_existing (the stored value), <code>_upload (the failed file''s value, to read) and <code> (empty, for the corrected value), and notes (empty, for why). Only the types that clash in the job get the three columns. Empty when the job has no clash.';
+'The header of a failed job''s identifier clash file, the file an identifier_correction job (public.import_mode) imports: failed_row (the row of the failed job), fix (empty, for the person''s choice: existing when the stored identifier is wrong, upload when the import file is), unit_type and name of the unit, then each identifier type that only agrees, then for each type that clashes <code>_existing (the stored value), <code>_upload (the failed file''s value, to read) and <code> (the stored value, to overwrite with the right one), and notes (empty, for why). Only the types that clash in the job get the three columns. Empty when the job has no clash.';
 
 CREATE FUNCTION public.import_job_identifier_clash_file(p_job_id integer)
-RETURNS TABLE (row_id integer, line jsonb)
+RETURNS TABLE (row_id integer, line_no bigint, line jsonb)
 LANGUAGE sql
 STABLE
 AS $import_job_identifier_clash_file$
     WITH header AS (
         SELECT public.import_job_identifier_clash_columns(p_job_id) AS columns
     )
-    SELECT c.row_id,
-           jsonb_build_object('failed_row', c.row_id::text, 'unit_type', c.unit_type::text, 'name', c.name, 'notes', NULL)
+    SELECT c.row_id, c.line_no,
+           jsonb_build_object('failed_row', c.row_id::text, 'fix', NULL, 'unit_type', c.unit_type::text, 'name', c.name, 'notes', NULL)
            -- An identifier that agrees goes in its own column; where its type clashes in another row, that is
            -- the column for the corrected value, so the row is found by it and changes nothing of that type.
            || COALESCE((SELECT jsonb_object_agg(i.key, i.value) FROM jsonb_each_text(c.identifiers) AS i), '{}'::jsonb)
@@ -594,13 +594,15 @@ AS $import_job_identifier_clash_file$
                           FROM jsonb_each(c.clashes) AS k,
                                LATERAL (VALUES (k.key || '_existing', k.value->>'existing'),
                                                (k.key || '_upload', k.value->>'upload'),
-                                               (k.key, NULL)) AS x(col, val)), '{}'::jsonb)
-      FROM public.import_job_identifier_clashes(p_job_id) AS c, header
-     ORDER BY c.row_id;
+                                               -- The right value starts as the stored one: the person overwrites what is wrong.
+                                               (k.key, k.value->>'existing')) AS x(col, val)), '{}'::jsonb)
+      FROM public.import_job_identifier_clashes(p_job_id)
+           WITH ORDINALITY AS c(row_id, unit_type, unit_id, name, identifiers, clashes, line_no), header
+     ORDER BY c.line_no;
 $import_job_identifier_clash_file$;
 
 COMMENT ON FUNCTION public.import_job_identifier_clash_file(integer) IS
-'The lines of a failed job''s identifier clash file, one per row of public.import_job_identifier_clashes, each a JSON object keyed by the columns of public.import_job_identifier_clash_columns (a column the line has no value for is absent or null). The download writes it as CSV or Excel.';
+'The lines of a failed job''s identifier clash file, one per line of public.import_job_identifier_clashes (a row and a unit it finds), numbered in that order (line_no), each a JSON object keyed by the columns of public.import_job_identifier_clash_columns (a column the line has no value for is absent or null). The download writes it as CSV or Excel.';
 
 CREATE FUNCTION public.identifier_clash_count(job public.import_job)
 RETURNS integer
@@ -609,12 +611,12 @@ STABLE
 AS $identifier_clash_count$
     SELECT CASE WHEN job.state IN ('finished', 'waiting_for_review', 'approved', 'rejected', 'processing_data', 'stopped')
                      AND job.error_count > 0
-                THEN (SELECT count(*)::integer FROM public.import_job_identifier_clashes(job.id))
+                THEN (SELECT count(DISTINCT c.row_id)::integer FROM public.import_job_identifier_clashes(job.id) AS c)
                 ELSE 0 END;
 $identifier_clash_count$;
 
 COMMENT ON FUNCTION public.identifier_clash_count(public.import_job) IS
-'How many of a job''s failed rows are identifier clashes (public.import_job_identifier_clashes), read as job.identifier_clash_count. Its other failed rows, error_count minus these, are fixed in their file and uploaded again; the clashes are downloaded and settled by an identifier_correction job.';
+'How many of a job''s failed rows are identifier clashes (public.import_job_identifier_clashes has a line for each unit such a row finds, so rows are counted once), read as job.identifier_clash_count. Its other failed rows, error_count minus these, are fixed in their file and uploaded again; the clashes are downloaded and settled by an identifier_correction job.';
 
 -- ============================================================================
 -- The identifier_correction step and its definition (6xfw8b)
@@ -663,7 +665,7 @@ BEGIN
     CREATE TEMP TABLE ic_error (row_id integer, key text, message text) ON COMMIT DROP;
     IF to_regclass('pg_temp.ic_row') IS NOT NULL THEN DROP TABLE ic_row; END IF;
     CREATE TEMP TABLE ic_row (row_id integer PRIMARY KEY, unit_type public.statistical_unit_type, unit_id integer,
-                              unit_type_raw text, notes text, file_idents jsonb) ON COMMIT DROP;
+                              unit_type_raw text, notes text, file_idents jsonb, fix text, failed_row text) ON COMMIT DROP;
 
     IF v_given IS NOT NULL THEN
         EXECUTE format($$
@@ -678,8 +680,10 @@ BEGIN
     END IF;
 
     EXECUTE format($$
-        INSERT INTO ic_row (row_id, unit_type_raw, notes)
-        SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, '') FROM public.%1$I AS dt
+        INSERT INTO ic_row (row_id, unit_type_raw, notes, fix, failed_row)
+        SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, ''),
+               NULLIF(lower(btrim(dt.fix_raw)), ''), NULLIF(btrim(dt.failed_row_raw), '')
+          FROM public.%1$I AS dt
     $$, v_job.data_table_name);
     -- The row's identifiers as the file gives them, for messages: <code>_existing and <code> columns by name.
     UPDATE ic_row AS r SET file_idents = f.idents
@@ -691,6 +695,18 @@ BEGIN
              WHERE x.value IS NOT NULL
              GROUP BY g.row_id) AS f
      WHERE r.row_id = f.row_id;
+
+    -- Each line says which is wrong: the stored identifier (existing) or the import file (upload).
+    INSERT INTO ic_error (row_id, key, message)
+    SELECT r.row_id, 'fix',
+           CASE WHEN r.fix IS NULL
+                THEN 'Fix missing: choose existing (the stored identifier is wrong) or upload (the import file is wrong)'
+                ELSE format('Unknown fix %L: choose existing (the stored identifier is wrong) or upload (the import file is wrong)', r.fix) END
+      FROM ic_row AS r WHERE r.fix IS NULL OR r.fix NOT IN ('existing', 'upload');
+    -- An upload fix goes to a row of the failed job's upload: which one.
+    INSERT INTO ic_error (row_id, key, message)
+    SELECT r.row_id, 'failed_row', 'Failed row missing: an upload fix says which row of the failed job it corrects'
+      FROM ic_row AS r WHERE r.fix = 'upload' AND (r.failed_row IS NULL OR r.failed_row !~ '^[0-9]+$');
 
     -- A value that names no unit.
     INSERT INTO ic_error (row_id, key, message)
@@ -735,25 +751,34 @@ BEGIN
       FROM ic_row AS r
      WHERE r.unit_id IS NOT NULL AND r.unit_type_raw IS NOT NULL AND r.unit_type_raw <> r.unit_type::text;
 
-    -- A row changes at least one identifier, says why, and gives each new value (Empty clears: or removes it).
+    -- An existing fix changes at least one stored identifier (<code> differs from <code>_existing, which
+    -- the downloaded file starts it as) and says why; an upload fix gives the file's values. Each value
+    -- given is valid for its type; an empty one removes the identifier only under Empty clears.
     INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, COALESCE((SELECT g.code FROM ic_given AS g WHERE g.row_id = r.row_id ORDER BY g.type_priority LIMIT 1), 'notes'),
-           'No identifier change: give the stored value in <code>_existing and the new value in <code>'
+    SELECT r.row_id, COALESCE(first.code, 'fix'),
+           CASE WHEN first.code IS NULL
+                THEN 'No identifier change: give the stored value in <code>_existing and the right one in <code>'
+                ELSE format('No identifier change: %1$s is still the stored %2$L; write the right %1$s', first.code, first.existing) END
       FROM ic_row AS r
-     WHERE NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL);
+      LEFT JOIN LATERAL (SELECT g.code, g.existing FROM ic_given AS g
+                          WHERE g.row_id = r.row_id AND g.existing IS NOT NULL
+                          ORDER BY g.type_priority LIMIT 1) AS first ON true
+     WHERE r.fix = 'existing'
+       AND NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL
+                          AND g.new_value IS DISTINCT FROM g.existing);
     INSERT INTO ic_error (row_id, key, message)
     SELECT r.row_id, 'notes', 'Note missing: write why the identifier changes; the note is kept on the unit'
-      FROM ic_row AS r WHERE r.notes IS NULL;
+      FROM ic_row AS r WHERE r.fix = 'existing' AND r.notes IS NULL;
     IF NOT v_clears THEN
         INSERT INTO ic_error (row_id, key, message)
         SELECT g.row_id, g.code,
-               format('New value missing: write the corrected %s, or choose Empty clears under Advanced to remove %s %L', g.code, g.code, g.existing)
+               format('New value missing: write the right %s, or choose Empty clears under Advanced to remove %s %L', g.code, g.code, g.existing)
           FROM ic_given AS g WHERE g.existing IS NOT NULL AND g.new_value IS NULL;
     END IF;
     INSERT INTO ic_error (row_id, key, message)
     SELECT g.row_id, g.code, public.external_ident_value_error(eit, g.new_value)
       FROM ic_given AS g JOIN public.external_ident_type AS eit ON eit.id = g.type_id
-     WHERE g.existing IS NOT NULL AND g.new_value IS NOT NULL
+     WHERE g.existing IS NOT NULL AND g.new_value IS NOT NULL AND g.new_value <> g.existing
        AND public.external_ident_value_error(eit, g.new_value) IS NOT NULL;
     -- A unit keeps at least one identifier: removing its last ones would leave nothing to find it by.
     INSERT INTO ic_error (row_id, key, message)
@@ -761,7 +786,7 @@ BEGIN
            format('Last identifier: %s %L %s would have no identifier left; keep one', replace(r.unit_type::text, '_', ' '),
                   import.unit_name(r.unit_type, r.unit_id), public.get_external_idents(r.unit_type, r.unit_id))
       FROM ic_row AS r
-     WHERE r.unit_id IS NOT NULL
+     WHERE r.unit_id IS NOT NULL AND r.fix = 'existing'
        AND EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL AND g.new_value IS NULL)
        AND NOT EXISTS (SELECT 1 FROM public.external_ident AS ei
                         WHERE import.identifier_unit_type(ei) = r.unit_type AND import.identifier_unit_id(ei) = r.unit_id
@@ -775,7 +800,8 @@ BEGIN
     LOOP
         WITH ok AS (
             SELECT g.*, r.unit_type, r.unit_id FROM ic_given AS g JOIN ic_row AS r ON r.row_id = g.row_id
-             WHERE g.existing IS NOT NULL AND r.unit_id IS NOT NULL
+             WHERE g.existing IS NOT NULL AND g.new_value IS DISTINCT FROM g.existing
+               AND r.fix = 'existing' AND r.unit_id IS NOT NULL
                AND NOT EXISTS (SELECT 1 FROM ic_error AS e WHERE e.row_id = g.row_id)
         ), failing AS (
             SELECT o.row_id, o.code,
@@ -820,10 +846,12 @@ BEGIN
         UPDATE public.%1$I AS dt SET
             unit_type = r.unit_type::text,
             unit_id = r.unit_id,
+            -- An existing fix: each stored identifier it changes. An upload fix: each value it gives the file.
             changes = (SELECT jsonb_agg(jsonb_build_object('code', g.code, 'type_id', g.type_id,
                                                            'existing', g.existing, 'new', g.new_value)
                                         ORDER BY g.type_priority)
-                         FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.existing IS NOT NULL),
+                         FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.existing IS NOT NULL
+                          AND (r.fix = 'upload' OR g.new_value IS DISTINCT FROM g.existing)),
             operation = 'update',
             action = CASE WHEN e.errors IS NULL THEN 'use' ELSE 'skip' END::public.import_row_action_type,
             errors = COALESCE(dt.errors, '{}'::jsonb) || COALESCE(e.errors, '{}'::jsonb),
@@ -839,7 +867,7 @@ END;
 $analyse_identifier_correction$;
 
 COMMENT ON PROCEDURE import.analyse_identifier_correction(integer, integer, text) IS
-'Analyses an identifier_correction job (public.import_mode) as a whole, as it may swap values between rows. Each row names its unit by every identifier it gives (each <code>_existing, and each <code> without one), all of which must name the same unit, of the row''s unit_type when given. A pair <code>_existing and <code> changes that identifier; under Empty clears an empty <code> removes it (the unit keeps one). The row needs notes. Across rows: one change per identifier of a unit, one unit per new value, and a value another unit holds only where that unit gives it up in the same job. A failing row gets its errors and action skip; a row that holds gets action use and its changes ([{code, type_id, existing, new}]).';
+'Analyses an identifier_correction job (public.import_mode) as a whole, as it may swap values between rows. Each row says in fix which is wrong: existing, the stored identifier, or upload, the import file (then failed_row says which row of it). Each row names its unit by every identifier it gives (each <code>_existing, and each <code> without one), all of which must name the same unit, of the row''s unit_type when given. In an existing fix, a pair <code>_existing and <code> that differ changes that identifier; under Empty clears an empty <code> removes it (the unit keeps one); the row needs notes. An upload fix changes nothing stored: its values go to a copy of the failed job (public.import_job_apply_identifier_corrections). Across rows: one change per identifier of a unit, one unit per new value, and a value another unit holds only where that unit gives it up in the same job. A failing row gets its errors and action skip; a row that holds gets action use and its changes ([{code, type_id, existing, new}]).';
 
 CREATE FUNCTION public.identifier_change_text(code text, old_value text, new_value text)
 RETURNS text
@@ -875,7 +903,7 @@ BEGIN
                c.value->>'new' AS new_value, c.ordinality
           FROM public.%1$I AS dt,
                jsonb_array_elements(dt.changes) WITH ORDINALITY AS c(value, ordinality)
-         WHERE dt.action = 'use'
+         WHERE dt.action = 'use' AND lower(btrim(dt.fix_raw)) = 'existing'
     $$, v_job.data_table_name);
 
     -- First every replaced value goes, then the new ones come: a value two units swap is free when it is written.
@@ -927,7 +955,7 @@ END;
 $process_identifier_correction$;
 
 COMMENT ON PROCEDURE import.process_identifier_correction(integer, integer, text) IS
-'Writes an identifier_correction job (public.import_mode) as a whole: removes each replaced identifier of the rows with action use, then adds each new value, so two units can swap values in one job; and adds to each unit''s notes (public.unit_notes), per row, "<code> <old> → <new>" or "<code> <old> removed", then the row''s note. The notes are the history of a unit''s identifiers: old values are not kept elsewhere.';
+'Writes an identifier_correction job (public.import_mode) as a whole: removes each replaced identifier of the existing fixes with action use, then adds each new value, so two units can swap values in one job; and adds to each unit''s notes (public.unit_notes), per row, "<code> <old> → <new>" or "<code> <old> removed", then the row''s note. The notes are the history of a unit''s identifiers: old values are not kept elsewhere.';
 
 INSERT INTO public.import_step (code, name, priority, analyse_procedure, process_procedure, is_holistic, runs, runs_reason)
 VALUES ('identifier_correction', 'Identifier correction', 15,
@@ -939,16 +967,17 @@ INSERT INTO public.import_data_column (step_id, column_name, column_type, purpos
 SELECT s.id, c.column_name, c.column_type, c.purpose::public.import_data_column_purpose, true, c.priority
   FROM public.import_step AS s,
        (VALUES ('failed_row_raw', 'TEXT', 'source_input', 1),
-               ('unit_type_raw', 'TEXT', 'source_input', 2),
-               ('name_raw', 'TEXT', 'source_input', 3),
-               ('notes_raw', 'TEXT', 'source_input', 4),
-               ('unit_type', 'TEXT', 'internal', 5),
-               ('unit_id', 'INTEGER', 'internal', 6),
-               ('changes', 'JSONB', 'internal', 7),
-               ('operation', 'public.import_row_operation_type', 'internal', 8),
-               ('action', 'public.import_row_action_type', 'internal', 9),
-               ('valid_from', 'DATE', 'internal', 10),
-               ('valid_until', 'DATE', 'internal', 11)) AS c(column_name, column_type, purpose, priority)
+               ('fix_raw', 'TEXT', 'source_input', 2),
+               ('unit_type_raw', 'TEXT', 'source_input', 3),
+               ('name_raw', 'TEXT', 'source_input', 4),
+               ('notes_raw', 'TEXT', 'source_input', 5),
+               ('unit_type', 'TEXT', 'internal', 6),
+               ('unit_id', 'INTEGER', 'internal', 7),
+               ('changes', 'JSONB', 'internal', 8),
+               ('operation', 'public.import_row_operation_type', 'internal', 9),
+               ('action', 'public.import_row_action_type', 'internal', 10),
+               ('valid_from', 'DATE', 'internal', 11),
+               ('valid_until', 'DATE', 'internal', 12)) AS c(column_name, column_type, purpose, priority)
  WHERE s.code = 'identifier_correction';
 
 CREATE PROCEDURE import.generate_identifier_correction_data_columns()
@@ -970,8 +999,8 @@ BEGIN
     ON CONFLICT (step_id, column_name) DO UPDATE SET priority = EXCLUDED.priority
      WHERE public.import_data_column.priority IS DISTINCT FROM EXCLUDED.priority;
 
-    -- The definition reads each of them from the file column of the same name. failed_row, name and
-    -- <code>_upload are there for the person: the job ignores them.
+    -- The definition reads each of them from the file column of the same name. name and <code>_upload
+    -- are there for the person: the job ignores them.
     SELECT * INTO v_definition FROM public.import_definition WHERE slug = 'identifier_correction';
     IF NOT FOUND OR NOT v_definition.enabled OR v_definition.custom THEN
         RETURN;
@@ -988,7 +1017,7 @@ BEGIN
       JOIN public.import_source_column AS sc
         ON sc.definition_id = v_definition.id AND sc.column_name = regexp_replace(dc.column_name, '_raw$', '')
      WHERE dc.step_id = v_step_id AND dc.purpose = 'source_input'
-       AND NOT (dc.column_name IN ('failed_row_raw', 'name_raw') OR dc.column_name LIKE '%\_upload\_raw')
+       AND NOT (dc.column_name = 'name_raw' OR dc.column_name LIKE '%\_upload\_raw')
     ON CONFLICT (definition_id, source_column_id, target_data_column_id) DO NOTHING;
     INSERT INTO public.import_mapping (definition_id, source_column_id, is_ignored)
     SELECT v_definition.id, sc.id, true
@@ -996,14 +1025,14 @@ BEGIN
       JOIN public.import_source_column AS sc
         ON sc.definition_id = v_definition.id AND sc.column_name = regexp_replace(dc.column_name, '_raw$', '')
      WHERE dc.step_id = v_step_id AND dc.purpose = 'source_input'
-       AND (dc.column_name IN ('failed_row_raw', 'name_raw') OR dc.column_name LIKE '%\_upload\_raw')
+       AND (dc.column_name = 'name_raw' OR dc.column_name LIKE '%\_upload\_raw')
        AND NOT EXISTS (SELECT 1 FROM public.import_mapping AS m WHERE m.definition_id = v_definition.id AND m.source_column_id = sc.id);
     PERFORM admin.validate_import_definition(v_definition.id);
 END;
 $generate_identifier_correction_data_columns$;
 
 COMMENT ON PROCEDURE import.generate_identifier_correction_data_columns() IS
-'Keeps the identifier_correction step''s columns per regular identifier type (<code>, <code>_existing, <code>_upload) and the identifier_correction definition''s file columns in step with the enabled identifier types (a lifecycle callback on public.external_ident_type). Ignored file columns (failed_row, name, <code>_upload) also have a data column, so the definition''s source columns are never orphans (import.cleanup_orphaned_synced_mappings); they stay empty in a job.';
+'Keeps the identifier_correction step''s columns per regular identifier type (<code>, <code>_existing, <code>_upload) and the identifier_correction definition''s file columns in step with the enabled identifier types (a lifecycle callback on public.external_ident_type). Ignored file columns (name, <code>_upload) also have a data column, so the definition''s source columns are never orphans (import.cleanup_orphaned_synced_mappings); they stay empty in a job.';
 
 CREATE PROCEDURE import.cleanup_identifier_correction_data_columns()
 LANGUAGE plpgsql
@@ -1013,7 +1042,7 @@ BEGIN
      USING public.import_step AS s
      WHERE s.id = dc.step_id AND s.code = 'identifier_correction'
        AND dc.purpose = 'source_input'
-       AND dc.column_name NOT IN ('failed_row_raw', 'unit_type_raw', 'name_raw', 'notes_raw')
+       AND dc.column_name NOT IN ('failed_row_raw', 'fix_raw', 'unit_type_raw', 'name_raw', 'notes_raw')
        AND NOT EXISTS (SELECT 1 FROM public.external_ident_type_enabled AS eit
                         WHERE eit.shape = 'regular'
                           AND dc.column_name IN (eit.code || '_raw', eit.code || '_existing_raw', eit.code || '_upload_raw'));

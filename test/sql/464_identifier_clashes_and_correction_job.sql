@@ -26,7 +26,8 @@ INSERT INTO public.import_464_lu_upload (valid_from, valid_to, stat_ident, tax_i
     ('2024-01-01', 'infinity', 'S-GAMMA', '464000003', 'GAMMA AS'),
     ('2024-01-01', 'infinity', 'S-DELTA', '464000004', 'DELTA AS'),
     ('2024-01-01', 'infinity', 'S-EPSILON', '464000005', 'EPSILON AS'),
-    ('2024-01-01', 'infinity', 'S-ZETA',  '464000006', 'ZETA AS');
+    ('2024-01-01', 'infinity', 'S-ZETA',  '464000006', 'ZETA AS'),
+    ('2024-01-01', 'infinity', 'S-ETA',   '464000008', 'ETA AS');
 CALL worker.process_tasks(p_queue => 'import');
 INSERT INTO public.unit_notes (legal_unit_id, notes)
 SELECT id, 'Founded by the fishermen of the harbour.' FROM public.legal_unit WHERE name = 'ALFA AS';
@@ -37,13 +38,13 @@ CREATE FUNCTION pg_temp.idents() RETURNS TABLE (unit text, code text, ident text
       FROM public.external_ident AS ei
       JOIN public.external_ident_type AS eit ON eit.id = ei.type_id
       JOIN public.legal_unit AS lu ON lu.id = ei.legal_unit_id
-     WHERE lu.name IN ('ALFA AS', 'BETA AS', 'GAMMA AS', 'DELTA AS', 'EPSILON AS', 'ZETA AS')
+     WHERE lu.name IN ('ALFA AS', 'BETA AS', 'GAMMA AS', 'DELTA AS', 'EPSILON AS', 'ZETA AS', 'ETA AS')
      ORDER BY 1, 2;
 $$;
 SELECT * FROM pg_temp.idents();
 
 \echo "464.2 next year's file: ALFA AS's tax_ident changed (a clash), BETA AS's row carries ALFA AS's old"
-\echo "tax_ident (a clash), GAMMA AS has a bad date (another error), ZETA AS is fine"
+\echo "tax_ident (a clash), GAMMA AS has a bad date (another error), ZETA AS is fine, ETA AS's tax_ident has a typo (a clash)"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
 SELECT id, 'import_464_next', 'Test 464 next year', 'Test 464', 'never'
 FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
@@ -54,12 +55,13 @@ INSERT INTO public.import_464_next_upload (valid_from, valid_to, stat_ident, tax
     ('2025-01-01', 'infinity', 'S-ALFA',  '464000009', 'ALFA AS'),
     ('2025-01-01', 'infinity', 'S-BETA',  '464000001', 'BETA AS'),
     ('2025-13-01', 'infinity', 'S-GAMMA', '464000003', 'GAMMA AS'),
-    ('2025-01-01', 'infinity', 'S-ZETA',  '464000006', 'ZETA AS NEW NAME');
+    ('2025-01-01', 'infinity', 'S-ZETA',  '464000006', 'ZETA AS NEW NAME'),
+    ('2025-01-01', 'infinity', 'S-ETA',   '464000088', 'ETA AS');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, stat_ident_raw, action, errors <> '{}'::jsonb AS has_errors
   FROM public.import_464_next_data ORDER BY row_id;
 
-\echo "464.3 the clashes: each stored and uploaded value, on the unit the row's first identifier names"
+\echo "464.3 the clashes: one line for each unit a row finds (BETA AS's row finds BETA AS and ALFA AS), with each stored and uploaded value"
 SELECT row_id, unit_type, name, identifiers, clashes
   FROM public.import_job_identifier_clashes((SELECT id FROM public.import_job WHERE slug = 'import_464_next'))
  ORDER BY row_id;
@@ -67,32 +69,38 @@ SELECT row_id, unit_type, name, identifiers, clashes
 SELECT public.import_job_identifier_clash_columns((SELECT id FROM public.import_job WHERE slug = 'import_464_next')) AS header;
 \echo "The job's counts: identifier clashes and the other errors"
 SELECT j.error_count, j.identifier_clash_count FROM public.import_job AS j WHERE j.slug = 'import_464_next';
-\echo "The file's lines"
-SELECT row_id, line FROM public.import_job_identifier_clash_file((SELECT id FROM public.import_job WHERE slug = 'import_464_next'));
+\echo "The file's lines: fix empty, for the person's choice; the new value starts as the stored one"
+SELECT row_id, line_no, line FROM public.import_job_identifier_clash_file((SELECT id FROM public.import_job WHERE slug = 'import_464_next'));
 
 \echo "464.4 a correction job: ALFA AS takes 464000009 and BETA AS ALFA AS's old 464000001; DELTA AS and"
-\echo "EPSILON AS swap theirs. Five rows fail: no new value, no note, a wrong existing value, a wrong"
-\echo "unit_type, a value a unit outside the job holds"
-INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
-SELECT id, 'import_464_fix', 'Test 464 correction', 'Test 464', 'never'
+\echo "EPSILON AS swap theirs (fix existing); ETA AS's row 5 of the failed file was wrong (fix upload: nothing"
+\echo "stored changes). Eight rows fail: no new value, no note, a wrong existing value, a wrong unit_type, a value"
+\echo "a unit outside the job holds, no fix, an upload fix without its failed row, an existing fix that changes nothing"
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review, derived_from_job_id)
+SELECT id, 'import_464_fix', 'Test 464 correction', 'Test 464', 'never',
+       (SELECT id FROM public.import_job WHERE slug = 'import_464_next')
 FROM public.import_definition WHERE slug = 'identifier_correction';
 SELECT d.mode, j.strategy, j.empty_cells FROM public.import_job AS j
   JOIN public.import_definition AS d ON d.id = j.definition_id WHERE j.slug = 'import_464_fix';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_fix'),
-    p_column_names => ARRAY['failed_row', 'unit_type', 'name', 'stat_ident', 'tax_ident_existing', 'tax_ident_upload', 'tax_ident', 'notes']);
+    p_column_names => ARRAY['failed_row', 'fix', 'unit_type', 'name', 'stat_ident', 'tax_ident_existing', 'tax_ident_upload', 'tax_ident', 'notes']);
 SELECT column_name, use FROM public.import_job_column AS jc
   JOIN public.import_job AS j ON j.id = jc.job_id WHERE j.slug = 'import_464_fix' ORDER BY jc.ordinal;
-INSERT INTO public.import_464_fix_upload (failed_row, unit_type, name, stat_ident, tax_ident_existing, tax_ident_upload, tax_ident, notes) VALUES
-    ('1', 'legal_unit', 'ALFA AS',    'S-ALFA',    '464000001', '464000009', '464000009', 'New tax number from the register letter of 2025.'),
-    ('2', 'legal_unit', 'BETA AS',    'S-BETA',    '464000002', '464000001', '464000001', 'Took over the tax number ALFA AS had by mistake.'),
-    ('',  'legal_unit', 'DELTA AS',   'S-DELTA',   '464000004', '',          '464000005', 'Swapped with EPSILON AS: mixed up in 2024.'),
-    ('',  'legal_unit', 'EPSILON AS', 'S-EPSILON', '464000005', '',          '464000004', 'Swapped with DELTA AS: mixed up in 2024.'),
-    ('',  'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '',          'Not decided yet.'),
-    ('',  'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000007', ''),
-    ('',  'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000099', '',          '464000007', 'Wrong existing value.'),
-    ('',  'establishment', 'GAMMA AS', 'S-GAMMA',  '464000003', '',          '464000007', 'Wrong unit type.'),
-    ('',  'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000006', 'ZETA AS holds it.');
+INSERT INTO public.import_464_fix_upload (failed_row, fix, unit_type, name, stat_ident, tax_ident_existing, tax_ident_upload, tax_ident, notes) VALUES
+    ('1', 'existing', 'legal_unit', 'ALFA AS',    'S-ALFA',    '464000001', '464000009', '464000009', 'New tax number from the register letter of 2025.'),
+    ('2', 'existing', 'legal_unit', 'BETA AS',    'S-BETA',    '464000002', '464000001', '464000001', 'Took over the tax number ALFA AS had by mistake.'),
+    ('',  'existing', 'legal_unit', 'DELTA AS',   'S-DELTA',   '464000004', '',          '464000005', 'Swapped with EPSILON AS: mixed up in 2024.'),
+    ('',  'Existing', 'legal_unit', 'EPSILON AS', 'S-EPSILON', '464000005', '',          '464000004', 'Swapped with DELTA AS: mixed up in 2024.'),
+    ('5', 'upload',   'legal_unit', 'ETA AS',     'S-ETA',     '464000008', '464000088', '464000008', 'A typo in the 2025 file.'),
+    ('',  'existing', 'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '',          'Not decided yet.'),
+    ('',  'existing', 'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000007', ''),
+    ('',  'existing', 'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000099', '',          '464000007', 'Wrong existing value.'),
+    ('',  'existing', 'establishment', 'GAMMA AS', 'S-GAMMA',  '464000003', '',          '464000007', 'Wrong unit type.'),
+    ('',  'existing', 'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000006', 'ZETA AS holds it.'),
+    ('',  '',         'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000007', 'No choice made.'),
+    ('',  'upload',   'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000007', 'Which row?'),
+    ('',  'existing', 'legal_unit', 'GAMMA AS',   'S-GAMMA',   '464000003', '',          '464000003', 'Left as downloaded.');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, action, errors FROM public.import_464_fix_data ORDER BY row_id;
 SELECT * FROM pg_temp.idents();
@@ -108,9 +116,9 @@ SELECT id, 'import_464_clear', 'Test 464 removal', 'Test 464', 'never', 'upsert'
 FROM public.import_definition WHERE slug = 'identifier_correction';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_clear'),
-    p_column_names => ARRAY['unit_type', 'stat_ident', 'tax_ident_existing', 'tax_ident', 'notes']);
-INSERT INTO public.import_464_clear_upload (unit_type, stat_ident, tax_ident_existing, tax_ident, notes) VALUES
-    ('legal_unit', 'S-GAMMA', '464000003', '', 'tax_ident belonged to another company.');
+    p_column_names => ARRAY['fix', 'unit_type', 'stat_ident', 'tax_ident_existing', 'tax_ident', 'notes']);
+INSERT INTO public.import_464_clear_upload (fix, unit_type, stat_ident, tax_ident_existing, tax_ident, notes) VALUES
+    ('existing', 'legal_unit', 'S-GAMMA', '464000003', '', 'tax_ident belonged to another company.');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, action, errors FROM public.import_464_clear_data ORDER BY row_id;
 SELECT * FROM pg_temp.idents() WHERE unit = 'GAMMA AS';
@@ -129,12 +137,38 @@ SELECT count(*) FROM public.import_job_accept_upload_columns(
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT before_nopair;
 
-\echo "464.7 the failed job run again (clone settings and upload): ALFA AS and BETA AS now import"
-SELECT (public.import_job_clone_settings_and_upload(
-    (SELECT id FROM public.import_job WHERE slug = 'import_464_next'), 'import_464_rerun')).slug;
+\echo "464.7 the correction job applied to the failed job: a new job derived from it with the rows that failed on an"
+\echo "identifier (1, 2 and 5, keeping their numbers; row 3's bad date is not one), ETA AS's row 5 written as the"
+\echo "upload fix says; ALFA AS, BETA AS and ETA AS now import. The failed job is left as it was"
+SELECT public.import_job_identifier_error_rows((SELECT id FROM public.import_job WHERE slug = 'import_464_next')) AS identifier_error_rows;
+\echo "Before it is applied, the finished correction job has no job applied from it: the page offers Apply corrections"
+SELECT j.state, (SELECT count(*) FROM public.corrections_applied_job(j)) AS applied_jobs FROM public.import_job AS j WHERE j.slug = 'import_464_fix';
+SELECT j.slug || '_data' AS applied_data, j.slug || '_upload' AS applied_upload,
+       j.derived_from_job_id = (SELECT id FROM public.import_job WHERE slug = 'import_464_next') AS derived_from_the_failed_job,
+       j.description
+  FROM public.import_job_apply_identifier_corrections(
+           (SELECT id FROM public.import_job WHERE slug = 'import_464_next'),
+           (SELECT id FROM public.import_job WHERE slug = 'import_464_fix')) AS j \gset
+\echo :derived_from_the_failed_job :description
+SELECT row_id, stat_ident, tax_ident FROM public.:"applied_upload" ORDER BY row_id;
 CALL worker.process_tasks(p_queue => 'import');
-SELECT row_id, stat_ident_raw, tax_ident_raw, action, errors
-  FROM public.import_464_rerun_data ORDER BY row_id;
+SELECT row_id, stat_ident_raw, tax_ident_raw, state, action, errors FROM public.:"applied_data" ORDER BY row_id;
+SELECT row_id, stat_ident, tax_ident FROM public.import_464_next_upload ORDER BY row_id;
+\echo "Applied, the correction job names the copy"
+SELECT (SELECT c.id FROM public.corrections_applied_job(f) AS c) = a.id AS names_the_copy
+  FROM public.import_job AS f, public.import_job AS a
+ WHERE f.slug = 'import_464_fix' AND a.slug || '_upload' = :'applied_upload';
+\echo "Applied again, it makes another copy"
+SELECT j.slug || '_upload' AS applied_again_upload
+  FROM public.import_job_apply_identifier_corrections(
+           (SELECT id FROM public.import_job WHERE slug = 'import_464_next'),
+           (SELECT id FROM public.import_job WHERE slug = 'import_464_fix')) AS j \gset
+SELECT row_id, stat_ident, tax_ident FROM public.:"applied_again_upload" ORDER BY row_id;
+\echo "A clone of some rows keeps their numbers"
+SELECT j.slug || '_upload' AS subset_upload
+  FROM public.import_job_clone_settings_and_upload(
+           (SELECT id FROM public.import_job WHERE slug = 'import_464_next'), NULL, NULL, ARRAY[2, 4]) AS j \gset
+SELECT row_id, stat_ident FROM public.:"subset_upload" ORDER BY row_id;
 
 \echo "464.8 the demo file app/public/demo/identifier_correction_demo.csv, under Empty clears, on the first four demo legal units: a change, a swap and a removal"
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
@@ -154,8 +188,8 @@ SELECT id, 'import_464_demo', 'Test 464 demo correction', 'Test 464', 'never', '
 FROM public.import_definition WHERE slug = 'identifier_correction';
 SELECT count(*) AS columns_stated FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_demo'),
-    p_column_names => ARRAY['failed_row', 'unit_type', 'name', 'stat_ident', 'tax_ident_existing', 'tax_ident_upload', 'tax_ident', 'notes']);
-\copy public.import_464_demo_upload(failed_row, unit_type, name, stat_ident, tax_ident_existing, tax_ident_upload, tax_ident, notes) FROM 'app/public/demo/identifier_correction_demo.csv' WITH (FORMAT csv, HEADER true);
+    p_column_names => ARRAY['failed_row', 'fix', 'unit_type', 'name', 'stat_ident', 'tax_ident_existing', 'tax_ident_upload', 'tax_ident', 'notes']);
+\copy public.import_464_demo_upload(failed_row, fix, unit_type, name, stat_ident, tax_ident_existing, tax_ident_upload, tax_ident, notes) FROM 'app/public/demo/identifier_correction_demo.csv' WITH (FORMAT csv, HEADER true);
 CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, action, errors FROM public.import_464_demo_data ORDER BY row_id;
 SELECT DISTINCT lu.name, eit.code, ei.ident

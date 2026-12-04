@@ -1,5 +1,5 @@
 ```sql
-CREATE OR REPLACE FUNCTION public.import_job_clone_settings_and_upload(p_source_job_id integer, p_slug text DEFAULT NULL::text, p_review import_review_mode DEFAULT NULL::import_review_mode)
+CREATE OR REPLACE FUNCTION public.import_job_clone_settings_and_upload(p_source_job_id integer, p_slug text DEFAULT NULL::text, p_review import_review_mode DEFAULT NULL::import_review_mode, p_row_ids integer[] DEFAULT NULL::integer[])
  RETURNS import_job
  LANGUAGE plpgsql
 AS $function$
@@ -23,6 +23,9 @@ BEGIN
     IF v_source_columns IS NULL THEN
         RAISE EXCEPTION 'Import job % (%) has no stated file columns to clone', v_source_job.id, v_source_job.slug;
     END IF;
+    IF p_row_ids IS NOT NULL AND cardinality(p_row_ids) = 0 THEN
+        RAISE EXCEPTION 'No rows to clone from import job % (%)', v_source_job.id, v_source_job.slug;
+    END IF;
 
     v_new_job := public.import_job_clone_settings(p_source_job_id, p_slug, p_review);
 
@@ -31,10 +34,13 @@ BEGIN
     -- statistical variable disabled): the clone's column list says what it now does with each.
     PERFORM admin.import_job_state_file_columns(p_job_id => v_new_job.id, p_column_names => v_source_columns);
     SELECT string_agg(format('%I', col), ', ') INTO v_column_list FROM unnest(v_source_columns) AS col;
-    -- In the source's line order, so the clone numbers its rows as the source did. The upload table's
-    -- trigger then marks the upload complete, which queues the job.
-    EXECUTE format('INSERT INTO public.%I (%s) SELECT %s FROM public.%I ORDER BY row_id',
-                   v_new_job.upload_table_name, v_column_list, v_column_list, v_source_job.upload_table_name);
+    -- Each row keeps its source row's number, so row 7 of the clone is row 7 of the source, also when
+    -- only some rows are copied. The upload table's trigger then marks the upload complete, which
+    -- queues the job; it runs once this transaction commits.
+    EXECUTE format('INSERT INTO public.%1$I (row_id, %2$s) OVERRIDING SYSTEM VALUE
+                    SELECT row_id, %2$s FROM public.%3$I WHERE $1 IS NULL OR row_id = ANY($1) ORDER BY row_id',
+                   v_new_job.upload_table_name, v_column_list, v_source_job.upload_table_name)
+      USING p_row_ids;
     SELECT * INTO v_new_job FROM public.import_job WHERE id = v_new_job.id;
     RETURN v_new_job;
 END;

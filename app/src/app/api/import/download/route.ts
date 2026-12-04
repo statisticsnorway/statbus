@@ -164,6 +164,19 @@ export async function GET(request: NextRequest) {
 
       // Build validation map filtered by refs that actually have data
       const validationMap = getColumnValidationMap(standardizedColumnNames, refData, prefixColumnCount);
+      // The clash file's fix column: the person's choice, from a dropdown (the correction job checks it too).
+      const fixColumn = clashColumns?.indexOf("fix") ?? -1;
+      if (fixColumn >= 0) {
+        validationMap.set(fixColumn + 1, {
+          type: "list",
+          allowBlank: true,
+          formulae: ['"existing,upload"'],
+          showErrorMessage: true,
+          errorStyle: "warning",
+          errorTitle: "Choose a fix",
+          error: "existing: the stored identifier is wrong. upload: the import file is wrong.",
+        });
+      }
 
       // Use SQL cursor to fetch rows in batches — never loads all rows into memory
       await pgClient.query('BEGIN');

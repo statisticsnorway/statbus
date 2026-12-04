@@ -10,6 +10,12 @@ export interface ImportDownloadContext extends ImportJobDownloadCounts {
    * (canAnalyseImportJobAgain in lib/import-job-analyse-again.ts).
    */
   canAnalyseAgain: boolean;
+  /** The job's import mode (public.import_mode): the palette offers what fits the job. */
+  mode: string | null;
+  state: string | null;
+  /** The job it was made from (import_job.derived_from_job_id). */
+  derivedFromJobId: number | null;
+  derivedFromJobSlug: string | null;
 }
 
 export const importDownloadContextAtom = atom<ImportDownloadContext | null>(null);

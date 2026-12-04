@@ -42,7 +42,7 @@ BEGIN
     CREATE TEMP TABLE ic_error (row_id integer, key text, message text) ON COMMIT DROP;
     IF to_regclass('pg_temp.ic_row') IS NOT NULL THEN DROP TABLE ic_row; END IF;
     CREATE TEMP TABLE ic_row (row_id integer PRIMARY KEY, unit_type public.statistical_unit_type, unit_id integer,
-                              unit_type_raw text, notes text, file_idents jsonb) ON COMMIT DROP;
+                              unit_type_raw text, notes text, file_idents jsonb, fix text, failed_row text) ON COMMIT DROP;
 
     IF v_given IS NOT NULL THEN
         EXECUTE format($$
@@ -57,8 +57,10 @@ BEGIN
     END IF;
 
     EXECUTE format($$
-        INSERT INTO ic_row (row_id, unit_type_raw, notes)
-        SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, '') FROM public.%1$I AS dt
+        INSERT INTO ic_row (row_id, unit_type_raw, notes, fix, failed_row)
+        SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, ''),
+               NULLIF(lower(btrim(dt.fix_raw)), ''), NULLIF(btrim(dt.failed_row_raw), '')
+          FROM public.%1$I AS dt
     $$, v_job.data_table_name);
     -- The row's identifiers as the file gives them, for messages: <code>_existing and <code> columns by name.
     UPDATE ic_row AS r SET file_idents = f.idents
@@ -70,6 +72,18 @@ BEGIN
              WHERE x.value IS NOT NULL
              GROUP BY g.row_id) AS f
      WHERE r.row_id = f.row_id;
+
+    -- Each line says which is wrong: the stored identifier (existing) or the import file (upload).
+    INSERT INTO ic_error (row_id, key, message)
+    SELECT r.row_id, 'fix',
+           CASE WHEN r.fix IS NULL
+                THEN 'Fix missing: choose existing (the stored identifier is wrong) or upload (the import file is wrong)'
+                ELSE format('Unknown fix %L: choose existing (the stored identifier is wrong) or upload (the import file is wrong)', r.fix) END
+      FROM ic_row AS r WHERE r.fix IS NULL OR r.fix NOT IN ('existing', 'upload');
+    -- An upload fix goes to a row of the failed job's upload: which one.
+    INSERT INTO ic_error (row_id, key, message)
+    SELECT r.row_id, 'failed_row', 'Failed row missing: an upload fix says which row of the failed job it corrects'
+      FROM ic_row AS r WHERE r.fix = 'upload' AND (r.failed_row IS NULL OR r.failed_row !~ '^[0-9]+$');
 
     -- A value that names no unit.
     INSERT INTO ic_error (row_id, key, message)
@@ -114,25 +128,34 @@ BEGIN
       FROM ic_row AS r
      WHERE r.unit_id IS NOT NULL AND r.unit_type_raw IS NOT NULL AND r.unit_type_raw <> r.unit_type::text;
 
-    -- A row changes at least one identifier, says why, and gives each new value (Empty clears: or removes it).
+    -- An existing fix changes at least one stored identifier (<code> differs from <code>_existing, which
+    -- the downloaded file starts it as) and says why; an upload fix gives the file's values. Each value
+    -- given is valid for its type; an empty one removes the identifier only under Empty clears.
     INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, COALESCE((SELECT g.code FROM ic_given AS g WHERE g.row_id = r.row_id ORDER BY g.type_priority LIMIT 1), 'notes'),
-           'No identifier change: give the stored value in <code>_existing and the new value in <code>'
+    SELECT r.row_id, COALESCE(first.code, 'fix'),
+           CASE WHEN first.code IS NULL
+                THEN 'No identifier change: give the stored value in <code>_existing and the right one in <code>'
+                ELSE format('No identifier change: %1$s is still the stored %2$L; write the right %1$s', first.code, first.existing) END
       FROM ic_row AS r
-     WHERE NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL);
+      LEFT JOIN LATERAL (SELECT g.code, g.existing FROM ic_given AS g
+                          WHERE g.row_id = r.row_id AND g.existing IS NOT NULL
+                          ORDER BY g.type_priority LIMIT 1) AS first ON true
+     WHERE r.fix = 'existing'
+       AND NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL
+                          AND g.new_value IS DISTINCT FROM g.existing);
     INSERT INTO ic_error (row_id, key, message)
     SELECT r.row_id, 'notes', 'Note missing: write why the identifier changes; the note is kept on the unit'
-      FROM ic_row AS r WHERE r.notes IS NULL;
+      FROM ic_row AS r WHERE r.fix = 'existing' AND r.notes IS NULL;
     IF NOT v_clears THEN
         INSERT INTO ic_error (row_id, key, message)
         SELECT g.row_id, g.code,
-               format('New value missing: write the corrected %s, or choose Empty clears under Advanced to remove %s %L', g.code, g.code, g.existing)
+               format('New value missing: write the right %s, or choose Empty clears under Advanced to remove %s %L', g.code, g.code, g.existing)
           FROM ic_given AS g WHERE g.existing IS NOT NULL AND g.new_value IS NULL;
     END IF;
     INSERT INTO ic_error (row_id, key, message)
     SELECT g.row_id, g.code, public.external_ident_value_error(eit, g.new_value)
       FROM ic_given AS g JOIN public.external_ident_type AS eit ON eit.id = g.type_id
-     WHERE g.existing IS NOT NULL AND g.new_value IS NOT NULL
+     WHERE g.existing IS NOT NULL AND g.new_value IS NOT NULL AND g.new_value <> g.existing
        AND public.external_ident_value_error(eit, g.new_value) IS NOT NULL;
     -- A unit keeps at least one identifier: removing its last ones would leave nothing to find it by.
     INSERT INTO ic_error (row_id, key, message)
@@ -140,7 +163,7 @@ BEGIN
            format('Last identifier: %s %L %s would have no identifier left; keep one', replace(r.unit_type::text, '_', ' '),
                   import.unit_name(r.unit_type, r.unit_id), public.get_external_idents(r.unit_type, r.unit_id))
       FROM ic_row AS r
-     WHERE r.unit_id IS NOT NULL
+     WHERE r.unit_id IS NOT NULL AND r.fix = 'existing'
        AND EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL AND g.new_value IS NULL)
        AND NOT EXISTS (SELECT 1 FROM public.external_ident AS ei
                         WHERE import.identifier_unit_type(ei) = r.unit_type AND import.identifier_unit_id(ei) = r.unit_id
@@ -154,7 +177,8 @@ BEGIN
     LOOP
         WITH ok AS (
             SELECT g.*, r.unit_type, r.unit_id FROM ic_given AS g JOIN ic_row AS r ON r.row_id = g.row_id
-             WHERE g.existing IS NOT NULL AND r.unit_id IS NOT NULL
+             WHERE g.existing IS NOT NULL AND g.new_value IS DISTINCT FROM g.existing
+               AND r.fix = 'existing' AND r.unit_id IS NOT NULL
                AND NOT EXISTS (SELECT 1 FROM ic_error AS e WHERE e.row_id = g.row_id)
         ), failing AS (
             SELECT o.row_id, o.code,
@@ -199,10 +223,12 @@ BEGIN
         UPDATE public.%1$I AS dt SET
             unit_type = r.unit_type::text,
             unit_id = r.unit_id,
+            -- An existing fix: each stored identifier it changes. An upload fix: each value it gives the file.
             changes = (SELECT jsonb_agg(jsonb_build_object('code', g.code, 'type_id', g.type_id,
                                                            'existing', g.existing, 'new', g.new_value)
                                         ORDER BY g.type_priority)
-                         FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.existing IS NOT NULL),
+                         FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.existing IS NOT NULL
+                          AND (r.fix = 'upload' OR g.new_value IS DISTINCT FROM g.existing)),
             operation = 'update',
             action = CASE WHEN e.errors IS NULL THEN 'use' ELSE 'skip' END::public.import_row_action_type,
             errors = COALESCE(dt.errors, '{}'::jsonb) || COALESCE(e.errors, '{}'::jsonb),

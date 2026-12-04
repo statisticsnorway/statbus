@@ -81,6 +81,7 @@ import {
 } from "@/hooks/use-swr-with-auth-refresh";
 import { statbusConfig } from "@/lib/statbus-config";
 import { ImportJobDetails } from "@/app/import/components/import-job-details";
+import { IdentifierCorrectionApplyPanel } from "@/components/import/identifier-correction-apply-panel";
 import {
   jobColumnPlanFetcher,
   hiddenDataColumns,
@@ -134,7 +135,7 @@ const jobFetcher = async (key: string): Promise<ImportJob> => {
   const [, slug] = key.split("/");
   const { data, error } = await client
     .from("import_job")
-    .select("*, import_definition(name), identifier_clash_count")
+    .select("*, import_definition(name, mode), identifier_clash_count, corrections_applied_job(id, slug), derived_from_job:derived_from_job_id(slug)")
     .eq("slug", slug)
     .single();
   if (error) {
@@ -463,6 +464,10 @@ export default function ImportJobDataPage() {
         canAnalyseAgain: canAnalyseImportJobAgain(job),
         identifierClashCount: job.identifier_clash_count ?? 0,
         heldBackCount: job.held_back_warning_row_count ?? 0,
+        mode: job.import_definition?.mode ?? null,
+        state: job.state ?? null,
+        derivedFromJobId: job.derived_from_job_id ?? null,
+        derivedFromJobSlug: job.derived_from_job?.slug ?? null,
       });
       return () => {
         setImportDownloadContext(null);
@@ -479,6 +484,10 @@ export default function ImportJobDataPage() {
       job?.changes_approved_at,
       job?.identifier_clash_count,
       job?.held_back_warning_row_count,
+      job?.import_definition?.mode,
+      job?.state,
+      job?.derived_from_job_id,
+      job?.derived_from_job?.slug,
       setImportDownloadContext,
     ],
     "ImportJobDataPage:downloadContext"
@@ -1390,6 +1399,10 @@ export default function ImportJobDataPage() {
         >
           <JobErrorDisplay error={job.error} totalRows={job.total_rows} />
         </div>
+      )}
+
+      {job?.import_definition?.mode === "identifier_correction" && job.state === "finished" && (
+        <IdentifierCorrectionApplyPanel job={job} />
       )}
 
       {!notReadyMessage && columns.length > 0 && (
