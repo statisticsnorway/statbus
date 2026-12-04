@@ -1,6 +1,7 @@
 # The upgrader pod as a small host
 
-Status: proposal for owner review (2026-12-04). Nothing here is built yet.
+Status: decided by the owner on 2026-12-04 (host pod; the UpgraderManager
+interface, below). Being built under 0wf7wx.
 Related: [one-upgrader inventory](one-upgrader-inventory.md),
 [registry-only release source](registry-only-release.md) (level 2, 4adjhc),
 [Kubernetes with Helm and Argo](kubernetes-helm-argo.md).
@@ -46,7 +47,7 @@ One pod, still called the upgrader, standing in for the server host.
 | Docker Compose applies the services | Git plus Argo or Flux applies them (Runtime) |
 | the maintenance file | the ConfigMap key (Runtime) |
 
-`sb install` stops the upgrader through the Host interface before it repairs:
+`sb install` stops the upgrader through the UpgraderManager interface before it repairs:
 systemd on a server, the supervisor in the pod. That is the same hard stop on
 both, so the "cooperative pause" and "separate repair job" options fall away.
 
@@ -67,7 +68,7 @@ by the checkout (as systemd is not upgraded by StatBus). Two candidates:
 - A tiny Go program in this repository, in the `statbus-upgrader` image,
   released with StatBus but expected to change rarely. It runs the child,
   restarts it on exit, forwards SIGTERM, and offers `stop`, `start`, `status`
-  on a local socket. `sb` calls it through Host as it calls systemctl.
+  on a local socket. `sb` calls it through UpgraderManager (below).
 - An off-the-shelf supervisor (s6-overlay). Mature, but its control verbs and
   restart semantics are another thing to map.
 
@@ -90,6 +91,24 @@ the stable frame, and the `./sb` they run comes from the checked-out version.
 The image is therefore tagged by its own version, not by the site's commit,
 and changes only when the frame changes, as a systemd unit file does.
 
+### How sb talks to the supervisor (owner decision 2026-12-04)
+
+`sb` manages the upgrader through one interface, UpgraderManager, with two
+implementations: systemd on a server (the systemctl, journalctl and loginctl
+calls sb makes today) and the pod's supervisor (its own verbs on its local
+control socket). Both sit in the same place, the upgrader's own host, so the
+pod needs no SSH and no second pod.
+
+The supervisor does not pretend to be systemd. A program answering as
+systemctl while it is not systemd would surprise whoever runs it in the
+pod (principle of least surprise), so the pod has no systemctl, journalctl
+or loginctl; an operator uses `./sb upgrader status|start|stop|logs`, as
+on a server. The interface's methods name what sb needs (install the
+unit, stop and wait, quiesce before a repair, start, state, logs), not
+systemd's verbs. Rejected: imitating systemd's commands in the pod (option
+A), and real systemd in the pod (privileged, refused by restricted
+clusters).
+
 ## What becomes identical
 
 | Today on the branch | With the host pod |
@@ -104,7 +123,7 @@ and changes only when the frame changes, as a systemd unit file does.
 
 ## What legitimately stays different
 
-These four are what Runtime and Host already abstract:
+These four are what Runtime and UpgraderManager abstract:
 
 - applying services: Docker Compose, or a Git push read by Argo or Flux;
 - the supervisor: systemd, or the pod's supervisor;
@@ -134,7 +153,7 @@ plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
 ## Cost
 
 - Rework of the pod model on the branch: the `statbus-upgrader` image and its supervisor,
-  the checkout volume in the chart, Host for the pod (stop, start, notify),
+  the checkout volume in the chart, UpgraderManager (stop, start, notify),
   and removal of the version content from the db image.
 - The upgrade logic proven on 2026-12-03 stays; its Kubernetes-only handover
   path shrinks to the server's.
@@ -146,7 +165,7 @@ plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
 
 1. Supervisor program and image, with its stop/start/status verbs and a unit
    test of restart and stop semantics.
-2. Host for the pod: `sb install` stops and starts the upgrader through it.
+2. UpgraderManager: `sb install` stops and starts the upgrader through it.
 3. Chart: the upgrader pod gets the `statbus-upgrader` image and the checkout volume;
    the db image loses the version content.
 4. First install in the pod: clone, verify the signature, fetch `sb`, run
