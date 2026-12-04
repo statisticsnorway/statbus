@@ -124,15 +124,24 @@ SELECT pg_temp.new_job('import_465_f', '2023-01-01', '2023-12-31', 'patch',
 (1 row)
 
 INSERT INTO public.import_465_f_upload (tax_ident, name, physical_address_part1) VALUES ('910000055', 'Unit f', 'Oslo 1');
+-- g: a new unit, a region column with an empty cell: the missing region is the row's warning.
+SELECT pg_temp.new_job('import_465_g', '2023-01-01', '2023-12-31', 'patch',
+       ARRAY['tax_ident', 'name', 'physical_address_part1', 'physical_region_code']);
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_465_g_upload (tax_ident, name, physical_address_part1, physical_region_code) VALUES ('910000063', 'Unit g', 'Oslo 2', '');
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
-\echo "465.2 every job finishes; only e is refused, naming the country"
-"465.2 every job finishes; only e is refused, naming the country"
+\echo "465.2 every job finishes; only e is refused, naming the country; only g, whose file has a region column, warns of its missing region"
+"465.2 every job finishes; only e is refused, naming the country; only g, whose file has a region column, warns of its missing region"
 SELECT slug, state, imported_rows, error IS NOT NULL AS has_job_error
-  FROM public.import_job WHERE slug ~ '^import_465_[a-f]$' ORDER BY slug;
+  FROM public.import_job WHERE slug ~ '^import_465_[a-g]$' ORDER BY slug;
      slug     |  state   | imported_rows | has_job_error 
 --------------+----------+---------------+---------------
  import_465_a | finished |             1 | f
@@ -141,7 +150,8 @@ SELECT slug, state, imported_rows, error IS NOT NULL AS has_job_error
  import_465_d | finished |             1 | f
  import_465_e | finished |             0 | f
  import_465_f | finished |             1 | f
-(6 rows)
+ import_465_g | finished |             1 | f
+(7 rows)
 
 SELECT 'a' AS job, state, errors - 'context' AS errors, warnings FROM public.import_465_a_data
 UNION ALL SELECT 'b', state, errors - 'context', warnings FROM public.import_465_b_data
@@ -149,16 +159,18 @@ UNION ALL SELECT 'c', state, errors - 'context', warnings FROM public.import_465
 UNION ALL SELECT 'd', state, errors - 'context', warnings FROM public.import_465_d_data
 UNION ALL SELECT 'e', state, errors - 'context', warnings FROM public.import_465_e_data
 UNION ALL SELECT 'f', state, errors - 'context', warnings FROM public.import_465_f_data
+UNION ALL SELECT 'g', state, errors - 'context', warnings FROM public.import_465_g_data
 ORDER BY job;
  job |   state   |                                                                                      errors                                                                                       |                             warnings                              
 -----+-----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------------------------------------------
- a   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr", "physical_region_code_raw": null}
- b   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr", "physical_region_code_raw": null}
- c   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr", "physical_region_code_raw": null}
- d   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr", "physical_region_code_raw": null}
+ a   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr"}
+ b   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr"}
+ c   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr"}
+ d   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr"}
  e   | error     | {"physical_country_iso_2_raw": "The country can't be emptied: give physical_country_iso_2 or physical_region_code, or empty every column of the physical location to remove it."} | {"data_source_code_raw": "nlr"}
- f   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr", "physical_region_code_raw": null}
-(6 rows)
+ f   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr"}
+ g   | processed | {}                                                                                                                                                                                | {"data_source_code_raw": "nlr", "physical_region_code_raw": null}
+(7 rows)
 
 \echo "465.3 a new year or a new unit takes NO; a stored year keeps AT; e is unchanged"
 "465.3 a new year or a new unit takes NO; a stored year keeps AT; e is unchanged"
@@ -175,6 +187,7 @@ SELECT * FROM pg_temp.physical_location;
  910000039 | [2024-01-01,2025-01-01) | Wien 1        | AT
  910000047 | [2024-01-01,2025-01-01) | Wien 1        | AT
  910000055 | [2023-01-01,2024-01-01) | Oslo 1        | NO
-(10 rows)
+ 910000063 | [2023-01-01,2024-01-01) | Oslo 2        | NO
+(11 rows)
 
 ROLLBACK;

@@ -80,17 +80,22 @@ INSERT INTO public.import_465_e_upload (tax_ident, name, physical_address_part1,
 SELECT pg_temp.new_job('import_465_f', '2023-01-01', '2023-12-31', 'patch',
        ARRAY['tax_ident', 'name', 'physical_address_part1']);
 INSERT INTO public.import_465_f_upload (tax_ident, name, physical_address_part1) VALUES ('910000055', 'Unit f', 'Oslo 1');
+-- g: a new unit, a region column with an empty cell: the missing region is the row's warning.
+SELECT pg_temp.new_job('import_465_g', '2023-01-01', '2023-12-31', 'patch',
+       ARRAY['tax_ident', 'name', 'physical_address_part1', 'physical_region_code']);
+INSERT INTO public.import_465_g_upload (tax_ident, name, physical_address_part1, physical_region_code) VALUES ('910000063', 'Unit g', 'Oslo 2', '');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "465.2 every job finishes; only e is refused, naming the country"
+\echo "465.2 every job finishes; only e is refused, naming the country; only g, whose file has a region column, warns of its missing region"
 SELECT slug, state, imported_rows, error IS NOT NULL AS has_job_error
-  FROM public.import_job WHERE slug ~ '^import_465_[a-f]$' ORDER BY slug;
+  FROM public.import_job WHERE slug ~ '^import_465_[a-g]$' ORDER BY slug;
 SELECT 'a' AS job, state, errors - 'context' AS errors, warnings FROM public.import_465_a_data
 UNION ALL SELECT 'b', state, errors - 'context', warnings FROM public.import_465_b_data
 UNION ALL SELECT 'c', state, errors - 'context', warnings FROM public.import_465_c_data
 UNION ALL SELECT 'd', state, errors - 'context', warnings FROM public.import_465_d_data
 UNION ALL SELECT 'e', state, errors - 'context', warnings FROM public.import_465_e_data
 UNION ALL SELECT 'f', state, errors - 'context', warnings FROM public.import_465_f_data
+UNION ALL SELECT 'g', state, errors - 'context', warnings FROM public.import_465_g_data
 ORDER BY job;
 
 \echo "465.3 a new year or a new unit takes NO; a stored year keeps AT; e is unchanged"

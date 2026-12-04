@@ -127,8 +127,9 @@ BEGIN
             -- lives on the field that is actually missing — the region. Country defaulting
             -- itself is silent (regions exist only in the domestic country, so when a region
             -- is supplied the country is implied; when neither is supplied the country
-            -- defaults silently and the missing-region warning surfaces below).
-            (dt.physical_region_code_raw IS NULL AND (
+            -- defaults silently and the missing-region warning surfaces below). A file without a
+            -- region column shows no region, so it has no missing-region warning (tgy816).
+            (%3$L::boolean AND dt.physical_region_code_raw IS NULL AND (
                 (l.resolved_physical_country_id IS NOT DISTINCT FROM %1$L AND l.resolved_physical_country_id IS NOT NULL)
                 OR (NULLIF(dt.physical_country_iso_2_raw, '') IS NULL AND %2$s)
             )) OR
@@ -137,12 +138,13 @@ BEGIN
             (dt.latitude_raw IS NOT NULL AND l.latitude_error_msg IS NOT NULL) OR
             (dt.longitude_raw IS NOT NULL AND l.longitude_error_msg IS NOT NULL) OR
             (dt.altitude_raw IS NOT NULL AND l.altitude_error_msg IS NOT NULL)
-        $$, v_default_country_id, v_address_present_condition_sql);
+        $$, v_default_country_id, v_address_present_condition_sql,
+            'physical_region_code_raw' = ANY (import.listed_raw_columns(v_job)) /* %3$L: the file has a region column */);
 
         v_warnings_json_expr_sql := format($$
             CASE
                 WHEN dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL THEN jsonb_build_object('physical_region_code_raw', dt.physical_region_code_raw)  -- Invalid region code
-                WHEN dt.physical_region_code_raw IS NULL AND (
+                WHEN %3$L::boolean AND dt.physical_region_code_raw IS NULL AND (
                        (l.resolved_physical_country_id IS NOT DISTINCT FROM %1$L AND l.resolved_physical_country_id IS NOT NULL)
                        OR (NULLIF(dt.physical_country_iso_2_raw, '') IS NULL AND %2$s)
                      ) THEN jsonb_build_object('physical_region_code_raw', NULL)  -- Missing region for domestic country (resolved or defaulted)
@@ -155,7 +157,8 @@ BEGIN
             CASE WHEN dt.latitude_raw IS NOT NULL AND l.latitude_error_msg IS NOT NULL THEN jsonb_build_object('latitude_raw', dt.latitude_raw) ELSE '{}'::jsonb END ||
             CASE WHEN dt.longitude_raw IS NOT NULL AND l.longitude_error_msg IS NOT NULL THEN jsonb_build_object('longitude_raw', dt.longitude_raw) ELSE '{}'::jsonb END ||
             CASE WHEN dt.altitude_raw IS NOT NULL AND l.altitude_error_msg IS NOT NULL THEN jsonb_build_object('altitude_raw', dt.altitude_raw) ELSE '{}'::jsonb END
-        $$, v_default_country_id, v_address_present_condition_sql);
+        $$, v_default_country_id, v_address_present_condition_sql,
+            'physical_region_code_raw' = ANY (import.listed_raw_columns(v_job)) /* %3$L: the file has a region column */);
 
         -- Coordinate error expressions for physical location
         v_coord_cast_error_json_expr_sql := $$
