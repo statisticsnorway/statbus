@@ -46,7 +46,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 - [ ] ~~Clean ship: no code, chart value, workflow step or doc for the replaced model remains: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade, and the pause/job install options; grep for each finds only history~~ (not relevant: Reworded as check 9: pause/job were design options, never implemented, snail, 2026-12-04)
 - [ ] Design docs describe only the host-pod model: k8s-host-pod.md is the reference, and kubernetes-helm-argo.md, one-upgrader-inventory.md, registry-only-release.md, test/k8s/README.md and doc/kubernetes-install.md are updated or point to it
 - [ ] Clean ship: nothing the replaced model needed remains in code, chart, workflows or docs: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade; a grep for each finds only history
-- [ ] [Owner] The owner's answer to A (pod speaks systemd's interface through systemctl/journalctl/loginctl shims, sb unchanged) or B (sb calls the supervisor through Host) is recorded in k8s-host-pod.md; the chart checkout volume, first start and sb install in the pod are built only after it
+- [x] [Owner] The owner's answer to A (pod speaks systemd's interface through systemctl/journalctl/loginctl shims, sb unchanged) or B (sb calls the supervisor through Host) is recorded in k8s-host-pod.md; the chart checkout volume, first start and sb install in the pod are built only after it
 
 ## Questions
 - 2026-12-04T19:14 question 1 by snail to jhf (check 10):
@@ -60,6 +60,7 @@ Coordination: report to hibiscus (cross-swarm DM) when 0wf7wx milestones land an
 
 2026-12-04 18:15 snail: local, unpushed commits: 99c5795b7 (Host collapse, A built before the owner answered), 5b8d42761 (proto-upgrade deleted), 63047774d (db image master's again, rsync --super). Gate fixes: compose authority inventory back to master's service.go sites plus supervisor spawn. Paused on the owner's A/B answer: chart checkout volume, first start in the pod, sb install in the pod. Known follow-up: the pod now runs ./sb config generate during upgrades (server parity); a version's new .env keys reach the other pods only after sb k8s seal.
 Constraint (moved from Principle): no servers run while the owner travels; nothing builds before the owner's go.
+check 10: Owner answered in console 2026-12-04 18:28: B, by least surprise (a fake systemd looks like the real thing but is not); name like Upgrader or ManageUpgrader. Recorded in doc/design/k8s-host-pod.md (b2ad082f9); interface UpgraderManager.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
