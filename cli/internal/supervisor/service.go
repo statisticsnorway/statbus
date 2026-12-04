@@ -31,10 +31,9 @@ const (
 	ResultStartLimitHit = "start-limit-hit"
 )
 
-// ErrMasked, ErrStartLimit: a start the unit's state refuses, with systemctl's
-// wording.
+// ErrHeld, ErrStartLimit: a start the unit's state refuses.
 var (
-	ErrMasked     = errors.New("unit is masked")
+	ErrHeld       = errors.New("unit is held")
 	ErrStartLimit = errors.New("start of the service was attempted too often")
 )
 
@@ -58,7 +57,7 @@ type Service struct {
 	state     string
 	sub       string
 	result    string
-	masked    bool
+	held      bool
 	nRestarts int
 	starts    []time.Time
 	mainPID   int
@@ -134,9 +133,9 @@ func (s *Service) Props() Props {
 // start resets NRestarts, as systemd's does.
 func (s *Service) Start(noBlock bool) error {
 	s.mu.Lock()
-	if s.masked {
+	if s.held {
 		s.mu.Unlock()
-		return ErrMasked
+		return ErrHeld
 	}
 	if s.running {
 		settled := s.settled
@@ -214,20 +213,20 @@ func (s *Service) Kill(sig syscall.Signal) error {
 	return nil
 }
 
-// SetMasked masks or unmasks the unit (runtime only: the supervisor's own
-// restart, like a reboot, clears it). A masked unit does not start, by
-// request or by its restart policy.
-func (s *Service) SetMasked(on bool) {
+// SetHeld holds or releases the unit (in memory only: the pod's restart
+// clears it, as a reboot clears a server's runtime mask). A held unit does
+// not start, by request or by its restart policy.
+func (s *Service) SetHeld(on bool) {
 	s.mu.Lock()
-	s.masked = on
+	s.held = on
 	s.mu.Unlock()
 }
 
-// Masked reports the mask.
-func (s *Service) Masked() bool {
+// Held reports the hold.
+func (s *Service) Held() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.masked
+	return s.held
 }
 
 // ResetFailed leaves the failed state, clears the start-limit history and
@@ -366,16 +365,16 @@ func (s *Service) loop() {
 		clean := result == ResultSuccess
 		restart := u.RestartForceExitStatus[code] && sig == 0 ||
 			(u.Restart == "always" || u.Restart == "on-failure" && !clean) && !(sig == 0 && u.RestartPreventExitStatus[code])
-		if !restart || s.masked {
+		if !restart || s.held {
 			if clean {
 				s.setState(StateInactive, "dead", result)
 			} else {
 				s.setState(StateFailed, "failed", result)
 				s.logf("Failed with result '%s'.", result)
 			}
-			if restart && s.masked {
+			if restart && s.held {
 				s.setState(StateFailed, "failed", result)
-				s.logf("Not restarting: the unit is masked.")
+				s.logf("Not restarting: the unit is held.")
 			}
 			s.mu.Unlock()
 			return
@@ -398,10 +397,10 @@ func (s *Service) loop() {
 			return
 		}
 		s.mu.Lock()
-		if s.masked {
+		if s.held {
 			s.setState(StateFailed, "failed", result)
 			s.mu.Unlock()
-			s.logf("Not restarting: the unit is masked.")
+			s.logf("Not restarting: the unit is held.")
 			return
 		}
 		s.mu.Unlock()
