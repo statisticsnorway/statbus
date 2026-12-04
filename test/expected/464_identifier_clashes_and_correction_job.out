@@ -182,8 +182,8 @@ INSERT INTO public.import_464_fix_upload (failed_row, unit_type, name, stat_iden
 CALL worker.process_tasks(p_queue => 'import');
 NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 SELECT row_id, action, errors FROM public.import_464_fix_data ORDER BY row_id;
- row_id | action |                                                               errors                                                               
---------+--------+------------------------------------------------------------------------------------------------------------------------------------
+ row_id | action |                                                                                         errors                                                                                         
+--------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
       1 | use    | {}
       2 | use    | {}
       3 | use    | {}
@@ -192,7 +192,7 @@ SELECT row_id, action, errors FROM public.import_464_fix_data ORDER BY row_id;
       6 | skip   | {"notes": "Write why the identifier changes: the note is kept on the unit"}
       7 | skip   | {"tax_ident_existing": "No unit has tax_ident 464000099"}
       8 | skip   | {"unit_type": "The identifiers name legal unit GAMMA AS, but unit_type says establishment"}
-      9 | skip   | {"tax_ident": "tax_ident 464000006 belongs to legal unit ZETA AS NEW NAME (id 6); to move it, correct that unit in this file too"}
+      9 | skip   | {"tax_ident": "tax_ident 464000006 belongs to legal unit ZETA AS NEW NAME {\"tax_ident\": \"464000006\", \"stat_ident\": \"S-ZETA\"}; to move it, correct that unit in this file too"}
 (9 rows)
 
 SELECT * FROM pg_temp.idents();

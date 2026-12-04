@@ -917,7 +917,7 @@ BEGIN
                         '{}'::jsonb
                     ) ||
                     -- A row whose identifiers point at different legal units says, on each identifier, what each
-                    -- identifier in the row resolves to: its value and the unit's name and id, its own first
+                    -- identifier in the row resolves to: its value and the unit's name and identifiers, its own first
                     -- (88xdxv). Only conflicting rows reach the lookup.
                     COALESCE(
                         (SELECT jsonb_object_agg(c.code, (
@@ -925,7 +925,7 @@ BEGIN
                                 tui.ident_type_code || ' ' || tui.ident_value || ' is legal unit ' ||
                                 COALESCE((SELECT u.name FROM public.legal_unit AS u WHERE u.id = tui.resolved_lu_id
                                           ORDER BY u.valid_from DESC LIMIT 1), '?') ||
-                                ' (id ' || tui.resolved_lu_id || ')',
+                                ' ' || public.get_external_idents('legal_unit', tui.resolved_lu_id)::text,
                                 '; ' ORDER BY (tui.source_ident_code = c.code) DESC, tui.ident_type_code)
                             FROM temp_unpivoted_idents AS tui
                             WHERE tui.data_row_id = obe.data_row_id
@@ -936,7 +936,7 @@ BEGIN
                         '{}'::jsonb
                     ) ||
                     -- A row whose identifiers point at different establishments says, on each identifier, what each
-                    -- identifier in the row resolves to: its value and the unit's name and id, its own first
+                    -- identifier in the row resolves to: its value and the unit's name and identifiers, its own first
                     -- (88xdxv). Only conflicting rows reach the lookup.
                     COALESCE(
                         (SELECT jsonb_object_agg(c.code, (
@@ -944,7 +944,7 @@ BEGIN
                                 tui.ident_type_code || ' ' || tui.ident_value || ' is establishment ' ||
                                 COALESCE((SELECT u.name FROM public.establishment AS u WHERE u.id = tui.resolved_est_id
                                           ORDER BY u.valid_from DESC LIMIT 1), '?') ||
-                                ' (id ' || tui.resolved_est_id || ')',
+                                ' ' || public.get_external_idents('establishment', tui.resolved_est_id)::text,
                                 '; ' ORDER BY (tui.source_ident_code = c.code) DESC, tui.ident_type_code)
                             FROM temp_unpivoted_idents AS tui
                             WHERE tui.data_row_id = obe.data_row_id
