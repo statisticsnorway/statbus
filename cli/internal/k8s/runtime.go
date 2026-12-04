@@ -182,17 +182,22 @@ func (g *GitRuntime) resolveConfigDigest(ref string) (string, error) {
 }
 
 // SnapshotData copies pgdata/ (the data volume mounted in this pod) into
-// dest with rsync, the database stopped; the pod runs as the files' owner,
-// so no ownership hand-over follows. It returns rsync's output with --stats.
+// dest with rsync, the database stopped. pgdata/ belongs to postgres (uid
+// 999) and the pod runs as statbus (uid 1000), so rsync copies with
+// --super: the statbus-upgrader image gives its rsync the file
+// capabilities chown, dac_override and fowner (cli/Dockerfile.upgrader),
+// the pod's counterpart of the server's root helper container. Owners are
+// kept by number. It returns rsync's output with --stats.
 func (g *GitRuntime) SnapshotData(out io.Writer, dest, _ string) (string, error) {
-	return runRsync(out, 10*time.Minute, "-a", "--delete", "--stats", g.PGDataDir()+"/", dest+"/")
+	return runRsync(out, 10*time.Minute, "-a", "--super", "--numeric-ids", "--delete", "--stats", g.PGDataDir()+"/", dest+"/")
 }
 
 // RestoreData makes pgdata/ equal to source with rsync, leaving out the
-// operator configuration snapshot. statbus-tmp/ (the marker) sits beside
-// pgdata/ and is not touched.
+// operator configuration snapshot, as postgres's files (--super, as
+// SnapshotData). statbus-tmp/ (the marker) sits beside pgdata/ and is not
+// touched.
 func (g *GitRuntime) RestoreData(out io.Writer, source string) error {
-	_, err := runRsync(out, upgrade.RestoreDBTimeout, "-a", "--delete", "--exclude=/"+upgrade.OperatorConfigSnapshotDir+"/", source+"/", g.PGDataDir()+"/")
+	_, err := runRsync(out, upgrade.RestoreDBTimeout, "-a", "--super", "--numeric-ids", "--delete", "--exclude=/"+upgrade.OperatorConfigSnapshotDir+"/", source+"/", g.PGDataDir()+"/")
 	return err
 }
 

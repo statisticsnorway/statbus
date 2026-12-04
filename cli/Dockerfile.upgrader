@@ -18,23 +18,32 @@
 # Local build:
 #   docker build -f cli/Dockerfile.upgrader -t statbus-upgrader:test ./cli
 
-FROM golang:1.25.5 AS build
+# The Go stage runs on the build host and cross-compiles, so a multi-arch
+# build emulates only the apt step of the final stage.
+FROM --platform=$BUILDPLATFORM golang:1.25.5 AS build
+ARG TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . ./
 RUN --mount=type=cache,id=go-build-upgrader,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /statbus-upgrader ./statbus-upgrader
+    CGO_ENABLED=0 GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" -o /statbus-upgrader ./statbus-upgrader
 
 FROM ubuntu:24.04
 ARG postgresql_major=18
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl gnupg git openssh-client rsync tar zstd iproute2 \
+      ca-certificates curl gnupg git openssh-client rsync tar zstd iproute2 libcap2-bin \
     && install -d /usr/share/postgresql-common/pgdg \
     && curl -fsSL --retry 3 -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update && apt-get install -y --no-install-recommends postgresql-client-${postgresql_major} \
     && rm -rf /var/lib/apt/lists/*
+
+# rsync copies pgdata/ (postgres, uid 999) to the snapshot volume and back
+# as statbus with --super (cli/internal/k8s runtime.go SnapshotData): these
+# file capabilities stand in for the server's root helper container, and
+# for nothing else in the pod.
+RUN setcap cap_chown,cap_dac_override,cap_fowner+ep /usr/bin/rsync
 
 # statbus is uid 1000 in every image version, so files on the home volume
 # keep one owner (the base image's ubuntu user, also 1000, goes).
