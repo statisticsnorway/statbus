@@ -101,18 +101,3 @@ A node restart during an upgrade step, and the upgrader pod killed during
 the snapshot or the restore copy (its resume repeats the copy; the
 scenario is not written yet).
 
-## Server prototype of the same sequence
-
-`sb proto-upgrade <commit>` (hidden, `cli/internal/protoupgrade`, a
-PROTOTYPE) runs the same steps and marker on a Compose server, with
-`docker compose stop`/`up` as "apply desired state" and sb's binary swap
-plus exit 42 as the handover. The real `sb upgrade service` never calls it.
-Run on the manual box (`ops/manual-box.sh`) under a transient unit:
-`systemd-run --user --unit=statbus-proto-upgrade -p WorkingDirectory=$HOME/statbus
--p Restart=on-failure -p RestartForceExitStatus=42 -p SuccessExitStatus=42
-$HOME/statbus/sb proto-upgrade <commit>`.
-
-Results on the manual box (Ubuntu 26.04, setup.sh then install.sh
---commit a5978195), 2026-12-02: a5978195 -> c5c1caa4 PASS (1 min); the
-new ./sb killed (SIGKILL) at db-up right after the handover, systemd
-restarted it, it resumed and finished, data kept, site 200.
