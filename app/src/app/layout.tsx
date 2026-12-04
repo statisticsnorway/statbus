@@ -15,6 +15,7 @@ import { JotaiAppProvider } from '@/atoms/JotaiAppProvider';
 import { DebugInspector } from '@/components/dev/DebugInspector';
 import { headers } from "next/headers";
 import type { StatbusConfig } from "@/lib/statbus-config";
+import { DEV_PERFORMANCE_MEASURE_GUARD } from "@/lib/dev-performance-measure-guard";
 
 // Force dynamic rendering — layout injects window.__STATBUS_CONFIG__ from
 // process.env at request time. Without this, Next.js caches the HTML shell
@@ -65,6 +66,9 @@ export default async function RootLayout({
   return (
     <html lang="en" className="h-full bg-white">
       <head>
+        {process.env.NODE_ENV === "development" && (
+          <script dangerouslySetInnerHTML={{ __html: DEV_PERFORMANCE_MEASURE_GUARD }} />
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `window.__STATBUS_CONFIG__=${JSON.stringify(config)}`,
