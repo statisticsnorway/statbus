@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 
-	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -42,13 +42,25 @@ func useKubernetesRuntime(d *upgrade.Service) (*k8s.Upgrade, error) {
 	return u, nil
 }
 
-// runK8sInstall is sb install in the upgrader pod: the operator's deliberate
-// repair. An upgrade recorded on the data volume (a park, a held-closed
-// rollback) goes through the same crash recovery a server's sb install runs,
-// on the pod's runtime and host. A first install in the pod is S3.7's other
-// half; today the upgrader pod's start does it.
+// runK8sInstall is sb install in the upgrader pod, the pod's counterpart of
+// a server's install on its checkout (~/statbus with its ./sb): the first
+// install on the pod's first start, and the operator's repair after it.
+//
+//  1. An upgrade recorded in the marker goes through the same crash recovery
+//     a server's install runs; it quiesces the upgrader through
+//     UpgraderManager first.
+//  2. Under the lifecycle lock: the upgrader is stopped, the checkout's HEAD
+//     must verify against a trusted signer of .env.config, the database runs
+//     at the checkout's version (a Recreate start commits the version and
+//     its chart to the site repository), migrations and .users.yml apply,
+//     a stale read-only window is lifted, the serving services start, and
+//     the upgrader's unit is installed and enabled.
+//  3. The upgrader starts after the lock is released.
 func runK8sInstall() error {
-	projDir := config.ProjectDir()
+	projDir, err := installProjectDir()
+	if err != nil {
+		return err
+	}
 	flag, err := upgrade.ReadFlagFile(projDir)
 	if err != nil {
 		return fmt.Errorf("read the upgrade marker: %w", err)
@@ -59,23 +71,64 @@ func runK8sInstall() error {
 			return err
 		}
 	}
-	// As a server's install ends: no upgrade owns the site now, so a
-	// read-only window still on is residue (STATBUS-209 ARM A), and the
-	// serving services run at the site's version.
+
+	lock, err := upgrade.AcquireLifecycleFlag(projDir, "operator:install")
+	if err != nil {
+		return err
+	}
+	defer func() { upgrade.ReleaseInstallFlag(lock) }()
+	instance := serviceInstance(projDir)
+	if instance == "" {
+		return fmt.Errorf("could not determine the upgrader's unit name (USER is unset)")
+	}
+	if upgraderUnitActive(instance) {
+		if err := stopUpgraderUnitAndWait(instance); err != nil {
+			return err
+		}
+	}
+	if !checkSignersDone(projDir) {
+		return fmt.Errorf("the checkout's HEAD does not verify against a trusted signer in .env.config (UPGRADE_TRUSTED_SIGNER_*); add the release signer on the workstation (./sb upgrade trust-key add <github-user>), then ./sb k8s seal and apply")
+	}
+
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true, version, commit)
 	defer svc.Close()
-	if _, err := useKubernetesRuntime(svc); err != nil {
+	u, err := useKubernetesRuntime(svc)
+	if err != nil {
 		return err
+	}
+	fmt.Println("Starting the database at this version ...")
+	if err := svc.EnsureDBUp(ctx); err != nil {
+		return fmt.Errorf("start the database: %w", err)
+	}
+	fmt.Println("Applying migrations ...")
+	if err := u.Migrate(); err != nil {
+		return fmt.Errorf("migrate up: %w", err)
+	}
+	if _, err := os.Stat(filepath.Join(projDir, ".users.yml")); err == nil {
+		if err := applyUsersYML(projDir); err != nil {
+			return fmt.Errorf("users create: %w", err)
+		}
 	}
 	if err := svc.LoadConfigAndConnect(ctx); err != nil {
 		return fmt.Errorf("connect to the database: %w", err)
 	}
+	// As a server's install ends: no upgrade owns the site now, so a
+	// read-only window still on is residue (STATBUS-209 ARM A).
 	svc.ClearStaleReadOnlyWindowIfUnowned(ctx)
 	fmt.Println("Starting the serving services ...")
 	if err := svc.StartServingServices(ctx); err != nil {
 		return fmt.Errorf("start the serving services: %w", err)
 	}
-	fmt.Println("Starting the serving services ... ok")
+	fmt.Println("Installing the upgrader ...")
+	if _, err := installUpgraderUnit(projDir, true, false); err != nil {
+		return err
+	}
+	upgrade.ReleaseInstallFlag(lock)
+	lock = nil
+	if err := submitUpgraderAction(instance, "start", true); err != nil {
+		return err
+	}
+	fmt.Println("Installed: the site runs this version and the upgrader is starting.")
 	return nil
 }

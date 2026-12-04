@@ -1,4 +1,4 @@
-package k8s
+package registry
 
 import (
 	"archive/tar"

@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
-	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"io"
 	"net"
 	"net/http"
@@ -17,6 +15,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
+	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/registry"
 
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -52,7 +54,7 @@ func (g *GitRuntime) imageExists(ref string) (bool, error) {
 	if g.ImageExists != nil {
 		return g.ImageExists(ref)
 	}
-	return ImageExists(ref)
+	return registry.ImageExists(ref)
 }
 
 // ImagesPublished reports whether every image of version tag is in the
@@ -178,7 +180,7 @@ func (g *GitRuntime) resolveConfigDigest(ref string) (string, error) {
 	if g.ImageConfigDigest != nil {
 		return g.ImageConfigDigest(ref)
 	}
-	return ImageConfigDigest(ref, goruntime.GOARCH)
+	return registry.ImageConfigDigest(ref, goruntime.GOARCH)
 }
 
 // SnapshotData copies pgdata/ (the data volume mounted in this pod) into
@@ -194,8 +196,7 @@ func (g *GitRuntime) SnapshotData(out io.Writer, dest, _ string) (string, error)
 
 // RestoreData makes pgdata/ equal to source with rsync, leaving out the
 // operator configuration snapshot, as postgres's files (--super, as
-// SnapshotData). statbus-tmp/ (the marker) sits beside pgdata/ and is not
-// touched.
+// SnapshotData).
 func (g *GitRuntime) RestoreData(out io.Writer, source string) error {
 	_, err := runRsync(out, upgrade.RestoreDBTimeout, "-a", "--super", "--numeric-ids", "--delete", "--exclude=/"+upgrade.OperatorConfigSnapshotDir+"/", source+"/", g.PGDataDir()+"/")
 	return err
@@ -222,10 +223,10 @@ func (g *GitRuntime) InspectServicesCommand() string {
 	return "kubectl -n " + g.Namespace + " get deployments,statefulsets,pods"
 }
 
-// InstallCommand is sb install in the upgrader pod, which runs the same
-// crash recovery as on a server against the pod's runtime.
+// InstallCommand is ./sb install in the upgrader pod's checkout, which runs
+// the same crash recovery as on a server against the pod's runtime.
 func (g *GitRuntime) InstallCommand() string {
-	return "kubectl -n " + g.Namespace + " exec deploy/upgrader -- sb install"
+	return "kubectl -n " + g.Namespace + " exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb install'"
 }
 
 // PostgRESTHealthURL is auth_status on the rest Service, the address the
@@ -358,14 +359,14 @@ func (g *GitRuntime) SetMaintenance(on bool, _ string) error {
 	return nil
 }
 
-// DataPaths are the data volume's pgdata/ and the snapshot volume, both
-// mounted into the upgrader pod.
 // StorageRoot is the db's data volume as mounted in this pod; images live
 // on the nodes, which the cluster manages.
 func (g *GitRuntime) StorageRoot(context.Context) (string, error) {
 	return g.DataDir, nil
 }
 
+// DataPaths are the data volume's pgdata/ and the snapshot volume, both
+// mounted into the upgrader pod.
 func (g *GitRuntime) DataPaths() (pgdata, snapshots string) {
 	return g.PGDataDir(), g.snapshotRoot()
 }
@@ -695,7 +696,7 @@ func podState(svc string, p pod, resolve func(ref string) (string, error)) upgra
 			s.State = "running"
 		}
 		if digest := immutableImageID(cs.ImageID); digest != "" {
-			imageID, resolveErr = resolve(repository(image) + "@" + digest)
+			imageID, resolveErr = resolve(registry.Repository(image) + "@" + digest)
 		}
 	}
 	s.Image, s.ImageID = image, imageID
@@ -749,5 +750,5 @@ func (g *GitRuntime) KilledForMemory(_ context.Context, service string) (upgrade
 // sbPath for this pod's architecture, as a server takes it with docker
 // create and docker cp (ExtractImageFile).
 func (g *GitRuntime) ProcureSb(short, _ string, sbPath string) error {
-	return ExtractImageFile(fmt.Sprintf("%s/statbus-sb:%s", g.Registry, short), goruntime.GOARCH, "sb", sbPath)
+	return registry.ExtractImageFile(fmt.Sprintf("%s/statbus-sb:%s", g.Registry, short), goruntime.GOARCH, "sb", sbPath)
 }

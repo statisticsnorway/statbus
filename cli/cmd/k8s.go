@@ -158,10 +158,10 @@ func envOr(key, def string) string {
 }
 
 // k8sUpgrader builds the upgrader as the upgrader pod runs it: project
-// directory /statbus (its tmp/ is the data volume's statbus-tmp/, holding the
-// upgrade marker), the data volume at --data-dir, snapshots under $HOME as on
-// a server, the site repository from the pod's environment, the target's
-// chart fetched from the StatBus repository.
+// directory the checkout ~/statbus on the home volume (its tmp/ holds the
+// upgrade marker, as on a server), the data volume at k8sUpgradeDataDir,
+// snapshots under $HOME as on a server, the site repository from the pod's
+// environment, the target's chart fetched from the StatBus repository.
 func k8sUpgrader() (*k8s.Upgrade, error) {
 	kube, err := k8s.InCluster()
 	if err != nil {

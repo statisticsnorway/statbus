@@ -29,8 +29,8 @@ type Upgrade struct {
 	RepoDir   string // working clone
 	GitOps    GitOps
 	Images    func(version string) []string // every image ref a version runs
-	ProjDir   string                        // /statbus: holds tmp/ (the marker) and migrations
-	DataDir   string                        // the data volume: pgdata/ and statbus-tmp/
+	ProjDir   string                        // the checkout ~/statbus: tmp/ (the marker), migrations
+	DataDir   string                        // the data volume: pgdata/
 	Home      string                        // $HOME: snapshots at upgrade.SnapshotRoot(Home)
 	Maint     Maintenance
 	Timeout   time.Duration
