@@ -4,7 +4,7 @@ title: "Fault fleet runs only scenarios whose inputs changed since a passing RC"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["fleet-subset"]
+assignee: ["chipmunk"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzya"
