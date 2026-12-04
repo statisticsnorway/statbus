@@ -151,4 +151,44 @@ plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
    the db image loses the version content.
 4. First install in the pod: clone, verify the signature, fetch `sb`, run
    `./sb install` (replaces the bridge first-install step).
-5. Walk each gate by hand on one box, then the counted runs.
+5. Delete what the replaced model needed, in the same series (below).
+6. Walk each gate by hand on one box, then the counted runs.
+7. One installer and platform selection (0c9xx0, below), then the server
+   ladder at the frozen tip.
+
+## Clean ship
+
+The branch moves to this model completely. No compatibility path, flag or
+fallback keeps the image-carried version alive. Deleted in the same series:
+
+- the bridge first-install step;
+- the pod-specific version-change handover in `cli/internal/upgrade`;
+- the `sb`, migrations, seed data and chart copies in `postgres/Dockerfile`
+  and their build contexts in `images.yaml`;
+- the hidden `sb proto-upgrade` command and `cli/internal/protoupgrade`;
+- descriptions of the old model in the other design notes, `test/k8s/README.md`
+  and `doc/kubernetes-install.md`, which point here instead.
+
+## One installer and platform selection (0c9xx0)
+
+`install.sh` is the one installer for both platforms. `--server` installs on
+the host it runs on. `--k8s` runs from a workstation with `kubectl` and drives
+`sb install --k8s`, which seals, applies, grants and waits until the
+`statbus-upgrader` pod reports installed. Without a flag it asks. On first
+start the `statbus-upgrader` image runs the same fresh/rescue path.
+
+Each `sb` verb that means the same on both platforms is one command. The
+platform is chosen by separate blocks that snap together:
+
+- **auto mode**: detection reads the environment and names the platform, or
+  stops clearly when the evidence is ambiguous;
+- **forced mode**: `--server` or `--k8s` names it, taken as stated, and
+  detection does not run, even where the environment contradicts it;
+- **`sb platform`** prints what detection finds, its evidence, and whether a
+  flag overrode it.
+
+Forced mode exists for testing as much as for operators: tests declare the
+platform, including combinations that never occur naturally (`--server` in a
+pod, `--k8s` on a server), and assert that path's own clear failure. `sb k8s`
+keeps only cluster wiring with no server counterpart: seal, apply, render,
+grants.
