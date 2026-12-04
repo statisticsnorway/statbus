@@ -3,11 +3,9 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/config"
@@ -726,7 +724,9 @@ func shouldRestartAfterFailedRecovery(parked bool, parkStateReadErr error) bool 
 // All errors are logged + swallowed — recovery itself is the load-bearing
 // path; systemd plumbing is best-effort observability around it.
 func stopRestartUpgradeUnit(projDir, instance string, flockHeldByCaller bool) func() {
-	wasEnabled := exec.Command("systemctl", "--user", "is-enabled", "--quiet", instance).Run() == nil
+	m := upgraderManager()
+	enabledState, _ := m.EnabledState(instance)
+	wasEnabled := enabledState == "enabled"
 
 	// Diagnostic WHO for the audit log. Holder is DIAGNOSTIC ONLY — liveness is
 	// decided by the flock, never by a stored PID (STATBUS-111 removed the PID).
@@ -735,15 +735,15 @@ func stopRestartUpgradeUnit(projDir, instance string, flockHeldByCaller bool) fu
 		who = fmt.Sprintf("%s (holder=%s, started=%s)", instance, flag.Holder, flag.StartedAt.Format(time.RFC3339))
 	}
 	fmt.Printf("Crash recovery: quiescing upgrader unit %s SIGKILL-class (was-enabled=%v) before reconciliation — never SIGTERM (TERM triggers the in-flight upgrade's rollback handler).\n", who, wasEnabled)
-	if err := exec.Command("systemctl", "--user", "mask", "--runtime", instance).Run(); err != nil {
-		fmt.Printf("Warning: systemctl --user mask --runtime %s failed: %v (proceeding — quiesce is then TIMING-BOUNDED: safe while RestartSec(30s) > kill→stop window(≤10s); the recoveryRollback flock gate covers correctness regardless)\n", instance, err)
+	if err := m.Hold(instance); err != nil {
+		fmt.Printf("Warning: holding %s failed: %v (proceeding — quiesce is then TIMING-BOUNDED: safe while RestartSec(30s) > kill→stop window(≤10s); the recoveryRollback flock gate covers correctness regardless)\n", instance, err)
 	}
-	if err := exec.Command("systemctl", "--user", "kill", "--signal=SIGKILL", instance).Run(); err != nil {
-		// Factual: the kill command returned non-zero. This does NOT establish
-		// liveness — kill can fail on a unit-name miss / dbus error, or because
-		// the unit was already inactive. Death is confirmed via the flock below,
-		// not from this exit status.
-		fmt.Printf("Note: systemctl --user kill -s SIGKILL %s returned: %v (liveness confirmed below via the flock, not this exit status)\n", instance, err)
+	if err := m.Kill(instance); err != nil {
+		// Factual: the kill returned an error. This does NOT establish
+		// liveness — kill can fail on a unit-name miss or a manager error, or
+		// because the unit was already inactive. Death is confirmed via the
+		// flock below, not from this result.
+		fmt.Printf("Note: SIGKILL of %s returned: %v (liveness confirmed below via the flock, not this result)\n", instance, err)
 	}
 	// Confirm the holder is actually gone via the AUTHORITATIVE signal: the
 	// kernel flock on the upgrade flag file (IsFlockHeld). The kernel releases it
@@ -764,17 +764,17 @@ func stopRestartUpgradeUnit(projDir, instance string, flockHeldByCaller bool) fu
 	} else {
 		fmt.Printf("WARNING: upgrade flock STILL HELD %s after SIGKILL of %s — the upgrade holder may still be alive (%s). Proceeding anyway: recoveryRollback's flock gate is the authoritative serializer and will yield rather than risk a concurrent destructive restore; if recovery then yields, investigate the surviving process.\n", flockConfirmTimeout, instance, who)
 	}
-	if err := exec.Command("systemctl", "--user", "stop", instance).Run(); err != nil {
+	if err := m.Stop(instance, false); err != nil {
 		// Nothing alive to signal — stop here only cancels a pending
 		// auto-restart job and lands the unit inactive.
-		fmt.Printf("Warning: systemctl --user stop %s failed: %v (recovery proceeding)\n", instance, err)
+		fmt.Printf("Warning: stopping %s failed: %v (recovery proceeding)\n", instance, err)
 	}
-	if err := exec.Command("systemctl", "--user", "reset-failed", instance).Run(); err != nil {
+	if err := m.ResetFailed(instance); err != nil {
 		// reset-failed is a hygiene call; failure is harmless.
-		fmt.Printf("Note: systemctl --user reset-failed %s: %v\n", instance, err)
+		fmt.Printf("Note: reset-failed %s: %v\n", instance, err)
 	}
-	if err := exec.Command("systemctl", "--user", "unmask", "--runtime", instance).Run(); err != nil {
-		fmt.Printf("Warning: systemctl --user unmask --runtime %s failed: %v (a reboot clears the runtime mask)\n", instance, err)
+	if err := m.Release(instance); err != nil {
+		fmt.Printf("Warning: releasing %s failed: %v (the host's restart clears the hold)\n", instance, err)
 	}
 	if !wasEnabled {
 		return func() {
@@ -842,11 +842,11 @@ func upgradeUnitCrashLooping(projDir string) (string, bool) {
 	if instance == "" {
 		return "", false
 	}
-	out, err := exec.Command("systemctl", "--user", "show", instance, "-p", "NRestarts", "--value").Output()
+	out, err := upgraderManager().Property(instance, "NRestarts")
 	if err != nil {
 		return instance, false
 	}
-	n, err := strconv.Atoi(strings.TrimSpace(string(out)))
+	n, err := strconv.Atoi(out)
 	if err != nil {
 		return instance, false
 	}

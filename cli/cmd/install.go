@@ -3881,7 +3881,7 @@ func runInstallService(dir string, finalAction *upgradeDaemonFinalAction) error 
 	// can enable by hand. But it must not be silent: without linger the
 	// upgrader dies at logout with no signal.
 	lingerUser := os.Getenv("USER")
-	if err := runCmd("loginctl", "enable-linger", lingerUser); err != nil {
+	if err := upgraderManager().KeepAfterLogout(lingerUser); err != nil {
 		fmt.Fprintf(os.Stderr, "  WARNING: `loginctl enable-linger %s` failed: %v\n", lingerUser, err)
 		fmt.Fprintf(os.Stderr, "  The install will continue, but the upgrader will NOT survive your logout — it stops when your login session ends.\n")
 		fmt.Fprintf(os.Stderr, "  Remedy: run `sudo loginctl enable-linger %s` (or as root), then verify with `loginctl show-user %s -p Linger`.\n", lingerUser, lingerUser)
@@ -4469,17 +4469,14 @@ func prompt(label, defaultVal string) string {
 	return line
 }
 
-func serviceFailureWithJournal(action, instance string, user bool, cause error) error {
-	args := []string{}
-	if user {
-		args = append(args, "--user")
-	}
-	args = append(args, "-u", instance, "-n", "40", "--no-pager")
-	out, err := exec.Command("journalctl", args...).CombinedOutput()
+// serviceFailureWithJournal adds the unit's last journal lines, read
+// through this host's UpgraderManager, to a failed lifecycle action.
+func serviceFailureWithJournal(action, instance string, cause error) error {
+	out, err := upgraderManager().Journal(instance, 40)
 	if err != nil {
-		return fmt.Errorf("%s: %w; journalctl %s failed: %v (%s)", action, cause, strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+		return fmt.Errorf("%s: %w; reading its journal failed: %v", action, cause, err)
 	}
-	return fmt.Errorf("%s: %w\nJournal tail for %s:\n%s", action, cause, instance, strings.TrimSpace(string(out)))
+	return fmt.Errorf("%s: %w\nJournal tail for %s:\n%s", action, cause, instance, out)
 }
 
 func runCmd(name string, args ...string) error {
@@ -4510,10 +4507,6 @@ func commandContextDir(ctx context.Context, dir string, name string, args ...str
 	switch name {
 	case "git":
 		cmd = exec.CommandContext(ctx, "git", args...)
-	case "systemctl":
-		cmd = exec.CommandContext(ctx, "systemctl", args...)
-	case "loginctl":
-		cmd = exec.CommandContext(ctx, "loginctl", args...)
 	default:
 		if filepath.Base(name) != "sb" {
 			return nil, fmt.Errorf("unsupported command executable %q", name)

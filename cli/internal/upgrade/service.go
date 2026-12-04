@@ -39,6 +39,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/sbimage"
 	"github.com/statisticsnorway/statbus/cli/internal/selfupdate"
 	"github.com/statisticsnorway/statbus/cli/internal/unitfloor"
+	"github.com/statisticsnorway/statbus/cli/internal/upgradermanager"
 )
 
 // markTerminal pins invariants.MarkTerminal to this service's projDir.
@@ -357,8 +358,9 @@ func (d *Service) handoffToRenamedUpgraderUnit() (handedOff bool) {
 	}
 	// Only the legacy unit's OWN main process hands off: one-shot verbs built
 	// on the same Service must never stop a daemon out from under systemd.
-	out, err := upgraderHandoffSystemctl("show", d.legacyUnitInstance, "-p", "MainPID", "--value")
-	if err != nil || strings.TrimSpace(out) != strconv.Itoa(os.Getpid()) {
+	m := upgradermanager.ForThisHostWith(upgraderHandoffSystemctl)
+	out, err := m.Property(d.legacyUnitInstance, "MainPID")
+	if err != nil || out != strconv.Itoa(os.Getpid()) {
 		return false
 	}
 	if _, err := os.Stat(unitfloor.UserUnitPath()); err != nil {
@@ -400,7 +402,7 @@ func (d *Service) handoffToRenamedUpgraderUnit() (handedOff bool) {
 	ReleaseInstallFlag(lock)
 	lock = nil
 	log.Printf("upgrader unit rename (STATBUS-527): %s is installed and starting; stopping %s (this process) now", target, d.legacyUnitInstance)
-	if _, err := upgraderHandoffSystemctl("--no-block", "stop", d.legacyUnitInstance); err != nil {
+	if err := m.Stop(d.legacyUnitInstance, true); err != nil {
 		log.Printf("upgrader unit rename: could not stop %s: %v (both units may run briefly; the daemon advisory lock serializes them and the loser exits)", d.legacyUnitInstance, err)
 		return false
 	}
@@ -413,7 +415,8 @@ func (d *Service) handoffToRenamedUpgraderUnit() (handedOff bool) {
 // upgraderHandoffPlatform / upgraderHandoffSystemctl are the test seams for
 // handoffToRenamedUpgraderUnit: the ordering test
 // (service_upgrader_handoff_test.go) drives it off Linux against a recorded
-// systemd state.
+// systemd state. upgraderHandoffSystemctl is the server's systemctl runner
+// behind UpgraderManager.
 var upgraderHandoffPlatform = runtime.GOOS
 
 var upgraderHandoffSystemctl = func(args ...string) (string, error) {
@@ -8415,7 +8418,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// where it doesn't apply (older systemd, non-linux, unknown unit) the
 	// gate is merely as conservative as before — logged, never fatal.
 	if runtime.GOOS == "linux" && d.unitInstance != "" {
-		if err := exec.Command("systemctl", "--user", "reset-failed", d.unitInstance).Run(); err != nil {
+		if err := upgradermanager.ForThisHost().ResetFailed(d.unitInstance); err != nil {
 			log.Printf("systemctl --user reset-failed %s at upgrade dispatch: %v (NRestarts takeover gate stays conservative)", d.unitInstance, err)
 		}
 	}

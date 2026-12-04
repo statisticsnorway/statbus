@@ -64,9 +64,8 @@ var upgradeUnitState = func() string {
 	if instance == "" {
 		return "absent"
 	}
-	out, _ := exec.Command("systemctl", "--user", "is-active", instance).Output()
-	state := strings.TrimSpace(string(out))
-	if state == "" {
+	state, err := upgraderManager().ActiveState(instance)
+	if err != nil || state == "" {
 		return "absent"
 	}
 	return state
