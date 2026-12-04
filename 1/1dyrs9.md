@@ -1,0 +1,34 @@
+---
+id: 1dyrs9
+title: "Rename the Fast Tests suite to PG Tests"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzx"
+created: 2026-12-04
+updated: 2026-12-04
+---
+
+## Goal
+The PostgreSQL regression suite and its CI workflow are named PG tests, not fast tests, everywhere people type or read the name.
+
+## Purpose
+The suite is not fast: run locally by several agents at once it overloads the developer's machine, and the name invites running it as a quick check. Agents run only the SQL tests they touch locally and the full suite on GitHub.
+
+## Principle
+One rename across names people type and read; keep an old alias only where a release gate or run history needs it. App/TS and Go checks stay local; only the PG suite moves to GitHub.
+
+## Details
+Names today: ./dev.sh test fast, .github/workflows/fast-tests.yaml ('Fast Tests @ exercised-sha=...'), cli/internal/release/workflow_check.go WorkflowFastTests, SKIP_FAST_TESTS, doc/release-workflow-gates.md, AGENTS.md 'Run SQL tests with ./dev.sh test fast'.
+
+## Depends on
+
+## Acceptance
+- [ ] ./dev.sh test pg runs the suite and the CI workflow is named PG Tests
+- [ ] ./sb release stable still finds the PG suite's run at an RC commit (Go test)
+- [ ] AGENTS.md tells agents to run touched SQL tests locally and the full PG suite on GitHub, with app/TS and Go checks local
+
+## Notes

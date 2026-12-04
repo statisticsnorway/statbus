@@ -7,7 +7,7 @@ priority: ""
 assignee: ["piglet"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzt"
+rank: "zzzzzzzzzzzo"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"
