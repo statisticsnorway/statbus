@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import useSWR from "swr";
+import { ExternalLink } from "lucide-react";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import type { MessageUnit } from "@/lib/import-issue-help";
 
@@ -25,7 +26,10 @@ async function findUnitId(unit: MessageUnit): Promise<number | null> {
   return null;
 }
 
-/** A link to the General info page of a unit an error message names, where its identifiers are edited. */
+/**
+ * A link to the General info page of a unit an error message names, where its identifiers are edited.
+ * It opens in a new tab, so the job's page and the error being read stay open beside it.
+ */
 export function MessageUnitLink({ unit }: { unit: MessageUnit }) {
   const kind = unit.unitType === "legal_unit" ? "legal unit" : "establishment";
   const { data: id } = useSWR(["message-unit", unit.unitType, JSON.stringify(unit.identifiers)], () =>
@@ -36,10 +40,14 @@ export function MessageUnitLink({ unit }: { unit: MessageUnit }) {
   return (
     <Link
       href={`/${unit.unitType === "legal_unit" ? "legal-units" : "establishments"}/${id}/general-info`}
-      className="font-bold text-sky-700 underline"
+      className="inline-flex items-center gap-0.5 font-bold text-sky-700 underline"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Opens in a new tab"
       data-message-unit-link
     >
       {label}
+      <ExternalLink className="h-3 w-3" aria-hidden />
     </Link>
   );
 }
