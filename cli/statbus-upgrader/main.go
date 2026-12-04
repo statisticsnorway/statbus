@@ -76,8 +76,25 @@ func supervise() error {
 	term := make(chan os.Signal, 1)
 	signal.Notify(term, syscall.SIGTERM, syscall.SIGINT)
 	j.Supervisor("", fmt.Sprintf("statbus-upgrader supervisor started as %s (PID %d), units from %s", u.Username, os.Getpid(), unitDir))
-	m.Boot()
-	s := <-term
+	// The first start (firststart.go) runs before the enabled units start,
+	// with the control socket up: its ./sb install installs and starts the
+	// upgrader through it. A failure ends the supervisor with an error, so
+	// the pod restarts and the first start resumes.
+	started := make(chan error, 1)
+	go func() { started <- runFirstStart(m, j) }()
+	var s os.Signal
+	select {
+	case s = <-term:
+	case err := <-started:
+		if err != nil {
+			j.Supervisor("", fmt.Sprintf("First start failed: %v", err))
+			m.StopAll()
+			close(stopReap)
+			return fmt.Errorf("first start: %w", err)
+		}
+		m.Boot()
+		s = <-term
+	}
 	j.Supervisor("", fmt.Sprintf("Received %v; stopping all units.", s))
 	m.StopAll()
 	close(stopReap)

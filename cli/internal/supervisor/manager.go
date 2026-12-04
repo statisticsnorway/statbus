@@ -1,9 +1,11 @@
 package supervisor
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -26,11 +28,12 @@ type Manager struct {
 
 	mu       sync.Mutex
 	services map[string]*Service
+	waiters  map[int]chan syscall.WaitStatus // Run's commands, by pid
 }
 
 // NewManager returns a manager of the units in unitDir.
 func NewManager(unitDir string, spec Specifiers, j *Journal, notifySocket string, env []string) *Manager {
-	return &Manager{UnitDir: unitDir, Spec: spec, Journal: j, NotifySocket: notifySocket, Env: env, services: map[string]*Service{}}
+	return &Manager{UnitDir: unitDir, Spec: spec, Journal: j, NotifySocket: notifySocket, Env: env, services: map[string]*Service{}, waiters: map[int]chan syscall.WaitStatus{}}
 }
 
 // ErrNotFound: no unit file for the name.
@@ -96,6 +99,12 @@ func (m *Manager) service(name string) (*Service, error) {
 // the supervisor also reaps orphans no service started; they are dropped.
 func (m *Manager) Reap(pid int, ws syscall.WaitStatus) {
 	m.mu.Lock()
+	if ch, ok := m.waiters[pid]; ok {
+		delete(m.waiters, pid)
+		m.mu.Unlock()
+		ch <- ws
+		return
+	}
 	list := make([]*Service, 0, len(m.services))
 	for _, s := range m.services {
 		list = append(list, s)
@@ -334,4 +343,51 @@ func (m *Manager) JournalTail(name string, lines int) ([]string, error) {
 		out = append(out, Short(r))
 	}
 	return out, nil
+}
+
+// Run runs one command as the supervisor's own child (not a unit), in dir
+// with the supervisor's environment plus env, its output in the journal
+// under ident, and returns when it has exited: an error unless it exited 0.
+// As PID 1 the supervisor reaps every child, so the command's status comes
+// through Reap rather than exec.Cmd.Wait. The pod's first start runs its
+// steps this way.
+func (m *Manager) Run(ident, dir string, env []string, argv ...string) error {
+	r, w, err := os.Pipe()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(argv[0], argv[1:]...)
+	cmd.Dir = dir
+	cmd.Env = append(append([]string{}, m.Env...), env...)
+	cmd.Stdout, cmd.Stderr = w, w
+	done := make(chan syscall.WaitStatus, 1)
+	// Hold the lock across Start so Reap cannot miss the pid.
+	m.mu.Lock()
+	err = cmd.Start()
+	if err == nil {
+		m.waiters[cmd.Process.Pid] = done
+	}
+	m.mu.Unlock()
+	_ = w.Close()
+	if err != nil {
+		_ = r.Close()
+		return fmt.Errorf("%s: %w", strings.Join(argv, " "), err)
+	}
+	pid := cmd.Process.Pid
+	copied := make(chan struct{})
+	go func() {
+		defer close(copied)
+		defer r.Close()
+		sc := bufio.NewScanner(r)
+		sc.Buffer(make([]byte, 64*1024), 1024*1024)
+		for sc.Scan() {
+			m.Journal.Unit("", ident, pid, sc.Text())
+		}
+	}()
+	ws := <-done
+	<-copied
+	if code, sig := status(ws); code != 0 || sig != 0 {
+		return fmt.Errorf("%s: %s", strings.Join(argv, " "), statusWord(code, sig))
+	}
+	return nil
 }
