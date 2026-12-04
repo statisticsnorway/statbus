@@ -104,7 +104,7 @@ func TestSupervisorManagesTheUnit(t *testing.T) {
 		t.Fatalf("Start while held: %v", err)
 	}
 	for _, step := range []func() error{
-		func() error { return m.Stop(unit) },
+		func() error { return m.Stop(unit, false) },
 		func() error { return m.ResetFailed(unit) },
 		func() error { return m.Release(unit) },
 	} {
@@ -178,7 +178,8 @@ func TestSystemdCommands(t *testing.T) {
 	_ = m.Restart(u, false)
 	_ = m.Hold(u)
 	_ = m.Kill(u)
-	_ = m.Stop(u)
+	_ = m.Stop(u, false)
+	_ = m.Stop(u, true)
 	_ = m.ResetFailed(u)
 	_ = m.Release(u)
 	_ = m.Disable(u)
@@ -193,7 +194,7 @@ func TestSystemdCommands(t *testing.T) {
 	}
 	want := []string{
 		"daemon-reload", "enable " + u, "--no-block start " + u, "restart " + u,
-		"mask --runtime " + u, "kill --signal=SIGKILL " + u, "stop " + u, "reset-failed " + u,
+		"mask --runtime " + u, "kill --signal=SIGKILL " + u, "stop " + u, "--no-block stop " + u, "reset-failed " + u,
 		"unmask --runtime " + u, "disable " + u, "is-active " + u, "is-enabled " + u,
 		"show " + u + " -p NRestarts --value",
 	}

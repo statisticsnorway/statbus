@@ -41,8 +41,10 @@ type Manager interface {
 	Start(unit string, noBlock bool) error
 	// Restart stops the unit if it runs and starts it, as Start.
 	Restart(unit string, noBlock bool) error
-	// Stop stops the unit and cancels a pending restart.
-	Stop(unit string) error
+	// Stop stops the unit and cancels a pending restart; without noBlock it
+	// returns once the unit is stopped. The unit stopping itself passes
+	// noBlock, or it would wait for its own end.
+	Stop(unit string, noBlock bool) error
 	// Kill sends SIGKILL to every process of the unit.
 	Kill(unit string) error
 	// ResetFailed clears the failed state and the restart count.
@@ -71,11 +73,15 @@ type Manager interface {
 // ForThisHost is the manager of the host sb runs on: the supervisor in the
 // upgrader pod (STATBUS_PLATFORM=kubernetes, set by the chart), systemd
 // elsewhere.
-func ForThisHost() Manager {
+func ForThisHost() Manager { return ForThisHostWith(nil) }
+
+// ForThisHostWith is ForThisHost with run as the server's systemctl runner
+// (a test seam; nil runs systemctl).
+func ForThisHostWith(run func(args ...string) (string, error)) Manager {
 	if os.Getenv("STATBUS_PLATFORM") == "kubernetes" {
 		return Supervisor{}
 	}
-	return Systemd{}
+	return Systemd{Run: run}
 }
 
 // Systemd manages the unit with the user's systemd. Run runs `systemctl
@@ -110,8 +116,10 @@ func (Systemd) UnitDir() string {
 func (s Systemd) Reload() error             { return s.do("daemon-reload") }
 func (s Systemd) Enable(unit string) error  { return s.do("enable", unit) }
 func (s Systemd) Disable(unit string) error { return s.do("disable", unit) }
-func (s Systemd) Stop(unit string) error    { return s.do("stop", unit) }
-func (s Systemd) Kill(unit string) error    { return s.do("kill", "--signal=SIGKILL", unit) }
+func (s Systemd) Stop(unit string, noBlock bool) error {
+	return s.job("stop", unit, noBlock)
+}
+func (s Systemd) Kill(unit string) error { return s.do("kill", "--signal=SIGKILL", unit) }
 func (s Systemd) ResetFailed(unit string) error {
 	return s.do("reset-failed", unit)
 }
@@ -198,10 +206,13 @@ func (s Supervisor) do(op, unit string) error {
 func (Supervisor) Name() string    { return "the statbus-upgrader supervisor" }
 func (Supervisor) UnitDir() string { return supervisor.UnitDir() }
 
-func (s Supervisor) Reload() error                 { return s.do(supervisor.OpReload, "") }
-func (s Supervisor) Enable(unit string) error      { return s.do(supervisor.OpEnable, unit) }
-func (s Supervisor) Disable(unit string) error     { return s.do(supervisor.OpDisable, unit) }
-func (s Supervisor) Stop(unit string) error        { return s.do(supervisor.OpStop, unit) }
+func (s Supervisor) Reload() error             { return s.do(supervisor.OpReload, "") }
+func (s Supervisor) Enable(unit string) error  { return s.do(supervisor.OpEnable, unit) }
+func (s Supervisor) Disable(unit string) error { return s.do(supervisor.OpDisable, unit) }
+func (s Supervisor) Stop(unit string, noBlock bool) error {
+	_, err := s.client().Do(supervisor.Request{Op: supervisor.OpStop, Unit: unit, NoBlock: noBlock})
+	return err
+}
 func (s Supervisor) ResetFailed(unit string) error { return s.do(supervisor.OpResetFailed, unit) }
 func (s Supervisor) Hold(unit string) error        { return s.do(supervisor.OpHold, unit) }
 func (s Supervisor) Release(unit string) error     { return s.do(supervisor.OpRelease, unit) }
@@ -213,7 +224,7 @@ func (s Supervisor) Start(unit string, noBlock bool) error {
 
 // Restart: a blocking stop, then Start.
 func (s Supervisor) Restart(unit string, noBlock bool) error {
-	if err := s.Stop(unit); err != nil {
+	if err := s.Stop(unit, false); err != nil {
 		return err
 	}
 	return s.Start(unit, noBlock)

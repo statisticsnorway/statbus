@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -22,6 +21,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"github.com/statisticsnorway/statbus/cli/internal/unitfloor"
+	"github.com/statisticsnorway/statbus/cli/internal/upgradermanager"
 )
 
 // DBQuery runs one read-only SQL statement and returns its single text value.
@@ -331,8 +331,7 @@ func unitActive(unit string) bool {
 	if unit == "" {
 		return false
 	}
-	out, _ := exec.Command("systemctl", "--user", "is-active", unit).Output()
-	state := strings.TrimSpace(string(out))
+	state, _ := upgradermanager.ForThisHost().ActiveState(unit)
 	return state == "active" || state == "activating"
 }
 

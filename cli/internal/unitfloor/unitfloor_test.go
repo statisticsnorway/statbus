@@ -1,7 +1,6 @@
 package unitfloor
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -107,8 +106,8 @@ func TestUnitRepairPreservesInstallInvocation(t *testing.T) {
 }
 
 func TestActivatingUnitIsTreatedAsRunning(t *testing.T) {
-	if !systemdActivityIsRunning("activating\n", errors.New("systemctl exits nonzero while activating")) {
-		t.Fatal("actual systemctl output activating must be treated as running")
+	if classifyActivity("activating") == activityInactive {
+		t.Fatal("ActiveState activating must be treated as running")
 	}
 }
 
@@ -117,25 +116,18 @@ func TestActivatingIsStartupProgressUntilReady(t *testing.T) {
 	body := shipped
 	withHome(t, &body)
 
-	observations := []struct {
-		output string
-		err    error
-	}{
-		{output: "activating\n", err: errors.New("systemctl exits nonzero while activating")},
-		{output: "active\n"},
-	}
-	var observed []systemdActivity
-	for _, observation := range observations {
-		activity := classifySystemdActivity(observation.output, observation.err)
-		observed = append(observed, activity)
+	var observed []activity
+	for _, state := range []string{"activating", "active"} {
+		a := classifyActivity(state)
+		observed = append(observed, a)
 		report := inspectWith(dir, "statbus_demo", "linux", func(string) bool {
-			return activity != systemdInactive
+			return a != activityInactive
 		})
 		if !report.Healthy() || report.Announce() != "" {
-			t.Fatalf("systemd activity %v produced an alarm: state=%s announcement=%q", activity, report.State, report.Announce())
+			t.Fatalf("activity %v produced an alarm: state=%s announcement=%q", a, report.State, report.Announce())
 		}
 	}
-	want := []systemdActivity{systemdActivating, systemdReady}
+	want := []activity{activityActivating, activityReady}
 	if len(observed) != len(want) || observed[0] != want[0] || observed[1] != want[1] {
 		t.Fatalf("observed activity sequence = %v, want startup progress then readiness success %v", observed, want)
 	}

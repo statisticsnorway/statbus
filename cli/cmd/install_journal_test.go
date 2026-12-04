@@ -8,6 +8,8 @@ import (
 	"testing"
 )
 
+// A failed lifecycle action carries the unit's journal tail, read through
+// the host's UpgraderManager (journalctl --user on a server).
 func TestServiceFailureWithJournal(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "journalctl")
@@ -15,18 +17,11 @@ func TestServiceFailureWithJournal(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	for _, tc := range []struct {
-		name string
-		user bool
-		want string
-	}{{"user", true, "--user -u statbus-upgrader@statbus.service -n 40 --no-pager"}, {"system", false, "-u statbus-upgrader@statbus.service -n 40 --no-pager"}} {
-		t.Run(tc.name, func(t *testing.T) {
-			cause := errors.New("start timed out")
-			err := serviceFailureWithJournal("enable service", "statbus-upgrader@statbus.service", tc.user, cause)
-			if !errors.Is(err, cause) || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "service root cause") {
-				t.Fatalf("missing journal or cause: %v", err)
-			}
-		})
+	t.Setenv("STATBUS_PLATFORM", "")
+	cause := errors.New("start timed out")
+	err := serviceFailureWithJournal("enable service", "statbus-upgrader@statbus.service", cause)
+	if !errors.Is(err, cause) || !strings.Contains(err.Error(), "--user -u statbus-upgrader@statbus.service -n 40 --no-pager") || !strings.Contains(err.Error(), "service root cause") {
+		t.Fatalf("missing journal or cause: %v", err)
 	}
 }
 
