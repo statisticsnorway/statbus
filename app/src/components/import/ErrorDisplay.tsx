@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { ChevronDown, ChevronRight, Copy, Check, CircleHelp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { issueHelpFor, type IssueHelp } from "@/lib/import-issue-help";
+import { helpPieces, issueHelpFor, type IssueHelp } from "@/lib/import-issue-help";
+import { shortcutLabel } from "@/components/command-palette/command-palette-trigger-button";
 
 interface ErrorDisplayProps {
   errors: Record<string, string> | null | undefined;
@@ -80,17 +81,31 @@ export function IssueHelpButton({ help }: { help: IssueHelp }) {
         </button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-[26rem] space-y-2 text-sm"
+        collisionPadding={8}
+        className="max-h-[var(--radix-popover-content-available-height)] w-[28rem] space-y-2 overflow-y-auto text-sm"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="font-semibold">{help.kind}</div>
         <p>{help.meaning}</p>
         <p className="font-medium">{help.decide}</p>
-        <ol className="list-decimal space-y-1 pl-5">
-          {help.fixes.map((fix) => (
-            <li key={fix}>{fix}</li>
-          ))}
-        </ol>
+        {help.choices.map((choice) => (
+          <div key={choice.when} data-issue-choice className="border-t pt-2">
+            <div className="font-bold">{choice.when}</div>
+            <ol className="mt-1 list-decimal space-y-1 pl-5">
+              {choice.steps.map((step) => (
+                <li key={step}>
+                  {helpPieces(step, shortcutLabel(navigator.platform)).map((piece, i) =>
+                    piece.bold ? (
+                      <strong key={i}>{piece.text}</strong>
+                    ) : (
+                      <React.Fragment key={i}>{piece.text}</React.Fragment>
+                    )
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
       </PopoverContent>
     </Popover>
   );
