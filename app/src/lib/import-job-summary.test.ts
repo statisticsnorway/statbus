@@ -45,6 +45,11 @@ describe("summarizeJob", () => {
       .toMatchObject({ timeFrame: "Source dates", period: null });
   });
 
+  it("says an identifier correction job has no time frame", () => {
+    expect(summarizeJob(job({ import_definition: { mode: "identifier_correction" } }), frames, sources))
+      .toMatchObject({ timeFrame: "No time frame", period: null });
+  });
+
   it("shows a frame that no longer exists by its ident", () => {
     expect(summarizeJob(job({ time_frame_ident: "y_2019", default_valid_from: "2019-01-01", default_valid_to: "2019-12-31" }), frames, sources))
       .toMatchObject({ timeFrame: "y_2019" });

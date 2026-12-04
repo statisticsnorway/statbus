@@ -7,10 +7,12 @@ export interface JobValiditySource {
   default_valid_to: string | null;
   default_data_source_code: string | null;
   edit_comment: string | null;
+  /** The definition's mode: an identifier correction job changes identifiers, which have no time frame. */
+  import_definition?: { mode?: string | null } | null;
 }
 
 export interface JobSummary {
-  /** "Previous frame (2025)", "Chosen dates" or "Source dates". */
+  /** "Previous frame (2025)", "Chosen dates", "Source dates" or "No time frame". */
   timeFrame: string;
   /** "2025-01-01 – 2025-12-31"; null for source dates, where each row carries its own. */
   period: string | null;
@@ -47,6 +49,9 @@ export function summarizeJob(
     : null;
   const comment = job.edit_comment?.trim() ? job.edit_comment.trim() : null;
 
+  if (job.import_definition?.mode === "identifier_correction") {
+    return { timeFrame: "No time frame", period: null, dataSource, comment };
+  }
   if (job.time_frame_ident) {
     return {
       // A frame retired since the job was made still shows by its ident.
