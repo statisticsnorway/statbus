@@ -50,3 +50,4 @@ check 3: TestLXDStableGate_AcceptsCoveredOnlyRunNamingTheCoveringRC, AcceptsSubs
 ## History
 - 2026-12-04T18:41 todo -> doing/active (take)
 - 2026-12-04T19:00 doing/active -> doing/review (review: chipmunk ticked the last own check)
+- 2026-12-04T19:00 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
