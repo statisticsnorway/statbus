@@ -83,9 +83,10 @@ BEGIN
     INSERT INTO ic_error (row_id, key, message)
     SELECT g.row_id, CASE WHEN g.existing IS NOT NULL THEN g.code || '_existing' ELSE g.code END,
            'Identifiers point at different units: ' || (
-               SELECT string_agg(format('%s %s is %s %s (id %s)', CASE WHEN o.existing IS NOT NULL THEN o.code || '_existing' ELSE o.code END,
+               SELECT string_agg(format('%s %s is %s %s %s', CASE WHEN o.existing IS NOT NULL THEN o.code || '_existing' ELSE o.code END,
                                         COALESCE(o.existing, o.new_value), replace(o.held_by_type::text, '_', ' '),
-                                        import.unit_name(o.held_by_type, o.held_by_id), o.held_by_id),
+                                        import.unit_name(o.held_by_type, o.held_by_id),
+                                        public.get_external_idents(o.held_by_type, o.held_by_id)),
                                  '; ' ORDER BY (o.code = g.code) DESC, o.type_priority)
                  FROM ic_given AS o WHERE o.row_id = g.row_id AND o.held_by_id IS NOT NULL)
       FROM ic_given AS g
@@ -162,10 +163,10 @@ BEGIN
                               AND p.row_id <> o.row_id)
             UNION ALL
             SELECT o.row_id, o.code,
-                   format('%s %s belongs to %s %s (id %s); to move it, correct that unit in this file too',
+                   format('%s %s belongs to %s %s %s; to move it, correct that unit in this file too',
                           o.code, o.new_value, replace(import.identifier_unit_type(ei)::text, '_', ' '),
                           import.unit_name(import.identifier_unit_type(ei), import.identifier_unit_id(ei)),
-                          import.identifier_unit_id(ei))
+                          public.get_external_idents(import.identifier_unit_type(ei), import.identifier_unit_id(ei)))
               FROM ok AS o
               JOIN public.external_ident AS ei ON ei.type_id = o.type_id AND ei.ident = o.new_value AND ei.shape = 'regular'
              WHERE (import.identifier_unit_type(ei), import.identifier_unit_id(ei)) IS DISTINCT FROM (o.unit_type, o.unit_id)
