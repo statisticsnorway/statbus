@@ -35,7 +35,7 @@ func TestUpgradeCommitAndRevertKeepVersionAndChartTogether(t *testing.T) {
 	t.Setenv("EMAIL", "")
 	for _, k := range []string{"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"} {
 		t.Setenv(k, "")
-		os.Unsetenv(k)
+		_ = os.Unsetenv(k)
 	}
 	// Refuse git's fallback identity (user@hostname) as a container without
 	// a resolvable host name does.

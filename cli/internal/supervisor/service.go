@@ -364,7 +364,7 @@ func (s *Service) loop() {
 		}
 		clean := result == ResultSuccess
 		restart := u.RestartForceExitStatus[code] && sig == 0 ||
-			(u.Restart == "always" || u.Restart == "on-failure" && !clean) && !(sig == 0 && u.RestartPreventExitStatus[code])
+			(u.Restart == "always" || u.Restart == "on-failure" && !clean) && (sig != 0 || !u.RestartPreventExitStatus[code])
 		if !restart || s.held {
 			if clean {
 				s.setState(StateInactive, "dead", result)
@@ -621,7 +621,7 @@ func (s *Service) spawn(u *Unit, argv []string, main bool) (*os.Process, chan sy
 }
 
 func (s *Service) copyOutput(u *Unit, pid int, r io.ReadCloser) {
-	defer r.Close()
+	defer func() { _ = r.Close() }()
 	ident := u.SyslogIdentifier
 	if ident == "" {
 		ident = path.Base(u.ExecStart[0])

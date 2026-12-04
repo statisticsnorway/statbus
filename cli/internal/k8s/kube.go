@@ -75,7 +75,7 @@ func (k *Kube) Do(method, path, contentType string, body any, out any) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 300 {
 		return &APIError{Status: resp.StatusCode, Method: method, Path: path, Body: strings.TrimSpace(string(data))}
@@ -125,7 +125,7 @@ func (k *Kube) Raw(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 300 {
 		return nil, &APIError{Status: resp.StatusCode, Method: "GET", Path: path, Body: strings.TrimSpace(string(data))}
@@ -169,7 +169,7 @@ func (k *Kube) AwaitChange(ctx context.Context, path string) error {
 		}
 		return nil // a dropped watch is a cue to check again
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 300 {
 		data, _ := io.ReadAll(resp.Body)
 		return &APIError{Status: resp.StatusCode, Method: "GET", Path: dir, Body: strings.TrimSpace(string(data))}

@@ -22,7 +22,7 @@ func TestMain(m *testing.M) {
 				_, _ = c.Write([]byte("READY=1\nWATCHDOG=1"))
 				_ = c.Close()
 			}
-			os.Stdout.WriteString("unit alive\n")
+			_, _ = os.Stdout.WriteString("unit alive\n")
 			time.Sleep(200 * time.Millisecond)
 		}
 	}
@@ -37,7 +37,7 @@ func TestSupervisorProcess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	prog := filepath.Join(dir, "statbus-upgrader")
 	if out, err := exec.Command("go", "build", "-o", prog, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)

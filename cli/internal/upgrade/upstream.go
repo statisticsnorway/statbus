@@ -98,17 +98,17 @@ func dialThroughProxy(ctx context.Context, d *net.Dialer, proxy *url.URL, addres
 		req.Header.Del("Authorization")
 	}
 	if err := req.Write(conn); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("proxy %s: %w", proxyAddr, err)
 	}
 	resp, err := http.ReadResponse(bufio.NewReader(conn), req)
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("proxy %s: %w", proxyAddr, err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("proxy %s refused the connection: %s", proxyAddr, resp.Status)
 	}
 	_ = conn.SetDeadline(time.Time{})

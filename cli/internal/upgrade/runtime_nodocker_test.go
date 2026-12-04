@@ -19,12 +19,12 @@ type inPlaceCopyRuntime struct {
 func (r inPlaceCopyRuntime) DataPaths() (string, string) { return r.pgdata, r.snapshots }
 func (r inPlaceCopyRuntime) SnapshotData(out io.Writer, dest, _ string) (string, error) {
 	b, err := exec.Command("rsync", "-a", "--delete", "--stats", r.pgdata+"/", dest+"/").CombinedOutput()
-	out.Write(b)
+	_, _ = out.Write(b)
 	return string(b), err
 }
 func (r inPlaceCopyRuntime) RestoreData(out io.Writer, source string) error {
 	b, err := exec.Command("rsync", "-a", "--delete", "--exclude=/"+OperatorConfigSnapshotDir+"/", source+"/", r.pgdata+"/").CombinedOutput()
-	out.Write(b)
+	_, _ = out.Write(b)
 	return err
 }
 

@@ -86,7 +86,7 @@ func (j *Journal) write(r Record) {
 		j.size += int64(n)
 	}
 	if j.Echo != nil {
-		fmt.Fprintln(j.Echo, Short(r))
+		_, _ = fmt.Fprintln(j.Echo, Short(r))
 	}
 }
 
@@ -141,7 +141,7 @@ func readFile(p string, units []string) ([]Record, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var out []Record
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 64*1024), 2*1024*1024)
