@@ -3,7 +3,6 @@ package supervisor
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -12,11 +11,12 @@ import (
 	"syscall"
 )
 
-// Manager is the user service manager of the pod: it loads units from the
-// user's unit directory (~/.config/systemd/user, where ./sb install writes
-// statbus-upgrader@.service), keeps one Service per loaded unit, starts the
-// enabled units at boot (default.target.wants), and answers the systemctl
-// verbs sb uses, with systemctl's output and exit statuses.
+// Manager is the pod's supervisor of units: it loads unit files from its
+// unit directory (~/.config/statbus-upgrader, where ./sb install writes
+// statbus-upgrader@.service through UpgraderManager), keeps one Service per
+// loaded unit, starts the enabled units when the pod starts, and answers
+// sb's UpgraderManager operations on its control socket. Its operations are
+// its own, not systemctl's (doc/design/k8s-host-pod.md).
 type Manager struct {
 	UnitDir      string
 	Spec         Specifiers // Home and User; Instance is set per unit
@@ -33,10 +33,10 @@ func NewManager(unitDir string, spec Specifiers, j *Journal, notifySocket string
 	return &Manager{UnitDir: unitDir, Spec: spec, Journal: j, NotifySocket: notifySocket, Env: env, services: map[string]*Service{}}
 }
 
-// errNotFound: no unit file for the name.
-var errNotFound = errors.New("not found")
+// ErrNotFound: no unit file for the name.
+var ErrNotFound = errors.New("unit not found")
 
-// canonical adds ".service" to a bare name, as systemctl does.
+// canonical adds ".service" to a bare name.
 func canonical(name string) string {
 	if !strings.Contains(name, ".") {
 		return name + ".service"
@@ -58,7 +58,7 @@ func (m *Manager) fragment(name string) (path, instance string, err error) {
 			return tmpl, instance, nil
 		}
 	}
-	return "", "", errNotFound
+	return "", "", ErrNotFound
 }
 
 func (m *Manager) parse(name string) (*Unit, string, error) {
@@ -129,18 +129,18 @@ func (m *Manager) Notify(pid int, msg string) {
 	}
 }
 
-// wantsDir is where enable links units (the user manager's default.target).
-func (m *Manager) wantsDir() string { return filepath.Join(m.UnitDir, "default.target.wants") }
+// enabledDir holds one empty file per enabled unit; the pod's start starts
+// them, as a server's boot starts the enabled units.
+func (m *Manager) enabledDir() string { return filepath.Join(m.UnitDir, "enabled") }
 
 func (m *Manager) enabled(name string) bool {
-	_, err := os.Lstat(filepath.Join(m.wantsDir(), name))
+	_, err := os.Stat(filepath.Join(m.enabledDir(), name))
 	return err == nil
 }
 
-// Boot starts every enabled unit, as the user manager reaches
-// default.target at login or with linger.
+// Boot starts every enabled unit.
 func (m *Manager) Boot() {
-	entries, _ := os.ReadDir(m.wantsDir())
+	entries, _ := os.ReadDir(m.enabledDir())
 	for _, e := range entries {
 		s, err := m.service(e.Name())
 		if err != nil {
@@ -167,281 +167,98 @@ func (m *Manager) StopAll() {
 	wg.Wait()
 }
 
-// Systemctl runs one systemctl command line (without the program name) and
-// returns what systemctl would print and its exit status. It accepts the
-// verbs and options sb and an operator use with the upgrader unit; anything
-// else is refused by name.
-func (m *Manager) Systemctl(args []string, stdout, stderr io.Writer) int {
-	var (
-		user, noBlock, quiet, now, runtime, value bool
-		props                                     []string
-		signal                                    = syscall.SIGTERM
-		words                                     []string
-	)
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		switch {
-		case a == "--user":
-			user = true
-		case a == "--no-block":
-			noBlock = true
-		case a == "--quiet" || a == "-q":
-			quiet = true
-		case a == "--no-pager" || a == "--full" || a == "-l":
-		case a == "--now":
-			now = true
-		case a == "--runtime":
-			runtime = true
-		case a == "--value":
-			value = true
-		case a == "-p" || a == "--property":
-			if i+1 == len(args) {
-				fmt.Fprintf(stderr, "option '%s' requires an argument\n", a)
-				return 1
-			}
-			i++
-			props = append(props, strings.Split(args[i], ",")...)
-		case strings.HasPrefix(a, "--property="):
-			props = append(props, strings.Split(strings.TrimPrefix(a, "--property="), ",")...)
-		case strings.HasPrefix(a, "--signal=") || a == "-s":
-			name := strings.TrimPrefix(a, "--signal=")
-			if a == "-s" {
-				if i+1 == len(args) {
-					fmt.Fprintln(stderr, "option '-s' requires an argument")
-					return 1
-				}
-				i++
-				name = args[i]
-			}
-			sig, ok := signalByName(name)
-			if !ok {
-				fmt.Fprintf(stderr, "Failed to parse signal string %s.\n", name)
-				return 1
-			}
-			signal = sig
-		case strings.HasPrefix(a, "-"):
-			fmt.Fprintf(stderr, "systemctl: option %s is not supported by the statbus-upgrader supervisor\n", a)
-			return 1
-		default:
-			words = append(words, a)
-		}
-	}
-	if !user {
-		// Only the user manager runs here, as only `systemctl --user` reaches
-		// the upgrader unit on a server.
-		fmt.Fprintln(stderr, "System has not been booted with systemd as init system (PID 1). Can't operate.")
-		fmt.Fprintln(stderr, "Failed to connect to bus: Host is down")
-		return 1
-	}
-	if len(words) == 0 {
-		fmt.Fprintln(stderr, "systemctl: a verb is required")
-		return 1
-	}
-	verb, names := words[0], words[1:]
-	for i := range names {
-		names[i] = canonical(names[i])
-	}
-	if verb == "daemon-reload" {
-		return m.daemonReload(stderr)
-	}
-	if len(names) == 0 {
-		fmt.Fprintf(stderr, "Too few arguments.\n")
-		return 1
-	}
-	_ = runtime
-	exit := 0
-	for _, name := range names {
-		if code := m.one(verb, name, now, noBlock, quiet, value, props, signal, stdout, stderr); code != 0 && exit == 0 {
-			exit = code
-		}
-	}
-	return exit
-}
-
-func (m *Manager) one(verb, name string, now, noBlock, quiet, value bool, props []string, signal syscall.Signal, stdout, stderr io.Writer) int {
+// loaded is the service of name, or an error naming the unit.
+func (m *Manager) loaded(name string) (*Service, error) {
+	name = canonical(name)
 	s, err := m.service(name)
-	notFound := errors.Is(err, errNotFound)
-	if err != nil && !notFound {
-		fmt.Fprintf(stderr, "Failed to load %s: %v\n", name, err)
-		return 1
+	if errors.Is(err, ErrNotFound) {
+		return nil, fmt.Errorf("%s: %w", name, ErrNotFound)
 	}
-	switch verb {
-	case "start", "restart":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to %s %s: Unit %s not found.\n", verb, name, name)
-			return 5
-		}
-		if verb == "restart" {
-			s.Stop(false)
-		}
-		return m.reportStart(name, s.Start(noBlock), stderr)
-	case "stop":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to stop %s: Unit %s not loaded.\n", name, name)
-			return 5
-		}
-		s.Stop(noBlock)
-		return 0
-	case "kill":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to kill unit %s: Unit %s not loaded.\n", name, name)
-			return 1
-		}
-		if err := s.Kill(signal); err != nil {
-			fmt.Fprintf(stderr, "Failed to kill unit %s: %v\n", name, err)
-			return 1
-		}
-		return 0
-	case "reset-failed":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to reset failed state of unit %s: Unit %s not loaded.\n", name, name)
-			return 1
-		}
-		s.ResetFailed()
-		return 0
-	case "mask", "unmask":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to %s unit: Unit file %s does not exist.\n", verb, name)
-			return 1
-		}
-		s.SetMasked(verb == "mask")
-		return 0
-	case "enable":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to enable unit: Unit file %s does not exist.\n", name)
-			return 1
-		}
-		if err := m.enable(name, stderr); err != nil {
-			fmt.Fprintf(stderr, "Failed to enable unit: %v\n", err)
-			return 1
-		}
-		if now {
-			return m.reportStart(name, s.Start(noBlock), stderr)
-		}
-		return 0
-	case "disable":
-		if notFound {
-			fmt.Fprintf(stderr, "Failed to disable unit: Unit file %s does not exist.\n", name)
-			return 1
-		}
-		link := filepath.Join(m.wantsDir(), name)
-		if _, err := os.Lstat(link); err == nil {
-			if err := os.Remove(link); err != nil {
-				fmt.Fprintf(stderr, "Failed to disable unit: %v\n", err)
-				return 1
-			}
-			fmt.Fprintf(stderr, "Removed \"%s\".\n", link)
-		}
-		if now {
-			s.Stop(noBlock)
-		}
-		return 0
-	case "is-active":
-		state := StateInactive
-		if !notFound {
-			state = s.Props().ActiveState
-		}
-		if !quiet {
-			fmt.Fprintln(stdout, state)
-		}
-		if state == StateActive {
-			return 0
-		}
-		return 3
-	case "is-failed":
-		state := StateInactive
-		if !notFound {
-			state = s.Props().ActiveState
-		}
-		if !quiet {
-			fmt.Fprintln(stdout, state)
-		}
-		if state == StateFailed {
-			return 0
-		}
-		return 1
-	case "is-enabled":
-		if notFound {
-			if !quiet {
-				fmt.Fprintf(stderr, "Failed to get unit file state for %s: No such file or directory\n", name)
-			}
-			return 1
-		}
-		state := m.unitFileState(name, s)
-		if !quiet {
-			fmt.Fprintln(stdout, state)
-		}
-		if state == "enabled" {
-			return 0
-		}
-		return 1
-	case "show":
-		m.show(name, s, notFound, props, value, stdout)
-		return 0
-	case "status":
-		if notFound {
-			fmt.Fprintf(stderr, "Unit %s could not be found.\n", name)
-			return 4
-		}
-		m.status(name, s, stdout)
-		if s.Props().ActiveState == StateActive {
-			return 0
-		}
-		return 3
+	if err != nil {
+		return nil, fmt.Errorf("load %s: %w", name, err)
 	}
-	fmt.Fprintf(stderr, "systemctl: verb %s is not supported by the statbus-upgrader supervisor\n", verb)
-	return 1
+	return s, nil
 }
 
-func (m *Manager) reportStart(name string, err error, stderr io.Writer) int {
-	switch {
-	case err == nil:
-		return 0
-	case errors.Is(err, ErrMasked):
-		fmt.Fprintf(stderr, "Failed to start %s: Unit %s is masked.\n", name, name)
-	case errors.Is(err, ErrStartLimit):
-		fmt.Fprintf(stderr, "Job for %s failed because start of the service was attempted too often.\n", name)
-		fmt.Fprintf(stderr, "See \"systemctl --user status %s\" and \"journalctl --user -xeu %s\" for details.\n", name, name)
-	default:
-		fmt.Fprintf(stderr, "Job for %s failed because %v.\n", name, err)
-		fmt.Fprintf(stderr, "See \"systemctl --user status %s\" and \"journalctl --user -xeu %s\" for details.\n", name, name)
-	}
-	return 1
-}
-
-func (m *Manager) enable(name string, stderr io.Writer) error {
-	path, _, err := m.fragment(name)
+// Start starts the unit; without noBlock it returns when the unit is
+// active (READY=1 for Type=notify) or has failed to start.
+func (m *Manager) Start(name string, noBlock bool) error {
+	s, err := m.loaded(name)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(m.wantsDir(), 0o755); err != nil {
-		return err
+	if err := s.Start(noBlock); err != nil {
+		return fmt.Errorf("start %s: %w", canonical(name), err)
 	}
-	link := filepath.Join(m.wantsDir(), name)
-	if m.enabled(name) {
-		return nil
-	}
-	target := filepath.Join("..", filepath.Base(path))
-	if err := os.Symlink(target, link); err != nil {
-		return err
-	}
-	fmt.Fprintf(stderr, "Created symlink %s → %s.\n", link, path)
 	return nil
 }
 
-func (m *Manager) unitFileState(name string, s *Service) string {
-	if s.Masked() {
-		return "masked-runtime"
+// Stop stops the unit (SIGTERM, then SIGKILL after TimeoutStopSec) and
+// cancels a pending restart; without noBlock it returns when it is stopped.
+func (m *Manager) Stop(name string, noBlock bool) error {
+	s, err := m.loaded(name)
+	if err != nil {
+		return err
 	}
-	if m.enabled(name) {
-		return "enabled"
-	}
-	return "disabled"
+	s.Stop(noBlock)
+	return nil
 }
 
-// daemonReload re-reads every loaded unit's file. A file that no longer
-// loads keeps the unit's previous settings and fails the reload by name.
-func (m *Manager) daemonReload(stderr io.Writer) int {
+// Kill sends sig to the unit's processes.
+func (m *Manager) Kill(name string, sig syscall.Signal) error {
+	s, err := m.loaded(name)
+	if err != nil {
+		return err
+	}
+	return s.Kill(sig)
+}
+
+// ResetFailed clears the failed state, the restart count and the start limit.
+func (m *Manager) ResetFailed(name string) error {
+	s, err := m.loaded(name)
+	if err != nil {
+		return err
+	}
+	s.ResetFailed()
+	return nil
+}
+
+// Hold keeps the unit from starting until Release (sb install holds it
+// while it repairs). A hold ends with the pod, as a runtime mask ends with
+// a server's reboot.
+func (m *Manager) Hold(name string, on bool) error {
+	s, err := m.loaded(name)
+	if err != nil {
+		return err
+	}
+	s.SetMasked(on)
+	return nil
+}
+
+// Enable makes the pod's start start the unit.
+func (m *Manager) Enable(name string) error {
+	name = canonical(name)
+	if _, _, err := m.fragment(name); err != nil {
+		return fmt.Errorf("enable %s: %w", name, err)
+	}
+	if err := os.MkdirAll(m.enabledDir(), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(m.enabledDir(), name), nil, 0o644)
+}
+
+// Disable undoes Enable.
+func (m *Manager) Disable(name string) error {
+	err := os.Remove(filepath.Join(m.enabledDir(), canonical(name)))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
+}
+
+// Reload re-reads every loaded unit's file. A file that no longer loads
+// keeps the unit's previous settings and fails the reload by name.
+func (m *Manager) Reload() error {
 	m.mu.Lock()
 	names := make([]string, 0, len(m.services))
 	for n := range m.services {
@@ -449,12 +266,11 @@ func (m *Manager) daemonReload(stderr io.Writer) int {
 	}
 	m.mu.Unlock()
 	sort.Strings(names)
-	exit := 0
+	var errs []error
 	for _, n := range names {
 		u, _, err := m.parse(n)
 		if err != nil {
-			fmt.Fprintf(stderr, "Failed to reload %s: %v\n", n, err)
-			exit = 1
+			errs = append(errs, fmt.Errorf("reload %s: %w", n, err))
 			continue
 		}
 		m.mu.Lock()
@@ -462,111 +278,60 @@ func (m *Manager) daemonReload(stderr io.Writer) int {
 		m.mu.Unlock()
 		s.Reload(u)
 	}
-	return exit
+	return errors.Join(errs...)
 }
 
-// properties are the properties show prints without -p, in this order.
-var properties = []string{"Id", "Description", "LoadState", "ActiveState", "SubState", "Result", "UnitFileState", "MainPID", "NRestarts", "ExecMainStatus", "FragmentPath"}
-
-func (m *Manager) show(name string, s *Service, notFound bool, props []string, value bool, stdout io.Writer) {
-	if len(props) == 0 {
-		props = properties
-	}
-	get := func(p string) string {
-		if notFound {
-			switch p {
-			case "Id":
-				return name
-			case "LoadState":
-				return "not-found"
-			case "ActiveState":
-				return StateInactive
-			case "SubState":
-				return "dead"
-			case "MainPID", "NRestarts", "ExecMainStatus":
-				return "0"
-			case "Result":
-				return ResultSuccess
-			}
-			return ""
-		}
-		st := s.Props()
-		u := s.Unit()
-		switch p {
-		case "Id":
-			return name
-		case "Description":
-			return u.Description
-		case "LoadState":
-			if s.Masked() {
-				return "masked"
-			}
-			return "loaded"
-		case "ActiveState":
-			return st.ActiveState
-		case "SubState":
-			return st.SubState
-		case "Result":
-			return st.Result
-		case "UnitFileState":
-			return m.unitFileState(name, s)
-		case "MainPID":
-			return fmt.Sprint(st.MainPID)
-		case "NRestarts":
-			return fmt.Sprint(st.NRestarts)
-		case "ExecMainStatus":
-			return fmt.Sprint(st.ExecMainStatus)
-		case "FragmentPath":
-			path, _, _ := m.fragment(name)
-			return path
-		}
-		return ""
-	}
-	for _, p := range props {
-		if value {
-			fmt.Fprintln(stdout, get(p))
-		} else {
-			fmt.Fprintf(stdout, "%s=%s\n", p, get(p))
-		}
-	}
+// State is what sb reads about a unit: the same facts systemd reports for
+// it on a server, named the same so the two read alike.
+type State struct {
+	Unit           string `json:"unit"`
+	LoadState      string `json:"load_state"` // loaded, not-found
+	ActiveState    string `json:"active_state"`
+	SubState       string `json:"sub_state"`
+	Result         string `json:"result"`
+	Enabled        bool   `json:"enabled"`
+	Held           bool   `json:"held"`
+	MainPID        int    `json:"main_pid"`
+	NRestarts      int    `json:"n_restarts"`
+	ExecMainStatus int    `json:"exec_main_status"`
+	UnitFile       string `json:"unit_file"`
 }
 
-func (m *Manager) status(name string, s *Service, stdout io.Writer) {
-	st := s.Props()
-	u := s.Unit()
+// State reports the unit; a unit with no file is not-found and inactive.
+func (m *Manager) State(name string) (State, error) {
+	name = canonical(name)
+	s, err := m.service(name)
+	if errors.Is(err, ErrNotFound) {
+		return State{Unit: name, LoadState: "not-found", ActiveState: StateInactive, SubState: "dead", Result: ResultSuccess}, nil
+	}
+	if err != nil {
+		return State{}, fmt.Errorf("load %s: %w", name, err)
+	}
+	p := s.Props()
 	path, _, _ := m.fragment(name)
-	fmt.Fprintf(stdout, "● %s - %s\n", name, u.Description)
-	fmt.Fprintf(stdout, "     Loaded: loaded (%s; %s)\n", path, m.unitFileState(name, s))
-	fmt.Fprintf(stdout, "     Active: %s (%s)\n", st.ActiveState, st.SubState)
-	if st.MainPID != 0 {
-		fmt.Fprintf(stdout, "   Main PID: %d\n", st.MainPID)
-	}
-	if st.NRestarts > 0 {
-		fmt.Fprintf(stdout, "   Restarts: %d\n", st.NRestarts)
-	}
-	if m.Journal == nil {
-		return
-	}
-	recs, err := ReadJournal(m.Journal.Path, []string{name})
-	if err != nil || len(recs) == 0 {
-		return
-	}
-	if len(recs) > 10 {
-		recs = recs[len(recs)-10:]
-	}
-	fmt.Fprintln(stdout)
-	for _, r := range recs {
-		fmt.Fprintln(stdout, Short(r))
-	}
+	return State{
+		Unit: name, LoadState: "loaded", ActiveState: p.ActiveState, SubState: p.SubState, Result: p.Result,
+		Enabled: m.enabled(name), Held: s.Masked(), MainPID: p.MainPID, NRestarts: p.NRestarts,
+		ExecMainStatus: p.ExecMainStatus, UnitFile: path,
+	}, nil
 }
 
-func signalByName(name string) (syscall.Signal, bool) {
-	n := strings.TrimPrefix(strings.ToUpper(name), "SIG")
-	sigs := map[string]syscall.Signal{
-		"TERM": syscall.SIGTERM, "KILL": syscall.SIGKILL, "INT": syscall.SIGINT, "HUP": syscall.SIGHUP,
-		"QUIT": syscall.SIGQUIT, "ABRT": syscall.SIGABRT, "USR1": syscall.SIGUSR1, "USR2": syscall.SIGUSR2,
-		"CONT": syscall.SIGCONT, "STOP": syscall.SIGSTOP,
+// JournalTail is the unit's last lines journal lines (all with lines <= 0),
+// as "time identifier[pid]: message".
+func (m *Manager) JournalTail(name string, lines int) ([]string, error) {
+	if m.Journal == nil {
+		return nil, nil
 	}
-	s, ok := sigs[n]
-	return s, ok
+	recs, err := ReadJournal(m.Journal.Path, []string{canonical(name)})
+	if err != nil {
+		return nil, err
+	}
+	if lines > 0 && len(recs) > lines {
+		recs = recs[len(recs)-lines:]
+	}
+	out := make([]string, 0, len(recs))
+	for _, r := range recs {
+		out = append(out, Short(r))
+	}
+	return out, nil
 }

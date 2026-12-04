@@ -1,15 +1,15 @@
 // statbus-upgrader is the process supervisor of the statbus-upgrader image
-// (doc/design/k8s-host-pod.md): PID 1 of the upgrader pod, standing in for a
-// server host's systemd user manager. The image links systemctl, journalctl
-// and loginctl to this program; called by one of those names it is that
-// command, so ./sb and an operator use the pod as they use a server.
+// (doc/design/k8s-host-pod.md): PID 1 of the upgrader pod, standing where a
+// server host's systemd user manager stands. It is not systemd and does not
+// answer as systemd's commands; sb reaches it through UpgraderManager on its
+// control socket, and an operator through ./sb upgrader status|start|stop.
 //
 // As the supervisor it:
-//   - loads units from $HOME/.config/systemd/user (./sb install writes
-//     statbus-upgrader@.service there, as on a server);
-//   - starts the enabled ones (default.target.wants);
-//   - answers systemctl on $STATBUS_UPGRADER_RUN_DIR/control;
-//   - gives units NOTIFY_SOCKET=$STATBUS_UPGRADER_RUN_DIR/notify;
+//   - loads units from $HOME/.config/statbus-upgrader (./sb install writes
+//     statbus-upgrader@.service there) and starts the enabled ones;
+//   - answers operations on $STATBUS_UPGRADER_RUN_DIR/control;
+//   - gives units NOTIFY_SOCKET=$STATBUS_UPGRADER_RUN_DIR/notify (the
+//     sd_notify protocol, which the upgrader speaks on a server too);
 //   - writes the journal to $HOME/.local/state/statbus-upgrader/journal and
 //     echoes it to its output (kubectl logs);
 //   - reaps every process, as PID 1;
@@ -21,7 +21,6 @@ import (
 	"os"
 	"os/signal"
 	"os/user"
-	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -30,39 +29,9 @@ import (
 
 const journalMaxBytes = 64 << 20
 
-func runDir() string {
-	if d := os.Getenv("STATBUS_UPGRADER_RUN_DIR"); d != "" {
-		return d
-	}
-	return "/run/statbus-upgrader"
-}
-
-func home() string {
-	if h := os.Getenv("HOME"); h != "" {
-		return h
-	}
-	if u, err := user.Current(); err == nil {
-		return u.HomeDir
-	}
-	return "/"
-}
-
-func journalPath() string {
-	return filepath.Join(home(), ".local", "state", "statbus-upgrader", "journal")
-}
-
 func main() {
-	args := os.Args[1:]
-	switch filepath.Base(os.Args[0]) {
-	case "systemctl":
-		os.Exit(supervisor.SystemctlClient(filepath.Join(runDir(), "control"), args, os.Stdout, os.Stderr))
-	case "journalctl":
-		os.Exit(supervisor.Journalctl(journalPath(), args, os.Stdout, os.Stderr))
-	case "loginctl":
-		os.Exit(supervisor.Loginctl(args, os.Stdout, os.Stderr))
-	}
-	if len(args) > 0 {
-		fmt.Fprintf(os.Stderr, "statbus-upgrader takes no arguments (got %s); as systemctl, journalctl or loginctl it is that command\n", strings.Join(args, " "))
+	if len(os.Args) > 1 {
+		fmt.Fprintf(os.Stderr, "statbus-upgrader takes no arguments (got %s); manage the upgrader with ./sb upgrader\n", strings.Join(os.Args[1:], " "))
 		os.Exit(2)
 	}
 	if err := supervise(); err != nil {
@@ -76,20 +45,20 @@ func supervise() error {
 	if err != nil {
 		return fmt.Errorf("who am I: %w", err)
 	}
-	if err := os.MkdirAll(runDir(), 0o700); err != nil {
+	if err := os.MkdirAll(supervisor.RunDir(), 0o700); err != nil {
 		return err
 	}
-	j, err := supervisor.OpenJournal(journalPath(), journalMaxBytes, os.Stdout)
+	j, err := supervisor.OpenJournal(supervisor.JournalPath(), journalMaxBytes, os.Stdout)
 	if err != nil {
 		return fmt.Errorf("open the journal: %w", err)
 	}
 	defer j.Close()
 
-	unitDir := filepath.Join(home(), ".config", "systemd", "user")
-	notify := filepath.Join(runDir(), "notify")
+	unitDir := supervisor.UnitDir()
+	notify := supervisor.NotifySocket()
 	// The units start from the pod's environment (the chart's settings for
 	// the upgrader), as the user manager's environment carries the login's.
-	m := supervisor.NewManager(unitDir, supervisor.Specifiers{Home: home(), User: u.Username}, j, notify, os.Environ())
+	m := supervisor.NewManager(unitDir, supervisor.Specifiers{Home: supervisor.Home(), User: u.Username}, j, notify, os.Environ())
 
 	stopReap := make(chan struct{})
 	go supervisor.Reap(stopReap, m.Reap)
@@ -98,7 +67,7 @@ func supervise() error {
 		return fmt.Errorf("notify socket: %w", err)
 	}
 	defer nconn.Close()
-	ctl, err := supervisor.ServeControl(filepath.Join(runDir(), "control"), m)
+	ctl, err := supervisor.ServeControl(supervisor.ControlSocket(), m)
 	if err != nil {
 		return fmt.Errorf("control socket: %w", err)
 	}

@@ -3,8 +3,9 @@
 # StatBus version. The pod's home volume holds the checkout (~/statbus) and
 # its ./sb, exactly as on a server; this image supplies what the server
 # host supplies around them:
-#   - the supervisor as PID 1, also linked as systemctl, journalctl and
-#     loginctl (cli/statbus-upgrader, cli/internal/supervisor);
+#   - the supervisor as PID 1 (cli/statbus-upgrader, cli/internal/supervisor),
+#     which sb manages through UpgraderManager on its control socket; it
+#     is not systemd, so the image has no systemctl, journalctl or loginctl;
 #   - the programs ./sb runs on the host: git and ssh (the checkout, the
 #     site repository, commit signatures), rsync (snapshots), curl (the
 #     installer), psql/pg_dump/pg_restore (the database over the network,
@@ -51,7 +52,6 @@ RUN userdel -r ubuntu && useradd -m -u 1000 -U -s /bin/bash statbus \
     && install -d -o statbus -g statbus -m 0700 /run/statbus-upgrader
 
 COPY --from=build /statbus-upgrader /usr/local/bin/statbus-upgrader
-RUN for n in systemctl journalctl loginctl; do ln -s statbus-upgrader /usr/local/bin/$n; done
 
 ENV STATBUS_UPGRADER_VERSION=1
 USER statbus

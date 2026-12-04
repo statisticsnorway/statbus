@@ -15,8 +15,8 @@ import (
 // Journal is the supervisor's journal: every line the unit writes and every
 // state change the supervisor logs, kept in a file on the home volume (so
 // it survives the pod, as the journal survives a reboot) and echoed to the
-// supervisor's own output (so kubectl logs shows it). The journalctl
-// command of the image reads it back.
+// supervisor's own output (so kubectl logs shows it). sb reads it back
+// through UpgraderManager (the journal operation).
 //
 // One record per line: time (RFC 3339, UTC), unit name, identifier, pid and
 // message, tab-separated. The file rotates once at MaxBytes; the previous
