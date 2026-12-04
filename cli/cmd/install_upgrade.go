@@ -429,10 +429,8 @@ func runCrashRecoveryWithLock(projDir string, restartIfRecovered *func(), adopte
 	// Regenerate .env from .env.config so current-binary-expected keys
 	// (e.g. COMMIT_SHORT added in rc.62) are present before EnsureDBReachable,
 	// which uses .env's connection settings to verify the DB is reachable.
-	if svc.Keeps(upgrade.ConcernConfig, "crash recovery: regenerate config") {
-		if err := regenerateCrashRecoveryConfig(projDir, runCmdDir); err != nil {
-			return fmt.Errorf("crash recovery: regenerate config: %w", err)
-		}
+	if err := regenerateCrashRecoveryConfig(projDir, runCmdDir); err != nil {
+		return fmt.Errorf("crash recovery: regenerate config: %w", err)
 	}
 
 	// PART 2: connect-first, start-existing-on-fail, retry.

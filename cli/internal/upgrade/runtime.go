@@ -11,8 +11,9 @@ import (
 // Runtime is the one interface through which sb upgrade service drives the
 // platform it runs on: a server (Docker Compose, systemd) or Kubernetes.
 // The approved cut (doc/design/one-upgrader-inventory.md, owner 2026-12-02)
-// is Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance and
-// DataPaths. Step 2 of ticket c1b7dx routes the server calls through it one
+// is Apply, Observe, Logs, KilledForMemory, SetMaintenance and DataPaths;
+// the host-pod model (doc/design/k8s-host-pod.md) replaced Handover with
+// ProcureSb, as the pod hands over like a server. Step 2 of ticket c1b7dx routes the server calls through it one
 // group per commit, so the interface grows with each group; methods not yet
 // routed are not declared yet.
 type Runtime interface {
@@ -31,11 +32,12 @@ type Runtime interface {
 	// stage that failed, with the underlying error's text unchanged.
 	Apply(ctx context.Context, desired Desired) error
 
-	// Handover hands the rest of the upgrade to the target version's
-	// upgrader: it stages the target, runs plan.Commit, then moves control.
-	// It returns only on failure (a *handoverError naming the stage), or
-	// nil when this process has no successor to hand to.
-	Handover(ctx context.Context, plan HandoverPlan) error
+	// ProcureSb writes ./sb of the commit-tagged statbus-sb image (tag
+	// short, the commit's commit_short; commitSHA may be empty) to sbPath:
+	// on a server with docker (sbimage.ProcureShort), in the upgrader pod
+	// from the registry, which has no container engine. The binary swap and
+	// the handover around it are the upgrader's own, the same on both.
+	ProcureSb(short, commitSHA, sbPath string) error
 
 	// DataPaths names where the snapshot copy reads the database (pgdata)
 	// and keeps its snapshots. On a server pgdata is the database's Docker
@@ -210,53 +212,6 @@ type dockerApply struct {
 	StartProxyContainer bool
 }
 
-// HandoverPlan is what Handover hands over to.
-type HandoverPlan struct {
-	Version   string // target display name
-	CommitSHA string // target commit
-	// Commit runs after the target is staged and before control moves: the
-	// upgrader's own work (marker phase, progress close), not the runtime's.
-	Commit func() error
-	// Docker holds the server procurement detail, kept byte-identical in
-	// step 2; the Git implementation ignores it.
-	Docker dockerHandover
-}
-
-// dockerProcure names how the server stages the target ./sb.
-type dockerProcure int
-
-const (
-	dockerProcureBuild   dockerProcure = iota // buildBinaryOnDisk: ./sb from the commit-tagged statbus-sb image
-	dockerProcureRelease                      // replaceBinaryOnDisk: ./sb from the release manifest
-)
-
-// dockerHandover is the server procurement detail of a HandoverPlan.
-type dockerHandover struct {
-	Procure  dockerProcure
-	Progress *ProgressLog
-	// ExecInline re-executes ./sb in place when not running under systemd;
-	// false returns nil there instead.
-	ExecInline bool
-}
-
-// handoverStage names where a Handover failed.
-type handoverStage int
-
-const (
-	handoverStageProcure  handoverStage = iota // staging the target failed
-	handoverStageCommit                        // plan.Commit failed
-	handoverStageTransfer                      // moving control failed
-)
-
-// handoverError is a Handover failure. Its text is the underlying error's.
-type handoverError struct {
-	stage handoverStage
-	err   error
-}
-
-func (e *handoverError) Error() string { return e.err.Error() }
-func (e *handoverError) Unwrap() error { return e.err }
-
 // applyStage names where an Apply call failed.
 type applyStage int
 
@@ -387,17 +342,14 @@ func (d *Service) runtime() Runtime {
 // Constructors for the staged failures, so a Runtime outside this package
 // (the Git implementation in cli/internal/k8s) reports them the same way.
 
-// Stages of a failed Observe, Apply or Handover, for the constructors below.
+// Stages of a failed Observe or Apply, for the constructors below.
 const (
-	ObserveStageRun       = observeStageRun
-	ObserveStageParse     = observeStageParse
-	ApplyStageStop        = applyStageStop
-	ApplyStageVerify      = applyStageVerify
-	ApplyStagePull        = applyStagePull
-	ApplyStageStart       = applyStageStart
-	HandoverStageProcure  = handoverStageProcure
-	HandoverStageCommit   = handoverStageCommit
-	HandoverStageTransfer = handoverStageTransfer
+	ObserveStageRun   = observeStageRun
+	ObserveStageParse = observeStageParse
+	ApplyStageStop    = applyStageStop
+	ApplyStageVerify  = applyStageVerify
+	ApplyStagePull    = applyStagePull
+	ApplyStageStart   = applyStageStart
 )
 
 // ObserveFailed is an Observe failure at stage; detail is what the platform
@@ -410,11 +362,6 @@ func ObserveFailed(stage observeStage, err error, detail string) error {
 // printed.
 func ApplyFailed(stage applyStage, err error, output string) error {
 	return &applyError{stage: stage, err: err, output: output}
-}
-
-// HandoverFailed is a Handover failure at stage.
-func HandoverFailed(stage handoverStage, err error) error {
-	return &handoverError{stage: stage, err: err}
 }
 
 // UseRuntime makes the service drive rt instead of the server runtime: the

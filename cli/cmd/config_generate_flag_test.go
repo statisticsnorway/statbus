@@ -39,8 +39,7 @@ func TestUpgradeServiceMovesSecretsBeforeEachTargetRegeneration(t *testing.T) {
 	lines := strings.Split(string(src), "\n")
 	targetSites := 0
 	for i, line := range lines {
-		// The upgrader runs ./sb config generate through its host (host.go).
-		if !strings.Contains(line, "d.configGenerateOutput()") && !(strings.Contains(line, "d.configGenerateToLog(") && strings.Contains(line, `"./sb")`)) {
+		if !strings.Contains(line, `"./sb", "config", "generate"`) {
 			continue
 		}
 		if strings.Contains(line, "--migrate-legacy-secrets") {
@@ -56,13 +55,13 @@ func TestUpgradeServiceMovesSecretsBeforeEachTargetRegeneration(t *testing.T) {
 		targetSites++
 		migrated := false
 		for j := i - 1; j >= 0 && j >= i-12; j-- {
-			if strings.Contains(lines[j], "d.migrateSecrets(") {
+			if strings.Contains(lines[j], "config.MigrateSecrets(") {
 				migrated = true
 				break
 			}
 		}
 		if !migrated {
-			t.Errorf("service.go:%d regenerates config without d.migrateSecrets (config.MigrateSecrets) just before it", i+1)
+			t.Errorf("service.go:%d regenerates config without config.MigrateSecrets just before it", i+1)
 		}
 	}
 	if targetSites < 2 {

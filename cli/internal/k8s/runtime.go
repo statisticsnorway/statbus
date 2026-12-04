@@ -35,9 +35,6 @@ type GitRuntime struct {
 	// ImageConfigDigest resolves an image reference to its image ID for
 	// the nodes' architecture; nil means the registry (ImageConfigDigest).
 	ImageConfigDigest func(ref string) (string, error)
-	// HandoverDeadline bounds the wait for the rollout to replace this pod
-	// after the handover commit; zero means Upgrade.Timeout.
-	HandoverDeadline time.Duration
 	// Dial opens a TCP connection to a Service address (host:port); nil
 	// means net.DialTimeout with a one-second bound.
 	Dial func(address string) error
@@ -391,7 +388,7 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 		}
 	}
 	if d.Pull {
-		version, err := CommitShort(g.RepoDir)
+		version, err := EnvCommitShort(g.ProjDir)
 		if err != nil {
 			return upgrade.ApplyFailed(upgrade.ApplyStagePull, err, "")
 		}
@@ -407,7 +404,28 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 	}
 	if len(d.Start) > 0 {
 		what := "switch " + strings.Join(d.Start, " ") + " on"
-		if _, err := g.commit("upgrade: "+what, func() error { return g.setRunning(d.Start, true) }); err != nil {
+		change := func() error { return g.setRunning(d.Start, true) }
+		if d.Recreate {
+			// As Docker Compose recreates from the checkout (the image tag
+			// in .env, the services in its compose files), the site
+			// repository takes the checkout's version and chart in the same
+			// commit that switches the services on.
+			version, err := EnvCommitShort(g.ProjDir)
+			if err != nil {
+				return upgrade.ApplyFailed(upgrade.ApplyStageStart, err, "")
+			}
+			what += " at " + version
+			change = func() error {
+				if err := SetCommitShort(g.RepoDir, version); err != nil {
+					return err
+				}
+				if err := VendorChart(g.ProjDir, g.RepoDir); err != nil {
+					return err
+				}
+				return g.setRunning(d.Start, true)
+			}
+		}
+		if _, err := g.commit("upgrade: "+what, change); err != nil {
 			return upgrade.ApplyFailed(upgrade.ApplyStageStart, fmt.Errorf("%s: %w", what, err), "")
 		}
 		if err := g.await(ctx, what, d.Start, true, timeout); err != nil {
@@ -722,100 +740,9 @@ func (g *GitRuntime) KilledForMemory(_ context.Context, service string) (upgrade
 	return st, true
 }
 
-// Handover stages the target (its images are published, its chart
-// renders), runs plan.Commit (the marker phase), then commits the target's
-// version and chart: the rollout replaces this pod with the target's
-// upgrader, which resumes from the marker. This pod waits for that until the
-// deadline; when the rollout does not come (a failed sync, a missing
-// image) it fails, and the upgrader takes its normal recovery path.
-func (g *GitRuntime) Handover(ctx context.Context, plan upgrade.HandoverPlan) error {
-	target := plan.CommitSHA
-	if len(target) > 8 {
-		target = target[:8]
-	}
-	if err := g.ensureClone(); err != nil {
-		return upgrade.HandoverFailed(upgrade.HandoverStageProcure, fmt.Errorf("clone site repository: %w", err))
-	}
-	for _, ref := range g.Images(target) {
-		ok, err := g.imageExists(ref)
-		if err != nil {
-			return upgrade.HandoverFailed(upgrade.HandoverStageProcure, err)
-		}
-		if !ok {
-			return upgrade.HandoverFailed(upgrade.HandoverStageProcure, fmt.Errorf("image %s does not exist", ref))
-		}
-	}
-	check := filepath.Join(os.TempDir(), "chart-check")
-	_ = os.RemoveAll(check)
-	if err := g.ChartFrom(target, check); err != nil {
-		return upgrade.HandoverFailed(upgrade.HandoverStageProcure, fmt.Errorf("chart of %s: %w", target, err))
-	}
-	if plan.Commit != nil {
-		if err := plan.Commit(); err != nil {
-			return upgrade.HandoverFailed(upgrade.HandoverStageCommit, err)
-		}
-	}
-	return upgrade.HandoverFailed(upgrade.HandoverStageTransfer, g.moveVersion(ctx, target, "handover"))
-}
-
-// moveVersion commits version's commitShort and chart to the site
-// repository, keeping every other value (the running switches, maintenance)
-// as they are, and waits until the deadline for that version's upgrader pod
-// to replace this one. It returns only on failure: the replacement ends this
-// process. Handover moves to the target; ReturnToSource back to the source.
-func (g *GitRuntime) moveVersion(ctx context.Context, version, why string) error {
-	rev, err := g.commit(fmt.Sprintf("upgrade -> %s: %s", version, why), func() error {
-		if err := SetCommitShort(g.RepoDir, version); err != nil {
-			return err
-		}
-		return g.ChartFrom(version, g.RepoDir)
-	})
-	if err != nil {
-		return err
-	}
-	g.logf("Committed %s as %.8s; waiting for the upgrader of %s to replace this pod", version, rev, version)
-	deadline := g.HandoverDeadline
-	if deadline == 0 {
-		deadline = g.Timeout
-	}
-	wctx, cancel := context.WithTimeout(ctx, deadline)
-	defer cancel()
-	for wctx.Err() == nil {
-		_ = g.Kube.AwaitChange(wctx, fmt.Sprintf("/apis/apps/v1/namespaces/%s/deployments/upgrader", g.Namespace))
-	}
-	state := ""
-	if g.GitOps != nil {
-		if _, s, err := g.GitOps.Applied(rev); err == nil {
-			state = s
-		}
-	}
-	return fmt.Errorf("the upgrader of %s did not replace this pod within %s (GitOps: %s)", version, deadline, state)
-}
-
-// ReturnToSource puts the site back at the source version during a
-// rollback, after the snapshot restore and before anything starts the source
-// services: one commit of the source's commitShort and chart that keeps the
-// running switches (app, worker and rest off) and the maintenance page as
-// they are, so the GitOps tool starts no source service before the source
-// upgrader does. That upgrader replaces this pod, resumes the rollback from
-// the marker and finds the site at the source, where this returns at once.
-func (g *GitRuntime) ReturnToSource(ctx context.Context, sourceSHA string) error {
-	source := sourceSHA
-	if len(source) > 8 {
-		source = source[:8]
-	}
-	if err := g.ensureClone(); err != nil {
-		return fmt.Errorf("clone site repository: %w", err)
-	}
-	if _, err := g.git("fetch", "-q", "origin"); err != nil {
-		return fmt.Errorf("update site repository: %w", err)
-	}
-	if _, err := g.git("reset", "-q", "--hard", "@{u}"); err != nil {
-		return fmt.Errorf("update site repository: %w", err)
-	}
-	if current, err := CommitShort(g.RepoDir); err == nil && current == source {
-		g.logf("The site runs the source version %s", source)
-		return nil
-	}
-	return g.moveVersion(ctx, source, "rollback to the source")
+// ProcureSb writes ./sb of statbus-sb:<short> in the site's registry to
+// sbPath for this pod's architecture, as a server takes it with docker
+// create and docker cp (ExtractImageFile).
+func (g *GitRuntime) ProcureSb(short, _ string, sbPath string) error {
+	return ExtractImageFile(fmt.Sprintf("%s/statbus-sb:%s", g.Registry, short), goruntime.GOARCH, "sb", sbPath)
 }

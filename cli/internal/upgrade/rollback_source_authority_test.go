@@ -35,7 +35,7 @@ func TestRollbackSourceServicesStartAfterFloorWithTargetBinaryCanonical(t *testi
 
 func TestRollbackConfigGenerationUsesSourceBinaryExplicitly(t *testing.T) {
 	body := extractFuncBody(t, readUpgradeServiceSource(t), "func (d *Service) restoreAndFinalize(")
-	if !strings.Contains(body, "\"rollback-config-generate\", nil, \"./sb.old\")") {
+	if !strings.Contains(body, "\"./sb.old\", \"config\", \"generate\"") {
 		t.Fatal("rollback config generation must explicitly use source-era sb.old")
 	}
 	floor := strings.Index(body, "d.reapplyRollbackDaemonSchemaFloor(")

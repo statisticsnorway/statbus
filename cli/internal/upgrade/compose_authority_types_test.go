@@ -85,7 +85,6 @@ var allowedProcessLaunches = map[string]approvedLaunch{
 	"internal/k8s/site.go:decryptFile|os/exec|sops":                                                   {Count: 1, Reason: "sb k8s apply and seal decrypt a sealed Secret with the operator's age key (3rpv14)"},
 	"internal/k8s/runtime.go:runRsync|os/exec|rsync":                                                  {Count: 1, Reason: "GitRuntime.SnapshotData/RestoreData (the service's backup and rollback restore) copy pgdata/ in the upgrader pod while the db is switched off"},
 	"internal/protoupgrade/protoupgrade.go:git|os/exec|git":                                           {Count: 1, Reason: "PROTOTYPE sb proto-upgrade checks out the target and source on a server (3rpv14 task 5)"},
-	"internal/k8s/host.go:PrepareStatBusClone|os/exec|git":                                            {Count: 2, Reason: "the upgrader pod keeps a StatBus clone on the data volume for release discovery and signature checks (c1b7dx S3.4)"},
 	"internal/k8s/upgrade.go:clone|os/exec|git":                                                       {Count: 1, Reason: "the in-cluster upgrader clones the site repository (3rpv14)"},
 	"internal/k8s/upgrade.go:git|os/exec|git":                                                         {Count: 1, Reason: "the in-cluster upgrader commits the version and pushes to the site repository (3rpv14)"},
 	"cmd/db.go:downloadLogsCompanion|os/exec|ssh":                                                     {Count: 1, Reason: "downloadLogsCompanion streams the remote upgrade/install log companion as a tar.gz over SSH stdin (bash -s) so a restored copy can show the logs its ledger rows reference; read-only on the box, no remote temp file (STATBUS-456)"},
@@ -225,12 +224,6 @@ var allowedProcessLaunches = map[string]approvedLaunch{
 	"internal/upgrade/service.go:TagsAtCommit|upgrade.runCommandOutput|git":                           {Count: 1, Reason: "TagsAtCommit lists release tags pointing at a commit to identify its candidate version"},
 	"internal/upgrade/service.go:applyClaimObligationSchemaFloor|upgrade.runCommandToLogCapture|./sb": {Count: 1, Reason: "applyClaimObligationSchemaFloor runs the bounded daemon-floor migrate so a claim can record the convergence obligation before displacing a park on a predecessor schema"},
 	"internal/upgrade/exec.go:pull|upgrade.runCommandToLogCapture|docker":                             {Count: 1, Reason: "dockerRuntime.pull captures target image pull output during cutover (applyNewSbUpgrading)"},
-	"internal/upgrade/host.go:checkoutTarget|upgrade.runCommandOutput|git":                            {Count: 1, Reason: "a recovery boot checks out the upgrade target in the project directory (moved from Run behind Host, c1b7dx S3.4)"},
-	"internal/upgrade/host.go:pinPreUpgrade|upgrade.runCommandOutput|git":                             {Count: 1, Reason: "executeUpgrade pins the source revision as branch pre-upgrade before the backup (moved behind Host, c1b7dx S3.4)"},
-	"internal/upgrade/host.go:dropPreUpgrade|upgrade.runCommand|git":                                  {Count: 1, Reason: "applyNewSbUpgrading deletes branch pre-upgrade after a completed upgrade (moved behind Host, c1b7dx S3.4)"},
-	"internal/upgrade/host.go:configGenerateOutput|upgrade.runCommandOutput|./sb":                     {Count: 1, Reason: "the upgrader Run asks sb for generated configuration needed before claiming scheduled work (moved behind Host, c1b7dx S3.4)"},
-	"internal/upgrade/host.go:configGenerateToLog|upgrade.runCommandToLog|./sb":                       {Count: 1, Reason: "the target and source configuration regenerations (applyNewSbUpgrading, convergeUnchangedSourceServices, restoreSourceServices) run sb config generate (moved behind Host, c1b7dx S3.4)"},
-	"internal/upgrade/host.go:configGenerateToLog|upgrade.runCommandToLog|./sb.old":                   {Count: 1, Reason: "restoreAndFinalize regenerates configuration with the preserved source sb binary (moved behind Host, c1b7dx S3.4)"},
 	"internal/upgrade/service.go:applyNewSbUpgrading|upgrade.runCommandToLog|./dev.sh":                {Count: 1, Reason: "applyNewSbUpgrading runs the repository database recreation helper when an explicit recreate upgrade requires it"},
 	"internal/upgrade/service.go:commitMeta|upgrade.runCommandOutput|git":                             {Count: 2, Reason: "commitMeta reads the target commit's timestamp and subject for upgrade history and notifications"},
 	"internal/upgrade/service.go:dockerContainerConfigImage|upgrade.commandContext|docker":            {Count: 1, Reason: "dockerContainerConfigImage reads a container's Config.Image, the authoritative requested reference (STATBUS-436)"},
@@ -238,7 +231,14 @@ var allowedProcessLaunches = map[string]approvedLaunch{
 	"internal/upgrade/service.go:dockerImageReferenceID|upgrade.commandContext|docker":                {Count: 1, Reason: "dockerImageReferenceID read-only inspects a restored source-model image reference when a pre-capture release has no surviving serving containers"},
 	"internal/upgrade/service.go:ensureCommitLocal|upgrade.runCommandOutputTimeoutEnv|git":            {Count: 1, Reason: "ensureCommitLocal fetches the requested commit with bounded authentication when it is absent locally"},
 	"internal/upgrade/service.go:executeUpgrade|os/exec|systemctl":                                    {Count: 1, Reason: "executeUpgrade resets the systemd failure and restart counter so takeover detection counts only the newly dispatched upgrade"},
-	"internal/upgrade/service.go:executeUpgrade|upgrade.runCommandOutput|git":                         {Count: 2, Reason: "executeUpgrade resolves and checks target repository state before swapping to the new sb binary"},
+	"internal/upgrade/service.go:executeUpgrade|upgrade.runCommandOutput|git":                         {Count: 3, Reason: "executeUpgrade resolves and checks target repository state before swapping to the new sb binary"},
+	"internal/upgrade/service.go:Run|upgrade.runCommandOutput|./sb":                                   {Count: 1, Reason: "the upgrader Run asks sb for generated configuration needed before claiming scheduled work"},
+	"internal/upgrade/service.go:Run|upgrade.runCommandOutput|git":                                    {Count: 1, Reason: "the upgrader Run reads repository state used to reconcile scheduled and on-disk versions"},
+	"internal/upgrade/service.go:applyNewSbUpgrading|upgrade.runCommandToLog|./sb":                    {Count: 1, Reason: "applyNewSbUpgrading runs target migration and configuration commands through the newly installed sb"},
+	"internal/upgrade/service.go:applyNewSbUpgrading|upgrade.runCommand|git":                          {Count: 1, Reason: "applyNewSbUpgrading checks out the verified target commit before starting target services"},
+	"internal/upgrade/service.go:convergeUnchangedSourceServices|upgrade.runCommandToLog|./sb":        {Count: 1, Reason: "convergeUnchangedSourceServices asks source sb to restore unchanged services after an interrupted transition"},
+	"internal/upgrade/service.go:restoreAndFinalize|upgrade.runCommandToLog|./sb.old":                 {Count: 1, Reason: "restoreAndFinalize uses the preserved source sb binary to restore the backup and finalize rollback state"},
+	"internal/upgrade/service.go:restoreSourceServices|upgrade.runCommandToLog|./sb":                  {Count: 1, Reason: "restoreSourceServices invokes source sb to bring the pre-upgrade service set back online"},
 	"internal/upgrade/service.go:loadTrustedSigners|os/exec|ssh-keygen":                               {Count: 1, Reason: "loadTrustedSigners derives fingerprints from configured SSH public keys for signature policy matching"},
 	"internal/upgrade/service.go:migrationMaxInGitTree|upgrade.runCommandOutput|git":                  {Count: 1, Reason: "migrationMaxInGitTree lists migration files at a revision to derive that tree's schema floor"},
 	"internal/upgrade/service.go:procureSbFromImage|upgrade.runCommandOutput|git":                     {Count: 1, Reason: "procureSbFromImage resolves the target commit to the eight-character tag used by the statbus-sb image"},
@@ -285,6 +285,7 @@ var authorityProcessWrappers = map[string]authorityProcessWrapperSpec{
 // gate separately validates at each wrapper's callers.
 var allowedDynamicProcessForwarders = map[string]approvedLaunch{
 	"internal/protoupgrade/protoupgrade.go:run|os/exec":                                   {Count: 1, Reason: "PROTOTYPE sb proto-upgrade forwards its source-authored docker compose, docker run and ./sb commands (3rpv14 task 5)"},
+	"internal/supervisor/service.go:spawn|os/exec":                                        {Count: 1, Reason: "the upgrader pod's supervisor (PID 1) runs a unit's ExecStart*/ExecStop* commands as written in the installed unit file, as systemd does on a server (0wf7wx)"},
 	"internal/livedbtest/fixture.go:run|os/exec":                                          {Count: 1, Reason: "the isolated live-database fixture forwards only its source-authored Git, Go, and pinned-sb setup commands through one output-capturing helper"},
 	"internal/upgrade/bundle.go:bundleCommandBody|upgrade.commandContext":                 {Count: 1, Reason: "bundleCommandBody forwards a reviewed bundle executable into commandContext while preserving section-specific arguments"},
 	"internal/upgrade/exec.go:RunCommandOutput|upgrade.runCommandOutput":                  {Count: 1, Reason: "RunCommandOutput forwards its public constant executable to the output-capturing runner"},
@@ -350,7 +351,7 @@ const pinnedReexecMarker = "authority:pinned-reexec"
 var allowedDynamicSyscallExecHandoffs = map[string]approvedLaunch{
 	"cmd/psql.go:psqlCmd.RunE":                       {Count: 1, Reason: "psql command hands the process to the resolved database client binary"},
 	"internal/freshness/rebuild.go:RebuildAndReexec": {Count: 1, Reason: "freshness rebuild hands the process to the newly rebuilt sb binary"},
-	"internal/upgrade/exec.go:Handover":              {Count: 1, Reason: "dockerRuntime.Handover recovery re-exec handoff after binary swap (executeUpgrade)"},
+	"internal/upgrade/service.go:executeUpgrade":     {Count: 1, Reason: "recovery re-exec handoff after binary swap"},
 }
 
 // These are pre-existing, explicit user/configuration command facilities rather
@@ -1268,13 +1269,13 @@ func TestTypedComposeAuthorityRejectsRoutingReleaseGoBuildThroughUpgradeRunner(t
 
 func TestTypedComposeAuthorityRejectsSecondDynamicSyscallExecInPinnedFunction(t *testing.T) {
 	cliDir := thisRepoFile(t, "cli")
-	overlay := authorityOverlay(t, cliDir, "internal/upgrade/exec.go", func(source string) string {
+	overlay := authorityOverlay(t, cliDir, "internal/upgrade/service.go", func(source string) string {
 		anchor := "\t// authority:pinned-reexec\n\tif err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {\n"
 		mutation := "\t_ = syscall.Exec(sbPath, os.Args, os.Environ())\n"
 		return strings.Replace(source, anchor, mutation+anchor, 1)
 	})
 	err := typedAuthorityViolation(cliDir, overlay)
-	if err == nil || !strings.Contains(err.Error(), "dynamic syscall.Exec executable at internal/upgrade/exec.go:Handover") {
+	if err == nil || !strings.Contains(err.Error(), "dynamic syscall.Exec executable at internal/upgrade/service.go:executeUpgrade") {
 		t.Fatalf("second dynamic syscall.Exec mutation survived: %v", err)
 	}
 }
@@ -1292,13 +1293,13 @@ func TestTypedComposeAuthorityRejectsMissingPinnedReexecMarker(t *testing.T) {
 
 func TestTypedComposeAuthorityRejectsPinnedMarkerOnRogueCall(t *testing.T) {
 	cliDir := thisRepoFile(t, "cli")
-	overlay := authorityOverlay(t, cliDir, "internal/upgrade/exec.go", func(source string) string {
+	overlay := authorityOverlay(t, cliDir, "internal/upgrade/service.go", func(source string) string {
 		anchor := "\t// authority:pinned-reexec\n\tif err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {\n"
 		mutation := "\t// authority:pinned-reexec\n\t_ = syscall.Exec(\"git\", []string{\"git\", \"status\"}, os.Environ())\n"
 		return strings.Replace(source, anchor, mutation+anchor, 1)
 	})
 	err := typedAuthorityViolation(cliDir, overlay)
-	if err == nil || !strings.Contains(err.Error(), "marker at internal/upgrade/exec.go") || !strings.Contains(err.Error(), "is not adjacent to an allowed dynamic syscall.Exec handoff") {
+	if err == nil || !strings.Contains(err.Error(), "marker at internal/upgrade/service.go") || !strings.Contains(err.Error(), "is not adjacent to an allowed dynamic syscall.Exec handoff") {
 		t.Fatalf("rogue pinned re-exec marker mutation survived: %v", err)
 	}
 }

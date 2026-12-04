@@ -642,7 +642,7 @@ func newUpgradeService(projDir string) *upgrade.Service {
 var upgradeServiceRunE = func(cmd *cobra.Command, args []string) error {
 	d := newUpgradeService(config.ProjectDir())
 	if onKubernetes() {
-		if err := useKubernetes(d, config.ProjectDir()); err != nil {
+		if err := useKubernetes(d); err != nil {
 			return err
 		}
 	}

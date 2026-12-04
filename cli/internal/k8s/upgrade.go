@@ -35,8 +35,9 @@ type Upgrade struct {
 	Maint     Maintenance
 	Timeout   time.Duration
 	Log       io.Writer
-	// ChartFrom writes the chart of version into dir/chart.
-	ChartFrom func(version, dir string) error
+	// Registry is where the site's nodes pull the StatBus images from (the
+	// chart's registry value): ghcr.io/statisticsnorway or a mirror.
+	Registry string
 	// Migrate applies the pending migrations of this image (sb migrate up).
 	Migrate func() error
 	// DB opens an admin session to the site's database, exempt from the

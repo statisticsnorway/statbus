@@ -28,6 +28,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/statisticsnorway/statbus/cli/internal/compose"
+	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/dbroute"
 	"github.com/statisticsnorway/statbus/cli/internal/diskpolicy"
@@ -164,7 +165,6 @@ var step11RestartServices = []string{"app", "worker", "rest", "proxy"}
 // Service is the long-running upgrader.
 type Service struct {
 	rt         Runtime // platform the upgrade drives; nil means the server runtime (runtime.go)
-	hst        Host    // machine the upgrader runs on; nil means a server (host.go)
 	projDir    string
 	version    string    // compiled-in version from ldflags (e.g., v2026.03.0-rc.11)
 	listenConn *pgx.Conn // dedicated to LISTEN/NOTIFY — never use for queries
@@ -3314,8 +3314,8 @@ func (d *Service) recoverStartupFlag(ctx context.Context) error {
 func (d *Service) Run(ctx context.Context) error {
 	d.runningAsService = true
 	// Only this process talks to systemd; see takeNotifySocket.
-	d.host().TakeNotify()
-	if err := d.loadOperatorCredentials(); err != nil {
+	takeNotifySocket()
+	if err := loadOperatorCredentials(d.projDir); err != nil {
 		return fmt.Errorf("load operator credentials: %w", err)
 	}
 
@@ -3363,7 +3363,7 @@ func (d *Service) Run(ctx context.Context) error {
 	// so they cannot disagree about what "correct" means.
 	//
 	// Detection only: this logs. It never rewrites the unit or restarts itself.
-	d.host().AnnounceFloor()
+	d.announceUnitFloor()
 
 	// Load trusted commit signers for signature verification
 	if err := d.loadTrustedSigners(); err != nil {
@@ -3423,7 +3423,7 @@ func (d *Service) Run(ctx context.Context) error {
 		// source's keys, matching the rollback direction.
 		fmt.Printf("Recovery boot (service-held flag phase=%q, upgrade id=%d, target=%s) — restoring target tree + regenerating config before db up\n",
 			flag.Phase, flag.ID, flag.Label())
-		if out, err := d.checkoutTarget(flag.CommitSHA); err != nil {
+		if out, err := runCommandOutput(d.projDir, "git", "-c", "advice.detachedHead=false", "checkout", flag.CommitSHA); err != nil {
 			return fmt.Errorf("recovery boot: git checkout target %s: %w (%s)", ShortForDisplay(flag.CommitSHA), err, strings.TrimSpace(out))
 		}
 	}
@@ -3438,10 +3438,10 @@ func (d *Service) Run(ctx context.Context) error {
 	// A box installed before the credential split carries legacy tokens in
 	// .env.config (STATBUS-361); they are moved by the same function as
 	// ./sb config migrate (STATBUS-584) before the strict generate below.
-	if _, err := d.migrateSecrets(d.projDir); err != nil {
+	if _, err := config.MigrateSecrets(d.projDir); err != nil {
 		return fmt.Errorf("move secrets to .env.credentials: %w", err)
 	}
-	if out, err := d.configGenerateOutput(); err != nil {
+	if out, err := runCommandOutput(d.projDir, "./sb", "config", "generate"); err != nil {
 		// STATBUS-298: a principled refusal (config.ErrPrincipledRefusal,
 		// selected as exit 78/EX_CONFIG by configGenerateCmd.RunE in
 		// cli/cmd/config.go — the sentinel cannot cross this subprocess
@@ -3588,7 +3588,7 @@ func (d *Service) Run(ctx context.Context) error {
 	// longer than the unit's TimeoutStartSec budget. Activated by
 	// STATBUS_INJECT_AT=service-startup-slower-than-systemd-unit-timeout and
 	// held by STATBUS_INJECT_STALL_UNTIL_REMOVED_FILE. Fires in the unit's
-	// `activating` phase — BEFORE the d.host().Notify("READY=1") below. After plan
+	// `activating` phase — BEFORE the sdNotify("READY=1") below. After plan
 	// piece #2 (upgrade-resume-structural-whole.md) the only work that runs
 	// pre-READY=1 is the cheap init (EnsureDBUp → connect → advisory lock), so
 	// this is the genuine remaining start-phase window; if it exceeds the
@@ -3629,7 +3629,7 @@ func (d *Service) Run(ctx context.Context) error {
 	// serialise a genuine crash; "active while it works" is more honest than a
 	// unit stuck `activating` until a start-timeout kill.
 	fmt.Printf("Upgrader started (channel=%s, interval=%s)\n", d.channel, d.interval)
-	d.host().Notify("READY=1") // Tell systemd we're initialized
+	sdNotify("READY=1") // Tell systemd we're initialized
 
 	// Schema-skew guard (rc.65 structural fix). The binary's column-name
 	// expectations must match the running schema before any service-level
@@ -3697,7 +3697,7 @@ func (d *Service) Run(ctx context.Context) error {
 		bootMigrateTickerDone := make(chan struct{})
 		go runGatedWatchdogTicker(bootMigrateTickerCtx, nil,
 			applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-			func() { d.host().Notify("WATCHDOG=1") }, bootMigrateTickerDone)
+			func() { sdNotify("WATCHDOG=1") }, bootMigrateTickerDone)
 		// runCommandToLogCapture (not runCommandToLog) so a DETERMINISTIC failure's
 		// verbose tail is available as DATA for the STATBUS-144 operator report
 		// below (contract-blessed: exit_codes.go — "a stderr tail is text-as-DATA;
@@ -4012,7 +4012,7 @@ func (d *Service) Run(ctx context.Context) error {
 			// transition. Catches a unit that drifts under a long-running service
 			// (an install writes a new template while this process keeps running
 			// the old definition) without turning the journal into noise.
-			d.host().AnnounceFloorIfChanged()
+			d.announceUnitFloorIfChanged()
 			// The STAMP fires every tick, unlike the announce above. That is
 			// deliberate and is what makes the missing-unit case observable at
 			// all: the admin UI reads system_info.updated_at, so a box whose
@@ -4020,7 +4020,7 @@ func (d *Service) Run(ctx context.Context) error {
 			// is the report. Stamping only on change would leave a healthy-looking
 			// row frozen at its last transition forever.
 			if stampConn, stampErr := d.queryConnOrErr("stamp unit floor"); stampErr == nil {
-				d.host().StampFloor(ctx, stampConn, d.interval)
+				StampUnitFloor(ctx, stampConn, d.projDir, d.interval)
 			}
 			if !d.upgrading {
 				// Belt: reconcile any in_progress row whose final UPDATE was
@@ -5153,7 +5153,7 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	healTickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(healTickerCtx, appendLog,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, healTickerDone)
+		func() { sdNotify("WATCHDOG=1") }, healTickerDone)
 	defer func() {
 		healTickerCancel()
 		<-healTickerDone
@@ -5826,7 +5826,7 @@ func (d *Service) connectWithBudget(ctx context.Context, budget time.Duration) e
 		// The attempt finished — that is the progress this heartbeat attests to.
 		// Emitted BEFORE the budget check so the final attempt of a failing phase
 		// still reports liveness on its way out.
-		d.host().Notify("WATCHDOG=1")
+		sdNotify("WATCHDOG=1")
 
 		if connectCtx.Err() != nil {
 			return fmt.Errorf("connect: %d attempt(s) within %s budget, last error: %w",
@@ -7956,7 +7956,7 @@ func (d *Service) applyClaimObligationSchemaFloor(ctx context.Context) error {
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
+		func() { sdNotify("WATCHDOG=1") }, tickerDone)
 	tail, runErr := runCommandToLogCapture(d.projDir, MigrateUpTimeout, io.Discard, "claim-floor-migrate-up", nil,
 		"./sb", "migrate", "up", "--to", strconv.FormatInt(migrate.DaemonSchemaFloor, 10), "--verbose")
 	tickerCancel()
@@ -8925,7 +8925,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// pruning — restoreGitState falls back to it if `restoreTargetSHA`
 	// (a tag or describe-string) won't resolve later. Best-effort: log
 	// failure, don't abort the upgrade.
-	if out, err := d.pinPreUpgrade(projDir); err != nil {
+	if out, err := runCommandOutput(projDir, "git", "branch", "-f", "pre-upgrade", "HEAD"); err != nil {
 		progress.Write("Pinning the pre-upgrade source revision ... failed (continuing): %v\n%s", err, out)
 	}
 
@@ -9042,58 +9042,73 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// commit/edge path survived BY CONSTRUCTION, not by circumstance, and carries
 	// no latent copy of the bug. (dev row 331014: tag rc.02 rolled back; the
 	// same-night commit-identified deploys completed.)
-	procure, procureCode := dockerProcureBuild, ErrBinaryBuildFailed
+	var (
+		procureErr  error
+		procureCode UpgradeFailureCode
+	)
 	if ValidateVersion(displayName) {
-		procure, procureCode = dockerProcureRelease, ErrBinaryReplaceFailed
+		procureErr = d.replaceBinaryOnDisk(displayName, progress)
+		procureCode = ErrBinaryReplaceFailed
+	} else {
+		procureErr = d.buildBinaryOnDisk(commitSHA, displayName, progress)
+		procureCode = ErrBinaryBuildFailed
 	}
-	handoverErr := d.runtime().Handover(ctx, HandoverPlan{
-		Version:   displayName,
-		CommitSHA: commitSHA,
-		// Commit is the upgrader's own work between staging the target and
-		// moving control: the post-swap marker stamp and the progress close.
-		Commit: func() error {
-			// Canonical C5 injection site. The new sb binary has just been
-			// written to disk (replaceBinaryOnDisk completed) but the flag
-			// hasn't been stamped Phase=PostSwap yet — kill here leaves the
-			// system with: new binary on disk, PreSwap flag (or no flag
-			// state-stamp), migrations NOT yet applied. The next install's
-			// recoverFromFlag must classify the binary state (HEAD matches
-			// target? migrations missing?) and either roll forward via
-			// migrate.Up or roll back via restoreBinary. No-op in production.
-			inject.KillHere("killed-by-system-during-binary-swap")
-
-			// Stamp the flag as post-swap and store the finalised backup path so
-			// the next process (after exit-42 restart or syscall.Exec) can roll
-			// back without a live DB connection. queryConn was closed back at
-			// Step 2 for the consistent-backup stop, so we can't persist to
-			// public.upgrade here — the flag file is the handoff channel.
-			if err := d.updateFlagNewSbSwapped(backupPath); err != nil {
-				return err
-			}
-			progress.Write("  Old binary exiting so the new binary can take over ...")
-			progress.Close()
-			return nil
-		},
-		Docker: dockerHandover{Procure: procure, Progress: progress, ExecInline: true},
-	})
-	var he *handoverError
-	if !errors.As(handoverErr, &he) {
-		return handoverErr
-	}
-	switch he.stage {
-	case handoverStageProcure:
-		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, &procureCode, fmt.Sprintf("%v", he.err), backupPath, progress); rollbackErr != nil {
+	if procureErr != nil {
+		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, &procureCode, fmt.Sprintf("%v", procureErr), backupPath, progress); rollbackErr != nil {
 			return fmt.Errorf("binary procurement failed and rollback direction could not be committed: %w", rollbackErr)
 		}
-		return he.err
-	case handoverStageCommit:
-		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, nil, fmt.Sprintf("stamp post_swap flag: %v", he.err), backupPath, progress); rollbackErr != nil {
+		return procureErr
+	}
+
+	// Canonical C5 injection site. The new sb binary has just been
+	// written to disk (replaceBinaryOnDisk completed) but the flag
+	// hasn't been stamped Phase=PostSwap yet — kill here leaves the
+	// system with: new binary on disk, PreSwap flag (or no flag
+	// state-stamp), migrations NOT yet applied. The next install's
+	// recoverFromFlag must classify the binary state (HEAD matches
+	// target? migrations missing?) and either roll forward via
+	// migrate.Up or roll back via restoreBinary. No-op in production.
+	inject.KillHere("killed-by-system-during-binary-swap")
+
+	// Stamp the flag as post-swap and store the finalised backup path so
+	// the next process (after exit-42 restart or syscall.Exec) can roll
+	// back without a live DB connection. queryConn was closed back at
+	// Step 2 for the consistent-backup stop, so we can't persist to
+	// public.upgrade here — the flag file is the handoff channel.
+	if err := d.updateFlagNewSbSwapped(backupPath); err != nil {
+		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, nil, fmt.Sprintf("stamp post_swap flag: %v", err), backupPath, progress); rollbackErr != nil {
 			return fmt.Errorf("post-swap marker stamp failed and rollback direction could not be committed: %w", rollbackErr)
 		}
-		return he.err
-	default:
-		return he.err
+		return err
 	}
+	progress.Write("  Old binary exiting so the new binary can take over ...")
+	progress.Close()
+
+	// Hand off to fresh process. Mechanism differs by mode; the semantic
+	// (next process sees post_swap flag → dispatches resumeNewSb →
+	// re-enters the pipeline at applyNewSbUpgrading) is the same.
+	if d.runningAsService {
+		// systemd-managed daemon: exit-42 → unit restarts on the new binary.
+		os.Exit(42)
+	}
+	if err := d.prepareInheritedUpgradeLockForExec(); err != nil {
+		return fmt.Errorf("prepare upgrade mutex for exec handoff: %w", err)
+	}
+	// Install-inline (one-shot foreground): replace this process image
+	// with the new ./sb in-place. argv/env preserved; the new binary
+	// hits recoverFromFlag at startup and resumes at applyNewSbUpgrading.
+	sbPath := filepath.Join(d.projDir, "sb")
+	// authority:pinned-reexec
+	if err := syscall.Exec(sbPath, os.Args, os.Environ()); err != nil {
+		d.cancelInheritedUpgradeLockAfterExecFailure()
+		// exec is rare-fail (ENOEXEC on a corrupted just-built binary,
+		// EACCES on a perm bug). Surface rather than fall back to the
+		// in-process orchestrator — the post-swap flag is set, so the
+		// operator's next ./sb invocation will pick up resume-from-flag.
+		return fmt.Errorf("exec into new binary at %s: %w", sbPath, err)
+	}
+	// unreachable
+	return nil
 }
 
 // newSbUpgradingFailure is the single failure path for the steps inside
@@ -9252,7 +9267,7 @@ func (d *Service) parkServiceRecovery(ctx context.Context, id int, restoreTarget
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
+		func() { sdNotify("WATCHDOG=1") }, tickerDone)
 	defer func() {
 		tickerCancel()
 		<-tickerDone
@@ -9510,7 +9525,7 @@ func (d *Service) restoreSourceServices(ctx context.Context, restoreTargetSHA, b
 	if d.sourceConfigGenerateForTest != nil {
 		configGenerateErr = d.sourceConfigGenerateForTest()
 	} else {
-		configGenerateErr = d.configGenerateToLog(d.projDir, progress.File(), "park-config-generate", progress.bump, "./sb")
+		configGenerateErr = runCommandToLog(d.projDir, 2*time.Minute, progress.File(), "park-config-generate", progress.bump, "./sb", "config", "generate")
 	}
 	if configGenerateErr != nil {
 		return fmt.Errorf("config generate at source: %w", configGenerateErr)
@@ -10821,13 +10836,14 @@ func (d *Service) convergeUnchangedSourceServices(ctx context.Context, progress 
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, progress,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
+		func() { sdNotify("WATCHDOG=1") }, tickerDone)
 	defer func() {
 		tickerCancel()
 		<-tickerDone
 	}()
 
-	if err := d.configGenerateToLog(d.projDir, progress.File(), "preswap-terminal-config-generate", progress.bump, "./sb"); err != nil {
+	if err := runCommandToLog(d.projDir, 2*time.Minute, progress.File(), "preswap-terminal-config-generate", progress.bump,
+		"./sb", "config", "generate"); err != nil {
 		return fmt.Errorf("regenerate unchanged source configuration: %w", err)
 	}
 	if err := d.startSourceApplicationStack(ctx, progress); err != nil {
@@ -11000,7 +11016,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	applyTickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(applyExtendCtx, progress,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, applyTickerDone)
+		func() { sdNotify("WATCHDOG=1") }, applyTickerDone)
 	defer func() {
 		applyExtendCancel()
 		<-applyTickerDone
@@ -11012,11 +11028,11 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// refusing here would crash-loop the upgrade, so they are moved first by
 	// the same function as ./sb config migrate (STATBUS-584).
 	d.markStep(StepConfigGenerate)
-	if _, err := d.migrateSecrets(projDir); err != nil {
+	if _, err := config.MigrateSecrets(projDir); err != nil {
 		return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil,
 			fmt.Sprintf("moving secrets to .env.credentials failed at %s: %v", displayName, err), progress)
 	}
-	if err := d.configGenerateToLog(projDir, progress.File(), "config-generate", progress.bump, "./sb"); err != nil {
+	if err := runCommandToLog(projDir, 2*time.Minute, progress.File(), "config-generate", progress.bump, "./sb", "config", "generate"); err != nil {
 		// STATBUS-046 slice 2: config generate renders templates from .env.config
 		// (no network/DB), so a NON-TIMEOUT failure is deterministic (B) — PARK on
 		// FIRST with a named reason instead of burning three deaths. A timeout is
@@ -11548,7 +11564,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// means we're committed to the new version. Best-effort delete; if
 	// the branch is missing (best-effort create at the start failed),
 	// the -D returns non-zero and we just move on.
-	d.dropPreUpgrade()
+	_ = runCommand(d.projDir, "git", "branch", "-D", "pre-upgrade")
 
 	// Now the row is truly `completed`; run the post-success fixup and emit the
 	// canonical completion line only if every finishing boundary also succeeded.
@@ -13590,7 +13606,8 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 		d.restoreOperatorConfigForSourceReturn(backupPath, progress)
 	}
 	if backupPath != "" && sourceRestoreErr == nil {
-		configGenerateErr = d.configGenerateToLog(projDir, progress.File(), "rollback-config-generate", nil, "./sb.old")
+		configGenerateErr = runCommandToLog(projDir, 2*time.Minute, progress.File(), "rollback-config-generate", nil,
+			"./sb.old", "config", "generate")
 		if configGenerateErr != nil {
 			progress.Write("  Regenerating source-version configuration with ./sb.old ... failed: %v", configGenerateErr)
 		} else {
@@ -14188,7 +14205,7 @@ func (d *Service) ReattemptRestore(ctx context.Context, rowID int64) error {
 	tickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(tickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, tickerDone)
+		func() { sdNotify("WATCHDOG=1") }, tickerDone)
 	defer func() { tickerCancel(); <-tickerDone }()
 
 	// The target tree and target ./sb are intentionally retained through the
@@ -14286,7 +14303,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	rollbackTickerDone := make(chan struct{})
 	go runGatedWatchdogTicker(rollbackTickerCtx, nil,
 		applyNewSbUpgradingStallThreshold, applyNewSbUpgradingWatchdogCadence,
-		func() { d.host().Notify("WATCHDOG=1") }, rollbackTickerDone)
+		func() { sdNotify("WATCHDOG=1") }, rollbackTickerDone)
 	defer func() { rollbackTickerCancel(); <-rollbackTickerDone }()
 
 	progress.Write("Rolling back to the previous version:")
@@ -14437,9 +14454,6 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 // restoreGitState is the *Service-bound wrapper around restoreGitStateFn,
 // adapting progress.Write to the free function's plain logger.
 func (d *Service) restoreGitState(previousVersion string, progress *ProgressLog) error {
-	if !d.host().Manages(ConcernProgram) {
-		return d.returnToSource(previousVersion, progress)
-	}
 	return restoreGitStateFn(d.projDir, previousVersion, func(format string, args ...interface{}) {
 		progress.Write(format, args...)
 	}, progress.File())
@@ -14704,7 +14718,7 @@ func (d *Service) procureSbFromImage(commitSHA, displayName, sbPath string, prog
 	// directly. The freshness self-heal uses sbimage.Procure (resolves short from
 	// the worktree HEAD). Same body, no host Go/make toolchain.
 	progress.Write("  Downloading the ./sb binary from %s:%s ...", sbimage.ImageRepo, short)
-	return sbimage.ProcureShort(d.projDir, short, commitSHA, sbPath)
+	return d.runtime().ProcureSb(short, commitSHA, sbPath)
 }
 
 // sbAlreadyAtCommit reports whether the on-disk ./sb binary already
@@ -14808,9 +14822,6 @@ func (d *Service) deleteRollbackBinaryOnCompletion() {
 }
 
 func (d *Service) restoreBinary(progress *ProgressLog) {
-	if !d.keeps(ConcernProgram, "Restore ./sb from ./sb.old") {
-		return
-	}
 	// SQL compatibility boundary for the source binary (STATBUS-354): migration
 	// 20260907120000 is additive. rollback_finish_pending_at and both audit
 	// columns are nullable; old named-column INSERT/UPDATE statements omit them;

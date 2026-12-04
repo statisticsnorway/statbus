@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,7 +16,6 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
-	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
 var k8sNamespace string
@@ -144,13 +142,12 @@ from the same repository, or by ./sb k8s helm for a cluster without one.`,
 // (helm/statbus/templates/upgrader.yaml); useKubernetesRuntime reads the
 // ones the chart sets at each start.
 var (
-	k8sUpgradeRepo     = os.Getenv("STATBUS_SITE_REPO")                                // site repository URL (ssh://...)
-	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")                             // GitOps tool that applies the site repository: argocd or flux
-	k8sUpgradeTimeout  = 20 * time.Minute                                              // longest wait for the new version to be applied and migrated
-	k8sUpgradeSiteURL  = os.Getenv("SITE_URL")                                         // the site's public URL (maintenance page check)
-	k8sUpgradeRegistry = envOr("STATBUS_REGISTRY", "ghcr.io/statisticsnorway")         // registry of the StatBus images (chart value registry)
-	k8sUpgradeSource   = "https://codeload.github.com/statisticsnorway/statbus/tar.gz" // <source>/<version> is a tar.gz of the StatBus repository (the chart of a version)
-	k8sUpgradeDataDir  = "/var/lib/postgresql/data"                                    // the db's data volume as mounted in the pod (pgdata/ and statbus-tmp/)
+	k8sUpgradeRepo     = os.Getenv("STATBUS_SITE_REPO")                        // site repository URL (ssh://...)
+	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")                     // GitOps tool that applies the site repository: argocd or flux
+	k8sUpgradeTimeout  = 20 * time.Minute                                      // longest wait for the new version to be applied and migrated
+	k8sUpgradeSiteURL  = os.Getenv("SITE_URL")                                 // the site's public URL (maintenance page check)
+	k8sUpgradeRegistry = envOr("STATBUS_REGISTRY", "ghcr.io/statisticsnorway") // registry of the StatBus images (chart value registry)
+	k8sUpgradeDataDir  = "/var/lib/postgresql/data"                            // the db's data volume as mounted in the pod (pgdata/)
 )
 
 func envOr(key, def string) string {
@@ -205,7 +202,7 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 		ProjDir: projDir, DataDir: k8sUpgradeDataDir, Home: os.Getenv("HOME"),
 		Maint:   k8s.Maintenance{Kube: kube, Namespace: k8sNamespace, SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443"},
 		Timeout: k8sUpgradeTimeout, Log: os.Stdout,
-		ChartFrom: func(version, dir string) error { return k8s.FetchChart(k8sUpgradeSource, version, dir) },
+		Registry: k8sUpgradeRegistry,
 		// The server's step 11: the same migrate.Up, whose psql sessions
 		// exempt themselves from the read-only window (migrate psqlEnv).
 		Migrate: func() error { return migrate.Up(projDir, 0, true, true) },
@@ -226,51 +223,6 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 			return conn, nil
 		},
 	}, nil
-}
-
-// k8sInstallStep brings the database up to this image's version when no
-// upgrade is in progress, as sb install does on a server: on a new site the
-// first upgrader pod applies every migration and creates the first users;
-// on a running site nothing is pending and it only checks.
-func k8sInstallStep(u *k8s.Upgrade) error {
-	if f, err := upgrade.ReadFlagFile(u.ProjDir); err != nil || f != nil {
-		return err
-	}
-	deadline := time.Now().Add(30 * time.Minute)
-	for {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		conn, err := u.DB(ctx)
-		if err == nil {
-			inFlight, qerr := upgradeInFlight(ctx, conn)
-			conn.Close(ctx)
-			cancel()
-			if qerr != nil {
-				return fmt.Errorf("check for an upgrade in flight: %w", qerr)
-			}
-			if inFlight != "" {
-				// The service's recovery owns this state (as with a marker):
-				// migrating or creating users here would write into it.
-				fmt.Printf("Install step skipped: %s; the upgrade service recovers it\n", inFlight)
-				return nil
-			}
-			break
-		}
-		cancel()
-		if time.Now().After(deadline) {
-			return fmt.Errorf("database not reachable within 30m: %w", err)
-		}
-		time.Sleep(5 * time.Second)
-	}
-	if err := u.Migrate(); err != nil {
-		return err
-	}
-	if _, err := os.Stat(filepath.Join(u.ProjDir, ".users.yml")); err == nil {
-		if err := applyUsersYML(u.ProjDir); err != nil {
-			return fmt.Errorf("users create: %w", err)
-		}
-	}
-	fmt.Println("Database at this version (migrate up done)")
-	return nil
 }
 
 var (
@@ -352,33 +304,4 @@ func init() {
 	k8sSealCmd.Flags().StringVar(&k8sVersion, "version", "", "commitShort to run (images ghcr.io/statisticsnorway/statbus-*:<version>)")
 	k8sCmd.AddCommand(k8sRenderCmd, k8sSealCmd, k8sApplyCmd)
 	rootCmd.AddCommand(k8sCmd)
-}
-
-// upgradeInFlight names the upgrade the database shows in flight (a row
-// in_progress, or the read-only upgrade window on), "" when there is none
-// or the upgrade table does not exist yet (a new site).
-func upgradeInFlight(ctx context.Context, conn *pgx.Conn) (string, error) {
-	var readOnly, hasTable bool
-	if err := conn.QueryRow(ctx, `SELECT EXISTS (
-	    SELECT 1 FROM pg_db_role_setting s JOIN pg_database d ON d.oid = s.setdatabase
-	     WHERE d.datname = current_database() AND s.setrole = 0
-	       AND 'default_transaction_read_only=on' = ANY(s.setconfig)),
-	  to_regclass('public.upgrade') IS NOT NULL`).Scan(&readOnly, &hasTable); err != nil {
-		return "", err
-	}
-	if hasTable {
-		var id int
-		var sha string
-		err := conn.QueryRow(ctx, `SELECT id, left(commit_sha, 8) FROM public.upgrade WHERE state = 'in_progress' ORDER BY id LIMIT 1`).Scan(&id, &sha)
-		if err == nil {
-			return fmt.Sprintf("upgrade %d to %s is in progress", id, sha), nil
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return "", err
-		}
-	}
-	if readOnly {
-		return "the database is in the read-only upgrade window", nil
-	}
-	return "", nil
 }

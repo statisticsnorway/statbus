@@ -3,7 +3,6 @@ package k8s
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -174,14 +173,10 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 		Kube: NewKube(srv.URL, "token", srv.Client()), Namespace: "statbus", Repo: bare,
 		RepoDir: filepath.Join(dir, "work"), GitOps: &fakeGitOps{}, Log: io.Discard, Timeout: 10 * time.Second,
 		DataDir: filepath.Join(dir, "data"), Home: dir,
-		Images: func(v string) []string { return []string{"ghcr.io/x/db:" + v, "ghcr.io/x/app:" + v} },
-		ChartFrom: func(version, repo string) error {
-			if err := os.MkdirAll(filepath.Join(repo, "chart"), 0o755); err != nil {
-				return err
-			}
-			return os.WriteFile(filepath.Join(repo, "chart", "Chart.yaml"), []byte("version: "+version+"\n"), 0o644)
-		},
+		Images:  func(v string) []string { return []string{"ghcr.io/x/db:" + v, "ghcr.io/x/app:" + v} },
+		ProjDir: filepath.Join(dir, "statbus"),
 	}}
+	checkoutAt(t, g.ProjDir, "aaaa1111")
 	// The fake cluster's pods report bare image IDs; they are their own
 	// config digests.
 	g.ImageConfigDigest = func(ref string) (string, error) { return ref[strings.LastIndex(ref, "@")+1:], nil }
@@ -197,6 +192,23 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 		return nil
 	}
 	return g, f, person
+}
+
+// checkoutAt puts the pod's checkout at version as a checkout and
+// ./sb config generate leave it: COMMIT_SHORT in .env and the version's
+// chart under helm/statbus.
+func checkoutAt(t *testing.T, projDir, version string) {
+	t.Helper()
+	chart := filepath.Join(projDir, "helm", "statbus")
+	if err := os.MkdirAll(chart, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(chart, "Chart.yaml"), []byte("version: "+version+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(projDir, ".env"), []byte("COMMIT_SHORT="+version+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // The kubelet names a pod's image by any repository digest the node stored
@@ -322,101 +334,70 @@ func TestGitRuntimeObserveReadsPods(t *testing.T) {
 	}
 }
 
-// Handover refuses a target whose images are missing before anything
-// changes, runs Commit before the version commit, and fails with a clear
-// error when the rollout does not replace this pod in time.
-func TestGitRuntimeHandoverOrderAndDeadline(t *testing.T) {
-	g, _, person := newGitRuntime(t)
+// The site repository follows the checkout as Docker Compose does: a
+// recreating start commits the checkout's version and chart together with
+// the switches, and the workloads come up at that version; a stop or a
+// plain start leaves the version alone. A rollback is the same move back,
+// once the checkout is at the source again.
+func TestGitRuntimeRecreateFollowsTheCheckout(t *testing.T) {
+	g, f, person := newGitRuntime(t)
 	ctx := context.Background()
-	g.ImageExists = func(ref string) (bool, error) { return !strings.Contains(ref, "bbbb2222"), nil }
-	committed := false
-	err := g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "bbbb2222cccc", Commit: func() error { committed = true; return nil }})
-	if err == nil || committed {
-		t.Fatalf("missing image: err %v committed %v", err, committed)
-	}
-
-	g.ImageExists = func(string) (bool, error) { return true, nil }
-	g.HandoverDeadline = 200 * time.Millisecond
-	var versionAtCommit string
-	err = g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "bbbb2222cccc", Commit: func() error {
-		gitIn(t, person, "pull", "-q")
-		versionAtCommit, _ = CommitShort(person)
-		return nil
-	}})
-	if versionAtCommit != "aaaa1111" {
-		t.Fatalf("Commit ran after the version commit (saw %q)", versionAtCommit)
-	}
-	if err == nil || !strings.Contains(err.Error(), "did not replace this pod within") {
-		t.Fatalf("deadline err = %v", err)
-	}
-	gitIn(t, person, "pull", "-q")
-	if v, _ := CommitShort(person); v != "bbbb2222" {
-		t.Fatalf("handover committed %q, want bbbb2222", v)
-	}
-
-	g.ImageExists = func(string) (bool, error) { return true, nil }
-	stamp := errors.New("marker write failed")
-	err = g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "cccc3333", Commit: func() error { return stamp }})
-	if !errors.Is(err, stamp) {
-		t.Fatalf("commit failure = %v", err)
-	}
-	gitIn(t, person, "pull", "-q")
-	if v, _ := CommitShort(person); v != "bbbb2222" {
-		t.Fatalf("a failed Commit still moved the version to %q", v)
-	}
-}
-
-// A rollback returns the site to the source with one commit of commitShort
-// and chart that keeps the running switches off, so the GitOps tool starts
-// no source service before the source upgrader does; at the source already
-// it commits nothing; a replacement that does not come ends at the deadline.
-func TestGitRuntimeReturnToSourceKeepsServicesOff(t *testing.T) {
-	g, _, person := newGitRuntime(t)
-	ctx := context.Background()
-	g.HandoverDeadline = 200 * time.Millisecond
-	// The upgrade had switched services off and moved to the target.
 	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker"}}); err != nil {
 		t.Fatal(err)
 	}
-	g.ImageExists = func(string) (bool, error) { return true, nil }
-	_ = g.Handover(ctx, upgrade.HandoverPlan{CommitSHA: "bbbb2222"})
-	gitIn(t, person, "pull", "-q")
-	before := gitIn(t, person, "rev-parse", "HEAD")
-
-	err := g.ReturnToSource(ctx, "aaaa1111ffffffff")
-	if err == nil || !strings.Contains(err.Error(), "did not replace this pod within") {
-		t.Fatalf("return err = %v", err)
-	}
+	checkoutAt(t, g.ProjDir, "bbbb2222")
 	gitIn(t, person, "pull", "-q")
 	if v, _ := CommitShort(person); v != "aaaa1111" {
-		t.Fatalf("version %q, want the source aaaa1111", v)
+		t.Fatalf("a stop moved the version to %q", v)
 	}
-	if files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD"); files != "chart/Chart.yaml\nvalues-site.yaml" {
-		t.Fatalf("return commit changed %q", files)
-	}
-	var changed []string
-	for _, l := range strings.Split(gitIn(t, person, "diff", "--unified=0", before, "HEAD", "--", ValuesFile), "\n") {
-		if (strings.HasPrefix(l, "+") || strings.HasPrefix(l, "-")) && !strings.HasPrefix(l, "+++") && !strings.HasPrefix(l, "---") {
-			changed = append(changed, l)
-		}
-	}
-	if strings.Join(changed, "\n") != "-commitShort: \"bbbb2222\"\n+commitShort: \"aaaa1111\"" {
-		t.Fatalf("return commit changed values lines %q, want only commitShort", changed)
-	}
-	data, _ := os.ReadFile(filepath.Join(person, ValuesFile))
-	for _, off := range []string{"  rest: false", "  app: false", "  worker: false"} {
-		if !strings.Contains(string(data), off) {
-			t.Fatalf("values lack %q after the return:\n%s", off, data)
-		}
-	}
-	// The source pod resumes the rollback: the site is at the source, no commit.
-	head := gitIn(t, person, "rev-parse", "HEAD")
-	if err := g.ReturnToSource(ctx, "aaaa1111ffffffff"); err != nil {
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"rest", "app", "worker"}, Recreate: true}); err != nil {
 		t.Fatal(err)
 	}
 	gitIn(t, person, "pull", "-q")
-	if gitIn(t, person, "rev-parse", "HEAD") != head {
-		t.Fatal("a return at the source committed again")
+	if v, _ := CommitShort(person); v != "bbbb2222" {
+		t.Fatalf("version %q after a recreating start, want the checkout's bbbb2222", v)
+	}
+	if chart, _ := os.ReadFile(filepath.Join(person, "chart", "Chart.yaml")); string(chart) != "version: bbbb2222\n" {
+		t.Fatalf("chart %q, want the checkout's", chart)
+	}
+	if files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD"); files != "chart/Chart.yaml\nvalues-site.yaml" {
+		t.Fatalf("one commit carries version, chart and switches; it changed %q", files)
+	}
+	if !f.running["app"] || f.versions["app"] != "bbbb2222" {
+		t.Fatalf("app not up at bbbb2222: %v %v", f.running, f.versions)
+	}
+
+	// Back to the source: the checkout returns, the next recreate follows.
+	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker"}}); err != nil {
+		t.Fatal(err)
+	}
+	checkoutAt(t, g.ProjDir, "aaaa1111")
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"rest", "app", "worker"}}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if v, _ := CommitShort(person); v != "bbbb2222" {
+		t.Fatalf("a plain start (resume as they are) moved the version to %q", v)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"rest", "app", "worker"}, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if v, _ := CommitShort(person); v != "aaaa1111" || f.versions["app"] != "aaaa1111" {
+		t.Fatalf("after the return: repository %q, app %q, want aaaa1111", v, f.versions["app"])
+	}
+}
+
+// ProcureSb reads ./sb from statbus-sb:<short> in the site's registry.
+func TestGitRuntimeProcureSbReadsTheSiteRegistry(t *testing.T) {
+	g, _, _ := newGitRuntime(t)
+	g.Registry = "127.0.0.1:1/statbus"
+	err := g.ProcureSb("bbbb2222", "", filepath.Join(t.TempDir(), "sb"))
+	if err == nil || !strings.Contains(err.Error(), "127.0.0.1:1") {
+		t.Fatalf("err = %v, want the site registry asked", err)
 	}
 }
 
