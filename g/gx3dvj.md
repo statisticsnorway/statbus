@@ -1,7 +1,7 @@
 ---
 id: gx3dvj
 title: "Fault fleet runs only scenarios whose inputs changed since a passing RC"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["chipmunk"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzya"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-04T18:41"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "fleet-subset"
 worktree: "/Users/jhf/ssb/statbus_k"
-review_by: "rabbit"
-review_since: "2026-12-04T19:00"
+done_at: "2026-12-04T19:26"
 ---
 
 ## Goal
@@ -48,7 +45,9 @@ check 1: TestLXDCoveredSubset_AppOnlyChangeDispatchesNothingAndNamesTheCoveringR
 check 2: TestLXDCoveredSubset_PayloadChangeDispatchesEveryScenario (postgres/ change: all) and OwnScenarioChange (only that one); real repo at 7f27c23bd: 31 TO RUN, blocked by changed lxd-fleet.yaml
 check 3: TestLXDStableGate_AcceptsCoveredOnlyRunNamingTheCoveringRC, AcceptsSubsetRunPlusCoverage ('1 at this commit, 2 inherited'), RefusesScenarioWithNeitherPassNorCoverage ('1/3 scenarios have passed')
 landed 7f27c23 on master 2026-12-04: release: LXD fault fleet runs only scenarios covered-subset leaves uncovered…
+Reflection (open, 2026-12-04, chipmunk): The brief's premise ('rc.05 ran all 29 although covered') was false: rc.04..rc.05 changed cli/postgres/migrations. 'Reproduce first' caught it; the instructions held.
 ## History
 - 2026-12-04T18:41 todo -> doing/active (take)
 - 2026-12-04T19:00 doing/active -> doing/review (review: chipmunk ticked the last own check)
 - 2026-12-04T19:00 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-04T19:26 doing/review -> done (done); was doing_since: 2026-12-04T18:41; review_by: rabbit; review_since: 2026-12-04T19:00
