@@ -1,15 +1,20 @@
 ---
 id: gx3dvj
 title: "Fault fleet runs only scenarios whose inputs changed since a passing RC"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["fleet-subset"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzya"
 created: 2026-12-03
 updated: 2026-12-03
+doing_since: "2026-12-04T18:41"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "fleet-subset"
+worktree: "/Users/jhf/ssb/statbus_k"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Restore the 'Decision point: which scenarios are uncovered?' step for lxd-fleet.
 - [ ] release stable on such an RC accepts the partial fleet with its covered evidence and refuses when a scenario has neither a pass nor coverage
 
 ## Notes
+
+
+## History
+- 2026-12-04T18:41 todo -> doing/active (take)
