@@ -1,7 +1,11 @@
 package k8s
 
 import (
+	"archive/tar"
+	"compress/gzip"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -104,39 +108,9 @@ func manifest(method, ref, accept string) (int, []byte, error) {
 		return 0, nil, err
 	}
 	client := &http.Client{Timeout: 20 * time.Second, Transport: registryTransport}
-	url := fmt.Sprintf("https://%s/v2/%s/manifests/%s", host, repo, tag)
-	do := func(authorization string) (*http.Response, error) {
-		req, _ := http.NewRequest(method, url, nil)
-		req.Header.Set("Accept", accept)
-		if authorization != "" {
-			req.Header.Set("Authorization", authorization)
-		}
-		return client.Do(req)
-	}
-	resp, err := do("")
+	resp, err := registryRequest(client, method, host, repo, fmt.Sprintf("https://%s/v2/%s/manifests/%s", host, repo, tag), accept, ref)
 	if err != nil {
 		return 0, nil, err
-	}
-	if resp.StatusCode == http.StatusUnauthorized {
-		resp.Body.Close()
-		basic := registryAuth(host)
-		challenge := resp.Header.Get("WWW-Authenticate")
-		var authorization string
-		if strings.HasPrefix(challenge, "Basic") {
-			if basic == "" {
-				return 0, nil, fmt.Errorf("%s: registry wants credentials and the Docker config has none for %s", ref, host)
-			}
-			authorization = "Basic " + basic
-		} else {
-			token, terr := registryToken(client, challenge, repo, basic)
-			if terr != nil {
-				return 0, nil, terr
-			}
-			authorization = "Bearer " + token
-		}
-		if resp, err = do(authorization); err != nil {
-			return 0, nil, err
-		}
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(resp.Body)
@@ -149,6 +123,46 @@ func manifest(method, ref, accept string) (int, []byte, error) {
 	default:
 		return 0, nil, fmt.Errorf("%s: registry answered HTTP %d", ref, resp.StatusCode)
 	}
+}
+
+// registryRequest sends method url with the node's credentials: first
+// without, then as the registry's challenge asks (Basic directly, Bearer
+// through a token). ref names the image in errors.
+func registryRequest(client *http.Client, method, host, repo, url, accept, ref string) (*http.Response, error) {
+	do := func(authorization string) (*http.Response, error) {
+		req, _ := http.NewRequest(method, url, nil)
+		if accept != "" {
+			req.Header.Set("Accept", accept)
+		}
+		if authorization != "" {
+			req.Header.Set("Authorization", authorization)
+		}
+		return client.Do(req)
+	}
+	resp, err := do("")
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != http.StatusUnauthorized {
+		return resp, nil
+	}
+	resp.Body.Close()
+	basic := registryAuth(host)
+	challenge := resp.Header.Get("WWW-Authenticate")
+	var authorization string
+	if strings.HasPrefix(challenge, "Basic") {
+		if basic == "" {
+			return nil, fmt.Errorf("%s: registry wants credentials and the Docker config has none for %s", ref, host)
+		}
+		authorization = "Basic " + basic
+	} else {
+		token, terr := registryToken(client, challenge, repo, basic)
+		if terr != nil {
+			return nil, terr
+		}
+		authorization = "Bearer " + token
+	}
+	return do(authorization)
 }
 
 // registryTransport is the HTTP transport registry checks use; nil is Go's
@@ -255,4 +269,148 @@ func splitRef(ref string) (host, repo, tag string, err error) {
 		return "registry-1.docker.io", ref[:colon], tag, nil
 	}
 	return host, repo, tag, nil
+}
+
+// ExtractImageFile writes the file name (a path inside the image, without
+// the leading slash) of image ref for linux/arch to dest, mode 0755: what
+// `docker create` and `docker cp` do on a server, read straight from the
+// registry with the node's credentials. The upgrader pod has no container
+// engine; this is how it takes ./sb from statbus-sb:<commit_short>.
+//
+// Layers are read from the top down, so the file of the topmost layer that
+// has it wins, as in the image's filesystem. Each layer is checked against
+// its digest before the file is used. A missing image or file is an error.
+func ExtractImageFile(ref, arch, name, dest string) error {
+	m, err := imageManifest(ref, arch)
+	if err != nil {
+		return err
+	}
+	host, repo, _, err := splitRef(ref)
+	if err != nil {
+		return err
+	}
+	client := &http.Client{Timeout: 10 * time.Minute, Transport: registryTransport}
+	for i := len(m.Layers) - 1; i >= 0; i-- {
+		l := m.Layers[i]
+		if !strings.HasSuffix(l.MediaType, "gzip") {
+			return fmt.Errorf("%s: layer %s has media type %s; only gzip layers are read", ref, l.Digest, l.MediaType)
+		}
+		found, err := extractFromLayer(client, host, repo, ref, l.Digest, name, dest)
+		if err != nil {
+			return err
+		}
+		if found {
+			return nil
+		}
+	}
+	return fmt.Errorf("%s has no /%s", ref, name)
+}
+
+type imageLayer struct {
+	MediaType string `json:"mediaType"`
+	Digest    string `json:"digest"`
+}
+
+// imageManifest is the linux/arch image manifest of ref, through its
+// index when ref names a multi-platform image.
+func imageManifest(ref, arch string) (struct{ Layers []imageLayer }, error) {
+	var out struct{ Layers []imageLayer }
+	status, body, err := manifest("GET", ref, manifestAccept)
+	if err != nil {
+		return out, err
+	}
+	if status != http.StatusOK {
+		return out, fmt.Errorf("%s is not in the registry (HTTP %d)", ref, status)
+	}
+	var m struct {
+		Layers    []imageLayer `json:"layers"`
+		Manifests []struct {
+			Digest   string `json:"digest"`
+			Platform struct {
+				OS           string `json:"os"`
+				Architecture string `json:"architecture"`
+			} `json:"platform"`
+		} `json:"manifests"`
+	}
+	if err := json.Unmarshal(body, &m); err != nil {
+		return out, fmt.Errorf("%s: parse manifest: %v", ref, err)
+	}
+	if len(m.Manifests) > 0 {
+		for _, p := range m.Manifests {
+			if p.Platform.OS == "linux" && p.Platform.Architecture == arch {
+				return imageManifest(repository(ref)+"@"+p.Digest, arch)
+			}
+		}
+		return out, fmt.Errorf("%s has no linux/%s image", ref, arch)
+	}
+	for _, l := range m.Layers {
+		if !digestPattern.MatchString(l.Digest) {
+			return out, fmt.Errorf("%s: layer digest %q is not sha256", ref, l.Digest)
+		}
+	}
+	out.Layers = m.Layers
+	return out, nil
+}
+
+// extractFromLayer downloads one layer, verifies its digest, and writes
+// name to dest when the layer has it.
+func extractFromLayer(client *http.Client, host, repo, ref, digest, name, dest string) (bool, error) {
+	resp, err := registryRequest(client, "GET", host, repo, fmt.Sprintf("https://%s/v2/%s/blobs/%s", host, repo, digest), "", ref)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return false, fmt.Errorf("%s: layer %s: registry answered HTTP %d", ref, digest, resp.StatusCode)
+	}
+	// The whole layer goes through the hash before the file counts: a
+	// truncated or altered blob fails here, not later as a broken ./sb.
+	tmp, err := os.CreateTemp(filepath.Dir(dest), ".layer-*")
+	if err != nil {
+		return false, err
+	}
+	defer os.Remove(tmp.Name())
+	defer tmp.Close()
+	h := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(tmp, h), resp.Body); err != nil {
+		return false, fmt.Errorf("%s: read layer %s: %w", ref, digest, err)
+	}
+	if got := "sha256:" + hex.EncodeToString(h.Sum(nil)); got != digest {
+		return false, fmt.Errorf("%s: layer %s arrived with digest %s", ref, digest, got)
+	}
+	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
+		return false, err
+	}
+	zr, err := gzip.NewReader(tmp)
+	if err != nil {
+		return false, fmt.Errorf("%s: layer %s: %w", ref, digest, err)
+	}
+	tr := tar.NewReader(zr)
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			return false, nil
+		}
+		if err != nil {
+			return false, fmt.Errorf("%s: layer %s: %w", ref, digest, err)
+		}
+		if strings.TrimPrefix(hdr.Name, "./") != name || hdr.Typeflag != tar.TypeReg {
+			continue
+		}
+		part := dest + ".part"
+		f, err := os.OpenFile(part, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o755)
+		if err != nil {
+			return false, err
+		}
+		if _, err := io.Copy(f, tr); err != nil {
+			f.Close()
+			os.Remove(part)
+			return false, fmt.Errorf("%s: extract /%s: %w", ref, name, err)
+		}
+		if err := f.Close(); err != nil {
+			os.Remove(part)
+			return false, err
+		}
+		return true, os.Rename(part, dest)
+	}
 }
