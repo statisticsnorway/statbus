@@ -216,11 +216,6 @@ func stalenessGuard(c *cobra.Command, _ []string) {
 }
 
 func guardProjectDir(c *cobra.Command) (string, error) {
-	// In the upgrader pod the project directory is the pod's, not a checkout
-	// (the image is the program).
-	if onKubernetes() {
-		return config.ProjectDir(), nil
-	}
 	if c.Name() == "install" || c.Name() == "restart" {
 		return installProjectDir()
 	}

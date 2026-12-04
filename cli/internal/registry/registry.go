@@ -1,4 +1,4 @@
-package k8s
+package registry
 
 import (
 	"archive/tar"
@@ -75,7 +75,7 @@ func ImageConfigDigest(ref, arch string) (string, error) {
 	if len(m.Manifests) > 0 {
 		for _, p := range m.Manifests {
 			if p.Platform.OS == "linux" && p.Platform.Architecture == arch {
-				return ImageConfigDigest(repository(ref)+"@"+p.Digest, arch)
+				return ImageConfigDigest(Repository(ref)+"@"+p.Digest, arch)
 			}
 		}
 		return "", fmt.Errorf("%s has no linux/%s image", ref, arch)
@@ -88,8 +88,8 @@ func ImageConfigDigest(ref, arch string) (string, error) {
 
 const manifestAccept = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
 
-// repository is ref without its tag or digest.
-func repository(ref string) string {
+// Repository is ref without its tag or digest.
+func Repository(ref string) string {
 	if i := strings.Index(ref, "@"); i >= 0 {
 		return ref[:i]
 	}
@@ -338,7 +338,7 @@ func imageManifest(ref, arch string) (struct{ Layers []imageLayer }, error) {
 	if len(m.Manifests) > 0 {
 		for _, p := range m.Manifests {
 			if p.Platform.OS == "linux" && p.Platform.Architecture == arch {
-				return imageManifest(repository(ref)+"@"+p.Digest, arch)
+				return imageManifest(Repository(ref)+"@"+p.Digest, arch)
 			}
 		}
 		return out, fmt.Errorf("%s has no linux/%s image", ref, arch)

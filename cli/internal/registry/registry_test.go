@@ -1,4 +1,4 @@
-package k8s
+package registry
 
 import (
 	"encoding/base64"
