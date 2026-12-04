@@ -289,7 +289,7 @@ func TestRunBootInterlockPrecedesConfigAndDatabaseActions(t *testing.T) {
 	}
 	run := extractFuncBody(t, string(src), "func (d *Service) Run(")
 	gate := strings.Index(run, "d.waitForInstallHolderBeforeBoot(ctx)")
-	config := strings.Index(run, `d.configGenerateOutput()`)
+	config := strings.Index(run, `runCommandOutput(d.projDir, "./sb", "config", "generate"`)
 	compose := strings.Index(run, "ensureDatabaseForBoot(ctx, bootFlag")
 	if gate < 0 || config < 0 || compose < 0 || gate > config || gate > compose {
 		t.Fatalf("boot interlock must precede config and database actions: gate=%d config=%d db=%d", gate, config, compose)

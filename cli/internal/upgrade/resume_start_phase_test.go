@@ -58,18 +58,18 @@ func TestRunStartupOrder_B1AndBootMigrateActivePhase(t *testing.T) {
 	}
 	run := extractFuncBody(t, string(src), "func (d *Service) Run(")
 
-	readyIdx := strings.Index(run, `d.host().Notify("READY=1")`)
+	readyIdx := strings.Index(run, `sdNotify("READY=1")`)
 	recoverIdx := strings.Index(run, "d.recoverStartupFlag(ctx)")
 	listenCheckIdx := strings.Index(run, `"LISTEN upgrade_check"`)
 	listenApplyIdx := strings.Index(run, `"LISTEN upgrade_apply"`)
 	bootMigrateIdx := strings.Index(run, `"boot-migrate-up"`)
 
 	for name, idx := range map[string]int{
-		`d.host().Notify("READY=1")`: readyIdx,
-		"d.recoverStartupFlag(ctx)":  recoverIdx,
-		`"LISTEN upgrade_check"`:     listenCheckIdx,
-		`"LISTEN upgrade_apply"`:     listenApplyIdx,
-		`"boot-migrate-up"`:          bootMigrateIdx,
+		`sdNotify("READY=1")`:       readyIdx,
+		"d.recoverStartupFlag(ctx)": recoverIdx,
+		`"LISTEN upgrade_check"`:    listenCheckIdx,
+		`"LISTEN upgrade_apply"`:    listenApplyIdx,
+		`"boot-migrate-up"`:         bootMigrateIdx,
 	} {
 		if idx < 0 {
 			t.Fatalf("Service.Run missing %s — test is stale", name)
@@ -132,7 +132,7 @@ func TestBootMigrateWatchdogCover_SourceOrder(t *testing.T) {
 	}
 	run := extractFuncBody(t, string(src), "func (d *Service) Run(")
 
-	readyIdx := strings.Index(run, `d.host().Notify("READY=1")`)
+	readyIdx := strings.Index(run, `sdNotify("READY=1")`)
 	tickerArmIdx := strings.Index(run, "go runGatedWatchdogTicker(bootMigrateTickerCtx, nil,")
 	bootMigrateIdx := strings.Index(run, `"boot-migrate-up"`)
 	timeoutIdx := strings.Index(run, "MigrateUpTimeout, bootMigrateLog")
@@ -140,7 +140,7 @@ func TestBootMigrateWatchdogCover_SourceOrder(t *testing.T) {
 	recoverIdx := strings.Index(run, "d.recoverStartupFlag(ctx)")
 
 	for name, idx := range map[string]int{
-		`d.host().Notify("READY=1")`:                readyIdx,
+		`sdNotify("READY=1")`:                       readyIdx,
 		"bootMigrate ticker arm (nil progress)":     tickerArmIdx,
 		`"boot-migrate-up"`:                         bootMigrateIdx,
 		"MigrateUpTimeout at the boot-migrate call": timeoutIdx,

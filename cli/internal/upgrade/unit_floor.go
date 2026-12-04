@@ -61,16 +61,7 @@ func StampUnitFloor(ctx context.Context, conn *pgx.Conn, projDir string, interva
 	if !r.Healthy() {
 		detail = fmt.Sprintf("%s (unit file: %s)", r.Instance, r.UnitPath)
 	}
-	StampFloorState(ctx, conn, r.State.String(), detail, interval)
-}
 
-// StampFloorState publishes a supervisor state and its detail to
-// public.system_info, with the poll interval; the admin page reads them
-// (unit_floor_state). A host without a systemd unit stamps "not-applicable".
-func StampFloorState(ctx context.Context, conn *pgx.Conn, state, detail string, interval time.Duration) {
-	if conn == nil {
-		return
-	}
 	_, err := conn.Exec(ctx,
 		`INSERT INTO public.system_info (key, value) VALUES
 		     ($1, $2),
@@ -79,7 +70,7 @@ func StampFloorState(ctx context.Context, conn *pgx.Conn, state, detail string, 
 		 ON CONFLICT (key) DO UPDATE SET
 		     value = EXCLUDED.value,
 		     updated_at = clock_timestamp()`,
-		UnitFloorStateKey, state,
+		UnitFloorStateKey, r.State.String(),
 		UnitFloorDetailKey, detail,
 		UnitFloorIntervalKey, fmt.Sprintf("%d", int(interval.Seconds())),
 	)
@@ -104,11 +95,11 @@ func (d *Service) stampUnitFloorAtStartup(ctx context.Context) {
 	if err != nil {
 		return
 	}
+	stamp := StampUnitFloor
 	if d.stampUnitFloorForTest != nil {
-		d.stampUnitFloorForTest(ctx, conn, d.projDir, d.interval)
-		return
+		stamp = d.stampUnitFloorForTest
 	}
-	d.host().StampFloor(ctx, conn, d.interval)
+	stamp(ctx, conn, d.projDir, d.interval)
 }
 
 // announceUnitFloor writes a floor breach to the journal (STATBUS-308).
