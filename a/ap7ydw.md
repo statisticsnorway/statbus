@@ -31,3 +31,5 @@ install_journal_test.go already asserts the --user/@ form for install's journal 
 - [ ] A bundle taken on a guest running the per-commit image shows upgrader journal lines
 
 ## Notes
+
+snail 2026-12-04 (0wf7wx, branch feat/k8s-prototype, unpushed 1d10de3f6): sb's upgrader-unit operations now go through cli/internal/upgradermanager (Systemd on a server, Supervisor in a k8s pod). The bundle's journal section was left calling journalctl directly; the fix here can read through upgradermanager.ForThisHost().Journal once that lands, which also covers the pod (no journalctl there). Sequence: do ap7ydw after 0wf7wx's upgradermanager reaches master, or fix the --user/@ selection now and switch later.
