@@ -1,15 +1,6 @@
 #!/bin/sh
 set -e
 
-# A one-off container of the db image runs its command instead of the
-# server: `docker compose run --rm db sb migrate up` executes sb against the
-# running database and exits. Only no command, or `postgres`, starts the
-# server, so a one-off container never opens a second postmaster on the
-# data volume.
-if [ "$#" -gt 0 ] && [ "$1" != "postgres" ]; then
-    exec "$@"
-fi
-
 # Arguments for the postgres command, not including "postgres" itself.
 # These will be passed to the original docker-entrypoint.sh.
 PG_PARAMS=""
@@ -170,8 +161,12 @@ if [ -d "$STATBUS_PGDATA" ] && [ ! -f "$STATBUS_INIT_COMPLETE" ] && [ -n "$(ls -
     chmod 03775 /run/postgresql || :
     find "$STATBUS_PGDATA" \! -user postgres -exec chown postgres '{}' +
     find /run/postgresql \! -user postgres -exec chown postgres '{}' +
-    # The image has no gosu (postgres/Dockerfile: setpriv replaces it).
-    as_postgres() { setpriv --reuid=postgres --regid=postgres --init-groups "$@"; }
+    # As docker-entrypoint.sh does: drop to postgres when started as root
+    # (Compose); a container started as postgres (the Kubernetes db pod,
+    # runAsUser 999) is that user already.
+    as_postgres() {
+        if [ "$(id -u)" = 0 ]; then gosu postgres "$@"; else "$@"; fi
+    }
     STATBUS_PROBE_LOG=$(as_postgres mktemp)
     if ! as_postgres pg_ctl -D "$STATBUS_PGDATA" -w -t 300 -l "$STATBUS_PROBE_LOG" \
         -o "$PG_PARAMS -c listen_addresses=''" start >/dev/null; then
