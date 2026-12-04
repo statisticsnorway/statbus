@@ -30,3 +30,5 @@ Change message today: Input {...} matches existing unit {...} but attempts to ch
 - [ ] Owner sees both messages on a job data page and approves them
 
 ## Notes
+
+duckling's worktree ~/ssb/statbus_d was removed on the owner's request 2026-12-04; its tmp evidence (screenshots, logs) is now under ~/ssb/statbus_test/tmp/duckling-evidence/. Work stays on local branches.
