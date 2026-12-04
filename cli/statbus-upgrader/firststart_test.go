@@ -55,9 +55,17 @@ func TestFirstStartInstallsOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The provided certificate, as kubelet mounts Secret statbus-custom-certs.
+	certs := t.TempDir()
+	if err := os.WriteFile(filepath.Join(certs, "site.crt"), []byte("CERT"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("..2026", filepath.Join(certs, "..data")); err != nil {
+		t.Fatal(err)
+	}
 	var fetched, ran []string
 	f := firstStart{
-		home: home, repo: repo, registry: "registry.example.org/statbus", projectFiles: sealed, arch: "amd64", user: "statbus",
+		home: home, repo: repo, registry: "registry.example.org/statbus", projectFiles: sealed, customCerts: certs, arch: "amd64", user: "statbus",
 		run: func(ident, dir string, argv ...string) error {
 			if argv[0] == "./sb" {
 				ran = append(ran, dir+" "+strings.Join(argv, " "))
@@ -82,6 +90,12 @@ func TestFirstStartInstallsOnce(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(checkout, name)); err != nil {
 			t.Fatalf("%s not seeded: %v", name, err)
 		}
+	}
+	if data, err := os.ReadFile(filepath.Join(checkout, "caddy", "data", "custom-certs", "site.crt")); err != nil || string(data) != "CERT" {
+		t.Fatalf("certificate not seeded where sb cert install puts it: %q %v", data, err)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(checkout, "caddy", "data", "custom-certs")); len(entries) != 1 {
+		t.Fatalf("custom-certs holds %d entries, want the one key", len(entries))
 	}
 	if len(fetched) != 1 || fetched[0] != "registry.example.org/statbus/statbus-sb:"+short+" amd64" {
 		t.Fatalf("fetched %v", fetched)

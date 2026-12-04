@@ -79,8 +79,9 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	objs = append(objs, Object{Name: "caddy-config.json", Manifest: configMap(ns, "statbus-caddy-config", caddy)})
 
 	// PostgreSQL's server files (start-postgres.sh, init-db.sh,
-	// postgresql.conf, pg_hba.conf) are the db image's own: they change with
-	// the version, so they are not sealed here.
+	// postgresql.conf, pg_hba.conf) are the checkout's, read by the db pod
+	// from the upgrader's home volume: they change with the version, so
+	// they are not sealed here.
 
 	// A provided certificate (sb cert install puts it in
 	// caddy/data/custom-certs/, Caddy reads /data/custom-certs/) travels as
