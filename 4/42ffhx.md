@@ -1,7 +1,7 @@
 ---
 id: 42ffhx
 title: "Date error messages name their column and value, not the row"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["date-errors"]
@@ -10,11 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzn"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T12:51"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-04T18:34"
 ---
 
 ## Goal
@@ -45,5 +44,7 @@ landed 234fb09 on master 2026-12-03: import: date errors name their column and v
 landed 3aab260 on master 2026-12-03: import: birth/death-outside-period and later-year date errors name their column…
 landed 7582cee on master 2026-12-03: app: a cell an import error is about shows a red triangle with its message…
 Correction to my 15:36 note: owner asked for slot h to be removed completely; ~/ssb/statbus_h (with its tmp logs and screenshots) was removed 2026-12-03 15:43. Example rows: the slot h jobs import_d1jd65_lu/es used rows 1,2,4,7; details' 1,2,4,6 refer to test-slot jobs 46/47. CI at 7582ceeb6: Go Test, app build & lint, Images, Harness Selftest success. Upgrade Arc Harness 47140003234 was a mis-dispatch (TO 9ac27ea79 at ref 7582ceeb6, refused by ladder-candidate.sh before any test), unrelated to 42ffhx. Master tip e6f8ad5d3: all of these plus Fast Tests success.
+Reflection (open, 2026-12-04, hibiscus): The coordinator wrote 'preserve statbus_h' on the task while the owner wanted slots freed; worker-local evidence (logs, screenshots) in a slot worktree is lost when the slot is removed, so evidence meant to outlive the slot belongs on the task or in the shared tmp/.
 ## History
 - 2026-12-03T12:51 todo -> doing/active (take)
+- 2026-12-04T18:34 doing/active -> done (done); was doing_since: 2026-12-03T12:51
