@@ -7,7 +7,6 @@ import { describeInvalidForm } from "@/components/form/metadata-validation";
 import { zfd } from "zod-form-data";
 import { baseDataStore } from "@/context/BaseDataStore";
 import { _parseAuthStatusRpcResponseToAuthStatus } from "@/lib/auth.types";
-import type { TablesInsert, TablesUpdate } from "@/lib/database.types";
 
 const externalIdentsSchema = zfd.formData(
   z.record(
@@ -57,6 +56,9 @@ export async function updateExternalIdent(
 ): Promise<UpdateResponse> {
   const logger = await createServerLogger();
   const client = await getServerRestClient();
+  // The note on the change (optional, free text), written to the unit's notes with it: not an identifier.
+  const editNote = String(formData.get("edit_note") ?? "");
+  formData.delete("edit_note");
   const validatedFields = externalIdentsSchema.safeParse(formData);
   const { externalIdentTypes } = await baseDataStore.getBaseData(client);
 
@@ -73,10 +75,6 @@ export async function updateExternalIdent(
       message: "User not authenticated.",
     };
   }
-  const userId = parsedAuthStatus.user.uid;
-
-  const unitIdField = `${unitType}_id`;
-
   // Get first key to determine which identifier type we're editing
   const firstKey = Object.keys(validatedFields.data)[0];
   
@@ -122,67 +120,21 @@ export async function updateExternalIdent(
   }
   
   try {
-    const { data: exisitingIdent, error } = await client
-      .from("external_ident")
-      .select("id")
-      .eq("type_id", identTypeId!)
-      .eq(unitIdField, parseInt(id));
-    if (error) {
-      console.error("Error fetching existing record:", error);
-    }
-
-    let response;
-    if (!newIdentValue) {
-      const { count } = await client
-        .from("external_ident")
-        .select("*", { count: "exact", head: true })
-        .eq(unitIdField, parseInt(id));
-      if (count === 1) {
-        return {
-          status: "error",
-          message: `Cannot delete ${identType.code}. Unit must have at least one external identifier.`,
-        };
-      }
-      response = await client
-        .from("external_ident")
-        .delete()
-        .eq("type_id", identTypeId!)
-        .eq(unitIdField, parseInt(id));
-    } else if (!exisitingIdent || exisitingIdent.length === 0) {
-      // Note: 'shape' and 'labels' are derived by trigger from type_id
-      // but TypeScript requires them. The trigger will override our value.
-      const insertData: TablesInsert<"external_ident"> = {
-        type_id: identTypeId!,
-        edit_by_user_id: userId,
-        shape: identType.shape!, // Will be overwritten by trigger
-        ident: isHierarchical ? null : newIdentValue,
-        idents: isHierarchical ? newIdentValue : null,
-        // Dynamic field for legal_unit_id or establishment_id
-        ...(unitType === "legal_unit" 
-          ? { legal_unit_id: parseInt(id) } 
-          : { establishment_id: parseInt(id) }),
-      };
-      
-      response = await client.from("external_ident").insert(insertData);
-    } else {
-      const updateData: TablesUpdate<"external_ident"> = {
-        edit_by_user_id: userId,
-        edit_at: new Date().toISOString(),
-        ident: isHierarchical ? null : newIdentValue,
-        idents: isHierarchical ? newIdentValue : null,
-      };
-      
-      response = await client
-        .from("external_ident")
-        .update(updateData)
-        .eq("type_id", identTypeId!)
-        .eq(unitIdField, parseInt(id));
-    }
-    if (response?.error) {
+    // One change of one identifier, noted on the unit (public.external_ident_correct): with the note
+    // when given, else with who made it. The database refuses removing the unit's last identifier
+    // and a value another unit holds, with a message that says so.
+    const response = await client.rpc("external_ident_correct", {
+      p_unit_type: unitType,
+      p_unit_id: parseInt(id),
+      p_code: identType.code!,
+      p_new_value: newIdentValue ?? "",
+      p_note: editNote ?? "",
+    });
+    if (response.error) {
       logger.error(response.error, `failed to update ${identType.code}`);
       return {
         status: "error",
-        message: `failed to update ${identType.code}: ${response.error.message}`,
+        message: response.error.message,
       };
     }
 

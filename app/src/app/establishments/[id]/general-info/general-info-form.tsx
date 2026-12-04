@@ -60,7 +60,8 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
         state?.status === "success" ||
         locationState?.status === "success"
       ) {
-        mutate((key) => Array.isArray(key) && key.includes(id));
+        // Keys hold the unit's id as a number (the notes box: ["unit-notes", column, id]) or as the page's string.
+        mutate((key) => Array.isArray(key) && key.some((part) => String(part) === id));
       }
     },
     [externalIdentState, state, locationState, mutate, id],

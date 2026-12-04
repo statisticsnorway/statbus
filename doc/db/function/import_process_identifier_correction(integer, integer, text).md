@@ -43,8 +43,7 @@ BEGIN
                (array_agg(n.edit_by_user_id ORDER BY n.row_id DESC))[1] AS edit_by_user_id,
                max(n.edit_at) AS edit_at, (array_agg(n.edit_comment ORDER BY n.row_id DESC))[1] AS edit_comment
           FROM (SELECT c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment,
-                       string_agg(CASE WHEN c.new_value IS NULL THEN format('%s %s removed', c.code, c.existing)
-                                       ELSE format('%s %s → %s', c.code, c.existing, c.new_value) END,
+                       string_agg(public.identifier_change_text(c.code, c.existing, c.new_value),
                                   ', ' ORDER BY c.ordinality) || ': ' || min(c.notes) AS line
                   FROM ic_change AS c
                  GROUP BY c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment) AS n

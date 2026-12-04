@@ -371,4 +371,62 @@ SELECT DISTINCT lu.name, un.notes FROM public.unit_notes AS un JOIN public.legal
  NILE PEARL WATER            | tax_ident 2212760144 → 2212760999: New tax number from the register letter of 2025.
 (4 rows)
 
+\echo "464.9 on the unit's page (public.external_ident_correct): a change with a note says why, one without says who; a removal keeps one identifier; another unit's value is refused"
+"464.9 on the unit's page (public.external_ident_correct): a change with a note says why, one without says who; a removal keeps one identifier; another unit's value is refused"
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760111', 'Register letter of 2026.') AS line;
+                            line                             
+-------------------------------------------------------------
+ tax_ident 2212760999 → 2212760111: Register letter of 2026.
+(1 row)
+
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760122', '') AS line;
+                       line                        
+---------------------------------------------------
+ tax_ident 2212760111 → 2212760122 (by Test Admin)
+(1 row)
+
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760122', NULL) AS unchanged;
+ unchanged 
+-----------
+ 
+(1 row)
+
+SAVEPOINT before_refused;
+\set ON_ERROR_STOP off
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760084', 'Taken by EQUATOR GLOBE SOLUTIONS.');
+ERROR:  Identifier taken: tax_ident '2212760084' belongs to legal unit 'EQUATOR GLOBE SOLUTIONS' {"tax_ident": "2212760084", "stat_ident": "2"}
+CONTEXT:  PL/pgSQL function external_ident_correct(statistical_unit_type,integer,text,text,text) line 43 at RAISE
+ROLLBACK TO SAVEPOINT before_refused;
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'LIRA FRESH FRUIT EXPORTERS' LIMIT 1),
+                                     'stat_ident', '', 'Its last identifier.');
+ERROR:  Last identifier: legal unit 'LIRA FRESH FRUIT EXPORTERS' {"stat_ident": "4"} would have no identifier left; keep one
+CONTEXT:  PL/pgSQL function external_ident_correct(statistical_unit_type,integer,text,text,text) line 29 at RAISE
+ROLLBACK TO SAVEPOINT before_refused;
+\set ON_ERROR_STOP on
+SELECT DISTINCT eit.code, ei.ident, ei.edit_comment
+  FROM public.external_ident AS ei
+  JOIN public.external_ident_type AS eit ON eit.id = ei.type_id
+  JOIN public.legal_unit AS lu ON lu.id = ei.legal_unit_id
+ WHERE lu.name = 'NILE PEARL WATER' ORDER BY eit.code;
+    code    |   ident    | edit_comment 
+------------+------------+--------------
+ stat_ident | 1          | Test 464
+ tax_ident  | 2212760122 | 
+(2 rows)
+
+SELECT DISTINCT un.notes FROM public.unit_notes AS un JOIN public.legal_unit AS lu ON lu.id = un.legal_unit_id
+ WHERE lu.name = 'NILE PEARL WATER';
+                                        notes                                        
+-------------------------------------------------------------------------------------
+ tax_ident 2212760144 → 2212760999: New tax number from the register letter of 2025.+
+                                                                                    +
+ tax_ident 2212760999 → 2212760111: Register letter of 2026.                        +
+                                                                                    +
+ tax_ident 2212760111 → 2212760122 (by Test Admin)
+(1 row)
+
 ROLLBACK;

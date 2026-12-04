@@ -13170,6 +13170,16 @@ export type Database = {
         }
         Returns: string
       },
+      external_ident_correct: {
+        Args: {
+          p_unit_type?: Database["public"]["Enums"]["statistical_unit_type"]
+          p_unit_id?: number
+          p_code?: string
+          p_new_value?: string
+          p_note?: string
+        }
+        Returns: string
+      },
       external_ident_derive_shape_labels: {
         Args: Record<string, never>
         Returns: unknown
@@ -15426,6 +15436,14 @@ export type Database = {
           samples?: string[]
         }
         Returns: Record<string, unknown>[]
+      },
+      identifier_change_text: {
+        Args: {
+          code?: string
+          old_value?: string
+          new_value?: string
+        }
+        Returns: string
       },
       identifier_clash_count: {
         Args: {

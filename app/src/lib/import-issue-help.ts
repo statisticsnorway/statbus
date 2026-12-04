@@ -19,7 +19,8 @@ export interface IssueHelp {
  * One fix: the answer it follows from, then the steps in the order they are clicked. A step writes
  * what is clicked in **bold**, word for word as the screen shows it (the Download menu,
  * components/import-job-download-menu.tsx; the command palette, command-palette.tsx), and
- * {palette} for the palette's keys, which depend on the computer (shortcutLabel).
+ * {palette} for the palette's keys, which depend on the computer (shortcutLabel). {units} stands for
+ * links to the units the message names (unitsInMessage), each opening the unit's General info page.
  */
 export interface IssueChoice {
   when: string;
@@ -33,6 +34,10 @@ const FILL_IN =
   "In the file, write the right value in the identifier's column (for example **tax_ident**), and why in **notes**.";
 const CORRECT = `${OPEN_PALETTE}, choose **Create job to correct identifiers**, and upload the file.`;
 const RERUN_SAME = `Back on this job's page, ${OPEN_PALETTE.toLowerCase()} and choose **Clone settings and upload…**: the rows that failed run again.`;
+const ON_THE_UNIT = [
+  "Open {units}, and click the pencil next to the identifier.",
+  "Write the right value, and a note on why (optional: without one, the unit's notes say who changed it), then click **Save**.",
+];
 const UPLOAD_CORRECTED = `On this job's page, ${OPEN_PALETTE.toLowerCase()}, choose **Clone settings…**, and upload the corrected file.`;
 
 export const ISSUE_HELP: readonly IssueHelp[] = [
@@ -48,7 +53,11 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
         steps: ["Correct the value in your file.", UPLOAD_CORRECTED],
       },
       {
-        when: "If the stored value is wrong",
+        when: "If the stored value is wrong, for one or a few units",
+        steps: [...ON_THE_UNIT, RERUN_SAME],
+      },
+      {
+        when: "If the stored value is wrong, for many units",
         steps: [DOWNLOAD_CLASHES, FILL_IN, CORRECT, RERUN_SAME],
       },
     ],
@@ -65,7 +74,16 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
         steps: ["Correct the row in your file, so every identifier in it belongs to the same unit.", UPLOAD_CORRECTED],
       },
       {
-        when: "If a stored identifier is on the wrong unit",
+        when: "If a stored identifier is on the wrong unit, for one or a few units",
+        steps: [
+          "Open {units}, and click the pencil next to the identifier on the unit that has the wrong value.",
+          ON_THE_UNIT[1],
+          "When two units have each other's values, first remove the value from one unit, then give it to the other: a value is on one unit at a time.",
+          RERUN_SAME,
+        ],
+      },
+      {
+        when: "If a stored identifier is on the wrong unit, for many units",
         steps: [
           DOWNLOAD_CLASHES,
           `${FILL_IN} When two units have each other's values, correct both rows: they change together (a swap).`,
@@ -106,6 +124,34 @@ export function helpPieces(text: string, palette: string): { text: string; bold:
     );
 }
 
+/** A unit an error message names, as analysis writes it: legal unit 'NAME' {"tax_ident": "1", ...}. */
+export interface MessageUnit {
+  unitType: "legal_unit" | "establishment";
+  name: string;
+  identifiers: Record<string, string>;
+}
+
+/**
+ * The units an error message names, in order: each "legal unit 'NAME' {identifiers}" or
+ * "establishment 'NAME' {identifiers}" (import.analyse_external_idents writes them so, a name's
+ * own quote doubled).
+ */
+export function unitsInMessage(message: string): MessageUnit[] {
+  const units: MessageUnit[] = [];
+  for (const m of message.matchAll(/(legal unit|establishment) '((?:[^']|'')*)' (\{[^{}]*\})/g)) {
+    try {
+      units.push({
+        unitType: m[1] === "legal unit" ? "legal_unit" : "establishment",
+        name: m[2].replaceAll("''", "'"),
+        identifiers: JSON.parse(m[3]) as Record<string, string>,
+      });
+    } catch {
+      // Not an identifier set: not a unit.
+    }
+  }
+  return units;
+}
+
 /** The help for an error message, found by the kind it leads with; null when there is none. */
 export function issueHelpFor(message: string): IssueHelp | null {
   const kind = /^([^:]{3,60}):/.exec(message)?.[1];
@@ -143,7 +189,7 @@ export const IDENTIFIER_CLASH_FILE_GUIDE: readonly string[] = [
 
 /** A step as plain text, for a sheet: clicked labels in quotes, the palette's keys for both computers. */
 function plainStep(step: string): string {
-  return helpPieces(step, "⌘⇧K on a Mac, Ctrl⇧K elsewhere")
+  return helpPieces(step.replaceAll("{units}", "the unit (find it under **Statistical Units**)"), "⌘⇧K on a Mac, Ctrl⇧K elsewhere")
     .map((p) => (p.bold ? `"${p.text}"` : p.text))
     .join("");
 }

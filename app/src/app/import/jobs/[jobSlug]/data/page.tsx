@@ -759,7 +759,7 @@ export default function ImportJobDataPage() {
                     return (
                       <div key={k}>
                         <p className="[overflow-wrap:anywhere]">{message}</p>
-                        {help && <IssueHelpButton help={help} />}
+                        {help && <IssueHelpButton help={help} message={message} />}
                       </div>
                     );
                   })}

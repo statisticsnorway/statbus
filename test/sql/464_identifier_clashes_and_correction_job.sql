@@ -168,4 +168,28 @@ SELECT DISTINCT lu.name, un.notes FROM public.unit_notes AS un JOIN public.legal
  WHERE lu.name IN ('NILE PEARL WATER', 'EQUATOR GLOBE SOLUTIONS', 'EQUATOR CIRCLE CONSTRUCTION', 'LIRA FRESH FRUIT EXPORTERS')
  ORDER BY lu.name;
 
+\echo "464.9 on the unit's page (public.external_ident_correct): a change with a note says why, one without says who; a removal keeps one identifier; another unit's value is refused"
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760111', 'Register letter of 2026.') AS line;
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760122', '') AS line;
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760122', NULL) AS unchanged;
+SAVEPOINT before_refused;
+\set ON_ERROR_STOP off
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'NILE PEARL WATER' LIMIT 1),
+                                     'tax_ident', '2212760084', 'Taken by EQUATOR GLOBE SOLUTIONS.');
+ROLLBACK TO SAVEPOINT before_refused;
+SELECT public.external_ident_correct('legal_unit', (SELECT id FROM public.legal_unit WHERE name = 'LIRA FRESH FRUIT EXPORTERS' LIMIT 1),
+                                     'stat_ident', '', 'Its last identifier.');
+ROLLBACK TO SAVEPOINT before_refused;
+\set ON_ERROR_STOP on
+SELECT DISTINCT eit.code, ei.ident, ei.edit_comment
+  FROM public.external_ident AS ei
+  JOIN public.external_ident_type AS eit ON eit.id = ei.type_id
+  JOIN public.legal_unit AS lu ON lu.id = ei.legal_unit_id
+ WHERE lu.name = 'NILE PEARL WATER' ORDER BY eit.code;
+SELECT DISTINCT un.notes FROM public.unit_notes AS un JOIN public.legal_unit AS lu ON lu.id = un.legal_unit_id
+ WHERE lu.name = 'NILE PEARL WATER';
+
 ROLLBACK;

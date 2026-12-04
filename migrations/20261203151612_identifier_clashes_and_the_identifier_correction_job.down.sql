@@ -7,6 +7,7 @@ DELETE FROM public.import_step WHERE code = 'identifier_correction';
 DROP PROCEDURE import.cleanup_identifier_correction_data_columns();
 DROP PROCEDURE import.generate_identifier_correction_data_columns();
 DROP PROCEDURE import.process_identifier_correction(integer, integer, text);
+DROP FUNCTION public.identifier_change_text(text, text, text);
 DROP PROCEDURE import.analyse_identifier_correction(integer, integer, text);
 DROP FUNCTION public.identifier_clash_count(public.import_job);
 DROP FUNCTION public.import_job_identifier_clash_file(integer);

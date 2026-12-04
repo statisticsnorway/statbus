@@ -1,4 +1,4 @@
-import { helpPieces, issueHelpFor } from "@/lib/import-issue-help";
+import { helpPieces, issueHelpFor, unitsInMessage } from "@/lib/import-issue-help";
 
 describe("issueHelpFor", () => {
   it("finds the help by the kind the message leads with", () => {
@@ -6,7 +6,11 @@ describe("issueHelpFor", () => {
       `Identifier mismatch: the file's identifiers {"tax_ident": "1"} find, by stat_ident 'S', legal unit 'A' {"tax_ident": "2"}, whose tax_ident is '2', not '1'`
     );
     expect(help?.kind).toBe("Identifier mismatch");
-    expect(help?.choices.map((c) => c.when)).toEqual(["If the file is wrong", "If the stored value is wrong"]);
+    expect(help?.choices.map((c) => c.when)).toEqual([
+      "If the file is wrong",
+      "If the stored value is wrong, for one or a few units",
+      "If the stored value is wrong, for many units",
+    ]);
   });
 
   it("gives help for a conflict and a taken identifier", () => {
@@ -27,6 +31,19 @@ describe("helpPieces", () => {
       { text: "), choose ", bold: false },
       { text: "Clone settings…", bold: true },
       { text: ".", bold: false },
+    ]);
+  });
+});
+
+describe("unitsInMessage", () => {
+  it("finds each unit an Identifier conflict names, with its identifiers", () => {
+    expect(
+      unitsInMessage(
+        `Identifier conflict: the file's identifiers {"tax_ident": "9", "stat_ident": "S-B"} find different legal units: by tax_ident '9' legal unit 'ALFA AS' {"tax_ident": "9", "stat_ident": "S-A"}; by stat_ident 'S-B' legal unit 'O''BRIEN AS' {"tax_ident": "1", "stat_ident": "S-B"}`
+      )
+    ).toEqual([
+      { unitType: "legal_unit", name: "ALFA AS", identifiers: { tax_ident: "9", stat_ident: "S-A" } },
+      { unitType: "legal_unit", name: "O'BRIEN AS", identifiers: { tax_ident: "1", stat_ident: "S-B" } },
     ]);
   });
 });

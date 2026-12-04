@@ -12,6 +12,7 @@ import { IdentTypeName } from "@/components/ident-type-name";
 import { useEditableFieldState } from "./use-editable-field-state";
 import { EditButton } from "./edit-button";
 import { FormCancelButton, FormSaveButton } from "./form-save-buttons";
+import { identifierChangeText } from "@/lib/identifier-change-text";
 
 interface EditableFieldProps {
   fieldId: string;
@@ -140,6 +141,24 @@ export const EditableField = ({
         maxLength={maxLength}
         autoComplete="off"
       />
+      {/* An identifier's change is added to the unit's notes (public.external_ident_correct): the
+          person sees the line it starts with and may say why; without a note the line says who. */}
+      {identCode && isEditing && hasUnsavedChanges && (
+        <div className="mt-2 space-y-1" data-identifier-note>
+          <Label htmlFor={`${fieldId}-edit-note`} className="text-xs text-gray-600">
+            Note (optional), added to the unit&apos;s notes after{" "}
+            <span className="font-mono">
+              {identifierChangeText(identCode, value ? String(value) : null, currentValue ? String(currentValue) : null)}:
+            </span>
+          </Label>
+          <Input
+            id={`${fieldId}-edit-note`}
+            name="edit_note"
+            placeholder="Why it changes. Without a note, the notes say who changed it."
+            autoComplete="off"
+          />
+        </div>
+      )}
     </form>
   );
 };

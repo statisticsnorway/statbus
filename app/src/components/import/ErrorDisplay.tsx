@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { ChevronDown, ChevronRight, Copy, Check, CircleHelp } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { helpPieces, issueHelpFor, type IssueHelp } from "@/lib/import-issue-help";
+import { helpPieces, issueHelpFor, unitsInMessage, type IssueHelp } from "@/lib/import-issue-help";
+import { MessageUnitLink } from "@/components/import/message-unit-link";
 import { shortcutLabel } from "@/components/command-palette/command-palette-trigger-button";
 
 interface ErrorDisplayProps {
@@ -66,7 +67,8 @@ export function warningText(field: string, value: unknown): string {
  * "What now?": what a person does about an error of a known kind (lib/import-issue-help.ts).
  * Opens on its own; the message it belongs to stays a plain statement of what was found.
  */
-export function IssueHelpButton({ help }: { help: IssueHelp }) {
+export function IssueHelpButton({ help, message }: { help: IssueHelp; message: string }) {
+  const units = unitsInMessage(message);
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -94,13 +96,24 @@ export function IssueHelpButton({ help }: { help: IssueHelp }) {
             <ol className="mt-1 list-decimal space-y-1 pl-5">
               {choice.steps.map((step) => (
                 <li key={step}>
-                  {helpPieces(step, shortcutLabel(navigator.platform)).map((piece, i) =>
-                    piece.bold ? (
-                      <strong key={i}>{piece.text}</strong>
-                    ) : (
-                      <React.Fragment key={i}>{piece.text}</React.Fragment>
-                    )
-                  )}
+                  {step.split("{units}").map((part, p) => (
+                    <React.Fragment key={p}>
+                      {p > 0 &&
+                        units.map((unit, u) => (
+                          <React.Fragment key={u}>
+                            {u > 0 && (u === units.length - 1 ? " or " : ", ")}
+                            <MessageUnitLink unit={unit} />
+                          </React.Fragment>
+                        ))}
+                      {helpPieces(part, shortcutLabel(navigator.platform)).map((piece, i) =>
+                        piece.bold ? (
+                          <strong key={i}>{piece.text}</strong>
+                        ) : (
+                          <React.Fragment key={i}>{piece.text}</React.Fragment>
+                        )
+                      )}
+                    </React.Fragment>
+                  ))}
                 </li>
               ))}
             </ol>
@@ -255,7 +268,7 @@ export function ErrorDisplay({
                 </div>
                 {(() => {
                   const help = issueHelpFor(issueValueText(value));
-                  return help ? <IssueHelpButton help={help} /> : null;
+                  return help ? <IssueHelpButton help={help} message={issueValueText(value)} /> : null;
                 })()}
               </div>
             ))}
