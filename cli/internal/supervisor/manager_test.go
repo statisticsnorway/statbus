@@ -1,17 +1,19 @@
 package supervisor
 
 import (
-	"bytes"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
 
 // managerFixture installs a unit template the way ./sb install does
-// (~/.config/systemd/user/statbus-upgrader@.service) and runs a Manager on it.
+// (~/.config/statbus-upgrader/statbus-upgrader@.service) and runs a Manager
+// on it.
 func managerFixture(t *testing.T, mode string) (*Manager, string) {
 	t.Helper()
 	dir, err := os.MkdirTemp("/tmp", "sm")
@@ -28,7 +30,7 @@ func managerFixture(t *testing.T, mode string) (*Manager, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	unitDir := filepath.Join(dir, ".config", "systemd", "user")
+	unitDir := filepath.Join(dir, ".config", "statbus-upgrader")
 	if err := os.MkdirAll(unitDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -77,138 +79,121 @@ func journalText(m *Manager) string {
 	return b.String()
 }
 
-func run(m *Manager, args ...string) (string, string, int) {
-	var out, errb bytes.Buffer
-	code := m.Systemctl(args, &out, &errb)
-	return out.String(), errb.String(), code
-}
-
 const instance = "statbus-upgrader@statbus.service"
 
-// The calls ./sb install and sb upgrader make, in their order, with the
-// answers systemctl gives: enable, start, the state probes, then the
-// install's takedown (mask --runtime, kill SIGKILL, stop, reset-failed,
-// unmask --runtime) and the start that follows.
-func TestSystemctlSurfaceSbUses(t *testing.T) {
-	m, unitDir := managerFixture(t, "ready-sleep")
+func state(t *testing.T, m *Manager, name string) State {
+	t.Helper()
+	st, err := m.State(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
 
-	if out, _, code := run(m, "--user", "is-enabled", instance); code != 1 || out != "disabled\n" {
-		t.Fatalf("is-enabled before enable: %q %d", out, code)
+func waitActive(t *testing.T, m *Manager, want string) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for state(t, m, instance).ActiveState != want {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s did not become %s\njournal:\n%s", instance, want, journalText(m))
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
-	if _, errs, code := run(m, "--user", "daemon-reload"); code != 0 {
-		t.Fatalf("daemon-reload: %s", errs)
+}
+
+// The operations ./sb install and sb upgrader perform through
+// UpgraderManager, in their order: enable, start, the state reads, then the
+// install's takedown (hold, kill SIGKILL, stop, reset-failed, release) and
+// the start that follows. Each is a call on the control socket, as sb makes
+// it.
+func TestOperationsSbUses(t *testing.T) {
+	m, unitDir := managerFixture(t, "ready-sleep")
+	sock := filepath.Join(filepath.Dir(unitDir), "control")
+	l, err := ServeControl(sock, m)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, errs, code := run(m, "--user", "enable", instance); code != 0 || !strings.Contains(errs, "Created symlink") {
-		t.Fatalf("enable: %q %d", errs, code)
+	t.Cleanup(func() { l.Close() })
+	c := Client{Path: sock}
+	do := func(req Request) Reply {
+		t.Helper()
+		rep, err := c.Do(req)
+		if err != nil {
+			t.Fatalf("%s %s: %v\njournal:\n%s", req.Op, req.Unit, err, journalText(m))
+		}
+		return rep
 	}
-	if _, err := os.Lstat(filepath.Join(unitDir, "default.target.wants", instance)); err != nil {
-		t.Fatalf("enable left no wants link: %v", err)
+	get := func() State { return *do(Request{Op: OpState, Unit: instance}).State }
+
+	if st := get(); st.LoadState != "loaded" || st.Enabled || st.ActiveState != StateInactive {
+		t.Fatalf("before enable: %+v", st)
 	}
-	if _, _, code := run(m, "--user", "is-enabled", "--quiet", instance); code != 0 {
-		t.Fatalf("is-enabled --quiet after enable: %d", code)
+	do(Request{Op: OpReload})
+	do(Request{Op: OpEnable, Unit: instance})
+	if _, err := os.Stat(filepath.Join(unitDir, "enabled", instance)); err != nil {
+		t.Fatalf("enable left no mark: %v", err)
 	}
-	if _, errs, code := run(m, "--user", "start", instance); code != 0 {
-		t.Fatalf("start: %s\njournal:\n%s", errs, journalText(m))
+	do(Request{Op: OpStart, Unit: instance})
+	if st := get(); st.ActiveState != StateActive || !st.Enabled || st.NRestarts != 0 || st.MainPID == 0 {
+		t.Fatalf("after start: %+v", st)
 	}
-	if out, _, code := run(m, "--user", "is-active", instance); code != 0 || out != "active\n" {
-		t.Fatalf("is-active: %q %d", out, code)
-	}
-	out, _, _ := run(m, "--user", "show", instance, "--property=LoadState", "--property=ActiveState")
-	if out != "LoadState=loaded\nActiveState=active\n" {
-		t.Fatalf("show LoadState ActiveState: %q", out)
-	}
-	if out, _, _ := run(m, "--user", "show", instance, "-p", "NRestarts", "--value"); out != "0\n" {
-		t.Fatalf("show NRestarts: %q", out)
-	}
-	if out, _, _ := run(m, "--user", "show", instance, "-p", "MainPID", "--value"); out == "0\n" {
-		t.Fatalf("show MainPID of a running unit: %q", out)
+	if lines := do(Request{Op: OpJournal, Unit: instance, Lines: 5}).Lines; len(lines) == 0 {
+		t.Fatal("no journal lines for the running unit")
 	}
 
 	// sb install's takedown of a live upgrader (install_upgrade.go).
-	for _, args := range [][]string{
-		{"--user", "mask", "--runtime", instance},
-		{"--user", "kill", "--signal=SIGKILL", instance},
-	} {
-		if _, errs, code := run(m, args...); code != 0 {
-			t.Fatalf("%v: %s", args, errs)
-		}
+	do(Request{Op: OpHold, Unit: instance})
+	do(Request{Op: OpKill, Unit: instance, Signal: int(syscall.SIGKILL)})
+	waitActive(t, m, StateFailed)
+	if st := get(); st.Result != ResultSignal || !st.Held {
+		t.Fatalf("after kill: %+v", st)
 	}
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		if out, _, _ := run(m, "--user", "is-active", instance); out == "failed\n" {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the killed masked unit did not end failed")
-		}
-		time.Sleep(20 * time.Millisecond)
+	if _, err := c.Do(Request{Op: OpStart, Unit: instance}); err == nil || !strings.Contains(err.Error(), "masked") {
+		t.Fatalf("start while held: %v", err)
 	}
-	if out, _, _ := run(m, "--user", "show", instance, "--property=ActiveState", "--property=Result"); out != "ActiveState=failed\nResult=signal\n" {
-		t.Fatalf("after kill: %q", out)
+	do(Request{Op: OpStop, Unit: instance})
+	do(Request{Op: OpResetFailed, Unit: instance})
+	do(Request{Op: OpRelease, Unit: instance})
+	if st := get(); st.ActiveState != StateInactive || st.Held {
+		t.Fatalf("after takedown: %+v", st)
 	}
-	if _, errs, code := run(m, "--user", "start", instance); code != 1 || !strings.Contains(errs, "is masked") {
-		t.Fatalf("start while masked: %q %d", errs, code)
-	}
-	for _, args := range [][]string{
-		{"--user", "stop", instance},
-		{"--user", "reset-failed", instance},
-		{"--user", "unmask", "--runtime", instance},
-	} {
-		if _, errs, code := run(m, args...); code != 0 {
-			t.Fatalf("%v: %s", args, errs)
-		}
-	}
-	if out, _, code := run(m, "--user", "is-active", instance); code != 3 || out != "inactive\n" {
-		t.Fatalf("after takedown: %q %d", out, code)
-	}
-	if _, errs, code := run(m, "--user", "start", "--no-block", instance); code != 0 {
-		t.Fatalf("start --no-block: %s", errs)
+	do(Request{Op: OpStart, Unit: instance, NoBlock: true})
+	waitActive(t, m, StateActive)
+	do(Request{Op: OpDisable, Unit: instance})
+	if st := get(); st.Enabled {
+		t.Fatalf("after disable: %+v", st)
 	}
 }
 
-// Without --user, systemctl in a container reaches no system manager, as
-// it reaches none in the pod.
-func TestSystemctlRequiresUser(t *testing.T) {
-	m, _ := managerFixture(t, "ready-sleep")
-	if _, errs, code := run(m, "is-active", instance); code != 1 || !strings.Contains(errs, "has not been booted with systemd") {
-		t.Fatalf("%q %d", errs, code)
-	}
-}
-
-// A unit that does not exist (the legacy statbus-upgrade@ unit on a new
-// box) answers as systemd does: not-found, inactive.
-func TestSystemctlUnknownUnit(t *testing.T) {
-	m, _ := managerFixture(t, "ready-sleep")
+// A unit with no file (the legacy statbus-upgrade@ unit, which never exists
+// in a pod) reads as not-found and inactive; operating it fails with
+// ErrNotFound across the socket.
+func TestUnknownUnit(t *testing.T) {
+	m, unitDir := managerFixture(t, "ready-sleep")
 	legacy := "statbus-upgrade@statbus.service"
-	if out, _, _ := run(m, "--user", "show", legacy, "-p", "LoadState", "--value"); out != "not-found\n" {
-		t.Fatalf("LoadState: %q", out)
+	if st := state(t, m, legacy); st.LoadState != "not-found" || st.ActiveState != StateInactive {
+		t.Fatalf("%+v", st)
 	}
-	if out, _, code := run(m, "--user", "is-active", legacy); code != 3 || out != "inactive\n" {
-		t.Fatalf("is-active: %q %d", out, code)
+	sock := filepath.Join(filepath.Dir(unitDir), "control")
+	l, err := ServeControl(sock, m)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, _, code := run(m, "--user", "start", legacy); code != 5 {
-		t.Fatalf("start of an unknown unit: %d, want 5", code)
+	t.Cleanup(func() { l.Close() })
+	if _, err := (Client{Path: sock}).Do(Request{Op: OpStart, Unit: legacy}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("start of an unknown unit: %v", err)
 	}
-	if _, errs, code := run(m, "--user", "frobnicate", instance); code != 1 || !strings.Contains(errs, "frobnicate") {
-		t.Fatalf("unknown verb: %q %d", errs, code)
+	if _, err := (Client{Path: sock}).Do(Request{Op: "frobnicate", Unit: instance}); err == nil || !strings.Contains(err.Error(), "frobnicate") {
+		t.Fatalf("unknown operation: %v", err)
 	}
 }
 
-// Boot starts the enabled unit, as the user manager does with linger.
+// Boot starts the enabled unit, as a server's boot does.
 func TestBootStartsEnabled(t *testing.T) {
 	m, _ := managerFixture(t, "ready-sleep")
-	if _, errs, code := run(m, "--user", "enable", instance); code != 0 {
-		t.Fatal(errs)
+	if err := m.Enable(instance); err != nil {
+		t.Fatal(err)
 	}
 	m.Boot()
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		if out, _, _ := run(m, "--user", "is-active", instance); out == "active\n" {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("boot did not start the enabled unit\njournal:\n%s", journalText(m))
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	waitActive(t, m, StateActive)
 }
