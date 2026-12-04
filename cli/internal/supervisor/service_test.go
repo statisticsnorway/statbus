@@ -84,12 +84,17 @@ func helper(mode string) {
 var (
 	reaperOnce sync.Once
 	services   sync.Map // *Service -> struct{}
+	managers   sync.Map // *Manager -> struct{}
 )
 
 func reapAll() {
 	reaperOnce.Do(func() {
 		go Reap(make(chan struct{}), func(pid int, ws syscall.WaitStatus) {
-			services.Range(func(k, _ any) bool { return !k.(*Service).Reap(pid, ws) })
+			claimed := false
+			services.Range(func(k, _ any) bool { claimed = k.(*Service).Reap(pid, ws); return !claimed })
+			if !claimed {
+				managers.Range(func(k, _ any) bool { k.(*Manager).Reap(pid, ws); return true })
+			}
 		})
 	})
 }
