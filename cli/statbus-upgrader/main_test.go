@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/supervisor"
 )
 
 // With UPGRADER_TEST_UNIT set, the test binary is the unit's program: it
@@ -27,27 +29,18 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// The image's wiring end to end: the supervisor starts the enabled unit at
-// boot, systemctl and journalctl (links to the same program) reach it, and
-// SIGTERM stops the unit and ends the supervisor.
+// The image's wiring end to end: the supervisor starts the enabled unit
+// when it starts, answers on its control socket, and SIGTERM stops the unit
+// and ends the supervisor.
 func TestSupervisorProcess(t *testing.T) {
 	dir, err := os.MkdirTemp("/tmp", "su")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(dir) })
-	bin := filepath.Join(dir, "bin")
-	if err := os.MkdirAll(bin, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	prog := filepath.Join(bin, "statbus-upgrader")
+	prog := filepath.Join(dir, "statbus-upgrader")
 	if out, err := exec.Command("go", "build", "-o", prog, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
-	}
-	for _, name := range []string{"systemctl", "journalctl"} {
-		if err := os.Symlink("statbus-upgrader", filepath.Join(bin, name)); err != nil {
-			t.Fatal(err)
-		}
 	}
 	self, _ := os.Executable()
 	testPath, err := exec.LookPath("test")
@@ -55,9 +48,8 @@ func TestSupervisorProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	home := filepath.Join(dir, "home")
-	unitDir := filepath.Join(home, ".config", "systemd", "user")
-	wants := filepath.Join(unitDir, "default.target.wants")
-	if err := os.MkdirAll(wants, 0o755); err != nil {
+	unitDir := filepath.Join(home, ".config", "statbus-upgrader")
+	if err := os.MkdirAll(filepath.Join(unitDir, "enabled"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	me := os.Getenv("USER")
@@ -69,13 +61,12 @@ func TestSupervisorProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	inst := "statbus-upgrader@" + me + ".service"
-	if err := os.Symlink("../statbus-upgrader@.service", filepath.Join(wants, inst)); err != nil {
+	if err := os.WriteFile(filepath.Join(unitDir, "enabled", inst), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	env := append(os.Environ(), "HOME="+home, "STATBUS_UPGRADER_RUN_DIR="+filepath.Join(dir, "run"), "PATH="+bin+":"+os.Getenv("PATH"))
-
+	runDir := filepath.Join(dir, "run")
 	sup := exec.Command(prog)
-	sup.Env = env
+	sup.Env = append(os.Environ(), "HOME="+home, "STATBUS_UPGRADER_RUN_DIR="+runDir)
 	if err := sup.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -83,32 +74,31 @@ func TestSupervisorProcess(t *testing.T) {
 	go func() { exited <- sup.Wait() }()
 	t.Cleanup(func() { _ = sup.Process.Kill() })
 
-	ctl := func(name string, args ...string) (string, int) {
-		c := exec.Command(filepath.Join(bin, name), args...)
-		c.Env = env
-		out, err := c.CombinedOutput()
-		code := 0
-		if ee, ok := err.(*exec.ExitError); ok {
-			code = ee.ExitCode()
-		}
-		return string(out), code
+	c := supervisor.Client{Path: filepath.Join(runDir, "control")}
+	journal := func() string {
+		rep, _ := c.Do(supervisor.Request{Op: supervisor.OpJournal, Unit: inst, Lines: 50})
+		return strings.Join(rep.Lines, "\n")
 	}
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		if out, _ := ctl("systemctl", "--user", "is-active", inst); out == "active\n" {
+		rep, err := c.Do(supervisor.Request{Op: supervisor.OpState, Unit: inst})
+		if err == nil && rep.State.ActiveState == supervisor.StateActive {
+			if rep.State.NRestarts != 0 {
+				t.Fatalf("restarts at boot: %+v", rep.State)
+			}
 			break
 		}
 		if time.Now().After(deadline) {
-			out, _ := ctl("journalctl", "--user", "-n", "50")
-			t.Fatalf("the enabled unit did not come up at boot; journal:\n%s", out)
+			t.Fatalf("the enabled unit did not come up (%v); journal:\n%s", err, journal())
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	if out, code := ctl("journalctl", "--user", "-u", "statbus-upgrader@*", "-n", "40", "--no-pager"); code != 0 || !strings.Contains(out, "unit alive") {
-		t.Fatalf("journalctl: %d\n%s", code, out)
-	}
-	if out, code := ctl("systemctl", "--user", "show", inst, "-p", "NRestarts", "--value"); code != 0 || out != "0\n" {
-		t.Fatalf("show NRestarts: %q %d", out, code)
+	deadline = time.Now().Add(5 * time.Second)
+	for !strings.Contains(journal(), "unit alive") {
+		if time.Now().After(deadline) {
+			t.Fatalf("journal:\n%s", journal())
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 
 	if err := sup.Process.Signal(syscall.SIGTERM); err != nil {
@@ -122,10 +112,14 @@ func TestSupervisorProcess(t *testing.T) {
 	case <-time.After(15 * time.Second):
 		t.Fatal("supervisor did not exit on SIGTERM")
 	}
-	if out, _ := ctl("journalctl", "--user", "-n", "3"); !strings.Contains(out, "All units stopped") {
-		t.Fatalf("journal after SIGTERM:\n%s", out)
+	recs, err := supervisor.ReadJournal(filepath.Join(home, ".local", "state", "statbus-upgrader", "journal"), nil)
+	if err != nil || len(recs) == 0 || !strings.Contains(recs[len(recs)-1].Message, "All units stopped") {
+		t.Fatalf("journal after SIGTERM: %v %+v", err, recs)
 	}
-	if out, code := ctl("systemctl", "--user", "is-active", inst); code != 1 || !strings.Contains(out, "Failed to connect to bus") {
-		t.Fatalf("systemctl without a supervisor: %q %d", out, code)
+	if _, err := c.Do(supervisor.Request{Op: supervisor.OpState, Unit: inst}); err == nil {
+		t.Fatal("the control socket answered after the supervisor exited")
+	}
+	if out, err := exec.Command(prog, "is-active").CombinedOutput(); err == nil || !strings.Contains(string(out), "./sb upgrader") {
+		t.Fatalf("with arguments: %v %s", err, out)
 	}
 }
