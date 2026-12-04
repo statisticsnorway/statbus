@@ -1,4 +1,5 @@
--- Identifier conflict messages name each unit by its name and identifiers, not its internal id (6xfw8b).
+-- Identifier mismatch and Identifier conflict messages lead with the problem's name, quote values and names,
+-- and show the file's identifiers and each unit found by its identifiers, never its internal id (6xfw8b).
 BEGIN;
 
 CREATE OR REPLACE PROCEDURE import.analyse_external_idents(IN p_job_id integer, IN p_batch_seq integer, IN p_step_code text)
@@ -892,11 +893,22 @@ BEGIN
                 (
                      SELECT jsonb_object_agg(
                         input_data.ident_code || '_raw',
-                        'Input ' || obe.entity_signature::text ||
-                        ' matches existing unit ' || existing.idents::text ||
-                        ' but attempts to change ' || input_data.ident_code ||
-                        ' from ''' || (existing.idents->>input_data.ident_code) ||
-                        ''' to ''' || input_data.input_value || ''''
+                        -- Identifier mismatch: the identifiers that agree find the unit; this one differs from it.
+                        'Identifier mismatch: the file''s identifiers ' || obe.entity_signature::text ||
+                        ' find, by ' || COALESCE((
+                            SELECT agree.key || ' ''' || (agree.value#>>'{}') || ''''
+                              FROM jsonb_each(obe.entity_signature) AS agree
+                              JOIN public.external_ident_type AS agree_type ON agree_type.code = agree.key
+                             WHERE existing.idents->>agree.key = agree.value#>>'{}'
+                             ORDER BY agree_type.priority, agree.key LIMIT 1), '?') ||
+                        CASE WHEN obe.final_lu_id IS NOT NULL
+                             THEN ', legal unit ''' || COALESCE((SELECT u.name FROM public.legal_unit AS u WHERE u.id = obe.final_lu_id
+                                                              ORDER BY u.valid_from DESC LIMIT 1), '?')
+                             ELSE ', establishment ''' || COALESCE((SELECT u.name FROM public.establishment AS u WHERE u.id = obe.final_est_id
+                                                                 ORDER BY u.valid_from DESC LIMIT 1), '?')
+                        END || ''' ' || existing.idents::text ||
+                        ', whose ' || input_data.ident_code || ' is ''' || (existing.idents->>input_data.ident_code) ||
+                        ''', not ''' || input_data.input_value || ''''
                     )
                     FROM (SELECT key AS ident_code, value#>>'{}' AS input_value FROM jsonb_each(obe.entity_signature)) AS input_data
                     WHERE existing.idents ? input_data.ident_code
@@ -923,11 +935,12 @@ BEGIN
                     -- (88xdxv). Only conflicting rows reach the lookup.
                     COALESCE(
                         (SELECT jsonb_object_agg(c.code, (
-                            SELECT 'Identifiers point at different legal units: ' || string_agg(
-                                tui.ident_type_code || ' ' || tui.ident_value || ' is legal unit ' ||
+                            SELECT 'Identifier conflict: the file''s identifiers ' || obe.entity_signature::text ||
+                                   ' find different legal units: ' || string_agg(
+                                'by ' || tui.ident_type_code || ' ''' || tui.ident_value || ''' legal unit ''' ||
                                 COALESCE((SELECT u.name FROM public.legal_unit AS u WHERE u.id = tui.resolved_lu_id
                                           ORDER BY u.valid_from DESC LIMIT 1), '?') ||
-                                ' ' || public.get_external_idents('legal_unit', tui.resolved_lu_id)::text,
+                                ''' ' || public.get_external_idents('legal_unit', tui.resolved_lu_id)::text,
                                 '; ' ORDER BY (tui.source_ident_code = c.code) DESC, tui.ident_type_code)
                             FROM temp_unpivoted_idents AS tui
                             WHERE tui.data_row_id = obe.data_row_id
@@ -942,11 +955,12 @@ BEGIN
                     -- (88xdxv). Only conflicting rows reach the lookup.
                     COALESCE(
                         (SELECT jsonb_object_agg(c.code, (
-                            SELECT 'Identifiers point at different establishments: ' || string_agg(
-                                tui.ident_type_code || ' ' || tui.ident_value || ' is establishment ' ||
+                            SELECT 'Identifier conflict: the file''s identifiers ' || obe.entity_signature::text ||
+                                   ' find different establishments: ' || string_agg(
+                                'by ' || tui.ident_type_code || ' ''' || tui.ident_value || ''' establishment ''' ||
                                 COALESCE((SELECT u.name FROM public.establishment AS u WHERE u.id = tui.resolved_est_id
                                           ORDER BY u.valid_from DESC LIMIT 1), '?') ||
-                                ' ' || public.get_external_idents('establishment', tui.resolved_est_id)::text,
+                                ''' ' || public.get_external_idents('establishment', tui.resolved_est_id)::text,
                                 '; ' ORDER BY (tui.source_ident_code = c.code) DESC, tui.ident_type_code)
                             FROM temp_unpivoted_idents AS tui
                             WHERE tui.data_row_id = obe.data_row_id

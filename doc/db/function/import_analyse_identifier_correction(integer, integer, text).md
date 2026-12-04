@@ -42,7 +42,7 @@ BEGIN
     CREATE TEMP TABLE ic_error (row_id integer, key text, message text) ON COMMIT DROP;
     IF to_regclass('pg_temp.ic_row') IS NOT NULL THEN DROP TABLE ic_row; END IF;
     CREATE TEMP TABLE ic_row (row_id integer PRIMARY KEY, unit_type public.statistical_unit_type, unit_id integer,
-                              unit_type_raw text, notes text) ON COMMIT DROP;
+                              unit_type_raw text, notes text, file_idents jsonb) ON COMMIT DROP;
 
     IF v_given IS NOT NULL THEN
         EXECUTE format($$
@@ -60,16 +60,26 @@ BEGIN
         INSERT INTO ic_row (row_id, unit_type_raw, notes)
         SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, '') FROM public.%1$I AS dt
     $$, v_job.data_table_name);
+    -- The row's identifiers as the file gives them, for messages: <code>_existing and <code> columns by name.
+    UPDATE ic_row AS r SET file_idents = f.idents
+      FROM (SELECT g.row_id,
+                   jsonb_object_agg(CASE WHEN x.is_existing THEN g.code || '_existing' ELSE g.code END, x.value
+                                    ORDER BY g.type_priority, x.is_existing DESC) AS idents
+              FROM ic_given AS g
+              CROSS JOIN LATERAL (VALUES (true, g.existing), (false, g.new_value)) AS x(is_existing, value)
+             WHERE x.value IS NOT NULL
+             GROUP BY g.row_id) AS f
+     WHERE r.row_id = f.row_id;
 
     -- A value that names no unit.
     INSERT INTO ic_error (row_id, key, message)
     SELECT g.row_id, CASE WHEN g.existing IS NOT NULL THEN g.code || '_existing' ELSE g.code END,
-           format('No unit has %s %s', g.code, COALESCE(g.existing, g.new_value))
+           format('Identifier not found: no unit has %s %L', g.code, COALESCE(g.existing, g.new_value))
       FROM ic_given AS g
      WHERE g.held_by_id IS NULL AND (g.existing IS NOT NULL OR g.new_value IS NOT NULL);
     -- A person's identifier: persons are not corrected here.
     INSERT INTO ic_error (row_id, key, message)
-    SELECT g.row_id, g.code, format('%s %s belongs to a person; correct it on the person', g.code, COALESCE(g.existing, g.new_value))
+    SELECT g.row_id, g.code, format('Identifier of a person: %s %L belongs to a person; correct it on the person', g.code, COALESCE(g.existing, g.new_value))
       FROM ic_given AS g JOIN public.external_ident AS ei
         ON ei.type_id = g.type_id AND ei.ident = COALESCE(g.existing, g.new_value) AND ei.person_id IS NOT NULL;
 
@@ -82,8 +92,9 @@ BEGIN
      WHERE r.row_id = u.row_id;
     INSERT INTO ic_error (row_id, key, message)
     SELECT g.row_id, CASE WHEN g.existing IS NOT NULL THEN g.code || '_existing' ELSE g.code END,
-           'Identifiers point at different units: ' || (
-               SELECT string_agg(format('%s %s is %s %s %s', CASE WHEN o.existing IS NOT NULL THEN o.code || '_existing' ELSE o.code END,
+           format('Identifier conflict: the file''s identifiers %s find different units: ',
+                  (SELECT r.file_idents FROM ic_row AS r WHERE r.row_id = g.row_id)) || (
+               SELECT string_agg(format('by %s %L %s %L %s', CASE WHEN o.existing IS NOT NULL THEN o.code || '_existing' ELSE o.code END,
                                         COALESCE(o.existing, o.new_value), replace(o.held_by_type::text, '_', ' '),
                                         import.unit_name(o.held_by_type, o.held_by_id),
                                         public.get_external_idents(o.held_by_type, o.held_by_id)),
@@ -97,24 +108,25 @@ BEGIN
     -- What the row says the unit is must be what its identifiers name.
     INSERT INTO ic_error (row_id, key, message)
     SELECT r.row_id, 'unit_type',
-           format('The identifiers name %s %s, but unit_type says %s', replace(r.unit_type::text, '_', ' '),
-                  import.unit_name(r.unit_type, r.unit_id), r.unit_type_raw)
+           format('Unit type mismatch: the file''s identifiers %s find %s %L %s, but unit_type says %L', r.file_idents,
+                  replace(r.unit_type::text, '_', ' '), import.unit_name(r.unit_type, r.unit_id),
+                  public.get_external_idents(r.unit_type, r.unit_id), r.unit_type_raw)
       FROM ic_row AS r
      WHERE r.unit_id IS NOT NULL AND r.unit_type_raw IS NOT NULL AND r.unit_type_raw <> r.unit_type::text;
 
     -- A row changes at least one identifier, says why, and gives each new value (Empty clears: or removes it).
     INSERT INTO ic_error (row_id, key, message)
     SELECT r.row_id, COALESCE((SELECT g.code FROM ic_given AS g WHERE g.row_id = r.row_id ORDER BY g.type_priority LIMIT 1), 'notes'),
-           'This row changes no identifier: give the stored value in <code>_existing and the new value in <code>'
+           'No identifier change: give the stored value in <code>_existing and the new value in <code>'
       FROM ic_row AS r
      WHERE NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL);
     INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, 'notes', 'Write why the identifier changes: the note is kept on the unit'
+    SELECT r.row_id, 'notes', 'Note missing: write why the identifier changes; the note is kept on the unit'
       FROM ic_row AS r WHERE r.notes IS NULL;
     IF NOT v_clears THEN
         INSERT INTO ic_error (row_id, key, message)
         SELECT g.row_id, g.code,
-               format('No new %s: write the corrected value, or choose Empty clears under Advanced to remove %s %s', g.code, g.code, g.existing)
+               format('New value missing: write the corrected %s, or choose Empty clears under Advanced to remove %s %L', g.code, g.code, g.existing)
           FROM ic_given AS g WHERE g.existing IS NOT NULL AND g.new_value IS NULL;
     END IF;
     INSERT INTO ic_error (row_id, key, message)
@@ -125,7 +137,8 @@ BEGIN
     -- A unit keeps at least one identifier: removing its last ones would leave nothing to find it by.
     INSERT INTO ic_error (row_id, key, message)
     SELECT r.row_id, (SELECT g.code FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL AND g.new_value IS NULL ORDER BY g.type_priority LIMIT 1),
-           format('%s %s would have no identifier left: keep one', replace(r.unit_type::text, '_', ' '), import.unit_name(r.unit_type, r.unit_id))
+           format('Last identifier: %s %L %s would have no identifier left; keep one', replace(r.unit_type::text, '_', ' '),
+                  import.unit_name(r.unit_type, r.unit_id), public.get_external_idents(r.unit_type, r.unit_id))
       FROM ic_row AS r
      WHERE r.unit_id IS NOT NULL
        AND EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL AND g.new_value IS NULL)
@@ -145,8 +158,9 @@ BEGIN
                AND NOT EXISTS (SELECT 1 FROM ic_error AS e WHERE e.row_id = g.row_id)
         ), failing AS (
             SELECT o.row_id, o.code,
-                   format('%s of %s %s is changed in more than one row: rows %s', o.code, replace(o.unit_type::text, '_', ' '),
-                          import.unit_name(o.unit_type, o.unit_id),
+                   format('Identifier changed twice: %s of %s %L %s is changed in more than one row: rows %s', o.code,
+                          replace(o.unit_type::text, '_', ' '), import.unit_name(o.unit_type, o.unit_id),
+                          public.get_external_idents(o.unit_type, o.unit_id),
                           (SELECT string_agg(p.row_id::text, ', ' ORDER BY p.row_id) FROM ok AS p
                             WHERE p.type_id = o.type_id AND p.unit_type = o.unit_type AND p.unit_id = o.unit_id)) AS message
               FROM ok AS o
@@ -154,7 +168,7 @@ BEGIN
                               AND p.unit_id = o.unit_id AND p.row_id <> o.row_id)
             UNION ALL
             SELECT o.row_id, o.code,
-                   format('%s %s is given to more than one unit: rows %s', o.code, o.new_value,
+                   format('New value given twice: %s %L is given to more than one unit: rows %s', o.code, o.new_value,
                           (SELECT string_agg(p.row_id::text, ', ' ORDER BY p.row_id) FROM ok AS p
                             WHERE p.type_id = o.type_id AND p.new_value = o.new_value))
               FROM ok AS o
@@ -163,7 +177,8 @@ BEGIN
                               AND p.row_id <> o.row_id)
             UNION ALL
             SELECT o.row_id, o.code,
-                   format('%s %s belongs to %s %s %s; to move it, correct that unit in this file too',
+                   format('Identifier taken: the file''s identifiers %s give %s %L, which belongs to %s %L %s; to move it, correct that unit in this file too',
+                          (SELECT r.file_idents FROM ic_row AS r WHERE r.row_id = o.row_id),
                           o.code, o.new_value, replace(import.identifier_unit_type(ei)::text, '_', ' '),
                           import.unit_name(import.identifier_unit_type(ei), import.identifier_unit_id(ei)),
                           public.get_external_idents(import.identifier_unit_type(ei), import.identifier_unit_id(ei)))

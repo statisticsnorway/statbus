@@ -7,6 +7,7 @@ import ExcelJS from '@protobi/exceljs';
 import { getDbHostPort } from "@/lib/db-listener";
 import type { DefinitionSnapshot } from "@/atoms/import";
 import { fetchReferenceData, writeReferenceSheets, getColumnValidationMap } from '@/lib/excel-reference-sheets';
+import { IDENTIFIER_CLASH_FILE_GUIDE } from '@/lib/import-issue-help';
 import { describeError } from "@/lib/error-format";
 import { EXCEL_MAX_DATA_ROWS, excelDataRowsFit } from "@/lib/excel-limits";
 import {
@@ -243,6 +244,13 @@ export async function GET(request: NextRequest) {
           }
 
           await dataSheet.commit();
+          if (filter === "identifier_clashes") {
+            // The mindset for filling in the clash file (lib/import-issue-help.ts), next to its data.
+            const guideSheet = workbook.addWorksheet("What now");
+            guideSheet.getColumn(1).width = 120;
+            for (const line of IDENTIFIER_CLASH_FILE_GUIDE) guideSheet.addRow([line]).commit();
+            await guideSheet.commit();
+          }
           writeReferenceSheets(workbook, refData, true);
           await workbook.commit();
           await pgClient.query('CLOSE download_cursor');

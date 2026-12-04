@@ -66,10 +66,10 @@ INSERT INTO public.import_462_lu_conflict_upload(valid_from, valid_to, tax_ident
 CALL worker.process_tasks(p_queue => 'import');
 SELECT key, pg_temp.shown(value) AS message
 FROM public.import_462_lu_conflict_data, jsonb_each_text(errors) ORDER BY key;
-      key       |                                                                                                               message                                                                                                                
-----------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- stat_ident_raw | Identifiers point at different legal units: stat_ident S-BETA is legal unit BETA AS {"tax_ident": "462000002", "stat_ident": "S-BETA"}; tax_ident 462000001 is legal unit ALFA AS {"tax_ident": "462000001", "stat_ident": "S-ALFA"}
- tax_ident_raw  | Identifiers point at different legal units: tax_ident 462000001 is legal unit ALFA AS {"tax_ident": "462000001", "stat_ident": "S-ALFA"}; stat_ident S-BETA is legal unit BETA AS {"tax_ident": "462000002", "stat_ident": "S-BETA"}
+      key       |                                                                                                                                                           message                                                                                                                                                           
+----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ stat_ident_raw | Identifier conflict: the file's identifiers {"tax_ident": "462000001", "stat_ident": "S-BETA"} find different legal units: by stat_ident 'S-BETA' legal unit 'BETA AS' {"tax_ident": "462000002", "stat_ident": "S-BETA"}; by tax_ident '462000001' legal unit 'ALFA AS' {"tax_ident": "462000001", "stat_ident": "S-ALFA"}
+ tax_ident_raw  | Identifier conflict: the file's identifiers {"tax_ident": "462000001", "stat_ident": "S-BETA"} find different legal units: by tax_ident '462000001' legal unit 'ALFA AS' {"tax_ident": "462000001", "stat_ident": "S-ALFA"}; by stat_ident 'S-BETA' legal unit 'BETA AS' {"tax_ident": "462000002", "stat_ident": "S-BETA"}
 (2 rows)
 
 \echo "2 Establishments: tax_ident is ALFA AVD 1's, stat_ident is BETA AVD 1's."
@@ -82,10 +82,10 @@ INSERT INTO public.import_462_es_conflict_upload(valid_from, valid_to, tax_ident
 CALL worker.process_tasks(p_queue => 'import');
 SELECT key, pg_temp.shown(value) AS message
 FROM public.import_462_es_conflict_data, jsonb_each_text(errors) ORDER BY key;
-      key       |                                                                                                                          message                                                                                                                          
-----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- stat_ident_raw | Identifiers point at different establishments: stat_ident S-BETA-1 is establishment BETA AVD 1 {"tax_ident": "462100002", "stat_ident": "S-BETA-1"}; tax_ident 462100001 is establishment ALFA AVD 1 {"tax_ident": "462100001", "stat_ident": "S-ALFA-1"}
- tax_ident_raw  | Identifiers point at different establishments: tax_ident 462100001 is establishment ALFA AVD 1 {"tax_ident": "462100001", "stat_ident": "S-ALFA-1"}; stat_ident S-BETA-1 is establishment BETA AVD 1 {"tax_ident": "462100002", "stat_ident": "S-BETA-1"}
+      key       |                                                                                                                                                                      message                                                                                                                                                                       
+----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ stat_ident_raw | Identifier conflict: the file's identifiers {"tax_ident": "462100001", "stat_ident": "S-BETA-1"} find different establishments: by stat_ident 'S-BETA-1' establishment 'BETA AVD 1' {"tax_ident": "462100002", "stat_ident": "S-BETA-1"}; by tax_ident '462100001' establishment 'ALFA AVD 1' {"tax_ident": "462100001", "stat_ident": "S-ALFA-1"}
+ tax_ident_raw  | Identifier conflict: the file's identifiers {"tax_ident": "462100001", "stat_ident": "S-BETA-1"} find different establishments: by tax_ident '462100001' establishment 'ALFA AVD 1' {"tax_ident": "462100001", "stat_ident": "S-ALFA-1"}; by stat_ident 'S-BETA-1' establishment 'BETA AVD 1' {"tax_ident": "462100002", "stat_ident": "S-BETA-1"}
 (2 rows)
 
 \echo "3 Link to the legal unit: legal_unit_tax_ident is ALFA AS's, legal_unit_stat_ident is BETA AS's."

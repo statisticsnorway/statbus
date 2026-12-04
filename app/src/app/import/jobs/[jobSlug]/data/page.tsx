@@ -60,8 +60,10 @@ import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
 import {
   ErrorDisplay,
   JobErrorDisplay,
+  IssueHelpButton,
   issueValueText,
 } from "@/components/import/ErrorDisplay";
+import { issueHelpFor } from "@/lib/import-issue-help";
 import {
   parseProcessingFailure,
   processingFailureMessage,
@@ -856,14 +858,17 @@ export default function ImportJobDataPage() {
                         )
                       : undefined;
                     const value = row.original[k as keyof ImportJobDataRow];
+                    const message = issueValueText(rowErrors![k]);
+                    const help = issueHelpFor(message);
                     return (
                       <div key={k} className="grid gap-2">
-                        <p>
+                        <p className="[overflow-wrap:anywhere]">
                           <MessageWithDetails
-                            message={issueValueText(rowErrors![k])}
+                            message={message}
                             details={ruleExplanations[identCode]}
                           />
                         </p>
+                        {help && <IssueHelpButton help={help} />}
                         {canAccessAdminTools &&
                           identType?.id != null &&
                           typeof value === "string" &&
