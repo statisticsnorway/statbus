@@ -294,8 +294,8 @@ SELECT * FROM pg_temp.run('import_435_loc_keep', '2026-09-01',
 SELECT * FROM pg_temp.loc('435000101');
 SELECT * FROM pg_temp.loc('435000102');
 
-\echo "435.12g a postcode alone where the unit has no location for the row's period would add one, which needs"
-\echo "       a region or a country: refused, naming the columns"
+\echo "435.12g a postcode alone where the unit has no location for the row's period adds one, which takes"
+\echo "       the domestic country (tgy816)"
 SELECT * FROM pg_temp.run('import_435_loc_new_postcode', '2026-10-01', ARRAY['tax_ident', 'physical_postcode'], 'patch',
        $v$('435000101', '4000')$v$);
 SELECT * FROM pg_temp.loc('435000101');

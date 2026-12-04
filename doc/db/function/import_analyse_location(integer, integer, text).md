@@ -259,22 +259,20 @@ BEGIN
         RAISE EXCEPTION '[Job %] analyse_location: Invalid p_step_code provided: %. Expected ''physical_location'' or ''postal_location''.', p_job_id, p_step_code;
     END IF;
 
-    -- dbmsxy 1b, the location rules (owner 2026-12-02 09:34), as import.process_location applies them:
-    -- a row that would add a stretch of location must state its country, by its country code or a
-    -- region (a region implies the domestic country; there is no default); under Empty clears the
-    -- country can't be emptied while other values stay; a region for a location stored abroad needs
-    -- the country too. Each refuses the row, naming the columns.
+    -- dbmsxy 1b, the location rules (owner 2026-12-02 09:34, tgy816 2026-12-04 17:24), as
+    -- import.process_location applies them: under Empty clears the country can't be emptied while other
+    -- values stay; a region for a location stored abroad needs the country too. Each refuses the row,
+    -- naming the columns. A stretch the row adds with no country and no region takes the domestic
+    -- country, the location.country_id default; its missing region is the row's warning.
     v_prefix := replace(p_step_code, '_location', '');
     v_rule := import.location_row_sql(v_job, p_step_code, 'bd');
-    v_location_rule_sql := '(l.needs_country OR l.country_emptied OR l.region_abroad)';
+    v_location_rule_sql := '(l.country_emptied OR l.region_abroad)';
     v_location_rule_json_sql := format($$jsonb_strip_nulls(jsonb_build_object(%1$L,
-        CASE WHEN l.needs_country THEN %2$L
-             WHEN l.country_emptied THEN %3$L
-             WHEN l.region_abroad THEN %4$L END))$$,
+        CASE WHEN l.country_emptied THEN %2$L
+             WHEN l.region_abroad THEN %3$L END))$$,
         v_prefix || '_country_iso_2_raw' /* %1$L */,
-        format('This row adds a %1$s location for a period the unit has none, which needs its country: give %1$s_country_iso_2 or %1$s_region_code.', v_prefix) /* %2$L */,
-        format('The country can''t be emptied: give %1$s_country_iso_2 or %1$s_region_code, or empty every column of the %1$s location to remove it.', v_prefix) /* %3$L */,
-        format('The %1$s location is stored in another country: give %1$s_country_iso_2 with the region.', v_prefix) /* %4$L */);
+        format('The country can''t be emptied: give %1$s_country_iso_2 or %1$s_region_code, or empty every column of the %1$s location to remove it.', v_prefix) /* %2$L */,
+        format('The %1$s location is stored in another country: give %1$s_country_iso_2 with the region.', v_prefix) /* %3$L */);
     v_fatal_error_condition_sql := format('(%s OR %s)', v_fatal_error_condition_sql, v_location_rule_sql);
     -- The specific refusals above (an unknown country, a region abroad) name the cell to fix, so they win
     -- over the rule's message on the same column.
@@ -378,11 +376,10 @@ BEGIN
                 phys_alt.p_value as resolved_typed_altitude,
                 phys_alt.p_error_message as altitude_error_msg,
                 -- The location rules over the unit's stored location of this type (import.location_row_sql).
-                (%20$s) AS needs_country,
-                (%21$s) AS country_emptied,
-                (%22$s) AS region_abroad
+                (%20$s) AS country_emptied,
+                (%21$s) AS region_abroad
             FROM t_batch_data bd
-            LEFT JOIN LATERAL %23$s AS s ON true
+            LEFT JOIN LATERAL %22$s AS s ON true
             LEFT JOIN t_resolved_codes phys_c ON bd.physical_country_iso_2_raw = phys_c.code AND phys_c.type = 'country'
             LEFT JOIN t_resolved_codes post_c ON bd.postal_country_iso_2_raw = post_c.code AND post_c.type = 'country'
             LEFT JOIN t_resolved_numerics phys_lat ON bd.latitude_raw = phys_lat.num_string AND phys_lat.num_type = 'NUMERIC(9,6)'
@@ -451,10 +448,9 @@ BEGIN
         v_unit_id_column,                           /* %17$I (the unit id column of the job's mode) */
         v_unknown_cleared_code_sql,                 /* %18$s (an unknown code in a column the job clears) */
         v_unknown_cleared_code_json_sql,            /* %19$s (the error naming it) */
-        v_rule->>'needs_country',                   /* %20$s (a new stretch without a country) */
-        v_rule->>'country_emptied',                 /* %21$s (an emptied country, values left) */
-        v_rule->>'region_abroad',                   /* %22$s (a region for a location stored abroad) */
-        COALESCE(v_rule->>'stored', '(SELECT NULL::integer AS id)') /* %23$s (the unit's stored location) */
+        v_rule->>'country_emptied',                 /* %20$s (an emptied country, values left) */
+        v_rule->>'region_abroad',                   /* %21$s (a region for a location stored abroad) */
+        COALESCE(v_rule->>'stored', '(SELECT NULL::integer AS id)') /* %22$s (the unit's stored location) */
     );
 
     RAISE DEBUG '[Job %] analyse_location: Single-pass batch update for non-skipped rows for step %: %', p_job_id, p_step_code, v_sql;

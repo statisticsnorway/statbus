@@ -2524,7 +2524,7 @@ export type Database = {
           address_part2?: string | null
           address_part3?: string | null
           altitude?: number | null
-          country_id: number
+          country_id?: number
           data_source_id?: number | null
           edit_at?: string
           edit_by_user_id?: number
@@ -15873,6 +15873,10 @@ export type Database = {
       list_active_sessions: {
         Args: Record<string, never>
         Returns: unknown[]
+      },
+      location_country_by_default: {
+        Args: Record<string, never>
+        Returns: number
       },
       location_hierarchy: {
         Args: {

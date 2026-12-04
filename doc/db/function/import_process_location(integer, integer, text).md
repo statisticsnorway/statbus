@@ -61,9 +61,10 @@ BEGIN
     -- dbmsxy 1b: one merge per batch in the job's answer to empty cells, as for units
     -- (import.process_legal_unit). The source carries only the columns the file gives, so a column it
     -- does not give is untouched in both modes, a country included: a file without a country column
-    -- never changes a stored country, and a new stretch takes the domestic country from its region
-    -- (admin.location_country_from_region). The rows that take part, and those that remove the
-    -- location, are what import.location_row_sql says, the definition analysis refused rows by.
+    -- never changes a stored country, and a new stretch takes the domestic country, from its region
+    -- (admin.location_country_from_region) or else the location.country_id default (tgy816). The rows
+    -- that take part, and those that remove the location, are what import.location_row_sql says, the
+    -- definition analysis refused rows by.
     IF p_step_code NOT IN ('physical_location', 'postal_location') THEN
         RAISE EXCEPTION '[Job %] process_location: Invalid step_code %.', p_job_id, p_step_code;
     END IF;

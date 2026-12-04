@@ -149,25 +149,26 @@ SELECT * FROM pg_temp.steps('import_442_coords');
 INSERT INTO public.import_442_coords_upload (tax_ident, latitude, longitude) VALUES
     ('442000101', '58.123456', '8.234567');
 CALL worker.process_tasks(p_queue => 'import');
-\echo "442.4 the job finishes; the unit has no physical location, so its coordinates need a country and the row names the columns to add"
-"442.4 the job finishes; the unit has no physical location, so its coordinates need a country and the row names the columns to add"
--- A point alone never gives a country (dbmsxy, owner 2026-12-01 12:32; test 427 covers the rule).
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+\echo "442.4 the job finishes; the unit has no physical location, so its coordinates add one in the domestic country"
+"442.4 the job finishes; the unit has no physical location, so its coordinates add one in the domestic country"
+-- A new location with no region or country takes the domestic country (tgy816, owner 2026-12-04; test 465 covers the rule).
 SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_442_coords';
   state   | has_job_error | imported_rows 
 ----------+---------------+---------------
- finished | f             |             0
+ finished | f             |             1
 (1 row)
 
 SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_442_coords_data ORDER BY row_id;
- row_id | tax_ident_raw | state | action |                                                                                      errors                                                                                       
---------+---------------+-------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-      1 | 442000101     | error | skip   | {"physical_country_iso_2_raw": "This row adds a physical location for a period the unit has none, which needs its country: give physical_country_iso_2 or physical_region_code."}
+ row_id | tax_ident_raw |   state   | action | errors 
+--------+---------------+-----------+--------+--------
+      1 | 442000101     | processed | use    | {}
 (1 row)
 
 SELECT * FROM pg_temp.establishments('4420001');
- tax_ident |  name  | valid_from | physical_locations | latitude | longitude | activities 
------------+--------+------------+--------------------+----------+-----------+------------
- 442000101 | Erdvig | 2024-01-01 |                  0 |          |           |          0
+ tax_ident |  name  | valid_from | physical_locations | latitude  | longitude | activities 
+-----------+--------+------------+--------------------+-----------+-----------+------------
+ 442000101 | Erdvig | 2024-01-01 |                  1 | 58.123456 |  8.234567 |          0
 (1 row)
 
 \echo "442.5 a clone of the job records the same steps"

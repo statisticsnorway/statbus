@@ -676,15 +676,16 @@ SELECT * FROM pg_temp.loc('435000102');
  2026-06-01 | infinity    |          |        | NO      |         
 (2 rows)
 
-\echo "435.12g a postcode alone where the unit has no location for the row's period would add one, which needs"
-"435.12g a postcode alone where the unit has no location for the row's period would add one, which needs"
-\echo "       a region or a country: refused, naming the columns"
-"       a region or a country: refused, naming the columns"
+\echo "435.12g a postcode alone where the unit has no location for the row's period adds one, which takes"
+"435.12g a postcode alone where the unit has no location for the row's period adds one, which takes"
+\echo "       the domestic country (tgy816)"
+"       the domestic country (tgy816)"
 SELECT * FROM pg_temp.run('import_435_loc_new_postcode', '2026-10-01', ARRAY['tax_ident', 'physical_postcode'], 'patch',
        $v$('435000101', '4000')$v$);
-            slug             | job_state | tax_ident | row_state |                                                                                      errors                                                                                       
------------------------------+-----------+-----------+-----------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- import_435_loc_new_postcode | finished  | 435000101 | error     | {"physical_country_iso_2_raw": "This row adds a physical location for a period the unit has none, which needs its country: give physical_country_iso_2 or physical_region_code."}
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+            slug             | job_state | tax_ident | row_state | errors 
+-----------------------------+-----------+-----------+-----------+--------
+ import_435_loc_new_postcode | finished  | 435000101 | processed | {}
 (1 row)
 
 SELECT * FROM pg_temp.loc('435000101');
@@ -694,7 +695,8 @@ SELECT * FROM pg_temp.loc('435000101');
  2026-07-01 | 2026-07-15  | 11122    |        | SE      | 58.100000
  2026-07-15 | 2026-08-15  | 11123    |        | SE      | 58.100000
  2026-08-15 | 2026-09-01  | 11123    | 42     | NO      | 58.100000
-(4 rows)
+ 2026-10-01 | infinity    | 4000     |        | NO      |          
+(5 rows)
 
 \echo "435.12h a new location from a region alone takes the domestic country"
 "435.12h a new location from a region alone takes the domestic country"

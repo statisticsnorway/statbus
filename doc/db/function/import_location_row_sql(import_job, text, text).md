@@ -54,7 +54,7 @@ BEGIN
     -- A file with no column of this location leaves it alone.
     IF v_gives IS NULL THEN
         RETURN jsonb_build_object('stored', NULL, 'takes_part', 'false', 'removes', 'false',
-                                  'needs_country', 'false', 'country_emptied', 'false', 'region_abroad', 'false');
+                                  'country_emptied', 'false', 'region_abroad', 'false');
     END IF;
     -- The stored columns the file does not give, which stay whatever the row says.
     SELECT string_agg(format('l.%I', c.key), ', ' ORDER BY c.key)
@@ -64,12 +64,12 @@ BEGIN
 
     -- The unit's stored location of this type over the row's period, found by the unit's own column and
     -- IS NULL on the other, which the partial indexes (type, legal_unit_id) and (type, establishment_id)
-    -- answer: whether it overlaps the period, covers all of it, is abroad anywhere in it, and keeps a value
-    -- in a column the file does not give.
+    -- answer: whether it overlaps the period, is abroad anywhere in it, and keeps a value in a column the
+    -- file does not give. A stretch the merge adds where none is stored takes its country from the row,
+    -- its region, or the location.country_id default, the domestic country (tgy816).
     v_stored := format($stored$(
         SELECT min(l.id) AS id,
                count(*) > 0 AS overlaps,
-               COALESCE(range_agg(l.valid_range) @> daterange(%1$s.valid_from, %1$s.valid_until), false) AS covers,
                COALESCE(bool_or(l.country_id <> (SELECT st.country_id FROM public.settings AS st LIMIT 1)), false) AS abroad,
                %5$s AS keeps_values
           FROM public.location AS l
@@ -94,9 +94,6 @@ BEGIN
         'stored', v_stored,
         'takes_part', v_takes_part,
         'removes', v_removes,
-        -- The merge would add a stretch the unit has no location for, and the row states no country:
-        -- neither its country nor a region, which implies the domestic country.
-        'needs_country', format('(%s) AND NOT s.covers AND NOT (%s) AND NOT (%s)', v_takes_part, v_region_given, v_country_given),
         -- Under Empty clears an empty country cell, with no region to follow and values left.
         'country_emptied', CASE WHEN v_clears AND v_country = ANY (v_listed)
                                 THEN format('(%s) AND s.overlaps AND NOT (%s) AND NOT (%s)', v_takes_part, v_region_given, v_country_given)

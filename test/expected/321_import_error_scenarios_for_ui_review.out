@@ -216,7 +216,7 @@ ORDER BY slug;
           slug           |  state   | total_rows | imported_rows | failed_rows | has_job_error 
 -------------------------+----------+------------+---------------+-------------+---------------
  errors_es_formal        | finished |          4 |             2 |           2 | f
- errors_lu_analysis      | finished |         27 |            14 |          13 | f
+ errors_lu_analysis      | finished |         27 |            15 |          12 | f
  errors_lu_for_es        | finished |          2 |             2 |           0 | f
  errors_lu_missing_ident | finished |          2 |             0 |           2 | f
 (4 rows)
@@ -265,35 +265,35 @@ SELECT
     CASE WHEN warnings IS NOT NULL AND warnings != '{}' THEN warnings ELSE NULL END as warnings
 FROM public.errors_lu_analysis_data
 ORDER BY row_id;
- row_id | tax_ident  |              name              |   state   | action |                                                                                  errors                                                                                   |                            warnings                             
---------+------------+--------------------------------+-----------+--------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------
-      1 | VALID001   | Valid Company Alpha            | processed | use    |                                                                                                                                                                           | 
-      2 | VALID002   | Valid Company Beta             | processed | use    |                                                                                                                                                                           | {"primary_activity_category_code_raw": "47.110"}
-      3 | ERR_SEC    | Invalid Sector Code            | processed | use    |                                                                                                                                                                           | {"sector_code_raw": "INVALID_SECTOR"}
-      4 | ERR_LF     | Invalid Legal Form             | processed | use    |                                                                                                                                                                           | {"legal_form_code_raw": "INVALID_LF"}
-      5 | ERR_ACT1   | Invalid Primary Activity       | processed | use    |                                                                                                                                                                           | {"primary_activity_category_code_raw": "99.999"}
-      6 | ERR_ACT2   | Invalid Secondary Activity     | processed | use    |                                                                                                                                                                           | {"secondary_activity_category_code_raw": "88.888"}
-      7 | ERR_VF     | Malformed ValidFrom            | error     | skip   | {"valid_from_raw": "Invalid date format: 'NOT_A_DATE'. SQLSTATE: 22007"}                                                                                                  | 
-      8 | ERR_VT     | Malformed ValidTo              | error     | skip   | {"valid_to_raw": "Invalid date format: 'ALSO_NOT_DATE'. SQLSTATE: 22007"}                                                                                                 | 
-      9 | ERR_BD     | Malformed BirthDate            | processed | use    |                                                                                                                                                                           | {"birth_date_raw": "2023-13-45"}
-     10 | ERR_DD     | Malformed DeathDate            | processed | use    |                                                                                                                                                                           | {"death_date_raw": "2023-02-30", "status_code_raw": "inactive"}
-     11 | ERR_NVF    | Missing ValidFrom              | error     | skip   | {"valid_from_raw": "Missing mandatory value"}                                                                                                                             | 
-     12 | ERR_NVT    | Missing ValidTo                | error     | skip   | {"valid_to_raw": "Missing mandatory value"}                                                                                                                               | 
-     13 | ERR_REG    | Invalid Region Code            | processed | use    |                                                                                                                                                                           | {"physical_region_code_raw": "INVALID_REG"}
-     14 | ERR_CTY    | Invalid Country Code           | error     | skip   | {"physical_country_iso_2_raw": "Country is required and must be valid when other physical address details are provided."}                                                 | 
-     15 | ERR_LAT    | Invalid Latitude Format        | error     | skip   | {"latitude_raw": "Value 'not_a_number' is not a valid numeric representation for type NUMERIC(9,6). SQLSTATE: 22P02"}                                                     | {"latitude_raw": "not_a_number"}
-     16 | ERR_LATR   | Latitude Out of Range          | error     | skip   | {"latitude_raw": "Value 95.000000 out of range. Expected -90 to 90."}                                                                                                     | {"latitude_raw": "95.0"}
-     17 | ERR_LON    | Latitude Without Longitude     | error     | skip   | {"longitude_raw": "A latitude needs its longitude: give both, or neither."}                                                                                               | 
-     18 | ERR_DS     | Invalid DataSource             | processed | use    |                                                                                                                                                                           | {"data_source_code_raw": "INVALID_DS"}
-     19 | ERR_US     | Invalid UnitSize               | processed | use    |                                                                                                                                                                           | {"unit_size_code_raw": "HUGE"}
-     20 | ERR_EMP    | Invalid Employees (not integer | error     | skip   | {"employees_raw": "Invalid integer format: 'fifty'. SQLSTATE: 22P02"}                                                                                                     | 
-     21 | ERR_TUR    | Invalid Turnover (not numeric) | error     | skip   | {"turnover_raw": "Invalid numeric format: 'one million'. SQLSTATE: 22P02"}                                                                                                | 
-     22 | WARN_STS   | Invalid Status (uses default)  | processed | use    |                                                                                                                                                                           | {"status_code_raw": "sleeping_unknown"}
-     23 | WARN_PREG  | Invalid Postal Region          | error     | skip   | {"postal_country_iso_2_raw": "This row adds a postal location for a period the unit has none, which needs its country: give postal_country_iso_2 or postal_region_code."} | 
-     24 | WARN_PCTY  | Invalid Postal Country         | error     | skip   | {"postal_country_iso_2_raw": "Country is required and must be valid when other postal address details are provided."}                                                     | 
-     25 | WARN_NREG  | Domestic Missing Region (warni | processed | use    |                                                                                                                                                                           | {"physical_region_code_raw": null}
-     26 | OK_FREG    | Foreign Missing Region (ok)    | processed | use    |                                                                                                                                                                           | 
-     27 | WARN_FDREG | Foreign with Domestic Region ( | error     | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}                                                                                     | 
+ row_id | tax_ident  |              name              |   state   | action |                                                          errors                                                           |                            warnings                             
+--------+------------+--------------------------------+-----------+--------+---------------------------------------------------------------------------------------------------------------------------+-----------------------------------------------------------------
+      1 | VALID001   | Valid Company Alpha            | processed | use    |                                                                                                                           | 
+      2 | VALID002   | Valid Company Beta             | processed | use    |                                                                                                                           | {"primary_activity_category_code_raw": "47.110"}
+      3 | ERR_SEC    | Invalid Sector Code            | processed | use    |                                                                                                                           | {"sector_code_raw": "INVALID_SECTOR"}
+      4 | ERR_LF     | Invalid Legal Form             | processed | use    |                                                                                                                           | {"legal_form_code_raw": "INVALID_LF"}
+      5 | ERR_ACT1   | Invalid Primary Activity       | processed | use    |                                                                                                                           | {"primary_activity_category_code_raw": "99.999"}
+      6 | ERR_ACT2   | Invalid Secondary Activity     | processed | use    |                                                                                                                           | {"secondary_activity_category_code_raw": "88.888"}
+      7 | ERR_VF     | Malformed ValidFrom            | error     | skip   | {"valid_from_raw": "Invalid date format: 'NOT_A_DATE'. SQLSTATE: 22007"}                                                  | 
+      8 | ERR_VT     | Malformed ValidTo              | error     | skip   | {"valid_to_raw": "Invalid date format: 'ALSO_NOT_DATE'. SQLSTATE: 22007"}                                                 | 
+      9 | ERR_BD     | Malformed BirthDate            | processed | use    |                                                                                                                           | {"birth_date_raw": "2023-13-45"}
+     10 | ERR_DD     | Malformed DeathDate            | processed | use    |                                                                                                                           | {"death_date_raw": "2023-02-30", "status_code_raw": "inactive"}
+     11 | ERR_NVF    | Missing ValidFrom              | error     | skip   | {"valid_from_raw": "Missing mandatory value"}                                                                             | 
+     12 | ERR_NVT    | Missing ValidTo                | error     | skip   | {"valid_to_raw": "Missing mandatory value"}                                                                               | 
+     13 | ERR_REG    | Invalid Region Code            | processed | use    |                                                                                                                           | {"physical_region_code_raw": "INVALID_REG"}
+     14 | ERR_CTY    | Invalid Country Code           | error     | skip   | {"physical_country_iso_2_raw": "Country is required and must be valid when other physical address details are provided."} | 
+     15 | ERR_LAT    | Invalid Latitude Format        | error     | skip   | {"latitude_raw": "Value 'not_a_number' is not a valid numeric representation for type NUMERIC(9,6). SQLSTATE: 22P02"}     | {"latitude_raw": "not_a_number"}
+     16 | ERR_LATR   | Latitude Out of Range          | error     | skip   | {"latitude_raw": "Value 95.000000 out of range. Expected -90 to 90."}                                                     | {"latitude_raw": "95.0"}
+     17 | ERR_LON    | Latitude Without Longitude     | error     | skip   | {"longitude_raw": "A latitude needs its longitude: give both, or neither."}                                               | 
+     18 | ERR_DS     | Invalid DataSource             | processed | use    |                                                                                                                           | {"data_source_code_raw": "INVALID_DS"}
+     19 | ERR_US     | Invalid UnitSize               | processed | use    |                                                                                                                           | {"unit_size_code_raw": "HUGE"}
+     20 | ERR_EMP    | Invalid Employees (not integer | error     | skip   | {"employees_raw": "Invalid integer format: 'fifty'. SQLSTATE: 22P02"}                                                     | 
+     21 | ERR_TUR    | Invalid Turnover (not numeric) | error     | skip   | {"turnover_raw": "Invalid numeric format: 'one million'. SQLSTATE: 22P02"}                                                | 
+     22 | WARN_STS   | Invalid Status (uses default)  | processed | use    |                                                                                                                           | {"status_code_raw": "sleeping_unknown"}
+     23 | WARN_PREG  | Invalid Postal Region          | processed | use    |                                                                                                                           | {"postal_region_code_raw": "INVALID_POSTAL"}
+     24 | WARN_PCTY  | Invalid Postal Country         | error     | skip   | {"postal_country_iso_2_raw": "Country is required and must be valid when other postal address details are provided."}     | 
+     25 | WARN_NREG  | Domestic Missing Region (warni | processed | use    |                                                                                                                           | {"physical_region_code_raw": null}
+     26 | OK_FREG    | Foreign Missing Region (ok)    | processed | use    |                                                                                                                           | 
+     27 | WARN_FDREG | Foreign with Domestic Region ( | error     | skip   | {"physical_region_code_raw": "Region can only be supplied for the domestic country."}                                     | 
 (27 rows)
 
 \echo ''
@@ -362,7 +362,7 @@ ORDER BY slug;
           slug           | total_rows | processed | errors | skipped | rows_with_errors | rows_with_warnings 
 -------------------------+------------+-----------+--------+---------+------------------+--------------------
  errors_es_formal        |          4 |         2 |      2 |       2 |                2 |                  1
- errors_lu_analysis      |         27 |        14 |     13 |      13 |               13 |                 14
+ errors_lu_analysis      |         27 |        15 |     12 |      12 |               12 |                 15
  errors_lu_missing_ident |          2 |         0 |      2 |       2 |                2 |                  0
 (3 rows)
 

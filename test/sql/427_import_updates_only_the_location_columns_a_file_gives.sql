@@ -8,9 +8,9 @@ BEGIN;
 -- date, and its address, region and country stay. A blank cell keeps the stored value unless the
 -- job clears it (import_job.empty_cells). The strategy is about the unit: update_only needs the
 -- establishment to exist, and its location, a piece of the same unit, is inserted or updated
--- (owner 2026-12-01). A point alone never gives a country (owner 2026-12-01 12:32): a unit without
--- a stored location needs the file's region or country code with its coordinates, else the row is
--- an error naming the columns to add.
+-- (owner 2026-12-01). A unit without a stored location gets one from its coordinates; with no region
+-- or country code in the row it takes the domestic country, the location.country_id default, and the
+-- missing region is the row's warning (tgy816, owner 2026-12-04, replacing 2026-12-01 12:32).
 
 CALL test.set_user_from_email('test.admin@statbus.org');
 
@@ -85,11 +85,11 @@ INSERT INTO public.import_427_coords_upload (tax_ident, latitude, longitude) VAL
     ('427000103', '59.900000', '10.750000');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "427.2 the coordinates job finishes; the unit without a location is an error naming the columns to add, the others are used"
+\echo "427.2 the coordinates job finishes; every row is used, also for the unit without a location"
 SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_427_coords';
 SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_427_coords_data ORDER BY row_id;
 
-\echo "427.3 coordinates set from 2025-01-01, address, region and country kept; a blank keeps; the unit without a location gets none; postal untouched"
+\echo "427.3 coordinates set from 2025-01-01, address, region and country kept; a blank keeps; the unit without a location gets one in the domestic country; postal untouched"
 SELECT * FROM pg_temp.locations('4270001');
 
 -- The same blank cells, with the job choosing to clear them.

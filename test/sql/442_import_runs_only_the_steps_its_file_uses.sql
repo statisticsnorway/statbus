@@ -93,8 +93,8 @@ INSERT INTO public.import_442_coords_upload (tax_ident, latitude, longitude) VAL
     ('442000101', '58.123456', '8.234567');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "442.4 the job finishes; the unit has no physical location, so its coordinates need a country and the row names the columns to add"
--- A point alone never gives a country (dbmsxy, owner 2026-12-01 12:32; test 427 covers the rule).
+\echo "442.4 the job finishes; the unit has no physical location, so its coordinates add one in the domestic country"
+-- A new location with no region or country takes the domestic country (tgy816, owner 2026-12-04; test 465 covers the rule).
 SELECT state, error IS NOT NULL AS has_job_error, imported_rows FROM public.import_job WHERE slug = 'import_442_coords';
 SELECT row_id, tax_ident_raw, state, action, errors FROM public.import_442_coords_data ORDER BY row_id;
 SELECT * FROM pg_temp.establishments('4420001');
