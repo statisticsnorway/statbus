@@ -18,8 +18,8 @@ BEGIN
     ON CONFLICT (step_id, column_name) DO UPDATE SET priority = EXCLUDED.priority
      WHERE public.import_data_column.priority IS DISTINCT FROM EXCLUDED.priority;
 
-    -- The definition reads each of them from the file column of the same name. failed_row, name and
-    -- <code>_upload are there for the person: the job ignores them.
+    -- The definition reads each of them from the file column of the same name. name and <code>_upload
+    -- are there for the person: the job ignores them.
     SELECT * INTO v_definition FROM public.import_definition WHERE slug = 'identifier_correction';
     IF NOT FOUND OR NOT v_definition.enabled OR v_definition.custom THEN
         RETURN;
@@ -36,7 +36,7 @@ BEGIN
       JOIN public.import_source_column AS sc
         ON sc.definition_id = v_definition.id AND sc.column_name = regexp_replace(dc.column_name, '_raw$', '')
      WHERE dc.step_id = v_step_id AND dc.purpose = 'source_input'
-       AND NOT (dc.column_name IN ('failed_row_raw', 'name_raw') OR dc.column_name LIKE '%\_upload\_raw')
+       AND NOT (dc.column_name = 'name_raw' OR dc.column_name LIKE '%\_upload\_raw')
     ON CONFLICT (definition_id, source_column_id, target_data_column_id) DO NOTHING;
     INSERT INTO public.import_mapping (definition_id, source_column_id, is_ignored)
     SELECT v_definition.id, sc.id, true
@@ -44,7 +44,7 @@ BEGIN
       JOIN public.import_source_column AS sc
         ON sc.definition_id = v_definition.id AND sc.column_name = regexp_replace(dc.column_name, '_raw$', '')
      WHERE dc.step_id = v_step_id AND dc.purpose = 'source_input'
-       AND (dc.column_name IN ('failed_row_raw', 'name_raw') OR dc.column_name LIKE '%\_upload\_raw')
+       AND (dc.column_name = 'name_raw' OR dc.column_name LIKE '%\_upload\_raw')
        AND NOT EXISTS (SELECT 1 FROM public.import_mapping AS m WHERE m.definition_id = v_definition.id AND m.source_column_id = sc.id);
     PERFORM admin.validate_import_definition(v_definition.id);
 END;

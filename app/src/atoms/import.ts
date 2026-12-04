@@ -83,6 +83,10 @@ export type ImportJobWithDetails = Tables<"import_job"> & {
   definition_snapshot?: DefinitionSnapshot | null;
   /** How many failed rows are identifier clashes (public.identifier_clash_count), when selected. */
   identifier_clash_count?: number | null;
+  /** For a finished identifier correction job: the job made from its failed job since (public.corrections_applied_job), when embedded. */
+  corrections_applied_job?: { id: number; slug: string } | null;
+  /** The job it was made from (derived_from_job_id), embedded, when selected. */
+  derived_from_job?: { slug: string } | null;
 };
 
 // ============================================================================
@@ -588,6 +592,9 @@ export const createImportJobFromDefinitionAtom = atom(
     // What an empty cell does (public.import_job.empty_cells); null takes the definition's
     // answer (import_definition.empty_cells, admin.import_job_derive).
     emptyCells: Enums<'import_empty_cells'> | null;
+    // The job this one is made from (import_job.derived_from_job_id), e.g. the failed job an
+    // identifier correction job is for.
+    derivedFromJobId?: number | null;
   }): Promise<Tables<'import_job'>> => {
     const client = get(restClientAtom);
     if (!client) throw new Error("Client not initialized");
@@ -605,6 +612,7 @@ export const createImportJobFromDefinitionAtom = atom(
         empty_cells: params.emptyCells ?? null!,
         // Which units it may touch: the definition's (admin.import_job_derive).
         strategy: null!,
+        derived_from_job_id: params.derivedFromJobId ?? null,
       }).select("*").single();
     if (error) throw error;
     if (!data) throw new Error("No data returned");

@@ -33,6 +33,6 @@ WITH stats AS (
 SELECT format('Stats: %s tables, %s views, %s enums, %s FK constraints', table_count, view_count, enum_count, fk_count) AS database_stats FROM stats;
                       database_stats                       
 -----------------------------------------------------------
- Stats: 87 tables, 115 views, 39 enums, 119 FK constraints
+ Stats: 87 tables, 115 views, 39 enums, 120 FK constraints
 (1 row)
 

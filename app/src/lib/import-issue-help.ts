@@ -31,9 +31,10 @@ const OPEN_PALETTE = "Open the command palette (**{palette}**)";
 const DOWNLOAD_CLASHES =
   "On this job's page, click **Download** above the table, and under **Identifier clashes** choose **Excel (.xlsx)** or **CSV**.";
 const FILL_IN =
-  "In the file, write the right value in the identifier's column (for example **tax_ident**), and why in **notes**.";
-const CORRECT = `${OPEN_PALETTE}, choose **Create job to correct identifiers**, and upload the file.`;
-const RERUN_SAME = `Back on this job's page, ${OPEN_PALETTE.toLowerCase()} and choose **Clone settings and upload…**: the rows that failed run again.`;
+  "In the file, on each line choose **fix**: **existing** when the stored value is wrong, **upload** when the failed file was wrong. Write the right value in the identifier's column (for example **tax_ident**), and why in **notes**.";
+const CORRECT = `On this job's page, ${OPEN_PALETTE.toLowerCase()}, choose **Create job to correct identifiers**, and upload the file.`;
+const APPLY = "When the correction job has finished, click **Apply corrections to job …** on its page: a new job runs this job's rows that failed on an identifier again, with the upload fixes written in. This job stays as it is.";
+const RERUN_SAME = `Back on this job's page, ${OPEN_PALETTE.toLowerCase()} and choose **Clone identifier error rows…**: the rows that failed on an identifier run again.`;
 const ON_THE_UNIT = [
   "Open {units}, and click the pencil next to the identifier.",
   "Write the right value, and a note on why (optional: without one, the unit's notes say who changed it), then click **Save**.",
@@ -58,7 +59,7 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
       },
       {
         when: "If the stored value is wrong, for many units",
-        steps: [DOWNLOAD_CLASHES, FILL_IN, CORRECT, RERUN_SAME],
+        steps: [DOWNLOAD_CLASHES, FILL_IN, CORRECT, APPLY],
       },
     ],
   },
@@ -86,9 +87,9 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
         when: "If a stored identifier is on the wrong unit, for many units",
         steps: [
           DOWNLOAD_CLASHES,
-          `${FILL_IN} When two units have each other's values, correct both rows: they change together (a swap).`,
+          `${FILL_IN} When two units have each other's values, correct both lines: they change together (a swap).`,
           CORRECT,
-          RERUN_SAME,
+          APPLY,
         ],
       },
     ],
@@ -160,20 +161,25 @@ export function issueHelpFor(message: string): IssueHelp | null {
 
 /**
  * The "What now" sheet of an Identifier clashes Excel download: the mindset for filling it in. Each
- * row of the file is a unit whose identifiers clashed in the failed job; the person decides, unit by
- * unit, which value is right, before anything is changed.
+ * line of the file is a unit a failed row found; the person decides, line by line, which value is
+ * wrong, the stored one (fix existing) or the failed file's (fix upload), before anything is changed.
  */
 export const IDENTIFIER_CLASH_FILE_GUIDE: readonly string[] = [
-  "What now: each row is a unit whose identifiers clashed in the failed job.",
+  "What now: each line is a unit that a row of the failed job found. A row whose identifiers find two units has two lines.",
   "",
-  "For each row, decide which value is right. Use what you know besides the file: the register, the unit's name, address and history.",
+  "For each line, decide which value is right. Use what you know besides the file: the register, the unit's name, address and history.",
+  "  failed_row is the row of the failed job.",
+  "  fix: choose existing when the stored value is wrong, or upload when the failed file was wrong.",
   "  <code>_existing is the value stored on the unit now.",
   "  <code>_upload is the value the failed file gave.",
-  "  <code> is empty: write the right value here.",
-  "  notes: write why. It is kept in the unit's notes with the change.",
+  "  <code> starts as the stored value: write the right value here.",
+  "  notes: write why. With fix existing, it is kept in the unit's notes with the change.",
   "",
-  "If the failed file was wrong, not the stored value: delete the row here, and correct the failed file instead.",
-  "When two units have each other's values, keep both rows: they change together (a swap).",
+  "fix existing changes the stored identifier. fix upload changes nothing stored: the right value goes into the failed row when the corrections are applied.",
+  "When two units have each other's values, keep both lines with fix existing: they change together (a swap).",
+  "Delete the lines you do not decide on now.",
+  "",
+  "Upload the file to a job made with Create job to correct identifiers. When it has finished, click Apply corrections to job … on its page: a new job runs the rows that failed on an identifier again. The failed job stays as it is.",
   "",
   ...ISSUE_HELP.flatMap((h) => [
     h.kind,

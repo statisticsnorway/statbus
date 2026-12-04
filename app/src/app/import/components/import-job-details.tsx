@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useTimeFrame } from "@/atoms/app-derived";
 import { useDetailsPageData } from "@/atoms/edits";
 import { InfoPopover } from "@/components/info-popover";
@@ -9,7 +10,13 @@ import { cn } from "@/lib/utils";
 
 interface ImportJobDetailsProps {
   /** The job's dating, source and comment fields, its description and data table. */
-  job: JobValiditySource & { description: string | null; data_table_name?: string | null };
+  job: JobValiditySource & {
+    description: string | null;
+    data_table_name?: string | null;
+    /** The job it was made from (import_job.derived_from_job_id), its slug embedded when selected. */
+    derived_from_job_id?: number | null;
+    derived_from_job?: { slug: string } | null;
+  };
   /** The definition the job was made from; only its name is shown. */
   definition: { name: string | null } | null;
   className?: string;
@@ -19,7 +26,7 @@ interface ImportJobDetailsProps {
 
 /**
  * One line under a job page's heading: Definition · Description · Time frame
- * · Data source · Table · Comment, each a muted label and its value
+ * · Data source · Table · Derived from · Comment, each a muted label and its value
  * (lib/import-job-summary.ts). The data source shows its code with an (i)
  * for the name, as in the job list; a comment is cut short with an (i) to
  * read it all. On a narrow screen the line wraps between items, never inside
@@ -51,6 +58,18 @@ export function ImportJobDetails({ job, definition, className, showTable = false
       ),
     },
     ...(showTable && job.data_table_name ? [{ label: "Table", value: <span className="font-mono">{job.data_table_name}</span> }] : []),
+    ...(job.derived_from_job_id
+      ? [{
+          label: "Derived from",
+          value: job.derived_from_job ? (
+            <Link href={`/import/jobs/${job.derived_from_job.slug}/data`} className="underline">
+              job {job.derived_from_job.slug}
+            </Link>
+          ) : (
+            <>job {job.derived_from_job_id}</>
+          ),
+        }]
+      : []),
     ...(summary.comment
       ? [{
           label: "Comment",

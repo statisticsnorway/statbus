@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-swr-with-auth-refresh";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { Spinner } from "@/components/ui/spinner";
-import { formatDuration } from "@/lib/utils";
+import { cn, formatDuration } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -181,7 +181,7 @@ const fetcher = async (
 
   let queryBuilder = client
     .from("import_job")
-    .select("*, import_definition(slug, name, mode, custom)", {
+    .select("*, import_definition(slug, name, mode, custom), corrections_applied_job(id, slug), derived_from_job:derived_from_job_id(slug)", {
       count: "exact",
     })
     .range(from, to);
@@ -482,9 +482,32 @@ export default function ImportJobsPage() {
             ) : (
               <div className="font-medium">{job.description}</div>
             );
+          // A correction job whose corrections are applied is done with: toned down, naming the job
+          // made from it (public.corrections_applied_job). A job made from another names it.
+          const applied = job.corrections_applied_job;
           return (
-            <div className="min-w-0">
+            <div className={cn("min-w-0", applied && "text-zinc-400")} data-job-corrections-applied={applied?.id}>
               {title}
+              {applied && (
+                <div className="text-xs">
+                  Applied:{" "}
+                  <Link href={`/import/jobs/${applied.slug}/data`} className="hover:underline">
+                    job {applied.id}
+                  </Link>
+                </div>
+              )}
+              {job.derived_from_job_id && !applied && (
+                <div className="text-xs text-zinc-500" data-job-derived-from={job.derived_from_job_id}>
+                  Derived from{" "}
+                  {job.derived_from_job ? (
+                    <Link href={`/import/jobs/${job.derived_from_job.slug}/data`} className="hover:underline">
+                      job {job.derived_from_job_id}
+                    </Link>
+                  ) : (
+                    <>job {job.derived_from_job_id}</>
+                  )}
+                </div>
+              )}
               {comment && (
                 <div
                   className="max-w-xs truncate text-xs text-zinc-500"

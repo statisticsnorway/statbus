@@ -13,6 +13,7 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { debugInspectorVisibleAtom } from "@/atoms/app";
 import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { loadAllImportDefinitionsAtom, createImportJobFromDefinitionAtom } from "@/atoms/import";
+import { applyIdentifierCorrections, identifierErrorRows } from "@/lib/identifier-corrections";
 import { useBaseData } from "@/atoms/base-data";
 import { excelDataRowsFit } from "@/lib/excel-limits";
 import { importJobDownloadSections, type ImportJobDownloadSection } from "@/lib/import-download-sections";
@@ -49,6 +50,7 @@ import {
   Users,
   KeyRound,
   ListChecks,
+  Play,
   Settings,
 } from "lucide-react";
 
@@ -66,8 +68,15 @@ import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { ApiKeyDialog } from "./api-key-dialog";
 import { paletteFilter } from "./palette-filter";
 
-/** What a clone of an import job copies: its settings, or its settings and its upload (cpmwx2). */
-type CloneCopies = 'settings' | 'settings_and_upload';
+/** What a clone of an import job copies: its settings, or its settings and its upload (cpmwx2), or
+ *  its settings and only the rows that failed on an identifier (public.import_job_identifier_error_rows). */
+type CloneCopies = 'settings' | 'settings_and_upload' | 'identifier_error_rows';
+
+const CLONE_LABELS: Record<CloneCopies, string> = {
+  settings: 'Clone settings',
+  settings_and_upload: 'Clone settings and upload',
+  identifier_error_rows: 'Clone identifier error rows',
+};
 
 type ImportJobWithDefinition = Tables<'import_job'> & {
   import_definition: Tables<'import_definition'>;
@@ -249,8 +258,11 @@ export function CommandPalette() {
 
   // --- Identifier correction (6xfw8b) ---
   // A job of the identifier_correction definition, waiting for the corrected clash file; the upload
-  // page's Advanced offers Empty clears, which removes an identifier left empty.
+  // page's Advanced offers Empty clears, which removes an identifier left empty. Made on a job with
+  // identifier clashes, it is made for that job (derived_from_job_id), so Apply corrections needs no pick.
   const handleCreateIdentifierCorrectionJob = async () => {
+    const forJobId = importDownloadContext && importDownloadContext.identifierClashCount > 0
+      ? importDownloadContext.jobId : null;
     setOpen(false);
     resetPages();
     try {
@@ -265,11 +277,48 @@ export function CommandPalette() {
         defaultValidTo: null,
         review: DEFAULT_REVIEW_MODE,
         emptyCells: null,
+        derivedFromJobId: forJobId,
       });
       router.push(getUploadPath(def.mode, job.slug));
       toast({ title: `Created job ${job.id}` });
     } catch {
       toast({ title: "Failed to create the identifier correction job", variant: "destructive" });
+    }
+  };
+
+  // Applies the finished correction job on this page to a job: a new job of that job's identifier
+  // error rows with the upload fixes written in (public.import_job_apply_identifier_corrections).
+  const [applyTargets, setApplyTargets] = useState<Array<{ id: number; slug: string; description: string | null; identifier_clash_count: number | null }>>([]);
+  const handleApplyCorrections = async (targetJobId: number) => {
+    if (!importDownloadContext) return;
+    setOpen(false);
+    resetPages();
+    try {
+      const job = await applyIdentifierCorrections(targetJobId, importDownloadContext.jobId);
+      router.push(`/import/jobs/${job.slug}/data`);
+      toast({ title: `Applied corrections as job ${job.id}` });
+    } catch (e) {
+      toast({ title: "Failed to apply corrections", description: e instanceof Error ? e.message : undefined, variant: "destructive" });
+    }
+  };
+  // Without a job it was made for, the person picks one of the jobs with identifier clashes.
+  const handleShowApplyTargets = async () => {
+    setSearch('');
+    try {
+      const client = await getBrowserRestClient();
+      const { data, error } = await client
+        .from("import_job")
+        .select("id, slug, description, identifier_clash_count")
+        .eq("state", "finished")
+        .gt("error_count", 0)
+        .order("id", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      const jobs = (data ?? []) as unknown as typeof applyTargets;
+      setApplyTargets(jobs.filter((j) => (j.identifier_clash_count ?? 0) > 0));
+      setPages((prev) => [...prev, 'apply-corrections-job']);
+    } catch {
+      toast({ title: "Failed to load jobs", variant: "destructive" });
     }
   };
 
@@ -338,7 +387,9 @@ export function CommandPalette() {
       description: (
         <span className="flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" />
-          {cloneCopies === 'settings' ? 'Copying its settings' : 'Copying its settings and uploaded rows'}
+          {cloneCopies === 'settings' ? 'Copying its settings'
+            : cloneCopies === 'settings_and_upload' ? 'Copying its settings and uploaded rows'
+            : 'Copying its settings and the rows that failed on an identifier'}
         </span>
       ),
       duration: Infinity,
@@ -350,7 +401,11 @@ export function CommandPalette() {
       const args = { p_source_job_id: cloneSourceJob.id, p_review: review };
       const { data, error } = cloneCopies === 'settings'
         ? await client.rpc('import_job_clone_settings', args)
-        : await client.rpc('import_job_clone_settings_and_upload', args);
+        : cloneCopies === 'settings_and_upload'
+          ? await client.rpc('import_job_clone_settings_and_upload', args)
+          : await client.rpc('import_job_clone_settings_and_upload', {
+              ...args, p_row_ids: await identifierErrorRows(cloneSourceJob.id),
+            });
       if (error || !data) throw error ?? new Error('No job returned');
       const job: Tables<'import_job'> = data;
       // A clone of the settings waits for a file; a clone with the upload runs, so open its data.
@@ -370,6 +425,7 @@ export function CommandPalette() {
     'create-job-review': 'Select review mode...',
     'create-job-empty-cells': 'What does an empty cell do?',
     'clone-job-review': 'Select review mode...',
+    'apply-corrections-job': 'Which job had the identifier clashes?',
   };
 
   /** Render a breadcrumb heading with clickable segments that navigate back.
@@ -424,7 +480,8 @@ export function CommandPalette() {
           {!page && (
             <>
               {importDownloadContext && canImport && (() => {
-                const { totalRows, errorCount, identifierClashCount } = importDownloadContext;
+                const { totalRows, errorCount, identifierClashCount, mode, state, derivedFromJobId, derivedFromJobSlug } = importDownloadContext;
+                const finishedCorrectionJob = mode === 'identifier_correction' && state === 'finished';
                 return (
                   <>
                     <CommandGroup heading={`Job ${importDownloadContext.jobId}`}>
@@ -459,6 +516,38 @@ export function CommandPalette() {
                         <span>Clone settings and upload…</span>
                         <span className="ml-auto text-xs text-muted-foreground">runs the same rows again</span>
                       </CommandItem>
+                      {identifierClashCount > 0 && (
+                        <CommandItem
+                          onSelect={() => handleCloneJob('identifier_error_rows')}
+                          value="Clone identifier error rows…"
+                          keywords={["clone", "copy", "identifier", "clash", "run again"]}
+                        >
+                          <Copy className="mr-2 h-4 w-4" />
+                          <span>Clone identifier error rows…</span>
+                          <span className="ml-auto text-xs text-muted-foreground">runs the rows that failed on an identifier again</span>
+                        </CommandItem>
+                      )}
+                      {finishedCorrectionJob && (derivedFromJobId ? (
+                        <CommandItem
+                          onSelect={() => handleApplyCorrections(derivedFromJobId)}
+                          value={`Apply corrections to job ${derivedFromJobSlug ?? derivedFromJobId}`}
+                          keywords={["apply", "identifier", "correction", "fix", "run again"]}
+                        >
+                          <Play className="mr-2 h-4 w-4" />
+                          <span>Apply corrections to job {derivedFromJobSlug ?? derivedFromJobId}</span>
+                          <span className="ml-auto text-xs text-muted-foreground">a new job of its identifier error rows</span>
+                        </CommandItem>
+                      ) : (
+                        <CommandItem
+                          onSelect={handleShowApplyTargets}
+                          value="Apply corrections to a job…"
+                          keywords={["apply", "identifier", "correction", "fix", "run again"]}
+                        >
+                          <Play className="mr-2 h-4 w-4" />
+                          <span>Apply corrections to a job…</span>
+                          <span className="ml-auto text-xs text-muted-foreground">a new job of its identifier error rows</span>
+                        </CommandItem>
+                      ))}
                     </CommandGroup>
                     <CommandSeparator />
                   </>
@@ -820,9 +909,22 @@ export function CommandPalette() {
           )}
 
           {/* ===== CLONE JOB: PICK REVIEW MODE ===== */}
+          {page === 'apply-corrections-job' && (
+            <CommandGroup heading={crumbHeading({ label: 'Apply corrections to a job', goToDepth: 0 }, { label: 'Which job?' })}>
+              {applyTargets.map((j) => (
+                <CommandItem key={j.id} value={`job ${j.slug} ${j.description ?? ''}`} onSelect={() => handleApplyCorrections(j.id)}>
+                  <span>Job {j.slug}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {j.identifier_clash_count} identifier clashes{j.description ? ` · ${j.description}` : ''}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+
           {page === 'clone-job-review' && cloneSourceJob && (
             <CommandGroup heading={crumbHeading(
-              { label: cloneCopies === 'settings' ? 'Clone settings' : 'Clone settings and upload', goToDepth: 0 },
+              { label: CLONE_LABELS[cloneCopies], goToDepth: 0 },
               { label: cloneSourceJob.description ?? cloneSourceJob.import_definition.name },
             )}>
               {REVIEW_MODES.map((r) => (

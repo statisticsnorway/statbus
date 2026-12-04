@@ -20,7 +20,7 @@ describe("buildImportDownloadQuery", () => {
         `SELECT f.line->>'failed_row' AS "failed_row", f.line->>'unit_type' AS "unit_type", f.line->>'name' AS "name", ` +
         `f.line->>'stat_ident' AS "stat_ident", f.line->>'tax_ident_existing' AS "tax_ident_existing", ` +
         `f.line->>'tax_ident_upload' AS "tax_ident_upload", f.line->>'tax_ident' AS "tax_ident", f.line->>'notes' AS "notes" ` +
-        `FROM public.import_job_identifier_clash_file(7) AS f ORDER BY f.row_id`,
+        `FROM public.import_job_identifier_clash_file(7) AS f ORDER BY f.line_no`,
       countSql: "SELECT COUNT(*)::int AS total FROM public.import_job_identifier_clash_file(7) AS f",
       prefixColumnCount: 0,
       referenceColumnNames: [],

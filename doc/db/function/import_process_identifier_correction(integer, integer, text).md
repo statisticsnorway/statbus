@@ -16,7 +16,7 @@ BEGIN
                c.value->>'new' AS new_value, c.ordinality
           FROM public.%1$I AS dt,
                jsonb_array_elements(dt.changes) WITH ORDINALITY AS c(value, ordinality)
-         WHERE dt.action = 'use'
+         WHERE dt.action = 'use' AND lower(btrim(dt.fix_raw)) = 'existing'
     $$, v_job.data_table_name);
 
     -- First every replaced value goes, then the new ones come: a value two units swap is free when it is written.

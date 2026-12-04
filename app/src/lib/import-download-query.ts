@@ -73,7 +73,7 @@ export function buildImportDownloadQuery(args: {
       ? columns.map((c) => `f.line->>${quoteLiteral(c)} AS ${quoteIdent(c)}`).join(", ")
       : `NULL::text AS "failed_row"`;
     return {
-      selectBody: `SELECT ${select} ${from} ORDER BY f.row_id`,
+      selectBody: `SELECT ${select} ${from} ORDER BY f.line_no`,
       countSql: `SELECT COUNT(*)::int AS total ${from}`,
       prefixColumnCount: 0,
       referenceColumnNames: [],

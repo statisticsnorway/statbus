@@ -18,7 +18,7 @@ AS $function$
         SELECT code.code, min(code.priority) AS priority, bool_or(code.clashes) AS clashes FROM code GROUP BY code.code
     )
     SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM clash) THEN ARRAY[]::text[] ELSE
-           ARRAY['failed_row', 'unit_type', 'name']
+           ARRAY['failed_row', 'fix', 'unit_type', 'name']
            || COALESCE((SELECT array_agg(g.code ORDER BY g.priority) FROM grouped AS g WHERE NOT g.clashes), ARRAY[]::text[])
            || COALESCE((SELECT array_agg(col ORDER BY g.priority, part)
                           FROM grouped AS g,

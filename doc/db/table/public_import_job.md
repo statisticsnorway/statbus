@@ -68,8 +68,10 @@
  held_back_warning_row_count       | integer                  |           |          |                                             | plain    |             |              | Rows with a warning held back because the job was approved for its OK rows only: the rows with action hold in its data table (public.import_row_action_type); 0 when approved for OK and warning rows, NULL before approval. error_count does not include them.
  stopped_at                        | timestamp with time zone |           |          |                                             | plain    |             |              | When a person cancelled the job (state stopped, which means cancelled; public.import_job_stop); NULL for a job not cancelled.
  stopped_by_user_id                | integer                  |           |          |                                             | plain    |             |              | The user who cancelled the job (public.import_job_stop); NULL when not cancelled or when that user was deleted.
+ derived_from_job_id               | integer                  |           |          |                                             | plain    |             |              | The job this one was made from: the job a clone copies (public.import_job_clone_settings, public.import_job_clone_settings_and_upload), or the failed job an identifier correction job was created for. Read to offer what follows (Apply corrections to job ...) and shown as "Derived from job #N". Empty when the job was made on its own, or its source was deleted.
 Indexes:
     "import_job_pkey" PRIMARY KEY, btree (id)
+    "import_job_derived_from_job_id_idx" btree (derived_from_job_id)
     "import_job_slug_key" UNIQUE CONSTRAINT, btree (slug)
     "ix_import_job_approved_by_user_id" btree (approved_by_user_id)
     "ix_import_job_definition_id" btree (definition_id)
@@ -93,10 +95,12 @@ END)
 Foreign-key constraints:
     "import_job_approved_by_user_id_fkey" FOREIGN KEY (approved_by_user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
     "import_job_definition_id_fkey" FOREIGN KEY (definition_id) REFERENCES import_definition(id) ON DELETE CASCADE
+    "import_job_derived_from_job_id_fkey" FOREIGN KEY (derived_from_job_id) REFERENCES import_job(id) ON DELETE SET NULL
     "import_job_stopped_by_user_id_fkey" FOREIGN KEY (stopped_by_user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
     "import_job_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth."user"(id) ON DELETE SET NULL
 Referenced by:
     TABLE "import_job_column" CONSTRAINT "import_job_column_job_id_fkey" FOREIGN KEY (job_id) REFERENCES import_job(id) ON DELETE CASCADE
+    TABLE "import_job" CONSTRAINT "import_job_derived_from_job_id_fkey" FOREIGN KEY (derived_from_job_id) REFERENCES import_job(id) ON DELETE SET NULL
     TABLE "import_job_step" CONSTRAINT "import_job_step_job_id_fkey" FOREIGN KEY (job_id) REFERENCES import_job(id) ON DELETE CASCADE
 Policies:
     POLICY "import_job_admin_user_manage"
