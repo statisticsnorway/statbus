@@ -27,6 +27,7 @@ Seen on the 0wf7wx argo walk 2026-12-04 23:51: './sb install' printed 'Could not
 
 ## Depends on
 
+- 0wf7wx
 ## Acceptance
 - [ ] On a Kubernetes site whose app-role password was changed in the database, ./sb install in the statbus-upgrader pod reports the repair and the role's password equals .env.credentials afterwards
 
