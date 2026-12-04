@@ -39,7 +39,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 ## Acceptance
 - [x] The db image built from the branch is the same image servers run (no sb, migrations, dbseed, chart, rsync or ssh added)
 - [ ] The upgrader pod runs the statbus-upgrader image; ./sb upgrade service runs as the supervisor's child from a checkout volume, with sb from statbus-sb:<commit>
-- [ ] ./sb install run in the pod stops the upgrader through the supervisor before repairing and starts it after, as it stops the systemd unit on a server
+- [ ] ~~./sb install run in the pod stops the upgrader through the supervisor before repairing and starts it after, as it stops the systemd unit on a server~~ (not relevant: Reworded as check 11 to name UpgraderManager, the owner's option B, snail, 2026-12-04)
 - [ ] A first install on a fresh Kubernetes box needs no bridge step: clone, signature check, sb fetch, ./sb install
 - [ ] The six k8s gates, the UI gate and the level 1 air-gap gates pass on argo and flux with the new pod
 - [ ] The server ladder (smoke, lxd-fleet, all arcs) passes on the branch tip FROM the latest stable
