@@ -45,5 +45,8 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 ## Notes
 
 
+Coordination: report to hibiscus (cross-swarm DM) when 0wf7wx milestones land and before anything goes to master. Bundle journal pattern issue filed by hibiscus as ap7ydw.
+
+
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
