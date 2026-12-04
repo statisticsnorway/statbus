@@ -11,10 +11,15 @@ rank: "zzzzzzzzzzzx"
 created: 2026-12-04
 updated: 2026-12-04
 doing_since: "2026-12-04T18:21"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+asked_what: "A or B? A: the pod answers systemctl, journalctl and loginctl through the supervisor, and sb's server code runs unchanged. That is built locally (99c5795b7) and deletes Host. B: sb calls the supervisor through a Host interface, which adds a Kubernetes branch at each systemctl call. I recommend A because it keeps one code path. B means restoring Host and rewriting those calls."
+asked_for: "jhf"
+asked_since: "2026-12-04T19:14"
+asked_by: "snail"
+asked_check: "10"
 ---
 
 ## Goal
@@ -43,6 +48,10 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 - [ ] Clean ship: nothing the replaced model needed remains in code, chart, workflows or docs: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade; a grep for each finds only history
 - [ ] [Owner] The owner's answer to A (pod speaks systemd's interface through systemctl/journalctl/loginctl shims, sb unchanged) or B (sb calls the supervisor through Host) is recorded in k8s-host-pod.md; the chart checkout volume, first start and sb install in the pod are built only after it
 
+## Questions
+- 2026-12-04T19:14 question 1 by snail to jhf (check 10):
+  A or B? A: the pod answers systemctl, journalctl and loginctl through the supervisor, and sb's server code runs unchanged. That is built locally (99c5795b7) and deletes Host. B: sb calls the supervisor through a Host interface, which adds a Kubernetes branch at each systemctl call. I recommend A because it keeps one code path. B means restoring Host and rewriting those calls.
+
 ## Notes
 
 
@@ -52,3 +61,4 @@ Coordination: report to hibiscus (cross-swarm DM) when 0wf7wx milestones land an
 2026-12-04 18:15 snail: local, unpushed commits: 99c5795b7 (Host collapse, A built before the owner answered), 5b8d42761 (proto-upgrade deleted), 63047774d (db image master's again, rsync --super). Gate fixes: compose authority inventory back to master's service.go sites plus supervisor spawn. Paused on the owner's A/B answer: chart checkout volume, first start in the pod, sb install in the pod. Known follow-up: the pod now runs ./sb config generate during upgrades (server parity); a version's new .env keys reach the other pods only after sb k8s seal.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
+- 2026-12-04T19:14 doing/active -> doing/asked (ask)
