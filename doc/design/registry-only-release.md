@@ -2,6 +2,13 @@
 
 Status: proposal for the owner's review, 2026-12-03. Not built.
 
+**Premise changed (2026-12-04):** the db image no longer carries `sb`,
+migrations, seed data or the chart; on Kubernetes, as on a server, they
+come from the checkout and `statbus-sb:<commit>`
+([k8s-host-pod.md](k8s-host-pod.md)). Rows below that read them from the
+db image need a source image (`statbus-source:<commit>`, as that note
+sketches) instead.
+
 ## Goal
 
 A StatBus site upgrades with outbound access to its own registry only

@@ -7,12 +7,15 @@ reach: the version it runs, its data, that the maintenance page is off, and
 that it serves. Like the install-recovery harness, these cannot be reasoned
 out: commit, push, let CI publish the images, run.
 
-On Kubernetes the operator's one recovery lever is re-running the upgrader
-the upgrader pod: deleting it makes the next one finish what the backup
-volume records, as re-running `./sb install` does on a server. The
-upgrader runs in Deployment `upgrader` (`kubectl exec deploy/upgrader --
-sb k8s upgrade <version>`); the upgrade commit replaces that pod, so every
-upgrade is finished by a pod that resumed it.
+On Kubernetes the operator's recovery levers are a server's: `./sb install`
+in the checkout of the `statbus-upgrader` pod, the site's host
+([design](../../doc/design/k8s-host-pod.md)), and restarting that pod,
+whose supervisor starts the upgrader's unit, which finishes what the
+marker in `~/statbus/tmp` records. Upgrades start as on a server
+(`kubectl exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb
+upgrade apply <version>'`). The results below up to 2026-12-04 predate
+this model: they ran the version's upgrader in the db image, whose
+version commit replaced the pod.
 
 ## Setup (one standalone box per stack, no LXD)
 
