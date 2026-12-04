@@ -44,7 +44,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 - [ ] The six k8s gates, the UI gate and the level 1 air-gap gates pass on argo and flux with the new pod
 - [ ] The server ladder (smoke, lxd-fleet, all arcs) passes on the branch tip FROM the latest stable
 - [ ] ~~Clean ship: no code, chart value, workflow step or doc for the replaced model remains: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade, and the pause/job install options; grep for each finds only history~~ (not relevant: Reworded as check 9: pause/job were design options, never implemented, snail, 2026-12-04)
-- [ ] Design docs describe only the host-pod model: k8s-host-pod.md is the reference, and kubernetes-helm-argo.md, one-upgrader-inventory.md, registry-only-release.md, test/k8s/README.md and doc/kubernetes-install.md are updated or point to it
+- [x] Design docs describe only the host-pod model: k8s-host-pod.md is the reference, and kubernetes-helm-argo.md, one-upgrader-inventory.md, registry-only-release.md, test/k8s/README.md and doc/kubernetes-install.md are updated or point to it
 - [ ] Clean ship: nothing the replaced model needed remains in code, chart, workflows or docs: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade; a grep for each finds only history
 - [x] [Owner] The owner's answer to A (pod speaks systemd's interface through systemctl/journalctl/loginctl shims, sb unchanged) or B (sb calls the supervisor through Host) is recorded in k8s-host-pod.md; the chart checkout volume, first start and sb install in the pod are built only after it
 
@@ -62,6 +62,7 @@ Coordination: report to hibiscus (cross-swarm DM) when 0wf7wx milestones land an
 Constraint (moved from Principle): no servers run while the owner travels; nothing builds before the owner's go.
 check 10: Owner answered in console 2026-12-04 18:28: B, by least surprise (a fake systemd looks like the real thing but is not); name like Upgrader or ManageUpgrader. Recorded in doc/design/k8s-host-pod.md (b2ad082f9); interface UpgraderManager.
 check 1: git diff --stat e6f8ad5d3 (merge-base with master) a32bfcc40 -- postgres/ is empty: postgres/Dockerfile, docker-compose.yml and start-postgres.sh are master's (63047774d, a32bfcc40); images.yaml has no db build-contexts. The db pod reads postgresql.conf, pg_hba.conf, init-db.sh, start-postgres.sh and sb from the checkout, as Compose mounts them (chart commit after 82c8d02ef).
+check 8: e50f6e11e: kubernetes-install.md describes the statbus-upgrader pod, home volume, first start, upgrade and repair through ~/statbus; test/k8s/README.md names the new levers; kubernetes-helm-argo.md, one-upgrader-inventory.md and registry-only-release.md carry a pointer to k8s-host-pod.md where they describe the replaced model; local link check found no broken links.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
