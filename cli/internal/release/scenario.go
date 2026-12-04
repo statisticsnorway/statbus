@@ -39,6 +39,10 @@ const (
 	WorkflowFleet Workflow = WorkflowInstallRecoveryHarness
 	// WorkflowSmoke runs the fixed two-scenario happy-path domain.
 	WorkflowSmoke Workflow = WorkflowTestSmoke
+	// WorkflowLXD runs the default fault scenarios on the LXD fleet host
+	// (lxd-fleet.yaml, test/install-recovery/lxd/run-forks.sh). Its evidence is
+	// a successful run whose title states its scope (LXDScenarioEvidence).
+	WorkflowLXD Workflow = WorkflowLXDFleet
 )
 
 func (w Workflow) String() string { return string(w) }
@@ -91,8 +95,10 @@ func ScenariosAt(projDir, commit string, workflow Workflow) (Domain, error) {
 		return fleetAt(projDir, commit)
 	case WorkflowSmoke:
 		return SmokeDomain(), nil
+	case WorkflowLXD:
+		return lxdAt(projDir, commit)
 	}
-	return Domain{}, fmt.Errorf("%q is not a current harness workflow that runs scenarios (want %s or %s)", workflow, WorkflowArcs, WorkflowSmoke)
+	return Domain{}, fmt.Errorf("%q is not a current harness workflow that runs scenarios (want %s, %s or %s)", workflow, WorkflowArcs, WorkflowSmoke, WorkflowLXD)
 }
 
 // ScenarioAt resolves a name inside one explicit workflow domain. Callers must
@@ -206,6 +212,28 @@ func fleetAt(projDir, commit string) (Domain, error) {
 			"The fleet domain cannot legitimately be empty; refusing to check completeness against an empty domain (it would pass trivially). "+
 			"Fix: keep %s pointed at the scenarios directory, or un-mark at least one scenario in test/install-recovery/run.sh's default suite",
 			shortSHA(commit), shortSHA(commit), fleetDir, FleetSkipDefaultMarker, fleetDir)
+	}
+	return d, nil
+}
+
+// lxdAt lists the LXD fault fleet's default domain at commit: exactly the
+// slugs test/install-recovery/lxd/run-forks.sh runs with no --scenario, i.e.
+// every scenarios/*.sh except 0-happy-* (proven by test-smoke) and files
+// carrying the HARNESS_SKIP_DEFAULT marker.
+func lxdAt(projDir, commit string) (Domain, error) {
+	fleet, err := fleetAt(projDir, commit)
+	if err != nil {
+		return Domain{}, err
+	}
+	d := Domain{Workflow: WorkflowLXD}
+	for _, s := range fleet.Scenarios {
+		if strings.HasPrefix(s.Name, "0-happy-") {
+			continue
+		}
+		d.Scenarios = append(d.Scenarios, Scenario{Name: s.Name, Home: WorkflowLXD})
+	}
+	if len(d.Scenarios) == 0 {
+		return Domain{}, fmt.Errorf("no default LXD fault scenarios at %s under %s; refusing an empty domain", shortSHA(commit), fleetDir)
 	}
 	return d, nil
 }

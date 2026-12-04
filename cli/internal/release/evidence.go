@@ -126,6 +126,9 @@ type runAtCommit struct {
 	HTMLURL    string `json:"html_url"`
 	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
+	// DisplayTitle is the run-name; lxd-fleet.yaml states its scope there
+	// (LXDRunScope).
+	DisplayTitle string `json:"display_title"`
 }
 
 // githubReadRetryPolicy is deliberately small and typed: only the classes
@@ -403,6 +406,81 @@ func happyPathCompatibilityWorkflows(name string) []string {
 		return []string{WorkflowTestSmoke, WorkflowTestUpgradeLegacy}
 	}
 	return nil
+}
+
+// lxdScopeMarker separates the candidate from the scope in lxd-fleet.yaml's
+// run-name: "LXD fault fleet <ref>: scenarios <slug> <slug>" for a subset,
+// "LXD fault fleet <ref>: scenarios none" when coverage left nothing to run,
+// and "...: all scenarios" for the whole default domain.
+const lxdScopeMarker = ": scenarios "
+
+// LXDRunScope reads an lxd-fleet run's scope from its title. whole is true
+// for the default domain; runs from before the scenarios input existed carry
+// the bare workflow name and always ran the whole domain.
+func LXDRunScope(title string) (whole bool, scenarios []string) {
+	i := strings.LastIndex(title, lxdScopeMarker)
+	if i < 0 {
+		return true, nil
+	}
+	for _, f := range strings.Fields(title[i+len(lxdScopeMarker):]) {
+		if f != "none" {
+			scenarios = append(scenarios, f)
+		}
+	}
+	return false, scenarios
+}
+
+// LXDScenarioEvidence is the evidence for one LXD fault scenario: a
+// successful lxd-fleet run at the commit that ran it. At the target commit a
+// subset run that names the scenario proves it. At any other commit only a
+// whole-fleet run counts, so a covering anchor is always a complete fleet pass.
+func LXDScenarioEvidence(target string, scenario Scenario) EvidenceAt {
+	return func(commit string) (bool, string, error) {
+		apiBase := strings.TrimRight(os.Getenv("GITHUB_API_URL"), "/")
+		if apiBase == "" {
+			apiBase = "https://api.github.com"
+		}
+		runs, err := runsAtCommitMemoized(apiBase, WorkflowLXDFleet, commit)
+		if err != nil {
+			return false, "", err
+		}
+		return lxdRunsProve(runs, scenario.Name, commit == target)
+	}
+}
+
+func lxdRunsProve(runs []runAtCommit, scenario string, atTarget bool) (bool, string, error) {
+	for _, run := range runs {
+		if run.Status != "completed" || run.Conclusion != "success" {
+			continue
+		}
+		if !LXDTitleProves(run.DisplayTitle, scenario, atTarget) {
+			continue
+		}
+		if whole, _ := LXDRunScope(run.DisplayTitle); whole {
+			return true, fmt.Sprintf("whole LXD fleet passed in run %d (%s)", run.ID, run.HTMLURL), nil
+		}
+		return true, fmt.Sprintf("LXD fleet subset passed in run %d (%s)", run.ID, run.HTMLURL), nil
+	}
+	return false, "", nil
+}
+
+// LXDTitleProves reports whether a SUCCESSFUL lxd-fleet run with this title
+// proves scenario: a whole-fleet run proves every default scenario; a subset
+// run proves only the scenarios it names, and only at the target commit.
+func LXDTitleProves(title, scenario string, atTarget bool) bool {
+	whole, listed := LXDRunScope(title)
+	if whole {
+		return true
+	}
+	if !atTarget {
+		return false
+	}
+	for _, name := range listed {
+		if name == scenario {
+			return true
+		}
+	}
+	return false
 }
 
 // ScenarioEvidence composes the halves into the ONE lookup DecideCoverage

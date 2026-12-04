@@ -50,7 +50,7 @@ func (e *coverageEvaluator) Decide(scenario release.Scenario) (release.CoverageV
 	return release.DecideCoverage(scenario, e.commit, release.CoverageDeps{
 		PriorCandidatesNewestFirst: e.priorCandidates,
 		TagCommit:                  func(tag string) (string, error) { return tagTargetCommit(e.projDir, tag) },
-		Evidence:                   scenarioEvidence(e.projDir, scenario),
+		Evidence:                   e.evidence(scenario),
 		DiffSensitive: func(from, to string) ([]release.SensitiveChange, error) {
 			return release.DiffSensitiveChanges(e.projDir, from, to, scenario)
 		},
@@ -66,4 +66,14 @@ func (e *coverageEvaluator) Scenario(name string, workflow release.Workflow) (re
 
 func (e *coverageEvaluator) Domain(workflow release.Workflow) (release.Domain, error) {
 	return release.ScenariosAt(e.projDir, e.commit, workflow)
+}
+
+// evidence picks the scenario's evidence source: LXD fault scenarios are
+// proven by lxd-fleet runs (which need the target to tell a subset run at the
+// target from a whole-fleet anchor), every other home by job marks.
+func (e *coverageEvaluator) evidence(scenario release.Scenario) release.EvidenceAt {
+	if scenario.Home == release.WorkflowLXD {
+		return lxdScenarioEvidence(e.commit, scenario)
+	}
+	return scenarioEvidence(e.projDir, scenario)
 }

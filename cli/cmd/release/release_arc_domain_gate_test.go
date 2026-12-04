@@ -560,7 +560,7 @@ func TestLXDFleetGate_WorkflowResultAndBypass(t *testing.T) {
 		status release.WorkflowCheckStatus
 		want   bool
 	}{
-		{release.WorkflowCheckGreen, true},
+		// Green continues into per-scenario coverage: release_lxd_fleet_coverage_test.go.
 		{release.WorkflowCheckFailed, false},
 		{release.WorkflowCheckPending, false},
 		{release.WorkflowCheckUnknown, false},

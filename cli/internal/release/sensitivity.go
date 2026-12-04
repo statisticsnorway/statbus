@@ -153,7 +153,7 @@ func validateSensitivityScenario(scenario Scenario) error {
 		return fmt.Errorf("unsafe scenario name %q", scenario.Name)
 	}
 	switch scenario.Home {
-	case WorkflowFleet, WorkflowArcs:
+	case WorkflowFleet, WorkflowArcs, WorkflowLXD:
 		return nil
 	case WorkflowSmoke:
 		for _, known := range SmokeDomain().Scenarios {
@@ -210,6 +210,14 @@ func scenarioSensitivityRules(scenario Scenario) ([]sensitivityRule, error) {
 		// LXD fault proofs are whole-workflow results, never this sensitivity walk.
 		ownPath = "test/install-recovery/scenarios/" + scenario.Name + ".sh"
 		rules = append(rules,
+			sensitivityRule{Kind: matchExact, Path: "test/install-recovery/run.sh", Reason: ReasonSharedController},
+		)
+	case WorkflowLXD:
+		// The broad policy already covers test/install-recovery/{lib,lxd,fixtures}
+		// and ops/lxd-fleet; these are the fault fleet's own controllers.
+		ownPath = "test/install-recovery/scenarios/" + scenario.Name + ".sh"
+		rules = append(rules,
+			sensitivityRule{Kind: matchExact, Path: ".github/workflows/lxd-fleet.yaml", Reason: ReasonSharedController},
 			sensitivityRule{Kind: matchExact, Path: "test/install-recovery/run.sh", Reason: ReasonSharedController},
 		)
 	case WorkflowArcs:
@@ -298,8 +306,8 @@ func dedupeSensitivityRules(rules []sensitivityRule) []sensitivityRule {
 // the trailing `*` as a wildcard, which is the policy's anchored-prefix
 // meaning. The result is sorted and deduplicated for a stable command line.
 func DisplayPathspec(projDir string, home Workflow) ([]string, error) {
-	if home != WorkflowArcs && home != WorkflowSmoke {
-		return nil, fmt.Errorf("no display pathspec for %s: only %s and %s run per-scenario checks", home, WorkflowArcs, WorkflowSmoke)
+	if home != WorkflowArcs && home != WorkflowSmoke && home != WorkflowLXD {
+		return nil, fmt.Errorf("no display pathspec for %s: only %s, %s and %s run per-scenario checks", home, WorkflowArcs, WorkflowSmoke, WorkflowLXD)
 	}
 	broad, err := loadSensitivityPolicy(projDir)
 	if err != nil {
@@ -322,6 +330,17 @@ func DisplayPathspec(projDir string, home Workflow) ([]string, error) {
 				}
 				rules = append(rules, rule)
 			}
+		}
+	case WorkflowLXD:
+		specific, err := scenarioSensitivityRules(Scenario{Name: "fault", Home: WorkflowLXD})
+		if err != nil {
+			return nil, err
+		}
+		for _, rule := range specific {
+			if rule.Reason == ReasonOwnScenario {
+				rule = sensitivityRule{Kind: matchDirectory, Path: strings.TrimSuffix(fleetDir, "/"), Reason: ReasonOwnScenario}
+			}
+			rules = append(rules, rule)
 		}
 	case WorkflowSmoke:
 		for _, scenario := range SmokeDomain().Scenarios {

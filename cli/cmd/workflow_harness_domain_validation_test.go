@@ -235,21 +235,36 @@ func TestHarnessDomainValidationPrecedesCoverageAndPaidEligibility_STATBUS352(t 
 		}
 	})
 
-	t.Run("LXD fault fleet is a full-suite gate without a subset selector", func(t *testing.T) {
+	t.Run("LXD fault fleet runs the orchestrator's covered-subset selection and titles its scope", func(t *testing.T) {
 		doc := workflowDoc(t, ".github/workflows/lxd-fleet.yaml")
-		// Its only inputs name the ladder's FROM and TO refs (5y6670); a
-		// scenario-subset input would let a partial run pass as the gate.
-		if inputs, ok := doc["on"].(map[string]any)["workflow_dispatch"].(map[string]any)["inputs"].(map[string]any); ok {
-			for name := range inputs {
-				if name != "from" && name != "to" {
-					t.Fatalf("LXD gate must not expose a subset input, got %q", name)
-				}
-			}
+		// release.LXDRunScope reads this title: only a whole-fleet run covers a
+		// later RC, so the scope must be stated where the gate reads it.
+		const runName = "LXD fault fleet ${{ github.ref_name }}: ${{ inputs.scenarios == '' && 'all scenarios' || format('scenarios {0}', inputs.scenarios) }}"
+		if doc["run-name"] != runName {
+			t.Fatalf("lxd-fleet run-name = %q, want %q", doc["run-name"], runName)
+		}
+		inputs := doc["on"].(map[string]any)["workflow_dispatch"].(map[string]any)["inputs"].(map[string]any)
+		if _, ok := inputs["scenarios"]; !ok {
+			t.Fatal("lxd-fleet must accept the scenarios selection")
 		}
 		steps := jobSteps(t, ".github/workflows/lxd-fleet.yaml", "parity")
 		final := steps[len(steps)-1]["run"].(string)
 		if !strings.Contains(final, `[ "$FLEET_STATUS" = PASSED ]`) {
-			t.Fatal("only a PASSED full-suite status may conclude green")
+			t.Fatal("only a PASSED status may conclude green")
+		}
+
+		orch := jobSteps(t, ".github/workflows/release-fleet-orchestrator.yaml", "lxd-fleet")
+		decision := stepIndexByName(t, orch, "Decision point: which scenarios are uncovered?")
+		dispatch := stepIndexByName(t, orch, "Dispatch lxd-fleet.yaml at candidate tag with uncovered scenarios and wait")
+		if decision >= dispatch {
+			t.Fatalf("coverage decision (step %d) must precede the fleet dispatch (step %d)", decision, dispatch)
+		}
+		if script, _ := orch[decision]["run"].(string); !strings.Contains(script, "lxd-fleet.yaml \"${{ github.sha }}\"") {
+			t.Fatalf("the decision must ask covered-subset about lxd-fleet.yaml:\n%s", script)
+		}
+		with, _ := orch[dispatch]["with"].(map[string]any)
+		if with["dispatch-inputs"] != "scenarios=${{ steps.coverage.outputs.scenarios }}" {
+			t.Fatalf("dispatch must pass the decided scenarios, got %v", with["dispatch-inputs"])
 		}
 	})
 

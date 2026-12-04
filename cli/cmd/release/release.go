@@ -1884,13 +1884,26 @@ var (
 )
 
 // checkInstallRecoveryHarnessGate keeps the operator's SKIP_INSTALL_RECOVERY
-// override while replacing the VM scenario-job evidence with one full LXD suite.
-// The child workflow has no subset input and concludes success ONLY for PASSED;
+// override. It needs a successful lxd-fleet run at the RC SHA, then the
+// per-scenario coverage authority over the LXD fault domain.
+// The child workflow concludes success ONLY for PASSED;
 // SUPERSEDED deliberately concludes non-success (neutral to the orchestrator,
 // never promotable by this commit-scoped workflow check). The comparison.tsv
 // artifact remains diagnostic, not an independently indexed per-scenario mark.
 func checkInstallRecoveryHarnessGate(projDir, rcTag, rcCommit, rcShort string) gateVerdict {
-	return checkStableWorkflowGate(release.WorkflowLXDFleet, "lxd-fleet", "SKIP_INSTALL_RECOVERY", rcTag, rcCommit, rcShort)
+	if v := checkStableWorkflowGate(release.WorkflowLXDFleet, "lxd-fleet", "SKIP_INSTALL_RECOVERY", rcTag, rcCommit, rcShort); v != gatePassed || os.Getenv("SKIP_INSTALL_RECOVERY") == "1" {
+		return v
+	}
+	// The run at the RC may be a subset (only the scenarios covered-subset left
+	// uncovered, or none). Every fault scenario must be proven by it or covered
+	// by a whole-fleet pass at an earlier RC with unchanged inputs.
+	domain, err := release.ScenariosAt(projDir, rcCommit, release.WorkflowLXD)
+	if err != nil {
+		fmt.Printf("  ✗ lxd-fleet: the fault domain at %s could not be listed\n", rcShort)
+		fmt.Printf("    Error: %v\n", err)
+		return gateFailed
+	}
+	return runCoverageAuthority(projDir, rcTag, rcCommit, rcShort, domain)
 }
 
 // checkSmokeGate applies the same per-scenario coverage authority as both

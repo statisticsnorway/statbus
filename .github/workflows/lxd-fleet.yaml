@@ -1,5 +1,8 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: LXD Fork Fleet
+# The title states the run's scope; release.LXDRunScope reads it, so only a
+# whole-fleet run can cover a later RC's unchanged scenarios.
+run-name: "LXD fault fleet ${{ github.ref_name }}: ${{ inputs.scenarios == '' && 'all scenarios' || format('scenarios {0}', inputs.scenarios) }}"
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +13,11 @@ on:
         type: string
       to:
         description: 'Ladder TO ref; blank = the dispatched ref. A commit run dispatches with --ref at TO (test/install-recovery/lxd/ladder-candidate.sh).'
+        required: false
+        default: ''
+        type: string
+      scenarios:
+        description: 'Space-separated fault scenario slugs to run (from ./sb release covered-subset lxd-fleet.yaml); blank = the whole default domain; none = every scenario is covered by an earlier whole-fleet run, so nothing runs.'
         required: false
         default: ''
         type: string
@@ -55,15 +63,39 @@ jobs:
           FROM_INPUT: ${{ inputs.from }}
           TO_INPUT: ${{ inputs.to }}
         run: bash test/install-recovery/lxd/ladder-candidate.sh '${{ github.ref_name }}' '${{ github.sha }}' "$FROM_INPUT" "$TO_INPUT"
+      - name: Resolve the scenario selection
+        id: scope
+        env:
+          SCENARIOS: ${{ inputs.scenarios }}
+        run: |
+          set -euo pipefail
+          if [ "$SCENARIOS" = none ]; then
+            echo 'none=true' >> "$GITHUB_OUTPUT"
+            echo 'args=' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          args=""
+          for slug in $SCENARIOS; do
+            [[ "$slug" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || { echo "::error::invalid scenario slug '$slug'"; exit 1; }
+            args="$args --scenario $slug"
+          done
+          echo 'none=false' >> "$GITHUB_OUTPUT"
+          echo "args=$args" >> "$GITHUB_OUTPUT"
+      - name: Record a covered-only run (scenarios=none)
+        if: steps.scope.outputs.none == 'true'
+        run: |
+          printf 'STATUS=PASSED\nPHASE=coverage\nDETAIL=every fault scenario is covered by an earlier whole-fleet run; see the orchestrator coverage decision\n' > "$LXD_FLEET_ARTIFACT_DIR/fleet-status.txt"
+          echo '### No fault scenario dispatched: every one is covered by an earlier whole-fleet run (see the release-fleet-orchestrator coverage decision)' >> "$GITHUB_STEP_SUMMARY"
       - name: Check freshness before any paid operation
         id: freshness
+        if: steps.scope.outputs.none != 'true'
         uses: ./.github/actions/scenario-superseded
         with:
           candidate-ref: ${{ github.ref_name }}
           scenario: lxd-fleet
       - name: Wait only for a DIFFERENT candidate on the box (bounded 20 minutes)
         id: drain
-        if: steps.freshness.outputs.superseded != 'true'
+        if: steps.scope.outputs.none != 'true' && steps.freshness.outputs.superseded != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -105,14 +137,14 @@ jobs:
           done
       - name: Recheck newest RC after occupancy wait
         id: after-wait
-        if: steps.freshness.outputs.superseded != 'true'
+        if: steps.scope.outputs.none != 'true' && steps.freshness.outputs.superseded != 'true'
         uses: ./.github/actions/scenario-superseded
         with:
           candidate-ref: ${{ github.ref_name }}
           scenario: lxd-fleet-after-wait
       - name: Ramp warm box
         id: ramp
-        if: steps.freshness.outputs.superseded != 'true' && steps.after-wait.outputs.superseded != 'true'
+        if: steps.scope.outputs.none != 'true' && steps.freshness.outputs.superseded != 'true' && steps.after-wait.outputs.superseded != 'true'
         run: |
           set -euo pipefail
           ops/lxd-fleet/up.sh 2>&1 | tee "$LXD_FLEET_ARTIFACT_DIR/ramp.log"
@@ -120,9 +152,9 @@ jobs:
           [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'up.sh did not return an IPv4 address'; exit 1; }
           echo "LXD_HOST=root@$ip" >> "$GITHUB_ENV"
           echo "Fleet host resolved by name: $ip"
-      - name: Run all fork scenarios (batch-boundary supersession)
+      - name: Run the selected fork scenarios (batch-boundary supersession)
         id: driver
-        if: steps.freshness.outputs.superseded != 'true' && steps.after-wait.outputs.superseded != 'true'
+        if: steps.scope.outputs.none != 'true' && steps.freshness.outputs.superseded != 'true' && steps.after-wait.outputs.superseded != 'true'
         run: |
           set -euo pipefail
           exec > >(tee "$LXD_FLEET_ARTIFACT_DIR/driver.log") 2>&1
@@ -147,7 +179,8 @@ jobs:
           lxd_marker_acquire_wait "$LXD_HOST" "$MARKER_ID"
           export LXD_MARKER_ID=$MARKER_ID
           trap 'lxd_marker_release "$LXD_HOST" "$MARKER_ID"' EXIT
-          test/install-recovery/lxd/run-forks.sh ${{ steps.candidate.outputs.runner_args }}
+          # shellcheck disable=SC2086 # args is a validated list of --scenario slug pairs
+          test/install-recovery/lxd/run-forks.sh ${{ steps.candidate.outputs.runner_args }} ${{ steps.scope.outputs.args }}
       - name: Collect workflow phase outcome
         if: always()
         env:
@@ -155,7 +188,7 @@ jobs:
           AFTER_WAIT: ${{ steps.after-wait.outputs.superseded }}
           CHECKOUT: ${{ steps.checkout.outcome }}
           TOOLING: ${{ steps.tooling.outcome }}
-          SETUP: ${{ steps.candidate.outcome == 'failure' && 'failure' || steps.freshness.outcome }}
+          SETUP: ${{ (steps.candidate.outcome == 'failure' || steps.scope.outcome == 'failure') && 'failure' || steps.freshness.outcome }}
           DRAIN: ${{ steps.drain.outcome }}
           RECHECK: ${{ steps.after-wait.outcome }}
           RAMP: ${{ steps.ramp.outcome }}

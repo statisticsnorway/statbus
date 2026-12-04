@@ -21,7 +21,7 @@ Sister documents: [release-workflow-gates.md](release-workflow-gates.md)
 | 4 | smoke `0-happy-install` | an empty prepared Ubuntu 26.04 LXD guest in NSO standalone mode (default stable channel) runs the candidate’s shipped `install.sh --non-interactive` with `STATBUS_INSTALL_VERSION=<tag>` through FRESH, using explicit deployment answers, pre-provisioned `TLS_CERT_FILE`/`TLS_KEY_FILE` and signer consent; proves mode/channel, candidate binary/ledger identity and CA-verified HTTPS health, then separately applies operator tuning and verifies restarted consumers, then promotes its own checkpoint for rung 7's fault fleet to consume (STATBUS-425) | one LXD fork on the shared fleet host, ~13 min | the tag push, via the orchestrator |
 | 5 | smoke `0-happy-upgrade` | a standalone LXD guest with pre-provisioned certificate files installs the newest stable below the candidate using the legacy baseline helper, then the real upgrader, judged by the RELEASED binary, takes it to the candidate with data intact and CA-verified HTTPS health. Temporary v2026.09.0 exception: switch baseline installation to FRESH `install.sh` from the first stable carrying the unattended config seam. This cell does not yet prove autonomous latest-stable selection | one LXD fork on the shared fleet host, ~15 min | same |
 | 6 | dev canary | `statbus_dev` on niue takes the candidate through its own upgrader, like a customer box | no VM, ~2 min | same; never skipped |
-| 7 | LXD fault fleet (default checkpoint tree) | pristine Ubuntu guests harden and install the candidate's released assets into mode-specific bases; installed forks execute every default fault scenario (excluding `0-happy-*` and `HARNESS_SKIP_DEFAULT`) with its original assertions. Happy install/upgrade are proven separately by LXD smoke (rungs 4–5); base construction proves the guest install prerequisite, not a happy-upgrade result. A nonempty complete PASSED LXD workflow at the RC commit is required for stable promotion; SUPERSEDED never promotes | one on-demand Ubuntu 26.04 host with a Btrfs LXD pool; rc.11 measured 36 min cold-to-verdict | same, after dev canary |
+| 7 | LXD fault fleet (default checkpoint tree) | pristine Ubuntu guests harden and install the candidate's released assets into mode-specific bases; installed forks execute every default fault scenario (excluding `0-happy-*` and `HARNESS_SKIP_DEFAULT`) with its original assertions. Happy install/upgrade are proven separately by LXD smoke (rungs 4–5); base construction proves the guest install prerequisite, not a happy-upgrade result. The orchestrator dispatches only the scenarios `./sb release covered-subset lxd-fleet.yaml` leaves uncovered (`scenarios=none` when all are covered, the whole domain when coverage is undecidable). Stable promotion requires a PASSED LXD workflow at the RC commit and every default fault scenario either run there or covered by a whole-fleet pass at an earlier RC; SUPERSEDED never promotes | one on-demand Ubuntu 26.04 host with a Btrfs LXD pool; rc.11 measured 36 min cold-to-verdict | same, after dev canary |
 | 8 | upgrade-arc fleet (32 arcs) | the upgrade killed or broken at one exact point, then recovered: pre-swap (backup, checkout, binary swap), post-swap (mid-migration, mid-transaction, between migrations, after commit, container restart, OOM, timeout, ceiling), watchdog and proxy, rollback kills and resurrection, park and un-park, restore reattempt, transient DB backoff, cross-version rename handoff, plus the `working` and `failing` lineage fixtures | 32 LXD forks of the shared fleet box, arc jobs `max-parallel: 4`, guests bounded on the host (`LXD_HOST_SLOTS`, default 8); measured 59 min 41 s at rc.20 (42 jobs, success) | same |
 | 9 | Norway canary | a person installs the candidate on `rune` deliberately | human | the King, never automated |
 | 10 | `./sb release stable` | reads rungs 2 to 9 at the exact commit and promotes the LATEST rc | laptop | the King |
@@ -43,7 +43,7 @@ it installs that version's release assets and requires evidence at the exact
 candidate commit. A green install of an earlier version cannot be inherited,
 even across an `app/`-only or `doc/`-only diff (STATBUS-369).
 
-The VM cells in rungs 5 and 8 may inherit independent scenario evidence when nothing that scenario exercises changed. The LXD fault fleet at rung 7 does **not** inherit per-scenario VM marks: each candidate runs its full checkpoint tree, and stable promotion requires a successful LXD workflow at that exact RC commit. The VM coverage decision is ONE algorithm in ONE place:
+Smoke (rungs 4 and 5), the LXD fault fleet (rung 7) and the arcs (rung 8) may inherit scenario evidence when nothing that scenario exercises changed. A fault scenario's evidence is a successful `lxd-fleet.yaml` run whose title states its scope (`release.LXDRunScope`): at the RC commit a subset run proves the scenarios it names, and only a whole-fleet run at an earlier RC can cover a later one. Stable promotion still requires a successful LXD workflow at the RC commit, and prints which earlier RC covers each scenario it did not run. The coverage decision is ONE algorithm in ONE place:
 
 - `cli/internal/release/coverage.go`, `DecideCoverage`: for a scenario and a
   target commit, look for green evidence at the commit; if none, walk back
@@ -57,7 +57,7 @@ The VM cells in rungs 5 and 8 may inherit independent scenario evidence when not
   own scripts and home-specific controllers are derived in the same matcher.
 - `./sb release covered <scenario> <commit>` is the same evaluator as a
   command (exit 0 covered, 1 must run, 2 undecidable, 64 usage, 69 stale
-  binary). LXD smoke and arc `covered-subset` and stable promotion use that evaluator too. The LXD whole-run gate does not.
+  binary). Smoke, fault and arc `covered-subset` and stable promotion use that evaluator too.
 
 The list, and what each entry stands for:
 
@@ -72,11 +72,11 @@ The list, and what each entry stands for:
 | `test/install-recovery/lib/`, `fixtures/` | conservative shared harness inputs |
 | release interpreter and policy paths | evidence identity and inheritance meaning |
 
-Fleet owns exactly `scenarios/<name>.sh`; arcs own exactly
+Fault scenarios own exactly `scenarios/<name>.sh` plus `lxd-fleet.yaml` and `run.sh` (the shared `test/install-recovery/lxd/` and `ops/lxd-fleet/` are broad rules); arcs own exactly
 `arcs/<name>-arc.sh`; Smoke owns its fixed two scenario scripts through its own
 workflow wrapper. Sibling scenario contents do not invalidate each other.
 
-`app/` and `doc/` are absent from the **scenario-inheritance policy** on purpose. The LXD suite is candidate-pinned and cannot skip merely because that policy calls a change test-irrelevant. LXD smoke and upgrade arcs retain their path-sensitive decisions; rung 6 remains mandatory. `cli/cmd/sensitive_paths_list_test.go`
+`app/` and `doc/` are absent from the **scenario-inheritance policy** on purpose: an `app/`- or `doc/`-only RC dispatches no fault scenario and no arc (fresh-install smoke still runs, STATBUS-369); rung 6 remains mandatory. `cli/cmd/sensitive_paths_list_test.go`
 pins the real list against every artefact the box executes, so an entry
 cannot be lost silently.
 

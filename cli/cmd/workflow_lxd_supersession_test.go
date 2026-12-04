@@ -22,7 +22,7 @@ func TestLXDFleetSupersessionStopsBeforePaidWorkAndIsItsOwnVerdict_STATBUS416(t 
 	drain := idx("Wait only for a DIFFERENT candidate on the box (bounded 20 minutes)")
 	again := idx("Recheck newest RC after occupancy wait")
 	ramp := idx("Ramp warm box")
-	driver := idx("Run all fork scenarios (batch-boundary supersession)")
+	driver := idx("Run the selected fork scenarios (batch-boundary supersession)")
 	if first >= drain || drain >= again || again >= ramp || ramp >= driver {
 		t.Fatalf("order must be freshness < drain < recheck < ramp < driver, got %d %d %d %d %d", first, drain, again, ramp, driver)
 	}

@@ -15,6 +15,9 @@ import (
 // reassigns it.
 var scenarioEvidence = release.ScenarioEvidence
 
+// lxdScenarioEvidence is the same test seam for LXD fault scenarios.
+var lxdScenarioEvidence = release.LXDScenarioEvidence
+
 // coverageAuthorityScenario is one scenario's outcome from the walk below,
 // kept alongside its own error (a hard failure to even evaluate it, distinct
 // from CoverageNotCovered — which IS an answer, not a failure to get one).
@@ -34,9 +37,9 @@ type coverageBlockedGroup struct {
 }
 
 // runCoverageAuthority remains the per-scenario promotion authority for
-// checkUpgradeArcHarnessGate and checkSmokeGate. The LXD fleet intentionally
-// does NOT call it: its comparison.tsv is an artifact, not GitHub job marks,
-// so the fault-suite gate checks one successful full workflow at the RC SHA.
+// checkUpgradeArcHarnessGate, checkSmokeGate and the LXD fault gate
+// (checkInstallRecoveryHarnessGate). LXD evidence is a successful lxd-fleet run
+// whose title states its scope (release.LXDScenarioEvidence), not job marks.
 // The historical VM Fleet scenario home remains readable for old evidence.
 //
 // THE THREE PRECONDITIONS THIS SATISFIES (STATBUS-252 ticket description):
