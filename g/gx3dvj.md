@@ -39,5 +39,6 @@ Restore the 'Decision point: which scenarios are uncovered?' step for lxd-fleet.
 ## Notes
 
 
+chipmunk: coordinator withdrew this lane before any change; read 06d2395c2 (removed lxd coverage step), no edits made. Released.
 ## History
 - 2026-12-04T18:41 todo -> doing/active (take)
