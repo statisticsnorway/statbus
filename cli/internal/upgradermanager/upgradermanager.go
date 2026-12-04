@@ -300,5 +300,5 @@ func (s Supervisor) Journal(unit string, lines int) (string, error) {
 func (Supervisor) KeepAfterLogout(string) error { return nil }
 
 func (Supervisor) JournalCommand(string) string {
-	return "./sb upgrader logs (or kubectl logs deploy/upgrader)"
+	return "./sb upgrader logs (or kubectl logs deploy/statbus-upgrader)"
 }
