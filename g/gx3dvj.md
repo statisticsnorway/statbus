@@ -33,7 +33,7 @@ Restore the 'Decision point: which scenarios are uncovered?' step for lxd-fleet.
 
 ## Acceptance
 - [x] An RC whose only change since the previous passing RC is under app/ dispatches no fault scenario (or only those whose inputs include app/), and the run summary names the covering earlier run per scenario
-- [ ] An RC that changes postgres/ or cli/ dispatches the scenarios whose inputs include those paths
+- [x] An RC that changes postgres/ or cli/ dispatches the scenarios whose inputs include those paths
 - [ ] release stable on such an RC accepts the partial fleet with its covered evidence and refuses when a scenario has neither a pass nor coverage
 
 ## Notes
@@ -43,5 +43,6 @@ chipmunk: coordinator withdrew this lane before any change; read 06d2395c2 (remo
 Reproduction (tmp/journal.md): every rc lxd-fleet run is titled 'LXD Fork Fleet' with no scenarios input, so each RC runs the whole fleet. The rc.05 run 47116609672 ran all fork scenarios 13:32-14:00 after rc.04 passed (run 47036490272), but rc.04..rc.05 changed cli/, postgres/, migrations/ and test/install-recovery/lib, so all were genuinely uncovered. Every RC pair from 11.1-rc.19 to 12.2-rc.05 touched migrations or lib/lxd-backend.sh. The saving applies to app- and doc-only RCs, which today still run all 29.
 7f27c23bd: lxd-fleet.yaml now takes a scenarios input and its run-name states the scope. The orchestrator runs ./sb release covered-subset lxd-fleet.yaml and dispatches the uncovered scenarios, or none, or the whole fleet when coverage is undecidable. release stable needs an lxd-fleet run that passed at the RC and then the per-scenario coverage authority. Red: origin/master covered-subset lxd-fleet.yaml refuses (exit 64, tmp/gx3dvj-red.log). Green: go test ./... passes, ./dev.sh test-harness passes. Real repo: at rc.05 all scenarios are proven by run 47116609672; at 7f27c23bd all 31 are TO RUN, blocked by lxd-fleet.yaml (this commit). The next RC therefore runs the whole fleet, and the RC after it is the first that can skip. Live proof comes from the RC ladder; I did not dispatch the fleet.
 check 1: TestLXDCoveredSubset_AppOnlyChangeDispatchesNothingAndNamesTheCoveringRun: an app/-only change leaves 0 uncovered, and each detail names the covering RC and its whole-fleet run. TestLXDCoveredSubset_SubsetRunAtAnEarlierRCCoversNothing. Live proof is due at the second RC after 7f27c23bd
+check 2: TestLXDCoveredSubset_PayloadChangeDispatchesEveryScenario (postgres/ change: all) and OwnScenarioChange (only that one); real repo at 7f27c23bd: 31 TO RUN, blocked by changed lxd-fleet.yaml
 ## History
 - 2026-12-04T18:41 todo -> doing/active (take)
