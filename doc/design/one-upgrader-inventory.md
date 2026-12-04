@@ -2,6 +2,12 @@
 
 Status: approved 2026-12-02 17:18 (see The interface). No code changes yet.
 
+**Handover superseded (2026-12-04):** `Runtime.Handover` and the handover
+commit that replaced the upgrader pod are gone. On Kubernetes the upgrader
+runs in a checkout on the `statbus-upgrader` pod's home volume and hands
+over as on a server (`Runtime.ProcureSb`, the supervisor restarts the
+unit); see [k8s-host-pod.md](k8s-host-pod.md).
+
 Goal (owner, 2026-12-02 15:46): one unified upgrade code path for servers and
 Kubernetes; nothing ships until it is sound and every gate passes.
 

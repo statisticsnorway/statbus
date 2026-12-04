@@ -12,8 +12,8 @@ Others on request.
 
 | Compose service | Kubernetes object | Notes |
 |---|---|---|
-| db | StatefulSet `db` (PVC `db-data`) | PostgreSQL itself is the main process; follows the upgrader pod's node |
-| (upgrader) | Deployment `upgrader` (PVCs `db-data`, `db-snapshots`) | `sb upgrade service` from the db image: where sb runs, as on a server's host. Never switched off; migrates the database at install and in each upgrade |
+| db | StatefulSet `db` (PVC `db-data`) | PostgreSQL itself is the main process; the same image as Compose, its server files from the upgrader's checkout; follows the upgrader pod's node |
+| (host) | Deployment `statbus-upgrader` (PVCs `upgrader-home`, `db-data`, `db-snapshots`) | the counterpart of a server's host ([design](design/k8s-host-pod.md)): the checkout `~/statbus` and its `./sb`, the upgrader's unit under a small supervisor. Never switched off; installs at its first start and runs each upgrade |
 | rest | Deployment `rest` | PostgREST image taken from `docker-compose.rest.yml` |
 | app | Deployment `app` | |
 | worker | Deployment `worker` | |
@@ -58,7 +58,7 @@ pushes to it with the same key (Secret `statbus-site-deploy-key`).
 ```
 values-site.yaml          commitShort (the version) and the site's chart values
 chart/                    helm/statbus of that version (sb k8s seal copies it)
-objects/*.json            ConfigMaps (Caddy, maintenance page); PostgreSQL's files are the db image's own
+objects/*.json            ConfigMaps (Caddy, maintenance page); PostgreSQL's files are the checkout's, as in Compose
 objects/*.sops.json       Secrets, SOPS-encrypted for the age recipient
 .sops.yaml                the age recipient
 ```
@@ -68,7 +68,8 @@ in `helm/statbus/values.yaml`): `registry`, `dockerHubRegistry`,
 `imagePullSecrets`, `registryCA`, `imagePullPolicy`, `appArmorProfile`,
 `appArmorProfiles`, `db.memory`, `db.storage`, `db.storageClass`,
 `db.shmSize`, `db.backupStorage`, `proxy.serviceType`, `proxy.dataStorage`,
-`upgrader` (`enabled`, `repo`, `gitops`, `siteURL`), `traefikPassthrough`
+`upgrader` (`repo`, `gitops`, `siteURL`, `version`, `homeStorage`,
+`statbusRepository`), `traefikPassthrough`
 (Traefik in front, with `proxy.serviceType: ClusterIP`), `egressProxy`.
 `commitShort` and `postgrestImage` are written by `sb k8s seal`.
 
@@ -138,9 +139,11 @@ and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'
    `valuesFiles`). These objects live in the tool's namespace: with
    namespace-only rights, the cluster administrator applies them. For Argo
    CD: [`ops/k8s/argocd-site.yaml`](../ops/k8s/argocd-site.yaml) (the
-   Application, with the repository credentials and host key it names). It deploys the upgrader pod and db; the first upgrader
-   pod runs `sb migrate up` and `sb users create` on the empty database,
-   as `sb install` does on a server, then the site answers.
+   Application, with the repository credentials and host key it names). It deploys the `statbus-upgrader` pod and db; the
+   pod's first start clones the site's version into `~/statbus`, fetches
+   its `./sb` and runs `./sb install` there, as `install.sh` does on a
+   server: the database at this version, users, services, then the
+   upgrader's unit. The site answers when it is done.
 
 5. Grant the upgrader: `./sb k8s grants --gitops argocd` (or `flux`)
    `-n <namespace>`. The grant is get and patch on the site's one GitOps
@@ -227,12 +230,12 @@ Verify it yourself (namespace `statbus`):
 
 ```sh
 # Allowed, through the proxy: prints a GitHub zen line.
-kubectl -n statbus exec deploy/upgrader -- curl -sS https://api.github.com/zen
+kubectl -n statbus exec deploy/statbus-upgrader -- curl -sS https://api.github.com/zen
 # Refused by the proxy (403 to CONNECT), and logged:
-kubectl -n statbus exec deploy/upgrader -- curl -sS -o /dev/null -w '%{http_code}\n' https://example.com/
+kubectl -n statbus exec deploy/statbus-upgrader -- curl -sS -o /dev/null -w '%{http_code}\n' https://example.com/
 kubectl -n statbus logs deploy/egress | grep 'refused'
 # No direct way out, bypassing the proxy: the connection is refused or times out.
-kubectl -n statbus exec deploy/upgrader -- curl -sS --noproxy '*' -m 10 https://example.com/
+kubectl -n statbus exec deploy/statbus-upgrader -- curl -sS --noproxy '*' -m 10 https://example.com/
 kubectl -n statbus exec deploy/app -- node -e 'require("net").connect({host:"example.com",port:443,timeout:8000}).on("connect",()=>{console.log("OPEN: not restricted");process.exit()}).on("error",e=>{console.log("blocked",e.code);process.exit()}).on("timeout",()=>{console.log("blocked, timeout");process.exit()})'
 ```
 
@@ -276,54 +279,53 @@ Our test boxes use Zot the same way (`ops/k8s/zot-up.sh`: on-demand sync of
 
 ## Upgrade
 
-The upgrader pod (Deployment `upgrader`, values `upgrader.*`) is where
-`sb` runs, as the host is on a server. It runs the db image of the site's
-version, mounts volume `db-data` (PostgreSQL's `pgdata/`, and
-`statbus-tmp/` as `/statbus/tmp`) and `db-snapshots` (at
-`$HOME/statbus-upgrade-snapshots`, as on a server), uses ServiceAccount
+The `statbus-upgrader` pod (values `upgrader.*`) is the site's host, as
+a server is ([design](design/k8s-host-pod.md)). Its home volume
+`upgrader-home` holds the checkout `~/statbus` and its `./sb`; it mounts
+`db-data` (PostgreSQL's `pgdata/`) and `db-snapshots` (at
+`~/statbus-upgrade-snapshots`, as on a server), uses ServiceAccount
 `statbus-upgrader` and the site repository's deploy key from Secret
-`statbus-site-deploy-key`. It runs `sb upgrade service`, the server's
-upgrader. Start an upgrade from the web UI, or with the same CLI as on a
-server, reached by `kubectl exec` instead of ssh:
+`statbus-site-deploy-key`. Its supervisor runs the upgrader's unit,
+`./sb upgrade service`, as systemd does on a server. Start an upgrade
+from the web UI, or with the same CLI as on a server, reached by
+`kubectl exec` instead of ssh:
 
 ```sh
-kubectl -n statbus exec deploy/upgrader -- sb upgrade apply <full commit SHA or tag>
+kubectl -n statbus exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb upgrade apply <full commit SHA or tag>'
+kubectl -n statbus exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb upgrader status'
 ```
 
-Every change of what runs is a commit to the site repository, applied by
-the GitOps tool: the values `running: {db, rest, app, worker, proxy}`
-(false runs no pod) and `commitShort`. The steps are the server
-upgrader's, with its names:
+The upgrade is the server's, step for step: the checkout moves to the
+new commit (its signature verified), its `./sb` comes from
+`statbus-sb:<commit>` and takes over, and the snapshot, migrations and
+rollback are the same code. What differs is how a change of what runs
+happens: every one is a commit to the site repository, applied by the
+GitOps tool, of the values `running: {db, rest, app, worker, proxy}`
+(false runs no pod) and, when the database starts at the new version,
+`commitShort` with the checkout's chart. A preflight first checks that
+every image of the version exists in the site's registry.
 
-1. Preflight: every image of the version exists and its chart can be
-   fetched (refuses otherwise, nothing changed).
-2. Maintenance page on, read-only window on.
-3. `services-off`: commit rest, app, worker off; `db-off`: commit db off.
-4. `snapshot`: copy `pgdata/` to the snapshot volume.
-5. Handover: commit the version and its chart, everything still off. This
-   replaces the upgrader pod with the new version's, which goes on.
-6. `db-up`, `migrate-up` (in the upgrader pod), `start-services`,
-   `health-check`, `maintenance-off` (and the read-only window lifted),
-   `complete`.
+Progress is the server's marker, `~/statbus/tmp/upgrade-in-progress.json`
+on the home volume. A restarted pod's supervisor starts the upgrader's
+unit, which finishes a recorded upgrade or rollback, so the exec may end
+early; `./sb upgrader logs` in the pod, or
+`kubectl -n statbus logs deploy/statbus-upgrader`, shows the rest.
 
-If a step after the snapshot fails, the upgrader rolls back: a commit puts
-the old version back with everything off (the newer upgrader stays in
-charge, value `upgraderVersion`), it restores `pgdata/`, commits
-everything on, turns maintenance off, and hands the upgrader back to the
-old version in a last commit.
-
-Progress is the server's marker, `/statbus/tmp/upgrade-in-progress.json`
-on the data volume. Every upgrader pod finishes a recorded upgrade or
-rollback when it starts, so the exec may end early;
-`kubectl -n statbus logs deploy/upgrader` shows the rest.
+The pod's own image is the frame (`statbus-upgrader:<upgrader.version>`),
+not the site's version, so an upgrade's commits leave it in place. A
+version whose chart names a newer frame replaces the pod when its chart
+is applied; the new pod resumes from the marker, as a server does after
+a reboot.
 
 ## Recovery by hand
 
-The upgrader's log names the step that failed; deleting the upgrader pod
-makes the next one resume from the marker. The snapshot is
-`pre-upgrade-active` on volume `db-snapshots`. Each step is a commit, so
-Git
-history of the site repository is the record of what ran when.
+The upgrader's log names the step that failed. `./sb install` in the
+pod's checkout repairs as on a server:
+`kubectl -n statbus exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb install'`.
+Deleting the pod also makes the next one resume from the marker. The
+snapshot is `pre-upgrade-active` on volume `db-snapshots`. Each change of
+what runs is a commit, so Git history of the site repository is the
+record of what ran when.
 
 A database pod that never becomes ready (for example `ImagePullBackOff`
 after a wrong `registry` value) blocks the fix: the database is a
