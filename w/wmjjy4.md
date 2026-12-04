@@ -22,7 +22,7 @@ Partners like Morocco run a local Harbor and want limited or no internet. Harbor
 Same upgrade path on servers and Kubernetes; registry location and pull secret are site values; no partner-specific code. Fail clearly when the mirror lacks an image. Zot is a box prerequisite like Soft Serve, not part of the installer.
 
 ## Details
-Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader reaches GitHub. Level 2: nothing reaches GitHub; chart, release list and version files come from the registry (OCI chart per 3rpv14 Q5, release discovery from tags). Known gaps: preflight image check asks ghcr.io directly without credentials; PostgREST is from Docker Hub; HTTPS_PROXY pass-through to the upgrader (Q2 option b). Builds on c1b7dx.
+Level 1: images through Zot proxying ghcr.io and Docker Hub; only the upgrader reaches GitHub, directly or through HTTPS_PROXY (the chart's optional egress proxy or the site's own). Level 2 is tracked in 4adjhc. Builds on c1b7dx; the pod model changes with 0wf7wx.
 
 ## Depends on
 - c1b7dx
