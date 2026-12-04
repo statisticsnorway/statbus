@@ -14,7 +14,11 @@
 #
 # Tagged by its own version (STATBUS_UPGRADER_VERSION below), not by the
 # StatBus commit: it changes only when the frame changes, as a systemd unit
-# file does.
+# file does. The Images workflow builds it at every commit
+# (statbus-upgrader:<commit>) and publishes statbus-upgrader:<version> once,
+# from the first master commit at that version; a changed frame takes a new
+# version, and the chart's upgrader.version default follows it. A branch
+# runs its own frame with upgrader.version set to a commit.
 #
 # Local build:
 #   docker build -f cli/Dockerfile.upgrader -t statbus-upgrader:test ./cli
