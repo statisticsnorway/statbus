@@ -1,0 +1,37 @@
+---
+id: 0wf7wx
+title: "Upgrader pod as a small host: statbus-upgrader image + checkout volume"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzy"
+created: 2026-12-04
+updated: 2026-12-04
+---
+
+## Goal
+The Kubernetes upgrader pod mirrors the server host, and the db image is the same as on servers.
+
+## Purpose
+Owner decision 2026-12-04 (doc/design/k8s-host-pod.md, 3e7929170 + 715d7d799). Carrying the version in images made the db image differ from servers, blocked the server arcs on the branch (run 47206839999: master's workflows cannot build the branch's db image), gave the pod a different version-change path (the 2026-12-03 handover defects c998a0709, 4577fafda) and left sb install unable to stop the upgrader (PID 1).
+
+## Principle
+One pod, still called statbus-upgrader, standing in for the server host; one upgrade code path. The supervisor mirrors only what the upgrader relies on from systemd (restart, stop timeout, notify). sb install stops the upgrader through Host on both platforms. The image is tagged by its own version and changes only when the frame changes. No servers run while the owner travels; nothing builds before the owner's go.
+
+## Details
+Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, ca-certificates, a shell) runs ./sb upgrade service from a checkout volume at the server's path, with sb from statbus-sb:<commit>. Order (design note): 1 supervisor program + image with stop/start/status and unit tests; 2 Host for the pod: sb install stops and starts the upgrader through it; 3 chart: statbus-upgrader image + checkout volume, db image loses sb/migrations/dbseed/chart/rsync/ssh; 4 first install in the pod: clone, verify signature, fetch sb, ./sb install (replaces the bridge first-install step); 5 walk each gate by hand on one box, then counted runs. Level 2 later via a signed statbus-source:<commit> image (4adjhc). Branch state at handoff: feat/k8s-prototype 715d7d799 includes 3804651c0 (k8s sequence deleted), f398e90ee (wmjjy4 follow-ups), ec8361f4b (dead Docker wrappers), 164827d3a (Argo Unstick in await), none walked on a box yet.
+
+## Depends on
+
+## Acceptance
+- [ ] The db image built from the branch is the same image servers run (no sb, migrations, dbseed, chart, rsync or ssh added)
+- [ ] The upgrader pod runs the statbus-upgrader image; ./sb upgrade service runs as the supervisor's child from a checkout volume, with sb from statbus-sb:<commit>
+- [ ] ./sb install run in the pod stops the upgrader through the supervisor before repairing and starts it after, as it stops the systemd unit on a server
+- [ ] A first install on a fresh Kubernetes box needs no bridge step: clone, signature check, sb fetch, ./sb install
+- [ ] The six k8s gates, the UI gate and the level 1 air-gap gates pass on argo and flux with the new pod
+- [ ] The server ladder (smoke, lxd-fleet, all arcs) passes on the branch tip FROM the latest stable
+
+## Notes
