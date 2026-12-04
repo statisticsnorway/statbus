@@ -1,15 +1,20 @@
 ---
 id: 0wf7wx
 title: "Upgrader pod as a small host: statbus-upgrader image + checkout volume"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-04
 updated: 2026-12-04
+doing_since: "2026-12-04T18:21"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -38,3 +43,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 - [ ] Clean ship: nothing the replaced model needed remains in code, chart, workflows or docs: the bridge first-install step, the pod-specific version-change handover in service.go/runtime.go, the sb/migrations/dbseed/chart copies in postgres/Dockerfile and their images.yaml contexts, the hidden proto-upgrade command and cli/internal/protoupgrade; a grep for each finds only history
 
 ## Notes
+
+
+## History
+- 2026-12-04T18:21 todo -> doing/active (take)
