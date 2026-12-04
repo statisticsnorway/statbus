@@ -138,7 +138,7 @@ const parseAsJobStatus = {
 
 const getUploadPathForJob = (job: ImportJob): string => {
   const mode = job.import_definition?.mode;
-  if (!mode) return "/import/jobs";
+  if (!mode) return `/import/upload/${job.slug}`;
 
   switch (mode) {
     case "legal_unit":
@@ -148,8 +148,8 @@ const getUploadPathForJob = (job: ImportJob): string => {
     case "establishment_informal":
       return `/import/establishments-without-legal-unit/upload/${job.slug}`;
     default:
-      // For custom jobs, we don't have a specific upload page, link back to jobs list.
-      return `/import/jobs`;
+      // Every other mode (identifier correction, generic and custom jobs) uses the shared upload page.
+      return `/import/upload/${job.slug}`;
   }
 };
 
