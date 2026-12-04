@@ -133,6 +133,9 @@ upgrader:
   gitops: "$([ "${K8S_BOX_STACK:-$flavour}" = argo ] && echo argocd || echo flux)"
   siteURL: "https://$domain"
 EOF
+# A branch runs its own statbus-upgrader frame, tagged by commit
+# (cli/Dockerfile.upgrader); unset, the chart's default version.
+[ -z "${STATBUS_UPGRADER_VERSION:-}" ] || echo "  version: \"$STATBUS_UPGRADER_VERSION\"" >> "$repo/values-site.yaml"
 git -C "$repo" remote set-url origin "$push_url"
 git -C "$repo" add -A
 git -C "$repo" -c user.name=operator -c user.email=operator@statbus commit -q -m "StatBus $version" || true
