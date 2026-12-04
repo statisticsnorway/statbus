@@ -264,13 +264,12 @@ jobs:
       fail-fast: false
       matrix:
         service:
-          - {name: app, context: ./app, file: ./app/Dockerfile, contexts: ''}
-          - {name: worker, context: ./cli, file: ./cli/Dockerfile, contexts: ''}
-          # The db image carries sb, migrations/ and dbseed/ (task 3rpv14).
-          - {name: db, context: ./postgres, file: ./postgres/Dockerfile, contexts: "cli=./cli\nmigrations=./migrations\ndbseed=./dbseed\nchart=./helm/statbus"}
-          - {name: proxy, context: ./caddy, file: ./caddy/Dockerfile, contexts: ''}
+          - {name: app, context: ./app, file: ./app/Dockerfile}
+          - {name: worker, context: ./cli, file: ./cli/Dockerfile}
+          - {name: db, context: ./postgres, file: ./postgres/Dockerfile}
+          - {name: proxy, context: ./caddy, file: ./caddy/Dockerfile}
           # The chart's optional egress proxy (egress/, task wmjjy4).
-          - {name: egress, context: ./egress, file: ./egress/Dockerfile, contexts: ''}
+          - {name: egress, context: ./egress, file: ./egress/Dockerfile}
         platform:
           - {runner: ubuntu-24.04, arch: amd64}
           - {runner: ubuntu-24.04-arm, arch: arm64}
@@ -325,7 +324,6 @@ jobs:
         with:
           context: ${{ matrix.service.context }}
           file: ${{ matrix.service.file }}
-          build-contexts: ${{ matrix.service.contexts }}
           platforms: linux/${{ matrix.platform.arch }}
           push: true
           tags: |
