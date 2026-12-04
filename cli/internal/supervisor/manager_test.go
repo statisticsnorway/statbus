@@ -197,3 +197,20 @@ func TestBootStartsEnabled(t *testing.T) {
 	m.Boot()
 	waitActive(t, m, StateActive)
 }
+
+// Run's commands are the supervisor's own children: their status arrives
+// through Reap (as PID 1 reaps every child) and their output in the journal.
+func TestRunOneOffCommand(t *testing.T) {
+	m, _ := managerFixture(t, "ready-sleep")
+	if err := m.Run("first-start", t.TempDir(), []string{"GREETING=hello"}, "/bin/sh", "-c", "echo $GREETING; exit 0"); err != nil {
+		t.Fatal(err)
+	}
+	err := m.Run("first-start", t.TempDir(), nil, "/bin/sh", "-c", "echo failing; exit 3")
+	if err == nil || !strings.Contains(err.Error(), "3/FAILURE") {
+		t.Fatalf("exit 3: %v", err)
+	}
+	j := journalText(m)
+	if !strings.Contains(j, "first-start: hello") || !strings.Contains(j, "first-start: failing") {
+		t.Fatalf("journal:\n%s", j)
+	}
+}

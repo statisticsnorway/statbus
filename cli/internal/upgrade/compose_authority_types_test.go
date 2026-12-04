@@ -278,6 +278,7 @@ var authorityProcessWrappers = map[string]authorityProcessWrapperSpec{
 // gate separately validates at each wrapper's callers.
 var allowedDynamicProcessForwarders = map[string]approvedLaunch{
 	"internal/supervisor/service.go:spawn|os/exec":                                        {Count: 1, Reason: "the upgrader pod's supervisor (PID 1) runs a unit's ExecStart*/ExecStop* commands as written in the installed unit file, as systemd does on a server (0wf7wx)"},
+	"internal/supervisor/manager.go:Run|os/exec":                                          {Count: 1, Reason: "the upgrader pod's first start (cli/statbus-upgrader firststart.go) runs git clone, git checkout and the checkout's ./sb install as the supervisor's own children (0wf7wx)"},
 	"internal/livedbtest/fixture.go:run|os/exec":                                          {Count: 1, Reason: "the isolated live-database fixture forwards only its source-authored Git, Go, and pinned-sb setup commands through one output-capturing helper"},
 	"internal/upgrade/bundle.go:bundleCommandBody|upgrade.commandContext":                 {Count: 1, Reason: "bundleCommandBody forwards a reviewed bundle executable into commandContext while preserving section-specific arguments"},
 	"internal/upgrade/exec.go:RunCommandOutput|upgrade.runCommandOutput":                  {Count: 1, Reason: "RunCommandOutput forwards its public constant executable to the output-capturing runner"},
