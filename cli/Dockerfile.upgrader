@@ -1,0 +1,50 @@
+# The statbus-upgrader image: the frame of the Kubernetes upgrader pod, the
+# counterpart of a server host (doc/design/k8s-host-pod.md). It carries no
+# StatBus version. The pod's home volume holds the checkout (~/statbus) and
+# its ./sb, exactly as on a server; this image supplies what the server
+# host supplies around them:
+#   - the supervisor as PID 1, also linked as systemctl, journalctl and
+#     loginctl (cli/statbus-upgrader, cli/internal/supervisor);
+#   - the programs ./sb runs on the host: git and ssh (the checkout, the
+#     site repository, commit signatures), rsync (snapshots), curl (the
+#     installer), psql/pg_dump/pg_restore (the database over the network,
+#     DOCKER_PSQL=0), tar, zstd;
+#   - the user statbus, home /home/statbus, as the server's install user.
+#
+# Tagged by its own version (STATBUS_UPGRADER_VERSION below), not by the
+# StatBus commit: it changes only when the frame changes, as a systemd unit
+# file does.
+#
+# Local build:
+#   docker build -f cli/Dockerfile.upgrader -t statbus-upgrader:test ./cli
+
+FROM golang:1.25.5 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . ./
+RUN --mount=type=cache,id=go-build-upgrader,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /statbus-upgrader ./statbus-upgrader
+
+FROM ubuntu:24.04
+ARG postgresql_major=18
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl gnupg git openssh-client rsync tar zstd iproute2 \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL --retry 3 -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y --no-install-recommends postgresql-client-${postgresql_major} \
+    && rm -rf /var/lib/apt/lists/*
+
+# statbus is uid 1000 in every image version, so files on the home volume
+# keep one owner (the base image's ubuntu user, also 1000, goes).
+RUN userdel -r ubuntu && useradd -m -u 1000 -U -s /bin/bash statbus \
+    && install -d -o statbus -g statbus -m 0700 /run/statbus-upgrader
+
+COPY --from=build /statbus-upgrader /usr/local/bin/statbus-upgrader
+RUN for n in systemctl journalctl loginctl; do ln -s statbus-upgrader /usr/local/bin/$n; done
+
+ENV STATBUS_UPGRADER_VERSION=1
+USER statbus
+WORKDIR /home/statbus
+ENTRYPOINT ["/usr/local/bin/statbus-upgrader"]
