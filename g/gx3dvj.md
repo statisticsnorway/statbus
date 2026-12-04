@@ -47,6 +47,7 @@ Reproduction (tmp/journal.md): every rc lxd-fleet run is titled 'LXD Fork Fleet'
 check 1: TestLXDCoveredSubset_AppOnlyChangeDispatchesNothingAndNamesTheCoveringRun: an app/-only change leaves 0 uncovered, and each detail names the covering RC and its whole-fleet run. TestLXDCoveredSubset_SubsetRunAtAnEarlierRCCoversNothing. Live proof is due at the second RC after 7f27c23bd
 check 2: TestLXDCoveredSubset_PayloadChangeDispatchesEveryScenario (postgres/ change: all) and OwnScenarioChange (only that one); real repo at 7f27c23bd: 31 TO RUN, blocked by changed lxd-fleet.yaml
 check 3: TestLXDStableGate_AcceptsCoveredOnlyRunNamingTheCoveringRC, AcceptsSubsetRunPlusCoverage ('1 at this commit, 2 inherited'), RefusesScenarioWithNeitherPassNorCoverage ('1/3 scenarios have passed')
+landed 7f27c23 on master 2026-12-04: release: LXD fault fleet runs only scenarios covered-subset leaves uncovered…
 ## History
 - 2026-12-04T18:41 todo -> doing/active (take)
 - 2026-12-04T19:00 doing/active -> doing/review (review: chipmunk ticked the last own check)
