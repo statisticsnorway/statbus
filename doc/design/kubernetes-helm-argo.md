@@ -2,6 +2,8 @@
 
 Ticket: hug task `3rpv14`. Status: open questions, prepared for owner review. Nothing here is decided.
 
+**Pod model superseded (2026-12-04):** the upgrader pod as the db image of the site's version, its handover commit, `upgraderVersion` and the version content in the db image are replaced by the host-pod model in [k8s-host-pod.md](k8s-host-pod.md): a `statbus-upgrader` frame image with a supervisor, the checkout on a home volume, `sb` from `statbus-sb:<commit>`, and master's db image. The rest of this sheet is kept as the record of how the branch got there.
+
 Target: Ubuntu LTS, a Kubernetes distribution, open source Argo CD, and an official StatBus Helm chart. The operator points an Argo `Application` at the chart, supplies site values, and gets a working StatBus.
 
 ## Current state (2026-12-02 11:30, read this first)

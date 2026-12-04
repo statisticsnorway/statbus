@@ -175,6 +175,15 @@ plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
 7. One installer and platform selection (0c9xx0, below), then the server
    ladder at the frozen tip.
 
+Steps 1 to 5 are built on the branch (2026-12-04): `cli/internal/supervisor` and
+`cli/statbus-upgrader` (first start in `firststart.go`),
+`cli/internal/upgradermanager`, the chart's `statbus-upgrader`
+Deployment with PVC `upgrader-home`, the db pod reading its server files
+from the checkout as Compose mounts them, and `statbus-upgrader` in the
+Images workflow. The checkout volume is also where the upgrade marker
+lives (`~/statbus/tmp`), as on a server. Step 6 waits for the owner's go
+on a box.
+
 ## Clean ship
 
 The branch moves to this model completely. No compatibility path, flag or
