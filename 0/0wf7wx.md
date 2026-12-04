@@ -48,5 +48,6 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 Coordination: report to hibiscus (cross-swarm DM) when 0wf7wx milestones land and before anything goes to master. Bundle journal pattern issue filed by hibiscus as ap7ydw.
 
 
+2026-12-04 18:15 snail: local, unpushed commits: 99c5795b7 (Host collapse, A built before the owner answered), 5b8d42761 (proto-upgrade deleted), 63047774d (db image master's again, rsync --super). Gate fixes: compose authority inventory back to master's service.go sites plus supervisor spawn. Paused on the owner's A/B answer: chart checkout volume, first start in the pod, sb install in the pod. Known follow-up: the pod now runs ./sb config generate during upgrades (server parity); a version's new .env keys reach the other pods only after sb k8s seal.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
