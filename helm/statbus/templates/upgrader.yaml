@@ -1,25 +1,26 @@
-# The upgrader pod: the Kubernetes counterpart of the server host where sb
-# runs (owner decisions 2026-12-02, task 3rpv14). It runs the db image of a
-# version (sb, migrations, chart of that version) and is never switched
-# off: it anchors the data volume's node, and the db follows it there
-# (db.yaml affinity), so running.db=false strands nothing.
+# The statbus-upgrader pod: the Kubernetes counterpart of the server host
+# where StatBus is installed (doc/design/k8s-host-pod.md). Its image is the
+# frame (cli/Dockerfile.upgrader): the supervisor as PID 1, git, rsync,
+# psql, the user statbus. Its home volume holds what a server's home holds:
+# the checkout ~/statbus with its ./sb from statbus-sb:<commit>, and the
+# upgrader's unit. The pod's first start clones the site's version and runs
+# ./sb install (cli/statbus-upgrader/firststart.go); afterwards the
+# supervisor starts the enabled unit, as systemd does at a server's boot.
 #
-# Mounts, as on a server: the data volume at /var/lib/postgresql/data
-# (pgdata/ is PostgreSQL's), its statbus-tmp/ at /statbus/tmp (the upgrade
-# marker upgrade-in-progress.json), the snapshot volume at
-# $HOME/statbus-upgrade-snapshots.
+# Mounts, as on a server: the home volume at /home/statbus, the data volume
+# at /var/lib/postgresql/data (pgdata/ is PostgreSQL's), the snapshot
+# volume at ~/statbus-upgrade-snapshots. It is never switched off: it
+# anchors the volumes' node, and the db follows it there (db.yaml
+# affinity), reading the version's server files from the checkout.
 #
-# Its image follows commitShort, so the handover commit of an upgrade hands
-# over to the new version's upgrader, which resumes from the marker
-# (cli/internal/k8s upgrade.go). upgraderVersion pins it while the newer
-# upgrader leads a rollback. Strategy Recreate: two upgrader pods never run
-# at once.
-{{- with .Values.upgrader }}
-{{- if .enabled }}
+# Its image is the frame's version (upgrader.version), not the site's
+# commit, so an upgrade's commits leave the pod that performs them in
+# place. Strategy Recreate: two upgrader pods never run at once.
+{{- with include "statbus.upgrader" . | fromYaml }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: upgrader
+  name: statbus-upgrader
   labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
 spec:
   replicas: 1
@@ -30,71 +31,65 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 8 }}
     spec:
-      {{- include "statbus.podCommon" (dict "root" $ "name" "upgrader") | nindent 6 }}
+      {{- include "statbus.podCommon" (dict "root" $ "name" "upgrader" "fsGroup" 1000) | nindent 6 }}
       serviceAccountName: statbus-upgrader
-      initContainers:
-        # statbus-tmp/ beside pgdata/ on the data volume; the marker lives
-        # there so it survives every pod and is never part of a snapshot.
-        - name: statbus-tmp
-          image: {{ include "statbus.upgraderImage" $ }}
-          command: ["sh", "-c", "mkdir -p /data/statbus-tmp"]
-          volumeMounts:
-            - {name: data, mountPath: /data}
+      # The upgrader unit's TimeoutStopSec (15 min): the supervisor stops it
+      # as systemd does, so a step in progress ends before the pod does.
+      terminationGracePeriodSeconds: 960
       containers:
-        - name: upgrader
+        - name: statbus-upgrader
           image: {{ include "statbus.upgraderImage" $ }}
           imagePullPolicy: {{ include "statbus.pullPolicy" $ }}
-          # The image's project directory (sb finds it by .statbus). The
-          # site's .env, .env.credentials and .users.yml come from Secret
-          # statbus-project-files, so sb migrate up and sb users create run
-          # here as on a server.
-          workingDir: /statbus
-          command: ["sh", "-ec"]
-          args:
-            - |
-              cp /project-files/.env /project-files/.env.credentials /statbus/
-              # .env.config: sealed from 2026-12-03 on (the scheduled backup
-              # reads DEPLOYMENT_SLOT_CODE there); a site sealed before
-              # has none until its next sb k8s seal and apply.
-              [ -f /project-files/.env.config ] && cp /project-files/.env.config /statbus/
-              [ -f /project-files/.users.yml ] && cp /project-files/.users.yml /statbus/
-              exec sb upgrade service
           env:
-            # sb upgrade service drives the site repository and the cluster
-            # (cli/cmd/upgrade_k8s.go), not Docker under systemd.
+            # sb drives the site repository and the cluster
+            # (cli/cmd/upgrade_k8s.go), and manages its unit through the
+            # supervisor (cli/internal/upgradermanager).
             - {name: STATBUS_PLATFORM, value: kubernetes}
-            - {name: STATBUS_SITE_REPO, value: {{ required "upgrader.repo is required" .repo | quote }}}
-            - {name: STATBUS_GITOPS, value: {{ default "argocd" .gitops | quote }}}
-            # The registry the preflight checks the target's images in: the
-            # site's (a mirror such as Zot or Harbor), not sb's ghcr default.
+            # The first start: the StatBus source, and the site's sealed
+            # .env, .env.credentials, .env.config and .users.yml (Secret
+            # statbus-project-files), which seed the checkout once.
+            - {name: STATBUS_REPOSITORY, value: {{ .statbusRepository | quote }}}
+            - {name: STATBUS_PROJECT_FILES, value: /project-files}
+            - {name: STATBUS_SITE_REPO, value: {{ .repo | quote }}}
+            - {name: STATBUS_GITOPS, value: {{ .gitops | quote }}}
+            # The registry with statbus-sb:<commit> and the images the
+            # preflight checks: the site's (a mirror such as Zot or Harbor),
+            # not sb's ghcr default.
             - {name: STATBUS_REGISTRY, value: {{ $.Values.registry | quote }}}
-            - {name: SITE_URL, value: {{ required "upgrader.siteURL is required" .siteURL | quote }}}
+            - {name: SITE_URL, value: {{ .siteURL | quote }}}
             - name: GIT_SSH_COMMAND
               value: "ssh -i /git/identity -o UserKnownHostsFile=/git/known_hosts -o IdentitiesOnly=yes"
             - {name: HOME, value: /home/statbus}
+            - {name: USER, value: statbus}
             # sb reaches the database by its Service name (dbroute FromFile).
             - {name: DOCKER_PSQL, value: "0"}
             - {name: STATBUS_DB_HOST, value: db}
             - {name: STATBUS_DB_PORT, value: "5432"}
+            {{- if $.Values.imagePullSecrets }}
+            - {name: DOCKER_CONFIG, value: /registry-auth}
+            {{- end }}
             {{- if $.Values.registryCA }}
             - {name: SSL_CERT_DIR, value: "/etc/ssl/certs:/registry-ca"}
             {{- end }}
             {{- include "statbus.egressEnv" $ | nindent 12 }}
           volumeMounts:
+            - {name: home, mountPath: /home/statbus}
             - {name: data, mountPath: /var/lib/postgresql/data}
-            - {name: data, mountPath: /statbus/tmp, subPath: statbus-tmp}
             - {name: snapshots, mountPath: /home/statbus/statbus-upgrade-snapshots}
             - {name: git, mountPath: /git, readOnly: true}
             - {name: project-files, mountPath: /project-files, readOnly: true}
             {{- with $.Values.imagePullSecrets }}
             # The site registry's login (first imagePullSecret), as Docker's
-            # config file: the upgrader checks the target's images there.
-            - {name: registry-auth, mountPath: /home/statbus/.docker/config.json, subPath: .dockerconfigjson, readOnly: true}
+            # config file: sb fetches statbus-sb and checks the target's
+            # images there.
+            - {name: registry-auth, mountPath: /registry-auth, readOnly: true}
             {{- end }}
             {{- if $.Values.registryCA }}
             - {name: registry-ca, mountPath: /registry-ca, readOnly: true}
             {{- end }}
       volumes:
+        - name: home
+          persistentVolumeClaim: {claimName: upgrader-home}
         - name: data
           persistentVolumeClaim: {claimName: db-data}
         - name: snapshots
@@ -105,12 +100,13 @@ spec:
           secret: {secretName: statbus-project-files}
         {{- with $.Values.imagePullSecrets }}
         - name: registry-auth
-          secret: {secretName: {{ first . }}}
+          secret:
+            secretName: {{ first . }}
+            items: [{key: .dockerconfigjson, path: config.json}]
         {{- end }}
         {{- with $.Values.registryCA }}
         # The site registry's CA, trusted beside the system's (SSL_CERT_DIR).
         - name: registry-ca
           configMap: {name: {{ . }}}
         {{- end }}
-{{- end }}
 {{- end }}

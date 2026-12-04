@@ -8,7 +8,7 @@
 # The egress pod accepts connections only from this namespace.
 {{- $e := include "statbus.egress" . | fromYaml }}
 {{- if $e.enabled }}
-{{- if and (.Values.upgrader).enabled (empty $e.upgraderEgress) }}
+{{- if empty $e.upgraderEgress }}
 {{- fail "egressProxy.upgraderEgress is required with the upgrader: NetworkPolicy egress rules for the Kube API, site repository and registry" }}
 {{- end }}
 apiVersion: networking.k8s.io/v1
@@ -47,7 +47,6 @@ spec:
         - podSelector: {}
       ports:
         - {protocol: TCP, port: 8888}
-{{- if (.Values.upgrader).enabled }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -59,5 +58,4 @@ spec:
     matchLabels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 6 }}
   policyTypes: [Egress]
   egress: {{- toYaml $e.upgraderEgress | nindent 4 }}
-{{- end }}
 {{- end }}

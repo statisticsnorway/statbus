@@ -1,10 +1,12 @@
-# The site's two volumes (owner decision 2026-12-02 13:41). Plain claims,
-# not StatefulSet claim templates, so the upgrader pod can anchor them
-# before the db runs and while the db is switched off. Kept when the chart
-# is removed: data outlives every release.
+# The site's volumes (owner decision 2026-12-02 13:41). Plain claims, not
+# StatefulSet claim templates, so the upgrader pod can anchor them before
+# the db runs and while the db is switched off. Kept when the chart is
+# removed: data outlives every release.
 #
-# db-data: pgdata/ (PostgreSQL's PGDATA) and statbus-tmp/ (the upgrade
-#   marker, the upgrader's /statbus/tmp, as a server's <project>/tmp).
+# upgrader-home: the upgrader's home, as a server's /home/statbus: the
+#   checkout ~/statbus (its tmp/ holds the upgrade marker), the upgrader's
+#   unit, the site's configuration once seeded (doc/design/k8s-host-pod.md).
+# db-data: pgdata/ (PostgreSQL's PGDATA).
 # db-snapshots: only pre-upgrade snapshots, mounted by the upgrader where a
 #   server keeps them ($HOME/statbus-upgrade-snapshots); its own size, so a
 #   snapshot never shares a disk-full with data.
@@ -37,3 +39,18 @@ spec:
   storageClassName: {{ . }}
   {{- end }}
   resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).backupStorage }}}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: upgrader-home
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with (include "statbus.db" . | fromYaml).storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: {requests: {storage: {{ (include "statbus.upgrader" . | fromYaml).homeStorage }}}}
