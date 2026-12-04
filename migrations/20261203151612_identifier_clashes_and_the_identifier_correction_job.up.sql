@@ -841,6 +841,23 @@ $analyse_identifier_correction$;
 COMMENT ON PROCEDURE import.analyse_identifier_correction(integer, integer, text) IS
 'Analyses an identifier_correction job (public.import_mode) as a whole, as it may swap values between rows. Each row names its unit by every identifier it gives (each <code>_existing, and each <code> without one), all of which must name the same unit, of the row''s unit_type when given. A pair <code>_existing and <code> changes that identifier; under Empty clears an empty <code> removes it (the unit keeps one). The row needs notes. Across rows: one change per identifier of a unit, one unit per new value, and a value another unit holds only where that unit gives it up in the same job. A failing row gets its errors and action skip; a row that holds gets action use and its changes ([{code, type_id, existing, new}]).';
 
+CREATE FUNCTION public.identifier_change_text(code text, old_value text, new_value text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+AS $identifier_change_text$
+    SELECT CASE
+        WHEN identifier_change_text.old_value IS NULL
+            THEN format('%s %s added', identifier_change_text.code, identifier_change_text.new_value)
+        WHEN identifier_change_text.new_value IS NULL
+            THEN format('%s %s removed', identifier_change_text.code, identifier_change_text.old_value)
+        ELSE format('%s %s → %s', identifier_change_text.code, identifier_change_text.old_value, identifier_change_text.new_value)
+    END;
+$identifier_change_text$;
+
+COMMENT ON FUNCTION public.identifier_change_text(text, text, text) IS
+'How a unit''s notes (public.unit_notes) record a change of one of its identifiers: "tax_ident 1 → 2", "tax_ident 1 removed" or "tax_ident 2 added". The notes are the history of a unit''s identifiers; every way of changing one (the identifier correction job, public.external_ident_correct) writes this text.';
+
 CREATE PROCEDURE import.process_identifier_correction(IN p_job_id integer, IN p_batch_seq integer, IN p_step_code text)
 LANGUAGE plpgsql
 AS $process_identifier_correction$
@@ -885,8 +902,7 @@ BEGIN
                (array_agg(n.edit_by_user_id ORDER BY n.row_id DESC))[1] AS edit_by_user_id,
                max(n.edit_at) AS edit_at, (array_agg(n.edit_comment ORDER BY n.row_id DESC))[1] AS edit_comment
           FROM (SELECT c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment,
-                       string_agg(CASE WHEN c.new_value IS NULL THEN format('%s %s removed', c.code, c.existing)
-                                       ELSE format('%s %s → %s', c.code, c.existing, c.new_value) END,
+                       string_agg(public.identifier_change_text(c.code, c.existing, c.new_value),
                                   ', ' ORDER BY c.ordinality) || ': ' || min(c.notes) AS line
                   FROM ic_change AS c
                  GROUP BY c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment) AS n

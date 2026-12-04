@@ -868,7 +868,7 @@ export default function ImportJobDataPage() {
                             details={ruleExplanations[identCode]}
                           />
                         </p>
-                        {help && <IssueHelpButton help={help} />}
+                        {help && <IssueHelpButton help={help} message={message} />}
                         {canAccessAdminTools &&
                           identType?.id != null &&
                           typeof value === "string" &&
