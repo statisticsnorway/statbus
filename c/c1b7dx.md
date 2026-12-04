@@ -27,6 +27,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 ## Depends on
 - 3rpv14
 - 5y6670
+- 0wf7wx
 ## Acceptance
 - [ ] ~~sb upgrade service calls one apply interface with a Docker and a Git implementation~~ (not relevant: replaced by the check naming the Runtime jobs, snail, 2026-12-02)
 - [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
