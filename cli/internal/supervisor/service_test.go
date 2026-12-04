@@ -278,15 +278,15 @@ func TestStartLimit(t *testing.T) {
 	}
 }
 
-// A masked unit does not start, and a killed masked unit is not restarted:
-// what sb install relies on to take the upgrader down (mask --runtime, kill
-// SIGKILL, stop, reset-failed, unmask).
-func TestMaskKillStopUnmask(t *testing.T) {
+// A held unit does not start, and a killed held unit is not restarted:
+// what sb install relies on to take the upgrader down (hold, kill SIGKILL,
+// stop, reset-failed, release).
+func TestHoldKillStopRelease(t *testing.T) {
 	f := newFixture(t, "ready-sleep", "", func(u *Unit) { u.Restart = "always" })
 	if err := f.svc.Start(false); err != nil {
 		t.Fatal(err)
 	}
-	f.svc.SetMasked(true)
+	f.svc.SetHeld(true)
 	if err := f.svc.Kill(syscall.SIGKILL); err != nil {
 		t.Fatal(err)
 	}
@@ -294,12 +294,12 @@ func TestMaskKillStopUnmask(t *testing.T) {
 	if p.NRestarts != 0 || p.Result != ResultSignal {
 		t.Errorf("props %+v, want signal and no restart", p)
 	}
-	if err := f.svc.Start(false); !errors.Is(err, ErrMasked) {
-		t.Fatalf("start while masked: %v", err)
+	if err := f.svc.Start(false); !errors.Is(err, ErrHeld) {
+		t.Fatalf("start while held: %v", err)
 	}
 	f.svc.Stop(false)
 	f.svc.ResetFailed()
-	f.svc.SetMasked(false)
+	f.svc.SetHeld(false)
 	if err := f.svc.Start(false); err != nil {
 		t.Fatal(err)
 	}

@@ -57,10 +57,10 @@ func OpenJournal(p string, maxBytes int64, echo io.Writer) (*Journal, error) {
 	return &Journal{Path: p, MaxBytes: maxBytes, Echo: echo, f: f, size: st.Size()}, nil
 }
 
-// Supervisor logs a line of the supervisor about unit, as systemd's own
-// lines appear under "systemd" in the journal.
+// Supervisor logs a line of the supervisor itself about unit, under the
+// identifier statbus-upgrader.
 func (j *Journal) Supervisor(unit, msg string) {
-	j.write(Record{Time: time.Now(), Unit: unit, Identifier: "systemd", PID: os.Getpid(), Message: msg})
+	j.write(Record{Time: time.Now(), Unit: unit, Identifier: "statbus-upgrader", PID: os.Getpid(), Message: msg})
 }
 
 // Unit logs a line the unit's process pid wrote.
