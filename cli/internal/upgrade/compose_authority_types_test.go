@@ -84,7 +84,6 @@ var allowedProcessLaunches = map[string]approvedLaunch{
 	"internal/k8s/site.go:Seal|os/exec|sops":                                                          {Count: 1, Reason: "sb k8s seal encrypts each Secret for the site's age recipient (3rpv14)"},
 	"internal/k8s/site.go:decryptFile|os/exec|sops":                                                   {Count: 1, Reason: "sb k8s apply and seal decrypt a sealed Secret with the operator's age key (3rpv14)"},
 	"internal/k8s/runtime.go:runRsync|os/exec|rsync":                                                  {Count: 1, Reason: "GitRuntime.SnapshotData/RestoreData (the service's backup and rollback restore) copy pgdata/ in the upgrader pod while the db is switched off"},
-	"internal/protoupgrade/protoupgrade.go:git|os/exec|git":                                           {Count: 1, Reason: "PROTOTYPE sb proto-upgrade checks out the target and source on a server (3rpv14 task 5)"},
 	"internal/k8s/upgrade.go:clone|os/exec|git":                                                       {Count: 1, Reason: "the in-cluster upgrader clones the site repository (3rpv14)"},
 	"internal/k8s/upgrade.go:git|os/exec|git":                                                         {Count: 1, Reason: "the in-cluster upgrader commits the version and pushes to the site repository (3rpv14)"},
 	"cmd/db.go:downloadLogsCompanion|os/exec|ssh":                                                     {Count: 1, Reason: "downloadLogsCompanion streams the remote upgrade/install log companion as a tar.gz over SSH stdin (bash -s) so a restored copy can show the logs its ledger rows reference; read-only on the box, no remote temp file (STATBUS-456)"},
@@ -284,7 +283,6 @@ var authorityProcessWrappers = map[string]authorityProcessWrapperSpec{
 // exact internal forwarding edges which merely preserve an executable that the
 // gate separately validates at each wrapper's callers.
 var allowedDynamicProcessForwarders = map[string]approvedLaunch{
-	"internal/protoupgrade/protoupgrade.go:run|os/exec":                                   {Count: 1, Reason: "PROTOTYPE sb proto-upgrade forwards its source-authored docker compose, docker run and ./sb commands (3rpv14 task 5)"},
 	"internal/supervisor/service.go:spawn|os/exec":                                        {Count: 1, Reason: "the upgrader pod's supervisor (PID 1) runs a unit's ExecStart*/ExecStop* commands as written in the installed unit file, as systemd does on a server (0wf7wx)"},
 	"internal/livedbtest/fixture.go:run|os/exec":                                          {Count: 1, Reason: "the isolated live-database fixture forwards only its source-authored Git, Go, and pinned-sb setup commands through one output-capturing helper"},
 	"internal/upgrade/bundle.go:bundleCommandBody|upgrade.commandContext":                 {Count: 1, Reason: "bundleCommandBody forwards a reviewed bundle executable into commandContext while preserving section-specific arguments"},
