@@ -8,7 +8,7 @@ Related: [one-upgrader inventory](one-upgrader-inventory.md),
 ## Decision asked
 
 On Kubernetes, the upgrader pod stops being "the target version's image" and
-becomes a miniature of the server host: a small, stable supervisor image with a
+becomes a miniature of the server host: a small, stable image (`statbus-upgrader`) with a
 volume that holds a checkout of the site's version, exactly as `~/statbus` does
 on a server. The supervisor runs `sb upgrade service` the way systemd does, and
 an operator runs `./sb ...` in the pod the way they would over ssh.
@@ -37,7 +37,7 @@ One pod, still called the upgrader, standing in for the server host.
 
 | Server host | Upgrader pod |
 |---|---|
-| Ubuntu with systemd | a small supervisor image, the supervisor as PID 1 |
+| Ubuntu with systemd | the `statbus-upgrader` image, its supervisor as PID 1 |
 | `statbus-upgrader@statbus.service` runs `./sb upgrade service` | the supervisor runs `./sb upgrade service` as its child |
 | `~/statbus`, a git checkout of the site's version | a volume mounted at the same path, holding the same checkout |
 | `./sb` downloaded from `statbus-sb:<commit>` | the same |
@@ -64,7 +64,7 @@ one pod.
 It must be small and change rarely, because it is the one piece not upgraded
 by the checkout (as systemd is not upgraded by StatBus). Two candidates:
 
-- A tiny Go program in this repository (`statbus-host`), its own image,
+- A tiny Go program in this repository, in the `statbus-upgrader` image,
   released with StatBus but expected to change rarely. It runs the child,
   restarts it on exit, forwards SIGTERM, and offers `stop`, `start`, `status`
   on a local socket. `sb` calls it through Host as it calls systemctl.
@@ -77,9 +77,18 @@ nothing more.
 
 ### What the image carries
 
-The supervisor image: the supervisor, git, rsync, ca-certificates, a shell.
+The `statbus-upgrader` image: the supervisor, git, rsync, ca-certificates, a shell.
 No StatBus version content. The checkout volume holds the version; `sb` comes
 from `statbus-sb:<commit>` as on a server.
+
+### Names
+
+`statbus-upgrader` names the workload, its container and its image, matching
+the server's `statbus-upgrader@statbus.service`. On both, the name is the place
+the upgrader runs, not the upgrader's code: the unit file and the image are
+the stable frame, and the `./sb` they run comes from the checked-out version.
+The image is therefore tagged by its own version, not by the site's commit,
+and changes only when the frame changes, as a systemd unit file does.
 
 ## What becomes identical
 
@@ -108,7 +117,7 @@ These four are what Runtime and Host already abstract:
 A git checkout makes GitHub the release source again, which level 2 (registry
 only) excludes. To keep the model ready for it: publish each commit's source
 tree as a signed source image (`statbus-source:<commit>`) next to the service
-images. Where the site has no git access, the supervisor image extracts that
+images. Where the site has no git access, the `statbus-upgrader` image extracts that
 image into the checkout volume instead of `git checkout`; the volume holds the
 same files either way, and the signature check moves to the image signature.
 A standalone server can use the same path offline. This is not needed for
@@ -124,7 +133,7 @@ plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
 
 ## Cost
 
-- Rework of the pod model on the branch: the supervisor image and program,
+- Rework of the pod model on the branch: the `statbus-upgrader` image and its supervisor,
   the checkout volume in the chart, Host for the pod (stop, start, notify),
   and removal of the version content from the db image.
 - The upgrade logic proven on 2026-12-03 stays; its Kubernetes-only handover
@@ -138,7 +147,7 @@ plus `sb`), ReadWriteOnce, owned by the upgrader pod alone.
 1. Supervisor program and image, with its stop/start/status verbs and a unit
    test of restart and stop semantics.
 2. Host for the pod: `sb install` stops and starts the upgrader through it.
-3. Chart: the upgrader pod gets the supervisor image and the checkout volume;
+3. Chart: the upgrader pod gets the `statbus-upgrader` image and the checkout volume;
    the db image loses the version content.
 4. First install in the pod: clone, verify the signature, fetch `sb`, run
    `./sb install` (replaces the bridge first-install step).
