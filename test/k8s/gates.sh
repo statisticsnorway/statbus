@@ -30,7 +30,7 @@ psqlc() { kubectl -n statbus exec db-0 -- psql -U postgres -d "$appdb" -Atc "$1"
 # endstate: why the site is not in the clean, serving state a gate must leave ("" when it is).
 endstate() {
   local why=""
-  m=$(kubectl -n statbus exec deploy/upgrader -c upgrader -- cat /statbus/tmp/upgrade-in-progress.json 2>/dev/null | tr -d '\n' | cut -c1-200)
+  m=$(kubectl -n statbus exec deploy/statbus-upgrader -- cat /home/statbus/statbus/tmp/upgrade-in-progress.json 2>/dev/null | tr -d '\n' | cut -c1-200)
   [ -n "$m" ] && why="$why marker left: $m;"
   q=$(psqlc "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")
   [ -n "$q" ] && why="$why row scheduled: $q;"
@@ -66,9 +66,9 @@ if [ -n "${K8S_GATE_AIRGAP:-}" ]; then
 fi
 # clean <label>: put the site back to the clean state; every action is logged under <label>.
 clean() {
-  m=$(kubectl -n statbus exec deploy/upgrader -c upgrader -- cat /statbus/tmp/upgrade-in-progress.json 2>/dev/null | tr -d '\n' | cut -c1-200)
+  m=$(kubectl -n statbus exec deploy/statbus-upgrader -- cat /home/statbus/statbus/tmp/upgrade-in-progress.json 2>/dev/null | tr -d '\n' | cut -c1-200)
   [ -n "$m" ] && echo "  $1: cleared marker: $m" >> $sum
-  kubectl -n statbus exec deploy/upgrader -c upgrader -- rm -f /statbus/tmp/upgrade-in-progress.json
+  kubectl -n statbus exec deploy/statbus-upgrader -- rm -f /home/statbus/statbus/tmp/upgrade-in-progress.json
   [ -n "$(psqlc "select 1 from public.upgrade where state = 'scheduled'")" ] && echo "  $1: unscheduled $(psqlc "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")" >> $sum
   psqlc "update public.upgrade set state = 'available', scheduled_at = null where state = 'scheduled'" >/dev/null
   kubectl -n statbus get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}x{{end}}{{end}}' 2>/dev/null | grep -q x && { echo "  $1: removed the maintenance key" >> $sum; kubectl -n statbus patch cm statbus-maintenance --type merge -p '{"data":{"active":null}}' >/dev/null; }

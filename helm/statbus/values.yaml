@@ -52,13 +52,15 @@ proxy:
 # The upgrader writes these during an upgrade, one commit per step; a site
 # leaves them true. Absent means true.
 running: {db: true, rest: true, app: true, worker: true, proxy: true}
-# Set only by the upgrader while the newer version leads a rollback: the
-# upgrader pod's image version, instead of commitShort.
-upgraderVersion: ""
-# The upgrader pod (templates/upgrader.yaml): where sb runs, as on a
-# server's host. Needs Secret statbus-site-deploy-key (identity, known_hosts).
+# The statbus-upgrader pod (templates/upgrader.yaml): where StatBus is
+# installed and upgraded, as on a server's host. Needs Secret
+# statbus-site-deploy-key (identity, known_hosts).
 upgrader:
-  enabled: false
+  # The statbus-upgrader image's own version (cli/Dockerfile.upgrader
+  # STATBUS_UPGRADER_VERSION): the frame, not the StatBus version.
+  version: "1"
+  homeStorage: 5Gi              # the upgrader's home: the checkout and its sb
+  statbusRepository: https://github.com/statisticsnorway/statbus.git
   repo: ""                      # site repository URL the upgrader pushes to (ssh://...)
   gitops: argocd                # argocd or flux: which tool applies the site repository
   siteURL: ""                   # https://<SITE_DOMAIN>, for the maintenance page check
@@ -70,7 +72,7 @@ egressProxy:
   extraHosts: []                # more allowed hosts, e.g. acme-v02.api.letsencrypt.org or "*.example.org"
   # NetworkPolicy egress rules for what the upgrader reaches directly:
   # Kube API (kubectl get endpoints kubernetes -n default), the site
-  # repository and the registry. Required with upgrader.enabled.
+  # repository and the registry. Required with the egress proxy.
   upgraderEgress: []
   #  - to: [{ipBlock: {cidr: 10.0.0.1/32}}]
   #    ports: [{protocol: TCP, port: 6443}]

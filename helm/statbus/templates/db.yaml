@@ -26,10 +26,9 @@ spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "db") | nindent 6 }}
       # Compose stop_grace_period: 120s
       terminationGracePeriodSeconds: 120
-      {{- if (.Values.upgrader).enabled }}
       # The db follows the upgrader pod (upgrader.yaml), which holds the
-      # data volume's node and is never switched off: a ReadWriteOnce volume
-      # is mounted by both on that node, and db can be switched off and on
+      # volumes' node and is never switched off: a ReadWriteOnce volume is
+      # mounted by both on that node, and db can be switched off and on
       # without stranding the upgrader.
       affinity:
         podAffinity:
@@ -37,16 +36,31 @@ spec:
             - labelSelector:
                 matchLabels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 18 }}
               topologyKey: kubernetes.io/hostname
-      {{- end }}
       containers:
         - name: db
           image: {{ include "statbus.image" (dict "root" . "name" "db") }}
           imagePullPolicy: {{ include "statbus.pullPolicy" . }}
-          # Compose entrypoint override. db.memory is DB_MEM_LIMIT: sb
-          # derives the PostgreSQL memory settings from it (computeDbMemory,
-          # as `sb config generate` does on a server), then start-postgres.sh
-          # replaces the shell, so PostgreSQL stays the main process.
-          command: ["/bin/sh", "-c", "mem=$(sb db memory-env \"$DB_MEM_LIMIT\") && eval \"$mem\" && exec /usr/local/bin/start-postgres.sh"]
+          # Compose's mounts and entrypoint override
+          # (postgres/docker-compose.yml): the version's postgresql.conf,
+          # pg_hba.conf, init-db.sh and start-postgres.sh come from the
+          # checkout on the upgrader's home volume, so the image is the one
+          # Compose runs. The first start waits for the upgrader to clone
+          # the checkout and fetch its ./sb. db.memory is DB_MEM_LIMIT: the
+          # checkout's sb derives the PostgreSQL memory settings from it
+          # (computeDbMemory, as `sb config generate` does on a server),
+          # then start-postgres.sh replaces the shell, so PostgreSQL stays
+          # the main process.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              co=/home/statbus/statbus
+              until [ -x "$co/sb" ]; do echo "Waiting for the upgrader's checkout ($co/sb) ..."; sleep 5; done
+              mkdir -p /etc/postgresql
+              cp "$co/postgres/postgresql.conf" "$co/postgres/pg_hba.conf" /etc/postgresql/
+              cp "$co/postgres/init-db.sh" /docker-entrypoint-initdb.d/init-db.sh
+              mem=$("$co/sb" db memory-env "$DB_MEM_LIMIT")
+              eval "$mem"
+              exec "$co/postgres/start-postgres.sh"
           envFrom:
             - secretRef: {name: statbus-env-db}
           env:
@@ -71,11 +85,16 @@ spec:
             failureThreshold: 90
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: home, mountPath: /home/statbus, readOnly: true}
             - {name: shm, mountPath: /dev/shm}
       volumes:
         # PVC db-data (upgrader.yaml): a plain claim, not a claim template,
         # so the upgrader pod that anchors it exists before the db does.
         - name: data
           persistentVolumeClaim: {claimName: db-data}
+        # PVC upgrader-home (volumes.yaml): the checkout, read as Compose
+        # mounts it.
+        - name: home
+          persistentVolumeClaim: {claimName: upgrader-home, readOnly: true}
         - name: shm
           emptyDir: {medium: Memory, sizeLimit: {{ (include "statbus.db" . | fromYaml).shmSize }}}

@@ -32,7 +32,7 @@ read -r email password < <(awk '
     e && p && r=="admin_user" { print e, p; exit }' "$site/.users.yml")
 [ -n "${email:-}" ] || { echo "ui-schedule: no admin_user in $site/.users.yml" >&2; exit 1; }
 
-kubectl -n "$ns" exec deploy/upgrader -- sb upgrade register "$sha" >&2
+kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb upgrade register "$1"' sh "$sha" >&2
 
 jar=$(mktemp)
 trap 'rm -f "$jar"' EXIT

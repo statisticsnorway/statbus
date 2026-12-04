@@ -39,7 +39,7 @@ rules:
   # (proven on k3s v1.37: a named watch of app passes, of worker is refused).
   - apiGroups: [apps]
     resources: [deployments]
-    resourceNames: [app, worker, rest, proxy, upgrader]
+    resourceNames: [app, worker, rest, proxy]
     verbs: [watch]
   - apiGroups: [apps]
     resources: [statefulsets]

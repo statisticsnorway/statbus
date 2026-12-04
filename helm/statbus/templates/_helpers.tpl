@@ -26,6 +26,13 @@ for a site registry that needs them (L9: the registry is the site's). */ -}}
 securityContext:
   appArmorProfile: {type: {{ $profile }}}
   seccompProfile: {type: RuntimeDefault}
+{{- with .fsGroup }}
+  # The pod's volumes are writable by its user's group. Set once on a
+  # volume's root (OnRootMismatch), so files another pod owns there, such
+  # as pgdata/, keep their owner and mode.
+  fsGroup: {{ . }}
+  fsGroupChangePolicy: OnRootMismatch
+{{- end }}
 {{- with $v.imagePullSecrets }}
 imagePullSecrets:
 {{- range . }}
@@ -42,10 +49,20 @@ option A). Absent means on. */ -}}
 {{- if eq (toString (index $r .name)) "false" }}0{{ else }}1{{ end }}
 {{- end }}
 
-{{- /* The upgrader's image follows commitShort, except while a rollback is
-led by the newer upgrader (upgraderVersion, set and cleared by it). */ -}}
+{{- /* The upgrader's image is the frame's own version (upgrader.version),
+not the site's commit (doc/design/k8s-host-pod.md, Names). */ -}}
 {{- define "statbus.upgraderImage" -}}
-{{ default "ghcr.io/statisticsnorway" .Values.registry }}/statbus-db:{{ default (required "commitShort is required" .Values.commitShort) .Values.upgraderVersion }}
+{{ default "ghcr.io/statisticsnorway" .Values.registry }}/statbus-upgrader:{{ (include "statbus.upgrader" . | fromYaml).version }}
+{{- end }}
+
+{{- define "statbus.upgrader" -}}
+{{- $u := default dict .Values.upgrader -}}
+version: {{ default "1" $u.version | quote }}
+homeStorage: {{ default "5Gi" $u.homeStorage }}
+statbusRepository: {{ default "https://github.com/statisticsnorway/statbus.git" $u.statbusRepository | quote }}
+repo: {{ required "upgrader.repo is required" $u.repo | quote }}
+gitops: {{ default "argocd" $u.gitops | quote }}
+siteURL: {{ required "upgrader.siteURL is required" $u.siteURL | quote }}
 {{- end }}
 
 {{- define "statbus.labels" -}}
