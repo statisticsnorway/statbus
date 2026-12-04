@@ -37,7 +37,7 @@ Model: the statbus-upgrader image (a small Go supervisor as PID 1, git, rsync, c
 ## Depends on
 
 ## Acceptance
-- [ ] The db image built from the branch is the same image servers run (no sb, migrations, dbseed, chart, rsync or ssh added)
+- [x] The db image built from the branch is the same image servers run (no sb, migrations, dbseed, chart, rsync or ssh added)
 - [ ] The upgrader pod runs the statbus-upgrader image; ./sb upgrade service runs as the supervisor's child from a checkout volume, with sb from statbus-sb:<commit>
 - [ ] ./sb install run in the pod stops the upgrader through the supervisor before repairing and starts it after, as it stops the systemd unit on a server
 - [ ] A first install on a fresh Kubernetes box needs no bridge step: clone, signature check, sb fetch, ./sb install
@@ -61,6 +61,7 @@ Coordination: report to hibiscus (cross-swarm DM) when 0wf7wx milestones land an
 2026-12-04 18:15 snail: local, unpushed commits: 99c5795b7 (Host collapse, A built before the owner answered), 5b8d42761 (proto-upgrade deleted), 63047774d (db image master's again, rsync --super). Gate fixes: compose authority inventory back to master's service.go sites plus supervisor spawn. Paused on the owner's A/B answer: chart checkout volume, first start in the pod, sb install in the pod. Known follow-up: the pod now runs ./sb config generate during upgrades (server parity); a version's new .env keys reach the other pods only after sb k8s seal.
 Constraint (moved from Principle): no servers run while the owner travels; nothing builds before the owner's go.
 check 10: Owner answered in console 2026-12-04 18:28: B, by least surprise (a fake systemd looks like the real thing but is not); name like Upgrader or ManageUpgrader. Recorded in doc/design/k8s-host-pod.md (b2ad082f9); interface UpgraderManager.
+check 1: git diff --stat e6f8ad5d3 (merge-base with master) a32bfcc40 -- postgres/ is empty: postgres/Dockerfile, docker-compose.yml and start-postgres.sh are master's (63047774d, a32bfcc40); images.yaml has no db build-contexts. The db pod reads postgresql.conf, pg_hba.conf, init-db.sh, start-postgres.sh and sb from the checkout, as Compose mounts them (chart commit after 82c8d02ef).
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
