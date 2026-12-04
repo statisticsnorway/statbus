@@ -144,7 +144,7 @@ func TestProbeUpstreamGoesThroughTheEnvironmentProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	go func() {
 		for {
 			c, err := ln.Accept()
@@ -155,12 +155,12 @@ func TestProbeUpstreamGoesThroughTheEnvironmentProxy(t *testing.T) {
 			if err == nil {
 				asked = append(asked, req.Method+" "+req.Host)
 				if allow {
-					fmt.Fprint(c, "HTTP/1.1 200 Connection established\r\n\r\n")
+					_, _ = fmt.Fprint(c, "HTTP/1.1 200 Connection established\r\n\r\n")
 				} else {
-					fmt.Fprint(c, "HTTP/1.1 403 Access violation\r\n\r\n")
+					_, _ = fmt.Fprint(c, "HTTP/1.1 403 Access violation\r\n\r\n")
 				}
 			}
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	proxy, _ := url.Parse("http://" + ln.Addr().String())

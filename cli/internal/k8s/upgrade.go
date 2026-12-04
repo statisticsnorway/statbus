@@ -54,7 +54,7 @@ func (u *Upgrade) PGDataDir() string { return filepath.Join(u.DataDir, "pgdata")
 func (u *Upgrade) snapshotRoot() string { return upgrade.SnapshotRoot(u.Home) }
 
 func (u *Upgrade) logf(format string, a ...any) {
-	fmt.Fprintf(u.Log, time.Now().UTC().Format("15:04:05 ")+format+"\n", a...)
+	_, _ = fmt.Fprintf(u.Log, time.Now().UTC().Format("15:04:05 ")+format+"\n", a...)
 }
 
 // GitOps is the tool that applies the site repository (Argo CD or Flux).

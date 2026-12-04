@@ -91,14 +91,14 @@ func TestImageConfigDigestFollowsTheIndexToTheArchitecture(t *testing.T) {
 	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/manifests/bbbb2222"):
-			w.Write([]byte(`{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[
+			_, _ = w.Write([]byte(`{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[
 				{"digest":"sha256:amd","platform":{"os":"linux","architecture":"amd64"}},
 				{"digest":"sha256:att","platform":{"os":"unknown","architecture":"unknown"}},
 				{"digest":"sha256:arm","platform":{"os":"linux","architecture":"arm64"}}]}`))
 		case strings.HasSuffix(r.URL.Path, "/ghcr/x/proxy/manifests/sha256:amd"):
-			w.Write([]byte(`{"config":{"digest":"` + cfgAmd + `"}}`))
+			_, _ = w.Write([]byte(`{"config":{"digest":"` + cfgAmd + `"}}`))
 		case strings.HasSuffix(r.URL.Path, "/ghcr/x/proxy/manifests/sha256:arm"):
-			w.Write([]byte(`{"config":{"digest":"` + cfgArm + `"}}`))
+			_, _ = w.Write([]byte(`{"config":{"digest":"` + cfgArm + `"}}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

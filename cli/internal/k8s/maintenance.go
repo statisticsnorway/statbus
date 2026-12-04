@@ -47,7 +47,7 @@ func (m Maintenance) wait(want503 bool) error {
 	for {
 		resp, err := client.Get("https://" + host + "/")
 		if err == nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			if (resp.StatusCode == http.StatusServiceUnavailable) == want503 {
 				return nil
 			}

@@ -217,7 +217,7 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 			}
 			// Exempt from the read-only window, as the server's sessions.
 			if _, err := conn.Exec(ctx, "SET default_transaction_read_only = off"); err != nil {
-				conn.Close(ctx)
+				_ = conn.Close(ctx)
 				return nil, err
 			}
 			return conn, nil
