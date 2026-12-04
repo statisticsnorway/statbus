@@ -148,7 +148,7 @@ func TestOperationsSbUses(t *testing.T) {
 	if st := get(); st.Result != ResultSignal || !st.Held {
 		t.Fatalf("after kill: %+v", st)
 	}
-	if _, err := c.Do(Request{Op: OpStart, Unit: instance}); err == nil || !strings.Contains(err.Error(), "masked") {
+	if _, err := c.Do(Request{Op: OpStart, Unit: instance}); err == nil || !strings.Contains(err.Error(), "held") {
 		t.Fatalf("start while held: %v", err)
 	}
 	do(Request{Op: OpStop, Unit: instance})

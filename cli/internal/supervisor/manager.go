@@ -231,7 +231,7 @@ func (m *Manager) Hold(name string, on bool) error {
 	if err != nil {
 		return err
 	}
-	s.SetMasked(on)
+	s.SetHeld(on)
 	return nil
 }
 
@@ -311,7 +311,7 @@ func (m *Manager) State(name string) (State, error) {
 	path, _, _ := m.fragment(name)
 	return State{
 		Unit: name, LoadState: "loaded", ActiveState: p.ActiveState, SubState: p.SubState, Result: p.Result,
-		Enabled: m.enabled(name), Held: s.Masked(), MainPID: p.MainPID, NRestarts: p.NRestarts,
+		Enabled: m.enabled(name), Held: s.Held(), MainPID: p.MainPID, NRestarts: p.NRestarts,
 		ExecMainStatus: p.ExecMainStatus, UnitFile: path,
 	}, nil
 }
