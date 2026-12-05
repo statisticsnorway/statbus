@@ -77,6 +77,16 @@ Walk 2026-12-05 00:15-00:48, defects and their tests (each fails on the fix's pa
 (4) 05e9329ca rollback's source images follow the checkout: TestGitRuntimeRenderedServingImagesFollowTheCheckout (before: tmp/test-k8s-rendered-before.log). Walk: failed-migration fcaea2f3 -> dafebc0c restored data but ended ROLLBACK INCOMPLETE (mixed-era refusal); re-walk pending at 0bceb974.
 (5) 0bceb974f the pod's ./sb install prints its error: TestK8sInstallPrintsItsError (before: tmp/test-k8s-install-error-before.log).
 Gates on argo so far: happy-upgrade PASS, missing-images PASS, unsigned-target PASS (fcaea2f3).
+Stopped 2026-12-05 01:56 (internet window); both boxes deleted. Branch tip 50b70ee6a: Go Test 47461554377 green (rsync/helm tests fail rather than skip on GitHub Actions, so they ran), Images green.
+Walk results (all by hand on the host-pod model, logs tmp/k8s-walk-0wf7wx/, journal tmp/journal-k8s-walk.md):
+- first start from nothing: argo 0bceb974, a99ac04f; flux 2e01b47d: installed, unit active, backup, 200.
+- happy-upgrade: argo 42309749->fcaea2f3 PASS (run.sh); flux 2e01b47d->a99ac04f PASS (run.sh).
+- missing-images, unsigned-target: argo fcaea2f3 PASS (run.sh).
+- failed-migration a99ac04f->4cd3b9c2: PASS on argo and flux (rolled_back, data restored, maintenance off, 200).
+- killed-after-commit (pod deleted at 'Replacing ./sb with the'): argo 903ff377->50b70ee6 PASS.
+- killed-during-rollback (pod deleted at 'Restoring database from'): flux a99ac04f->4cd3b9c2 PASS.
+Defect 7 fixed: a99ac04ff per-service version (<svc>CommitShort; Recreate moves only started services, as compose up --no-deps), TestDatabaseRecreateRendersOnlyTheDatabaseAtTheTarget red before / green after.
+Not done (next): encode failed-migration and the two kill gates in test/k8s/run.sh for the host-pod model (watch_rollback_services and the kill points still name the old upgrader Deployment and 'Committed'/'Returning the site' lines); then all six gates on argo AND flux at one commit via gates.sh (gate-site.sh needs STATBUS_UPGRADER_VERSION and the -hostpod repo); UI gate and air-gap L1; k8s README results rows. Repair-install divergence noted on 0c9xx0.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
