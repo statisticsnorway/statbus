@@ -3715,10 +3715,7 @@ func (d *Service) Run(ctx context.Context) error {
 		// migration here shows on the maintenance page (Norway rc.02: 130 s of
 		// sql_saga UPDATE with a silent page). A fresh boot has no log: nil
 		// narrates to the journal only.
-		var bootMigrateLog *ProgressLog
-		if flag, ferr := ReadFlagFile(d.projDir); ferr == nil && flag != nil {
-			bootMigrateLog = AppendProgressLog(d.projDir, d.loadLogRelPath(ctx, int64(flag.ID)))
-		}
+		bootMigrateLog := d.openBootLog(ctx)
 		bootMigrateTail, bootMigrateErr := runMigrateFloorNarrated(d.projDir, MigrateUpTimeout, bootMigrateLog, "boot-migrate-up",
 			"migrate", "up", "--to", strconv.FormatInt(migrate.DaemonSchemaFloor, 10), "--verbose")
 		bootMigrateLog.Close()
