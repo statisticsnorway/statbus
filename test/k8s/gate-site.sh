@@ -1,10 +1,21 @@
 #!/bin/bash
-# Put a test box's site at version $2 for the gates (test/k8s/gates.sh):
-# check out a site dir at that commit, build its sb, reset the local copy of
-# the site repository to what the upgrader last pushed, then run
-# ops/k8s/site-up.sh. The box's credentials stay under tmp/ (ops/k8s-box.sh).
+# Put a test box's site at version $2 from nothing for the gates
+# (test/k8s/gates.sh), as the install-recovery harness gives each scenario a
+# fresh guest: remove the site from the cluster (its GitOps object and
+# namespace, with the volumes), check out a site dir at that commit and
+# build its sb, reset the local copy of the site repository to what the
+# upgrader last pushed, then run ops/k8s/site-up.sh. The statbus-upgrader
+# pod's first start installs StatBus at $2 on fresh volumes.
+#
+# From nothing, because a host-pod site cannot be put back to an earlier
+# version in place: its checkout on the upgrader's home volume is at the
+# version the last gate left, as a server's is.
 #
 #   test/k8s/gate-site.sh <flux|argo> <commit>
+#
+# The box's credentials stay under tmp/ (ops/k8s-box.sh). K8S_GATE_AIRGAP=1
+# installs behind the box's registry mirror with the node's outbound HTTP(S)
+# blocked (ops/k8s/zot-up.sh).
 {
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root"
@@ -23,37 +34,63 @@ argo)
     S=tmp/k8s-prototype/site-argo ;;
 *) echo "gate-site: flavour is flux or argo" >&2; exit 2 ;;
 esac
-R=$S-repo
-# The upgrader's egress reaches images only through the box's Zot mirror
-# (ops/k8s/zot-up.sh), which a recreated box does not have yet.
-if ! grep -q '^STATBUS_REGISTRY=' tmp/statbus-k8s-$fl/env; then
-    ops/k8s/zot-up.sh $fl
-    set -a; . tmp/statbus-k8s-$fl/env; set +a
+# The local copy of the site repository (site-up's STATBUS_K8S_SITE_REPO,
+# an absolute path: seal writes there from the site dir).
+R=$root/$S-repo-hostpod
+export STATBUS_K8S_SITE_REPO=$R
+# The statbus-upgrader frame of the same commit (cli/Dockerfile.upgrader).
+export STATBUS_UPGRADER_VERSION=${v:0:8}
+if [ -n "${K8S_GATE_AIRGAP:-}" ]; then
+    # Zot's own image comes from the internet, so the mirror first, then the
+    # block; the install below pulls only through the mirror.
+    if ! grep -q '^STATBUS_REGISTRY=' tmp/statbus-k8s-$fl/env; then
+        ops/k8s/zot-up.sh $fl
+        set -a
+        # shellcheck source=/dev/null
+        . tmp/statbus-k8s-$fl/env
+        set +a
+    fi
+    [ -n "${STATBUS_REGISTRY:-}" ] || { echo "gate-site: no Zot mirror (STATBUS_REGISTRY) for $fl" >&2; exit 1; }
+    ops/k8s/zot-up.sh $fl firewall on
 fi
-[ -n "${STATBUS_REGISTRY:-}" ] || { echo "gate-site: no Zot mirror (STATBUS_REGISTRY) for $fl" >&2; exit 1; }
-# Air-gap level 1 (K8S_GATE_AIRGAP, test/k8s/gates.sh): the node's own
-# outbound HTTP(S) is blocked before the site is installed, so a first
-# install on a fresh box also pulls only through the mirror. Zot's own image
-# is pulled above, before the block.
-[ -z "${K8S_GATE_AIRGAP:-}" ] || ops/k8s/zot-up.sh $fl firewall on
+
+# Remove the site: the GitOps object first, so nothing recreates what the
+# namespace deletion removes; the namespace takes the volumes with it.
+if [ "${K8S_BOX_STACK:-$fl}" = argo ]; then
+    kubectl -n argocd delete application statbus --ignore-not-found --wait=true >/dev/null
+else
+    kubectl -n flux-system delete helmrelease statbus --ignore-not-found --wait=true >/dev/null
+fi
+kubectl delete namespace statbus --ignore-not-found --wait=true --timeout=10m >/dev/null
+for _ in $(seq 60); do
+    [ -z "$(kubectl get pv -o jsonpath='{range .items[*]}{.spec.claimRef.namespace}{"\n"}{end}' | grep -x statbus)" ] && break
+    sleep 5
+done
+[ -z "$(kubectl get pv -o jsonpath='{range .items[*]}{.spec.claimRef.namespace}{"\n"}{end}' | grep -x statbus)" ] || { echo "gate-site: volumes of namespace statbus remain" >&2; exit 1; }
+
 git -C $S fetch -q origin "$v"; git -C $S checkout -q FETCH_HEAD; [ "$(git -C $S rev-parse HEAD)" = "$v" ]; (cd $S && ./dev.sh build-sb >/dev/null 2>&1)
 # The upgrader's own commits are on the site repository: start from them.
+# A recreated box has an empty site repository; the local copy of the box
+# before is moved aside (kept as evidence), and site-up starts a new one.
 export GIT_SSH_COMMAND="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
-if [ -d $R/.git ]; then git -C $R fetch -q origin && git -C $R reset -q --hard origin/main; else git clone -q "$STATBUS_SITE_PUSH_URL" $R; fi
+if git ls-remote --exit-code "$STATBUS_SITE_PUSH_URL" main >/dev/null 2>&1; then
+    if [ -d $R/.git ]; then git -C $R fetch -q origin && git -C $R reset -q --hard origin/main; else git clone -q "$STATBUS_SITE_PUSH_URL" $R; fi
+elif [ -d $R ]; then
+    mv "$R" "$R.$(date -u +%Y%m%dT%H%M%S)"
+fi
 unset GIT_SSH_COMMAND
 # The upgrader's Kube API egress (a site with egressProxy.upgraderEgress)
 # names the node's address, which changes when
 # the box is recreated: write the current one (kubectl get endpoints kubernetes).
 api=$(kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null)
 [ -n "$api" ] || { echo "gate-site: no Kube API endpoint" >&2; exit 1; }
-if grep -q '^  upgraderEgress:' $R/values-site.yaml; then
+if [ -f $R/values-site.yaml ] && grep -q '^  upgraderEgress:' $R/values-site.yaml; then
 sed -i.bak -E "s#^(    - to: \[\{ipBlock: \{cidr: )[0-9.]+(/32\}\}, \{ipBlock: \{cidr: 10\.43\.)#\1$api\2#" $R/values-site.yaml && rm -f $R/values-site.yaml.bak
 grep -q "cidr: $api/32" $R/values-site.yaml || { echo "gate-site: values-site.yaml has no Kube API egress for $api" >&2; exit 1; }
 fi
 ops/k8s/site-up.sh $fl $S "${v:0:8}"
-# site-up returns once the site answers, which an already serving site does
-# before the GitOps tool rolls out a changed chart: wait for every workload
-# to run this version's images from the site's registry and be ready.
+# site-up returns once the site answers: wait for every workload to run this
+# version's images from the site's registry and be ready.
 reg=ghcr.io; grep -q '^registry:' $R/values-site.yaml && reg=${STATBUS_REGISTRY%%/*}
 for _ in $(seq 90); do
     stale=$(kubectl -n statbus get deploy,sts -o jsonpath='{range .items[*]}{.metadata.name}={.spec.template.spec.containers[0].image} {.status.readyReplicas}/{.spec.replicas}{"\n"}{end}' | grep -E 'statbus-' | grep -vE "=$reg/[^ ]*:${v:0:8} " ; kubectl -n statbus get pods --no-headers | grep -v ' 1/1 ' || true)
