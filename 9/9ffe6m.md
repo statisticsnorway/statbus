@@ -27,6 +27,7 @@ On a server the upgrade runs ./sb config generate and compose recreates the serv
 
 ## Depends on
 
+- 0wf7wx
 ## Acceptance
 - [ ] A gate upgrade to a target that adds a .env key used by app shows the key in the app pod's environment after the upgrade, without sb k8s seal run by hand
 - [ ] A failed-migration rollback from that target leaves the app pod with the source's settings
