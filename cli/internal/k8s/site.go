@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
@@ -134,9 +135,73 @@ func sameJSON(a, b []byte) bool {
 }
 
 // SetCommitShort writes the version the site runs into values-site.yaml,
-// keeping every other line the site wrote.
+// keeping every other line the site wrote: every service at that version
+// (no service keeps a version of its own).
 func SetCommitShort(repo, commitShort string) error {
+	for _, svc := range versionedServices {
+		if err := RemoveValue(repo, serviceVersionKey(svc)); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
 	return SetValue(repo, "commitShort", commitShort)
+}
+
+// serviceVersionKey is the values-site.yaml key of a service's own version,
+// which the chart's statbus.image prefers to commitShort.
+func serviceVersionKey(svc string) string { return svc + "CommitShort" }
+
+// versionedServices are the services the upgrader switches whose image the
+// chart tags with the version (rest runs postgrestImage).
+var versionedServices = []string{"db", "app", "worker", "proxy"}
+
+// RecreateAt moves the site to version as Docker Compose recreates the
+// services it is told to start (`up --no-deps <services>`): commitShort
+// becomes version, the started services run it, and every other service the
+// upgrader switches keeps the version it ran (its own key) until it is
+// started at the site's version.
+func RecreateAt(repo, version string, started []string) error {
+	current, err := CommitShort(repo)
+	if err != nil {
+		return err
+	}
+	for _, svc := range versionedServices {
+		if slices.Contains(started, svc) {
+			if err := RemoveValue(repo, serviceVersionKey(svc)); err != nil {
+				return err
+			}
+			continue
+		}
+		own, err := ServiceCommitShort(repo, svc)
+		if err != nil {
+			return err
+		}
+		if own == current && own != version {
+			if err := SetValue(repo, serviceVersionKey(svc), own); err != nil {
+				return err
+			}
+		}
+		if own == version {
+			if err := RemoveValue(repo, serviceVersionKey(svc)); err != nil {
+				return err
+			}
+		}
+	}
+	return SetValue(repo, "commitShort", version)
+}
+
+// ServiceCommitShort is the version a service's workload runs: its own
+// key, else the site's commitShort (the chart's statbus.image).
+func ServiceCommitShort(repo, svc string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))
+	if err != nil {
+		return "", err
+	}
+	for _, l := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(l, serviceVersionKey(svc)+":"); ok {
+			return strings.Trim(strings.TrimSpace(v), `"'`), nil
+		}
+	}
+	return CommitShort(repo)
 }
 
 // SetValue sets a top-level scalar key of values-site.yaml, keeping every

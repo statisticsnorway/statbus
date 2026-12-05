@@ -1,11 +1,14 @@
 package k8s
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
 // Flux renders the chart with the site's values files only (the
@@ -48,4 +51,63 @@ upgrader:
 		}
 	}
 	t.Fatalf("the upgrader pod has no STATBUS_REGISTRY:\n%s", out)
+}
+
+// A recreating start moves only the services it starts, as Docker Compose's
+// `up --no-deps db` recreates the database container alone: the upgrade
+// starts the database at the target first, and app, worker and proxy keep
+// the source's version until they are started at the target. The chart
+// renders each service at its own version (<svc>CommitShort, else
+// commitShort). The box walk of 2026-12-05 moved every workload with the
+// database, so a rollback saw a stopped app at the target beside a source
+// proxy and refused the era as mixed.
+func TestDatabaseRecreateRendersOnlyTheDatabaseAtTheTarget(t *testing.T) {
+	if _, err := exec.LookPath("helm"); err != nil {
+		t.Skip("helm is not installed")
+	}
+	g, _, person := newGitRuntime(t)
+	ctx := context.Background()
+	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker", "db"}}); err != nil {
+		t.Fatal(err)
+	}
+	checkoutAt(t, g.ProjDir, "bbbb2222")
+	chart := filepath.Join(g.ProjDir, "helm", "statbus")
+	if err := os.RemoveAll(chart); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("cp", "-R", "../../../helm/statbus", chart).CombinedOutput(); err != nil {
+		t.Fatalf("copy the chart: %v %s", err, out)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"db"}, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	site := filepath.Join(t.TempDir(), "site.yaml")
+	if err := os.WriteFile(site, []byte(`postgrestImage: "postgrest/postgrest:v16.6"
+upgrader:
+  repo: "ssh://git.example.org/site.git"
+  siteURL: "https://statbus.example.org"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("helm", "template", "statbus", filepath.Join(person, "chart"),
+		"-f", filepath.Join(person, ValuesFile), "-f", site).CombinedOutput()
+	if err != nil {
+		t.Fatalf("helm template: %v\n%s", err, out)
+	}
+	got := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		ref, ok := strings.CutPrefix(strings.TrimSpace(line), "image: ghcr.io/statisticsnorway/statbus-")
+		if !ok {
+			continue
+		}
+		svc, tag, _ := strings.Cut(ref, ":")
+		got[svc] = tag
+	}
+	want := map[string]string{"db": "bbbb2222", "app": "aaaa1111", "worker": "aaaa1111", "proxy": "aaaa1111"}
+	for svc, tag := range want {
+		if got[svc] != tag {
+			t.Errorf("%s renders at %q, want %q (all: %v)", svc, got[svc], tag, got)
+		}
+	}
 }
