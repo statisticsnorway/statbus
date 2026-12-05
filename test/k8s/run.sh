@@ -46,8 +46,9 @@ pass() { say "PASS: $scenario ($flavour) $*"; exit 0; }
 
 running_version() { kubectl -n "$ns" get statefulset db -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://'; }
 db() { kubectl -n "$ns" exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_APP_DB=' "$site/.env" | cut -d= -f2)" -Atc "$1"; }
-# The site's certificate is from the box's test CA (ops/k8s/site-up.sh).
-site_code() { curl -s --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
+# The site's certificate is from the box's test CA (ops/k8s/site-up.sh);
+# --resolve reaches the box by its address whatever the local resolver does.
+site_code() { curl -s ${K8S_BOX_IP:+--resolve "$domain:443:$K8S_BOX_IP"} --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
 # The proxy shows maintenance while the key "active" exists, whatever its
 # value (an empty value still serves 503): print "active" when it does.
 maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}active{{end}}{{end}}' 2>/dev/null || true; }
