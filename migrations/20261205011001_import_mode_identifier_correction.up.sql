@@ -1,7 +1,7 @@
--- Migration 20261203151611: import mode identifier_correction (6xfw8b)
+-- Migration 20261205011001: import mode identifier_correction (6xfw8b)
 --
 -- Own migration because a new enum value cannot be used in the transaction
--- that adds it; 20261203151612 uses it.
+-- that adds it; 20261205011002 uses it.
 BEGIN;
 
 ALTER TYPE public.import_mode ADD VALUE IF NOT EXISTS 'identifier_correction';

@@ -1,5 +1,5 @@
--- Down Migration 20261203151611: PostgreSQL cannot drop an enum value, so
--- 'identifier_correction' stays; 20261203151612's down migration removes every use of it.
+-- Down Migration 20261205011001: PostgreSQL cannot drop an enum value, so
+-- 'identifier_correction' stays; 20261205011002's down migration removes every use of it.
 BEGIN;
 
 COMMENT ON TYPE public.import_mode IS

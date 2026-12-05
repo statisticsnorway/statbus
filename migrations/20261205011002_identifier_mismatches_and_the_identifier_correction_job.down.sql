@@ -1,4 +1,4 @@
--- Down Migration 20261203151612: identifier mismatches and the identifier correction job (6xfw8b)
+-- Down Migration 20261205011002: identifier mismatches and the identifier correction job (6xfw8b)
 BEGIN;
 
 DELETE FROM lifecycle_callbacks.registered_callback WHERE label = 'import_identifier_correction_data_columns';
