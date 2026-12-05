@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
 
     // The identifier mismatch file's columns depend on which identifier types differ in the job.
     let mismatchColumns: string[] | undefined;
-    if (filter === "identifier_mismatches") {
+    if (filter === "identifier_mismatch") {
       const header = await pgClient.query(
         "SELECT public.import_job_identifier_mismatch_columns($1) AS columns",
         [job.id]
@@ -244,7 +244,7 @@ export async function GET(request: NextRequest) {
           }
 
           await dataSheet.commit();
-          if (filter === "identifier_mismatches") {
+          if (filter === "identifier_mismatch") {
             // The mindset for filling in the mismatch file (lib/import-issue-help.ts), next to its data.
             const guideSheet = workbook.addWorksheet("What now");
             guideSheet.getColumn(1).width = 120;

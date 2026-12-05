@@ -29,7 +29,9 @@ export interface IssueChoice {
 
 const OPEN_PALETTE = "Open the command palette (**{palette}**)";
 const DOWNLOAD_MISMATCHES =
-  "On this job's page, click **Download** above the table, and under **Identifier mismatches** choose **Excel (.xlsx)** or **CSV**.";
+  "On this job's page, click **Download** above the table, and under **Identifier mismatch** choose **Excel (.xlsx)** or **CSV**.";
+const DOWNLOAD_CONFLICTS =
+  "On this job's page, click **Download** above the table, and under **Identifier conflict** choose **Excel (.xlsx)** or **CSV**.";
 const FILL_IN =
   "In the file, on each line write the right value in the identifier's empty column (for example **tax_ident**): the stored value when the file was wrong, the file's value when the stored one is wrong. When the stored value changes, write why in **notes**.";
 const CORRECT = `On this job's page, ${OPEN_PALETTE.toLowerCase()}, choose **Create job to correct identifiers**, and upload the file.`;
@@ -72,7 +74,11 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
     choices: [
       {
         when: "If the file mixes two units' identifiers",
-        steps: ["Correct the row in your file, so every identifier in it belongs to the same unit.", UPLOAD_CORRECTED],
+        steps: [
+          DOWNLOAD_CONFLICTS,
+          "Correct each row in the file, so every identifier in it belongs to the same unit.",
+          UPLOAD_CORRECTED,
+        ],
       },
       {
         when: "If a stored identifier is on the wrong unit, for one or a few units",
@@ -151,7 +157,7 @@ export function issueHelpFor(message: string): IssueHelp | null {
 }
 
 /**
- * The "What now" sheet of an Identifier mismatches Excel download: the mindset for filling it in. Each
+ * The "What now" sheet of an Identifier mismatch Excel download: the mindset for filling it in. Each
  * line of the file is a failed row and the one unit it found; the person decides, line by line, which
  * value is right, and writes it. That one value says whether the register, the failed row or both change.
  */

@@ -368,7 +368,7 @@ BEGIN
                 (SELECT eit.code || '_existing' FROM public.external_ident_type_enabled AS eit WHERE eit.shape = 'regular' ORDER BY eit.priority LIMIT 1),
                 (SELECT eit.code FROM public.external_ident_type_enabled AS eit WHERE eit.shape = 'regular' ORDER BY eit.priority LIMIT 1)
             USING ERRCODE = 'check_violation',
-                  HINT = 'Download the identifier mismatches of the failed job: that file has the pairs.';
+                  HINT = 'Download the Identifier mismatch file of the failed job: that file has the pairs.';
     END IF;
 
     DELETE FROM public.import_job_column WHERE job_id = p_job_id;
@@ -465,12 +465,12 @@ $identifier_unit_id$;
 COMMENT ON FUNCTION import.identifier_unit_id(public.external_ident) IS
 'The id of the unit an identifier belongs to, of the type import.identifier_unit_type gives.';
 
-CREATE FUNCTION public.import_job_identifier_mismatches(p_job_id integer)
-RETURNS TABLE (row_id integer, unit_type public.statistical_unit_type, unit_id integer, name text,
-               identifiers jsonb, mismatches jsonb)
+CREATE FUNCTION import.job_identifier_findings(p_job_id integer)
+RETURNS TABLE (row_id integer, code text, type_id integer, type_priority integer, value text,
+               held_by_type public.statistical_unit_type, held_by_id integer)
 LANGUAGE plpgsql
 STABLE
-AS $import_job_identifier_mismatches$
+AS $job_identifier_findings$
 DECLARE
     v_job public.import_job;
     v_given text;
@@ -486,11 +486,11 @@ BEGIN
 
     -- Each regular identifier a failed row gives: one SELECT per type whose column the data table has.
     SELECT string_agg(format($$
-        SELECT dt.row_id, %1$L::text AS code, %2$s::integer AS type_priority, %3$s::integer AS type_id,
+        SELECT dt.row_id, %1$L::text AS code, %2$s::integer AS type_id, %3$s::integer AS type_priority,
                dt.%4$I::text AS value
           FROM public.%5$I AS dt
          WHERE dt.state = 'error' AND NULLIF(dt.%4$I, '') IS NOT NULL$$,
-            eit.code /* %1$L */, eit.priority /* %2$s */, eit.id /* %3$s */,
+            eit.code /* %1$L */, eit.id /* %2$s */, eit.priority /* %3$s */,
             eit.code || '_raw' /* %4$I */, v_job.data_table_name /* %5$I */), ' UNION ALL ')
       INTO v_given
       FROM public.external_ident_type_enabled AS eit
@@ -503,47 +503,74 @@ BEGIN
     END IF;
 
     RETURN QUERY EXECUTE format($$
-        WITH given AS (%1$s),
-        resolved AS (
-            SELECT g.row_id, g.code, g.type_priority, g.type_id, g.value,
-                   import.identifier_unit_type(ei) AS held_by_type, import.identifier_unit_id(ei) AS held_by_id
-              FROM given AS g
-              LEFT JOIN public.external_ident AS ei
-                     ON ei.type_id = g.type_id AND ei.ident = g.value AND ei.shape = 'regular'
-        ),
-        -- The one unit the row's identifiers find. A row whose identifiers find two units is a conflict,
-        -- not a mismatch: it is not here.
-        found AS (
-            SELECT r.row_id, min(r.held_by_type::text)::public.statistical_unit_type AS unit_type, min(r.held_by_id) AS unit_id
-              FROM resolved AS r
-             WHERE r.held_by_id IS NOT NULL
-             GROUP BY r.row_id
-            HAVING count(DISTINCT (r.held_by_type, r.held_by_id)) = 1
-        ),
-        judged AS (
-            SELECT r.row_id, r.code, r.type_priority, r.value, f.unit_type, f.unit_id, stored.ident::text AS stored,
-                   -- A mismatch: a value that finds no unit, where the unit has another value of the type.
-                   r.held_by_id IS NULL AND stored.ident IS NOT NULL AND stored.ident::text <> r.value AS mismatch
-              FROM resolved AS r
-              JOIN found AS f ON f.row_id = r.row_id
-              LEFT JOIN public.external_ident AS stored
-                     ON stored.type_id = r.type_id AND stored.shape = 'regular'
-                    AND import.identifier_unit_type(stored) = f.unit_type
-                    AND import.identifier_unit_id(stored) = f.unit_id
-        )
-        SELECT j.row_id, j.unit_type, j.unit_id, import.unit_name(j.unit_type, j.unit_id),
-               COALESCE(jsonb_object_agg(j.code, j.value) FILTER (WHERE NOT j.mismatch), '{}'::jsonb),
-               jsonb_object_agg(j.code, jsonb_build_object('existing', j.stored, 'upload', j.value)) FILTER (WHERE j.mismatch)
-          FROM judged AS j
-         GROUP BY j.row_id, j.unit_type, j.unit_id
-        HAVING bool_or(j.mismatch)
-         ORDER BY j.row_id
+        SELECT g.row_id, g.code, g.type_id, g.type_priority, g.value,
+               import.identifier_unit_type(ei), import.identifier_unit_id(ei)
+          FROM (%1$s) AS g
+          LEFT JOIN public.external_ident AS ei
+                 ON ei.type_id = g.type_id AND ei.ident = g.value AND ei.shape = 'regular'
     $$, v_given /* %1$s */);
 END;
+$job_identifier_findings$;
+
+COMMENT ON FUNCTION import.job_identifier_findings(integer) IS
+'Each regular identifier a failed row of a job gives, and the unit that holds that value now (held_by_type, held_by_id; empty when none does). The building block of a failed job''s identifier problems, sorted the way its error messages name them: public.import_job_identifier_mismatches and public.import_job_identifier_conflicts. Read from the stored identifiers now, so a problem that is corrected is gone. An identifier_correction job has none.';
+
+CREATE FUNCTION public.import_job_identifier_mismatches(p_job_id integer)
+RETURNS TABLE (row_id integer, unit_type public.statistical_unit_type, unit_id integer, name text,
+               identifiers jsonb, mismatches jsonb)
+LANGUAGE sql
+STABLE
+AS $import_job_identifier_mismatches$
+    WITH finding AS (
+        SELECT * FROM import.job_identifier_findings(p_job_id)
+    ),
+    -- The one unit the row's identifiers find. A row whose identifiers find two units is an
+    -- Identifier conflict (public.import_job_identifier_conflicts), not a mismatch.
+    found AS (
+        SELECT f.row_id, min(f.held_by_type::text)::public.statistical_unit_type AS unit_type, min(f.held_by_id) AS unit_id
+          FROM finding AS f
+         WHERE f.held_by_id IS NOT NULL
+         GROUP BY f.row_id
+        HAVING count(DISTINCT (f.held_by_type, f.held_by_id)) = 1
+    ),
+    judged AS (
+        SELECT f.row_id, f.code, f.value, u.unit_type, u.unit_id, stored.ident::text AS stored,
+               -- A mismatch: a value that finds no unit, where the unit has another value of the type.
+               f.held_by_id IS NULL AND stored.ident IS NOT NULL AND stored.ident::text <> f.value AS mismatch
+          FROM finding AS f
+          JOIN found AS u ON u.row_id = f.row_id
+          LEFT JOIN public.external_ident AS stored
+                 ON stored.type_id = f.type_id AND stored.shape = 'regular'
+                AND import.identifier_unit_type(stored) = u.unit_type
+                AND import.identifier_unit_id(stored) = u.unit_id
+    )
+    SELECT j.row_id, j.unit_type, j.unit_id, import.unit_name(j.unit_type, j.unit_id),
+           COALESCE(jsonb_object_agg(j.code, j.value) FILTER (WHERE NOT j.mismatch), '{}'::jsonb),
+           jsonb_object_agg(j.code, jsonb_build_object('existing', j.stored, 'upload', j.value)) FILTER (WHERE j.mismatch)
+      FROM judged AS j
+     GROUP BY j.row_id, j.unit_type, j.unit_id
+    HAVING bool_or(j.mismatch)
+     ORDER BY j.row_id;
 $import_job_identifier_mismatches$;
 
 COMMENT ON FUNCTION public.import_job_identifier_mismatches(integer) IS
-'The failed rows of a job with an identifier mismatch, one line each: the row''s identifiers find one unit, and give another identifier a value that differs from the one stored on that unit. The line has the unit, the identifiers that agree with it (identifiers: {code: value}) and those that differ (mismatches: {code: {existing, upload}}). Other imports never change a stored identifier, so such a row stays failed until an identifier_correction job (public.import_mode) says which value is right. Read from the stored identifiers now, so a mismatch that is corrected is gone. A row whose identifiers find two units is a conflict, and one that finds none is new: neither is here.';
+'The failed rows of a job with an Identifier mismatch (the kind its error message leads with), one line each: the row''s identifiers find one unit, and give another identifier a value that differs from the one stored on that unit. The line has the unit, the identifiers that agree with it (identifiers: {code: value}) and those that differ (mismatches: {code: {existing, upload}}). Other imports never change a stored identifier, so such a row stays failed until an identifier_correction job (public.import_mode) says which value is right. Read from the stored identifiers now (import.job_identifier_findings), so a mismatch that is corrected is gone.';
+
+CREATE FUNCTION public.import_job_identifier_conflicts(p_job_id integer)
+RETURNS TABLE (row_id integer)
+LANGUAGE sql
+STABLE
+AS $import_job_identifier_conflicts$
+    SELECT f.row_id
+      FROM import.job_identifier_findings(p_job_id) AS f
+     WHERE f.held_by_id IS NOT NULL
+     GROUP BY f.row_id
+    HAVING count(DISTINCT (f.held_by_type, f.held_by_id)) > 1
+     ORDER BY f.row_id;
+$import_job_identifier_conflicts$;
+
+COMMENT ON FUNCTION public.import_job_identifier_conflicts(integer) IS
+'The failed rows of a job with an Identifier conflict (the kind its error message leads with): the row''s identifiers find different units, so it cannot say which unit it is about. Downloaded as they were uploaded, with their errors, apart from the other errors. Read from the stored identifiers now (import.job_identifier_findings): once the units are corrected, such a row may become a mismatch or no problem at all.';
 
 CREATE FUNCTION public.import_job_identifier_mismatch_columns(p_job_id integer)
 RETURNS text[]
@@ -612,7 +639,21 @@ AS $identifier_mismatch_count$
 $identifier_mismatch_count$;
 
 COMMENT ON FUNCTION public.identifier_mismatch_count(public.import_job) IS
-'How many of a job''s failed rows are identifier mismatches (public.import_job_identifier_mismatches), read as job.identifier_mismatch_count. Its other failed rows, error_count minus these, are fixed in their file and uploaded again; the mismatches are downloaded and settled by an identifier_correction job.';
+'How many of a job''s failed rows have an Identifier mismatch (public.import_job_identifier_mismatches), read as job.identifier_mismatch_count: the Identifier mismatch download, settled by an identifier_correction job.';
+
+CREATE FUNCTION public.identifier_conflict_count(job public.import_job)
+RETURNS integer
+LANGUAGE sql
+STABLE
+AS $identifier_conflict_count$
+    SELECT CASE WHEN job.state IN ('finished', 'waiting_for_review', 'approved', 'rejected', 'processing_data', 'stopped')
+                     AND job.error_count > 0
+                THEN (SELECT count(*)::integer FROM public.import_job_identifier_conflicts(job.id))
+                ELSE 0 END;
+$identifier_conflict_count$;
+
+COMMENT ON FUNCTION public.identifier_conflict_count(public.import_job) IS
+'How many of a job''s failed rows have an Identifier conflict (public.import_job_identifier_conflicts), read as job.identifier_conflict_count: the Identifier conflict download. The job''s Other errors are error_count minus these and its identifier mismatches.';
 
 -- ============================================================================
 -- The identifier_correction step and its definition (6xfw8b)
