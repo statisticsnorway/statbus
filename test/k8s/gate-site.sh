@@ -20,17 +20,17 @@
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root"
 fl=$1; v=$(git rev-parse "$2")
+# The box's environment (kubeconfig, SOPS, site repository, K8S_BOX_IP for
+# the site's name). set -a: the env lists the mirror (STATBUS_REGISTRY,
+# zot-up.sh) after its export lines, and site-up must see it.
+export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env
+case $fl in flux|argo) set -a; eval "$(ops/k8s-box.sh "$fl" env)" >/dev/null; set +a ;; esac
 case $fl in
 flux)
-    set -a; . tmp/statbus-k8s-flux/env; set +a
     S=tmp/k8s-prototype/site-flux-parrot
     [ -d $S ] || git clone -q "$root" $S
     for f in .env.config .env.credentials .users.yml; do [ -f tmp/k8s-prototype/site-flux/$f ] && cp tmp/k8s-prototype/site-flux/$f $S/; done ;;
 argo)
-    export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env
-    # set -a: the env file lists the mirror (STATBUS_REGISTRY, zot-up.sh) after
-    # its export lines, and site-up must see it to pull through the mirror.
-    set -a; eval "$(ops/k8s-box.sh argo env)" >/dev/null; set +a
     S=tmp/k8s-prototype/site-argo ;;
 *) echo "gate-site: flavour is flux or argo" >&2; exit 2 ;;
 esac
