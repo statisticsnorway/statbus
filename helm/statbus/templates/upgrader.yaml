@@ -55,8 +55,10 @@ spec:
             - {name: STATBUS_GITOPS, value: {{ .gitops | quote }}}
             # The registry with statbus-sb:<commit> and the images the
             # preflight checks: the site's (a mirror such as Zot or Harbor),
-            # not sb's ghcr default.
-            - {name: STATBUS_REGISTRY, value: {{ $.Values.registry | quote }}}
+            # not sb's ghcr default. A Flux HelmRelease with valuesFiles
+            # renders without the chart's values.yaml, so the default is
+            # here, as in the image helpers.
+            - {name: STATBUS_REGISTRY, value: {{ default "ghcr.io/statisticsnorway" $.Values.registry | quote }}}
             - {name: SITE_URL, value: {{ .siteURL | quote }}}
             - name: GIT_SSH_COMMAND
               value: "ssh -i /git/identity -o UserKnownHostsFile=/git/known_hosts -o IdentitiesOnly=yes"
