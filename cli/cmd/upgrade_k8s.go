@@ -56,35 +56,46 @@ func useKubernetesRuntime(d *upgrade.Service) (*k8s.Upgrade, error) {
 //     a stale read-only window is lifted, the serving services start, and
 //     the upgrader's unit is installed and enabled.
 //  3. The upgrader starts after the lock is released.
+//
+// The upgrader's own post-upgrade fixup (bypass, as runInstall defines it)
+// is the upgrader's child: as on a server it takes no lock and neither stops
+// nor starts the upgrader (acquireOrBypass, stopUpgraderForInstall), and the
+// unit is installed for the handover the parent makes by exiting 42.
 func runK8sInstall() error {
 	projDir, err := installProjectDir()
 	if err != nil {
 		return err
 	}
-	flag, err := upgrade.ReadFlagFile(projDir)
-	if err != nil {
-		return fmt.Errorf("read the upgrade marker: %w", err)
-	}
-	if flag != nil {
-		fmt.Printf("Repairing upgrade %d to %s (%s) ...\n", flag.ID, upgrade.ShortForDisplay(flag.CommitSHA), flag.Phase)
-		if err := runCrashRecovery(projDir, nil); err != nil {
-			return err
+	bypass := postUpgradeFixup || os.Getenv("STATBUS_POST_UPGRADE_FIXUP") == "1"
+	if !bypass {
+		flag, err := upgrade.ReadFlagFile(projDir)
+		if err != nil {
+			return fmt.Errorf("read the upgrade marker: %w", err)
+		}
+		if flag != nil {
+			fmt.Printf("Repairing upgrade %d to %s (%s) ...\n", flag.ID, upgrade.ShortForDisplay(flag.CommitSHA), flag.Phase)
+			if err := runCrashRecovery(projDir, nil); err != nil {
+				return err
+			}
 		}
 	}
 
-	lock, err := upgrade.AcquireLifecycleFlag(projDir, "operator:install")
+	release, err := acquireOrBypass(projDir, bypass, nil)
 	if err != nil {
 		return err
 	}
-	defer func() { upgrade.ReleaseInstallFlag(lock) }()
+	released := false
+	defer func() {
+		if !released {
+			release()
+		}
+	}()
 	instance := serviceInstance(projDir)
 	if instance == "" {
 		return fmt.Errorf("could not determine the upgrader's unit name (USER is unset)")
 	}
-	if upgraderUnitActive(instance) {
-		if err := stopUpgraderUnitAndWait(instance); err != nil {
-			return err
-		}
+	if _, err := stopUpgraderForInstall(bypass); err != nil {
+		return err
 	}
 	if !checkSignersDone(projDir) {
 		return fmt.Errorf("the checkout's HEAD does not verify against a trusted signer in .env.config (UPGRADE_TRUSTED_SIGNER_*); add the release signer on the workstation (./sb upgrade trust-key add <github-user>), then ./sb k8s seal and apply")
@@ -121,11 +132,15 @@ func runK8sInstall() error {
 		return fmt.Errorf("start the serving services: %w", err)
 	}
 	fmt.Println("Installing the upgrader ...")
-	if _, err := installUpgraderUnit(projDir, true, false); err != nil {
+	if _, err := installUpgraderUnit(projDir, true, bypass); err != nil {
 		return err
 	}
-	upgrade.ReleaseInstallFlag(lock)
-	lock = nil
+	release()
+	released = true
+	if bypass {
+		fmt.Println("Installed: the site runs this version; the upgrader hands over to it as it exits.")
+		return nil
+	}
 	if err := submitUpgraderAction(instance, "start", true); err != nil {
 		return err
 	}
