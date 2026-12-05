@@ -184,19 +184,25 @@ func (g *GitRuntime) resolveConfigDigest(ref string) (string, error) {
 }
 
 // SnapshotData copies pgdata/ (the data volume mounted in this pod) into
-// dest with rsync, the database stopped. pgdata/ belongs to postgres (uid
-// 999) and the pod runs as statbus (uid 1000), so rsync copies with
-// --super: the statbus-upgrader image gives its rsync the file
-// capabilities chown, dac_override and fowner (cli/Dockerfile.upgrader),
-// the pod's counterpart of the server's root helper container. Owners are
-// kept by number. It returns rsync's output with --stats.
+// dest with rsync, the database stopped, and leaves the copy owned by the
+// pod's user, u=rwX,go=rX, as the server's helper container leaves it
+// owned by the deploy user (upgrade exec.go rsyncShell): the upgrader then
+// writes its operator-configuration snapshot into it and prunes it.
+// pgdata/ belongs to postgres (uid 999) and the pod runs as statbus (uid
+// 1000), so rsync reads and chowns with --super: the statbus-upgrader image
+// gives its rsync the file capabilities chown, dac_override and fowner
+// (cli/Dockerfile.upgrader), the pod's counterpart of the server's root
+// helper container. It returns rsync's output with --stats.
 func (g *GitRuntime) SnapshotData(out io.Writer, dest, _ string) (string, error) {
-	return runRsync(out, 10*time.Minute, "-a", "--super", "--numeric-ids", "--delete", "--stats", g.PGDataDir()+"/", dest+"/")
+	owner := fmt.Sprintf("--chown=%d:%d", os.Getuid(), os.Getgid())
+	return runRsync(out, 10*time.Minute, "-a", "--super", owner, "--chmod=u=rwX,go=rX", "--delete", "--stats", g.PGDataDir()+"/", dest+"/")
 }
 
 // RestoreData makes pgdata/ equal to source with rsync, leaving out the
-// operator configuration snapshot, as postgres's files (--super, as
-// SnapshotData).
+// operator configuration snapshot (--super, as SnapshotData). The restored
+// files keep the snapshot's owner by number, as the server's restore
+// does; the db container, started as root, hands pgdata/ to postgres
+// (docker-entrypoint.sh) before PostgreSQL starts.
 func (g *GitRuntime) RestoreData(out io.Writer, source string) error {
 	_, err := runRsync(out, upgrade.RestoreDBTimeout, "-a", "--super", "--numeric-ids", "--delete", "--exclude=/"+upgrade.OperatorConfigSnapshotDir+"/", source+"/", g.PGDataDir()+"/")
 	return err
