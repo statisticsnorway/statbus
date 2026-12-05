@@ -29,6 +29,8 @@ Seen 2026-12-05 on the flux box 62.238.61.46 (cpx42, k3s), site from nothing at 
 
 ## Acceptance
 - [ ] A site from nothing whose db-0 is held not-ready past 2 min (simulated in a Go test of the k8s install's db start) installs without the upgrader container restarting
-- [ ] The task records db-0's boot as observed in 4 sites from nothing on a box, with the cause when one shows the timeout
+- [x] The task records db-0's boot as observed in 4 sites from nothing on a box, with the cause when one shows the timeout
 
 ## Notes
+
+check 2: 2026-12-05 17:14-17:31 on the boxes: 1 site from nothing on argo and 1 + 4 on flux at 45c2029e, all with 0 upgrader restarts; db-0 went not-ready to ready in 25-28 s each flux loop run (tmp/k8s-walk-0wf7wx/diag-loop-flux-{1..4}.pods.log, diag-firststart-*). The 16:53 timeout did not reproduce, so its cause is not observed; the only record is the previous container log tmp/k8s-walk-0wf7wx/flux-upgrader-restart-previous-1700.log (db-0 0/1 ready for 92 s inside the 2 min budget). Acceptance 1 (budget parity with the server's compose-up + 60 s health) stands on its own.
