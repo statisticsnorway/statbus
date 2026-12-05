@@ -70,6 +70,13 @@ Box walk 2026-12-05 00:01: upgrade a4fc6c08 -> a6939da8 rolled back (BACKUP_FAIL
 check 2: Box walk 2026-12-05 (argo, fresh namespace, 9c17cd14): pod PID 1 /usr/local/bin/statbus-upgrader as statbus; unit statbus-upgrader@statbus.service main process /home/statbus/statbus/sb upgrader run (Program /home/statbus/statbus/sb, the checkout on PVC upgrader-home); sb fetched from statbus-sb:<commit> by first start. Log tmp/k8s-walk-0wf7wx/site-up-9c17cd14.log
 check 4: Box walk 2026-12-05 00:10-00:12: fresh namespace and fresh site repository, site-up.sh at 9c17cd14 with no manual step: first start cloned, checked out, seeded config and the provided cert, fetched sb, ./sb install verified HEAD against the trusted signer (jhf) and installed; 'First start: installed.' in 2m23s, unit active, scheduled backup ran, site answers 200.
 check 11: Box walk 2026-12-05 00:22: ./sb install in the pod with the upgrader active printed 'Stopping the upgrader ... waiting for its main process to exit' / 'The upgrader has stopped.', supervisor journal Stopping/Stopped then Starting after install; unit active with a new main PID (2363). Log tmp/k8s-walk-0wf7wx/repair-install-2-active.log. The upgrader's own post-upgrade fixup install must not stop its parent: fixed in fcaea2f38 (deadlock seen in the walk), re-walk pending.
+Walk 2026-12-05 00:15-00:48, defects and their tests (each fails on the fix's parent, passes after; logs in tmp/):
+(1) a6939da81 first start seeds the provided cert: TestFirstStartInstallsOnce (before: tmp/test-firststart-cert-before.log).
+(2) 69e33425e snapshot owned by the pod user: TestSnapshotDataBelongsToTheUpgrader in 091d3fe94 (needs GNU rsync 3; before: tmp/test-k8s-snapshot-before.log).
+(3) fcaea2f38 post-upgrade fixup no longer stops its parent: TestK8sInstallBeginStopsTheUpgraderOnlyForTheOperator in b4b41808c (before: tmp/test-k8s-fixup-before.log). Walk: happy-upgrade 42309749 -> fcaea2f3 PASS.
+(4) 05e9329ca rollback's source images follow the checkout: TestGitRuntimeRenderedServingImagesFollowTheCheckout (before: tmp/test-k8s-rendered-before.log). Walk: failed-migration fcaea2f3 -> dafebc0c restored data but ended ROLLBACK INCOMPLETE (mixed-era refusal); re-walk pending at 0bceb974.
+(5) 0bceb974f the pod's ./sb install prints its error: TestK8sInstallPrintsItsError (before: tmp/test-k8s-install-error-before.log).
+Gates on argo so far: happy-upgrade PASS, missing-images PASS, unsigned-target PASS (fcaea2f3).
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
