@@ -17,9 +17,8 @@ import (
 // the registry with statbus-sb:<commit> from STATBUS_REGISTRY; the flux box
 // walk of 2026-12-05 rendered it empty and the first start stopped there.
 func TestChartRendersTheUpgraderRegistryWithoutTheChartValues(t *testing.T) {
-	if _, err := exec.LookPath("helm"); err != nil {
-		t.Skip("helm is not installed")
-	}
+	_, helmErr := exec.LookPath("helm")
+	needTool(t, helmErr == nil, "helm is not installed")
 	chart := filepath.Join(t.TempDir(), "statbus")
 	if out, err := exec.Command("cp", "-R", "../../../helm/statbus", chart).CombinedOutput(); err != nil {
 		t.Fatalf("copy the chart: %v %s", err, out)
@@ -62,9 +61,8 @@ upgrader:
 // database, so a rollback saw a stopped app at the target beside a source
 // proxy and refused the era as mixed.
 func TestDatabaseRecreateRendersOnlyTheDatabaseAtTheTarget(t *testing.T) {
-	if _, err := exec.LookPath("helm"); err != nil {
-		t.Skip("helm is not installed")
-	}
+	_, helmErr := exec.LookPath("helm")
+	needTool(t, helmErr == nil, "helm is not installed")
 	g, _, person := newGitRuntime(t)
 	ctx := context.Background()
 	if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"rest", "app", "worker", "db"}}); err != nil {
