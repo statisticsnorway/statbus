@@ -3,7 +3,7 @@ import type { Tables } from "@/lib/database.types";
 
 /**
  * Applies a finished identifier correction job to a job (public.import_job_apply_identifier_corrections):
- * a new job with that job's identifier error rows, its upload fixes written in. The job itself stays as it is.
+ * a new job with that job's identifier error rows, the right values written in. The job itself stays as it is.
  */
 export async function applyIdentifierCorrections(
   jobId: number,

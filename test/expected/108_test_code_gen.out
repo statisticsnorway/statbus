@@ -185,17 +185,16 @@ SELECT * FROM import_data_column_baseline;
       20 |          | cluster_root_legal_unit_id           | INTEGER                          | internal     | t           |               | f
       20 |          | derived_power_group_id               | INTEGER                          | internal     | t           |               | f
       23 |        1 | failed_row_raw                       | TEXT                             | source_input | t           |               | f
-      23 |        2 | fix_raw                              | TEXT                             | source_input | t           |               | f
-      23 |        3 | unit_type_raw                        | TEXT                             | source_input | t           |               | f
-      23 |        4 | name_raw                             | TEXT                             | source_input | t           |               | f
-      23 |        5 | notes_raw                            | TEXT                             | source_input | t           |               | f
-      23 |        6 | unit_type                            | TEXT                             | internal     | t           |               | f
-      23 |        7 | unit_id                              | INTEGER                          | internal     | t           |               | f
-      23 |        8 | changes                              | JSONB                            | internal     | t           |               | f
-      23 |        9 | operation                            | public.import_row_operation_type | internal     | t           |               | f
-      23 |       10 | action                               | public.import_row_action_type    | internal     | t           |               | f
-      23 |       11 | valid_from                           | DATE                             | internal     | t           |               | f
-      23 |       12 | valid_until                          | DATE                             | internal     | t           |               | f
+      23 |        2 | unit_type_raw                        | TEXT                             | source_input | t           |               | f
+      23 |        3 | name_raw                             | TEXT                             | source_input | t           |               | f
+      23 |        4 | notes_raw                            | TEXT                             | source_input | t           |               | f
+      23 |        5 | unit_type                            | TEXT                             | internal     | t           |               | f
+      23 |        6 | unit_id                              | INTEGER                          | internal     | t           |               | f
+      23 |        7 | changes                              | JSONB                            | internal     | t           |               | f
+      23 |        8 | operation                            | public.import_row_operation_type | internal     | t           |               | f
+      23 |        9 | action                               | public.import_row_action_type    | internal     | t           |               | f
+      23 |       10 | valid_from                           | DATE                             | internal     | t           |               | f
+      23 |       11 | valid_until                          | DATE                             | internal     | t           |               | f
       23 |      130 | tax_ident_existing_raw               | TEXT                             | source_input | t           |               | f
       23 |      131 | tax_ident_upload_raw                 | TEXT                             | source_input | t           |               | f
       23 |      132 | tax_ident_raw                        | TEXT                             | source_input | t           |               | f
@@ -205,7 +204,7 @@ SELECT * FROM import_data_column_baseline;
       23 |      190 | person_ident_existing_raw            | TEXT                             | source_input | t           |               | f
       23 |      191 | person_ident_upload_raw              | TEXT                             | source_input | t           |               | f
       23 |      192 | person_ident_raw                     | TEXT                             | source_input | t           |               | f
-(155 rows)
+(154 rows)
 
 \echo "Initial import_source_column state (default definitions):"
 "Initial import_source_column state (default definitions):"
@@ -477,10 +476,9 @@ SELECT * FROM import_source_column_baseline;
             10 |        3 | rel_type_code
             10 |        4 | percentage
             11 |        1 | failed_row
-            11 |        2 | fix
-            11 |        3 | unit_type
-            11 |        4 | name
-            11 |        5 | notes
+            11 |        2 | unit_type
+            11 |        3 | name
+            11 |        4 | notes
             11 |      130 | tax_ident_existing
             11 |      131 | tax_ident_upload
             11 |      132 | tax_ident
@@ -490,7 +488,7 @@ SELECT * FROM import_source_column_baseline;
             11 |      190 | person_ident_existing
             11 |      191 | person_ident_upload
             11 |      192 | person_ident
-(278 rows)
+(277 rows)
 
 \echo "Initial import_mapping state (default definitions):"
 "Initial import_mapping state (default definitions):"
@@ -772,7 +770,6 @@ SELECT * FROM import_mapping_baseline;
             10 | percentage                       |                   | percentage_raw                       | source_input               | f          | 
             10 | rel_type_code                    |                   | rel_type_code_raw                    | source_input               | f          | 
             11 | failed_row                       |                   | failed_row_raw                       | source_input               | f          | 
-            11 | fix                              |                   | fix_raw                              | source_input               | f          | 
             11 | name                             |                   |                                      |                            | t          | 
             11 | notes                            |                   | notes_raw                            | source_input               | f          | 
             11 | person_ident                     |                   | person_ident_raw                     | source_input               | f          | 
@@ -785,7 +782,7 @@ SELECT * FROM import_mapping_baseline;
             11 | tax_ident_existing               |                   | tax_ident_existing_raw               | source_input               | f          | 
             11 | tax_ident_upload                 |                   |                                      |                            | t          | 
             11 | unit_type                        |                   | unit_type_raw                        | source_input               | f          | 
-(288 rows)
+(287 rows)
 
 \echo "---"
 "---"
@@ -2203,7 +2200,6 @@ SELECT definition_id, column_name FROM import_source_column_baseline ORDER BY de
             10 | percentage
             10 | rel_type_code
             11 | failed_row
-            11 | fix
             11 | name
             11 | notes
             11 | person_ident
@@ -2216,7 +2212,7 @@ SELECT definition_id, column_name FROM import_source_column_baseline ORDER BY de
             11 | tax_ident_existing
             11 | tax_ident_upload
             11 | unit_type
-(278 rows)
+(277 rows)
 
 \echo "Current import_source_column content after reset (ordered by column_name for comparison):"
 "Current import_source_column content after reset (ordered by column_name for comparison):"
@@ -2481,7 +2477,6 @@ ORDER BY definition_id, column_name;
             10 | percentage
             10 | rel_type_code
             11 | failed_row
-            11 | fix
             11 | name
             11 | notes
             11 | stat_ident
@@ -2491,7 +2486,7 @@ ORDER BY definition_id, column_name;
             11 | tax_ident_existing
             11 | tax_ident_upload
             11 | unit_type
-(265 rows)
+(264 rows)
 
 \echo "Baseline import_mapping content (ordered by columns for comparison):"
 "Baseline import_mapping content (ordered by columns for comparison):"
@@ -2775,7 +2770,6 @@ ORDER BY definition_id, source_column_name, target_data_column_name;
             10 |                                  | valid_from_raw
             10 |                                  | valid_to_raw
             11 | failed_row                       | failed_row_raw
-            11 | fix                              | fix_raw
             11 | name                             | 
             11 | notes                            | notes_raw
             11 | person_ident                     | person_ident_raw
@@ -2788,7 +2782,7 @@ ORDER BY definition_id, source_column_name, target_data_column_name;
             11 | tax_ident_existing               | tax_ident_existing_raw
             11 | tax_ident_upload                 | 
             11 | unit_type                        | unit_type_raw
-(288 rows)
+(287 rows)
 
 \echo "Current import_mapping content after reset (ordered by columns for comparison):"
 "Current import_mapping content after reset (ordered by columns for comparison):"
@@ -3065,7 +3059,6 @@ ORDER BY m.definition_id, isc.column_name, idc.column_name;
             10 |                                  | valid_from_raw
             10 |                                  | valid_to_raw
             11 | failed_row                       | failed_row_raw
-            11 | fix                              | fix_raw
             11 | name                             | 
             11 | notes                            | notes_raw
             11 | stat_ident                       | stat_ident_raw
@@ -3075,6 +3068,6 @@ ORDER BY m.definition_id, isc.column_name, idc.column_name;
             11 | tax_ident_existing               | tax_ident_existing_raw
             11 | tax_ident_upload                 | 
             11 | unit_type                        | unit_type_raw
-(275 rows)
+(274 rows)
 
 ROLLBACK;

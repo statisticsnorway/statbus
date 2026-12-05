@@ -28,12 +28,12 @@ export interface IssueChoice {
 }
 
 const OPEN_PALETTE = "Open the command palette (**{palette}**)";
-const DOWNLOAD_CLASHES =
-  "On this job's page, click **Download** above the table, and under **Identifier clashes** choose **Excel (.xlsx)** or **CSV**.";
+const DOWNLOAD_MISMATCHES =
+  "On this job's page, click **Download** above the table, and under **Identifier mismatches** choose **Excel (.xlsx)** or **CSV**.";
 const FILL_IN =
-  "In the file, on each line choose **fix**: **existing** when the stored value is wrong, **upload** when the failed file was wrong. Write the right value in the identifier's column (for example **tax_ident**), and why in **notes**.";
+  "In the file, on each line write the right value in the identifier's empty column (for example **tax_ident**): the stored value when the file was wrong, the file's value when the stored one is wrong. When the stored value changes, write why in **notes**.";
 const CORRECT = `On this job's page, ${OPEN_PALETTE.toLowerCase()}, choose **Create job to correct identifiers**, and upload the file.`;
-const APPLY = "When the correction job has finished, click **Apply corrections to job …** on its page: a new job runs this job's rows that failed on an identifier again, with the upload fixes written in. This job stays as it is.";
+const APPLY = "When the correction job has finished, click **Apply corrections to job …** on its page: a new job runs this job's rows that failed on an identifier again, with the right values written in. This job stays as it is.";
 const RERUN_SAME = `Back on this job's page, ${OPEN_PALETTE.toLowerCase()} and choose **Clone identifier error rows…**: the rows that failed on an identifier run again.`;
 const ON_THE_UNIT = [
   "Open {units}, and click the pencil next to the identifier.",
@@ -58,8 +58,8 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
         steps: [...ON_THE_UNIT, RERUN_SAME],
       },
       {
-        when: "If the stored value is wrong, for many units",
-        steps: [DOWNLOAD_CLASHES, FILL_IN, CORRECT, APPLY],
+        when: "If there are many rows, whichever is wrong",
+        steps: [DOWNLOAD_MISMATCHES, FILL_IN, CORRECT, APPLY],
       },
     ],
   },
@@ -81,15 +81,6 @@ export const ISSUE_HELP: readonly IssueHelp[] = [
           ON_THE_UNIT[1],
           "When two units have each other's values, first remove the value from one unit, then give it to the other: a value is on one unit at a time.",
           RERUN_SAME,
-        ],
-      },
-      {
-        when: "If a stored identifier is on the wrong unit, for many units",
-        steps: [
-          DOWNLOAD_CLASHES,
-          `${FILL_IN} When two units have each other's values, correct both lines: they change together (a swap).`,
-          CORRECT,
-          APPLY,
         ],
       },
     ],
@@ -160,24 +151,26 @@ export function issueHelpFor(message: string): IssueHelp | null {
 }
 
 /**
- * The "What now" sheet of an Identifier clashes Excel download: the mindset for filling it in. Each
- * line of the file is a unit a failed row found; the person decides, line by line, which value is
- * wrong, the stored one (fix existing) or the failed file's (fix upload), before anything is changed.
+ * The "What now" sheet of an Identifier mismatches Excel download: the mindset for filling it in. Each
+ * line of the file is a failed row and the one unit it found; the person decides, line by line, which
+ * value is right, and writes it. That one value says whether the register, the failed row or both change.
  */
-export const IDENTIFIER_CLASH_FILE_GUIDE: readonly string[] = [
-  "What now: each line is a unit that a row of the failed job found. A row whose identifiers find two units has two lines.",
+export const IDENTIFIER_MISMATCH_FILE_GUIDE: readonly string[] = [
+  "What now: each line is a row of the failed job, and the unit its identifiers found. One identifier's value in the file differs from the one stored on that unit.",
   "",
-  "For each line, decide which value is right. Use what you know besides the file: the register, the unit's name, address and history.",
+  "For each line, decide which value is right, and write it in the empty identifier column. Use what you know besides the file: the register, the unit's name, address and history.",
   "  failed_row is the row of the failed job.",
-  "  fix: choose existing when the stored value is wrong, or upload when the failed file was wrong.",
   "  <code>_existing is the value stored on the unit now.",
   "  <code>_upload is the value the failed file gave.",
-  "  <code> starts as the stored value: write the right value here.",
-  "  notes: write why. With fix existing, it is kept in the unit's notes with the change.",
+  "  <code> is empty: write the right value here.",
+  "  notes: write why the stored value changes. It is kept in the unit's notes with the change.",
   "",
-  "fix existing changes the stored identifier. fix upload changes nothing stored: the right value goes into the failed row when the corrections are applied.",
-  "When two units have each other's values, keep both lines with fix existing: they change together (a swap).",
-  "Delete the lines you do not decide on now.",
+  "The right value is the one decision:",
+  "  the stored value: the failed file was wrong. Nothing stored changes.",
+  "  the file's value: the stored value was wrong. The unit's identifier changes, with your note.",
+  "  another value: both were wrong. The unit's identifier changes to it, with your note.",
+  "Either way, the right value goes into the failed row when the corrections are applied.",
+  "A line left empty is not decided: it changes nothing, and its row fails again.",
   "",
   "Upload the file to a job made with Create job to correct identifiers. When it has finished, click Apply corrections to job … on its page: a new job runs the rows that failed on an identifier again. The failed job stays as it is.",
   "",

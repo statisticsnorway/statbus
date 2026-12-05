@@ -257,11 +257,11 @@ export function CommandPalette() {
     });
 
   // --- Identifier correction (6xfw8b) ---
-  // A job of the identifier_correction definition, waiting for the corrected clash file; the upload
+  // A job of the identifier_correction definition, waiting for the filled-in mismatch file; the upload
   // page's Advanced offers Empty clears, which removes an identifier left empty. Made on a job with
-  // identifier clashes, it is made for that job (derived_from_job_id), so Apply corrections needs no pick.
+  // identifier mismatches, it is made for that job (derived_from_job_id), so Apply corrections needs no pick.
   const handleCreateIdentifierCorrectionJob = async () => {
-    const forJobId = importDownloadContext && importDownloadContext.identifierClashCount > 0
+    const forJobId = importDownloadContext && importDownloadContext.identifierMismatchCount > 0
       ? importDownloadContext.jobId : null;
     setOpen(false);
     resetPages();
@@ -287,8 +287,8 @@ export function CommandPalette() {
   };
 
   // Applies the finished correction job on this page to a job: a new job of that job's identifier
-  // error rows with the upload fixes written in (public.import_job_apply_identifier_corrections).
-  const [applyTargets, setApplyTargets] = useState<Array<{ id: number; slug: string; description: string | null; identifier_clash_count: number | null }>>([]);
+  // error rows with the right values written in (public.import_job_apply_identifier_corrections).
+  const [applyTargets, setApplyTargets] = useState<Array<{ id: number; slug: string; description: string | null; identifier_mismatch_count: number | null }>>([]);
   const handleApplyCorrections = async (targetJobId: number) => {
     if (!importDownloadContext) return;
     setOpen(false);
@@ -301,21 +301,21 @@ export function CommandPalette() {
       toast({ title: "Failed to apply corrections", description: e instanceof Error ? e.message : undefined, variant: "destructive" });
     }
   };
-  // Without a job it was made for, the person picks one of the jobs with identifier clashes.
+  // Without a job it was made for, the person picks one of the jobs with identifier mismatches.
   const handleShowApplyTargets = async () => {
     setSearch('');
     try {
       const client = await getBrowserRestClient();
       const { data, error } = await client
         .from("import_job")
-        .select("id, slug, description, identifier_clash_count")
+        .select("id, slug, description, identifier_mismatch_count")
         .eq("state", "finished")
         .gt("error_count", 0)
         .order("id", { ascending: false })
         .limit(50);
       if (error) throw error;
       const jobs = (data ?? []) as unknown as typeof applyTargets;
-      setApplyTargets(jobs.filter((j) => (j.identifier_clash_count ?? 0) > 0));
+      setApplyTargets(jobs.filter((j) => (j.identifier_mismatch_count ?? 0) > 0));
       setPages((prev) => [...prev, 'apply-corrections-job']);
     } catch {
       toast({ title: "Failed to load jobs", variant: "destructive" });
@@ -425,7 +425,7 @@ export function CommandPalette() {
     'create-job-review': 'Select review mode...',
     'create-job-empty-cells': 'What does an empty cell do?',
     'clone-job-review': 'Select review mode...',
-    'apply-corrections-job': 'Which job had the identifier clashes?',
+    'apply-corrections-job': 'Which job had the identifier mismatches?',
   };
 
   /** Render a breadcrumb heading with clickable segments that navigate back.
@@ -480,7 +480,7 @@ export function CommandPalette() {
           {!page && (
             <>
               {importDownloadContext && canImport && (() => {
-                const { totalRows, errorCount, identifierClashCount, mode, state, derivedFromJobId, derivedFromJobSlug } = importDownloadContext;
+                const { totalRows, errorCount, identifierMismatchCount, mode, state, derivedFromJobId, derivedFromJobSlug } = importDownloadContext;
                 const finishedCorrectionJob = mode === 'identifier_correction' && state === 'finished';
                 return (
                   <>
@@ -493,7 +493,7 @@ export function CommandPalette() {
                         <Download className="mr-2 h-4 w-4" />
                         <span>Download job {importDownloadContext.jobSlug}…</span>
                         <span className="ml-auto text-xs text-muted-foreground">
-                          {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{identifierClashCount > 0 ? `, ${identifierClashCount} identifier clashes` : ''}
+                          {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{identifierMismatchCount > 0 ? `, ${identifierMismatchCount} identifier mismatches` : ''}
                         </span>
                       </CommandItem>
                       {/* Typed at the top, a download is found without opening the Download page. */}
@@ -516,11 +516,11 @@ export function CommandPalette() {
                         <span>Clone settings and upload…</span>
                         <span className="ml-auto text-xs text-muted-foreground">runs the same rows again</span>
                       </CommandItem>
-                      {identifierClashCount > 0 && (
+                      {identifierMismatchCount > 0 && (
                         <CommandItem
                           onSelect={() => handleCloneJob('identifier_error_rows')}
                           value="Clone identifier error rows…"
-                          keywords={["clone", "copy", "identifier", "clash", "run again"]}
+                          keywords={["clone", "copy", "identifier", "mismatch", "run again"]}
                         >
                           <Copy className="mr-2 h-4 w-4" />
                           <span>Clone identifier error rows…</span>
@@ -559,11 +559,11 @@ export function CommandPalette() {
                     <CommandItem
                       onSelect={handleCreateIdentifierCorrectionJob}
                       value="Create job to correct identifiers"
-                      keywords={["identifier", "clash", "fix", "correction", "tax_ident", "stat_ident"]}
+                      keywords={["identifier", "mismatch", "correction", "tax_ident", "stat_ident"]}
                     >
                       <Plus className="mr-2 h-4 w-4" />
                       <span>Create job to correct identifiers</span>
-                      <span className="ml-auto text-xs text-muted-foreground">upload a job&apos;s identifier clash file</span>
+                      <span className="ml-auto text-xs text-muted-foreground">upload a job&apos;s identifier mismatch file</span>
                     </CommandItem>
                     <CommandItem
                       onSelect={handleShowCreateJob}
@@ -915,7 +915,7 @@ export function CommandPalette() {
                 <CommandItem key={j.id} value={`job ${j.slug} ${j.description ?? ''}`} onSelect={() => handleApplyCorrections(j.id)}>
                   <span>Job {j.slug}</span>
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {j.identifier_clash_count} identifier clashes{j.description ? ` · ${j.description}` : ''}
+                    {j.identifier_mismatch_count} identifier mismatches{j.description ? ` · ${j.description}` : ''}
                   </span>
                 </CommandItem>
               ))}

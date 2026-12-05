@@ -416,13 +416,14 @@ export function ImportJobUpload({
           <div className="mt-4">
             {correctsIdentifiers && (
               <p className="mb-3 text-sm text-gray-700" data-identifier-correction-hint="">
-                Upload the identifier clash file of a failed job (its Download, Identifier clashes). On
-                each line, choose fix: existing when the stored value is wrong (the identifier changes,
-                and the note is added to the unit&apos;s notes), or upload when the failed file was
-                wrong (nothing stored changes). Write the right value in the identifier column and
-                why in notes. To remove an identifier, leave its column empty and choose Empty clears
-                under Advanced. When this job has finished, click Apply corrections to job … on its
-                page: the failed job&apos;s rows that clashed run again in a new job.
+                Upload the identifier mismatch file of a failed job (its Download, Identifier
+                mismatches). On each line, write the right value in the empty identifier column: the
+                stored value when the failed file was wrong, the file&apos;s value when the stored one
+                is wrong. When the stored value changes, write why in notes: it is added to the
+                unit&apos;s notes. A line left empty changes nothing. To remove an identifier, leave its
+                column empty and choose Empty clears under Advanced. When this job has finished, click
+                Apply corrections to job … on its page: the failed job&apos;s rows run again in a new
+                job, with the right values written in.
               </p>
             )}
             {phase === "idle" && (

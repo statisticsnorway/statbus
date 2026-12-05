@@ -37,12 +37,12 @@ BEGIN
     IF to_regclass('pg_temp.ic_given') IS NOT NULL THEN DROP TABLE ic_given; END IF;
     CREATE TEMP TABLE ic_given (row_id integer, code text, type_id integer, type_priority integer,
                                 existing text, new_value text, held_by_type public.statistical_unit_type,
-                                held_by_id integer) ON COMMIT DROP;
+                                held_by_id integer, decided boolean NOT NULL DEFAULT false) ON COMMIT DROP;
     IF to_regclass('pg_temp.ic_error') IS NOT NULL THEN DROP TABLE ic_error; END IF;
     CREATE TEMP TABLE ic_error (row_id integer, key text, message text) ON COMMIT DROP;
     IF to_regclass('pg_temp.ic_row') IS NOT NULL THEN DROP TABLE ic_row; END IF;
     CREATE TEMP TABLE ic_row (row_id integer PRIMARY KEY, unit_type public.statistical_unit_type, unit_id integer,
-                              unit_type_raw text, notes text, file_idents jsonb, fix text, failed_row text) ON COMMIT DROP;
+                              unit_type_raw text, notes text, file_idents jsonb, failed_row text) ON COMMIT DROP;
 
     IF v_given IS NOT NULL THEN
         EXECUTE format($$
@@ -57,9 +57,8 @@ BEGIN
     END IF;
 
     EXECUTE format($$
-        INSERT INTO ic_row (row_id, unit_type_raw, notes, fix, failed_row)
-        SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, ''),
-               NULLIF(lower(btrim(dt.fix_raw)), ''), NULLIF(btrim(dt.failed_row_raw), '')
+        INSERT INTO ic_row (row_id, unit_type_raw, notes, failed_row)
+        SELECT dt.row_id, NULLIF(dt.unit_type_raw, ''), NULLIF(dt.notes_raw, ''), NULLIF(btrim(dt.failed_row_raw), '')
           FROM public.%1$I AS dt
     $$, v_job.data_table_name);
     -- The row's identifiers as the file gives them, for messages: <code>_existing and <code> columns by name.
@@ -73,17 +72,10 @@ BEGIN
              GROUP BY g.row_id) AS f
      WHERE r.row_id = f.row_id;
 
-    -- Each line says which is wrong: the stored identifier (existing) or the import file (upload).
+    -- A line of a mismatch file says which row of the failed job it is about: its right values go there.
     INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, 'fix',
-           CASE WHEN r.fix IS NULL
-                THEN 'Fix missing: choose existing (the stored identifier is wrong) or upload (the import file is wrong)'
-                ELSE format('Unknown fix %L: choose existing (the stored identifier is wrong) or upload (the import file is wrong)', r.fix) END
-      FROM ic_row AS r WHERE r.fix IS NULL OR r.fix NOT IN ('existing', 'upload');
-    -- An upload fix goes to a row of the failed job's upload: which one.
-    INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, 'failed_row', 'Failed row missing: an upload fix says which row of the failed job it corrects'
-      FROM ic_row AS r WHERE r.fix = 'upload' AND (r.failed_row IS NULL OR r.failed_row !~ '^[0-9]+$');
+    SELECT r.row_id, 'failed_row', format('Failed row not a number: %L is not a row of the failed job', r.failed_row)
+      FROM ic_row AS r WHERE r.failed_row !~ '^[0-9]+$';
 
     -- A value that names no unit.
     INSERT INTO ic_error (row_id, key, message)
@@ -128,30 +120,28 @@ BEGIN
       FROM ic_row AS r
      WHERE r.unit_id IS NOT NULL AND r.unit_type_raw IS NOT NULL AND r.unit_type_raw <> r.unit_type::text;
 
-    -- An existing fix changes at least one stored identifier (<code> differs from <code>_existing, which
-    -- the downloaded file starts it as) and says why; an upload fix gives the file's values. Each value
-    -- given is valid for its type; an empty one removes the identifier only under Empty clears.
+    -- The right value <code> of a pair <code>_existing and <code> is the line's one decision. Empty, it is
+    -- not decided, and that identifier stays as it is, in the register and in the failed row; under
+    -- Empty clears, empty is the decision that the unit has no such identifier.
+    UPDATE ic_given AS g SET decided = g.new_value IS NOT NULL OR v_clears WHERE g.existing IS NOT NULL;
+    -- A line without a failed row only changes the register: a right value that is the stored one does nothing.
     INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, COALESCE(first.code, 'fix'),
-           CASE WHEN first.code IS NULL
-                THEN 'No identifier change: give the stored value in <code>_existing and the right one in <code>'
-                ELSE format('No identifier change: %1$s is still the stored %2$L; write the right %1$s', first.code, first.existing) END
+    SELECT r.row_id, first.code,
+           format('No identifier change: %1$s is still the stored %2$L; write the right %1$s', first.code, first.existing)
       FROM ic_row AS r
-      LEFT JOIN LATERAL (SELECT g.code, g.existing FROM ic_given AS g
-                          WHERE g.row_id = r.row_id AND g.existing IS NOT NULL
-                          ORDER BY g.type_priority LIMIT 1) AS first ON true
-     WHERE r.fix = 'existing'
-       AND NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL
+      JOIN LATERAL (SELECT g.code, g.existing FROM ic_given AS g
+                     WHERE g.row_id = r.row_id AND g.decided
+                     ORDER BY g.type_priority LIMIT 1) AS first ON true
+     WHERE r.failed_row IS NULL
+       AND NOT EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.decided
                           AND g.new_value IS DISTINCT FROM g.existing);
+    -- A changed identifier says why: the note is kept on the unit with the change.
     INSERT INTO ic_error (row_id, key, message)
     SELECT r.row_id, 'notes', 'Note missing: write why the identifier changes; the note is kept on the unit'
-      FROM ic_row AS r WHERE r.fix = 'existing' AND r.notes IS NULL;
-    IF NOT v_clears THEN
-        INSERT INTO ic_error (row_id, key, message)
-        SELECT g.row_id, g.code,
-               format('New value missing: write the right %s, or choose Empty clears under Advanced to remove %s %L', g.code, g.code, g.existing)
-          FROM ic_given AS g WHERE g.existing IS NOT NULL AND g.new_value IS NULL;
-    END IF;
+      FROM ic_row AS r
+     WHERE r.notes IS NULL
+       AND EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.decided
+                      AND g.new_value IS DISTINCT FROM g.existing);
     INSERT INTO ic_error (row_id, key, message)
     SELECT g.row_id, g.code, public.external_ident_value_error(eit, g.new_value)
       FROM ic_given AS g JOIN public.external_ident_type AS eit ON eit.id = g.type_id
@@ -159,37 +149,38 @@ BEGIN
        AND public.external_ident_value_error(eit, g.new_value) IS NOT NULL;
     -- A unit keeps at least one identifier: removing its last ones would leave nothing to find it by.
     INSERT INTO ic_error (row_id, key, message)
-    SELECT r.row_id, (SELECT g.code FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL AND g.new_value IS NULL ORDER BY g.type_priority LIMIT 1),
+    SELECT r.row_id, (SELECT g.code FROM ic_given AS g WHERE g.row_id = r.row_id AND g.decided AND g.new_value IS NULL ORDER BY g.type_priority LIMIT 1),
            format('Last identifier: %s %L %s would have no identifier left; keep one', replace(r.unit_type::text, '_', ' '),
                   import.unit_name(r.unit_type, r.unit_id), public.get_external_idents(r.unit_type, r.unit_id))
       FROM ic_row AS r
-     WHERE r.unit_id IS NOT NULL AND r.fix = 'existing'
-       AND EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.existing IS NOT NULL AND g.new_value IS NULL)
+     WHERE r.unit_id IS NOT NULL
+       AND EXISTS (SELECT 1 FROM ic_given AS g WHERE g.row_id = r.row_id AND g.decided AND g.new_value IS NULL)
        AND NOT EXISTS (SELECT 1 FROM public.external_ident AS ei
                         WHERE import.identifier_unit_type(ei) = r.unit_type AND import.identifier_unit_id(ei) = r.unit_id
                           AND NOT EXISTS (SELECT 1 FROM ic_given AS g
                                            WHERE g.row_id = r.row_id AND g.type_id = ei.type_id
-                                             AND g.existing IS NOT NULL AND g.new_value IS NULL));
+                                             AND g.decided AND g.new_value IS NULL));
 
-    -- Across the rows that otherwise hold: one change per identifier of a unit, one unit per new value,
+    -- Across the rows that otherwise hold: one right value per identifier of a unit (rows about the same
+    -- unit, as a failed file has for each of its periods, may give the same one), one unit per new value,
     -- and a new value another unit holds only where that unit gives it up in this job (a swap). A row
     -- that fails may break another's swap, so this repeats until no row fails anew.
     LOOP
         WITH ok AS (
             SELECT g.*, r.unit_type, r.unit_id FROM ic_given AS g JOIN ic_row AS r ON r.row_id = g.row_id
-             WHERE g.existing IS NOT NULL AND g.new_value IS DISTINCT FROM g.existing
-               AND r.fix = 'existing' AND r.unit_id IS NOT NULL
+             WHERE g.decided AND g.new_value IS DISTINCT FROM g.existing
+               AND r.unit_id IS NOT NULL
                AND NOT EXISTS (SELECT 1 FROM ic_error AS e WHERE e.row_id = g.row_id)
         ), failing AS (
             SELECT o.row_id, o.code,
-                   format('Identifier changed twice: %s of %s %L %s is changed in more than one row: rows %s', o.code,
+                   format('Identifier changed twice: %s of %s %L %s is given different right values: rows %s', o.code,
                           replace(o.unit_type::text, '_', ' '), import.unit_name(o.unit_type, o.unit_id),
                           public.get_external_idents(o.unit_type, o.unit_id),
                           (SELECT string_agg(p.row_id::text, ', ' ORDER BY p.row_id) FROM ok AS p
                             WHERE p.type_id = o.type_id AND p.unit_type = o.unit_type AND p.unit_id = o.unit_id)) AS message
               FROM ok AS o
              WHERE EXISTS (SELECT 1 FROM ok AS p WHERE p.type_id = o.type_id AND p.unit_type = o.unit_type
-                              AND p.unit_id = o.unit_id AND p.row_id <> o.row_id)
+                              AND p.unit_id = o.unit_id AND p.new_value IS DISTINCT FROM o.new_value)
             UNION ALL
             SELECT o.row_id, o.code,
                    format('New value given twice: %s %L is given to more than one unit: rows %s', o.code, o.new_value,
@@ -198,7 +189,7 @@ BEGIN
               FROM ok AS o
              WHERE o.new_value IS NOT NULL
                AND EXISTS (SELECT 1 FROM ok AS p WHERE p.type_id = o.type_id AND p.new_value = o.new_value
-                              AND p.row_id <> o.row_id)
+                              AND (p.unit_type, p.unit_id) IS DISTINCT FROM (o.unit_type, o.unit_id))
             UNION ALL
             SELECT o.row_id, o.code,
                    format('Identifier taken: the file''s identifiers %s give %s %L, which belongs to %s %L %s; to move it, correct that unit in this file too',
@@ -223,14 +214,21 @@ BEGIN
         UPDATE public.%1$I AS dt SET
             unit_type = r.unit_type::text,
             unit_id = r.unit_id,
-            -- An existing fix: each stored identifier it changes. An upload fix: each value it gives the file.
+            -- Each right value decided: the register takes those that differ from the stored value
+            -- (import.process_identifier_correction), the failed row all of them (public.import_job_apply_identifier_corrections).
             changes = (SELECT jsonb_agg(jsonb_build_object('code', g.code, 'type_id', g.type_id,
                                                            'existing', g.existing, 'new', g.new_value)
                                         ORDER BY g.type_priority)
-                         FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.existing IS NOT NULL
-                          AND (r.fix = 'upload' OR g.new_value IS DISTINCT FROM g.existing)),
+                         FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.decided),
             operation = 'update',
-            action = CASE WHEN e.errors IS NULL THEN 'use' ELSE 'skip' END::public.import_row_action_type,
+            -- A line with no right value written is not decided: it changes nothing, and says so.
+            action = CASE WHEN e.errors IS NULL AND d.row_id IS NOT NULL THEN 'use' ELSE 'skip' END::public.import_row_action_type,
+            warnings = CASE WHEN e.errors IS NULL AND d.row_id IS NULL
+                            THEN COALESCE(dt.warnings, '{}'::jsonb) || jsonb_build_object(COALESCE(
+                                     (SELECT g.code FROM ic_given AS g WHERE g.row_id = dt.row_id AND g.existing IS NOT NULL
+                                       ORDER BY g.type_priority LIMIT 1), 'failed_row'),
+                                     'Not decided: no right value is written, so this line changes nothing')
+                            ELSE dt.warnings END,
             errors = COALESCE(dt.errors, '{}'::jsonb) || COALESCE(e.errors, '{}'::jsonb),
             state = CASE WHEN e.errors IS NULL THEN dt.state ELSE 'error' END::public.import_data_state,
             last_completed_priority = %2$L
@@ -238,6 +236,7 @@ BEGIN
           LEFT JOIN (SELECT e.row_id, jsonb_object_agg(e.key, e.message) AS errors
                        FROM (SELECT DISTINCT ON (row_id, key) row_id, key, message FROM ic_error ORDER BY row_id, key, message) AS e
                       GROUP BY e.row_id) AS e ON e.row_id = r.row_id
+          LEFT JOIN (SELECT DISTINCT g.row_id FROM ic_given AS g WHERE g.decided) AS d ON d.row_id = r.row_id
          WHERE dt.row_id = r.row_id
     $$, v_job.data_table_name /* %1$I */, v_step.priority /* %2$L */);
 END;

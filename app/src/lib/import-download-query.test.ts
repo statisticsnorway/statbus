@@ -7,38 +7,38 @@ const sourceColumns = [
 ];
 
 describe("buildImportDownloadQuery", () => {
-  it("gives the identifier clash file the clash columns only, one line per clash row", () => {
+  it("gives the identifier mismatch file its own columns only, one line per failed row", () => {
     const query = buildImportDownloadQuery({
-      filter: "identifier_clashes",
+      filter: "identifier_mismatches",
       jobId: 7,
       dataTable: "import_7_data",
       sourceColumns,
-      clashColumns: ["failed_row", "unit_type", "name", "stat_ident", "tax_ident_existing", "tax_ident_upload", "tax_ident", "notes"],
+      mismatchColumns: ["failed_row", "unit_type", "name", "stat_ident", "tax_ident_existing", "tax_ident_upload", "tax_ident", "notes"],
     });
     expect(query).toEqual({
       selectBody:
         `SELECT f.line->>'failed_row' AS "failed_row", f.line->>'unit_type' AS "unit_type", f.line->>'name' AS "name", ` +
         `f.line->>'stat_ident' AS "stat_ident", f.line->>'tax_ident_existing' AS "tax_ident_existing", ` +
         `f.line->>'tax_ident_upload' AS "tax_ident_upload", f.line->>'tax_ident' AS "tax_ident", f.line->>'notes' AS "notes" ` +
-        `FROM public.import_job_identifier_clash_file(7) AS f ORDER BY f.line_no`,
-      countSql: "SELECT COUNT(*)::int AS total FROM public.import_job_identifier_clash_file(7) AS f",
+        `FROM public.import_job_identifier_mismatch_file(7) AS f ORDER BY f.line_no`,
+      countSql: "SELECT COUNT(*)::int AS total FROM public.import_job_identifier_mismatch_file(7) AS f",
       prefixColumnCount: 0,
       referenceColumnNames: [],
-      filenameSuffix: "-identifier-clashes",
+      filenameSuffix: "-identifier-mismatches",
     });
   });
 
-  it("gives the error file the failed rows that are not identifier clashes", () => {
+  it("gives the error file the failed rows that are not identifier mismatches", () => {
     const query = buildImportDownloadQuery({ filter: "error", jobId: 7, dataTable: "import_7_data", sourceColumns });
     expect(query).toEqual({
       selectBody:
         `SELECT row_id, errors::text AS "errors", warnings::text AS "warnings", ` +
         `"stat_ident_raw" AS "stat_ident", "tax_ident_raw" AS "tax_ident", "name_raw" AS "name" ` +
         `FROM "import_7_data" WHERE state = 'error' AND row_id NOT IN ` +
-        `(SELECT c.row_id FROM public.import_job_identifier_clashes(7) AS c) ORDER BY row_id`,
+        `(SELECT m.row_id FROM public.import_job_identifier_mismatches(7) AS m) ORDER BY row_id`,
       countSql:
         `SELECT COUNT(*)::int AS total FROM "import_7_data" WHERE state = 'error' AND row_id NOT IN ` +
-        `(SELECT c.row_id FROM public.import_job_identifier_clashes(7) AS c)`,
+        `(SELECT m.row_id FROM public.import_job_identifier_mismatches(7) AS m)`,
       prefixColumnCount: 3,
       referenceColumnNames: ["stat_ident", "tax_ident", "name"],
       filenameSuffix: "-errors",

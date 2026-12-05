@@ -4,23 +4,23 @@ import type { ImportDownloadFilter } from "@/lib/import-download-query";
 export interface ImportJobDownloadCounts {
   totalRows: number;
   errorCount: number;
-  identifierClashCount: number;
+  identifierMismatchCount: number;
   warningCount: number;
   heldBackCount: number;
 }
 
-/** A job's download counts, from its row (public.import_job and its identifier_clash_count). */
+/** A job's download counts, from its row (public.import_job and its identifier_mismatch_count). */
 export function importJobDownloadCounts(job: {
   total_rows?: number | null;
   error_count?: number | null;
-  identifier_clash_count?: number | null;
+  identifier_mismatch_count?: number | null;
   warning_count?: number | null;
   held_back_warning_row_count?: number | null;
 }): ImportJobDownloadCounts {
   return {
     totalRows: job.total_rows ?? 0,
     errorCount: job.error_count ?? 0,
-    identifierClashCount: job.identifier_clash_count ?? 0,
+    identifierMismatchCount: job.identifier_mismatch_count ?? 0,
     warningCount: job.warning_count ?? 0,
     heldBackCount: job.held_back_warning_row_count ?? 0,
   };
@@ -34,18 +34,18 @@ export interface ImportJobDownloadSection {
 
 /**
  * A job's downloads, in the order its Download menu and the command palette list them (6xfw8b): the
- * failed rows apart from the identifier clashes (fixed in their file and uploaded again), the
- * identifier clashes (settled by an identifier correction job), warnings, held back, OK rows and all
+ * failed rows apart from the identifier mismatches (fixed in their file and uploaded again), the
+ * identifier mismatches (settled by an identifier correction job), warnings, held back, OK rows and all
  * rows. Only those with rows are offered.
  */
 export function importJobDownloadSections(counts: ImportJobDownloadCounts): ImportJobDownloadSection[] {
   const sections: ImportJobDownloadSection[] = [
     {
       filter: "error",
-      label: "Errors without identifier clashes",
-      rows: counts.errorCount - counts.identifierClashCount,
+      label: "Errors without identifier mismatches",
+      rows: counts.errorCount - counts.identifierMismatchCount,
     },
-    { filter: "identifier_clashes", label: "Identifier clashes", rows: counts.identifierClashCount },
+    { filter: "identifier_mismatches", label: "Identifier mismatches", rows: counts.identifierMismatchCount },
     { filter: "warning", label: "Warnings", rows: counts.warningCount },
     { filter: "held_back", label: "Held back", rows: counts.heldBackCount },
     { filter: "ok", label: "OK rows", rows: counts.totalRows - counts.errorCount - counts.warningCount },

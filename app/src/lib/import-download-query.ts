@@ -3,7 +3,7 @@
 
 export const IMPORT_DOWNLOAD_FILTERS = [
   "error",
-  "identifier_clashes",
+  "identifier_mismatches",
   "warning",
   "held_back",
   "ok",
@@ -37,20 +37,20 @@ export function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
-/** File name suffix per download, e.g. <slug>-identifier-clashes.csv. */
+/** File name suffix per download, e.g. <slug>-identifier-mismatches.csv. */
 export const IMPORT_DOWNLOAD_FILENAME_SUFFIX: Record<ImportDownloadFilter, string> = {
   error: "-errors",
-  identifier_clashes: "-identifier-clashes",
+  identifier_mismatches: "-identifier-mismatches",
   warning: "-warnings",
   held_back: "-held-back",
   ok: "-ok-rows",
   full: "-full",
 };
 
-// The rows of a job whose identifiers clash (public.import_job_identifier_clashes): their own download,
-// settled by an identifier correction job, so the error download leaves them out.
-function clashRowIds(jobId: number): string {
-  return `SELECT c.row_id FROM public.import_job_identifier_clashes(${Number(jobId)}) AS c`;
+// The rows of a job with an identifier mismatch (public.import_job_identifier_mismatches): their own
+// download, settled by an identifier correction job, so the error download leaves them out.
+function mismatchRowIds(jobId: number): string {
+  return `SELECT m.row_id FROM public.import_job_identifier_mismatches(${Number(jobId)}) AS m`;
 }
 
 export function buildImportDownloadQuery(args: {
@@ -58,17 +58,17 @@ export function buildImportDownloadQuery(args: {
   jobId: number;
   dataTable: string;
   sourceColumns: SourceColumnEntry[];
-  /** The clash file's header (public.import_job_identifier_clash_columns), for identifier_clashes. */
-  clashColumns?: string[];
+  /** The mismatch file's header (public.import_job_identifier_mismatch_columns), for identifier_mismatches. */
+  mismatchColumns?: string[];
 }): ImportDownloadQuery {
   const { filter, jobId, dataTable, sourceColumns } = args;
   const filenameSuffix = IMPORT_DOWNLOAD_FILENAME_SUFFIX[filter];
 
-  if (filter === "identifier_clashes") {
-    // The clash file: its columns are those public.import_job_identifier_clash_columns names, each read
-    // from the line public.import_job_identifier_clash_file gives per clash row.
-    const columns = args.clashColumns ?? [];
-    const from = `FROM public.import_job_identifier_clash_file(${Number(jobId)}) AS f`;
+  if (filter === "identifier_mismatches") {
+    // The mismatch file: its columns are those public.import_job_identifier_mismatch_columns names, each
+    // read from the line public.import_job_identifier_mismatch_file gives per failed row.
+    const columns = args.mismatchColumns ?? [];
+    const from = `FROM public.import_job_identifier_mismatch_file(${Number(jobId)}) AS f`;
     const select = columns.length
       ? columns.map((c) => `f.line->>${quoteLiteral(c)} AS ${quoteIdent(c)}`).join(", ")
       : `NULL::text AS "failed_row"`;
@@ -97,7 +97,7 @@ export function buildImportDownloadQuery(args: {
 
   const where =
     filter === "error"
-      ? `WHERE state = 'error' AND row_id NOT IN (${clashRowIds(jobId)})`
+      ? `WHERE state = 'error' AND row_id NOT IN (${mismatchRowIds(jobId)})`
       : filter === "warning"
         ? `WHERE warnings IS NOT NULL AND warnings != '{}'::jsonb`
         : // Rows held back by a review that approved only the OK rows (public.import_row_action_type hold).

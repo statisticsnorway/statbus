@@ -15467,7 +15467,7 @@ export type Database = {
         }
         Returns: string
       },
-      identifier_clash_count: {
+      identifier_mismatch_count: {
         Args: {
           job?: Database["public"]["Tables"]["import_job"]["Row"]
         }
@@ -15525,29 +15525,29 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
       },
-      import_job_identifier_clash_columns: {
-        Args: {
-          p_job_id?: number
-        }
-        Returns: string[]
-      },
-      import_job_identifier_clash_file: {
-        Args: {
-          p_job_id?: number
-        }
-        Returns: Record<string, unknown>[]
-      },
-      import_job_identifier_clashes: {
-        Args: {
-          p_job_id?: number
-        }
-        Returns: Record<string, unknown>[]
-      },
       import_job_identifier_error_rows: {
         Args: {
           p_job_id?: number
         }
         Returns: number[]
+      },
+      import_job_identifier_mismatch_columns: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: string[]
+      },
+      import_job_identifier_mismatch_file: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: Record<string, unknown>[]
+      },
+      import_job_identifier_mismatches: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: Record<string, unknown>[]
       },
       import_job_preview_columns: {
         Args: {

@@ -1,5 +1,5 @@
-failed_row,fix,unit_type,name,stat_ident,tax_ident_existing,tax_ident_upload,tax_ident,notes
-1,existing,legal_unit,NILE PEARL WATER,1,2212760144,2212760999,2212760999,New tax number from the register letter of 2025.
-2,existing,legal_unit,EQUATOR GLOBE SOLUTIONS,2,2812760140,2212760084,2212760084,Swapped with EQUATOR CIRCLE CONSTRUCTION: mixed up when first registered.
-3,existing,legal_unit,EQUATOR CIRCLE CONSTRUCTION,3,2212760084,2812760140,2812760140,Swapped with EQUATOR GLOBE SOLUTIONS: mixed up when first registered.
-4,existing,legal_unit,LIRA FRESH FRUIT EXPORTERS,4,2612760138,,,The tax_ident belonged to another company: removed until the register confirms the right one (needs Empty clears under Advanced).
+failed_row,unit_type,name,stat_ident,tax_ident_existing,tax_ident_upload,tax_ident,notes
+1,legal_unit,NILE PEARL WATER,1,2212760144,2212760999,2212760999,New tax number from the register letter of 2025.
+,legal_unit,EQUATOR GLOBE SOLUTIONS,2,2812760140,,2212760084,Swapped with EQUATOR CIRCLE CONSTRUCTION: mixed up when first registered.
+,legal_unit,EQUATOR CIRCLE CONSTRUCTION,3,2212760084,,2812760140,Swapped with EQUATOR GLOBE SOLUTIONS: mixed up when first registered.
+,legal_unit,LIRA FRESH FRUIT EXPORTERS,4,2612760138,,,The tax_ident belonged to another company: removed until the register confirms the right one (needs Empty clears under Advanced).

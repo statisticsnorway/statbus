@@ -1,6 +1,6 @@
 -- Building blocks for applying identifier corrections (6xfw8b): a job records the job it was made from,
 -- a job is copied in whole or in part keeping its row numbers, a job's identifier error rows are named,
--- and an identifier correction job's upload fixes are applied to a copy of a failed job.
+-- and an identifier correction job's right values are applied to a copy of a failed job.
 BEGIN;
 
 ALTER TABLE public.import_job
@@ -168,38 +168,38 @@ BEGIN
             v_correction.id, v_correction.slug;
     END IF;
 
-    -- The upload fixes: each row of the failed job and the value it gives each identifier.
+    -- The right values: each row of the failed job a line is about, and the value it gives each identifier.
     IF to_regclass('pg_temp.aic_fix') IS NOT NULL THEN DROP TABLE aic_fix; END IF;
     EXECUTE format($$
         CREATE TEMP TABLE aic_fix ON COMMIT DROP AS
         SELECT btrim(dt.failed_row_raw)::integer AS row_id, c.value->>'code' AS code, c.value->>'new' AS new_value
           FROM public.%I AS dt, jsonb_array_elements(dt.changes) AS c(value)
-         WHERE dt.action = 'use' AND lower(btrim(dt.fix_raw)) = 'upload'
+         WHERE dt.action = 'use' AND NULLIF(btrim(dt.failed_row_raw), '') IS NOT NULL
     $$, v_correction.data_table_name);
 
-    -- The rows to run again: those that failed on an identifier, and every row an upload fix is for.
+    -- The rows to run again: those that failed on an identifier, and every row a right value is for.
     v_rows := ARRAY(SELECT DISTINCT r FROM unnest(public.import_job_identifier_error_rows(p_job_id)
                                                   || ARRAY(SELECT f.row_id FROM aic_fix AS f)) AS r ORDER BY r);
     IF cardinality(v_rows) = 0 THEN
-        RAISE EXCEPTION 'Job % (%) has no rows that failed on an identifier, and the correction job gives it no upload fix',
+        RAISE EXCEPTION 'Job % (%) has no rows that failed on an identifier, and the correction job gives it no right value',
             v_job.id, v_job.slug;
     END IF;
 
     v_new_job := public.import_job_clone_settings_and_upload(p_job_id, NULL, NULL, v_rows);
 
-    -- Each upload fix written into the copy, in the file column the failed job read that identifier from.
+    -- Each right value written into the copy, in the file column the failed job read that identifier from.
     FOR v_fix IN SELECT f.row_id, f.code, f.new_value FROM aic_fix AS f ORDER BY f.row_id, f.code LOOP
         SELECT jc.column_name INTO v_column
           FROM public.import_job_column AS jc
          WHERE jc.job_id = p_job_id AND jc.data_column = v_fix.code || '_raw';
         IF v_column IS NULL THEN
-            RAISE EXCEPTION 'Job % (%) has no file column for %: the upload fix of row % has nowhere to go',
+            RAISE EXCEPTION 'Job % (%) has no file column for %: the right value for row % has nowhere to go',
                 v_job.id, v_job.slug, v_fix.code, v_fix.row_id;
         END IF;
         EXECUTE format('UPDATE public.%I SET %I = $1 WHERE row_id = $2', v_new_job.upload_table_name, v_column)
           USING v_fix.new_value, v_fix.row_id;
         IF NOT FOUND THEN
-            RAISE EXCEPTION 'Job % (%) has no row %: correction job % gives it an upload fix',
+            RAISE EXCEPTION 'Job % (%) has no row %: correction job % gives it a right value',
                 v_job.id, v_job.slug, v_fix.row_id, v_correction.slug;
         END IF;
     END LOOP;
@@ -214,7 +214,7 @@ END;
 $import_job_apply_identifier_corrections$;
 
 COMMENT ON FUNCTION public.import_job_apply_identifier_corrections(integer, integer) IS
-'Applies a finished identifier correction job to a job: a new job derived from it (public.import_job_clone_settings_and_upload) with its rows that failed on an identifier (public.import_job_identifier_error_rows) and the rows the correction job''s upload fixes are for, each keeping its row number, and each upload fix written into the copy''s file column for that identifier. The job itself is left as it is. The correction job''s existing fixes changed the stored identifiers when it ran, so the copy finds them as corrected. Applied again, it makes another copy; applied to another job, its upload fixes go to that job''s rows.';
+'Applies a finished identifier correction job to a job: a new job derived from it (public.import_job_clone_settings_and_upload) with its rows that failed on an identifier (public.import_job_identifier_error_rows) and the rows the correction job''s lines name in failed_row, each keeping its row number, and each right value of those lines written into the copy''s file column for that identifier. The job itself is left as it is. The correction job changed the stored identifiers whose right value differs when it ran, so the copy finds them as corrected. Applied again, it makes another copy; applied to another job, its right values go to that job''s rows.';
 
 CREATE FUNCTION public.corrections_applied_job(job public.import_job)
 RETURNS SETOF public.import_job
