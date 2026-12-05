@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzzt"
 created: 2026-12-04
 updated: 2026-12-04
 doing_since: "2026-12-05T01:11"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-05T02:08"
 ---
 
 ## Goal
@@ -33,12 +35,14 @@ fast-tests.yaml line ~313 'timeout-minutes: 30' on the pg_regress fast suite job
 
 ## Acceptance
 - [x] A PG suite run dispatched on a branch completes the live-database tests step with success
-- [ ] Master's PG suite job keeps its 30-minute limit
+- [x] Master's PG suite job keeps its 30-minute limit
 
 ## Notes
 
 
 check 1: dispatched branch run 47452678073 (ae3nek-branch-timeout): Start services 11.9 min, Live-database tests success, job success in ~31 min; before: 47394996512, 47396421097 cancelled at 30 min in Live-database tests
 landed d8d7b1d on master 2026-12-05: ci: fast-tests build-local runs get 50 minutes, published-image runs keep 30…
+check 2: d8d7b1dc7 on master: timeout-minutes is 30 for workflow_run/push. Master run 47457158975 (workflow_run) succeeded under it. Go Test success
 ## History
 - 2026-12-05T01:11 todo -> doing/active (take)
+- 2026-12-05T02:08 doing/active -> doing/review (review: cow ticked the last own check)
