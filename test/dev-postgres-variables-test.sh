@@ -11,6 +11,8 @@ SCRATCH_ROOT=${JCODE_SCRATCH_DIR:-$REPO_ROOT/tmp}
 mkdir -p "$SCRATCH_ROOT"
 
 fixture=$(mktemp -d "$SCRATCH_ROOT/dev-postgres-variables.XXXXXX")
+# The clone is ~390 MB; it goes when the test exits, pass or fail (hefxtb).
+trap 'rm -rf "$fixture"' EXIT
 git clone --quiet --no-hardlinks "$REPO_ROOT" "$fixture/repo"
 # DEV_SH_SOURCE override lets a RED run point at a pre-fix dev.sh (e.g.
 # `git show HEAD~1:dev.sh`) without disturbing the shared checkout.
