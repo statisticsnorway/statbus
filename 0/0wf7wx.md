@@ -7,7 +7,7 @@ priority: ""
 assignee: ["snail"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzzs"
+rank: "zzzzzzzzzzzn"
 created: 2026-12-04
 updated: 2026-12-04
 doing_since: "2026-12-04T18:21"

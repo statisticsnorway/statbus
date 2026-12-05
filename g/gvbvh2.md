@@ -7,7 +7,7 @@ priority: ""
 assignee: ["iwazaru"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzz5"
+rank: "zzzzzzzzzzz4"
 created: 2026-12-03
 updated: 2026-12-03
 model: "claude-opus-5-5"
