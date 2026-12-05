@@ -27,6 +27,8 @@ Both tests mktemp -d under JCODE_SCRATCH_DIR (or tmp/) and never rm. Other lefto
 ## Depends on
 
 ## Acceptance
-- [ ] A run of each test leaves no new dev-delete-seed.* or dev-postgres-variables.* directory in scratch, shown red before and green after
+- [x] A run of each test leaves no new dev-delete-seed.* or dev-postgres-variables.* directory in scratch, shown red before and green after
 
 ## Notes
+
+check 1: 1159c0ab7 adds trap rm -rf on EXIT; red (tmp/scratch-leak-red.log): one new dir per test run; green (tmp/scratch-leak-green.log): 0 new dirs, both tests PASS
