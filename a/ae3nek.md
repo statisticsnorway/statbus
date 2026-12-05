@@ -32,11 +32,12 @@ fast-tests.yaml line ~313 'timeout-minutes: 30' on the pg_regress fast suite job
 ## Depends on
 
 ## Acceptance
-- [ ] A PG suite run dispatched on a branch completes the live-database tests step with success
+- [x] A PG suite run dispatched on a branch completes the live-database tests step with success
 - [ ] Master's PG suite job keeps its 30-minute limit
 
 ## Notes
 
 
+check 1: dispatched branch run 47452678073 (ae3nek-branch-timeout): Start services 11.9 min, Live-database tests success, job success in ~31 min; before: 47394996512, 47396421097 cancelled at 30 min in Live-database tests
 ## History
 - 2026-12-05T01:11 todo -> doing/active (take)
