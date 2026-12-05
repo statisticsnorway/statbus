@@ -39,5 +39,6 @@ fast-tests.yaml line ~313 'timeout-minutes: 30' on the pg_regress fast suite job
 
 
 check 1: dispatched branch run 47452678073 (ae3nek-branch-timeout): Start services 11.9 min, Live-database tests success, job success in ~31 min; before: 47394996512, 47396421097 cancelled at 30 min in Live-database tests
+landed d8d7b1d on master 2026-12-05: ci: fast-tests build-local runs get 50 minutes, published-image runs keep 30…
 ## History
 - 2026-12-05T01:11 todo -> doing/active (take)
