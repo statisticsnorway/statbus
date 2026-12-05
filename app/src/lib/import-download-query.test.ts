@@ -9,7 +9,7 @@ const sourceColumns = [
 describe("buildImportDownloadQuery", () => {
   it("gives the identifier mismatch file its own columns only, one line per failed row", () => {
     const query = buildImportDownloadQuery({
-      filter: "identifier_mismatches",
+      filter: "identifier_mismatch",
       jobId: 7,
       dataTable: "import_7_data",
       sourceColumns,
@@ -24,24 +24,38 @@ describe("buildImportDownloadQuery", () => {
       countSql: "SELECT COUNT(*)::int AS total FROM public.import_job_identifier_mismatch_file(7) AS f",
       prefixColumnCount: 0,
       referenceColumnNames: [],
-      filenameSuffix: "-identifier-mismatches",
+      filenameSuffix: "-identifier-mismatch",
     });
   });
 
-  it("gives the error file the failed rows that are not identifier mismatches", () => {
+  it("gives the Identifier conflict file those failed rows, as uploaded, with their errors", () => {
+    const query = buildImportDownloadQuery({ filter: "identifier_conflict", jobId: 7, dataTable: "import_7_data", sourceColumns });
+    expect(query.selectBody).toBe(
+      `SELECT row_id, errors::text AS "errors", warnings::text AS "warnings", ` +
+        `"stat_ident_raw" AS "stat_ident", "tax_ident_raw" AS "tax_ident", "name_raw" AS "name" ` +
+        `FROM "import_7_data" WHERE state = 'error' AND row_id IN ` +
+        `(SELECT c.row_id FROM public.import_job_identifier_conflicts(7) AS c) ORDER BY row_id`
+    );
+    expect(query.prefixColumnCount).toBe(3);
+    expect(query.filenameSuffix).toBe("-identifier-conflict");
+  });
+
+  it("gives the Other errors file the failed rows that are neither an identifier mismatch nor a conflict", () => {
     const query = buildImportDownloadQuery({ filter: "error", jobId: 7, dataTable: "import_7_data", sourceColumns });
     expect(query).toEqual({
       selectBody:
         `SELECT row_id, errors::text AS "errors", warnings::text AS "warnings", ` +
         `"stat_ident_raw" AS "stat_ident", "tax_ident_raw" AS "tax_ident", "name_raw" AS "name" ` +
         `FROM "import_7_data" WHERE state = 'error' AND row_id NOT IN ` +
-        `(SELECT m.row_id FROM public.import_job_identifier_mismatches(7) AS m) ORDER BY row_id`,
+        `(SELECT m.row_id FROM public.import_job_identifier_mismatches(7) AS m) AND row_id NOT IN ` +
+        `(SELECT c.row_id FROM public.import_job_identifier_conflicts(7) AS c) ORDER BY row_id`,
       countSql:
         `SELECT COUNT(*)::int AS total FROM "import_7_data" WHERE state = 'error' AND row_id NOT IN ` +
-        `(SELECT m.row_id FROM public.import_job_identifier_mismatches(7) AS m)`,
+        `(SELECT m.row_id FROM public.import_job_identifier_mismatches(7) AS m) AND row_id NOT IN ` +
+        `(SELECT c.row_id FROM public.import_job_identifier_conflicts(7) AS c)`,
       prefixColumnCount: 3,
       referenceColumnNames: ["stat_ident", "tax_ident", "name"],
-      filenameSuffix: "-errors",
+      filenameSuffix: "-other-errors",
     });
   });
 

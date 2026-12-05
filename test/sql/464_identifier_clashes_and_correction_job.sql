@@ -70,8 +70,10 @@ SELECT row_id, unit_type, name, identifiers, mismatches
  ORDER BY row_id;
 \echo "The mismatch file's header: only the identifier type that differs gets its three columns"
 SELECT public.import_job_identifier_mismatch_columns((SELECT id FROM public.import_job WHERE slug = 'import_464_next')) AS header;
-\echo "The job's counts: identifier mismatches and the other errors"
-SELECT j.error_count, j.identifier_mismatch_count FROM public.import_job AS j WHERE j.slug = 'import_464_next';
+\echo "The job's counts: identifier mismatches, identifier conflicts and the other errors"
+SELECT j.error_count, j.identifier_mismatch_count, j.identifier_conflict_count FROM public.import_job AS j WHERE j.slug = 'import_464_next';
+\echo "The Identifier conflict rows: BETA AS's row finds BETA AS by stat_ident and ALFA AS by tax_ident"
+SELECT row_id FROM public.import_job_identifier_conflicts((SELECT id FROM public.import_job WHERE slug = 'import_464_next'));
 \echo "The file's lines: the right value tax_ident starts empty, for the person's decision"
 SELECT row_id, line_no, line FROM public.import_job_identifier_mismatch_file((SELECT id FROM public.import_job WHERE slug = 'import_464_next'));
 
@@ -160,6 +162,8 @@ SELECT row_id, stat_ident, tax_ident FROM public.:"applied_upload" ORDER BY row_
 CALL worker.process_tasks(p_queue => 'import');
 SELECT row_id, stat_ident_raw, tax_ident_raw, state, action, errors FROM public.:"applied_data" ORDER BY row_id;
 SELECT row_id, name, mismatches FROM public.import_job_identifier_mismatches(
+    (SELECT id FROM public.import_job WHERE slug || '_data' = :'applied_data'));
+SELECT count(*) AS conflicts_left FROM public.import_job_identifier_conflicts(
     (SELECT id FROM public.import_job WHERE slug || '_data' = :'applied_data'));
 SELECT row_id, stat_ident, tax_ident FROM public.import_464_next_upload ORDER BY row_id;
 \echo "Applied, the correction job names the copy"

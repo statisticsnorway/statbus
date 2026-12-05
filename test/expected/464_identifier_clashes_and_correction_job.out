@@ -126,12 +126,20 @@ SELECT public.import_job_identifier_mismatch_columns((SELECT id FROM public.impo
  {failed_row,unit_type,name,stat_ident,tax_ident_existing,tax_ident_upload,tax_ident,notes}
 (1 row)
 
-\echo "The job's counts: identifier mismatches and the other errors"
-"The job's counts: identifier mismatches and the other errors"
-SELECT j.error_count, j.identifier_mismatch_count FROM public.import_job AS j WHERE j.slug = 'import_464_next';
- error_count | identifier_mismatch_count 
--------------+---------------------------
-           5 |                         3
+\echo "The job's counts: identifier mismatches, identifier conflicts and the other errors"
+"The job's counts: identifier mismatches, identifier conflicts and the other errors"
+SELECT j.error_count, j.identifier_mismatch_count, j.identifier_conflict_count FROM public.import_job AS j WHERE j.slug = 'import_464_next';
+ error_count | identifier_mismatch_count | identifier_conflict_count 
+-------------+---------------------------+---------------------------
+           5 |                         3 |                         1
+(1 row)
+
+\echo "The Identifier conflict rows: BETA AS's row finds BETA AS by stat_ident and ALFA AS by tax_ident"
+"The Identifier conflict rows: BETA AS's row finds BETA AS by stat_ident and ALFA AS by tax_ident"
+SELECT row_id FROM public.import_job_identifier_conflicts((SELECT id FROM public.import_job WHERE slug = 'import_464_next'));
+ row_id 
+--------
+      2
 (1 row)
 
 \echo "The file's lines: the right value tax_ident starts empty, for the person's decision"
@@ -304,7 +312,7 @@ SELECT count(*) FROM public.import_job_accept_upload_columns(
     p_job_id => (SELECT id FROM public.import_job WHERE slug = 'import_464_nopair'),
     p_column_names => ARRAY['unit_type', 'stat_ident', 'tax_ident', 'notes']);
 ERROR:  This file cannot be imported with Identifier correction: it needs a pair of columns for an identifier it changes, <code>_existing and <code>, e.g. tax_ident_existing and tax_ident.
-HINT:  Download the identifier mismatches of the failed job: that file has the pairs.
+HINT:  Download the Identifier mismatch file of the failed job: that file has the pairs.
 CONTEXT:  PL/pgSQL function import_job_state_file_columns(integer,text[]) line 88 at RAISE
 SQL function "import_job_accept_upload_columns" statement 1
 \set ON_ERROR_STOP on
@@ -364,6 +372,13 @@ SELECT row_id, name, mismatches FROM public.import_job_identifier_mismatches(
  row_id |  name   |                           mismatches                            
 --------+---------+-----------------------------------------------------------------
       2 | BETA AS | {"tax_ident": {"upload": "464000001", "existing": "464000002"}}
+(1 row)
+
+SELECT count(*) AS conflicts_left FROM public.import_job_identifier_conflicts(
+    (SELECT id FROM public.import_job WHERE slug || '_data' = :'applied_data'));
+ conflicts_left 
+----------------
+              0
 (1 row)
 
 SELECT row_id, stat_ident, tax_ident FROM public.import_464_next_upload ORDER BY row_id;

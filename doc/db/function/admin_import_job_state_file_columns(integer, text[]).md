@@ -96,7 +96,7 @@ BEGIN
                 (SELECT eit.code || '_existing' FROM public.external_ident_type_enabled AS eit WHERE eit.shape = 'regular' ORDER BY eit.priority LIMIT 1),
                 (SELECT eit.code FROM public.external_ident_type_enabled AS eit WHERE eit.shape = 'regular' ORDER BY eit.priority LIMIT 1)
             USING ERRCODE = 'check_violation',
-                  HINT = 'Download the identifier mismatches of the failed job: that file has the pairs.';
+                  HINT = 'Download the Identifier mismatch file of the failed job: that file has the pairs.';
     END IF;
 
     DELETE FROM public.import_job_column WHERE job_id = p_job_id;

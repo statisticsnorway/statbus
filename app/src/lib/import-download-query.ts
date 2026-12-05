@@ -1,9 +1,12 @@
 // The SQL behind a job's downloads (app/api/import/download/route.ts): which rows each download has
 // and which columns. Kept apart from the route so the choice of rows and columns is tested on its own.
 
+// A job's failed rows are downloaded by the kind their error message leads with (lib/import-issue-help.ts):
+// Identifier mismatch, Identifier conflict, and every other error.
 export const IMPORT_DOWNLOAD_FILTERS = [
+  "identifier_mismatch",
+  "identifier_conflict",
   "error",
-  "identifier_mismatches",
   "warning",
   "held_back",
   "ok",
@@ -37,20 +40,25 @@ export function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }
 
-/** File name suffix per download, e.g. <slug>-identifier-mismatches.csv. */
+/** File name suffix per download, e.g. <slug>-identifier-mismatch.csv. */
 export const IMPORT_DOWNLOAD_FILENAME_SUFFIX: Record<ImportDownloadFilter, string> = {
-  error: "-errors",
-  identifier_mismatches: "-identifier-mismatches",
+  identifier_mismatch: "-identifier-mismatch",
+  identifier_conflict: "-identifier-conflict",
+  error: "-other-errors",
   warning: "-warnings",
   held_back: "-held-back",
   ok: "-ok-rows",
   full: "-full",
 };
 
-// The rows of a job with an identifier mismatch (public.import_job_identifier_mismatches): their own
-// download, settled by an identifier correction job, so the error download leaves them out.
+// The rows of a job with an Identifier mismatch (public.import_job_identifier_mismatches), settled by an
+// identifier correction job, and those with an Identifier conflict (public.import_job_identifier_conflicts):
+// each their own download, so Other errors leaves them out.
 function mismatchRowIds(jobId: number): string {
   return `SELECT m.row_id FROM public.import_job_identifier_mismatches(${Number(jobId)}) AS m`;
+}
+function conflictRowIds(jobId: number): string {
+  return `SELECT c.row_id FROM public.import_job_identifier_conflicts(${Number(jobId)}) AS c`;
 }
 
 export function buildImportDownloadQuery(args: {
@@ -58,13 +66,13 @@ export function buildImportDownloadQuery(args: {
   jobId: number;
   dataTable: string;
   sourceColumns: SourceColumnEntry[];
-  /** The mismatch file's header (public.import_job_identifier_mismatch_columns), for identifier_mismatches. */
+  /** The mismatch file's header (public.import_job_identifier_mismatch_columns), for identifier_mismatch. */
   mismatchColumns?: string[];
 }): ImportDownloadQuery {
   const { filter, jobId, dataTable, sourceColumns } = args;
   const filenameSuffix = IMPORT_DOWNLOAD_FILENAME_SUFFIX[filter];
 
-  if (filter === "identifier_mismatches") {
+  if (filter === "identifier_mismatch") {
     // The mismatch file: its columns are those public.import_job_identifier_mismatch_columns names, each
     // read from the line public.import_job_identifier_mismatch_file gives per failed row.
     const columns = args.mismatchColumns ?? [];
@@ -87,9 +95,10 @@ export function buildImportDownloadQuery(args: {
 
   // row_id and errors/warnings are added so users can identify problem rows and see what went wrong:
   // download, correct in Excel or CSV, upload again. The upload strips these columns again
-  // (api/import/upload/route.ts and lib/excel-to-csv.ts). The error download has errors and warnings.
+  // (api/import/upload/route.ts and lib/excel-to-csv.ts). The failed rows have errors and warnings.
+  const failed = filter === "error" || filter === "identifier_conflict";
   const problemColumns =
-    filter === "error"
+    failed
       ? `errors::text AS "errors", warnings::text AS "warnings"`
       : filter === "warning" || filter === "held_back"
         ? `warnings::text AS "warnings"`
@@ -97,8 +106,10 @@ export function buildImportDownloadQuery(args: {
 
   const where =
     filter === "error"
-      ? `WHERE state = 'error' AND row_id NOT IN (${mismatchRowIds(jobId)})`
-      : filter === "warning"
+      ? `WHERE state = 'error' AND row_id NOT IN (${mismatchRowIds(jobId)}) AND row_id NOT IN (${conflictRowIds(jobId)})`
+      : filter === "identifier_conflict"
+        ? `WHERE state = 'error' AND row_id IN (${conflictRowIds(jobId)})`
+        : filter === "warning"
         ? `WHERE warnings IS NOT NULL AND warnings != '{}'::jsonb`
         : // Rows held back by a review that approved only the OK rows (public.import_row_action_type hold).
           filter === "held_back"
@@ -112,7 +123,7 @@ export function buildImportDownloadQuery(args: {
   return {
     selectBody: `SELECT ${selectColumns} ${from} ORDER BY row_id`,
     countSql: `SELECT COUNT(*)::int AS total ${from}`,
-    prefixColumnCount: filter === "error" ? 3 : filter === "warning" || filter === "held_back" ? 2 : 1,
+    prefixColumnCount: failed ? 3 : filter === "warning" || filter === "held_back" ? 2 : 1,
     referenceColumnNames: sourceColumns.map((e) => e.dataCol.replace(/_raw$/, "")),
     filenameSuffix,
   };

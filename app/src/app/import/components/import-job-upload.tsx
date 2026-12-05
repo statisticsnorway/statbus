@@ -417,7 +417,7 @@ export function ImportJobUpload({
             {correctsIdentifiers && (
               <p className="mb-3 text-sm text-gray-700" data-identifier-correction-hint="">
                 Upload the identifier mismatch file of a failed job (its Download, Identifier
-                mismatches). On each line, write the right value in the empty identifier column: the
+                mismatch). On each line, write the right value in the empty identifier column: the
                 stored value when the failed file was wrong, the file&apos;s value when the stored one
                 is wrong. When the stored value changes, write why in notes: it is added to the
                 unit&apos;s notes. A line left empty changes nothing. To remove an identifier, leave its

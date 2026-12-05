@@ -480,7 +480,7 @@ export function CommandPalette() {
           {!page && (
             <>
               {importDownloadContext && canImport && (() => {
-                const { totalRows, errorCount, identifierMismatchCount, mode, state, derivedFromJobId, derivedFromJobSlug } = importDownloadContext;
+                const { totalRows, errorCount, identifierMismatchCount, identifierConflictCount, mode, state, derivedFromJobId, derivedFromJobSlug } = importDownloadContext;
                 const finishedCorrectionJob = mode === 'identifier_correction' && state === 'finished';
                 return (
                   <>
@@ -493,7 +493,7 @@ export function CommandPalette() {
                         <Download className="mr-2 h-4 w-4" />
                         <span>Download job {importDownloadContext.jobSlug}…</span>
                         <span className="ml-auto text-xs text-muted-foreground">
-                          {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{identifierMismatchCount > 0 ? `, ${identifierMismatchCount} identifier mismatches` : ''}
+                          {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{identifierMismatchCount > 0 ? `, ${identifierMismatchCount} Identifier mismatch` : ''}{identifierConflictCount > 0 ? `, ${identifierConflictCount} Identifier conflict` : ''}
                         </span>
                       </CommandItem>
                       {/* Typed at the top, a download is found without opening the Download page. */}
@@ -516,11 +516,11 @@ export function CommandPalette() {
                         <span>Clone settings and upload…</span>
                         <span className="ml-auto text-xs text-muted-foreground">runs the same rows again</span>
                       </CommandItem>
-                      {identifierMismatchCount > 0 && (
+                      {identifierMismatchCount + identifierConflictCount > 0 && (
                         <CommandItem
                           onSelect={() => handleCloneJob('identifier_error_rows')}
                           value="Clone identifier error rows…"
-                          keywords={["clone", "copy", "identifier", "mismatch", "run again"]}
+                          keywords={["clone", "copy", "identifier", "mismatch", "conflict", "run again"]}
                         >
                           <Copy className="mr-2 h-4 w-4" />
                           <span>Clone identifier error rows…</span>
@@ -915,7 +915,7 @@ export function CommandPalette() {
                 <CommandItem key={j.id} value={`job ${j.slug} ${j.description ?? ''}`} onSelect={() => handleApplyCorrections(j.id)}>
                   <span>Job {j.slug}</span>
                   <span className="ml-auto text-xs text-muted-foreground">
-                    {j.identifier_mismatch_count} identifier mismatches{j.description ? ` · ${j.description}` : ''}
+                    {j.identifier_mismatch_count} Identifier mismatch{j.description ? ` · ${j.description}` : ''}
                   </span>
                 </CommandItem>
               ))}

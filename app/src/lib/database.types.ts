@@ -15467,6 +15467,12 @@ export type Database = {
         }
         Returns: string
       },
+      identifier_conflict_count: {
+        Args: {
+          job?: Database["public"]["Tables"]["import_job"]["Row"]
+        }
+        Returns: number
+      },
       identifier_mismatch_count: {
         Args: {
           job?: Database["public"]["Tables"]["import_job"]["Row"]
@@ -15524,6 +15530,12 @@ export type Database = {
           p_row_ids?: number[]
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
+      import_job_identifier_conflicts: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: number[]
       },
       import_job_identifier_error_rows: {
         Args: {
