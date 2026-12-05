@@ -28,6 +28,6 @@ Seen 2026-12-05 on the flux box 62.238.61.46 (cpx42, k3s), site from nothing at 
 
 ## Acceptance
 - [ ] A site from nothing whose db-0 is held not-ready past 2 min (simulated in a Go test of the k8s install's db start) installs without the upgrader container restarting
-- [ ] The cause of the 2026-12-05 not-ready db-0 is recorded on this task from a box observation, or the task records that 4 site-ups did not reproduce it
+- [ ] The task records db-0's boot as observed in 4 sites from nothing on a box, with the cause when one shows the timeout
 
 ## Notes
