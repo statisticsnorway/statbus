@@ -55,6 +55,16 @@ func (f *fakeCluster) apply(t *testing.T) {
 		t.Fatal(err)
 	}
 	version, _ := CommitShort(dir)
+	// As the chart renders each workload's template, running or not: the
+	// service's own <svc>CommitShort, else the site's commitShort.
+	serviceVersion := func(svc string) string {
+		for _, l := range strings.Split(string(out), "\n") {
+			if v, ok := strings.CutPrefix(l, svc+"CommitShort:"); ok {
+				return strings.Trim(strings.TrimSpace(v), `"'`)
+			}
+		}
+		return version
+	}
 	in := false
 	for _, l := range strings.Split(string(out), "\n") {
 		if l == "running:" {
@@ -64,9 +74,7 @@ func (f *fakeCluster) apply(t *testing.T) {
 		if in && strings.HasPrefix(l, "  ") {
 			k, v, _ := strings.Cut(strings.TrimSpace(l), ":")
 			f.running[k] = strings.TrimSpace(v) == "true"
-			if f.running[k] {
-				f.versions[k] = version
-			}
+			f.versions[k] = serviceVersion(k)
 		}
 	}
 }

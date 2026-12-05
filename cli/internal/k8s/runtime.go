@@ -445,7 +445,7 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 			}
 			what += " at " + version
 			change = func() error {
-				if err := SetCommitShort(g.RepoDir, version); err != nil {
+				if err := RecreateAt(g.RepoDir, version, d.Start); err != nil {
 					return err
 				}
 				if err := VendorChart(g.ProjDir, g.RepoDir); err != nil {

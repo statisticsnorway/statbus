@@ -82,15 +82,15 @@ func (u *Upgrade) setRunning(services []string, on bool) error {
 }
 
 // waitRunning: each service's workload has the wanted replica count and,
-// when on, all replicas updated and ready at the repository's version;
-// off means no pod of it is left.
+// when on, all replicas updated and ready at its version in the
+// repository; off means no pod of it is left.
 func (u *Upgrade) waitRunning(services []string, on bool) func() (bool, string, error) {
 	return func() (bool, string, error) {
-		version, err := CommitShort(u.RepoDir)
-		if err != nil {
-			return false, "", err
-		}
 		for _, s := range services {
+			version, err := ServiceCommitShort(u.RepoDir, s)
+			if err != nil {
+				return false, "", err
+			}
 			ok, state, err := u.workloadIs(s, on, version)
 			if err != nil || !ok {
 				return false, state, err
