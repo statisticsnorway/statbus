@@ -260,6 +260,21 @@ func movedLogOf(projDir string, id int64, stored string) (string, bool) {
 	return names[0], true
 }
 
+// openBootLog opens, for a recovery boot, the log of the upgrade whose flag is
+// on disk, so the boot migrate narrates into the row's one log; nil on a fresh
+// boot. The new binary boots here right after the old release's binary began
+// the row's log under that release's name, so it first moves logs of earlier
+// releases into tmp/logs: the row then names its log there, and this run and
+// the rest of the upgrade append to that one file (ac9968).
+func (d *Service) openBootLog(ctx context.Context) *ProgressLog {
+	moveRowLogs(ctx, d.projDir, d.queryConn)
+	flag, err := ReadFlagFile(d.projDir)
+	if err != nil || flag == nil {
+		return nil
+	}
+	return AppendProgressLog(d.projDir, d.loadLogRelPath(ctx, int64(flag.ID)))
+}
+
 // moveRowLogs runs MoveRowLogs on the service's poll and narrates what it did.
 // A failure is reported and retried on the next poll: the logs stay readable
 // where they are until then.

@@ -308,3 +308,39 @@ func TestAc9968AdoptOrphanInstallLogs(t *testing.T) {
 		t.Fatalf("tmp/logs = %v, want %v", got, want)
 	}
 }
+
+// The new binary's recovery boot continues the log the old release's binary
+// began for the row in tmp/upgrade-logs: the log moves into tmp/logs, the row
+// names it there, and the boot migrate's lines follow the old binary's lines
+// in that one file. Seen on a guest upgrading v2026.12.1 to the ac9968 commit.
+func TestAc9968RecoveryBootContinuesTheLogTheOldReleaseBegan(t *testing.T) {
+	conn := ac9968Conn(t)
+	ctx := context.Background()
+	projDir := t.TempDir()
+	stored := "7-v2026.12.1-20261204T235659Z.log"
+	id := ac9968Row(t, conn, "ac99680000000000000000000000000000000007", "v2026.12.1", stored)
+	oldLines := "M 23:57:36   Old binary exiting so the new binary can take over ...\n"
+	ac9968Write(t, filepath.Join(projDir, "tmp", "upgrade-logs", stored), oldLines)
+	ac9968Write(t, filepath.Join(projDir, "tmp", "upgrade-in-progress.json"),
+		`{"id": `+strconv.FormatInt(id, 10)+`, "commit_sha": "ac99680000000000000000000000000000000007"}`)
+
+	d := &Service{projDir: projDir, queryConn: conn}
+	bootLog := d.openBootLog(ctx)
+	if bootLog == nil {
+		t.Fatal("the recovery boot opened no log for the flagged row")
+	}
+	bootLog.Write("Applying database migrations: 27 pending ...")
+	bootLog.Close()
+
+	now := ac9968Stored(t, conn, id)
+	if !IsRowLogName(now) {
+		t.Fatalf("row names %q, want a tmp/logs RowLogName", now)
+	}
+	if got := ac9968Listing(t, projDir); len(got) != 1 || got[0] != now {
+		t.Fatalf("tmp/logs = %v, want only the row's log %s", got, now)
+	}
+	got := ac9968Read(t, filepath.Join(LogsDir(projDir), now))
+	if !strings.HasPrefix(got, oldLines) || !strings.Contains(got, "Applying database migrations: 27 pending ...") {
+		t.Fatalf("the row's log reads %q, want the old binary's lines followed by the boot migrate", got)
+	}
+}
