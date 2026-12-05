@@ -4,7 +4,7 @@ title: "PG suite on a branch finishes within its time limit"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["pg-runner"]
+assignee: ["cow"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
