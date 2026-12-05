@@ -133,6 +133,7 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-05 | flux (host pod) | failed-migration, by hand | a99ac04f -> 4cd3b9c2 | PASS |
 | 2026-12-05 | argo (host pod) | killed-after-commit, by hand | 903ff377 -> 50b70ee6 | PASS: pod deleted at `Replacing ./sb with the`, the next pod finished |
 | 2026-12-05 | flux (host pod) | killed-during-rollback, by hand | a99ac04f -> 4cd3b9c2 | PASS: pod deleted at `Restoring database from`, the next pod continued from the rollback marker. A first try of both kills was void: its trigger matched the previous walk's lines; run.sh now reads only the scenario's |
+| 2026-12-05 | argo and flux (host pod) | all six by `gates.sh` (each on a site from nothing, scripts e167dcd0) | 45c2029e -> 787bf1c6 (no images), ad37bee6 (unsigned), b44867a0 (happy, killed-after-commit), 877b00fd (failed-migration, killed-during-rollback) | PASS, 12 of 12 (16:27-17:14). The kills landed 1 s after their trigger lines. Found on the way: one flux first start restarted twice before it installed (the db switch's 2 min budget ran out with db-0 not ready) |
 
 ## Not covered yet
 
