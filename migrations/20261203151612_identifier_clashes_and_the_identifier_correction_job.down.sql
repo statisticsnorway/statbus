@@ -1,4 +1,4 @@
--- Down Migration 20261203151612: identifier clashes and the identifier correction job (6xfw8b)
+-- Down Migration 20261203151612: identifier mismatches and the identifier correction job (6xfw8b)
 BEGIN;
 
 DELETE FROM lifecycle_callbacks.registered_callback WHERE label = 'import_identifier_correction_data_columns';
@@ -9,10 +9,10 @@ DROP PROCEDURE import.generate_identifier_correction_data_columns();
 DROP PROCEDURE import.process_identifier_correction(integer, integer, text);
 DROP FUNCTION public.identifier_change_text(text, text, text);
 DROP PROCEDURE import.analyse_identifier_correction(integer, integer, text);
-DROP FUNCTION public.identifier_clash_count(public.import_job);
-DROP FUNCTION public.import_job_identifier_clash_file(integer);
-DROP FUNCTION public.import_job_identifier_clash_columns(integer);
-DROP FUNCTION public.import_job_identifier_clashes(integer);
+DROP FUNCTION public.identifier_mismatch_count(public.import_job);
+DROP FUNCTION public.import_job_identifier_mismatch_file(integer);
+DROP FUNCTION public.import_job_identifier_mismatch_columns(integer);
+DROP FUNCTION public.import_job_identifier_mismatches(integer);
 DROP FUNCTION import.identifier_unit_id(public.external_ident);
 DROP FUNCTION import.identifier_unit_type(public.external_ident);
 DROP FUNCTION import.unit_name(public.statistical_unit_type, integer);

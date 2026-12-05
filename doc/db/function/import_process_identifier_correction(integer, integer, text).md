@@ -7,6 +7,8 @@ DECLARE
 BEGIN
     SELECT * INTO v_job FROM public.import_job WHERE id = p_job_id;
 
+    -- Each stored identifier a row changes: its right value differs from the stored one. Rows about the same
+    -- unit may give it the same right value (analysis lets nothing else through): it changes once.
     IF to_regclass('pg_temp.ic_change') IS NOT NULL THEN DROP TABLE ic_change; END IF;
     EXECUTE format($$
         CREATE TEMP TABLE ic_change ON COMMIT DROP AS
@@ -16,7 +18,7 @@ BEGIN
                c.value->>'new' AS new_value, c.ordinality
           FROM public.%1$I AS dt,
                jsonb_array_elements(dt.changes) WITH ORDINALITY AS c(value, ordinality)
-         WHERE dt.action = 'use' AND lower(btrim(dt.fix_raw)) = 'existing'
+         WHERE dt.action = 'use' AND (c.value->>'new') IS DISTINCT FROM (c.value->>'existing')
     $$, v_job.data_table_name);
 
     -- First every replaced value goes, then the new ones come: a value two units swap is free when it is written.
@@ -27,26 +29,29 @@ BEGIN
 
     INSERT INTO public.external_ident (type_id, shape, ident, legal_unit_id, establishment_id, enterprise_id, power_group_id,
                                        edit_by_user_id, edit_at, edit_comment)
-    SELECT c.type_id, 'regular', c.new_value,
+    SELECT DISTINCT ON (c.unit_type, c.unit_id, c.type_id) c.type_id, 'regular', c.new_value,
            CASE WHEN c.unit_type = 'legal_unit' THEN c.unit_id END,
            CASE WHEN c.unit_type = 'establishment' THEN c.unit_id END,
            CASE WHEN c.unit_type = 'enterprise' THEN c.unit_id END,
            CASE WHEN c.unit_type = 'power_group' THEN c.unit_id END,
            c.edit_by_user_id, c.edit_at, c.edit_comment
       FROM ic_change AS c
-     WHERE c.new_value IS NOT NULL;
+     WHERE c.new_value IS NOT NULL
+     ORDER BY c.unit_type, c.unit_id, c.type_id, c.row_id;
 
-    -- Each unit's notes keep what they say and add, per row, what changed and why.
+    -- Each unit's notes keep what they say and add what changed and why, once per different line.
     MERGE INTO public.unit_notes AS un
     USING (
         SELECT n.unit_type, n.unit_id, string_agg(n.line, E'\n\n' ORDER BY n.row_id) AS lines,
                (array_agg(n.edit_by_user_id ORDER BY n.row_id DESC))[1] AS edit_by_user_id,
                max(n.edit_at) AS edit_at, (array_agg(n.edit_comment ORDER BY n.row_id DESC))[1] AS edit_comment
-          FROM (SELECT c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment,
-                       string_agg(public.identifier_change_text(c.code, c.existing, c.new_value),
-                                  ', ' ORDER BY c.ordinality) || ': ' || min(c.notes) AS line
-                  FROM ic_change AS c
-                 GROUP BY c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment) AS n
+          FROM (SELECT DISTINCT ON (l.unit_type, l.unit_id, l.line) l.*
+                  FROM (SELECT c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment,
+                               string_agg(public.identifier_change_text(c.code, c.existing, c.new_value),
+                                          ', ' ORDER BY c.ordinality) || ': ' || min(c.notes) AS line
+                          FROM ic_change AS c
+                         GROUP BY c.row_id, c.unit_type, c.unit_id, c.edit_by_user_id, c.edit_at, c.edit_comment) AS l
+                 ORDER BY l.unit_type, l.unit_id, l.line, l.row_id) AS n
          GROUP BY n.unit_type, n.unit_id
     ) AS s
     ON COALESCE(un.legal_unit_id, -1) = CASE WHEN s.unit_type = 'legal_unit' THEN s.unit_id ELSE -1 END

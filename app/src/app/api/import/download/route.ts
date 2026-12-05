@@ -7,7 +7,7 @@ import ExcelJS from '@protobi/exceljs';
 import { getDbHostPort } from "@/lib/db-listener";
 import type { DefinitionSnapshot } from "@/atoms/import";
 import { fetchReferenceData, writeReferenceSheets, getColumnValidationMap } from '@/lib/excel-reference-sheets';
-import { IDENTIFIER_CLASH_FILE_GUIDE } from '@/lib/import-issue-help';
+import { IDENTIFIER_MISMATCH_FILE_GUIDE } from '@/lib/import-issue-help';
 import { describeError } from "@/lib/error-format";
 import { EXCEL_MAX_DATA_ROWS, excelDataRowsFit } from "@/lib/excel-limits";
 import {
@@ -124,17 +124,17 @@ export async function GET(request: NextRequest) {
       pool.end();
     };
 
-    // The identifier clash file's columns depend on which identifier types clash in the job.
-    let clashColumns: string[] | undefined;
-    if (filter === "identifier_clashes") {
+    // The identifier mismatch file's columns depend on which identifier types differ in the job.
+    let mismatchColumns: string[] | undefined;
+    if (filter === "identifier_mismatches") {
       const header = await pgClient.query(
-        "SELECT public.import_job_identifier_clash_columns($1) AS columns",
+        "SELECT public.import_job_identifier_mismatch_columns($1) AS columns",
         [job.id]
       );
-      clashColumns = header.rows[0]?.columns ?? [];
+      mismatchColumns = header.rows[0]?.columns ?? [];
     }
     const { selectBody, countSql, prefixColumnCount, referenceColumnNames, filenameSuffix: filterSuffix } =
-      buildImportDownloadQuery({ filter, jobId: job.id, dataTable, sourceColumns: columnEntries, clashColumns });
+      buildImportDownloadQuery({ filter, jobId: job.id, dataTable, sourceColumns: columnEntries, mismatchColumns });
 
     if (format === "xlsx") {
       const numericOids = new Set([20, 21, 23, 700, 701, 1700]);
@@ -164,19 +164,6 @@ export async function GET(request: NextRequest) {
 
       // Build validation map filtered by refs that actually have data
       const validationMap = getColumnValidationMap(standardizedColumnNames, refData, prefixColumnCount);
-      // The clash file's fix column: the person's choice, from a dropdown (the correction job checks it too).
-      const fixColumn = clashColumns?.indexOf("fix") ?? -1;
-      if (fixColumn >= 0) {
-        validationMap.set(fixColumn + 1, {
-          type: "list",
-          allowBlank: true,
-          formulae: ['"existing,upload"'],
-          showErrorMessage: true,
-          errorStyle: "warning",
-          errorTitle: "Choose a fix",
-          error: "existing: the stored identifier is wrong. upload: the import file is wrong.",
-        });
-      }
 
       // Use SQL cursor to fetch rows in batches — never loads all rows into memory
       await pgClient.query('BEGIN');
@@ -257,11 +244,11 @@ export async function GET(request: NextRequest) {
           }
 
           await dataSheet.commit();
-          if (filter === "identifier_clashes") {
-            // The mindset for filling in the clash file (lib/import-issue-help.ts), next to its data.
+          if (filter === "identifier_mismatches") {
+            // The mindset for filling in the mismatch file (lib/import-issue-help.ts), next to its data.
             const guideSheet = workbook.addWorksheet("What now");
             guideSheet.getColumn(1).width = 120;
-            for (const line of IDENTIFIER_CLASH_FILE_GUIDE) guideSheet.addRow([line]).commit();
+            for (const line of IDENTIFIER_MISMATCH_FILE_GUIDE) guideSheet.addRow([line]).commit();
             await guideSheet.commit();
           }
           writeReferenceSheets(workbook, refData, true);

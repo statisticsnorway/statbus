@@ -19,7 +19,6 @@ interface Change {
 
 interface CorrectionRow {
   row_id: number;
-  fix_raw: string | null;
   failed_row_raw: string | null;
   changes: Change[] | null;
 }
@@ -50,7 +49,7 @@ export function IdentifierCorrectionApplyPanel({ job }: { job: ImportJob }) {
         client.from("import_job").select("id, slug").eq("id", targetId!).maybeSingle(),
         client
           .from(job.data_table_name! as "import_job")
-          .select("row_id, fix_raw, failed_row_raw, changes")
+          .select("row_id, failed_row_raw, changes")
           .eq("action" as never, "use" as never)
           .order("row_id" as never),
       ]);
@@ -63,9 +62,12 @@ export function IdentifierCorrectionApplyPanel({ job }: { job: ImportJob }) {
 
   if (!targetId || !data?.target) return null;
   const { target, rows } = data;
-  const existing = rows.filter((r) => r.fix_raw?.trim().toLowerCase() === "existing");
-  const upload = rows.filter((r) => r.fix_raw?.trim().toLowerCase() === "upload");
-  const changed = existing.flatMap((r) => (r.changes ?? []).map((c) => ({ ...c, row: r.row_id })));
+  // A right value that differs from the stored one changed the registry; every right value of a line with a
+  // failed row goes into that row of the copy (import.analyse_identifier_correction).
+  const changed = rows.flatMap((r) =>
+    (r.changes ?? []).filter((c) => c.new !== c.existing).map((c) => ({ ...c, row: r.row_id }))
+  );
+  const failedRows = [...new Set(rows.map((r) => r.failed_row_raw?.trim()).filter((r): r is string => !!r))];
 
   if (applied) {
     return (
@@ -108,10 +110,8 @@ export function IdentifierCorrectionApplyPanel({ job }: { job: ImportJob }) {
       )}
       <p>
         Applying copies the rows of job <strong>{target.slug}</strong> that failed on an identifier into a new job
-        {upload.length > 0 &&
-          `, with ${upload.length} upload ${upload.length === 1 ? "fix" : "fixes"} written in (${
-            upload.length === 1 ? "row" : "rows"
-          } ${upload.map((r) => r.failed_row_raw).join(", ")})`}
+        {failedRows.length > 0 &&
+          `, with the right values written in (${failedRows.length === 1 ? "row" : "rows"} ${failedRows.join(", ")})`}
         , and runs it. Job {target.slug} stays as it is.
       </p>
       {error && <p className="text-red-700">{error}</p>}

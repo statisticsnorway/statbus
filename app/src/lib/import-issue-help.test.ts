@@ -9,7 +9,14 @@ describe("issueHelpFor", () => {
     expect(help?.choices.map((c) => c.when)).toEqual([
       "If the file is wrong",
       "If the stored value is wrong, for one or a few units",
-      "If the stored value is wrong, for many units",
+      "If there are many rows, whichever is wrong",
+    ]);
+  });
+
+  it("offers a conflict no mismatch file: its rows are about two units", () => {
+    expect(issueHelpFor("Identifier conflict: the file's identifiers ...")?.choices.map((c) => c.when)).toEqual([
+      "If the file mixes two units' identifiers",
+      "If a stored identifier is on the wrong unit, for one or a few units",
     ]);
   });
 

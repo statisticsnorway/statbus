@@ -135,7 +135,7 @@ const jobFetcher = async (key: string): Promise<ImportJob> => {
   const [, slug] = key.split("/");
   const { data, error } = await client
     .from("import_job")
-    .select("*, import_definition(name, mode), identifier_clash_count, corrections_applied_job(id, slug), derived_from_job:derived_from_job_id(slug)")
+    .select("*, import_definition(name, mode), identifier_mismatch_count, corrections_applied_job(id, slug), derived_from_job:derived_from_job_id(slug)")
     .eq("slug", slug)
     .single();
   if (error) {
@@ -462,7 +462,7 @@ export default function ImportJobDataPage() {
         errorCount: job.error_count ?? 0,
         warningCount: job.warning_count ?? 0,
         canAnalyseAgain: canAnalyseImportJobAgain(job),
-        identifierClashCount: job.identifier_clash_count ?? 0,
+        identifierMismatchCount: job.identifier_mismatch_count ?? 0,
         heldBackCount: job.held_back_warning_row_count ?? 0,
         mode: job.import_definition?.mode ?? null,
         state: job.state ?? null,
@@ -482,10 +482,9 @@ export default function ImportJobDataPage() {
       job?.state,
       job?.processing_start_at,
       job?.changes_approved_at,
-      job?.identifier_clash_count,
+      job?.identifier_mismatch_count,
       job?.held_back_warning_row_count,
       job?.import_definition?.mode,
-      job?.state,
       job?.derived_from_job_id,
       job?.derived_from_job?.slug,
       setImportDownloadContext,

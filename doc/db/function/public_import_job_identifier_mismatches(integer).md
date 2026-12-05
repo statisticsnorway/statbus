@@ -1,6 +1,6 @@
 ```sql
-CREATE OR REPLACE FUNCTION public.import_job_identifier_clashes(p_job_id integer)
- RETURNS TABLE(row_id integer, unit_type statistical_unit_type, unit_id integer, name text, identifiers jsonb, clashes jsonb)
+CREATE OR REPLACE FUNCTION public.import_job_identifier_mismatches(p_job_id integer)
+ RETURNS TABLE(row_id integer, unit_type statistical_unit_type, unit_id integer, name text, identifiers jsonb, mismatches jsonb)
  LANGUAGE plpgsql
  STABLE
 AS $function$
@@ -44,34 +44,33 @@ BEGIN
               LEFT JOIN public.external_ident AS ei
                      ON ei.type_id = g.type_id AND ei.ident = g.value AND ei.shape = 'regular'
         ),
-        -- Each unit the row finds: a row whose identifiers find two units is a line about each of them,
-        -- so the person decides about one unit at a time.
-        anchor AS (
-            SELECT DISTINCT r.row_id, r.held_by_type AS unit_type, r.held_by_id AS unit_id
+        -- The one unit the row's identifiers find. A row whose identifiers find two units is a conflict,
+        -- not a mismatch: it is not here.
+        found AS (
+            SELECT r.row_id, min(r.held_by_type::text)::public.statistical_unit_type AS unit_type, min(r.held_by_id) AS unit_id
               FROM resolved AS r
              WHERE r.held_by_id IS NOT NULL
+             GROUP BY r.row_id
+            HAVING count(DISTINCT (r.held_by_type, r.held_by_id)) = 1
         ),
         judged AS (
-            SELECT r.row_id, r.code, r.type_priority, r.value, a.unit_type, a.unit_id, stored.ident::text AS stored,
-                   -- A clash: the value names another unit, or the unit has another value of the type.
-                   CASE WHEN r.held_by_id IS NOT NULL
-                        THEN (r.held_by_type, r.held_by_id) IS DISTINCT FROM (a.unit_type, a.unit_id)
-                        ELSE stored.ident IS NOT NULL AND stored.ident::text <> r.value
-                   END AS clash
+            SELECT r.row_id, r.code, r.type_priority, r.value, f.unit_type, f.unit_id, stored.ident::text AS stored,
+                   -- A mismatch: a value that finds no unit, where the unit has another value of the type.
+                   r.held_by_id IS NULL AND stored.ident IS NOT NULL AND stored.ident::text <> r.value AS mismatch
               FROM resolved AS r
-              JOIN anchor AS a ON a.row_id = r.row_id
+              JOIN found AS f ON f.row_id = r.row_id
               LEFT JOIN public.external_ident AS stored
                      ON stored.type_id = r.type_id AND stored.shape = 'regular'
-                    AND import.identifier_unit_type(stored) = a.unit_type
-                    AND import.identifier_unit_id(stored) = a.unit_id
+                    AND import.identifier_unit_type(stored) = f.unit_type
+                    AND import.identifier_unit_id(stored) = f.unit_id
         )
         SELECT j.row_id, j.unit_type, j.unit_id, import.unit_name(j.unit_type, j.unit_id),
-               COALESCE(jsonb_object_agg(j.code, j.value) FILTER (WHERE NOT j.clash), '{}'::jsonb),
-               jsonb_object_agg(j.code, jsonb_build_object('existing', j.stored, 'upload', j.value)) FILTER (WHERE j.clash)
+               COALESCE(jsonb_object_agg(j.code, j.value) FILTER (WHERE NOT j.mismatch), '{}'::jsonb),
+               jsonb_object_agg(j.code, jsonb_build_object('existing', j.stored, 'upload', j.value)) FILTER (WHERE j.mismatch)
           FROM judged AS j
          GROUP BY j.row_id, j.unit_type, j.unit_id
-        HAVING bool_or(j.clash)
-         ORDER BY j.row_id, min(j.type_priority) FILTER (WHERE NOT j.clash) NULLS LAST, j.unit_id
+        HAVING bool_or(j.mismatch)
+         ORDER BY j.row_id
     $$, v_given /* %1$s */);
 END;
 $function$

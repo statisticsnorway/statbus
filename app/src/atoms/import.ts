@@ -81,8 +81,8 @@ export type DefinitionSnapshot = {
 export type ImportJobWithDetails = Tables<"import_job"> & {
   import_definition: Pick<Tables<'import_definition'>, 'slug' | 'name' | 'mode' | 'custom'> | null;
   definition_snapshot?: DefinitionSnapshot | null;
-  /** How many failed rows are identifier clashes (public.identifier_clash_count), when selected. */
-  identifier_clash_count?: number | null;
+  /** How many failed rows are identifier mismatches (public.identifier_mismatch_count), when selected. */
+  identifier_mismatch_count?: number | null;
   /** For a finished identifier correction job: the job made from its failed job since (public.corrections_applied_job), when embedded. */
   corrections_applied_job?: { id: number; slug: string } | null;
   /** The job it was made from (derived_from_job_id), embedded, when selected. */
