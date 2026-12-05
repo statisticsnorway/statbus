@@ -19,8 +19,10 @@ root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root" || exit
 fl=$1; FROM=$2; HAPPY=$3; FAILING=$4; NOIMG=$5; UNSIGNED=$6; RUNSHA=$7
 # Beside run.sh: it resolves the checkout as ../.. of itself.
 run=test/k8s/.run-gates-$fl-${RUNSHA:0:8}.sh; git show "$RUNSHA":test/k8s/run.sh > $run
-if [ "$fl" = flux ]; then set -a; . tmp/statbus-k8s-flux/env; set +a; site=tmp/k8s-prototype/site-flux-parrot
-else export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env; set -a; eval "$(ops/k8s-box.sh argo env)" >/dev/null; set +a; site=tmp/k8s-prototype/site-argo; fi
+# The box's environment, K8S_BOX_IP included (run.sh reaches the site by it).
+export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env
+set -a; eval "$(ops/k8s-box.sh "$fl" env)" >/dev/null; set +a
+if [ "$fl" = flux ]; then site=tmp/k8s-prototype/site-flux-parrot; else site=tmp/k8s-prototype/site-argo; fi
 siteup="test/k8s/gate-site.sh $fl"
 job=gates-$fl-$$
 release() { STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh "$fl" release $job >/dev/null 2>&1 || true; }
