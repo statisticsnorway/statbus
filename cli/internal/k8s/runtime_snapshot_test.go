@@ -18,9 +18,7 @@ import (
 // because the copy kept that mode and owner.
 func TestSnapshotDataBelongsToTheUpgrader(t *testing.T) {
 	out, err := exec.Command("rsync", "--version").Output()
-	if err != nil || !strings.HasPrefix(string(out), "rsync  version 3") {
-		t.Skip("GNU rsync 3 (the upgrader image's) is not the rsync on PATH")
-	}
+	needTool(t, err == nil && strings.HasPrefix(string(out), "rsync  version 3"), "GNU rsync 3 (the upgrader image's) is not the rsync on PATH")
 	data := t.TempDir()
 	pg := filepath.Join(data, "pgdata")
 	if err := os.MkdirAll(filepath.Join(pg, "base", "1"), 0o700); err != nil {
