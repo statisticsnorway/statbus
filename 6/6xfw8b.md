@@ -75,6 +75,7 @@ Unit pages opened in a new tab from an import error showed 'Something went wrong
 Design change with jhf (2026-12-05): mismatch and conflict are split. df846b8b8: identifier mismatch file, one line per failed row, no fix column; the right value is the one decision (stored = file wrong, other = register changes with note; always written into the rerun copy; empty = not decided). Conflict rows stay with other errors until designed separately. Browser check tmp/6xfw8b-mismatch.mjs passed. Scenario reset: jobs 19 legal_units_2024, 20 legal_units_2025.
 cc98d4524: the Download menu names the failed-row sections the same way the error messages start: Identifier mismatch, Identifier conflict, Other errors (jhf). import.job_identifier_findings is the shared block, and public.import_job_identifier_conflicts and identifier_conflict_count are new. Browser check tmp/6xfw8b-sections.mjs passed.
 To design with conflicts (from hibiscus): the cross-type clash message 'Identifier already used by a Establishment: {"tax_ident_raw": ...}' (test 300 row 3, master's text) doesn't lead with a kind or name the unit yet.
+CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests 47459889079, Go Test 47459893049 and app build & lint 47459863708 all completed with success.
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
