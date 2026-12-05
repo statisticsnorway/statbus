@@ -32,3 +32,5 @@ Both tests mktemp -d under JCODE_SCRATCH_DIR (or tmp/) and never rm. Other lefto
 ## Notes
 
 check 1: 1159c0ab7 adds trap rm -rf on EXIT; red (tmp/scratch-leak-red.log): one new dir per test run; green (tmp/scratch-leak-green.log): 0 new dirs, both tests PASS
+
+Cleared scratch 16:24: 14 leaked dev-delete-seed/dev-postgres-variables clones (5.2 GB), next-dev-stale-181153 (1 GB, 28 Nov), node-compile-cache (445 MB). Scratch now 3.2 GB; other test leftovers (lxd-ssh-control 601, sql_saga 348, covers_without_gaps 132, 457-* 74 each, dev-sb-seed-fetch-eval 312 MB x2, statbus-livedb-cmd 147 MB x3) not yet checked.
