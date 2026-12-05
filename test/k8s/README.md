@@ -15,7 +15,7 @@ marker in `~/statbus/tmp` records. Upgrades start as on a server
 (`kubectl exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb
 upgrade apply <version>'`). The results below up to 2026-12-04 predate
 this model: they ran the version's upgrader in the db image, whose
-version commit replaced the pod.
+version commit replaced the pod. Rows from 2026-12-05 run the host pod.
 
 ## Setup (one standalone box per stack, no LXD)
 
@@ -37,15 +37,36 @@ those inputs, as it would a partner's GitLab.
 `<site-dir>` is a StatBus checkout holding the site's `.env.config`,
 `.env.credentials` and `.users.yml`. Logs: `tmp/k8s-gate/`.
 
+All six gates on one box, each on a site installed from nothing at
+`<from>` (`test/k8s/gate-site.sh`: a host-pod site cannot go back to an
+earlier version in place, as a server cannot), with fixtures from
+`test/k8s/gate-fixtures.sh <from>`:
+
+```sh
+test/k8s/gates.sh <flux|argo> FROM HAPPY FAILING NOIMG UNSIGNED RUNSHA
+```
+
+Before paying for a box, `test/k8s/selftest.sh` runs every scenario of
+`run.sh` against a fake cluster (a `kubectl` and `curl` on `PATH` whose
+upgrader plays the log lines the real one writes). It proves the harness's
+decisions, such as a kill landing in the step its trigger line opens, not
+the cluster's behaviour.
+
 ## Scenarios
 
 | Scenario | Die / break HERE | Must end THERE |
 |---|---|---|
 | `happy-upgrade` | nothing | runs `<to>`, data kept, maintenance off, serving |
-| `missing-images` | `<to>` has no images | refused at preflight; still `<from>`, maintenance never on, data unchanged |
-| `killed-after-commit` | the upgrader pod is deleted right after it pushed the version commit | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |
-| `failed-migration` | `<to>` carries a migration that changes data, then fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving |
-| `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted as its rollback starts | the next upgrader pod finishes the rollback (no new snapshot): runs `<from>`, data as before, maintenance off, serving |
+| `missing-images` | `<to>` has no images | held: row scheduled with images `building`; still `<from>`, maintenance never on, data unchanged |
+| `unsigned-target` | no trusted signer signed `<to>` | refused for its signature; still `<from>`, maintenance never on, data unchanged |
+| `killed-after-commit` | the upgrader pod is deleted right after the upgrader put `<to>`'s `./sb` in the checkout (it logs `Replacing ./sb with the <to> binary`), a server's commit point | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |
+| `failed-migration` | `<to>` carries a migration that changes data, then fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving; no app or worker pod runs from the rollback's start until it has restored the data and the checkout |
+| `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted while the rollback restores the snapshot (`Restoring database from`) | the next upgrader pod continues the rollback from its durable marker and restores again: runs `<from>`, data as before, maintenance off, serving |
+
+Every scenario ends with no marker in the checkout and the upgrader unit
+active (`./sb upgrader status` in the pod). A scenario reads the upgrader
+pods' logs from its own start only (`--since-time` from the pod's clock):
+an earlier scenario's lines in the same pod never trigger a kill.
 
 `failed-migration` needs a `<to>` built with a failing migration (a
 throwaway commit, reverted after the run; see the branch history of task
@@ -97,10 +118,24 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-02 | flux | killed-during-rollback (commit per step) | 798e32fa -> 3021c834 | PASS |
 | 2026-12-02 | flux | happy-upgrade, sb db supervise removed | 798e32fa -> 01775065 | FAIL, rolled back cleanly: db-0 ran the installed version's start-postgres.sh from a ConfigMap (re-exec into the removed supervisor). Fixed in 534d4f9e: the db image carries its own server files |
 | 2026-12-02 | flux | happy-upgrade, PostgreSQL as PID 1 | 798e32fa -> 534d4f9e | PASS; deleting db-0 then logs "database system was shut down" (STOPSIGNAL SIGINT honoured, no crash recovery) |
+| 2026-12-05 | argo (host pod) | first start from nothing | a4fc6c08 | FAIL: the upgrader unit's pre-flight found no site certificate in the checkout; fixed in a6939da8 (first start seeds it) |
+| 2026-12-05 | argo (host pod) | happy-upgrade, by hand | a4fc6c08 -> a6939da8 | FAIL, rolled back cleanly: the snapshot kept postgres's owner, the pod's user could not write it; fixed in 69e33425 |
+| 2026-12-05 | argo (host pod) | first start from nothing | 9c17cd14 | PASS |
+| 2026-12-05 | argo (host pod) | happy-upgrade, by hand | 9c17cd14 -> 42309749 | FAIL: row completed, then the post-upgrade fixup stopped its own parent (5 min hang); fixed in fcaea2f3 |
+| 2026-12-05 | argo (host pod) | happy-upgrade | 42309749 -> fcaea2f3 | PASS |
+| 2026-12-05 | argo (host pod) | missing-images | fcaea2f3 -> a2d02b9e | PASS |
+| 2026-12-05 | argo (host pod) | unsigned-target | fcaea2f3 -> bfe369de | PASS |
+| 2026-12-05 | argo (host pod) | failed-migration, by hand | fcaea2f3 -> dafebc0c, 0bceb974 -> 5b4f884f | FAIL: data restored, then the source's services refused to start (mixed-era identities: the db-only recreate moved every workload to the target); fixed in 05e9329c and a99ac04f (per-service versions) |
+| 2026-12-05 | flux (host pod) | first start from nothing | 0bceb974 | FAIL: `STATBUS_REGISTRY is not set` (a Flux `valuesFiles` drops the chart's values.yaml); fixed in 2e01b47d |
+| 2026-12-05 | flux (host pod) | first start from nothing | 2e01b47d | PASS (2.5 min) |
+| 2026-12-05 | flux (host pod) | happy-upgrade | 2e01b47d -> a99ac04f | PASS |
+| 2026-12-05 | argo (host pod) | failed-migration, by hand | a99ac04f -> 4cd3b9c2 | PASS: row rolled_back, data as before, site 200 |
+| 2026-12-05 | flux (host pod) | failed-migration, by hand | a99ac04f -> 4cd3b9c2 | PASS |
+| 2026-12-05 | argo (host pod) | killed-after-commit, by hand | 903ff377 -> 50b70ee6 | PASS: pod deleted at `Replacing ./sb with the`, the next pod finished |
+| 2026-12-05 | flux (host pod) | killed-during-rollback, by hand | a99ac04f -> 4cd3b9c2 | PASS: pod deleted at `Restoring database from`, the next pod continued from the rollback marker. A first try of both kills was void: its trigger matched the previous walk's lines; run.sh now reads only the scenario's |
 
 ## Not covered yet
 
 A node restart during an upgrade step, and the upgrader pod killed during
-the snapshot or the restore copy (its resume repeats the copy; the
-scenario is not written yet).
+the pre-upgrade snapshot copy.
 
