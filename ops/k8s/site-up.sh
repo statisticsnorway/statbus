@@ -228,8 +228,11 @@ for _ in $(seq 180); do
 done
 grep -q "First start: installed." <<<"$log" || { tail -20 <<<"$log" >&2; echo "the statbus-upgrader pod did not install StatBus" >&2; exit 1; }
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
+# The sslip.io name is the box's address; --resolve keeps a local resolver
+# that rewrites unknown names (an ISP's error page) out of the check.
+resolve=(); [ -z "${K8S_BOX_IP:-}" ] || resolve=(--resolve "$domain:443:$K8S_BOX_IP")
 for _ in $(seq 120); do
-    code=$(curl -s --cacert "$ca_dir/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
+    code=$(curl -s "${resolve[@]}" --cacert "$ca_dir/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
     case "$code" in 200|401) echo "https://$domain answers ($code)"; exit 0 ;; esac
     sleep 10
 done
