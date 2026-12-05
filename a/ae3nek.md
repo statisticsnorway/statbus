@@ -1,15 +1,20 @@
 ---
 id: ae3nek
 title: "PG suite on a branch finishes within its time limit"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["pg-runner"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzx"
 created: 2026-12-04
 updated: 2026-12-04
+doing_since: "2026-12-05T01:11"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ fast-tests.yaml line ~313 'timeout-minutes: 30' on the pg_regress fast suite job
 - [ ] Master's PG suite job keeps its 30-minute limit
 
 ## Notes
+
+
+## History
+- 2026-12-05T01:11 todo -> doing/active (take)
