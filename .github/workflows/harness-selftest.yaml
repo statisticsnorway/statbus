@@ -4,10 +4,13 @@ name: Harness Selftest
 on:
   push:
     branches: [master]
+  # A feature branch proves its harness changes before they reach master.
+  workflow_dispatch:
   pull_request:
     paths:
       - 'test/install-recovery/**'
       - 'test/install/**'
+      - 'test/k8s/**'
       - 'ops/setup-ubuntu-lts.sh'
       - 'ops/release/**'
       - 'ops/lxd-fleet/**'
@@ -229,3 +232,5 @@ jobs:
           done
       - name: Prove the upgrade end state asserts every recurring maintenance task (STATBUS-551)
         run: bash test/install-recovery/tests/recurring-maintenance-tasks-test.sh
+      - name: Prove the Kubernetes gates' judge against a fake cluster, kills landing in the step their trigger opens (0wf7wx)
+        run: bash test/k8s/selftest.sh
