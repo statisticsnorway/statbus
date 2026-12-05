@@ -326,7 +326,10 @@ jobs:
       cancel-in-progress: true
     name: pg_regress fast suite
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # Published images (push, workflow_run) start services in seconds and fit
+    # 30 minutes. Build-local events (workflow_dispatch, pull_request) spend
+    # about 12 minutes in Start services, so they get 50 (ae3nek).
+    timeout-minutes: ${{ (github.event_name == 'workflow_run' || github.event_name == 'push') && 30 || 50 }}
     # Skip if Images failed (only applies to the workflow_run trigger).
     if: >-
       github.event_name != 'workflow_run' ||
