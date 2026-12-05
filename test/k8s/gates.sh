@@ -11,6 +11,8 @@
 # placed beside run.sh so it finds the checkout, and never edit a script a run
 # is executing: git show SHA:test/k8s/gates.sh > test/k8s/.gates-SHA.sh.
 # GATES="a b" selects gates. K8S_GATE_AIRGAP=1 runs them at air-gap level 1.
+# The first failing gate stops the run, leaving its site and the box's hold
+# in place for diagnosis by hand.
 {
 set -u
 root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root" || exit
@@ -58,7 +60,7 @@ airgap() {
 gate() { # scenario to
   case " ${GATES:-$1} " in *" $1 "*) ;; *) return;; esac
   hold
-  timeout 1200 bash $siteup "$FROM" > "tmp/k8s-gate/siteup-$fl-$1.log" 2>&1 || { echo "$1: SITE NOT READY at ${FROM:0:8}: $(tail -1 "tmp/k8s-gate/siteup-$fl-$1.log") (log tmp/k8s-gate/siteup-$fl-$1.log)" >> "$sum"; return; }
+  timeout 1200 bash $siteup "$FROM" > "tmp/k8s-gate/siteup-$fl-$1.log" 2>&1 || { r="SITE NOT READY at ${FROM:0:8}: $(tail -1 "tmp/k8s-gate/siteup-$fl-$1.log") (log tmp/k8s-gate/siteup-$fl-$1.log)"; echo "$1: $r" >> "$sum"; trap - EXIT; echo "STOPPED at $1 (site-up): box $fl held as $job" >> "$sum"; cat "$sum"; exit 1; }
   # gate-site.sh read the mirror into its own environment; the judge needs it too.
   # shellcheck source=/dev/null
   [ -z "${K8S_GATE_AIRGAP:-}" ] || { set -a; . tmp/statbus-k8s-$fl/env; set +a; }
@@ -67,6 +69,15 @@ gate() { # scenario to
   r=$(tail -1 "tmp/k8s-gate/$fl-$1-${2:0:8}.log"); e=$(endstate)
   [ -n "$e" ] && r="FAIL (end state:$e) [run.sh: $r]"
   echo "$1 ${FROM:0:8}->${2:0:8}: $r (log tmp/k8s-gate/$fl-$1-${2:0:8}.log)" >> "$sum"
+  # The first failure stops the run with the site as the failure left it
+  # and the box still held: the next gate would re-site from nothing and
+  # destroy the evidence. Diagnose and drive it on by hand from there.
+  # run.sh's last line is "HH:MM:SS PASS: ..." for a pass.
+  if [ -n "$e" ] || case "$r" in *" PASS: "*) false ;; *) true ;; esac; then
+     trap - EXIT
+     echo "STOPPED at $1: the site is left as it failed, box $fl held as $job (release: ops/k8s-box.sh $fl release $job)" >> "$sum"
+     cat "$sum"; exit 1
+  fi
 }
 [ -z "${K8S_GATE_AIRGAP:-}" ] || echo "air-gap level 1: node outbound 80/443 blocked, images only through the box's registry mirror" >> "$sum"
 # missing-images asserts the 'images still building' hold. The upgrader marks an
