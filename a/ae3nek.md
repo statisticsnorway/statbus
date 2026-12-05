@@ -46,3 +46,4 @@ check 2: d8d7b1dc7 on master: timeout-minutes is 30 for workflow_run/push. Maste
 ## History
 - 2026-12-05T01:11 todo -> doing/active (take)
 - 2026-12-05T02:08 doing/active -> doing/review (review: cow ticked the last own check)
+- 2026-12-05T02:08 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
