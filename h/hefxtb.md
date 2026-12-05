@@ -1,7 +1,7 @@
 ---
 id: hefxtb
 title: "dev.sh selftests leave a 390 MB repo clone in scratch per run"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzzz"
 created: 2026-12-05
 updated: 2026-12-05
-doing_since: "2026-12-05T17:26"
-doing_with: "ck1crs"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-05T17:26"
 ---
 
 ## Goal
@@ -46,3 +44,4 @@ landed 1159c0a on master 2026-12-05: test: dev.sh selftests remove their repo cl
 
 ## History
 - 2026-12-05T17:26 todo -> doing/active (take with ck1crs)
+- 2026-12-05T17:26 doing/active -> done (done); was doing_since: 2026-12-05T17:26; doing_with: ck1crs
