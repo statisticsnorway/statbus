@@ -64,6 +64,7 @@ shipped in v2026.12.1 (a7badc8)
 2026-12-02 12:34 (hibiscus, owner's request): limits tightened to 90% of the slowest CI runner (5ff848316). 10 green CI runs fall into three runner speeds; within the slowest (4 runs) rates vary 1-3%. 401 floors: LU proc 535, ES proc 300, analysis LU 1310 / ES 1235 rows/s. 400 now checks ms per job (4-6 rows each, so rows/s was fixed cost upside down): analysis <= 490 ms, processing <= 620 ms (slowest seen 443/560 ms, /0.9). Data: tmp/v7pn9g-floors/perjob.txt. Presented to the owner 12:05.
 landed 5ff8483 on master 2026-12-02: test: import speed limits at 90% of the slowest CI runner; 400 states…
 CI miss 2026-12-03, run 47125104986 (dd68fcede, workflow-only change): 401 LU analysis 1309.62 rows/s vs floor 1310 (3.76 s for 4924 rows); ES analysis 1244.59 vs 1235 also within 1%. Processing fine (LU 580.79 vs 535, ES 351.69 vs 300). This runner was ~10% slower than the slowest of the 10 runs the floors came from (floor = 90% of slowest). Later runs passed. Cause: a slower GitHub runner than the sample, not the code. Owner to decide: keep 90% (occasional red on slow runners) or widen analysis floors / sample more runs.
+Owner 2026-12-05: keep the 90% floors and accept an occasional red run on a slow GitHub runner. He is considering running the speed tests on the LXD fleet host instead, as more predictable hardware.
 ## History
 - 2026-12-01T21:21 todo -> doing/active (take)
 - 2026-12-02T02:27 doing/active -> doing/review (review: hibiscus ticked the last own check)
