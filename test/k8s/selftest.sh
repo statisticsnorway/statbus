@@ -1,0 +1,225 @@
+#!/usr/bin/env bash
+# Offline selftest of test/k8s/run.sh: every scenario runs against a fake
+# cluster (a kubectl and a curl on PATH) whose upgrader plays the steps the
+# real one logs, so the harness's own logic is proven before a box is paid
+# for. It proves what the harness decides, not what the cluster does: the
+# gates on a box (gates.sh) prove that.
+#
+#   test/k8s/selftest.sh [RUN_SH] [SCENARIO...]
+#
+# RUN_SH defaults to test/k8s/run.sh beside this script. Each scenario must
+# PASS, and a scenario that deletes the upgrader pod must delete it in the
+# step its trigger line opens. The pod's log starts with every trigger line
+# from an earlier scenario, as a pod that ran one before does: a harness
+# that reads the pod's whole log deletes the pod at once, in the wrong step.
+# SCENARIO+FAULT runs SCENARIO against an upgrader that breaks one of its
+# rules (want_failure): run.sh must FAIL and name it.
+# Logs: tmp/k8s-gate/selftest-*.log, state: tmp/k8s-selftest/.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+run=${1:-$here/run.sh}
+[ $# -gt 0 ] && shift
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit failed-migration killed-during-rollback failed-migration+services-early}
+from=from0001 to=to000001
+base=$root/tmp/k8s-selftest
+mkdir -p "$base/bin"
+
+# The fake kubectl. State in $FAKE_STATE: version (the db image tag), pod
+# (the upgrader pod), pods/<pod>.log (lines "STAMP<TAB>text", STAMP the
+# kubelet's, as logs --since-time filters on), pods/<pod>.deleted, serving,
+# maint, marker, dumps, probe, snapshot, rows/<v>.{state,error,images},
+# step (the upgrader's step) and deleted_at (the step a deletion hit).
+cat > "$base/bin/kubectl" <<'FAKE'
+#!/usr/bin/env bash
+set -u
+S=$FAKE_STATE
+stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+pod() { cat "$S/pod"; }
+log() { printf '%s\t%s\n' "$(stamp)" "$*" >> "$S/pods/$(pod).log"; }
+row() { echo "$2" > "$S/rows/$1.state"; }
+# point NAME: the upgrader is in step NAME for a while; fails when the pod
+# was deleted in it, after the next pod started (the deployment's restart).
+point() {
+    echo "$1" > "$S/step"
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [ -e "$S/pods/$(pod).deleted" ] && break
+        sleep 0.5
+    done
+    echo "after-$1" > "$S/step"
+    [ -e "$S/pods/$(pod).deleted" ] || return 0
+    n=$(( $(ls "$S/pods" | grep -c '\.log$') + 1 ))
+    echo "statbus-upgrader-$n" > "$S/pod"
+    : > "$S/pods/statbus-upgrader-$n.log"
+    return 1
+}
+sim() {
+    v=$1
+    echo start > "$S/step"
+    row "$v" in_progress
+    echo "{\"to\":\"$v\"}" > "$S/marker"
+    touch "$S/maint"; rm -f "$S/serving"
+    cp "$S/probe" "$S/snapshot"
+    log "Applied: switch app worker rest off"
+    # The snapshot takes a while, as a real one does: a deletion triggered
+    # by an earlier scenario's line lands here, before the commit point.
+    point snapshot || true
+    log "  Replacing ./sb with the $v binary (./sb.old kept for rollback) ... ok"
+    point replaced-sb || log "Resuming the upgrade to $v from the marker"
+    case $FAKE_SCENARIO in failed-migration|killed-during-rollback)
+        echo changed > "$S/probe"
+        log "NOTICE: k8s gate fixture fails on purpose"
+        log "M Rolling back to the previous version:"
+        # FAKE_FAULT=services-early: app and worker start before the data
+        # is restored, which the harness must report.
+        [ "${FAKE_FAULT:-}" != services-early ] || touch "$S/serving"
+        log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..."
+        if ! point restoring; then
+            log "M Rolling back to the previous version:"
+            log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..."
+        fi
+        cp "$S/snapshot" "$S/probe"
+        log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ... ok"
+        log "  Regenerating source-version configuration with ./sb.old ... ok"
+        touch "$S/serving"
+        log "  Starting services for the previous version ... ok"
+        rm -f "$S/maint" "$S/marker"; row "$v" rolled_back
+        echo done > "$S/step"
+        return ;;
+    esac
+    echo "$v" > "$S/version"
+    touch "$S/serving" "$S/dumps"
+    log "Scheduled backup written"
+    rm -f "$S/maint" "$S/marker"; row "$v" completed
+    echo done > "$S/step"
+}
+[ "${1:-}" = __sim ] && { sim "$2"; exit 0; }
+[ "${1:-}" = -n ] && shift 2
+a="$*"
+case "$a" in
+"get statefulset db "*) echo "ghcr.io/statbus/db:$(cat "$S/version")" ;;
+# A get that finds nothing prints nothing and exits 0, as kubectl's does.
+"get cm statbus-maintenance "*) [ ! -e "$S/maint" ] || echo active ;;
+"get deploy "*readyReplicas*) [ ! -e "$S/serving" ] || echo 1 ;;
+"get pods -l app.kubernetes.io/component=upgrader "*) [ -e "$S/pods/$(pod).deleted" ] || echo "pod/$(pod)" ;;
+"get pods -l app.kubernetes.io/component in (app,worker) "*) [ ! -e "$S/serving" ] || printf 'pod/app-1\npod/worker-1\n' ;;
+"rollout status deploy/statbus-upgrader "*) [ ! -e "$S/pods/$(pod).deleted" ] ;;
+"delete pod -l app.kubernetes.io/component=upgrader "*) touch "$S/pods/$(pod).deleted"; cat "$S/step" > "$S/deleted_at" ;;
+logs*)
+    since=1970-01-01T00:00:00Z follow= p=
+    for x in "$@"; do case "$x" in --since-time=*) since=${x#*=} ;; -f) follow=1 ;; pod/*) p=${x#pod/} ;; deploy/*) p=$(pod) ;; esac; done
+    show() { awk -F '\t' -v t="$since" '$1 >= t { sub(/^[^\t]*\t/, ""); print }' "$S/pods/$p.log"; }
+    if [ -z "$follow" ]; then show; exit 0; fi
+    # Follows until the pod is deleted, as kubectl logs -f until the
+    # container ends.
+    n=0
+    while :; do
+        gone=; [ -e "$S/pods/$p.deleted" ] && gone=1
+        show | tail -n +$((n + 1)) > "$S/follow.$p.$$"
+        n=$((n + $(wc -l < "$S/follow.$p.$$")))
+        cat "$S/follow.$p.$$"
+        [ -n "$gone" ] && exit 0
+        sleep 0.3
+    done ;;
+"exec db-0 -- psql "*)
+    q=${!#}
+    v=$(printf '%s' "$q" | sed -n "s/.*left(commit_sha, 8) = '\([^']*\)'.*/\1/p")
+    case "$q" in
+    *"insert into public.k8s_gate_probe values ('"*) printf '%s' "$q" | sed -n "s/.*values ('\(.*\)')$/\1/p" > "$S/probe" ;;
+    "select v from public.k8s_gate_probe") cat "$S/probe" ;;
+    "select state from public.upgrade"*) cat "$S/rows/$v.state" 2>/dev/null ;;
+    "select coalesce(failure_code"*) cat "$S/rows/$v.error" 2>/dev/null ;;
+    "select docker_images_status"*) cat "$S/rows/$v.images" 2>/dev/null ;;
+    "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")
+        for f in "$S"/rows/*.state; do [ -e "$f" ] && [ "$(cat "$f")" = scheduled ] && basename "$f" .state; done; true ;;
+    "update public.upgrade set state = 'available'"*)
+        for f in "$S"/rows/*.state; do [ -e "$f" ] && [ "$(cat "$f")" = scheduled ] && echo available > "$f"; done; true ;;
+    *) echo "fake kubectl: unknown SQL: $q" >&2; exit 2 ;;
+    esac ;;
+"exec deploy/statbus-upgrader -- date "*) stamp ;;
+"exec deploy/statbus-upgrader -- cat "*) cat "$S/marker" 2>/dev/null ;;
+"exec deploy/statbus-upgrader -- sh -c find "*) [ -e "$S/dumps" ] ;;
+"exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb upgrader status"*)
+    if [ -e "$S/pods/$(pod).deleted" ]; then echo 'State:   inactive'; exit 1; fi
+    echo 'State:   active' ;;
+"exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb upgrade apply "*)
+    v=${!#}; v=${v:0:8}
+    case $FAKE_SCENARIO in
+    unsigned-target) echo "Error: commit $v is not signed by a trusted signer (signature verification failed)"; exit 1 ;;
+    missing-images)
+        row "$v" scheduled; echo building > "$S/rows/$v.images"
+        log "Upgrade to $v: images still building, looking again next cycle" ;;
+    *)  row "$v" scheduled
+        nohup "$0" __sim "$v" > "$S/sim.log" 2>&1 & ;;
+    esac
+    echo "Scheduled $v" ;;
+*) echo "fake kubectl: unknown: $a" >&2; exit 2 ;;
+esac
+FAKE
+cat > "$base/bin/curl" <<'FAKE'
+#!/usr/bin/env bash
+if [ -e "$FAKE_STATE/serving" ] && [ ! -e "$FAKE_STATE/maint" ]; then printf 200; else printf 503; fi
+FAKE
+chmod +x "$base/bin/kubectl" "$base/bin/curl"
+mkdir -p "$base/site"
+printf 'SITE_DOMAIN=selftest.statbus.test\nPOSTGRES_APP_DB=statbus_selftest\n' > "$base/site/.env"
+
+# want_deleted_at SCENARIO: the step the scenario's deletion must hit.
+want_deleted_at() {
+    case $1 in
+    killed-after-commit) echo replaced-sb ;;
+    killed-during-rollback) echo restoring ;;
+    *) echo "" ;;
+    esac
+}
+# want_failure FAULT: what run.sh's FAIL line must say for FAULT.
+want_failure() {
+    case $1 in
+    services-early) echo "app/worker ran during the rollback" ;;
+    *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
+    esac
+}
+
+failed=0
+for case_ in $scenarios; do
+    # SCENARIO+FAULT: the fake upgrader breaks a rule the scenario judges,
+    # and run.sh must FAIL saying so (want_failure).
+    scenario=${case_%%+*} fault=
+    [ "$case_" = "$scenario" ] || fault=${case_#*+}
+    export FAKE_STATE=$base/state-$case_ FAKE_SCENARIO=$scenario FAKE_FAULT=$fault
+    rm -rf "$FAKE_STATE"; mkdir -p "$FAKE_STATE/pods" "$FAKE_STATE/rows"
+    echo "$from" > "$FAKE_STATE/version"
+    echo statbus-upgrader-1 > "$FAKE_STATE/pod"
+    echo idle > "$FAKE_STATE/step"
+    touch "$FAKE_STATE/serving"
+    : > "$FAKE_STATE/probe"
+    # An earlier scenario's lines in the same pod's log.
+    old=2000-01-01T00:00:00Z
+    for l in "  Replacing ./sb with the $to binary (./sb.old kept for rollback) ... ok" \
+             "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..." \
+             "M Rolling back to the previous version:" \
+             "  Regenerating source-version configuration with ./sb.old ... ok" \
+             "  Starting services for the previous version ... ok" \
+             "NOTICE: k8s gate fixture fails on purpose" \
+             "Upgrade to $to: images still building, looking again next cycle"; do
+        printf '%s\t%s\n' "$old" "$l" >> "$FAKE_STATE/pods/statbus-upgrader-1.log"
+    done
+    out=$(PATH=$base/bin:$PATH bash "$run" selftest "$base/site" "$scenario" "$from" "$to" 2>&1) && rc=0 || rc=$?
+    want=$(want_deleted_at "$scenario")
+    got=$(cat "$FAKE_STATE/deleted_at" 2>/dev/null || true)
+    if [ -n "$fault" ]; then
+        why=$(want_failure "$fault")
+        if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep FAIL | grep -qF -- "$why"; then
+            echo "ok   $case_ (run.sh failed: $why)"
+        else
+            echo "FAIL $case_: run.sh exit $rc, want a failure '$why': $(printf '%s' "$out" | tail -1)"; failed=1
+        fi
+    elif [ "$rc" -ne 0 ]; then
+        echo "FAIL $scenario: run.sh exit $rc: $(printf '%s' "$out" | grep FAIL | tail -1)"; failed=1
+    elif [ "$got" != "$want" ]; then
+        echo "FAIL $scenario: upgrader pod deleted in step '${got:-never}', want '${want:-never}'"; failed=1
+    else
+        echo "ok   $scenario${want:+ (pod deleted in step $want)}"
+    fi
+done
+exit $failed

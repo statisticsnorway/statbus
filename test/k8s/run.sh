@@ -11,13 +11,14 @@
 #   happy-upgrade        <from> -> <to> succeeds; data kept; maintenance only
 #   missing-images       target without images is refused; nothing changes
 #   unsigned-target      a target no trusted signer signed is refused; nothing changes
-#   killed-after-commit  the upgrade Job is killed right after its commit;
-#                        re-running the upgrader finishes the upgrade
+#   killed-after-commit  the upgrader pod is deleted right after the upgrader
+#                        put <to>'s ./sb in the checkout (the server's commit
+#                        point); the next pod's upgrader finishes the upgrade
 #   failed-migration     <to> carries a migration that fails; the upgrader
 #                        rolls back to <from> with the data of before
-#   killed-during-rollback  as failed-migration, but the upgrade Job is killed
-#                        as its rollback starts; re-running the upgrader for
-#                        <to> finishes the rollback
+#   killed-during-rollback  as failed-migration, but the upgrader pod is
+#                        deleted while the rollback restores the snapshot;
+#                        the next pod's upgrader finishes the rollback
 #
 # The site must run <from> when a scenario starts (site-up.sh or an earlier
 # scenario). Prerequisite as for the install-recovery harness: <to>'s images
@@ -54,9 +55,11 @@ site_code() { curl -s ${K8S_BOX_IP:+--resolve "$domain:443:$K8S_BOX_IP"} --cacer
 maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}active{{end}}{{end}}' 2>/dev/null || true; }
 
 # The upgrader runs in the upgrader pod (helm/statbus upgrader.yaml), as sb
-# runs on a server's host. The upgrade commit replaces that pod; the new
-# pod finishes the upgrade at start. So a scenario starts the upgrade with
-# kubectl exec and judges the outcome by the site's state, not the exec.
+# runs on a server's host: the statbus-upgrader supervisor runs the
+# upgrader's unit from the checkout on the pod's home volume, and a new pod
+# (deleted, rescheduled) starts that unit again, which finishes what the
+# marker records. A scenario starts the upgrade with kubectl exec and judges
+# the outcome by the site's state, not the exec.
 # The upgrader pod runs sb upgrade service, as a server runs it under
 # systemd; a scenario asks it for an upgrade the way an operator does on a
 # server (sb upgrade apply registers and schedules; the service runs it).
@@ -74,8 +77,13 @@ upgrade_error() { db "select coalesce(failure_code::text, '') || ': ' || coalesc
 # upgrade_state VERSION: the state of the newest public.upgrade row for
 # VERSION (a commit_short), as the admin page shows it.
 upgrade_state() { db "select state from public.upgrade where left(commit_sha, 8) = '${1:0:8}' order by id desc limit 1"; }
-# Every upgrader pod's log, kept: the handover and the rollback's last commit
-# replace the pod, and the steps a replaced pod logged are evidence too.
+# Every upgrader pod's log from the scenario's start, kept: a scenario
+# deletes the pod, and the steps the deleted pod logged are evidence too.
+# A pod's log also holds what it logged before this scenario (an earlier
+# scenario on the same pod), so every read starts at t0, read from the
+# pod's own clock (the kubelet stamps the lines with the node's): a pattern
+# an earlier scenario logged never matches this one.
+t0=$(kubectl -n "$ns" exec deploy/statbus-upgrader -- date -u +%Y-%m-%dT%H:%M:%SZ)
 pod_log=$log.pods
 : > "$pod_log"
 follow_pods() {
@@ -86,7 +94,7 @@ follow_pods() {
         for p in $(kubectl -n "$ns" get pods -l app.kubernetes.io/component=upgrader --field-selector=status.phase=Running -o name 2>/dev/null); do
             case "$seen" in *" $p "*) continue ;; esac
             seen="$seen$p "
-            kubectl -n "$ns" logs -f "$p" >> "$pod_log" 2>/dev/null &
+            kubectl -n "$ns" logs -f --since-time="$t0" "$p" >> "$pod_log" 2>/dev/null &
         done
         sleep 2
     done
@@ -101,53 +109,83 @@ stop_followers() {
     exit "$rc"
 }
 trap stop_followers EXIT
-upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs deploy/statbus-upgrader 2>/dev/null || true; }
+upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs --since-time="$t0" deploy/statbus-upgrader 2>/dev/null || true; }
+# upgrader_logged TEXT: the upgrader logged TEXT (a fixed string) in this
+# scenario. grep reads all of the logs, so the writer never meets a closed
+# pipe, which pipefail would report as no match.
+upgrader_logged() { upgrader_logs | grep -F -- "$1" >/dev/null; }
 # The upgrade marker, in the server's format and place (the checkout's tmp/
 # on the upgrader's home volume).
 state_file() { kubectl -n "$ns" exec deploy/statbus-upgrader -- cat /home/statbus/statbus/tmp/upgrade-in-progress.json 2>/dev/null || true; }
+# upgrader_status: the upgrader unit's state as ./sb upgrader status shows
+# it in the pod; it exits 0 when the unit is active and runs the ./sb on
+# disk.
+upgrader_status() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb upgrader status' 2>&1; }
 # wait_settled: until the upgrade row for $to is final (completed, failed,
-# rolled_back), no upgrade is recorded on the backup volume and the
-# upgrader pod is ready.
+# rolled_back), no upgrade is recorded in the checkout, the upgrader pod is
+# ready and its upgrader unit is active.
 wait_settled() {
     for _ in $(seq 180); do
         case "$(upgrade_state "$to" 2>/dev/null)" in completed|failed|rolled_back) ;; *) sleep 10; continue ;; esac
-        if kubectl -n "$ns" rollout status deploy/statbus-upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ]; then
+        if kubectl -n "$ns" rollout status deploy/statbus-upgrader --timeout=5s >/dev/null 2>&1 && [ -z "$(state_file)" ] && upgrader_status >/dev/null; then
             upgrader_logs >> "$log"
             echo settled; return
         fi
         sleep 10
     done
     upgrader_logs >> "$log"
+    { echo "not settled; ./sb upgrader status:"; upgrader_status; } >> "$log"
     echo timeout
 }
-# wait_log PATTERN: until the running upgrader (exec or pod) logged PATTERN.
+# wait_log PATTERN: until the upgrader (the exec or any upgrader pod) logged
+# PATTERN in this scenario.
 wait_log() {
     for _ in $(seq 240); do
-        { grep -q "$1" "$log" || upgrader_logs | grep -q "$1"; } && return 0
+        { grep -qF -- "$1" "$log" || upgrader_logged "$1"; } && return 0
         sleep 2
     done
     return 1
 }
+# kill_upgrader_at PATTERN: delete the upgrader pod as soon as it logs
+# PATTERN in this scenario, polling each second so the deletion lands in
+# the step the pattern opens.
+kill_upgrader_at() {
+    for _ in $(seq 900); do
+        if upgrader_logged "$1"; then
+            kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
+            say "deleted the upgrader pod at: $1"
+            return 0
+        fi
+        sleep 1
+    done
+    return 1
+}
 
-# no_source_services_before_source_upgrader: from the rollback's return
-# commit until the source's upgrader pod runs, no app or worker pod runs
-# (the return commit keeps their switches off; the source upgrader starts
-# them). Runs in the background; its verdict is in $log.services.
+# watch_rollback_services: from the rollback's start until it has restored
+# the data and the checkout and regenerated the source's settings (the step
+# before it starts the source's services), no app or worker pod runs: the
+# upgrade stopped them before its handover, and they never meet the
+# database between. Runs in the background; its verdict is in
+# $log.services.
 watch_rollback_services() {
     : > "$log.services"
     (
-        wait_log "Returning the site to the source version" || exit 0
-        for _ in $(seq 600); do
-            up=$(kubectl -n "$ns" get deploy upgrader -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://')
-            ready=$(kubectl -n "$ns" get deploy upgrader -o jsonpath='{.status.updatedReplicas}')
-            [ "$up" = "$from" ] && [ "${ready:-0}" -ge 1 ] && { echo "source upgrader up" >> "$log.services"; exit 0; }
-            n=$(kubectl -n "$ns" get pods -l 'app.kubernetes.io/component in (app,worker)' --field-selector=status.phase=Running -o name | wc -l)
-            [ "$n" -eq 0 ] || echo "app/worker running before the source upgrader: $n" >> "$log.services"
+        wait_log "Rolling back to the previous version" || exit 0
+        for _ in $(seq 900); do
+            if upgrader_logged "Regenerating source-version configuration with ./sb.old ... ok"; then
+                echo "source restored" >> "$log.services"
+                exit 0
+            fi
+            if ! n=$(kubectl -n "$ns" get pods -l 'app.kubernetes.io/component in (app,worker)' --field-selector=status.phase=Running -o name | wc -l); then
+                echo "could not list the app/worker pods during the rollback" >> "$log.services"
+                exit 0
+            fi
+            [ "$n" -eq 0 ] || echo "app/worker running before the source was restored: $n" >> "$log.services"
             sleep 2
         done
     ) &
 }
-services_stayed_off() { grep -q "source upgrader up" "$log.services" && ! grep -q "running before" "$log.services"; }
+services_stayed_off() { grep -q "source restored" "$log.services" && ! grep -q -e "running before" -e "could not list" "$log.services"; }
 
 probe_before() {
     db "create table if not exists public.k8s_gate_probe(v text); truncate public.k8s_gate_probe; insert into public.k8s_gate_probe values ('$scenario before $to')" >/dev/null
@@ -199,10 +237,11 @@ missing-images)
     pass "held for its images, site untouched"
     ;;
 killed-after-commit)
+    # A server's upgrade commits to <to> when it puts <to>'s ./sb in the
+    # checkout and hands over to it; the pod deleted right then is a
+    # server's host losing power there.
     start_upgrade "$to"
-    wait_log "Committed $to as" || fail "the upgrader never committed"
-    kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
-    say "killed the upgrader pod right after its commit"
+    kill_upgrader_at "Replacing ./sb with the ${to:0:8} binary" || fail "the upgrader never put the ./sb of $to in the checkout"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
     [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is '$(upgrade_state "$to")', want completed (a later upgrader pod finished it)"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
@@ -215,11 +254,11 @@ failed-migration)
     watch_rollback_services
     start_upgrade "$to"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
-    services_stayed_off || fail "app/worker ran before the source upgrader: $(cat "$log.services")"
+    services_stayed_off || fail "app/worker ran during the rollback: $(cat "$log.services")"
     # The fixture changes the probe row and commits before it fails: the
-    # migrate Job's log must show it got that far, or the gate proves only
-    # a version rollback, not the snapshot restore.
-    { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
+    # upgrader's log must show it got that far, or the gate proves only a
+    # version rollback, not the snapshot restore.
+    { grep -q "fails on purpose" "$log" || upgrader_logged "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back (rollback finished: rolled_back_at set, see the state CHECK on public.upgrade)"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
@@ -230,13 +269,15 @@ failed-migration)
 killed-during-rollback)
     watch_rollback_services
     start_upgrade "$to"
-    wait_log "Returning the site to the source version" || fail "no rollback started"
-    { grep -q "fails on purpose" "$log" || upgrader_logs | grep -q "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
-    kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
-    say "killed the upgrader pod as its rollback started"
+    # The pod deleted while the rollback restores the snapshot: the next
+    # pod's upgrader finds the rollback marker and restores again (the
+    # restore makes the data volume equal to the snapshot, so a second one
+    # over a partial one is the same).
+    kill_upgrader_at "Restoring database from" || fail "no rollback restore started"
+    { grep -q "fails on purpose" "$log" || upgrader_logged "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     [ "$(wait_settled)" = settled ] || fail "rollback did not settle"
     [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back (rollback finished: rolled_back_at set, see the state CHECK on public.upgrade)"
-    services_stayed_off || fail "app/worker ran before the source upgrader: $(cat "$log.services")"
+    services_stayed_off || fail "app/worker ran during the rollback: $(cat "$log.services")"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
