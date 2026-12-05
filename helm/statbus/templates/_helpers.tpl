@@ -6,8 +6,12 @@ site's values file that names only commitShort must still render. values.yaml
 documents the same defaults for people.
 */ -}}
 
+{{- /* Each StatBus image at its service's own version: <name>CommitShort
+when the upgrader recreated that service on its own (a database started at
+the target before the rest, as Compose's `up --no-deps db`), else the
+site's commitShort. */ -}}
 {{- define "statbus.image" -}}
-{{ default "ghcr.io/statisticsnorway" .root.Values.registry }}/statbus-{{ .name }}:{{ required "commitShort is required" .root.Values.commitShort }}
+{{ default "ghcr.io/statisticsnorway" .root.Values.registry }}/statbus-{{ .name }}:{{ default (required "commitShort is required" .root.Values.commitShort) (index .root.Values (printf "%sCommitShort" .name)) }}
 {{- end }}
 
 {{- define "statbus.pullPolicy" -}}
