@@ -181,8 +181,18 @@ Steps 1 to 5 are built on the branch (2026-12-04): `cli/internal/supervisor` and
 Deployment with PVC `upgrader-home`, the db pod reading its server files
 from the checkout as Compose mounts them, and `statbus-upgrader` in the
 Images workflow. The checkout volume is also where the upgrade marker
-lives (`~/statbus/tmp`), as on a server. Step 6 waits for the owner's go
-on a box.
+lives (`~/statbus/tmp`), as on a server.
+
+Step 6 started on an argo box (2026-12-04/05). The first start installed
+a site from nothing (clone, `sb` fetch and `./sb install` in about a
+minute, the site answering). Two defects showed and are fixed: the
+provided certificate was not in the checkout, so the unit's preflight
+`sb config generate` failed (first start now seeds it from the
+`statbus-custom-certs` Secret), and the pre-upgrade snapshot kept
+postgres's owner and mode 0700, so the upgrader could not add the
+operator-configuration snapshot and rolled back (the snapshot now
+belongs to the pod's user, as the server's helper container leaves it).
+The rollback itself ran cleanly end to end.
 
 ## Clean ship
 
