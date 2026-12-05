@@ -317,7 +317,13 @@ install NEVER changes which version is on disk. To change the version:
   curl -fsSL https://statbus.org/install.sh | bash`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if onKubernetes() {
-			return runK8sInstall()
+			// installCmd silences Cobra's error print (runInstall reports
+			// its own), so the pod's install prints its error here.
+			err := runK8sInstall()
+			if err != nil {
+				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "Error: %v\n", err)
+			}
+			return err
 		}
 		err := runInstall()
 		if err != nil {
