@@ -40,5 +40,6 @@ Seen on no.statbus.org /admin/upgrades log: '12:21:22 Applying migration 2026120
 
 Rebased on master as 5d2d3443b on branch upgrade-actor, not pushed.
 upgrade-actor d123d4472 (td72fg 74a805715, 13jcq7 df6eb6720+f8704b14a, ac9968 d123d4472) on origin/master. GitHub: Go Test 47396414987 success, app build & lint 47396417059 success. Fast Tests 47396421097: fast SQL suite 148/148 passed (incl. 131_statbus_442), daemon floor oracle passed, then the job hit its 30-min timeout in Live-database tests (Start services built images for 11.5 min; same for branches jo-location-repro and fix-invalid-identifiers). Local: go test, app jest 49/49, tsc, test-livedb live=0, 467 passed. Guest run waits for the owner.
+Guest manual-ua2 (v2026.12.1 -> e9672cc1d): the row log shows each of the 27 boot migrations once, 'Applying migration X ...' then '... ok (Nms)'. A failing migration on a guest is not yet shown.
 ## History
 - 2026-12-03T11:23 todo -> doing/active (take with 13jcq7)
