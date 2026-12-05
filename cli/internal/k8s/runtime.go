@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	goruntime "runtime"
 	"strings"
 	"sync"
@@ -270,21 +271,37 @@ func (g *GitRuntime) ProbePostgRESTReady(*http.Client) (int, error) {
 	return 0, err
 }
 
-// RenderedServingImages reads each serving service's image from its
-// Deployment's pod template: what the GitOps tool applied from the site
-// repository, whether or not the service runs (running: false only sets
-// replicas to 0).
+// RenderedServingImages is the image each serving service runs from the
+// checkout's configuration, as Docker Compose renders it from the
+// checkout's .env: the image of the service's workload (what the GitOps
+// tool applied from the site repository, whether or not the service runs)
+// at the checkout's version (.env COMMIT_SHORT), which is what a recreating
+// start commits to the site repository (Apply). The chart tags StatBus's
+// images with the version; an image tagged otherwise (an upstream one) is
+// what the workload names. A rollback restores the checkout before it
+// starts the source again, so the workloads may still name the target.
 func (g *GitRuntime) RenderedServingImages(context.Context) (map[string]string, error) {
+	version, err := EnvCommitShort(g.ProjDir)
+	if err != nil {
+		return nil, err
+	}
 	images := map[string]string{}
 	for _, svc := range []string{"app", "worker", "rest", "proxy"} {
 		_, image, err := g.templateImage(svc)
 		if err != nil {
 			return nil, err
 		}
+		if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") && commitShortTag.MatchString(image[i+1:]) {
+			image = image[:i+1] + version
+		}
 		images[svc] = image
 	}
 	return images, nil
 }
+
+// commitShortTag is the tag the chart gives StatBus's images: the version's
+// commit_short.
+var commitShortTag = regexp.MustCompile(`^[0-9a-f]{8}$`)
 
 // templateImage reads the image a service's workload starts its pods from:
 // the StatefulSet db, the Deployment of every other service. It returns the

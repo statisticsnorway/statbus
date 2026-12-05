@@ -456,17 +456,23 @@ func TestImmutableImageIDFromKubeletForms(t *testing.T) {
 	}
 }
 
-// The source era's rendered images are the serving Deployments' templates,
-// also for a service switched off.
-func TestGitRuntimeRenderedServingImagesReadsTheTemplates(t *testing.T) {
+// The source era's rendered images are what the checkout's configuration
+// runs, as Docker Compose renders them from the checkout's .env: each
+// serving workload's image at the checkout's version, which a recreating
+// start commits to the site repository, also for a service switched off.
+// A rollback restores the checkout before the site repository: the
+// workloads still name the target then, and the rendered images name the
+// source (box walk 2026-12-05: the target's images read as a mixed era).
+func TestGitRuntimeRenderedServingImagesFollowTheCheckout(t *testing.T) {
 	g, f, _ := newGitRuntime(t)
 	f.running["worker"] = false
+	checkoutAt(t, g.ProjDir, "bbbb2222")
 	images, err := g.RenderedServingImages(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, svc := range []string{"app", "worker", "rest", "proxy"} {
-		if want := "ghcr.io/x/" + svc + ":aaaa1111"; images[svc] != want {
+		if want := "ghcr.io/x/" + svc + ":bbbb2222"; images[svc] != want {
 			t.Errorf("%s: %q, want %q", svc, images[svc], want)
 		}
 	}
