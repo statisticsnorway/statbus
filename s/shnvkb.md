@@ -1,0 +1,33 @@
+---
+id: shnvkb
+title: "sb upgrade apply records who scheduled the upgrade"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+group: ""
+rank: "zzzzzzzzzzzz"
+created: 2026-12-05
+updated: 2026-12-05
+---
+
+## Goal
+An upgrade scheduled with ./sb upgrade apply shows who scheduled it on /admin/upgrades, not 'unknown'.
+
+## Purpose
+duckling's guest run on 2026-12-04 (guest manual-ua, upgrade-actor d123d447) showed scheduled_by 'unknown' for ./sb upgrade apply, so an operator cannot tell a manual apply from an automatic one.
+
+## Principle
+The command records itself as actor the same way ./sb install does for completions (13jcq7); no guessed names.
+
+## Details
+Migration 20261201232231_an_upgrade_names_who_scheduled_it added scheduled_by. Found while proving 13jcq7/ac9968; not part of that change.
+
+## Depends on
+
+## Acceptance
+- [ ] A Go or SQL test shows ./sb upgrade apply writes its actor to scheduled_by, failing before the change
+- [ ] On a guest, /admin/upgrades shows that actor for an upgrade scheduled with ./sb upgrade apply
+
+## Notes
