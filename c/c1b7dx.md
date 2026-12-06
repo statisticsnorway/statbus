@@ -37,7 +37,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
 - [x] sb k8s upgrade is gone from the CLI
-- [ ] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
+- [x] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
 - [ ] sb upgrade service drives its platform only through the Runtime interface (Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance, DataPaths), with a Docker and a Git implementation
 
 ## Notes
@@ -110,3 +110,5 @@ check 3: argo box (cpx42) 2026-12-03 20:52-20:55: test/k8s/run.sh (c228a9c35) wi
 Check 10: the support bundle (upgrade.WriteBundleSections, cli/internal/upgrade/bundle.go) is the one remaining direct Docker path, kept on purpose. Routing it through Runtime Observe/Logs cannot reproduce today's server bundle byte for byte: its sections print the command header '$ docker compose ps -a' and '$ docker compose logs --no-color --tail 200 <svc>' with the raw output, a per-section timeout and a '(command failed: ...)' line, while dockerRuntime.Logs runs 'logs --tail N --no-color' with no header or failure line, and Observe returns ServiceState values, not the compose ps table. Per the byte-identical rule the server bundle stays as is; a k8s bundle would be its own rendering (calf, 164827d3a tip).
 
 snail 2026-12-04: Owner approved the host-pod model (doc/design/k8s-host-pod.md, 715d7d799): the upgrader pod becomes statbus-upgrader, a small supervisor image running ./sb upgrade service from a checkout volume; db image back to the server's. Built under 0wf7wx (this task now depends on it). It answers S3.7 quiesce (sb install stops the upgrader via the supervisor) and removes the bridge first-install step. State: counted run 12/12 at 863a72af9 (tmp/k8s-counted-2011-summary.txt) and UI gate PASS were on the OLD pod model and must be re-run on the new one. Server ladder at 3c6a07122 FROM v2026.12.1: smoke PASS 47204907708, lxd-fleet PASS 47206786252, arcs 47206839999 never ran (fixture builds use master's workflows; branch db image needs extra build contexts). The new model removes that cause. Open: era-contradiction refusal loops to sb install (owner question not yet asked); support bundle stays a direct Docker path (byte-identical server output, check 10 note).
+
+check 9: run.sh start_upgrade runs ./sb upgrade apply <full sha> in the statbus-upgrader pod (or K8S_GATE_START=ui), which registers and schedules the public.upgrade row as on a server; gates 12/12 at 45c2029e on argo and flux 2026-12-05 used it (tmp/k8s-gate/summary-{argo,flux}.txt).
