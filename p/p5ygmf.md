@@ -1,15 +1,21 @@
 ---
 id: p5ygmf
 title: "Tests leave fixtures in scratch: procurement 2 GB a run, lxd harness dirs"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzy"
 created: 2026-12-06
 updated: 2026-12-06
+doing_since: "2026-12-06T16:29"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ Fixed here: test/dev-sb-procurement-test.sh, test/dev-run-bounded-test.sh. Still
 - [ ] A run of each remaining named test leaves no new entry in scratch
 
 ## Notes
+
+
+## History
+- 2026-12-06T16:29 todo -> doing/active (take with ck1crs)
