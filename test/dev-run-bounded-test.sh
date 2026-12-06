@@ -8,6 +8,7 @@ set -euo pipefail
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCRATCH_ROOT=${JCODE_SCRATCH_DIR:-$REPO_ROOT/tmp}
 work=$(mktemp -d "$SCRATCH_ROOT/dev-run-bounded.XXXXXX")
+trap 'rm -rf "$work"' EXIT
 
 # run_bounded exactly as dev.sh defines it.
 sed -n '/^    run_bounded() {$/,/^    }$/p' "$REPO_ROOT/dev.sh" > "$work/run_bounded.sh"

@@ -3,6 +3,11 @@ set -euo pipefail
 
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SCRATCH_ROOT=${JCODE_SCRATCH_DIR:-$REPO_ROOT/tmp}
+mkdir -p "$SCRATCH_ROOT"
+# Every case clones the repo (~390 MB each, ~2 GB a run); the clones live in
+# one directory that goes when the test exits, pass or fail.
+SCRATCH_ROOT=$(mktemp -d "$SCRATCH_ROOT/dev-sb-procurement.XXXXXX")
+trap 'rm -rf "$SCRATCH_ROOT"' EXIT
 
 run_dirty_cli_case() {
     local name=$1 existing_sb=$2
