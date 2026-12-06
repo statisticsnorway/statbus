@@ -41,5 +41,6 @@ Fixed here: test/dev-sb-procurement-test.sh, test/dev-run-bounded-test.sh. Still
 
 check 1: 639b8ed7d: EXIT trap; red tmp/leak2-red.log 6 dirs/2.0 GB, green tmp/leak2-green.log 0 dirs, PASS 7+1 both
 6 Dec 15:27: scratch cleared 3.2 GB -> 42 MB (kept saga_master sql_saga worktree, VS Code/MCP sockets). statbus-livedb-upgrade/-cmd leftovers (1.3 GB, Oct-Nov) held read-only Go module caches; master's livedbtest now pins GOMODCACHE (3k0ne3), none newer than Nov.
+landed 639b8ed on master 2026-12-06: test: dev-sb procurement and run_bounded tests remove their fixtures on exit…
 ## History
 - 2026-12-06T16:29 todo -> doing/active (take with ck1crs)
