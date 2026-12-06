@@ -33,11 +33,12 @@ Fixed here: test/dev-sb-procurement-test.sh, test/dev-run-bounded-test.sh. Still
 ## Depends on
 
 ## Acceptance
-- [ ] A run of dev-sb-procurement-test.sh and dev-run-bounded-test.sh leaves no new directory in scratch, red before and green after
+- [x] A run of dev-sb-procurement-test.sh and dev-run-bounded-test.sh leaves no new directory in scratch, red before and green after
 - [ ] A run of each remaining named test leaves no new entry in scratch
 
 ## Notes
 
 
+check 1: 639b8ed7d: EXIT trap; red tmp/leak2-red.log 6 dirs/2.0 GB, green tmp/leak2-green.log 0 dirs, PASS 7+1 both
 ## History
 - 2026-12-06T16:29 todo -> doing/active (take with ck1crs)
