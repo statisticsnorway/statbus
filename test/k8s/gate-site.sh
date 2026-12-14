@@ -88,6 +88,22 @@ if [ -f $R/values-site.yaml ] && grep -q '^  upgraderEgress:' $R/values-site.yam
 sed -i.bak -E "s#^(    - to: \[\{ipBlock: \{cidr: )[0-9.]+(/32\}\}, \{ipBlock: \{cidr: 10\.43\.)#\1$api\2#" $R/values-site.yaml && rm -f $R/values-site.yaml.bak
 grep -q "cidr: $api/32" $R/values-site.yaml || { echo "gate-site: values-site.yaml has no Kube API egress for $api" >&2; exit 1; }
 fi
+# Evidence of the install, kept whatever its outcome: a restarted container's
+# earlier log is gone once the namespace is (eqhs2j lost its first attempt
+# that way). In tmp/k8s-gate/site-<flavour>-<time>/: every pod's restarts,
+# each restarted container's previous log, each pod's log, and the events.
+diag=$root/tmp/k8s-gate/site-$fl-$(date -u +%Y%m%dT%H%M%S)
+keep_evidence() {
+    mkdir -p "$diag"
+    kubectl -n statbus get pods -o jsonpath='{range .items[*]}{.metadata.name} {.status.containerStatuses[0].restartCount}{"\n"}{end}' > "$diag/restarts.txt" 2>&1
+    while read -r p n; do
+        kubectl -n statbus logs "$p" > "$diag/$p.log" 2>&1
+        [ "${n:-0}" = 0 ] || kubectl -n statbus logs "$p" --previous > "$diag/$p.previous.log" 2>&1
+    done < "$diag/restarts.txt"
+    kubectl -n statbus get events --sort-by=.lastTimestamp > "$diag/events.txt" 2>&1
+    echo "gate-site: evidence in $diag"
+}
+trap keep_evidence EXIT
 ops/k8s/site-up.sh $fl $S "${v:0:8}"
 # site-up returns once the site answers: wait for every workload to run this
 # version's images from the site's registry and be ready.
@@ -98,5 +114,9 @@ for _ in $(seq 90); do
     sleep 10
 done
 [ -z "$stale" ] || { echo "gate-site: not rolled out to ${v:0:8}: $stale" >&2; exit 1; }
+# A site from nothing installs on its first start: a pod that restarted
+# on the way (a first start that failed and ran again) is a defect.
+restarted=$(kubectl -n statbus get pods -o jsonpath='{range .items[*]}{.metadata.name}={.status.containerStatuses[0].restartCount}{"\n"}{end}' | grep -v '=0$' || true)
+[ -z "$restarted" ] || { echo "gate-site: restarted while installing: $(echo "$restarted" | tr '\n' ' ')" >&2; exit 1; }
 exit
 }
