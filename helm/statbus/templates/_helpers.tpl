@@ -18,6 +18,20 @@ site's commitShort. */ -}}
 {{ default "IfNotPresent" .Values.imagePullPolicy }}
 {{- end }}
 
+{{- /* Compose's "depends_on: db: condition: service_healthy" for a db
+client (rest, app, worker): its pod starts its container only once the db
+answers the same pg_isready the db's health check runs. Without it, a first
+install starts the clients beside a db that is not there yet, and rest's
+first connection hangs past its liveness budget (task y5pyp5). -t bounds
+each attempt, as compose's health check timeout does. */ -}}
+{{- define "statbus.afterDb" -}}
+initContainers:
+  - name: wait-for-db
+    image: {{ include "statbus.image" (dict "root" . "name" "db") }}
+    imagePullPolicy: {{ include "statbus.pullPolicy" . }}
+    command: ["sh", "-c", "until pg_isready -h db -p 5432 -t 5 -q; do sleep 2; done"]
+{{- end }}
+
 {{- /* Pod-level settings every StatBus pod shares: registry credentials
 for a site registry that needs them (L9: the registry is the site's). */ -}}
 {{- define "statbus.podCommon" -}}

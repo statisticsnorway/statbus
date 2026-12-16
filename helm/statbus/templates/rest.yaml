@@ -23,6 +23,7 @@ spec:
       labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 8 }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "rest") | nindent 6 }}
+      {{- include "statbus.afterDb" . | nindent 6 }}
       containers:
         - name: rest
           image: {{ include "statbus.postgrestImage" . }}
