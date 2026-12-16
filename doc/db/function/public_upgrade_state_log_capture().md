@@ -28,6 +28,10 @@ BEGIN
     -- it makes without an operator's name is its own, recorded as
     -- upgrade-service. Only the record changes: the transition guards read
     -- public.upgrade_transition_actor_present(), which does not look at this.
+    -- shnvkb: a one-shot ./sb upgrade verb (apply, schedule, dismiss) shares the
+    -- service's connection name and names itself in statbus.program, which only
+    -- the record reads: a program's name is no operator for the transition guards.
+    v_actor := COALESCE(v_actor, NULLIF(current_setting('statbus.program', true), ''));
     IF v_actor IS NULL
        AND current_setting('application_name', true) LIKE 'statbus-upgrade-daemon-%' THEN
       v_actor := 'upgrade-service';

@@ -40,6 +40,14 @@ func (d *Service) withActorTx(ctx context.Context, operator string, fn func(ctx 
 		}
 	}
 
+	// shnvkb: the one-shot verb names itself for the record only; the transition
+	// guards read statbus.actor, which a program's own name must not satisfy.
+	if d.program != "" {
+		if _, err := tx.Exec(ctx, "SELECT set_config('statbus.program', $1, true)", d.program); err != nil {
+			return fmt.Errorf("set program context: %w", err)
+		}
+	}
+
 	if err := fn(ctx, tx); err != nil {
 		return err
 	}

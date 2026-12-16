@@ -169,9 +169,13 @@ type Service struct {
 	listenConn *pgx.Conn // dedicated to LISTEN/NOTIFY — never use for queries
 	queryConn  *pgx.Conn // for all SELECT/INSERT/UPDATE queries
 	verbose    bool
-	channel    string
-	interval   time.Duration
-	autoDL     bool
+	// program names the one-shot ./sb upgrade verb this process runs (shnvkb),
+	// e.g. "./sb upgrade apply"; empty in the service. withActorTx records it in
+	// statbus.program, which the state log reads and the transition guards do not.
+	program  string
+	channel  string
+	interval time.Duration
+	autoDL   bool
 	// DB-clock boundary sampled before READY=1. retireOffChannelOffers may repair
 	// only rows that already existed before this daemon became externally ready;
 	// a new candidate row created by `upgrade register` after READY must not be
@@ -7170,6 +7174,13 @@ func (d *Service) runOneShot(ctx context.Context, fn func(context.Context) error
 	return fn(ctx)
 }
 
+// runOneShotAs is runOneShot for a verb that changes an upgrade row: the state
+// log names program as the change's actor when no operator is given (shnvkb).
+func (d *Service) runOneShotAs(ctx context.Context, program string, fn func(context.Context) error) error {
+	d.program = program
+	return d.runOneShot(ctx, fn)
+}
+
 // commitMeta resolves the committed-at time, git-describe label, and subject
 // line for a commit from the local repo — the metadata register needs to upsert
 // a candidate (mirrors what discovery captures from the tag/commit).
@@ -7307,7 +7318,7 @@ func gitFetchEnv() []string {
 // no automatic path can pick the row up again.
 // operator (STATBUS-317): see RunSchedule's doc comment — same contract.
 func (d *Service) RunDismiss(ctx context.Context, input string, operator string) error {
-	return d.runOneShot(ctx, func(ctx context.Context) error {
+	return d.runOneShotAs(ctx, "./sb upgrade dismiss", func(ctx context.Context) error {
 		// Same resolution as register (tag, commit_short, or full SHA), so an
 		// operator uses one vocabulary across the subcommand set.
 		target, err := resolveUpgradeTarget(ctx, d, input)
@@ -7466,7 +7477,7 @@ func (d *Service) registerStep(ctx context.Context, input string) error {
 // resolveOperator). Threaded through, never resolved here: this package has
 // no TTY concerns, only the write.
 func (d *Service) RunSchedule(ctx context.Context, input string, recreate bool, operator string) error {
-	return d.runOneShot(ctx, func(ctx context.Context) error {
+	return d.runOneShotAs(ctx, "./sb upgrade schedule", func(ctx context.Context) error {
 		return d.scheduleStep(ctx, input, recreate, operator)
 	})
 }

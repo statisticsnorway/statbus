@@ -30,7 +30,7 @@ import (
 // same contract. Threaded through to scheduleStep so `apply` shares the
 // same actor-recording behavior as `schedule`, without a second mechanism.
 func (d *Service) RunApply(ctx context.Context, input string, recreate bool, operator string) error {
-	return d.runOneShot(ctx, func(ctx context.Context) error {
+	return d.runOneShotAs(ctx, "./sb upgrade apply", func(ctx context.Context) error {
 		// REGISTER FIRST, ALWAYS — including when a row already exists.
 		//
 		// registerStep is idempotent by construction: it resolves the target and

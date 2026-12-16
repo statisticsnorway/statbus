@@ -42,4 +42,19 @@ RETURNING id \gset third_
 UPDATE public.upgrade SET state = 'completed', completed_at = now(), log_relative_file_path = 'test467.log' WHERE id = :third_id;
 SELECT public.completed_by(u) AS completed_by FROM public.upgrade AS u WHERE id = :third_id;
 
+\echo "5 ./sb upgrade apply names itself in statbus.program on the shared connection name (shnvkb):"
+INSERT INTO public.upgrade (commit_sha, commit_version, state, discovered_at, committed_at, summary)
+VALUES ('4674674674674674674674674674674674674647', 'v0.0.3-test467', 'available', now(), now(), 'Test 467 d')
+RETURNING id \gset fourth_
+SELECT set_config('statbus.program', './sb upgrade apply', true) \gset
+UPDATE public.upgrade SET state = 'scheduled', scheduled_at = now() WHERE id = :fourth_id;
+SELECT old_state, new_state, actor, actor_source FROM public.upgrade_state_log WHERE upgrade_id = :fourth_id ORDER BY id DESC LIMIT 1;
+SELECT public.scheduled_by(u) AS scheduled_by FROM public.upgrade AS u WHERE id = :fourth_id;
+\echo "6 a program's own name is a record, not an operator: the guard that rescheduling a dismissed or failed upgrade reads stays false:"
+SELECT public.upgrade_transition_actor_present() AS operator_present;
+SELECT set_config('statbus.actor', 'test-operator', true) \gset
+UPDATE public.upgrade SET state = 'skipped', skipped_at = now() WHERE id = :fourth_id;
+\echo "7 an operator's name wins over the program's:"
+SELECT old_state, new_state, actor, actor_source FROM public.upgrade_state_log WHERE upgrade_id = :fourth_id ORDER BY id DESC LIMIT 1;
+
 ROLLBACK;

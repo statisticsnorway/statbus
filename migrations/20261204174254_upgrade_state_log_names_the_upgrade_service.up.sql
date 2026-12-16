@@ -4,7 +4,9 @@
 -- name in statbus.actor) recorded actor_source absent, so /admin/upgrades showed
 -- no one (13jcq7). The service's connections carry application_name
 -- statbus-upgrade-daemon-<pid>; the capture trigger records such a change as
--- upgrade-service, self-reported. Rows already written keep what they recorded.
+-- upgrade-service, self-reported, unless the change names its program in
+-- statbus.program, as a one-shot ./sb upgrade apply does (shnvkb).
+-- Rows already written keep what they recorded.
 -- public.completed_by names who completed an upgrade, as scheduled_by names who scheduled it.
 BEGIN;
 
@@ -37,6 +39,10 @@ BEGIN
     -- it makes without an operator's name is its own, recorded as
     -- upgrade-service. Only the record changes: the transition guards read
     -- public.upgrade_transition_actor_present(), which does not look at this.
+    -- shnvkb: a one-shot ./sb upgrade verb (apply, schedule, dismiss) shares the
+    -- service's connection name and names itself in statbus.program, which only
+    -- the record reads: a program's name is no operator for the transition guards.
+    v_actor := COALESCE(v_actor, NULLIF(current_setting('statbus.program', true), ''));
     IF v_actor IS NULL
        AND current_setting('application_name', true) LIKE 'statbus-upgrade-daemon-%' THEN
       v_actor := 'upgrade-service';
