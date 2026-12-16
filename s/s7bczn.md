@@ -1,7 +1,7 @@
 ---
 id: s7bczn
 title: "Upgrade log reads the worker's queue from the command registry"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["slot-d-worker"]
@@ -10,13 +10,10 @@ group: ""
 rank: "zzzzzzzzzzx8"
 created: 2026-12-03
 updated: 2026-12-03
-doing_since: "2026-12-03T00:41"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
-review_by: "rabbit"
-review_since: "2026-12-03T00:42"
+done_at: "2026-12-16T19:42"
 ---
 
 ## Goal
@@ -48,3 +45,4 @@ Landed on master f8e3c4d2e (td72fg b0eb0e069, 13jcq7 39c76d070+581df2921, ac9968
 - 2026-12-03T00:42 doing/active -> doing/review (review: dromedary ticked the last own check)
 - 2026-12-03T00:42 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
 - 2026-12-03T07:27 handed to rabbit: dromedary's session went silent (last seen 2026-12-01 10:33)
+- 2026-12-16T19:42 doing/review -> done (done); was doing_since: 2026-12-03T00:41; review_by: rabbit; review_since: 2026-12-03T00:42
