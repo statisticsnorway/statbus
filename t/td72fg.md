@@ -41,6 +41,8 @@ upgrade-actor d123d4472 (td72fg 74a805715, 13jcq7 df6eb6720+f8704b14a, ac9968 d1
 Guest manual-ua2 (v2026.12.1 -> e9672cc1d): the row log shows each of the 27 boot migrations once, 'Applying migration X ...' then '... ok (Nms)'. A failing migration on a guest is not yet shown.
 check 1: guest manual-ua3 (LXD 5.222.129.167), v2026.12.1 -> 7bc13b235 -> f1bc78f4a (probe: failing migration), 2026-12-16: row 2's log shows each of 27 boot migrations once, 'Applying migration X ...' then '... ok (Nms)'; row 3's log: 'Applying migration 20261216153500_ua_probe_a_migration_that_fails.up.sql ...', 'O migrate ERROR:  P0001: ua probe: this migration fails on purpose', '... failed after 20.226s', then the rollback (tmp/ua3-logs/)
 Landed on master f8e3c4d2e (td72fg b0eb0e069, 13jcq7 39c76d070+581df2921, ac9968 dcdb6201d+26a71caf7+3f504d0e4, shnvkb f4be9cdfb+fdb835107, re-timestamp to 20261216183000 f8e3c4d2e). Branch fast-tests 49875221449 success (after an Ubuntu mirror-sync rerun); local go test, test 467, app lint/tsc/jest 778, doc/db unchanged.
+landed b0eb0e0 on master 2026-12-16: upgrade: a migration's result line adds only its outcome after its start…
+landed 3f504d0 on master 2026-12-16: app: the upgrade Log panel offers Summary and All output, and a missing log says…
 ## History
 - 2026-12-03T11:23 todo -> doing/active (take with 13jcq7)
 - 2026-12-16T19:42 doing/active -> done (done); was doing_since: 2026-12-03T11:23; doing_with: 13jcq7
