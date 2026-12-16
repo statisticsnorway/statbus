@@ -293,8 +293,9 @@ var classes = map[string]Kind{
 	// INJECT line, delete the pod and remove the release file; the next pod's
 	// upgrader must finish from the marker. A parked process makes the kill
 	// land in the step whatever the harness's own latency.
-	//   after-binary-swap: ./sb is the target's (the commit point), next to
-	//     killed-by-system-during-binary-swap, the same point killed in-process.
+	//   after-binary-swap: ./sb is the target's and the flag is stamped
+	//     PostSwap (the commit point: the next process resumes forward). The
+	//     in-process killed-by-system-during-binary-swap sits before the stamp.
 	//   during-rollback-restore: the rollback announced the snapshot restore
 	//     and has not copied it, next to restore-db-stall-watchdog.
 	"pod-deleted-after-binary-swap":       KindStall,
