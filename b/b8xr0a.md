@@ -26,6 +26,8 @@ ops/lxd-fleet/up.sh, called by guest.sh line 48 and manual-box.sh lxd_host(). Wo
 ## Depends on
 
 ## Acceptance
-- [ ] On a fresh ramp, ops/lxd-fleet/up.sh stdout is one line: the host address
+- [x] On a fresh ramp, ops/lxd-fleet/up.sh stdout is one line: the host address
 
 ## Notes
+
+check 1: 802646df1: test/lxd-fleet-up-stdout-test.sh fails before (stdout held 'Storage pool statbus-test created' lines with the address, tmp/test-upsh-red.log) and passes after (stdout '192.0.2.7' only)
