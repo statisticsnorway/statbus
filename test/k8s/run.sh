@@ -88,6 +88,10 @@ upgrade_state() { db "select state from public.upgrade where left(commit_sha, 8)
 t0=$(kubectl -n "$ns" exec deploy/statbus-upgrader -- date -u +%Y-%m-%dT%H:%M:%SZ)
 pod_log=$log.pods
 : > "$pod_log"
+# The log of a pod deleted while parked at a fault point, kept whole
+# (delete_upgrader_parked_at).
+parked_log=$log.parked
+: > "$parked_log"
 follow_pods() {
     local seen=" "
     while :; do
@@ -111,7 +115,7 @@ stop_followers() {
     exit "$rc"
 }
 trap stop_followers EXIT
-upgrader_logs() { cat "$pod_log"; kubectl -n "$ns" logs --since-time="$t0" deploy/statbus-upgrader 2>/dev/null || true; }
+upgrader_logs() { cat "$pod_log" "$parked_log"; kubectl -n "$ns" logs --since-time="$t0" deploy/statbus-upgrader 2>/dev/null || true; }
 # upgrader_logged TEXT: the upgrader logged TEXT (a fixed string) in this
 # scenario. grep reads all of the logs, so the writer never meets a closed
 # pipe, which pipefail would report as no match.
@@ -177,7 +181,12 @@ arm_fault() {
 # the release file and the drop-in, so that pod's upgrader runs through.
 # The kill lands in the step however late the harness looks.
 delete_upgrader_parked_at() {
+    local parked
     wait_log "INJECT: stalling at \"$1\"" || return 1
+    # The parked pod's log is whole up to its fault point: keep it before the
+    # pod and its log are gone (the followers' streams can lag or stop).
+    parked=$(kubectl -n "$ns" get pods -l app.kubernetes.io/component=upgrader -o name)
+    kubectl -n "$ns" logs --since-time="$t0" "$parked" > "$parked_log"
     kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --grace-period=5 --wait=true --timeout=2m >/dev/null
     say "deleted the upgrader pod parked at $1"
     kubectl -n "$ns" rollout status deploy/statbus-upgrader --timeout=5m >/dev/null
