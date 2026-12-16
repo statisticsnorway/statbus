@@ -43,5 +43,6 @@ landed 802646d on master 2026-12-16: ops: lxd-fleet up.sh prints only the host a
 Master 802646df1: Fast Tests, Go Test, app build & lint, Images, CodeQL all completed success.
 
 
+hibiscus: closing for mizaru (its done did not register). Check 1 evidence above; master CI on 802646df1 success.
 ## History
 - 2026-12-16T20:20 todo -> doing/active (take with ck1crs)
