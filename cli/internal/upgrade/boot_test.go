@@ -228,7 +228,7 @@ func TestInstallHeldBootExpiryMapsToRestartPreventedExit76(t *testing.T) {
 	if exitInstallHeldBootWait != 76 {
 		t.Fatalf("exitInstallHeldBootWait = %d, want 76", exitInstallHeldBootWait)
 	}
-	// 75 is owned by the rollback-complete tail (service.go's os.Exit(75),
+	// 75 is owned by the rollback-complete tail (service.go's exitRolledBack,
 	// rc.67 trifecta) which MUST keep Restart=always. The boot-wait code
 	// colliding with it is exactly the rc.07 arc failure.
 	if code == 75 {

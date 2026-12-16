@@ -365,6 +365,10 @@ func runCrashRecoveryWithLock(projDir string, restartIfRecovered *func(), adopte
 		instance := resolveUpgraderInstance()
 		if instance != "" {
 			restartIfEnabled = stopRestartUpgradeUnit(projDir, instance, adopted != nil)
+			// A recovery that completes a rollback ends this process with exit
+			// 75 inside the Service, which skips every defer here: start the
+			// unit from the Service right before that exit (pzrav8).
+			svc.SetBeforeRolledBackExit(restartIfEnabled)
 			if restartIfRecovered != nil {
 				defer func() {
 					if recovered {

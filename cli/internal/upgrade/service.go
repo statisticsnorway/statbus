@@ -213,6 +213,11 @@ type Service struct {
 	flagLock           *FlagLock // holds the flock on tmp/upgrade-in-progress.json during executeUpgrade
 	activeClaimToken   string    // claim-scoped CAS authority for terminal writes
 	runningAsService   bool      // true when Run() is the entry point; false for one-shot callers
+	// beforeRolledBackExit runs right before rollback() ends the process with
+	// the rollback control exit 75. ./sb install sets it: install quiesced the
+	// upgrader before recovery and starts it again in a deferred closure, which
+	// os.Exit would skip (pzrav8). The daemon leaves it nil; systemd restarts it.
+	beforeRolledBackExit func()
 	// STATBUS-046 / STATBUS-044 comment #6 — the crash-resume attempt is counted
 	// ONCE per process lifetime, at the START of the recovery pass (before the boot
 	// migrate). RecoveryBudgetGuard sets these; whichever downstream regime runs
@@ -3048,6 +3053,27 @@ func (d *Service) LoadConfigAndConnect(ctx context.Context) error {
 	// table, so it must not dial with passwords the database does not hold.
 	d.syncRolePasswordsBeforeConnect(ctx)
 	return d.connect(ctx)
+}
+
+// SetBeforeRolledBackExit registers the work a one-shot caller must finish
+// before a completed rollback ends the process with exit 75. See
+// Service.beforeRolledBackExit.
+func (d *Service) SetBeforeRolledBackExit(f func()) {
+	d.beforeRolledBackExit = f
+}
+
+// exitProcess ends the process. A variable so tests can observe the rollback
+// control exit without ending the test binary.
+var exitProcess = os.Exit
+
+// exitRolledBack ends the process with the rollback control exit 75 (see the
+// comment at its call in rollback()), after the caller's registered
+// before-exit work.
+func (d *Service) exitRolledBack() {
+	if d.beforeRolledBackExit != nil {
+		d.beforeRolledBackExit()
+	}
+	exitProcess(75)
 }
 
 // Close releases the query/listen connections acquired by LoadConfigAndConnect.
@@ -14546,7 +14572,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	// box's upgrader down after a successful rollback — the rc.07
 	// upgrade-arc failure. boot_test.go pins the disjointness.
 	progress.Close()
-	os.Exit(75)
+	d.exitRolledBack()
 	return nil
 }
 
