@@ -14310,6 +14310,7 @@ statistical_unit_hierarchy
                         "type": "physical",
                         "region": {
                             "code": "1121",
+                            "kind": "place",
                             "name": "Time",
                             "path": "11.21",
                             "label": "1121",
@@ -14419,6 +14420,7 @@ statistical_unit_hierarchy
                                 "type": "physical",
                                 "region": {
                                     "code": "1121",
+                                    "kind": "place",
                                     "name": "Time",
                                     "path": "11.21",
                                     "label": "1121",
@@ -14636,6 +14638,7 @@ statistical_unit_hierarchy
                         "type": "physical",
                         "region": {
                             "code": "1121",
+                            "kind": "place",
                             "name": "Time",
                             "path": "11.21",
                             "label": "1121",
@@ -14745,6 +14748,7 @@ statistical_unit_hierarchy
                                 "type": "physical",
                                 "region": {
                                     "code": "1121",
+                                    "kind": "place",
                                     "name": "Time",
                                     "path": "11.21",
                                     "label": "1121",
@@ -14961,6 +14965,7 @@ statistical_unit_hierarchy
                         "type": "physical",
                         "region": {
                             "code": "1121",
+                            "kind": "place",
                             "name": "Time",
                             "path": "11.21",
                             "label": "1121",
@@ -15070,6 +15075,7 @@ statistical_unit_hierarchy
                                 "type": "physical",
                                 "region": {
                                     "code": "1121",
+                                    "kind": "place",
                                     "name": "Time",
                                     "path": "11.21",
                                     "label": "1121",

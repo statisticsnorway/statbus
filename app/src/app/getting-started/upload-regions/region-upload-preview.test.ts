@@ -123,7 +123,7 @@ describe("previewRegionUpload", () => {
     expect(p.errors[0]).toEqual({
       line: 1,
       message:
-        "Unknown column center_latitude. The columns are path, name, latitude, longitude, altitude.",
+        "Unknown column center_latitude. The columns are path, name, latitude, longitude, altitude, kind.",
     });
   });
 
@@ -153,6 +153,34 @@ describe("previewRegionUpload", () => {
       coordinatesMoved: 0,
       notInFile: 0,
       errors: 1,
+    });
+  });
+
+  it("reads a kind column: a changed kind is a change, an empty one keeps the stored kind, another word is an error", () => {
+    // 5necw2: the file says what each code is (public.region_kind); a new region without a kind is a place.
+    const p = previewRegionUpload(
+      ["path", "name", "kind"],
+      rows(
+        ["03", "Oslo", ""],
+        ["11.01", "", "no_place"],
+        ["99", "Uoppgitt", "unknown"],
+        ["98", "Sea", "sea"]
+      ),
+      stored
+    );
+    expect({
+      added: p.added.map((r) => r.path),
+      kindChanged: p.kindChanged.map((r) => [r.path, r.kind]),
+      unchanged: p.unchanged,
+      errors: p.errors,
+    }).toEqual({
+      added: ["99"],
+      kindChanged: [
+        ["11.01", "no_place"],
+        ["99", "unknown"],
+      ],
+      unchanged: 1,
+      errors: [{ line: 5, message: "98: kind sea is not one of place, no_place, unknown" }],
     });
   });
 });

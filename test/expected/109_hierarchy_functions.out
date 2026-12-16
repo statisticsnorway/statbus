@@ -293,6 +293,7 @@ SELECT jsonb_pretty(
                          "type": "physical",                                                                                       +
                          "region": {                                                                                               +
                              "code": "225613",                                                                                     +
+                             "kind": "place",                                                                                      +
                              "name": "Entebbe",                                                                                    +
                              "path": "2.256.13",                                                                                   +
                              "label": "225613",                                                                                    +
@@ -415,6 +416,7 @@ SELECT jsonb_pretty(
                                  "type": "physical",                                                                               +
                                  "region": {                                                                                       +
                                      "code": "225613",                                                                             +
+                                     "kind": "place",                                                                              +
                                      "name": "Entebbe",                                                                            +
                                      "path": "2.256.13",                                                                           +
                                      "label": "225613",                                                                            +
@@ -589,6 +591,7 @@ SELECT jsonb_pretty(
                                  "type": "physical",                                                                               +
                                  "region": {                                                                                       +
                                      "code": "225613",                                                                             +
+                                     "kind": "place",                                                                              +
                                      "name": "Entebbe",                                                                            +
                                      "path": "2.256.13",                                                                           +
                                      "label": "225613",                                                                            +
@@ -881,6 +884,7 @@ SELECT jsonb_pretty(
                          "type": "physical",                                                                               +
                          "region": {                                                                                       +
                              "code": "225602",                                                                             +
+                             "kind": "place",                                                                              +
                              "name": "Kampala",                                                                            +
                              "path": "2.256.02",                                                                           +
                              "label": "225602",                                                                            +
@@ -1074,6 +1078,7 @@ SELECT jsonb_pretty(
                          "type": "physical",                                                                   +
                          "region": {                                                                           +
                              "code": "225613",                                                                 +
+                             "kind": "place",                                                                  +
                              "name": "Entebbe",                                                                +
                              "path": "2.256.13",                                                               +
                              "label": "225613",                                                                +
@@ -1162,6 +1167,7 @@ SELECT jsonb_pretty(
                                  "type": "physical",                                                           +
                                  "region": {                                                                   +
                                      "code": "225613",                                                         +
+                                     "kind": "place",                                                          +
                                      "name": "Entebbe",                                                        +
                                      "path": "2.256.13",                                                       +
                                      "label": "225613",                                                        +
@@ -1257,6 +1263,7 @@ SELECT jsonb_pretty(
                                  "type": "physical",                                                           +
                                  "region": {                                                                   +
                                      "code": "225613",                                                         +
+                                     "kind": "place",                                                          +
                                      "name": "Entebbe",                                                        +
                                      "path": "2.256.13",                                                       +
                                      "label": "225613",                                                        +
@@ -1419,6 +1426,7 @@ SELECT jsonb_pretty(
                      "type": "physical",                                                                               +
                      "region": {                                                                                       +
                          "code": "225613",                                                                             +
+                         "kind": "place",                                                                              +
                          "name": "Entebbe",                                                                            +
                          "path": "2.256.13",                                                                           +
                          "label": "225613",                                                                            +

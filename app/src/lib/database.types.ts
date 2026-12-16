@@ -3703,6 +3703,7 @@ export type Database = {
           altitude: number | null
           code: string | null
           id: number
+          kind: Database["public"]["Enums"]["region_kind"]
           label: string
           latitude: number | null
           level: number | null
@@ -3716,6 +3717,7 @@ export type Database = {
           altitude?: number | null
           code?: string | null
           id?: number
+          kind?: Database["public"]["Enums"]["region_kind"]
           label: string
           latitude?: number | null
           level?: number | null
@@ -3729,6 +3731,7 @@ export type Database = {
           altitude?: number | null
           code?: string | null
           id?: number
+          kind?: Database["public"]["Enums"]["region_kind"]
           label?: string
           latitude?: number | null
           level?: number | null
@@ -10047,6 +10050,7 @@ export type Database = {
       region_upload: {
         Row: {
           altitude: string | null
+          kind: string | null
           latitude: string | null
           longitude: string | null
           name: string | null
@@ -10054,6 +10058,7 @@ export type Database = {
         },
         Insert: {
           altitude?: string | null
+          kind?: string | null
           latitude?: string | null
           longitude?: string | null
           name?: string | null
@@ -10061,6 +10066,7 @@ export type Database = {
         },
         Update: {
           altitude?: string | null
+          kind?: string | null
           latitude?: string | null
           longitude?: string | null
           name?: string | null
@@ -17302,6 +17308,7 @@ export type Database = {
           | "establishments_above_legal_unit"
           | "legal_unit_above_establishments"
           | "secondary_activity_equals_primary",
+      region_kind: "place" | "no_place" | "unknown",
       release_builds_status_type: "building" | "ready" | "failed",
       release_status_type: "commit" | "prerelease" | "release",
       reset_scope: "units" | "getting-started" | "customisation",
@@ -17578,6 +17585,7 @@ export const Constants = {
         "legal_unit_above_establishments",
         "secondary_activity_equals_primary"
       ],
+      region_kind: ["place", "no_place", "unknown"],
       release_builds_status_type: ["building", "ready", "failed"],
       release_status_type: ["commit", "prerelease", "release"],
       reset_scope: ["units", "getting-started", "customisation"],

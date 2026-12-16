@@ -26,6 +26,7 @@ SAVEPOINT before_collision;
 \copy public.region_upload(path,name) FROM stdin WITH (FORMAT csv, DELIMITER ',');
 ERROR:  Failed to insert/update region: {
     "row": {
+        "kind": null,
         "name": "Second Region with same code 01",
         "path": "AL.01",
         "altitude": null,
@@ -34,7 +35,7 @@ ERROR:  Failed to insert/update region: {
     },
     "error": "duplicate key value violates unique constraint \"region_code_version_key\""
 }
-CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 109 at RAISE
+CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 121 at RAISE
 COPY region_upload, line 2: "AL.01,Second Region with same code 01"
 \set ON_ERROR_STOP on
 ROLLBACK TO before_collision;
