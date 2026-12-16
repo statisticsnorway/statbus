@@ -4,7 +4,7 @@ title: "Upgrade log reads the worker's queue from the command registry"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["rabbit"]
+assignee: ["slot-d-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzxh"
