@@ -32,11 +32,12 @@ Found by the pzrav8 arc rollback-restore-failed-install (run 49847223626): with 
 ## Depends on
 
 ## Acceptance
-- [ ] Live-DB Go test TestCleanStaleMaintenanceKeepsTheSiteClosedWhileAnUpgradeMarkerIsHeld fails without the fix and passes with it
+- [x] Live-DB Go test TestCleanStaleMaintenanceKeepsTheSiteClosedWhileAnUpgradeMarkerIsHeld fails without the fix and passes with it
 - [ ] Arc rollback-restore-failed-install passes with the upgrader restarted after the injected install, maintenance still on during the hold
 
 ## Notes
 
 
+check 1: RED tmp/test-pzrav8-maint-red.log: without the fix the file is removed with the held marker present; GREEN tmp/test-pzrav8-maint-green.log (go test -tags livedb, slot a).
 ## History
 - 2026-12-16T17:33 todo -> doing/active (take with ck1crs)
