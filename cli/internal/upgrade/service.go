@@ -13686,7 +13686,11 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 				return true, holdErr
 			}
 			progress.Write("ROLLBACK_FAILED_SERVICES_NOT_STOPPED")
-			progress.Write("The database snapshot was restored, but application clients were observed live during held-closed schema-floor recovery: %v", clientsLiveErr)
+			if clientsLiveErr.SnapshotNotRestored {
+				progress.Write("The database snapshot was not restored: the database or its clients were running when it was to be written: %v", clientsLiveErr)
+			} else {
+				progress.Write("The database snapshot was restored, but application clients were observed live during held-closed schema-floor recovery: %v", clientsLiveErr)
+			}
 			progress.Write("The durable rollback marker records whether containment stopped and positively verified app, worker, and rest. HTTP maintenance and SQL read-only remain active.")
 			progress.Write("Inspect docker compose ps -a, stop any remaining clients, then run: %s", d.installCommand())
 			return true, nil

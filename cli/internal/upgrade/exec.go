@@ -1093,6 +1093,13 @@ func (d *Service) restoreDatabase(progress *ProgressLog, backupPath string) erro
 	// No-op in production. Drives scenario 4-rollback-restore-watchdog.
 	inject.StallHere("restore-db-stall-watchdog")
 
+	probeCtx, cancelProbe := context.WithTimeout(context.Background(), preRestoreStopVerifyBudget)
+	idleErr := d.verifyRestoreVolumeIdle(probeCtx)
+	cancelProbe()
+	if idleErr != nil {
+		progress.Write("Restoring database from %s ... not started: %v", homeRelativePath(backupDir), idleErr)
+		return idleErr
+	}
 	restoreStart := time.Now()
 	if err := runCommandToLog(d.projDir, RestoreDBTimeout, progress.File(), "rsync", nil,
 		"docker", "run", "--rm",
@@ -1546,11 +1553,20 @@ var recoveryHeldClosedServices = map[string]bool{"app": true, "worker": true, "r
 // RecoveryClientsLiveError is a product-invariant failure, not an ordinary
 // database-start failure. rollback must route it to a durable held-closed marker
 // before any source restore or full-stack startup can run.
+//
+// SnapshotNotRestored says where it was seen. False: after the snapshot was
+// restored, while only db+proxy were started. True: right before the snapshot
+// would be written, with db or a client running, so the volume was left as it
+// was (restoreDatabase, verifyRestoreVolumeIdle).
 type RecoveryClientsLiveError struct {
-	Services []string
+	Services            []string
+	SnapshotNotRestored bool
 }
 
 func (e *RecoveryClientsLiveError) Error() string {
+	if e.SnapshotNotRestored {
+		return fmt.Sprintf("database snapshot not restored: the database and its clients must be stopped while the snapshot is written into the volume; running: %s", strings.Join(e.Services, ", "))
+	}
 	return fmt.Sprintf("held-closed recovery invariant violated: application services must remain stopped while only db+proxy are started; still running: %s", strings.Join(e.Services, ", "))
 }
 
@@ -1558,22 +1574,60 @@ func (e *RecoveryClientsLiveError) Error() string {
 // checked product invariant. Absence and Docker's terminal/non-running states are
 // safe; every live or unknown state fails closed and names the offending service.
 func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
+	live, err := d.liveComposeServices(ctx, recoveryHeldClosedServices)
+	if err != nil {
+		return fmt.Errorf("verify application services remain stopped during recovery: %w", err)
+	}
+	if len(live) != 0 {
+		return &RecoveryClientsLiveError{Services: live}
+	}
+	return nil
+}
+
+// restoreVolumeServices are postgres and the clients that start it (compose
+// starts db for app): none may run while the snapshot is written into the
+// database volume. The same set the rollback stops before it restores
+// (preRestoreStopServices).
+var restoreVolumeServices = map[string]bool{"db": true, "app": true, "worker": true, "rest": true}
+
+// verifyRestoreVolumeIdle is restoreDatabase's check right before it writes.
+// The rollback stopped these services earlier, but a restore can wait long
+// enough (a large snapshot, a harness stall) for someone to start one again,
+// and an rsync under a live postgres corrupts the volume (1395y7 walk,
+// 2026-12-16). A running service returns RecoveryClientsLiveError with
+// SnapshotNotRestored, which restoreAndFinalize holds as rollback-clients-live;
+// ./sb install stops everything and restores again.
+func (d *Service) verifyRestoreVolumeIdle(ctx context.Context) error {
+	live, err := d.liveComposeServices(ctx, restoreVolumeServices)
+	if err != nil {
+		return fmt.Errorf("%s: verify the database and its clients are stopped before the snapshot is written: %w", ErrRollbackDBRestore, err)
+	}
+	if len(live) != 0 {
+		return &RecoveryClientsLiveError{Services: live, SnapshotNotRestored: true}
+	}
+	return nil
+}
+
+// liveComposeServices lists the named services docker compose reports in a
+// live or unknown state, as "service (state)". Absence and Docker's terminal
+// states (exited, created, dead) count as stopped.
+func (d *Service) liveComposeServices(ctx context.Context, services map[string]bool) ([]string, error) {
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "ps", "-a", "--format", "json")
 	if buildErr != nil {
-		return buildErr
+		return nil, buildErr
 	}
 	prepareCmd(cmd)
 	out, stderr, err := commandOutputWithStderr(cmd)
 	if err != nil {
-		return fmt.Errorf("verify application services remain stopped during recovery: docker compose ps -a: %w (stderr: %s)", err, stderr)
+		return nil, fmt.Errorf("docker compose ps -a: %w (stderr: %s)", err, stderr)
 	}
 	entries, err := compose.ParsePsJSON(out)
 	if err != nil {
-		return fmt.Errorf("verify application services remain stopped during recovery: %w", err)
+		return nil, err
 	}
 	var live []string
 	for _, entry := range entries {
-		if !recoveryHeldClosedServices[entry.Service] {
+		if !services[entry.Service] {
 			continue
 		}
 		switch entry.State {
@@ -1583,10 +1637,7 @@ func (d *Service) verifyRecoveryClientsStopped(ctx context.Context) error {
 			live = append(live, fmt.Sprintf("%s (%s)", entry.Service, entry.State))
 		}
 	}
-	if len(live) != 0 {
-		return &RecoveryClientsLiveError{Services: live}
-	}
-	return nil
+	return live, nil
 }
 
 // proxyContainerMissing reports whether the proxy service has NO container at
