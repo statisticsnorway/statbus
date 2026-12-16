@@ -1,0 +1,31 @@
+---
+id: b8xr0a
+title: "lxd-fleet up.sh first ramp leaves apt output in the address guest.sh reads"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+## Goal
+A first ramp of the LXD fleet host prints only the host address on stdout, so guest.sh and manual-box.sh can use it.
+
+## Purpose
+slot d 2026-12-16: manual-box.sh up ramped a new host; LXD_HOST=root@$(up.sh) held apt/crowdsec output, ssh said 'hostname contains invalid characters' for 600 s and the marker was never acquired.
+
+## Principle
+Diagnostics go to stderr; stdout carries only the value a caller captures.
+
+## Details
+ops/lxd-fleet/up.sh, called by guest.sh line 48 and manual-box.sh lxd_host(). Workaround: export LXD_HOST=root@<ip>.
+
+## Depends on
+
+## Acceptance
+- [ ] On a fresh ramp, ops/lxd-fleet/up.sh stdout is one line: the host address
+
+## Notes
