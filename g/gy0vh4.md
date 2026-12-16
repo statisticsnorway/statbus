@@ -44,6 +44,7 @@ Found on manual box hib-1395y7, 2026-12-16 (statbus_a tmp/1395y7-walk/stage2.log
 check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db alone running return RecoveryClientsLiveError{SnapshotNotRestored} naming them and the shim sees no 'docker run ... :/dest'; all stopped writes. Red without the check (statbus_a tmp/test-restore-idle-red.log: written = true with db running), green with it (tmp/test-restore-idle-green.log). Full ./internal/upgrade and ./cmd pass (tmp/test-restore-idle-pkg2.log).
 check 2: Run 49872410857 at 691aaabd3: rollback-clients-live-install passes; the upgrade log on the box shows 'Restoring database from ~/statbus-upgrade-snapshots/pre-upgrade-active ... not started' and 'The database snapshot was not restored: the database or its clients were running', then the rollback-clients-live hold, then plain ./sb install to rolled_back with the upgrader running. restore-failed and schema-floor arcs pass too. Log: statbus_a tmp/gy0vh4-arc-clients-live.log
 landed 691aaabd3 on master 2026-12-16; master CI to follow.
+master CI on 691aaabd3: all success (Fast Tests 49876696294, Go Test, Images, Test Smoke, Harness Selftest, app build & lint, Upgrade Arc Harness).
 ## History
 - 2026-12-16T18:14 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:45 doing/active -> doing/review (review: hibiscus ticked the last own check)
