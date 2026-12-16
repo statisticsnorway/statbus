@@ -1,14 +1,20 @@
 ---
 id: pzrav8
 title: "sb install leaves the upgrader stopped after it rolls back a held upgrade"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-16
 updated: 2026-12-16
+doing_since: "2026-12-16T16:11"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "fix/pzrav8-upgrader-after-install-rollback"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ Seen on manual box hib-1395y7 (1395y7 walk, statbus_a/tmp/1395y7-walk/stage3.log
 - [ ] A Go test shows the one-shot rollback exit starts the upgrader before the process exits.
 
 ## Notes
+
+
+## History
+- 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
