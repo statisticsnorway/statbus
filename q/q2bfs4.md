@@ -1,15 +1,21 @@
 ---
 id: q2bfs4
 title: "v2026.12.1 upgrade logs 'column t.queue does not exist' while stopping services"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["slot-d-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzu"
 created: 2026-12-05
 updated: 2026-12-05
+doing_since: "2026-12-16T15:16"
+doing_with: "13jcq7"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "upgrade-actor"
+worktree: "/Users/jhf/ssb/statbus_d"
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ Version: v2026.12.1 (612bd8ca) binary, schema as installed by v2026.12.1 on a fr
 - [ ] An upgrade from the release that has the fix logs the worker's running work without an SQL error on a guest
 
 ## Notes
+
+
+## History
+- 2026-12-16T15:16 todo -> doing/active (take with 13jcq7)
