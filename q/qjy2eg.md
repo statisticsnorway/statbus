@@ -1,7 +1,7 @@
 ---
 id: qjy2eg
 title: "Quality check: secondary activity equals primary activity"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["worker-b"]
@@ -10,11 +10,11 @@ group: ""
 rank: "zzzzzzzzzzrc"
 created: 2026-11-26
 updated: 2026-11-26
-doing_since: "2026-11-26T21:22"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
+done_at: "2026-12-16T18:51"
+done_release: "v2026.11.7"
 ---
 
 ## Goal
@@ -33,7 +33,7 @@ public.activity rows of type primary and secondary for the same unit with the sa
 
 ## Acceptance
 - [x] Test 411 (or a new test) asserts a unit with secondary = primary is listed and one with different categories is not, for legal unit and establishment
-- [ ] On the Norway copy the card equals its search list, observed in a browser
+- [x] On the Norway copy the card equals its search list, observed in a browser
 
 ## Notes
 
@@ -46,5 +46,7 @@ shipped in v2026.11.7 (9383f1f)
 handed on after v2026.11.7: check 2 open, opus-a's active work
 Branch quality/default-off-secondary-equals-primary deleted from origin: git range-diff shows 538c5f8bd = 9383f1f and 0fe3b95e1 = dff701f (identical patches, only rebased).
 Check 2 is blocked: the Norway dump is downloaded to slot b (dbdumps/no_20261216_172239.pg_dump, 2.0 GB), but Docker Desktop has been down machine-wide since ~17:40 on 2026-12-16, so it isn't restored. Next: ./sb start all, then ./sb db restore that file --yes, then a worker run, then compare the card and the search list in a browser.
+check 2: Norway copy restored on slot b (sb db download no, 2026-12-16; 5,230,988 statistical_unit rows) at 639b8ed7. In Chromium and Firefox, the dashboard card 'Secondary activity equals primary' shows 0, and clicking it opens /search?quality=secondary_activity_equals_primary&unit_type=legal_unit,establishment showing 'total 0 results'. Cross-checks: Units missing region 2 = 2 results, Units missing activity category 161,571 = 161,571 results. Screenshots tmp/qc/no-{chromium,firefox}-dashboard.png, -search-{0,1,2}.png
 ## History
 - 2026-11-26T21:22 todo -> doing/active (take)
+- 2026-12-16T18:51 doing/active -> done (done after kikazaru ticked check 2 (release v2026.11.7)); was doing_since: 2026-11-26T21:22
