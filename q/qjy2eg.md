@@ -27,7 +27,7 @@ Owner 2026-11-26 reviewing Data quality: a secondary activity equal to the prima
 One new quality_rule in the catalogue (enum value, a branch in quality_finding_def, wording keyed by the rule); it covers both legal units and establishments, like missing_activity_category. No special-case code outside the catalogue.
 
 ## Details
-public.activity rows of type primary and secondary for the same unit with the same category_id over overlapping valid_range. Count on the Norway copy once the local slot is idle (a first count timed out during its refresh). Lands together with the default-off decision (owner's sensible starting set).
+public.activity rows of type primary and secondary for the same unit with the same category_id over overlapping valid_range.
 
 ## Depends on
 
