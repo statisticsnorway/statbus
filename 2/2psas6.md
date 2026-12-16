@@ -43,6 +43,7 @@ Found by the pzrav8 arc rollback-restore-failed-install (run 49847223626): with 
 check 1: RED tmp/test-pzrav8-maint-red.log: without the fix the file is removed with the held marker present; GREEN tmp/test-pzrav8-maint-green.log (go test -tags livedb, slot a).
 check 2: Run 49866208512 at f6250cf1d: rollback-restore-failed-install passes; it asserts maintenance on during the hold and the upgrader active after the injected install (failed before the fix in run 49847223626: 'maintenance is off during the hold'). https://github.com/statisticsnorway/statbus/actions/runs/49866208512
 landed on master as f6250cf1d 2026-12-16 (with pzrav8 eaca58a33, 2psas6/8bcy70 443d21453); master CI to follow.
+landed 443d214 on master 2026-12-16: fix(upgrade): a held rollback keeps the site closed and ./sb install reports it…
 ## History
 - 2026-12-16T17:33 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)

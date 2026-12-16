@@ -46,6 +46,8 @@ RED confirmed: arc run 49846471653 at 68b597482 (tests only, no fix). All three 
 hibiscus 2026-12-16: check 2's test is now TestExitAfterRollback (8bcy70 replaced exitRolledBack with exitAfterRollback: one-shot degraded exits 1, otherwise 75, daemon 75). go test ./internal/upgrade -run TestExitAfterRollback passes: before-exit work runs, then the exit. Branch tip 691aaabd3 also carries 2psas6, 8bcy70 and gy0vh4; arcs at f6250cf1d (run 49866208512) and at 691aaabd3 queued.
 check 1: Red: run 49846471653 (tests only, d7fc1a2a2) all three arcs fail only at arc_wait_unit_active, upgrader inactive. Green: run 49866208512 at f6250cf1d (with the fix): rollback-clients-live-install, rollback-restore-failed-install, rollback-schema-floor-failure all success, upgrader active after ./sb install. https://github.com/statisticsnorway/statbus/actions/runs/49866208512
 landed on master as f6250cf1d 2026-12-16 (with pzrav8 eaca58a33, 2psas6/8bcy70 443d21453); master CI to follow.
+landed d7fc1a2 on master 2026-12-16: test(install-recovery): rollback-clients-live-install arc; hold arcs require the…
+landed eaca58a on master 2026-12-16: fix(upgrade): ./sb install starts the upgrader again when its recovery ends in a…
 ## History
 - 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
