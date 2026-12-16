@@ -33,3 +33,5 @@ ops/lxd-fleet/up.sh, called by guest.sh line 48 and manual-box.sh lxd_host(). Wo
 check 1: 802646df1: test/lxd-fleet-up-stdout-test.sh fails before (stdout held 'Storage pool statbus-test created' lines with the address, tmp/test-upsh-red.log) and passes after (stdout '192.0.2.7' only)
 
 landed 802646d on master 2026-12-16: ops: lxd-fleet up.sh prints only the host address on stdout (b8xr0a)
+
+Master 802646df1: Fast Tests, Go Test, app build & lint, Images, CodeQL all completed success.
