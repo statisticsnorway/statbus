@@ -34,8 +34,8 @@ from=${4:?}
 to=${5:?}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
-# shellcheck source=test/k8s/kubectl-retry.sh
-. "$here/kubectl-retry.sh"
+# kubectl that rides out a dropped tunnel (test/k8s/bin/kubectl).
+PATH=$here/bin:$PATH
 ns=statbus
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 log_dir=$root/tmp/k8s-gate
