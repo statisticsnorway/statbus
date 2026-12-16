@@ -38,5 +38,6 @@ Seen on manual box hib-1395y7 (1395y7 walk, statbus_a/tmp/1395y7-walk/stage3.log
 ## Notes
 
 
+RED: branch fix/pzrav8-upgrader-after-install-rollback, test-only commit 68b597482 adds arc rollback-clients-live-install and makes it and the restore-failed and schema-floor arcs wait for a new upgrader boot after ./sb install (arc_wait_unit_active). Harness run 49842926967 at 68b597482. Fix 1798ba3f3: Service.exitRolledBack runs the caller's before-exit work, install registers the upgrader restart; Go tests TestExitRolledBack* pass, ./internal/upgrade and ./cmd suites pass (tmp/test-pzrav8-go.log).
 ## History
 - 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
