@@ -2,11 +2,9 @@ package cmd
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 )
 
 // STATBUS-514: the Seed step decides from one direct read of the database
@@ -40,23 +38,13 @@ func seedFreshnessProject(t *testing.T, script string) (dir string, sbInvoked fu
 		t.Fatal(err)
 	}
 	bin := t.TempDir()
-	body := "#!/bin/sh\nsql=\"$* $(cat)\"\n" + script
+	// Each read the step makes is appended to the read log, ended by a line
+	// holding only "--", so a test can state which reads the step made.
+	body := "#!/bin/sh\nsql=\"$* $(cat)\"\nprintf '%s\\n--\\n' \"$sql\" >> '" + filepath.Join(dir, "psql-reads") + "'\n" + script
 	if err := os.WriteFile(filepath.Join(bin, "psql"), []byte(body), 0700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	// Run each fake once before the step is timed. macOS assesses a newly
-	// written executable on its first run, about a second per file on a
-	// developer Mac (measured 2026-12-16: 1.05 s first, 0.007 s after). The
-	// timed bound is about the step's own waiting (STATBUS-514), not that cost.
-	for _, fake := range []string{filepath.Join(bin, "psql"), filepath.Join(dir, "sb")} {
-		warm := exec.Command(fake)
-		warm.Stdin = strings.NewReader("")
-		_ = warm.Run() // the fakes refuse an empty query; only the first run matters
-	}
-	if err := os.Remove(marker); err != nil {
-		t.Fatal(err)
-	}
 	t.Setenv("DOCKER_PSQL", "0")
 	t.Setenv("STATBUS_DB_SEED_NO_FETCH", "")
 	old := checkDBHealthyFn
@@ -68,34 +56,56 @@ func seedFreshnessProject(t *testing.T, script string) (dir string, sbInvoked fu
 	}
 }
 
+// psqlReads lists the reads the fake psql answered, in order (seedFreshnessProject).
+func psqlReads(t *testing.T, dir string) []string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(dir, "psql-reads"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := strings.Split(strings.TrimSuffix(string(b), "\n--\n"), "\n--\n")
+	return reads
+}
+
+// The step decides from the database's first answer (STATBUS-514). Its check
+// reads the database once (which tables exist, then, when any exists, whether
+// they hold rows), and the restore reads it once more right before it
+// overwrites anything (runSeedRestore). A retry would show as a further read.
 func TestSeedStepRestoresAtOnceOnAnEmptyDatabase(t *testing.T) {
-	cases := map[string]string{
-		"no tables yet": `case "$sql" in
+	cases := map[string]struct {
+		script string
+		reads  []string // a substring each read holds, in order
+	}{
+		"no tables yet": {`case "$sql" in
   *to_regclass*) echo "" ;;
   *) echo "unexpected query: $sql" >&2; exit 3 ;;
 esac
-`,
-		"tables present, no rows": `case "$sql" in
+`, []string{"to_regclass", "to_regclass"}},
+		"tables present, no rows": {`case "$sql" in
   *to_regclass*) echo "db.migration,public.statistical_unit,public.legal_unit,public.establishment,public.import_job" ;;
   *"FROM db.migration"*) echo f ;;
   *) echo "unexpected query: $sql" >&2; exit 3 ;;
 esac
-`,
+`, []string{"to_regclass", "FROM db.migration", "to_regclass", "FROM db.migration"}},
 	}
-	for name, script := range cases {
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			dir, sbInvoked := seedFreshnessProject(t, script)
-			start := time.Now()
+			dir, sbInvoked := seedFreshnessProject(t, tc.script)
 			alreadyDone, err := executeInstallStep(seedStep, dir, func() {})
-			elapsed := time.Since(start)
 			if alreadyDone || err != nil {
 				t.Fatalf("an empty database must get the seed restore: alreadyDone=%v err=%v", alreadyDone, err)
 			}
 			if !sbInvoked() {
 				t.Fatal("the seed fetch and restore must run on an empty database")
 			}
-			if elapsed > 2*time.Second {
-				t.Fatalf("the database answered on the first read, yet the Seed step took %s", elapsed)
+			reads := psqlReads(t, dir)
+			if len(reads) != len(tc.reads) {
+				t.Fatalf("the Seed step read the database %d times, want %d (%v):\n%s", len(reads), len(tc.reads), tc.reads, strings.Join(reads, "\n--\n"))
+			}
+			for i, want := range tc.reads {
+				if !strings.Contains(reads[i], want) {
+					t.Fatalf("read %d of the Seed step is not the %q read:\n%s", i+1, want, reads[i])
+				}
 			}
 		})
 	}
