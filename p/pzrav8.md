@@ -33,7 +33,7 @@ Seen on manual box hib-1395y7 (1395y7 walk, statbus_a/tmp/1395y7-walk/stage3.log
 
 ## Acceptance
 - [ ] The arcs that end with ./sb install exit 75 assert the upgrader unit is active afterwards: red on master, green with the fix.
-- [ ] A Go test shows the one-shot rollback exit starts the upgrader before the process exits.
+- [ ] cd cli && go test ./internal/upgrade -run TestExitRolledBack passes: the registered before-exit work runs, then exit 75; with none registered, exit 75 alone.
 
 ## Notes
 
