@@ -33,9 +33,12 @@ Version: v2026.12.1 (612bd8ca) binary, schema as installed by v2026.12.1 on a fr
 ## Depends on
 
 ## Acceptance
-- [ ] An upgrade from the release that has the fix logs the worker's running work without an SQL error on a guest
+- [x] An upgrade from the release that has the fix logs the worker's running work without an SQL error on a guest
 
 ## Notes
+
+
+check 1: guest manual-ua3 (LXD 5.222.129.167), v2026.12.1 -> 7bc13b235 -> f1bc78f4a (probe: failing migration), 2026-12-16: before, row 2 (stopped by v2026.12.1): 'Reading the worker's running work ... failed (continuing): ERROR: column t.queue does not exist (SQLSTATE 42703)'; after, row 3 (stopped by 7bc13b235, has 1de0804d5): 'The worker was idle; the upgrade interrupts no work.', no SQL error. No worker task was processing at that moment; the processing case is covered by s7bczn's livedb test.
 
 
 ## History
