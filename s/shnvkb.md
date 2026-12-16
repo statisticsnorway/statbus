@@ -33,7 +33,7 @@ Migration 20261201232231_an_upgrade_names_who_scheduled_it added scheduled_by. F
 ## Depends on
 
 ## Acceptance
-- [x] A Go or SQL test shows ./sb upgrade apply writes its actor to scheduled_by, failing before the change
+- [x] A test shows ./sb upgrade apply writes its actor to scheduled_by, failing before the change
 - [ ] On a guest, /admin/upgrades shows that actor for an upgrade scheduled with ./sb upgrade apply
 
 ## Notes
