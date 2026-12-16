@@ -45,3 +45,4 @@ check 2: Red before: rest restarted once in 3 of 4 sites from nothing at f4b9db2
 ## History
 - 2026-12-16T19:20 todo -> doing/active (take)
 - 2026-12-16T19:20 doing/active -> doing/review (review: snail ticked the last own check)
+- 2026-12-16T19:20 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_c
