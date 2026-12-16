@@ -96,6 +96,7 @@ Kills by fault point (owner's decision 12-14), committed 5cb66b5bc + f4b9db222 o
 - run.sh arms via ~/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf + ~/k8s-gate-fault-release, ./sb upgrader install/stop/start; waits for the INJECT line, deletes the pod, releases in the next pod.
 - selftest red at HEAD run.sh 2/2 FAIL (deleted in step at-<class>), green 7/7 (tmp/test-k8s-selftest-faultpoints-*.log).
 Box re-run needs new fixtures: the <from> sb must know the new classes (an older sb rejects an unknown STATBUS_INJECT_AT class), so happy/failing fixtures must be rebuilt on f4b9db222 or later.
+CI at f4b9db222 all success: Go Test 49841796732, Harness Selftest 49841812454, app build & lint 49841658076, Images 49841658149. Next: re-run killed-after-commit and killed-during-rollback on argo+flux boxes with fixtures rebuilt on f4b9db222 (owner's go needed for boxes).
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
