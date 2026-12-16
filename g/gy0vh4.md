@@ -1,14 +1,20 @@
 ---
 id: gy0vh4
 title: "Rollback restore writes the database volume while postgres runs"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-16
 updated: 2026-12-16
+doing_since: "2026-12-16T18:14"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ Found on manual box hib-1395y7, 2026-12-16 (statbus_a tmp/1395y7-walk/stage2.log
 ## Notes
 
 check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db alone running return RecoveryClientsLiveError{SnapshotNotRestored} naming them and the shim sees no 'docker run ... :/dest'; all stopped writes. Red without the check (statbus_a tmp/test-restore-idle-red.log: written = true with db running), green with it (tmp/test-restore-idle-green.log).
+
+
+## History
+- 2026-12-16T18:14 todo -> doing/active (take with ck1crs)
