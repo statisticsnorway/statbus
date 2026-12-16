@@ -52,6 +52,7 @@ check 4: b17a010da: same e2e: the Without Region row's Physical Region cell has 
 Check 5 needs the fix deployed to dev (next RC); then compare job 16 rows 142/143/149 with the Excel download.
 landed b17a010 on master 2026-12-02: app: the import data page shows every warning, also one with no value, and marks…
 landed 0dcf350 on master 2026-12-02: app: prettier on the import data page change (xa7vcn)
+Where it stands: landed; left is observing the warning list on dev, queued for the owner's go (coordinator queue item 10).
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
