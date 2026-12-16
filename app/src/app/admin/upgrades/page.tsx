@@ -22,6 +22,7 @@ import { compareUpgradeCandidates } from "./upgrade-ordering";
 import { UpgradeNowConfirm } from "./upgrade-now-confirm";
 import { currentAppRow, newerThanCurrentApp } from "./current-app";
 import { upgradeLogFetchFailureText } from "./upgrade-log-message";
+import { upgradeLogView, type UpgradeLogView } from "./upgrade-log-view";
 import {
   HISTORY_PILLS,
   historyRowsForPill,
@@ -1191,7 +1192,7 @@ function UpgradeLogViewer({
   const [rawContent, setRawContent] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [fetchStatus, setFetchStatus] = useState<number | null>(null);
-  const [showRaw, setShowRaw] = useState(false);
+  const [view, setView] = useState<UpgradeLogView>("summary");
 
   useGuardedEffect(
     () => {
@@ -1230,45 +1231,68 @@ function UpgradeLogViewer({
     );
   }
 
-  const displayContent = (() => {
-    if (fetchError) return upgradeLogFetchFailureText(fetchStatus, fetchError);
-    if (rawContent === null) return "Loading...";
-    if (showRaw) return rawContent.split("\n").slice(-50).join("\n");
-    // Default: show only main-narrative lines (M prefix), strip the 2-char code prefix.
-    // Lines starting with #  (legend) and O/E (child output) are hidden unless raw.
-    const filtered = rawContent
-      .split("\n")
-      .filter((l) => l.startsWith("M "))
-      .map((l) => l.slice(2));
-    // Fall back to raw tail if no M-lines found (old-format logs pre-#63).
-    if (filtered.length === 0)
-      return rawContent.split("\n").slice(-50).join("\n");
-    return filtered.slice(-50).join("\n");
-  })();
+  const shownView =
+    rawContent === null ? null : upgradeLogView(rawContent, view);
+  const displayContent = fetchError
+    ? upgradeLogFetchFailureText(fetchStatus, fetchError)
+    : shownView === null
+      ? "Loading..."
+      : shownView.shown.join("\n");
 
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="mt-2">
-      <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-        <ChevronDown className="h-3 w-3" />
-        Log
-      </CollapsibleTrigger>
-      <CollapsibleContent className="mt-2">
-        <div className="mb-1 flex justify-end gap-3">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <CollapsibleTrigger className="flex items-center gap-1 hover:text-foreground">
+          <ChevronDown className="h-3 w-3" />
+          Log
+        </CollapsibleTrigger>
+        {open && shownView !== null && (
+          <>
+            <div
+              className="inline-flex overflow-hidden rounded border"
+              role="group"
+              aria-label="Log view"
+            >
+              {(
+                [
+                  ["summary", "Summary"],
+                  ["all", "All output"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={view === value}
+                  onClick={() => setView(value)}
+                  className={
+                    view === value
+                      ? "bg-slate-700 px-2 py-0.5 text-white"
+                      : "px-2 py-0.5 hover:text-foreground"
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span>
+              {shownView.total > shownView.shown.length
+                ? `last ${shownView.shown.length} of ${shownView.total} lines`
+                : `${shownView.total} lines`}
+            </span>
+          </>
+        )}
+        {open && fetchError === null && (
           <a
             href={upgradeLogUrl(relPath)}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-xs text-blue-600 underline hover:text-blue-800"
+            className="ml-auto text-blue-600 underline hover:text-blue-800"
           >
-            Open the whole log
+            Whole log ↗
           </a>
-          <button
-            onClick={() => setShowRaw((v) => !v)}
-            className="text-xs text-slate-400 hover:text-slate-200"
-          >
-            {showRaw ? "hide raw" : "show raw"}
-          </button>
-        </div>
+        )}
+      </div>
+      <CollapsibleContent className="mt-2">
         <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-slate-900 p-3 font-mono text-xs text-slate-100">
           {displayContent}
         </div>

@@ -1,19 +1,18 @@
 /**
- * Tests for the upgrade-log fetch failure wording (STATBUS-456 A3).
+ * Tests for the upgrade-log fetch failure wording (STATBUS-456 A3, 13jcq7).
  *
- * A 404 means the log is genuinely not in this copy of the database (dump
- * restored elsewhere without its companion archive) — a plain statement,
- * not a red error. Any other failure keeps its real message.
+ * A 404 means the row's log file is not on this server: a restored dump
+ * without its companion archive, or a log pruned or lost on the live server.
+ * The statement is true for both, so it names no cause. Any other failure
+ * keeps its real message.
  */
 import { upgradeLogFetchFailureText } from "./upgrade-log-message";
 
 describe("upgradeLogFetchFailureText", () => {
-  test("HTTP 404 renders a plain not-available statement, not an error box", () => {
-    const text = upgradeLogFetchFailureText(404, "HTTP 404");
-    expect(text).toBe(
-      "This log is not available in this copy of the database."
+  test("HTTP 404 states that the log file is not on this server", () => {
+    expect(upgradeLogFetchFailureText(404, "HTTP 404")).toBe(
+      "This upgrade's log file is not on this server."
     );
-    expect(text).not.toContain("Failed to load log");
   });
 
   test("a non-404 HTTP failure keeps its real error message", () => {
