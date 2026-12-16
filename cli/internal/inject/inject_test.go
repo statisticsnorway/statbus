@@ -355,6 +355,10 @@ func TestRegistry_AllClassesSeeded(t *testing.T) {
 		"service-watchdog-timeout-during-db-reconnect-after-container-restart": KindStall,
 		"advisory-lock-attempted-before-db-ready-after-container-restart":      KindExternal,
 		"seed-restore-runs-on-populated-database-destroying-data":              KindStall,
+		// 0wf7wx — the Kubernetes gates park the upgrader here and delete its
+		// pod, a node losing the pod at the step.
+		"pod-deleted-after-binary-swap":       KindStall,
+		"pod-deleted-during-rollback-restore": KindStall,
 	}
 	for name, want := range required {
 		got, ok := classes[name]

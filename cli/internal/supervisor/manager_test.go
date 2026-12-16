@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"syscall"
 	"testing"
@@ -212,5 +213,42 @@ func TestRunOneOffCommand(t *testing.T) {
 	j := journalText(m)
 	if !strings.Contains(j, "first-start: hello") || !strings.Contains(j, "first-start: failing") {
 		t.Fatalf("journal:\n%s", j)
+	}
+}
+
+// A unit's drop-ins (<unit>.d/*.conf, for an instance also its template's
+// <prefix>@.service.d/) apply after the unit file in file-name order, as
+// systemd applies them: the install-recovery harness arms a fault point
+// with one (inject.conf: Environment=STATBUS_INJECT_AT=...), and the pod
+// reads it the same way. A file of the same name in the instance's
+// directory replaces the template's.
+func TestDropInsApplyAfterTheUnitFile(t *testing.T) {
+	m, unitDir := managerFixture(t, "ready-sleep")
+	write := func(dir, name, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(unitDir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(unitDir, dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("statbus-upgrader@.service.d", "inject.conf", "[Service]\nEnvironment=STATBUS_INJECT_AT=from-template\nTimeoutStopSec=5s\n")
+	write("statbus-upgrader@.service.d", "zz-later.conf", "[Service]\nEnvironment=LATER=yes\n")
+	write("statbus-upgrader@.service.d", "ignored.txt", "not a unit file")
+	write(instance+".d", "inject.conf", "[Service]\nEnvironment=STATBUS_INJECT_AT=from-instance\n")
+	u, _, err := m.parse(instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := u.Environment
+	if len(env) < 2 {
+		t.Fatalf("Environment %q has no drop-in entries", env)
+	}
+	if got, want := env[len(env)-2:], []string{"STATBUS_INJECT_AT=from-instance", "LATER=yes"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Environment ends %q, want %q (all: %q)", got, want, env)
+	}
+	if u.TimeoutStopSec != 2*time.Second {
+		t.Errorf("TimeoutStopSec=%s, want the unit file's 2s: the instance's inject.conf replaces the template's, which set 5s", u.TimeoutStopSec)
 	}
 }
