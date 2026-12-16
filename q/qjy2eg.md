@@ -45,5 +45,6 @@ landed dff701f on master 2026-11-26: quality: checks start switched off except a
 shipped in v2026.11.7 (9383f1f)
 handed on after v2026.11.7: check 2 open, opus-a's active work
 Branch quality/default-off-secondary-equals-primary deleted from origin: git range-diff shows 538c5f8bd = 9383f1f and 0fe3b95e1 = dff701f (identical patches, only rebased).
+Check 2 is blocked: the Norway dump is downloaded to slot b (dbdumps/no_20261216_172239.pg_dump, 2.0 GB), but Docker Desktop has been down machine-wide since ~17:40 on 2026-12-16, so it isn't restored. Next: ./sb start all, then ./sb db restore that file --yes, then a worker run, then compare the card and the search list in a browser.
 ## History
 - 2026-11-26T21:22 todo -> doing/active (take)
