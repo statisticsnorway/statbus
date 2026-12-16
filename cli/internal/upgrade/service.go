@@ -9185,6 +9185,9 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// target? migrations missing?) and either roll forward via
 	// migrate.Up or roll back via restoreBinary. No-op in production.
 	inject.KillHere("killed-by-system-during-binary-swap")
+	// The same point losing the whole pod on Kubernetes: the k8s gates park
+	// here and delete the upgrader pod (inject.go). No-op in production.
+	inject.StallHere("pod-deleted-after-binary-swap")
 
 	// Stamp the flag as post-swap and store the finalised backup path so
 	// the next process (after exit-42 restart or syscall.Exec) can roll

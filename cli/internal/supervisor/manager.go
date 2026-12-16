@@ -73,10 +73,57 @@ func (m *Manager) parse(name string) (*Unit, string, error) {
 	if err != nil {
 		return nil, path, err
 	}
+	files := []unitFile{{name: path, text: string(text)}}
+	dropIns, err := m.dropIns(name, path)
+	if err != nil {
+		return nil, path, err
+	}
+	files = append(files, dropIns...)
 	spec := m.Spec
 	spec.Instance = instance
-	u, err := ParseUnit(name, string(text), spec)
+	u, err := parseUnitFiles(name, files, spec)
 	return u, path, err
+}
+
+// dropIns are the .conf files of name's drop-in directories, in file-name
+// order: <unit file>.d/ (for an instance, its template's
+// <prefix>@.service.d/) and <name>.d/, a file in the latter replacing the
+// one of the same name in the former, as systemd reads them. The
+// install-recovery harness arms a fault point with one (inject.conf).
+func (m *Manager) dropIns(name, fragment string) ([]unitFile, error) {
+	dirs := []string{fragment + ".d"}
+	if own := filepath.Join(m.UnitDir, name) + ".d"; own != dirs[0] {
+		dirs = append(dirs, own)
+	}
+	byName := map[string]string{}
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range entries {
+			if !e.IsDir() && strings.HasSuffix(e.Name(), ".conf") {
+				byName[e.Name()] = filepath.Join(dir, e.Name())
+			}
+		}
+	}
+	names := make([]string, 0, len(byName))
+	for n := range byName {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	files := make([]unitFile, 0, len(names))
+	for _, n := range names {
+		text, err := os.ReadFile(byName[n])
+		if err != nil {
+			return nil, err
+		}
+		files = append(files, unitFile{name: byName[n], text: string(text)})
+	}
+	return files, nil
 }
 
 // service returns the loaded service of name, loading it on first use.

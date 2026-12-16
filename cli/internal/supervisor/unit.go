@@ -79,6 +79,18 @@ const (
 // [Install] section) are read and need no action, as the supervisor's
 // journal is the unit's output.
 func ParseUnit(name, text string, spec Specifiers) (*Unit, error) {
+	return parseUnitFiles(name, []unitFile{{name: name, text: text}}, spec)
+}
+
+// unitFile is one file of a unit: the unit file or one of its drop-ins.
+type unitFile struct {
+	name, text string
+}
+
+// parseUnitFiles reads the unit file and then its drop-ins in order, each
+// file starting outside any section, as systemd reads them (systemd.unit(5)
+// "drop-in"): a list key such as Environment= adds, a single key replaces.
+func parseUnitFiles(name string, files []unitFile, spec Specifiers) (*Unit, error) {
 	u := &Unit{
 		Name:                     name,
 		Type:                     "simple",
@@ -92,6 +104,19 @@ func ParseUnit(name, text string, spec Specifiers) (*Unit, error) {
 		RestartPreventExitStatus: map[int]bool{},
 		SuccessExitStatus:        map[int]bool{},
 	}
+	for _, f := range files {
+		if err := u.read(f.name, f.text, spec); err != nil {
+			return nil, err
+		}
+	}
+	if len(u.ExecStart) == 0 {
+		return nil, fmt.Errorf("%s: no ExecStart", name)
+	}
+	return u, nil
+}
+
+// read applies one file's settings to u; name labels its errors.
+func (u *Unit) read(name, text string, spec Specifiers) error {
 	section := ""
 	sc := bufio.NewScanner(strings.NewReader(text))
 	lineNo := 0
@@ -114,30 +139,24 @@ func ParseUnit(name, text string, spec Specifiers) (*Unit, error) {
 			switch section {
 			case "Unit", "Service", "Install":
 			default:
-				return nil, fmt.Errorf("%s line %d: section [%s] is not supported", name, lineNo, section)
+				return fmt.Errorf("%s line %d: section [%s] is not supported", name, lineNo, section)
 			}
 			continue
 		}
 		key, raw, ok := strings.Cut(line, "=")
 		if !ok {
-			return nil, fmt.Errorf("%s line %d: %q is not KEY=VALUE", name, lineNo, line)
+			return fmt.Errorf("%s line %d: %q is not KEY=VALUE", name, lineNo, line)
 		}
 		key = strings.TrimSpace(key)
 		value, err := expand(strings.TrimSpace(raw), spec)
 		if err != nil {
-			return nil, fmt.Errorf("%s line %d (%s): %w", name, lineNo, key, err)
+			return fmt.Errorf("%s line %d (%s): %w", name, lineNo, key, err)
 		}
 		if err := u.set(section, key, value); err != nil {
-			return nil, fmt.Errorf("%s line %d: %w", name, lineNo, err)
+			return fmt.Errorf("%s line %d: %w", name, lineNo, err)
 		}
 	}
-	if err := sc.Err(); err != nil {
-		return nil, err
-	}
-	if len(u.ExecStart) == 0 {
-		return nil, fmt.Errorf("%s: no ExecStart", name)
-	}
-	return u, nil
+	return sc.Err()
 }
 
 func (u *Unit) set(section, key, value string) error {

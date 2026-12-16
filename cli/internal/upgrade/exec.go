@@ -1118,6 +1118,9 @@ func (d *Service) restoreDatabase(progress *ProgressLog, backupPath string) erro
 	// stall (the GREEN). Released by removing STATBUS_INJECT_STALL_UNTIL_REMOVED_FILE.
 	// No-op in production. Drives scenario 4-rollback-restore-watchdog.
 	inject.StallHere("restore-db-stall-watchdog")
+	// The rollback losing its pod mid-restore on Kubernetes: the k8s gates
+	// park here and delete the upgrader pod (inject.go). No-op in production.
+	inject.StallHere("pod-deleted-during-rollback-restore")
 
 	probeCtx, cancelProbe := context.WithTimeout(context.Background(), preRestoreStopVerifyBudget)
 	idleErr := d.verifyRestoreVolumeIdle(probeCtx)

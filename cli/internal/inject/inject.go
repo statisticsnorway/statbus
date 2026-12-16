@@ -288,6 +288,18 @@ var classes = map[string]Kind{
 	// rollback completes, the flag is removed (GREEN).
 	"restore-db-stall-watchdog": KindStall,
 
+	// 0wf7wx — a Kubernetes node loses the upgrader pod at a named step. The
+	// k8s gates (test/k8s/run.sh) park the upgrader at the site, see the
+	// INJECT line, delete the pod and remove the release file; the next pod's
+	// upgrader must finish from the marker. A parked process makes the kill
+	// land in the step whatever the harness's own latency.
+	//   after-binary-swap: ./sb is the target's (the commit point), next to
+	//     killed-by-system-during-binary-swap, the same point killed in-process.
+	//   during-rollback-restore: the rollback announced the snapshot restore
+	//     and has not copied it, next to restore-db-stall-watchdog.
+	"pod-deleted-after-binary-swap":       KindStall,
+	"pod-deleted-during-rollback-restore": KindStall,
+
 	// STATBUS-109 — the transient-backoff proof legs. The recoverFromFlag
 	// classify-then-act path (Phase=NewSbUpgrading) reads the observed state to
 	// decide direction; a NAMED transient cause (db-unreachable / commit-not-
