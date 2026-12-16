@@ -58,6 +58,7 @@ VM_EXEC bash -c 'test -e ~/statbus-maintenance/active' || { echo '✗ maintenanc
 echo "  ✓ held: row failed (ROLLBACK_FAILED_DB_RESTORE), marker rollback-restore-failed, clients stopped, maintenance on"
 
 # The human-gated retry: remove the inject, run plain ./sb install once.
+INSTALL_T0=$(VM_EXEC date +%s | tr -d ' \r\n')
 run_accepting_rollback_control_exit VM_EXEC bash -c "rm -f ~/.config/systemd/user/${UPGRADE_UNIT}.d/90-statbus-inject.conf; systemctl --user daemon-reload; cd ~/statbus && ./sb install" || {
   RC=$?
   echo "✗ ./sb install exited $RC (want 0 or the rollback control exit 75)" >&2
@@ -66,6 +67,9 @@ run_accepting_rollback_control_exit VM_EXEC bash -c "rm -f ~/.config/systemd/use
 echo "  ./sb install exit: $ROLLBACK_CONTROL_EXIT_RC (0 or 75 = rolled back)"
 [ "$(row_field state)" = rolled_back ] || { echo "✗ after ./sb install the row is '$(row_field state)', want rolled_back" >&2; exit 1; }
 assert_flag_file_absent "$VM_NAME"
+# Install quiesced the enabled upgrader before recovery; it owns starting it
+# again, also when the rollback ends in exit 75 (pzrav8).
+arc_wait_unit_active 90 "$UPGRADE_UNIT" "$INSTALL_T0" || exit 1
 VM_EXEC bash -c 'test ! -e ~/statbus-maintenance/active' || { echo '✗ maintenance still on after the retry' >&2; exit 1; }
 assert_health_passes "$VM_NAME"
 [ "$(site_status_code /rest/rpc/auth_status)" = 200 ] || { echo "✗ /rest/rpc/auth_status answers $(site_status_code /rest/rpc/auth_status), want 200" >&2; exit 1; }

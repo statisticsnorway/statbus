@@ -69,6 +69,7 @@ printf '%s' "$LOG" | grep -q ROLLBACK_SCHEMA_FLOOR_FAILED || { echo '✗ failure
 for forbidden in 'Rollback to the previous version complete' 'rolled_back' 'Publishing source binary'; do ! printf '%s' "$LOG" | grep -q "$forbidden" || { echo "✗ forbidden success log: $forbidden" >&2; exit 1; }; done
 # Human-gated retry. Removing injection and running plain install must restore the
 # snapshot again before ordinary floor migration, finish, and publish A last.
+INSTALL_T0=$(VM_EXEC date +%s | tr -d ' \r\n')
 run_accepting_rollback_control_exit VM_EXEC bash -c "rm -f ~/.config/systemd/user/${UPGRADE_UNIT}.d/90-statbus-inject.conf; systemctl --user daemon-reload; cd ~/statbus && ./sb install" || {
   RC=$?
   echo "✗ human retry exited $RC (expected 0 or rollback control exit 75)" >&2
@@ -79,6 +80,9 @@ echo "  human retry ./sb install exit: $ROLLBACK_CONTROL_EXIT_RC (0 or 75=rolled
 [ "$(row_field 'rollback_finish_pending_at IS NULL')" = t ] || { echo '✗ pending not cleared after retry' >&2; exit 1; }
 [ "$(VM_EXEC bash -c "cd ~/statbus && echo 'SELECT count(*) FROM db.migration WHERE version=$HISTORICAL_FLOOR;' | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n')" = 1 ] || { echo '✗ historical floor migration not recorded once' >&2; exit 1; }
 assert_flag_file_absent "$VM_NAME"
+# Install quiesced the enabled upgrader before recovery; it owns starting it
+# again, also when the rollback ends in exit 75 (pzrav8).
+arc_wait_unit_active 90 "$UPGRADE_UNIT" "$INSTALL_T0" || exit 1
 assert_health_passes "$VM_NAME"
 assert_demo_data_counts_match_snapshot "$VM_NAME" "$DATA_SNAPSHOT"
 assert_fingerprint_matches "post-retry == post-A data" "$BASELINE_FP" baseline
