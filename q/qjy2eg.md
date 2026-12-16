@@ -13,8 +13,8 @@ updated: 2026-11-26
 doing_since: "2026-11-26T21:22"
 stage: "active"
 model: "claude-opus-5-5"
-branch: "quality/default-off-secondary-equals-primary"
-worktree: "/Users/jhf/ssb/statbus_a"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_b"
 ---
 
 ## Goal
