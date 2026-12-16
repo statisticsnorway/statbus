@@ -1,7 +1,7 @@
 ---
 id: 1tx1ed
 title: "Quality checks start switched off; the owner picks a sensible starting set"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["worker-b"]
@@ -10,12 +10,11 @@ group: ""
 rank: "zzzzzzzzzzrh"
 created: 2026-11-26
 updated: 2026-11-26
-doing_since: "2026-11-26T21:22"
-doing_with: "qjy2eg"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "quality/default-off-secondary-equals-primary"
 worktree: "/Users/jhf/ssb/statbus_a"
+done_at: "2026-12-16T16:59"
+done_release: "v2026.11.7"
 ---
 
 ## Goal
@@ -34,7 +33,7 @@ Today: public.quality_check_switched_off (05pe0x), reset's customisation scope e
 
 ## Acceptance
 - [x] [Owner] approves the starting set, recorded on this task
-- [ ] On a fresh install the dashboard shows exactly the starting set; Admin > Data quality checks lists the rest switched off
+- [x] On a fresh install the dashboard shows exactly the starting set; Admin > Data quality checks lists the rest switched off
 - [x] An upgraded installation keeps the checks it showed before the upgrade
 
 ## Notes
@@ -49,5 +48,7 @@ Fresh DB: seed after recreate shows exactly missing_region, missing_activity_cat
 landed dff701f on master 2026-11-26: quality: checks start switched off except a starting set (1tx1ed, qjy2eg)
 shipped in v2026.11.7 (dff701f)
 handed on after v2026.11.7: check 2 open, opus-a's active work
+check 2: Fresh install on slot b at 639b8ed7 (./dev.sh recreate-database, app dev): dashboard Data quality shows exactly Units missing region, Units missing activity category, Secondary activity equals primary in Chromium and Firefox; Admin > Data quality checks lists those 3 on and Units missing physical location + Establishment has another activity off. The 4 per-variable LU/ES checks (ids 101-104, switched_on f) are not listed because public.in_use is false: the seed variables do not have lu_es_rollup max (bxt67q, by design). Screenshots tmp/qc/fresh-{chromium,firefox}-_dashboard.png, -_admin_quality-checks.png
 ## History
 - 2026-11-26T21:22 todo -> doing/active (take with qjy2eg)
+- 2026-12-16T16:59 doing/active -> done (done after kikazaru ticked check 2 (release v2026.11.7)); was doing_since: 2026-11-26T21:22; doing_with: qjy2eg
