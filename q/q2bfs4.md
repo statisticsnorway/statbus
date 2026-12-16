@@ -41,5 +41,6 @@ Version: v2026.12.1 (612bd8ca) binary, schema as installed by v2026.12.1 on a fr
 check 1: guest manual-ua3 (LXD 5.222.129.167), v2026.12.1 -> 7bc13b235 -> f1bc78f4a (probe: failing migration), 2026-12-16: before, row 2 (stopped by v2026.12.1): 'Reading the worker's running work ... failed (continuing): ERROR: column t.queue does not exist (SQLSTATE 42703)'; after, row 3 (stopped by 7bc13b235, has 1de0804d5): 'The worker was idle; the upgrade interrupts no work.', no SQL error. No worker task was processing at that moment; the processing case is covered by s7bczn's livedb test.
 
 
+Landed on master f8e3c4d2e (td72fg b0eb0e069, 13jcq7 39c76d070+581df2921, ac9968 dcdb6201d+26a71caf7+3f504d0e4, shnvkb f4be9cdfb+fdb835107, re-timestamp to 20261216183000 f8e3c4d2e). Branch fast-tests 49875221449 success (after an Ubuntu mirror-sync rerun); local go test, test 467, app lint/tsc/jest 778, doc/db unchanged.
 ## History
 - 2026-12-16T15:16 todo -> doing/active (take with 13jcq7)
