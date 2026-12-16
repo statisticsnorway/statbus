@@ -11,10 +11,12 @@ created: 2026-12-16
 updated: 2026-12-16
 doing_since: "2026-12-16T18:14"
 doing_with: "ck1crs"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-16T18:45"
 ---
 
 ## Goal
@@ -33,7 +35,7 @@ Found on manual box hib-1395y7, 2026-12-16 (statbus_a tmp/1395y7-walk/stage2.log
 
 ## Acceptance
 - [x] A unit test with db or app running gets a rollback-clients-live error and no write into the volume, and with all stopped the snapshot is written; red before the fix, green after
-- [ ] The rollback-clients-live-install arc (client started during the restore) holds and plain ./sb install rolls back to the source, at the fix's SHA
+- [x] The rollback-clients-live-install arc (client started during the restore) holds and plain ./sb install rolls back to the source, at the fix's SHA
 
 ## Notes
 
@@ -41,5 +43,7 @@ check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db
 
 
 check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db alone running return RecoveryClientsLiveError{SnapshotNotRestored} naming them and the shim sees no 'docker run ... :/dest'; all stopped writes. Red without the check (statbus_a tmp/test-restore-idle-red.log: written = true with db running), green with it (tmp/test-restore-idle-green.log). Full ./internal/upgrade and ./cmd pass (tmp/test-restore-idle-pkg2.log).
+check 2: Run 49872410857 at 691aaabd3: rollback-clients-live-install passes; the upgrade log on the box shows 'Restoring database from ~/statbus-upgrade-snapshots/pre-upgrade-active ... not started' and 'The database snapshot was not restored: the database or its clients were running', then the rollback-clients-live hold, then plain ./sb install to rolled_back with the upgrader running. restore-failed and schema-floor arcs pass too. Log: statbus_a tmp/gy0vh4-arc-clients-live.log
 ## History
 - 2026-12-16T18:14 todo -> doing/active (take with ck1crs)
+- 2026-12-16T18:45 doing/active -> doing/review (review: hibiscus ticked the last own check)
