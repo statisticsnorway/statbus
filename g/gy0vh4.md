@@ -1,7 +1,7 @@
 ---
 id: gy0vh4
 title: "Rollback restore writes the database volume while postgres runs"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,14 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-16
 updated: 2026-12-16
-doing_since: "2026-12-16T18:14"
-doing_with: "ck1crs"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-16T18:45"
+done_at: "2026-12-16T19:06"
 ---
 
 ## Goal
@@ -49,3 +45,4 @@ master CI on 691aaabd3: all success (Fast Tests 49876696294, Go Test, Images, Te
 - 2026-12-16T18:14 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:45 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-16T18:45 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-16T19:06 doing/review -> done (done); was doing_since: 2026-12-16T18:14; doing_with: ck1crs; review_by: rabbit; review_since: 2026-12-16T18:45
