@@ -1,7 +1,7 @@
 ---
 id: pzrav8
 title: "sb install leaves the upgrader stopped after it rolls back a held upgrade"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,14 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzl"
 created: 2026-12-16
 updated: 2026-12-16
-doing_since: "2026-12-16T16:11"
-doing_with: "ck1crs"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "fix/pzrav8-upgrader-after-install-rollback"
 worktree: "/Users/jhf/ssb/statbus_a"
-review_since: "2026-12-16T18:17"
-review_by: "rabbit"
+done_at: "2026-12-16T18:40"
 ---
 
 ## Goal
@@ -53,3 +49,4 @@ master CI on f6250cf1d: all 20 runs success (Fast Tests, Go Test, Images, Test S
 - 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-16T18:17 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-16T18:40 doing/review -> done (done); was doing_since: 2026-12-16T16:11; doing_with: ck1crs; review_by: rabbit; review_since: 2026-12-16T18:17
