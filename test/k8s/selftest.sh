@@ -120,6 +120,10 @@ a="$*"
 if [ "${FAKE_FAULT:-}" = api-drops ]; then
     n=$(( $(cat "$S/calls" 2>/dev/null || echo 0) + 1 )); echo $n > "$S/calls"
     if [ $((n % 7)) -eq 0 ] && [ $n -le 21 ]; then
+        # kubectl's two shapes: apply's per request, and its summary line.
+        if [ $n -eq 7 ]; then
+            echo 'error when creating "STDIN": Post "https://127.0.0.1:16443/api/v1/namespaces/statbus/configmaps?fieldManager=kubectl-client-side-apply": dial tcp 127.0.0.1:16443: connect: connection refused' >&2; exit 1
+        fi
         echo "Unable to connect to the server: dial tcp 127.0.0.1:16443: connect: connection refused" >&2; exit 1
     fi
 fi

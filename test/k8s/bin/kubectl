@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# kubectl for the k8s gate scripts (run.sh, gates.sh, gate-site.sh put this
+# directory first on PATH, so the sb and site-up calls they make use it too):
+# the real kubectl, repeated while the laptop-to-box tunnel is down. The
+# scripts reach the cluster through ops/k8s-box.sh's ssh tunnel, which
+# reconnects by itself after a network drop (seen 2026-12-16: drops of
+# 1-10 min). A call made while it is down never reached the API server, so
+# it is repeated every 10 s for up to 15 min. Any other failure is the
+# call's own answer and is returned as it is.
+#
+# Only kubectl's own "cannot reach the API server" errors count (below): the
+# stderr of a command run by exec passes through too, and an exec that
+# started may have run. A manifest given on stdin (-f -) is kept, so a
+# repeated call reads the same one; other stdin (exec -i) passes through,
+# unread by a call that never connected.
+set -u
+self=$(cd "$(dirname "$0")" && pwd)
+real=
+IFS=: read -r -a dirs <<< "$PATH"
+for d in "${dirs[@]}"; do
+    [ "$(cd "$d" 2>/dev/null && pwd)" = "$self" ] && continue
+    [ -x "$d/kubectl" ] && { real=$d/kubectl; break; }
+done
+[ -n "$real" ] || { echo "kubectl (test/k8s/bin): no kubectl on PATH after $self" >&2; exit 127; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/kubectl-retry.XXXXXX")
+child=
+# Stopped (a follower's kubectl logs -f ended by its script), stop the real
+# kubectl with it.
+trap '[ -z "$child" ] || kill "$child" 2>/dev/null; rm -rf "$work"; exit 143' TERM INT HUP
+trap 'rm -rf "$work"' EXIT
+stdin=/dev/stdin
+for a in "$@"; do
+    case "$a" in
+    -|--filename=-|-f-) cat > "$work/stdin"; stdin=$work/stdin; break ;;
+    esac
+done
+
+# kubectl's own lines when it cannot reach the API server: its summary
+# line, or a request of its own (to the server's https://.../api URL) whose
+# connection was refused, as kubectl apply reports per object.
+unreachable='^Unable to connect to the server|^The connection to the server .* was refused|"https://[^"]+/apis?/[^"]*": dial tcp [^ ]+: connect: connection refused'
+for i in $(seq 90); do
+    rc=0
+    "$real" "$@" < "$stdin" 2> "$work/err" &
+    child=$!
+    wait "$child" || rc=$?
+    child=
+    if [ "$rc" -ne 0 ] && grep -qE "$unreachable" "$work/err"; then
+        printf '%s kubectl: API server unreachable (try %s), again in 10 s: %s\n' "$(date -u +%T)" "$i" "$(grep -m1 -E "$unreachable" "$work/err" | cut -c1-200)" >&2
+        sleep 10
+        continue
+    fi
+    break
+done
+cat "$work/err" >&2
+exit "$rc"
