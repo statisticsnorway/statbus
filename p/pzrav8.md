@@ -48,3 +48,4 @@ check 1: Red: run 49846471653 (tests only, d7fc1a2a2) all three arcs fail only a
 ## History
 - 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-16T18:17 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
