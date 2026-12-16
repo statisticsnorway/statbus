@@ -55,9 +55,16 @@ the upgrader is parked at its fault point, not the cluster's behaviour.
 The two kill scenarios arm a fault point (`cli/internal/inject`), as the
 server recovery arcs do: `run.sh` writes the drop-in
 `~/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf` with
-`STATBUS_INJECT_AT=<class>` and a release file, and restarts the unit. The
-upgrader parks at that point; `run.sh` deletes its pod there, then removes
-the release file and the drop-in in the next pod, which carries on.
+`STATBUS_INJECT_AT=<class>`, a release file, `TimeoutStopSec=5s` and
+`WatchdogSec=0` (the parked upgrader stays parked however slow the
+harness), and restarts the unit. The
+upgrader parks at that point; `run.sh` keeps the pod's log, deletes the pod
+there, then removes the release file and the drop-in in the next pod, which
+carries on.
+
+The gate scripts put `test/k8s/bin` first on `PATH`: its `kubectl` repeats a
+call that never reached the API server while the laptop's tunnel is down,
+for the scripts and the `sb` they run.
 
 ## Scenarios
 
@@ -141,6 +148,13 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-05 | argo (host pod) | killed-after-commit, by hand | 903ff377 -> 50b70ee6 | PASS: pod deleted at `Replacing ./sb with the`, the next pod finished |
 | 2026-12-05 | flux (host pod) | killed-during-rollback, by hand | a99ac04f -> 4cd3b9c2 | PASS: pod deleted at `Restoring database from`, the next pod continued from the rollback marker. A first try of both kills was void: its trigger matched the previous walk's lines; run.sh now reads only the scenario's |
 | 2026-12-05 | argo and flux (host pod) | all six by `gates.sh` (each on a site from nothing, scripts e167dcd0) | 45c2029e -> 787bf1c6 (no images), ad37bee6 (unsigned), b44867a0 (happy, killed-after-commit), 877b00fd (failed-migration, killed-during-rollback) | PASS, 12 of 12 (16:27-17:14). The kills landed 1 s after their trigger lines. Found on the way: one flux first start restarted twice before it installed (the db switch's 2 min budget ran out with db-0 not ready) |
+| 2026-12-16 | argo (host pod) | killed-after-commit, by hand, fault point | f4b9db22 -> a822470e | FAIL: the class sat before the PostSwap stamp, so the next pod rolled back (INSTALL_PRECONDITION_FAILED); moved to the commit point in 388562c9. Found: that rollback leaves the target's ./sb on the source checkout (2rex64) |
+| 2026-12-16 | flux (host pod) | killed-during-rollback, by hand, fault point | f4b9db22 -> d0ae5f0b | PASS: restored again in the next pod, rolled_back, data as before. Found: the rollback's db stop waits 120 s and SIGKILLs postgres (1qdkwf) |
+| 2026-12-16 | argo and flux (host pod) | first start from nothing | f4b9db22, 388562c9 | FAIL: rest restarted once in 3 of 4 (its first db connect hung past its liveness budget, y5pyp5); fixed in 488292e8 (rest, app, worker start after the db answers) |
+| 2026-12-16 | argo and flux (host pod) | first start from nothing | 488292e8 | PASS, zero pod restarts in 6 sites |
+| 2026-12-16 | argo (host pod) | killed-after-commit, run.sh, fault point | 388562c9 -> 249699d9 | void: the laptop's tunnel dropped for 10 min while the upgrader was parked, so the pod was never deleted; the unit watchdog aborted the parked process instead. Fixed in 76fc1f1a and 12728a9c (WatchdogSec=0 in the drop-in, kubectl that waits out a dropped tunnel) |
+| 2026-12-16 | flux (host pod) | killed-during-rollback, run.sh, fault point | 488292e8 -> 6f5fb8a8 | FAIL in the harness only (site ended right): the followed log of the parked pod stopped at the exit-42 handover; fixed in 99d3d1f2 (the parked pod's whole log is kept) |
+| 2026-12-16 | argo and flux (host pod) | killed-after-commit and killed-during-rollback by `gates.sh` (each on a site from nothing, scripts 12728a9c) | 488292e8 -> e2994cd4 (happy), 6f5fb8a8 (failing) | PASS, 4 of 4 (18:49-19:15). Each pod deleted while parked at its fault point |
 
 ## Not covered yet
 
