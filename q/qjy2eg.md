@@ -4,7 +4,7 @@ title: "Quality check: secondary activity equals primary activity"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["opus-a"]
+assignee: ["worker-b"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzrc"
