@@ -44,5 +44,6 @@ landed 9383f1f on master 2026-11-26: quality: secondary activity equals primary 
 landed dff701f on master 2026-11-26: quality: checks start switched off except a starting set (1tx1ed, qjy2eg)
 shipped in v2026.11.7 (9383f1f)
 handed on after v2026.11.7: check 2 open, opus-a's active work
+Branch quality/default-off-secondary-equals-primary deleted from origin: git range-diff shows 538c5f8bd = 9383f1f and 0fe3b95e1 = dff701f (identical patches, only rebased).
 ## History
 - 2026-11-26T21:22 todo -> doing/active (take)
