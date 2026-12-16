@@ -1,15 +1,20 @@
 ---
 id: y5pyp5
 title: "k8s: rest's liveness kills it while its first db connect hangs"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzq"
 created: 2026-12-16
 updated: 2026-12-16
 parent: "3rpv14"
+doing_since: "2026-12-16T19:20"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Seen 2026-12-16 16:49-16:52 on argo (site from nothing at f4b9db222, evidence tm
 - [ ] A test red before and green after the change (e.g. db unavailable for >120 s at rest start: no restart)
 
 ## Notes
+
+
+## History
+- 2026-12-16T19:20 todo -> doing/active (take)
