@@ -1,0 +1,32 @@
+---
+id: gy0vh4
+title: "Rollback restore writes the database volume while postgres runs"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+## Goal
+The rollback writes the snapshot into the database volume only while db, app, worker and rest are stopped, checked right before the write.
+
+## Purpose
+The rollback stops the services before its restore, but a slow restore leaves time for someone to start app, which starts db with it; the 1395y7 walk saw the rsync run under that live postgres (install saw 'could not open file base/18080/2601: Permission denied' afterwards).
+
+## Principle
+Check the state right before the destructive step; a live service holds the rollback closed with the volume untouched, and ./sb install restores again. No new hold kind: it is rollback-clients-live (ROLLBACK_FAILED_SERVICES_NOT_STOPPED).
+
+## Details
+Found on manual box hib-1395y7, 2026-12-16 (statbus_a tmp/1395y7-walk/stage2.log). Fix in cli/internal/upgrade/exec.go: verifyRestoreVolumeIdle before the rsync, RecoveryClientsLiveError.SnapshotNotRestored; restoreAndFinalize says the snapshot was not restored. Ships with pzrav8 on branch fix/pzrav8-upgrader-after-install-rollback.
+
+## Depends on
+
+## Acceptance
+- [ ] A unit test with db or app running gets a rollback-clients-live error and no write into the volume, and with all stopped the snapshot is written; red before the fix, green after
+- [ ] The rollback-clients-live-install arc (client started during the restore) holds and plain ./sb install rolls back to the source, at the fix's SHA
+
+## Notes
