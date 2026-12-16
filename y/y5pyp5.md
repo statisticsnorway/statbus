@@ -32,11 +32,12 @@ Seen 2026-12-16 16:49-16:52 on argo (site from nothing at f4b9db222, evidence tm
 ## Depends on
 
 ## Acceptance
-- [ ] A site from nothing on both flavours installs with zero pod restarts, rest included, in repeated runs
+- [x] A site from nothing on both flavours installs with zero pod restarts, rest included, in repeated runs
 - [ ] A test red before and green after the change (e.g. db unavailable for >120 s at rest start: no restart)
 
 ## Notes
 
 
+check 1: 488292e8f (wait-for-db init container on rest/app/worker): 6 sites from nothing, argo and flux, zero pod restarts (tmp/k8s-gate/site-*-20261216T175*/restarts.txt and gates.sh@12728a9c's four site-ups, gate-site fails on any restart)
 ## History
 - 2026-12-16T19:20 todo -> doing/active (take)
