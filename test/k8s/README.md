@@ -48,9 +48,16 @@ test/k8s/gates.sh <flux|argo> FROM HAPPY FAILING NOIMG UNSIGNED RUNSHA
 
 Before paying for a box, `test/k8s/selftest.sh` runs every scenario of
 `run.sh` against a fake cluster (a `kubectl` and `curl` on `PATH` whose
-upgrader plays the log lines the real one writes). It proves the harness's
-decisions, such as a kill landing in the step its trigger line opens, not
-the cluster's behaviour.
+upgrader plays the log lines the real one writes and parks at armed fault
+points). It proves the harness's decisions, such as a kill landing while
+the upgrader is parked at its fault point, not the cluster's behaviour.
+
+The two kill scenarios arm a fault point (`cli/internal/inject`), as the
+server recovery arcs do: `run.sh` writes the drop-in
+`~/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf` with
+`STATBUS_INJECT_AT=<class>` and a release file, and restarts the unit. The
+upgrader parks at that point; `run.sh` deletes its pod there, then removes
+the release file and the drop-in in the next pod, which carries on.
 
 ## Scenarios
 
@@ -59,9 +66,9 @@ the cluster's behaviour.
 | `happy-upgrade` | nothing | runs `<to>`, data kept, maintenance off, serving |
 | `missing-images` | `<to>` has no images | held: row scheduled with images `building`; still `<from>`, maintenance never on, data unchanged |
 | `unsigned-target` | no trusted signer signed `<to>` | refused for its signature; still `<from>`, maintenance never on, data unchanged |
-| `killed-after-commit` | the upgrader pod is deleted right after the upgrader put `<to>`'s `./sb` in the checkout (it logs `Replacing ./sb with the <to> binary`), a server's commit point | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |
+| `killed-after-commit` | the upgrader pod is deleted right after the upgrader put `<to>`'s `./sb` in the checkout (fault point `pod-deleted-after-binary-swap`), a server's commit point | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |
 | `failed-migration` | `<to>` carries a migration that changes data, then fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving; no app or worker pod runs from the rollback's start until it has restored the data and the checkout |
-| `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted while the rollback restores the snapshot (`Restoring database from`) | the next upgrader pod continues the rollback from its durable marker and restores again: runs `<from>`, data as before, maintenance off, serving |
+| `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted while the rollback restores the snapshot (fault point `pod-deleted-during-rollback-restore`) | the next upgrader pod continues the rollback from its durable marker and restores again: runs `<from>`, data as before, maintenance off, serving |
 
 Every scenario ends with no marker in the checkout and the upgrader unit
 active (`./sb upgrader status` in the pod). A scenario reads the upgrader

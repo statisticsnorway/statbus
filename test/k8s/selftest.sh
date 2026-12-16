@@ -8,10 +8,11 @@
 #   test/k8s/selftest.sh [RUN_SH] [SCENARIO...]
 #
 # RUN_SH defaults to test/k8s/run.sh beside this script. Each scenario must
-# PASS, and a scenario that deletes the upgrader pod must delete it in the
-# step its trigger line opens. The pod's log starts with every trigger line
-# from an earlier scenario, as a pod that ran one before does: a harness
-# that reads the pod's whole log deletes the pod at once, in the wrong step.
+# PASS, and a scenario that deletes the upgrader pod must delete it while
+# the upgrader is parked at the scenario's fault point (park). The pod's log
+# starts with every trigger line from an earlier scenario, as a pod that ran
+# one before does: a harness that reads the pod's whole log deletes the pod
+# at once, in the wrong step.
 # SCENARIO+FAULT runs SCENARIO against an upgrader that breaks one of its
 # rules (want_failure): run.sh must FAIL and name it.
 # Logs: tmp/k8s-gate/selftest-*.log, state: tmp/k8s-selftest/.
@@ -29,7 +30,8 @@ mkdir -p "$base/bin"
 # (the upgrader pod), pods/<pod>.log (lines "STAMP<TAB>text", STAMP the
 # kubelet's, as logs --since-time filters on), pods/<pod>.deleted, serving,
 # maint, marker, dumps, probe, snapshot, rows/<v>.{state,error,images},
-# step (the upgrader's step) and deleted_at (the step a deletion hit).
+# armed (the fault point's class) and release (its release file), step
+# (the upgrader's step) and deleted_at (the step a deletion hit).
 cat > "$base/bin/kubectl" <<'FAKE'
 #!/usr/bin/env bash
 set -u
@@ -38,19 +40,34 @@ stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 pod() { cat "$S/pod"; }
 log() { printf '%s\t%s\n' "$(stamp)" "$*" >> "$S/pods/$(pod).log"; }
 row() { echo "$2" > "$S/rows/$1.state"; }
-# point NAME: the upgrader is in step NAME for a while; fails when the pod
-# was deleted in it, after the next pod started (the deployment's restart).
-point() {
-    echo "$1" > "$S/step"
-    for _ in 1 2 3 4 5 6 7 8 9 10; do
-        [ -e "$S/pods/$(pod).deleted" ] && break
-        sleep 0.5
-    done
-    echo "after-$1" > "$S/step"
-    [ -e "$S/pods/$(pod).deleted" ] || return 0
+# next_pod: the deployment starts the next upgrader pod.
+next_pod() {
     n=$(( $(ls "$S/pods" | grep -c '\.log$') + 1 ))
     echo "statbus-upgrader-$n" > "$S/pod"
     : > "$S/pods/statbus-upgrader-$n.log"
+}
+# step NAME: the upgrader is in step NAME for two seconds; fails when its
+# pod was deleted meanwhile (the next pod then carries on).
+step() {
+    echo "$1" > "$S/step"
+    sleep 2
+    [ -e "$S/pods/$(pod).deleted" ] || return 0
+    next_pod
+    return 1
+}
+# park CLASS: the fault point CLASS (inject.StallHere): when armed with
+# its release file present, the upgrader says so and waits there; its pod
+# deleted, the next pod carries on (fails). Unarmed, a plain step.
+park() {
+    [ "$(cat "$S/armed" 2>/dev/null)" = "$1" ] && [ -e "$S/release" ] || { step "at-$1"; return; }
+    echo "parked-at-$1" > "$S/step"
+    log "INJECT: stalling at \"$1\" until /home/statbus/k8s-gate-fault-release is removed"
+    for _ in $(seq 600); do
+        [ -e "$S/pods/$(pod).deleted" ] && break
+        [ -e "$S/release" ] || return 0
+        sleep 0.2
+    done
+    next_pod
     return 1
 }
 sim() {
@@ -62,10 +79,10 @@ sim() {
     cp "$S/probe" "$S/snapshot"
     log "Applied: switch app worker rest off"
     # The snapshot takes a while, as a real one does: a deletion triggered
-    # by an earlier scenario's line lands here, before the commit point.
-    point snapshot || true
+    # by an earlier scenario's line lands here, before any fault point.
+    step snapshot || true
     log "  Replacing ./sb with the $v binary (./sb.old kept for rollback) ... ok"
-    point replaced-sb || log "Resuming the upgrade to $v from the marker"
+    park pod-deleted-after-binary-swap || log "Resuming the upgrade to $v from the marker"
     case $FAKE_SCENARIO in failed-migration|killed-during-rollback)
         echo changed > "$S/probe"
         log "NOTICE: k8s gate fixture fails on purpose"
@@ -74,10 +91,11 @@ sim() {
         # is restored, which the harness must report.
         [ "${FAKE_FAULT:-}" != services-early ] || touch "$S/serving"
         log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..."
-        if ! point restoring; then
+        if ! park pod-deleted-during-rollback-restore; then
             log "M Rolling back to the previous version:"
             log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..."
         fi
+        step restoring || true
         cp "$S/snapshot" "$S/probe"
         log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ... ok"
         log "  Regenerating source-version configuration with ./sb.old ... ok"
@@ -103,7 +121,8 @@ case "$a" in
 "get deploy "*readyReplicas*) [ ! -e "$S/serving" ] || echo 1 ;;
 "get pods -l app.kubernetes.io/component=upgrader "*) [ -e "$S/pods/$(pod).deleted" ] || echo "pod/$(pod)" ;;
 "get pods -l app.kubernetes.io/component in (app,worker) "*) [ ! -e "$S/serving" ] || printf 'pod/app-1\npod/worker-1\n' ;;
-"rollout status deploy/statbus-upgrader "*) [ ! -e "$S/pods/$(pod).deleted" ] ;;
+"rollout status deploy/statbus-upgrader "*)
+    for _ in $(seq 50); do [ -e "$S/pods/$(pod).deleted" ] || exit 0; sleep 0.2; done; exit 1 ;;
 "delete pod -l app.kubernetes.io/component=upgrader "*) touch "$S/pods/$(pod).deleted"; cat "$S/step" > "$S/deleted_at" ;;
 logs*)
     since=1970-01-01T00:00:00Z follow= p=
@@ -139,6 +158,10 @@ logs*)
 "exec deploy/statbus-upgrader -- date "*) stamp ;;
 "exec deploy/statbus-upgrader -- cat "*) cat "$S/marker" 2>/dev/null ;;
 "exec deploy/statbus-upgrader -- sh -c find "*) [ -e "$S/dumps" ] ;;
+# arm_fault: the drop-in names the class (the script's last argument); the
+# release file is made.
+*"STATBUS_INJECT_AT="*) echo "${!#}" > "$S/armed"; touch "$S/release" ;;
+*"rm -f \"\$HOME/k8s-gate-fault-release\""*) rm -f "$S/release" "$S/armed" ;;
 "exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb upgrader status"*)
     if [ -e "$S/pods/$(pod).deleted" ]; then echo 'State:   inactive'; exit 1; fi
     echo 'State:   active' ;;
@@ -167,8 +190,8 @@ printf 'SITE_DOMAIN=selftest.statbus.test\nPOSTGRES_APP_DB=statbus_selftest\n' >
 # want_deleted_at SCENARIO: the step the scenario's deletion must hit.
 want_deleted_at() {
     case $1 in
-    killed-after-commit) echo replaced-sb ;;
-    killed-during-rollback) echo restoring ;;
+    killed-after-commit) echo parked-at-pod-deleted-after-binary-swap ;;
+    killed-during-rollback) echo parked-at-pod-deleted-during-rollback-restore ;;
     *) echo "" ;;
     esac
 }
@@ -197,6 +220,8 @@ for case_ in $scenarios; do
     old=2000-01-01T00:00:00Z
     for l in "  Replacing ./sb with the $to binary (./sb.old kept for rollback) ... ok" \
              "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..." \
+             'INJECT: stalling at "pod-deleted-after-binary-swap" until /home/statbus/k8s-gate-fault-release is removed' \
+             'INJECT: stalling at "pod-deleted-during-rollback-restore" until /home/statbus/k8s-gate-fault-release is removed' \
              "M Rolling back to the previous version:" \
              "  Regenerating source-version configuration with ./sb.old ... ok" \
              "  Starting services for the previous version ... ok" \

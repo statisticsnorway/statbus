@@ -146,19 +146,38 @@ wait_log() {
     done
     return 1
 }
-# kill_upgrader_at PATTERN: delete the upgrader pod as soon as it logs
-# PATTERN in this scenario, polling each second so the deletion lands in
-# the step the pattern opens.
-kill_upgrader_at() {
-    for _ in $(seq 900); do
-        if upgrader_logged "$1"; then
-            kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --wait=false >/dev/null
-            say "deleted the upgrader pod at: $1"
-            return 0
-        fi
-        sleep 1
-    done
-    return 1
+# Fault points (cli/internal/inject), armed as the install-recovery harness
+# arms them on a server: a drop-in of the upgrader's unit (inject.conf) sets
+# STATBUS_INJECT_AT and the release file, and TimeoutStopSec=5s so a stop
+# does not wait out the 15 min the unit gives a rollback. The supervisor
+# reads drop-ins as systemd does; ./sb upgrader install reloads, stop and
+# start apply it. Both files are on the upgrader's home volume, so the next
+# pod reads them too.
+# arm_fault CLASS: park the upgrader at CLASS's site until the release file
+# is removed.
+arm_fault() {
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c '
+        set -e
+        d=$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d
+        r=$HOME/k8s-gate-fault-release
+        mkdir -p "$d"
+        printf "[Service]\nEnvironment=STATBUS_INJECT_AT=%s\nEnvironment=STATBUS_INJECT_STALL_UNTIL_REMOVED_FILE=%s\nTimeoutStopSec=5s\n" "$1" "$r" > "$d/inject.conf"
+        touch "$r"
+        cd ~/statbus && ./sb upgrader install && ./sb upgrader stop && ./sb upgrader start' sh "$1" >> "$log" 2>&1 || fail "could not arm fault point $1"
+    say "armed fault point $1"
+}
+# delete_upgrader_parked_at CLASS: once the upgrader is parked at CLASS's
+# site (its INJECT line in this scenario), delete its pod and wait until it
+# is gone, so the parked process ends there; then, in the next pod, remove
+# the release file and the drop-in, so that pod's upgrader runs through.
+# The kill lands in the step however late the harness looks.
+delete_upgrader_parked_at() {
+    wait_log "INJECT: stalling at \"$1\"" || return 1
+    kubectl -n "$ns" delete pod -l app.kubernetes.io/component=upgrader --grace-period=5 --wait=true --timeout=2m >/dev/null
+    say "deleted the upgrader pod parked at $1"
+    kubectl -n "$ns" rollout status deploy/statbus-upgrader --timeout=5m >/dev/null
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'rm -f "$HOME/k8s-gate-fault-release" "$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf"' >> "$log" 2>&1
+    say "released fault point $1 in the next pod"
 }
 
 # watch_rollback_services: from the rollback's start until it has restored
@@ -238,10 +257,11 @@ missing-images)
     ;;
 killed-after-commit)
     # A server's upgrade commits to <to> when it puts <to>'s ./sb in the
-    # checkout and hands over to it; the pod deleted right then is a
-    # server's host losing power there.
+    # checkout and hands over to it; the pod lost right then is a server's
+    # host losing power there.
+    arm_fault pod-deleted-after-binary-swap
     start_upgrade "$to"
-    kill_upgrader_at "Replacing ./sb with the ${to:0:8} binary" || fail "the upgrader never put the ./sb of $to in the checkout"
+    delete_upgrader_parked_at pod-deleted-after-binary-swap || fail "the upgrader never parked after putting the ./sb of $to in the checkout"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
     [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is '$(upgrade_state "$to")', want completed (a later upgrader pod finished it)"
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
@@ -268,12 +288,13 @@ failed-migration)
     ;;
 killed-during-rollback)
     watch_rollback_services
+    arm_fault pod-deleted-during-rollback-restore
     start_upgrade "$to"
-    # The pod deleted while the rollback restores the snapshot: the next
-    # pod's upgrader finds the rollback marker and restores again (the
-    # restore makes the data volume equal to the snapshot, so a second one
-    # over a partial one is the same).
-    kill_upgrader_at "Restoring database from" || fail "no rollback restore started"
+    # The pod lost while the rollback restores the snapshot: the next pod's
+    # upgrader finds the rollback marker and restores again (the restore
+    # makes the data volume equal to the snapshot, so a second one over a
+    # partial one is the same).
+    delete_upgrader_parked_at pod-deleted-during-rollback-restore || fail "the rollback never parked at its snapshot restore"
     { grep -q "fails on purpose" "$log" || upgrader_logged "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
     [ "$(wait_settled)" = settled ] || fail "rollback did not settle"
     [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back (rollback finished: rolled_back_at set, see the state CHECK on public.upgrade)"
