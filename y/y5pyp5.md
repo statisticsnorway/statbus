@@ -1,7 +1,7 @@
 ---
 id: y5pyp5
 title: "k8s: rest's liveness kills it while its first db connect hangs"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,13 +10,10 @@ rank: "zzzzzzzzzzzq"
 created: 2026-12-16
 updated: 2026-12-16
 parent: "3rpv14"
-doing_since: "2026-12-16T19:20"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-review_by: "rabbit"
-review_since: "2026-12-16T19:20"
+done_at: "2026-12-16T19:20"
 ---
 
 ## Goal
@@ -46,3 +43,4 @@ check 2: Red before: rest restarted once in 3 of 4 sites from nothing at f4b9db2
 - 2026-12-16T19:20 todo -> doing/active (take)
 - 2026-12-16T19:20 doing/active -> doing/review (review: snail ticked the last own check)
 - 2026-12-16T19:20 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_c
+- 2026-12-16T19:20 doing/review -> done (done); was doing_since: 2026-12-16T19:20; review_by: rabbit; review_since: 2026-12-16T19:20
