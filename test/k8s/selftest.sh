@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit failed-migration killed-during-rollback failed-migration+services-early killed-during-rollback+api-drops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit failed-migration killed-during-rollback failed-migration+services-early killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -137,7 +137,9 @@ logs*)
     since=1970-01-01T00:00:00Z follow= p=
     for x in "$@"; do case "$x" in --since-time=*) since=${x#*=} ;; -f) follow=1 ;; pod/*) p=${x#pod/} ;; deploy/*) p=$(pod) ;; esac; done
     show() { awk -F '\t' -v t="$since" '$1 >= t { sub(/^[^\t]*\t/, ""); print }' "$S/pods/$p.log"; }
-    if [ -z "$follow" ]; then show; exit 0; fi
+    # FAKE_FAULT=follow-stops: the stream ends at once, as a real one that
+    # stopped mid-scenario (flux, 2026-12-16): later lines never arrive.
+    if [ -z "$follow" ] || [ "${FAKE_FAULT:-}" = follow-stops ]; then show; exit 0; fi
     # Follows until the pod is deleted, as kubectl logs -f until the
     # container ends.
     n=0
@@ -209,7 +211,7 @@ want_deleted_at() {
 want_failure() {
     case $1 in
     services-early) echo "app/worker ran during the rollback" ;;
-    api-drops) echo "" ;;
+    api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
 }
