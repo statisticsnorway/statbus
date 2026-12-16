@@ -1,7 +1,7 @@
 ---
 id: b8xr0a
 title: "lxd-fleet up.sh first ramp leaves apt output in the address guest.sh reads"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,12 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzj"
 created: 2026-12-16
 updated: 2026-12-16
-doing_since: "2026-12-16T20:20"
-doing_with: "ck1crs"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-16T20:20"
 ---
 
 ## Goal
@@ -46,3 +44,4 @@ Master 802646df1: Fast Tests, Go Test, app build & lint, Images, CodeQL all comp
 hibiscus: closing for mizaru (its done did not register). Check 1 evidence above; master CI on 802646df1 success.
 ## History
 - 2026-12-16T20:20 todo -> doing/active (take with ck1crs)
+- 2026-12-16T20:20 doing/active -> done (done); was doing_since: 2026-12-16T20:20; doing_with: ck1crs
