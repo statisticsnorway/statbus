@@ -48,6 +48,7 @@ check 1: Red: run 49846471653 (tests only, d7fc1a2a2) all three arcs fail only a
 landed on master as f6250cf1d 2026-12-16 (with pzrav8 eaca58a33, 2psas6/8bcy70 443d21453); master CI to follow.
 landed d7fc1a2 on master 2026-12-16: test(install-recovery): rollback-clients-live-install arc; hold arcs require the…
 landed eaca58a on master 2026-12-16: fix(upgrade): ./sb install starts the upgrader again when its recovery ends in a…
+master CI on f6250cf1d: all 20 runs success (Fast Tests, Go Test, Images, Test Smoke, Harness Selftest, app build & lint).
 ## History
 - 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
