@@ -7,7 +7,7 @@ priority: ""
 assignee: ["kestrel"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzxv"
+rank: "zzzzzzzzzzxe"
 created: 2026-12-03
 updated: 2026-12-03
 doing_with: "ey4h3k"

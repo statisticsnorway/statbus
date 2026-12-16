@@ -1,0 +1,34 @@
+---
+id: 1qdkwf
+title: "k8s: db stops by SIGKILL after 120 s; the server stops it with SIGINT"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzv"
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+## Goal
+On Kubernetes the db stops with a fast shutdown within seconds, as a server's compose stop does, never by SIGKILL
+
+## Purpose
+Every rollback on k8s waits 2 minutes and then kills postgres, so the next start runs crash recovery: not the server's semantics and slower for the operator
+
+## Principle
+One stop signal from the image for both runtimes; no k8s-only hook
+
+## Details
+Seen 2026-12-16 on both k8s boxes during rollbacks: "switch app worker rest db off: db: 1 pod(s) still running" for 2 min (argo 16:58:43-17:00:44, flux 17:08:36-17:10:37 and 17:12:4x-17:14:43), i.e. db's terminationGracePeriodSeconds 120, then SIGKILL. argo's next db start logged "database system was not properly shut down; automatic recovery in progress" (17:01:00). The forward path's stop took 3 s (the upgrader disconnects first).
+Why: Kubernetes stops the container with the image's stop signal, SIGTERM by default; for postgres SIGTERM is smart shutdown, which waits for every session to end. A server's compose sets stop_signal: SIGINT (fast shutdown: ends sessions, checkpoints, exits) in postgres/docker-compose.yml. postgres/Dockerfile sets no STOPSIGNAL, so k8s gets smart shutdown and a session left open (likely one from the deleted upgrader pod, or the rollback's own) holds it until SIGKILL.
+Fix direction: STOPSIGNAL SIGINT in postgres/Dockerfile, so both runtimes stop the db the same way from the image (the compose stop_signal then states the same); the db image comes from master.
+
+## Depends on
+
+## Acceptance
+- [ ] A k8s rollback's 'switch db off' completes in seconds and the next db start logs no 'not properly shut down'
+- [ ] A test red before and green after (db stop with an open session: fast shutdown, no SIGKILL)
+
+## Notes
