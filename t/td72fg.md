@@ -4,7 +4,7 @@ title: "Upgrade log writes a step and its result on one line"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["ident-editor"]
+assignee: ["slot-d-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzz7"
