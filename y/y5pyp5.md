@@ -11,10 +11,12 @@ created: 2026-12-16
 updated: 2026-12-16
 parent: "3rpv14"
 doing_since: "2026-12-16T19:20"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+review_by: "rabbit"
+review_since: "2026-12-16T19:20"
 ---
 
 ## Goal
@@ -33,11 +35,13 @@ Seen 2026-12-16 16:49-16:52 on argo (site from nothing at f4b9db222, evidence tm
 
 ## Acceptance
 - [x] A site from nothing on both flavours installs with zero pod restarts, rest included, in repeated runs
-- [ ] A test red before and green after the change (e.g. db unavailable for >120 s at rest start: no restart)
+- [x] A test red before and green after the change (e.g. db unavailable for >120 s at rest start: no restart)
 
 ## Notes
 
 
 check 1: 488292e8f (wait-for-db init container on rest/app/worker): 6 sites from nothing, argo and flux, zero pod restarts (tmp/k8s-gate/site-*-20261216T175*/restarts.txt and gates.sh@12728a9c's four site-ups, gate-site fails on any restart)
+check 2: Red before: rest restarted once in 3 of 4 sites from nothing at f4b9db22/388562c9 (restarts.txt in tmp/k8s-gate/site-argo-20261216T164443, site-*-20261216T172431; previous log shows the 133 s hung connect and liveness kill). Green after: 6 of 6 sites at 488292e8 with zero restarts; the rest pod's events show the init container start, then rest ~40 s later
 ## History
 - 2026-12-16T19:20 todo -> doing/active (take)
+- 2026-12-16T19:20 doing/active -> doing/review (review: snail ticked the last own check)
