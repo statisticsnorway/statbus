@@ -33,11 +33,12 @@ Migration 20261201232231_an_upgrade_names_who_scheduled_it added scheduled_by. F
 ## Depends on
 
 ## Acceptance
-- [ ] A Go or SQL test shows ./sb upgrade apply writes its actor to scheduled_by, failing before the change
+- [x] A Go or SQL test shows ./sb upgrade apply writes its actor to scheduled_by, failing before the change
 - [ ] On a guest, /admin/upgrades shows that actor for an upgrade scheduled with ./sb upgrade apply
 
 ## Notes
 
 
+check 1: 7bc13b235: test 467 case 5 red (actor/scheduled_by 'upgrade-service', tmp/test-shnvkb-467-red.log, DB at the parent migration) then green './sb upgrade apply' with operator_present f and operator winning; livedb TestShnvkbOneShotVerbRecordsItselfAsScheduler red with the set_config disabled (scheduled_by = upgrade-service) and green
 ## History
 - 2026-12-16T15:10 todo -> doing/active (take with 13jcq7)
