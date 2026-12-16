@@ -1,14 +1,20 @@
 ---
 id: 2psas6
 title: "Daemon boot opens the site during a held rollback"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-16
 updated: 2026-12-16
+doing_since: "2026-12-16T17:33"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "fix/pzrav8-upgrader-after-install-rollback"
+worktree: "/Users/jhf/ssb/statbus_a"
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ Found by the pzrav8 arc rollback-restore-failed-install (run 49847223626): with 
 - [ ] Arc rollback-restore-failed-install passes with the upgrader restarted after the injected install, maintenance still on during the hold
 
 ## Notes
+
+
+## History
+- 2026-12-16T17:33 todo -> doing/active (take with ck1crs)
