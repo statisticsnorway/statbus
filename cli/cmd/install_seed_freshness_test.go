@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -44,6 +45,18 @@ func seedFreshnessProject(t *testing.T, script string) (dir string, sbInvoked fu
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// Run each fake once before the step is timed. macOS assesses a newly
+	// written executable on its first run, about a second per file on a
+	// developer Mac (measured 2026-12-16: 1.05 s first, 0.007 s after). The
+	// timed bound is about the step's own waiting (STATBUS-514), not that cost.
+	for _, fake := range []string{filepath.Join(bin, "psql"), filepath.Join(dir, "sb")} {
+		warm := exec.Command(fake)
+		warm.Stdin = strings.NewReader("")
+		_ = warm.Run() // the fakes refuse an empty query; only the first run matters
+	}
+	if err := os.Remove(marker); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("DOCKER_PSQL", "0")
 	t.Setenv("STATBUS_DB_SEED_NO_FETCH", "")
 	old := checkDBHealthyFn
