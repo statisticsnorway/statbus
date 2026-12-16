@@ -42,6 +42,7 @@ cli/internal/upgrade/worker_work.go workerWorkQuery; app/src/app/admin/upgrades/
 check 1: local commit 1de0804d5: TestReadWorkerWorkReturnsProcessingAnalyticsTask red (tmp/s7bczn-red.log: column t.queue does not exist) and green after (tmp/s7bczn-green.log). Present since v2026.12.0 (e38bb5d47).
 check 1: pushed 1de0804d5
 Guest proof: guest manual-ua3 (LXD 5.222.129.167), v2026.12.1 -> 7bc13b235 -> f1bc78f4a (probe: failing migration), 2026-12-16. Row 3 log (stopped by a binary with 1de0804d5): 'The worker was idle; the upgrade interrupts no work.' where v2026.12.1 logged 'failed (continuing): ERROR: column t.queue does not exist'. See q2bfs4 check 1.
+Landed on master f8e3c4d2e (td72fg b0eb0e069, 13jcq7 39c76d070+581df2921, ac9968 dcdb6201d+26a71caf7+3f504d0e4, shnvkb f4be9cdfb+fdb835107, re-timestamp to 20261216183000 f8e3c4d2e). Branch fast-tests 49875221449 success (after an Ubuntu mirror-sync rerun); local go test, test 467, app lint/tsc/jest 778, doc/db unchanged.
 ## History
 - 2026-12-03T00:41 todo -> doing/active (take)
 - 2026-12-03T00:42 doing/active -> doing/review (review: dromedary ticked the last own check)
