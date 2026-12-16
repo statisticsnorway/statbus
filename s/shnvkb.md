@@ -1,15 +1,21 @@
 ---
 id: shnvkb
 title: "sb upgrade apply records who scheduled the upgrade"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["slot-d-worker"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzzt"
 created: 2026-12-05
 updated: 2026-12-05
+doing_since: "2026-12-16T15:10"
+doing_with: "13jcq7"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "upgrade-actor"
+worktree: "/Users/jhf/ssb/statbus_d"
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ Migration 20261201232231_an_upgrade_names_who_scheduled_it added scheduled_by. F
 - [ ] On a guest, /admin/upgrades shows that actor for an upgrade scheduled with ./sb upgrade apply
 
 ## Notes
+
+
+## History
+- 2026-12-16T15:10 todo -> doing/active (take with 13jcq7)
