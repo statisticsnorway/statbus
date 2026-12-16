@@ -24,10 +24,10 @@ A new installation shows only an agreed starting set of quality checks; every ot
 Owner 2026-11-26: the number of quality checks on the dashboard is overwhelming; start with them disabled and let users enable the ones they want.
 
 ## Principle
-The catalogue stays one view; the switch table today records checks switched off (absence = on). Default off means inverting it to record checks switched on, with a forward migration that keeps every installation's current visible set. Decide the starting set with the owner before building.
+The catalogue stays one view; the switch records checks switched on, with a forward migration that keeps every installation's current visible set.
 
 ## Details
-Today: public.quality_check_switched_off (05pe0x), reset's customisation scope empties it. Inverted: quality_check_switched_on, seeded with the starting set; reset restores the starting set. Dashboard text 'N switched off · Edit' becomes 'N more checks · Edit' or similar. Candidate starting set to discuss: missing region, missing activity category, missing physical location.
+Landed in dff701f: public.quality_check.switched_on (inverted from quality_check_switched_off, 05pe0x), seeded with the starting set; reset's customisation scope restores the starting set.
 
 ## Depends on
 
