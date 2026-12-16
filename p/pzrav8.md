@@ -1,0 +1,32 @@
+---
+id: pzrav8
+title: "sb install leaves the upgrader stopped after it rolls back a held upgrade"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+## Goal
+After plain ./sb install completes a rollback (exit 75), the upgrader unit runs again whenever it was enabled before install quiesced it.
+
+## Purpose
+Install SIGKILLs the upgrader before recovery and restarts it in a deferred closure, but rollback() ends the process with os.Exit(75), which skips the defer. The box then serves, but no upgrade service runs until a reboot, so it takes no further upgrades.
+
+## Principle
+Keep exit 75 and install.sh's rolled-back banner. Restart the unit before the process exits, using the same closure and was-enabled rule. The daemon keeps its own exit 75 under systemd.
+
+## Details
+Seen on manual box hib-1395y7 (1395y7 walk, statbus_a/tmp/1395y7-walk/stage3.log): unit enabled, inactive since the SIGKILL at 16:01:05. Exit at service.go rollback() tail; closure at cli/cmd/install_upgrade.go stopRestartUpgradeUnit. Arcs rollback-restore-failed-install and rollback-schema-floor-failure accept exit 75 and do not check the unit.
+
+## Depends on
+
+## Acceptance
+- [ ] The arcs that end with ./sb install exit 75 assert the upgrader unit is active afterwards: red on master, green with the fix.
+- [ ] A Go test shows the one-shot rollback exit starts the upgrader before the process exits.
+
+## Notes
