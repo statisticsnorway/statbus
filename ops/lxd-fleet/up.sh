@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# stdout carries one line, the host address, which guest.sh and manual-box.sh
+# capture as LXD_HOST=root@$(up.sh). Everything else this script and its
+# remote steps print (LXD's 'Storage pool ... created', apt, hardening) goes to
+# stderr; fd 3 keeps the caller's stdout for that last line.
+exec 3>&1 1>&2
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "${STATBUS_CREDENTIALS_FILE:-$ROOT/.env.credentials}"
 : "${HCLOUD_TOKEN:?HCLOUD_TOKEN is required}"
@@ -205,4 +210,4 @@ fi
 # anyone holds a marker. Stamp activity as this ramp's last act so the
 # reaper's 3h clock restarts here, same as every other starter already does.
 ssh "${opts[@]}" "root@$ip" 'date +%s > /root/last-fleet-activity'
-printf '%s\n' "$ip"
+printf '%s\n' "$ip" >&3
