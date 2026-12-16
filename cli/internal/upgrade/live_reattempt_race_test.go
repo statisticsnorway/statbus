@@ -99,6 +99,7 @@ exit 0
 		_ = os.Remove(filepath.Join(projDir, "sb.old"))
 	})
 
+	keepStateLogCaptureAcrossFloorRoundTrip(t, projDir)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	control := NewService(projDir, false, "test", "")

@@ -87,6 +87,7 @@ func statbus354FloorHash(t *testing.T, projDir string) string {
 
 func statbus354ApplyFloorDown(t *testing.T, projDir string, d *Service, ctx context.Context) {
 	t.Helper()
+	keepStateLogCaptureAcrossFloorRoundTrip(t, projDir)
 	path := filepath.Join(projDir, "migrations", "20260907120000_statbus_347_rollback_finish_pending_column.down.sql")
 	cmd := exec.CommandContext(ctx, liveSBPath(t), "psql")
 	cmd.Dir = projDir
