@@ -14,6 +14,7 @@ spec:
       labels: {{- include "statbus.labels" (dict "name" "worker") | nindent 8 }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "worker") | nindent 6 }}
+      {{- include "statbus.afterDb" . | nindent 6 }}
       containers:
         - name: worker
           image: {{ include "statbus.image" (dict "root" . "name" "worker") }}
