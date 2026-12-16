@@ -1,0 +1,32 @@
+---
+id: y5pyp5
+title: "k8s: rest's liveness kills it while its first db connect hangs"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-16
+updated: 2026-12-16
+---
+
+## Goal
+rest on Kubernetes reaches serving on a first install without a restart, as on a server where it starts after db is healthy
+
+## Purpose
+gate-site.sh fails a site whose pods restarted while installing; a restart during install is noise operators read as a fault
+
+## Principle
+k8s mirrors the server's semantics: order rest after db or bound the connect, not loosen the probe to hide it
+
+## Details
+Seen 2026-12-16 16:49-16:52 on argo (site from nothing at f4b9db222, evidence tmp/k8s-gate/site-argo-20261216T164443/): rest started 16:49:50 before db served; its first connection to the db Service hung on TCP connect ("Operation timed out" at 16:52:03, ~133 s, the kernel's SYN retry limit). /live answered 500 meanwhile; the liveness probe (period 20 s x failureThreshold 6 = 120 s) killed it at 16:51:48. The restarted container came up clean. Flux in the same minute: no restart. A server starts rest only after db is healthy (compose), so it never waits on a connect to a db that is not there.
+
+## Depends on
+
+## Acceptance
+- [ ] A site from nothing on both flavours installs with zero pod restarts, rest included, in repeated runs
+- [ ] A test red before and green after the change (e.g. db unavailable for >120 s at rest start: no restart)
+
+## Notes
