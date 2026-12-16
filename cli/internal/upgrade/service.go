@@ -213,10 +213,10 @@ type Service struct {
 	flagLock           *FlagLock // holds the flock on tmp/upgrade-in-progress.json during executeUpgrade
 	activeClaimToken   string    // claim-scoped CAS authority for terminal writes
 	runningAsService   bool      // true when Run() is the entry point; false for one-shot callers
-	// beforeRolledBackExit runs right before rollback() ends the process with
-	// the rollback control exit 75. ./sb install sets it: install quiesced the
-	// upgrader before recovery and starts it again in a deferred closure, which
-	// os.Exit would skip (pzrav8). The daemon leaves it nil; systemd restarts it.
+	// beforeRolledBackExit runs right before rollback() ends the process
+	// (exitAfterRollback). ./sb install sets it: install quiesced the upgrader
+	// before recovery and starts it again in a deferred closure, which os.Exit
+	// would skip (pzrav8). The daemon leaves it nil; systemd restarts it.
 	beforeRolledBackExit func()
 	// STATBUS-046 / STATBUS-044 comment #6 — the crash-resume attempt is counted
 	// ONCE per process lifetime, at the START of the recovery pass (before the boot
@@ -3056,8 +3056,7 @@ func (d *Service) LoadConfigAndConnect(ctx context.Context) error {
 }
 
 // SetBeforeRolledBackExit registers the work a one-shot caller must finish
-// before a completed rollback ends the process with exit 75. See
-// Service.beforeRolledBackExit.
+// before rollback() ends the process. See Service.beforeRolledBackExit.
 func (d *Service) SetBeforeRolledBackExit(f func()) {
 	d.beforeRolledBackExit = f
 }
@@ -3066,12 +3065,23 @@ func (d *Service) SetBeforeRolledBackExit(f func()) {
 // control exit without ending the test binary.
 var exitProcess = os.Exit
 
-// exitRolledBack ends the process with the rollback control exit 75 (see the
-// comment at its call in rollback()), after the caller's registered
-// before-exit work.
-func (d *Service) exitRolledBack() {
+// exitAfterRollback ends the process once rollback() has written its outcome,
+// after the caller's registered before-exit work. Exit 75 is the rollback
+// control exit (see the comment at its call in rollback()): for a one-shot
+// caller it means the previous version is back and serving, which install.sh
+// reports as a clean rollback. A degraded outcome (a held rollback such as
+// ROLLBACK_FAILED_DB_RESTORE, an incomplete rollback, or finishing still
+// pending) leaves the site closed, so a one-shot caller exits 1 and the
+// progress lines above name the repair. The daemon exits 75 either way:
+// systemd restarts it, and the next boot idles on a hold or finishes the
+// pending cleanup.
+func (d *Service) exitAfterRollback(degraded bool) {
 	if d.beforeRolledBackExit != nil {
 		d.beforeRolledBackExit()
+	}
+	if degraded && !d.runningAsService {
+		exitProcess(1)
+		return
 	}
 	exitProcess(75)
 }
@@ -5963,6 +5973,14 @@ func (d *Service) cleanStaleMaintenance(ctx context.Context) {
 	// maintenance path convention in exec.go (STATBUS-089).
 	maintenanceFile := maintenanceFlagHostPath()
 	if _, err := os.Stat(maintenanceFile); os.IsNotExist(err) {
+		return
+	}
+	// An upgrade marker present (or unreadable) means an upgrade is not settled:
+	// a held rollback keeps its marker and the site closed while its row already
+	// reads failed (ROLLBACK_FAILED_DB_RESTORE), waiting for ./sb install. The
+	// file stays, as in clearStaleReadOnlyWindow (pzrav8 arc, run 49847223626).
+	if flag, ferr := ReadFlagFile(d.projDir); ferr != nil || flag != nil {
+		fmt.Println("An upgrade marker is present (tmp/upgrade-in-progress.json); leaving maintenance file")
 		return
 	}
 
@@ -14546,7 +14564,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	// install-driven restore re-attempt via restoreAndFinalize. Process-lifecycle
 	// (os.Exit below) stays HERE per the extraction boundary — restoreAndFinalize
 	// only restores and writes the terminal, then returns.
-	_, restoreErr := d.restoreAndFinalize(ctx, id, version, failureCode, reason, backupPath, attemptsAtCall, progress)
+	degraded, restoreErr := d.restoreAndFinalize(ctx, id, version, failureCode, reason, backupPath, attemptsAtCall, progress)
 	if restoreErr != nil {
 		return restoreErr
 	}
@@ -14572,7 +14590,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	// box's upgrader down after a successful rollback — the rc.07
 	// upgrade-arc failure. boot_test.go pins the disjointness.
 	progress.Close()
-	d.exitRolledBack()
+	d.exitAfterRollback(degraded)
 	return nil
 }
 

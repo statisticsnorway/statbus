@@ -50,6 +50,9 @@ VM_EXEC bash -c "cd ~/statbus && git fetch origin '$B_BRANCH' && git cat-file -e
 wait_for_upgrade_candidate_ready "$VM_NAME" "$B_FULL" "$TICK_WAIT_S"
 arc_schedule_daemon_down "$B_FULL"
 arc_install_dispatch_with_inject "$INJECT_CLASS" || true
+# A held rollback leaves the site closed: ./sb install exits 1, never the
+# clean-rollback exit 75 that install.sh reports as 'rolled back' (pzrav8).
+[ "$ARC_DISPATCH_RC" = 1 ] || { echo "✗ ./sb install exited $ARC_DISPATCH_RC on a held rollback, want 1" >&2; exit 1; }
 [ "$(row_field state)" = in_progress ] || { echo '✗ floor failure did not retain in_progress' >&2; exit 1; }
 [ "$(row_field failure_code)" = ROLLBACK_SCHEMA_FLOOR_FAILED ] || { echo '✗ durable failure code absent' >&2; exit 1; }
 [ "$(flag_field step)" = rollback ] || { echo '✗ marker is not StepRollback' >&2; exit 1; }
