@@ -132,12 +132,12 @@ package migrate
 // reads or writes it. The same acknowledged false positive as release_status's
 // RPC above; the floor moves so the guard stops flagging it.
 //
-// 20261204174254 (13jcq7): upgrade_state_log_capture records the upgrade
+// 20261216183000 (13jcq7): upgrade_state_log_capture records the upgrade
 // service's own changes as upgrade-service, and CREATE FUNCTION
 // public.completed_by(public.upgrade), a read-only computed column like
 // scheduled_by. No relation changes shape and no daemon query reads either;
 // the same acknowledged false positive, so the floor moves.
-const DaemonSchemaFloor int64 = 20261204174254
+const DaemonSchemaFloor int64 = 20261216183000
 
 // DaemonRelationNames is the schema surface the daemon's OWN SQL touches — the
 // set whose shape the floor must satisfy. The bump guard flags any migration

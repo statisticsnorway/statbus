@@ -1,4 +1,4 @@
--- Migration 20261204174254: upgrade state log names the upgrade service
+-- Migration 20261216183000: upgrade state log names the upgrade service
 --
 -- A change the upgrade service makes on its own (no signed-in user, no operator
 -- name in statbus.actor) recorded actor_source absent, so /admin/upgrades showed

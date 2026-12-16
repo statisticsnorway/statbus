@@ -1,4 +1,4 @@
--- Down Migration 20261204174254: upgrade state log names the upgrade service
+-- Down Migration 20261216183000: upgrade state log names the upgrade service
 BEGIN;
 
 DROP FUNCTION public.completed_by(public.upgrade);
