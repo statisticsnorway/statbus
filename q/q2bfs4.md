@@ -1,7 +1,7 @@
 ---
 id: q2bfs4
 title: "v2026.12.1 upgrade logs 'column t.queue does not exist' while stopping services"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["slot-d-worker"]
@@ -10,12 +10,10 @@ group: ""
 rank: "zzzzzzzzzzz8"
 created: 2026-12-05
 updated: 2026-12-05
-doing_since: "2026-12-16T15:16"
-doing_with: "13jcq7"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "upgrade-actor"
 worktree: "/Users/jhf/ssb/statbus_d"
+done_at: "2026-12-16T19:42"
 ---
 
 ## Goal
@@ -44,3 +42,4 @@ check 1: guest manual-ua3 (LXD 5.222.129.167), v2026.12.1 -> 7bc13b235 -> f1bc78
 Landed on master f8e3c4d2e (td72fg b0eb0e069, 13jcq7 39c76d070+581df2921, ac9968 dcdb6201d+26a71caf7+3f504d0e4, shnvkb f4be9cdfb+fdb835107, re-timestamp to 20261216183000 f8e3c4d2e). Branch fast-tests 49875221449 success (after an Ubuntu mirror-sync rerun); local go test, test 467, app lint/tsc/jest 778, doc/db unchanged.
 ## History
 - 2026-12-16T15:16 todo -> doing/active (take with 13jcq7)
+- 2026-12-16T19:42 doing/active -> done (done); was doing_since: 2026-12-16T15:16; doing_with: 13jcq7
