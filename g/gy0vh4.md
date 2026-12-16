@@ -26,7 +26,9 @@ Found on manual box hib-1395y7, 2026-12-16 (statbus_a tmp/1395y7-walk/stage2.log
 ## Depends on
 
 ## Acceptance
-- [ ] A unit test with db or app running gets a rollback-clients-live error and no write into the volume, and with all stopped the snapshot is written; red before the fix, green after
+- [x] A unit test with db or app running gets a rollback-clients-live error and no write into the volume, and with all stopped the snapshot is written; red before the fix, green after
 - [ ] The rollback-clients-live-install arc (client started during the restore) holds and plain ./sb install rolls back to the source, at the fix's SHA
 
 ## Notes
+
+check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db alone running return RecoveryClientsLiveError{SnapshotNotRestored} naming them and the shim sees no 'docker run ... :/dest'; all stopped writes. Red without the check (statbus_a tmp/test-restore-idle-red.log: written = true with db running), green with it (tmp/test-restore-idle-green.log).
