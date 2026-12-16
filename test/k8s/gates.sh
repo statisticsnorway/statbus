@@ -16,6 +16,8 @@
 {
 set -u
 root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root" || exit
+# shellcheck source=test/k8s/kubectl-retry.sh
+. test/k8s/kubectl-retry.sh
 fl=$1; FROM=$2; HAPPY=$3; FAILING=$4; NOIMG=$5; UNSIGNED=$6; RUNSHA=$7
 # Beside run.sh: it resolves the checkout as ../.. of itself.
 run=test/k8s/.run-gates-$fl-${RUNSHA:0:8}.sh; git show "$RUNSHA":test/k8s/run.sh > $run

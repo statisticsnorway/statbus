@@ -19,6 +19,8 @@
 {
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root"
+# shellcheck source=test/k8s/kubectl-retry.sh
+. test/k8s/kubectl-retry.sh
 fl=$1; v=$(git rev-parse "$2")
 # The box's environment (kubeconfig, SOPS, site repository, K8S_BOX_IP for
 # the site's name). set -a: the env lists the mirror (STATBUS_REGISTRY,
