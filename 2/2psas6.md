@@ -44,6 +44,7 @@ check 1: RED tmp/test-pzrav8-maint-red.log: without the fix the file is removed 
 check 2: Run 49866208512 at f6250cf1d: rollback-restore-failed-install passes; it asserts maintenance on during the hold and the upgrader active after the injected install (failed before the fix in run 49847223626: 'maintenance is off during the hold'). https://github.com/statisticsnorway/statbus/actions/runs/49866208512
 landed on master as f6250cf1d 2026-12-16 (with pzrav8 eaca58a33, 2psas6/8bcy70 443d21453); master CI to follow.
 landed 443d214 on master 2026-12-16: fix(upgrade): a held rollback keeps the site closed and ./sb install reports it…
+master CI on f6250cf1d: all 20 runs success (Fast Tests, Go Test, Images, Test Smoke, Harness Selftest, app build & lint).
 ## History
 - 2026-12-16T17:33 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
