@@ -1,14 +1,20 @@
 ---
 id: b8xr0a
 title: "lxd-fleet up.sh first ramp leaves apt output in the address guest.sh reads"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzj"
 created: 2026-12-16
 updated: 2026-12-16
+doing_since: "2026-12-16T20:20"
+doing_with: "ck1crs"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -35,3 +41,7 @@ check 1: 802646df1: test/lxd-fleet-up-stdout-test.sh fails before (stdout held '
 landed 802646d on master 2026-12-16: ops: lxd-fleet up.sh prints only the host address on stdout (b8xr0a)
 
 Master 802646df1: Fast Tests, Go Test, app build & lint, Images, CodeQL all completed success.
+
+
+## History
+- 2026-12-16T20:20 todo -> doing/active (take with ck1crs)
