@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit failed-migration killed-during-rollback failed-migration+services-early}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit failed-migration killed-during-rollback failed-migration+services-early killed-during-rollback+api-drops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -114,6 +114,15 @@ sim() {
 [ "${1:-}" = __sim ] && { sim "$2"; exit 0; }
 [ "${1:-}" = -n ] && shift 2
 a="$*"
+# FAKE_FAULT=api-drops: the tunnel to the API server is down for every
+# seventh call, as when the laptop's connection drops: kubectl's own error,
+# nothing reached the cluster.
+if [ "${FAKE_FAULT:-}" = api-drops ]; then
+    n=$(( $(cat "$S/calls" 2>/dev/null || echo 0) + 1 )); echo $n > "$S/calls"
+    if [ $((n % 7)) -eq 0 ] && [ $n -le 21 ]; then
+        echo "Unable to connect to the server: dial tcp 127.0.0.1:16443: connect: connection refused" >&2; exit 1
+    fi
+fi
 case "$a" in
 "get statefulset db "*) echo "ghcr.io/statbus/db:$(cat "$S/version")" ;;
 # A get that finds nothing prints nothing and exits 0, as kubectl's does.
@@ -195,10 +204,12 @@ want_deleted_at() {
     *) echo "" ;;
     esac
 }
-# want_failure FAULT: what run.sh's FAIL line must say for FAULT.
+# want_failure FAULT: what run.sh's FAIL line must say for FAULT; empty when
+# run.sh must ride it out and PASS.
 want_failure() {
     case $1 in
     services-early) echo "app/worker ran during the rollback" ;;
+    api-drops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
 }
@@ -232,7 +243,7 @@ for case_ in $scenarios; do
     out=$(PATH=$base/bin:$PATH bash "$run" selftest "$base/site" "$scenario" "$from" "$to" 2>&1) && rc=0 || rc=$?
     want=$(want_deleted_at "$scenario")
     got=$(cat "$FAKE_STATE/deleted_at" 2>/dev/null || true)
-    if [ -n "$fault" ]; then
+    if [ -n "$fault" ] && [ -n "$(want_failure "$fault")" ]; then
         why=$(want_failure "$fault")
         if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep FAIL | grep -qF -- "$why"; then
             echo "ok   $case_ (run.sh failed: $why)"
@@ -240,11 +251,11 @@ for case_ in $scenarios; do
             echo "FAIL $case_: run.sh exit $rc, want a failure '$why': $(printf '%s' "$out" | tail -1)"; failed=1
         fi
     elif [ "$rc" -ne 0 ]; then
-        echo "FAIL $scenario: run.sh exit $rc: $(printf '%s' "$out" | grep FAIL | tail -1)"; failed=1
+        echo "FAIL $case_: run.sh exit $rc: $(printf '%s' "$out" | grep FAIL | tail -1)"; failed=1
     elif [ "$got" != "$want" ]; then
-        echo "FAIL $scenario: upgrader pod deleted in step '${got:-never}', want '${want:-never}'"; failed=1
+        echo "FAIL $case_: upgrader pod deleted in step '${got:-never}', want '${want:-never}'"; failed=1
     else
-        echo "ok   $scenario${want:+ (pod deleted in step $want)}"
+        echo "ok   $case_${want:+ (pod deleted in step $want)}"
     fi
 done
 exit $failed

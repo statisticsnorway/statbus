@@ -34,6 +34,8 @@ from=${4:?}
 to=${5:?}
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
+# shellcheck source=test/k8s/kubectl-retry.sh
+. "$here/kubectl-retry.sh"
 ns=statbus
 domain=$(grep -E '^SITE_DOMAIN=' "$site/.env" | cut -d= -f2)
 log_dir=$root/tmp/k8s-gate
@@ -148,11 +150,14 @@ wait_log() {
 }
 # Fault points (cli/internal/inject), armed as the install-recovery harness
 # arms them on a server: a drop-in of the upgrader's unit (inject.conf) sets
-# STATBUS_INJECT_AT and the release file, and TimeoutStopSec=5s so a stop
-# does not wait out the 15 min the unit gives a rollback. The supervisor
-# reads drop-ins as systemd does; ./sb upgrader install reloads, stop and
-# start apply it. Both files are on the upgrader's home volume, so the next
-# pod reads them too.
+# STATBUS_INJECT_AT and the release file, TimeoutStopSec=5s so a stop does
+# not wait out the 15 min the unit gives a rollback, and WatchdogSec=0 so the
+# parked upgrader stays parked until its pod is deleted: with the unit's 120 s
+# watchdog, a harness slower than that (a dropped tunnel, 2026-12-16) sees the
+# supervisor abort the parked process instead, a different fault. The
+# supervisor reads drop-ins as systemd does; ./sb upgrader install reloads,
+# stop and start apply it. Both files are on the upgrader's home volume, so
+# the next pod reads them too.
 # arm_fault CLASS: park the upgrader at CLASS's site until the release file
 # is removed.
 arm_fault() {
@@ -161,7 +166,7 @@ arm_fault() {
         d=$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d
         r=$HOME/k8s-gate-fault-release
         mkdir -p "$d"
-        printf "[Service]\nEnvironment=STATBUS_INJECT_AT=%s\nEnvironment=STATBUS_INJECT_STALL_UNTIL_REMOVED_FILE=%s\nTimeoutStopSec=5s\n" "$1" "$r" > "$d/inject.conf"
+        printf "[Service]\nEnvironment=STATBUS_INJECT_AT=%s\nEnvironment=STATBUS_INJECT_STALL_UNTIL_REMOVED_FILE=%s\nTimeoutStopSec=5s\nWatchdogSec=0\n" "$1" "$r" > "$d/inject.conf"
         touch "$r"
         cd ~/statbus && ./sb upgrader install && ./sb upgrader stop && ./sb upgrader start' sh "$1" >> "$log" 2>&1 || fail "could not arm fault point $1"
     say "armed fault point $1"
