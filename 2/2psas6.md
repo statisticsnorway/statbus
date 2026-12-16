@@ -11,10 +11,12 @@ created: 2026-12-16
 updated: 2026-12-16
 doing_since: "2026-12-16T17:33"
 doing_with: "ck1crs"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "fix/pzrav8-upgrader-after-install-rollback"
 worktree: "/Users/jhf/ssb/statbus_a"
+review_by: "rabbit"
+review_since: "2026-12-16T18:17"
 ---
 
 ## Goal
@@ -33,11 +35,13 @@ Found by the pzrav8 arc rollback-restore-failed-install (run 49847223626): with 
 
 ## Acceptance
 - [x] Live-DB Go test TestCleanStaleMaintenanceKeepsTheSiteClosedWhileAnUpgradeMarkerIsHeld fails without the fix and passes with it
-- [ ] Arc rollback-restore-failed-install passes with the upgrader restarted after the injected install, maintenance still on during the hold
+- [x] Arc rollback-restore-failed-install passes with the upgrader restarted after the injected install, maintenance still on during the hold
 
 ## Notes
 
 
 check 1: RED tmp/test-pzrav8-maint-red.log: without the fix the file is removed with the held marker present; GREEN tmp/test-pzrav8-maint-green.log (go test -tags livedb, slot a).
+check 2: Run 49866208512 at f6250cf1d: rollback-restore-failed-install passes; it asserts maintenance on during the hold and the upgrader active after the injected install (failed before the fix in run 49847223626: 'maintenance is off during the hold'). https://github.com/statisticsnorway/statbus/actions/runs/49866208512
 ## History
 - 2026-12-16T17:33 todo -> doing/active (take with ck1crs)
+- 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
