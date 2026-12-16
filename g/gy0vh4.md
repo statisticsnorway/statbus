@@ -40,5 +40,6 @@ Found on manual box hib-1395y7, 2026-12-16 (statbus_a tmp/1395y7-walk/stage2.log
 check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db alone running return RecoveryClientsLiveError{SnapshotNotRestored} naming them and the shim sees no 'docker run ... :/dest'; all stopped writes. Red without the check (statbus_a tmp/test-restore-idle-red.log: written = true with db running), green with it (tmp/test-restore-idle-green.log).
 
 
+check 1: cli/internal/upgrade/restore_volume_idle_test.go: db+app running and db alone running return RecoveryClientsLiveError{SnapshotNotRestored} naming them and the shim sees no 'docker run ... :/dest'; all stopped writes. Red without the check (statbus_a tmp/test-restore-idle-red.log: written = true with db running), green with it (tmp/test-restore-idle-green.log). Full ./internal/upgrade and ./cmd pass (tmp/test-restore-idle-pkg2.log).
 ## History
 - 2026-12-16T18:14 todo -> doing/active (take with ck1crs)
