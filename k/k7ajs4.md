@@ -27,6 +27,8 @@ Seen 2026-12-17 16:38 on the flux k8s box (feat/k8s-prototype 24f5e1d6, master m
 
 ## Acceptance
 - [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
+- [ ] [Owner] jhf decides in a note on this task: replay only the source checkout's migrations (then check 2 applies), or refuse a target whose new migration sorts below the source's newest (then check 2 becomes: install refuses that target before the upgrade starts, site unchanged)
+- [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
 
 ## Notes
 
