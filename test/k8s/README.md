@@ -162,6 +162,8 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-17 | argo (host pod) | one-shot kill at `killed-by-system-during-binary-swap`, by hand (2rex64 check 2) | 24f5e1d6 -> f49e5db7 | PASS: the supervisor restarted the killed service in the pod, `Restoring ./sb from ./sb.old ... ok`, rolled_back; checkout, `./sb --version` and db.migration at the source |
 | 2026-12-17 | flux (host pod) | failed-migration, run.sh (1qdkwf check 1) | 24f5e1d6 -> fc9c7a05 | FAIL in the fixture: the db stop took 3 s and the next start was clean (1qdkwf holds), but the rollback stopped at ROLLBACK_SCHEMA_FLOOR_FAILED: the fixture's migration (20261202235000) sat below the daemon floor the master merge raised to 20261216183000, so the floor replay ran it again (k7ajs4). Fixtures version it at creation since 8552fb07 |
 | 2026-12-17 | flux and argo (host pod) | failed-migration (flux), killed-during-rollback (argo), run.sh | 24f5e1d6 -> 514272bc | PASS, 2 of 2 (17:00, 17:02) with the fixture's migration after the floor; rollback db stop 2 s |
+| 2026-12-17 | argo (host pod) | killed-during-binary-swap and failed-migration with its db-stop check, run.sh 2527c02d (akwj9e), before both fixes | 12728a9c -> 9d39778d, b6c6b145 | FAIL as intended (21:40, 21:51): `./sb` left at the target (2rex64); the rollback's db stop took 122 s (1qdkwf) |
+| 2026-12-17 | argo (host pod) | the same two, after both fixes | 24f5e1d6 -> 45d4d0a5, 9fca7893 | PASS, 2 of 2 (22:17, 22:25): checkout, `./sb` and database at the source; db off in 2 s, clean start |
 
 ## Not covered yet
 
