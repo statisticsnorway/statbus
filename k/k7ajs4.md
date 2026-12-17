@@ -31,3 +31,5 @@ Seen 2026-12-17 16:38 on the flux k8s box (feat/k8s-prototype 24f5e1d6, master m
 ## Notes
 
 hibiscus: queued for the owner's decision (replay only the source's migrations, or refuse a target whose new migration sorts below the source's newest); snail confirms the fixture fix 8552fb07f on flux.
+
+snail 17:00: flux rerun with the fixture's migration versioned above the floor (20261217164922) PASS: rolled back with the data of before, floor replay through 20261216183000 clean, db stop 2 s; argo killed-during-rollback PASS 17:02. So only a target migration versioned below the source's newest wedges the rollback.
