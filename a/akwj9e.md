@@ -51,3 +51,4 @@ check 3: akwj9e check 3: gates.sh@83d96db7 on a site from nothing per gate, FROM
 ## History
 - 2026-12-17T15:59 todo -> doing/active (take)
 - 2026-12-17T18:44 doing/active -> doing/review (review: snail ticked the last own check)
+- 2026-12-17T18:44 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_c
