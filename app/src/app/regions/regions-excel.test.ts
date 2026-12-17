@@ -1,5 +1,10 @@
 import ExcelJS from "@protobi/exceljs";
-import { buildRegionsWorkbook, REGION_KINDS } from "./regions-excel";
+import { strFromU8, unzipSync } from "fflate";
+import {
+  buildRegionsWorkbook,
+  regionsExcelBytes,
+  REGION_KINDS,
+} from "./regions-excel";
 
 // 5necw2: the regions download is the upload file. Its kind column offers the three kinds
 // (public.region_kind) as a dropdown, so a person sets a code's kind without typing it.
@@ -49,5 +54,36 @@ describe("buildRegionsWorkbook", () => {
     const sheet = loaded.getWorksheet("Regions")!;
     expect(sheet.getCell("B2").dataValidation).toBeFalsy();
     expect(sheet.getCell("C2").dataValidation).toBeFalsy();
+  });
+});
+
+// Codes such as 03 and 11.06 are text on purpose, so they keep their form when the file comes back.
+// The file says so (ignoredErrors numberStoredAsText), so Excel does not flag every code cell.
+describe("regionsExcelBytes", () => {
+  it("tells Excel the region cells are text on purpose, and stays a workbook Excel opens", async () => {
+    const csv = "path,name,kind\n03,Oslo,regular\n11.06,Haugesund,regular\n";
+    const bytes = await regionsExcelBytes(csv);
+    const sheetXml = strFromU8(unzipSync(bytes)["xl/worksheets/sheet1.xml"]);
+    expect(sheetXml).toContain(
+      '<ignoredErrors><ignoredError sqref="A1:C1003" numberStoredAsText="1"/></ignoredErrors>'
+    );
+    // Schema order: ignoredErrors comes after dataValidations and the page setup, last before </worksheet> here.
+    expect(sheetXml.indexOf("<ignoredErrors>")).toBeGreaterThan(
+      sheetXml.indexOf("</dataValidations>")
+    );
+    expect(sheetXml.indexOf("<ignoredErrors>")).toBeGreaterThan(
+      sheetXml.indexOf("<pageMargins")
+    );
+
+    const loaded = new ExcelJS.Workbook();
+    await loaded.xlsx.load(
+      bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength
+      ) as ArrayBuffer
+    );
+    const sheet = loaded.getWorksheet("Regions")!;
+    expect(sheet.getCell("A3").value).toBe("11.06");
+    expect(sheet.getCell("C2").dataValidation).toMatchObject({ type: "list" });
   });
 });
