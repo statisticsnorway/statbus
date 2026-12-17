@@ -35,8 +35,10 @@ export function RegionsDownloadMenu({
     setError(null);
     try {
       const client = await getBrowserRestClient();
+      // The columns in the order Upload regions explains them (5necw2): path, name, kind, then
+      // the coordinates; the view lists kind last, as it was added last.
       const response = await fetchWithAuthRefresh(
-        `${client.url}/region_upload`,
+        `${client.url}/region_upload?select=path,name,kind,latitude,longitude,altitude`,
         { headers: { Accept: "text/csv" } }
       );
       if (!response.ok)
