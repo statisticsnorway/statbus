@@ -53,3 +53,4 @@ check 6: e2e import-review-approves-ok-rows passes on slot a (1 passed, tmp/yr61
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
+- 2026-12-17T18:09 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
