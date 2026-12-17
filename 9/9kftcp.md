@@ -33,10 +33,11 @@ Helper assert_progress_log_serves_row_log in test/install-recovery/lib/assertion
 
 ## Acceptance
 - [ ] Both hold arcs pass with the new assertion at the change's SHA, printing the byte count served from tmp/logs/<row log>
-- [ ] The Caddy handle, progress.go and doc/upgrades.md say the live log is public on purpose and why
+- [x] The Caddy handle, progress.go and doc/upgrades.md say the live log is public on purpose and why
 
 ## Notes
 
 
+check 2: Caddy standalone/private templates (handle /upgrade-progress.log), cli/internal/upgrade/progress.go (ProgressLog doc, refreshLegacySymlink) and doc/upgrades.md now say the live log is public on purpose: no login while db and app are down; earlier logs rely on unguessable /logs/ names. Owner decision 2026-12-17.
 ## History
 - 2026-12-17T06:44 todo -> doing/active (take with ck1crs)
