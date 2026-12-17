@@ -15,9 +15,9 @@ stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_since: "2026-12-02T17:28"
+waiting_since: "2026-12-17T16:36"
 waiting_asked_by: "hibiscus"
-waiting_on: "deploy to dev (next RC): check 5 compares dev job 16 rows 142/143/149 with the Excel download"
+waiting_on: "observing on dev after the next RC (queue item 10)"
 ---
 
 ## Goal
