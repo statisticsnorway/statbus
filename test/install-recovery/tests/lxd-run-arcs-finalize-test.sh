@@ -206,7 +206,7 @@ check "B: no checkout of the shared tree after lock release" "$(grep -c '^checko
 alive=0; while read -r p; do kill -0 "$p" 2>/dev/null && alive=$((alive+1)); done < "$WORK/owned.pids"
 check "B: no owned process survives (arc + orphan)" "$alive" 0
 check "B: marker released with 0 owned alive" "$(grep -c 'marker-release owned_alive=0' "$EV")" 1
-check "B: branches deleted with 0 owned alive" "$(grep -c 'branch-delete owned_alive=0' "$EV")" 7
+check "B: branches deleted with 0 owned alive" "$(grep -c 'branch-delete owned_alive=0' "$EV")" 8
 check "B: finalize never signalled an already-reaped pid" "$(grep -c '^signal-dead-pid' "$EV")" 0
 
 # ── B2: deterministic regression for the snapshot-to-signal window ───────────
@@ -231,7 +231,7 @@ check "B2: no checkout of the shared tree after lock release" "$(grep -c '^check
 alive=0; while read -r p; do kill -0 "$p" 2>/dev/null && alive=$((alive+1)); done < "$WORK/owned.pids"
 check "B2: no owned process survives (arc + orphan)" "$alive" 0
 check "B2: marker released with 0 owned alive" "$(grep -c 'marker-release owned_alive=0' "$EV")" 1
-check "B2: branches deleted with 0 owned alive" "$(grep -c 'branch-delete owned_alive=0' "$EV")" 7
+check "B2: branches deleted with 0 owned alive" "$(grep -c 'branch-delete owned_alive=0' "$EV")" 8
 check "B2: finalize never signalled an already-reaped pid" "$(grep -c '^signal-dead-pid' "$EV")" 0
 check "B2: the race hook actually fired (a job exited between snapshot and signal)" "$([ -e "$WORK/race-fired" ] && echo y)" y
 RACE_HOOK=0; export RACE_HOOK

@@ -143,7 +143,7 @@ func TestArcBaseImagePrecondition(t *testing.T) {
 						t.Errorf("missing cause %s: %s", cause, out)
 					}
 				}
-			} else if err != nil || strings.Count(string(calls), "fixture") != 7 {
+			} else if err != nil || strings.Count(string(calls), "fixture") != 8 {
 				t.Fatalf("must construct normally: %v\n%s\n%s", err, out, calls)
 			}
 			if tc.ancestor && strings.Contains(string(calls), "docker") {
