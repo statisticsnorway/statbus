@@ -613,6 +613,17 @@ type UpgradeFlag struct {
 	Phase        string    `json:"phase,omitempty"`         // PhaseOldSbUpgrading (default) or PhaseNewSbSwapped
 	Recreate     bool      `json:"recreate,omitempty"`      // durable recreate intent (from public.upgrade.recreate) so resumeNewSb can replay --recreate
 	BackupPath   string    `json:"backup_path,omitempty"`   // finalized backup dir, populated at Phase=PhaseNewSbSwapped so resumeNewSb can roll back without DB
+	// BinarySwapStarted records that this attempt began replacing ./sb: it is
+	// written (by recordBinarySwapStarted) before procurement touches ./sb and
+	// after any stale ./sb.old was removed, so while it is set an existing
+	// ./sb.old is this attempt's source binary. The swap and the PostSwap stamp
+	// are two writes, and a kill between them leaves a PreSwap flag with no
+	// snapshot while ./sb is already the target's binary (2rex64). The rollback's
+	// no-touch branch reads this record to put ./sb.old back as ./sb; the
+	// database is still left alone, since nothing before the stamp touches it.
+	// It names no snapshot, so it keeps STATBUS-228's rule (a PreSwap flag
+	// carries an empty BackupPath).
+	BinarySwapStarted bool `json:"binary_swap_started,omitempty"`
 	// SourceServingImages records the source containers' references and immutable
 	// daemon image IDs before any target image pull can move a local tag. The
 	// current tree corroborates capture but does not define Source.
@@ -1347,6 +1358,35 @@ func (d *Service) updateFlagNewSbSwapped(backupPath string) error {
 		flag.Phase = PhaseNewSbSwapped
 		flag.BackupPath = backupPath
 	})
+}
+
+// recordBinarySwapStarted writes UpgradeFlag.BinarySwapStarted into the held
+// flag before ./sb is replaced. It first removes any ./sb.old left by an
+// earlier attempt, so the ./sb.old a rollback may restore under this record can
+// only be the binary this attempt swapped out. See the field's comment.
+func (d *Service) recordBinarySwapStarted() error {
+	sbOldPath := filepath.Join(d.projDir, "sb") + ".old"
+	if err := os.Remove(sbOldPath); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("remove stale ./sb.old before the swap: %w", err)
+	}
+	return d.mutateHeldFlag(func(flag *UpgradeFlag) {
+		flag.BinarySwapStarted = true
+	})
+}
+
+// restoreRecordedBinarySwap puts ./sb.old back as ./sb when the held flag
+// records that this attempt began the binary swap (UpgradeFlag.BinarySwapStarted).
+// Without the record ./sb was never touched and any ./sb.old belongs to another
+// attempt, so nothing moves.
+func (d *Service) restoreRecordedBinarySwap(progress *ProgressLog) {
+	if d.flagLock == nil || d.flagLock.file == nil {
+		return
+	}
+	flag, err := ReadFlagFile(d.projDir)
+	if err != nil || flag == nil || !flag.BinarySwapStarted {
+		return
+	}
+	d.restoreBinary(progress)
 }
 
 // recordFlagStep (STATBUS-046 doc-021) rewrites the held flag's Step field to
@@ -2622,9 +2662,10 @@ func (d *Service) recoverFromFlag(ctx context.Context) (err error) {
 	// a box still carrying legacy pre-upgrade-<stamp> dirs it would have
 	// restored ANOTHER upgrade's months-old backup over the untouched live
 	// volume — the exact silent-loss path the identity key closes.
-	// restoreBinary is also a no-op because ./sb.old does not exist
-	// (replaceBinaryOnDisk never created it) — see restoreBinary's
-	// ENOENT branch.
+	// ./sb is restored only when the flag records the swap began
+	// (UpgradeFlag.BinarySwapStarted, 2rex64): a kill after the swap but
+	// before the PostSwap stamp lands here with the target's ./sb, and the
+	// rollback's no-touch branch puts ./sb.old back.
 	//
 	// Why this guard exists: the success branch below (line 765+) uses
 	// `headSHA == flag.CommitSHA` as the discriminator for self-heal. That
@@ -9109,6 +9150,14 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 		procureErr  error
 		procureCode UpgradeFailureCode
 	)
+	// Record the swap before ./sb moves, so a kill before the PostSwap stamp
+	// still tells recovery to put ./sb.old back (UpgradeFlag.BinarySwapStarted).
+	if err := d.recordBinarySwapStarted(); err != nil {
+		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, nil, fmt.Sprintf("record binary swap in flag: %v", err), backupPath, progress); rollbackErr != nil {
+			return fmt.Errorf("binary swap record failed and rollback direction could not be committed: %w", rollbackErr)
+		}
+		return err
+	}
 	if ValidateVersion(displayName) {
 		procureErr = d.replaceBinaryOnDisk(displayName, progress)
 		procureCode = ErrBinaryReplaceFailed
@@ -14578,7 +14627,11 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	// FAILS we MUST NOT bring services up (NEW code on the just-restored OLD DB = corruption);
 	// restore the DB first to keep on-disk state consistent, then ABORT before any serving start.
 	if backupPath == "" {
-		progress.Write("  Checking for a committed snapshot ... ok (none recorded; source code and ./sb remain unchanged)")
+		// The one exception to "./sb unchanged": a flag recording that the swap began
+		// (UpgradeFlag.BinarySwapStarted) died between the swap and the PostSwap
+		// stamp. ./sb.old is then this attempt's source binary and goes back.
+		d.restoreRecordedBinarySwap(progress)
+		progress.Write("  Checking for a committed snapshot ... ok (none recorded; source code and the database remain unchanged)")
 	}
 	// STATBUS-111: the restore-through-terminal-write tail is now shared with the
 	// install-driven restore re-attempt via restoreAndFinalize. Process-lifecycle
