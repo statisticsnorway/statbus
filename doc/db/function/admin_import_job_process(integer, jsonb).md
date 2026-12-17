@@ -144,6 +144,23 @@ BEGIN
                     job := admin.import_job_set_state(job, 'finished');
                     should_reschedule := FALSE;
                 ELSIF NOT should_reschedule THEN
+                    -- A row whose founding row (its unit's first row in the file) has a warning depends
+                    -- on it: approved for its OK rows, the founding row is held back, and the unit's later
+                    -- rows cannot be imported without it (gwn5mm). The row says so with a warning of its
+                    -- own, so "Approve OK rows" holds it back with its founding row and counts it out.
+                    EXECUTE format($$
+                      UPDATE public.%1$I AS dt
+                         SET warnings = COALESCE(dt.warnings, '{}'::jsonb) || jsonb_build_object(
+                               'founding_row_id',
+                               format('Depends on row %%s, which has a warning; held back with it when only OK rows are approved', f.row_id))
+                        FROM public.%1$I AS f
+                       WHERE f.row_id = dt.founding_row_id
+                         AND f.row_id <> dt.row_id
+                         AND f.action = 'use'
+                         AND f.warnings IS NOT NULL AND f.warnings <> '{}'::jsonb
+                         AND dt.action = 'use'
+                    $$, job.data_table_name /* %1$I */);
+
                     EXECUTE format($$
                       SELECT
                         COUNT(*) FILTER (WHERE state = 'error'),
