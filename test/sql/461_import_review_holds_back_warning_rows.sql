@@ -16,13 +16,13 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 -- C01 has neither warning nor error, W01 and W02 are born before valid_from (a warning),
--- E01 has an unreadable valid_from (an error).
+-- E01 has no valid_from (an error; a date in another form fails the whole job, vtz970).
 CREATE TEMP TABLE test_461_file (valid_from text, valid_to text, tax_ident text, name text, birth_date text);
 INSERT INTO test_461_file VALUES
     ('2023-05-07', 'infinity', '%s01', 'C01 OK', NULL),
     ('2023-05-07', 'infinity', '%s02', 'W01 Born earlier in the year of valid_from', '2023-03-01'),
     ('2023-05-07', 'infinity', '%s03', 'W02 Born earlier in the year of valid_from', '2023-02-01'),
-    ('not a date', 'infinity', '%s04', 'E01 Unreadable valid_from', NULL);
+    (NULL, 'infinity', '%s04', 'E01 Missing valid_from', NULL);
 
 -- ═════════════════════════════════════════════════════════════════════════
 -- Part A: a job approved for its OK rows.

@@ -17,13 +17,13 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \o /dev/null
 \set ECHO none
 -- C01 has neither warning nor error, W01 and W02 are born before valid_from (a warning),
--- E01 has an unreadable valid_from (an error).
+-- E01 has no valid_from (an error; a date in another form fails the whole job, vtz970).
 CREATE TEMP TABLE test_461_file (valid_from text, valid_to text, tax_ident text, name text, birth_date text);
 INSERT INTO test_461_file VALUES
     ('2023-05-07', 'infinity', '%s01', 'C01 OK', NULL),
     ('2023-05-07', 'infinity', '%s02', 'W01 Born earlier in the year of valid_from', '2023-03-01'),
     ('2023-05-07', 'infinity', '%s03', 'W02 Born earlier in the year of valid_from', '2023-02-01'),
-    ('not a date', 'infinity', '%s04', 'E01 Unreadable valid_from', NULL);
+    (NULL, 'infinity', '%s04', 'E01 Missing valid_from', NULL);
 -- ═════════════════════════════════════════════════════════════════════════
 -- Part A: a job approved for its OK rows.
 -- ═════════════════════════════════════════════════════════════════════════
@@ -47,7 +47,7 @@ FROM public.import_461_ok_data ORDER BY row_id;
  C01 OK                                     | processed | use    | t             | f         | f
  W01 Born earlier in the year of valid_from | analysed  | hold   | f             | f         | t
  W02 Born earlier in the year of valid_from | analysed  | hold   | f             | f         | t
- E01 Unreadable valid_from                  | error     | skip   | t             | t         | f
+ E01 Missing valid_from                     | error     | skip   | t             | t         | f
 (4 rows)
 
 \echo "A2 the rows in state error are exactly the rows with an error:"
@@ -114,11 +114,11 @@ ORDER BY 1, 2;
       job       |                    name_raw                    |   state   | action | batch_seq 
 ----------------+------------------------------------------------+-----------+--------+-----------
  import_461_ok  | C01 OK                                         | processed | use    |         1
- import_461_ok  | E01 Unreadable valid_from                      | error     | skip   |         1
+ import_461_ok  | E01 Missing valid_from                         | error     | skip   |         1
  import_461_ok  | W01 Born earlier in the year of valid_from     | error     | skip   |          
  import_461_ok  | W02 Born earlier in the year of valid_from     | error     | skip   |          
  import_461_old | C01 OK old                                     | processed | use    |         1
- import_461_old | E01 Unreadable valid_from old                  | error     | skip   |         1
+ import_461_old | E01 Missing valid_from old                     | error     | skip   |         1
  import_461_old | W01 Born earlier in the year of valid_from old | error     | skip   |          
  import_461_old | W02 Born earlier in the year of valid_from old | error     | skip   |          
 (8 rows)
@@ -139,11 +139,11 @@ ORDER BY 1, 2;
       job       |                    name_raw                    |   state   | action | batch_seq | has_error 
 ----------------+------------------------------------------------+-----------+--------+-----------+-----------
  import_461_ok  | C01 OK                                         | processed | use    |         1 | f
- import_461_ok  | E01 Unreadable valid_from                      | error     | skip   |         1 | t
+ import_461_ok  | E01 Missing valid_from                         | error     | skip   |         1 | t
  import_461_ok  | W01 Born earlier in the year of valid_from     | analysed  | hold   |           | f
  import_461_ok  | W02 Born earlier in the year of valid_from     | analysed  | hold   |           | f
  import_461_old | C01 OK old                                     | processed | use    |         1 | f
- import_461_old | E01 Unreadable valid_from old                  | error     | skip   |         1 | t
+ import_461_old | E01 Missing valid_from old                     | error     | skip   |         1 | t
  import_461_old | W01 Born earlier in the year of valid_from old | analysed  | hold   |           | f
  import_461_old | W02 Born earlier in the year of valid_from old | analysed  | hold   |           | f
 (8 rows)

@@ -14,13 +14,13 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 \set ECHO all
 
 -- One file for both jobs: C01 has no warning or error, W01 is born before valid_from (a warning),
--- E01 has an unreadable valid_from (an error). A job at waiting_for_review holds the import queue,
+-- E01 has no valid_from (an error; a date in another form fails the whole job, vtz970). A job at waiting_for_review holds the import queue,
 -- so each job is approved and runs to the end before the next starts.
 CREATE TEMP TABLE test_457_file (valid_from text, valid_to text, tax_ident text, name text, birth_date text) ON COMMIT DROP;
 INSERT INTO test_457_file VALUES
     ('2023-05-07', 'infinity', '%s01', 'C01 OK', NULL),
     ('2023-05-07', 'infinity', '%s02', 'W01 Born earlier in the year of valid_from', '2023-03-01'),
-    ('not a date', 'infinity', '%s03', 'E01 Unreadable valid_from', NULL);
+    (NULL, 'infinity', '%s03', 'E01 Missing valid_from', NULL);
 
 INSERT INTO public.import_job (definition_id, slug, description, edit_comment)
 SELECT id, v.slug, 'Test 457 ' || v.slug, 'Test 457'
