@@ -28,5 +28,7 @@ Owner decision 2026-12-17: only official releases carry the frame, and we releas
 
 ## Acceptance
 - [ ] An upgrade to a release with a newer frame version leaves the upgrader pod on the new frame image, proven on argo and flux
+- [ ] A release whose frame did not change publishes statbus-upgrader with the previous release's digest, and an upgrade to it leaves the upgrader pod running
+- [ ] The site values name statbus-upgrader by digest, written by the upgrade, with no frame version of its own left in chart, values or CI
 
 ## Notes
