@@ -46,5 +46,6 @@ landed 91ed1a4f1 on master 2026-12-17 (cc7df7287 test, 8f820948b STOPSIGNAL SIGI
 master CI on 91ed1a4f1: Fast Tests, Go Test, Images, Harness Selftest, app build & lint success. (The 'CI Verdicts: Upgrade Arc Harness failure' listed under this commit is the verdict recorder, which runs on master's head: it recorded the intended RED run 50051179567 of fix/2rex64, not a run at 91ed1a4f1.) Open: check 1 on a k8s box.
 landed cc7df72 on master 2026-12-17: test: the db image stops with a fast shutdown on its own stop signal, as…
 landed 8f82094 on master 2026-12-17: db image: STOPSIGNAL SIGINT, so Kubernetes stops PostgreSQL with a fast shutdown…
+snail 16:23: owner's go for boxes. Branch feat/k8s-prototype merged master at 4d6cad0bf (has 91ed1a4f1); walking check 1 on flux: site from nothing at 24f5e1d66, failed-migration to a fixture on it; evidence the rollback's 'switch db off' duration and db-0's next start log.
 ## History
 - 2026-12-17T07:19 todo -> doing/active (take with ck1crs)
