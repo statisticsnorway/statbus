@@ -32,3 +32,5 @@ Seen on the 0wf7wx argo walk 2026-12-04 23:51: './sb install' printed 'Could not
 - [ ] On a Kubernetes site whose app-role password was changed in the database, ./sb install in the statbus-upgrader pod reports the repair and the role's password equals .env.credentials afterwards
 
 ## Notes
+
+Seen again 2026-12-17 16:39 on flux (24f5e1d6, master merged): the upgrade service's boot after a rollback logged the same docker-not-found line.
