@@ -37,7 +37,7 @@ Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 - [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
 - [x] [Owner] jhf decides in a note on this task: replay only the source checkout's migrations (then check 2 applies), or refuse a target whose new migration sorts below the source's newest (then check 2 becomes: install refuses that target before the upgrade starts, site unchanged)
 - [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
-- [ ] After a rollback's restore, db.migration equals the source's migration set, checked before V14 starts; a mismatch fails naming it
+- [x] After a rollback's restore, db.migration equals the source's migration set, checked before V14 starts; a mismatch fails naming it
 
 ## Notes
 
@@ -48,6 +48,7 @@ snail 17:00: flux rerun with the fixture's migration versioned above the floor (
 
 hibiscus: reopened; the drop at 17:07 was my mistake (meant to remove the duplicated check 1). Check 1 and 3 say the same; 3 stands under the owner's answer in check 2.
 check 2: Owner (jhf) 2026-12-17 20:57 to snail: "there are only two way out - rollback or continue forwards - and whichever way - it must be consistent ... we either go towards the specified version, or back to the one we started from. There is no third choice anywhere ... Start from V14 upgrade to V18 either all or nothing." So the rollback runs none of V18's migrations: the restored V14 snapshot already holds V14's set, the replay goes, and a db.migration that differs from V14's set after the restore fails loudly (check 4). Refusing out-of-order targets is not the fix.
+check 4: 66814f83a verifyRestoredMigrationSet: after restore + DB-only start, before source checkout/sb/services, db.migration vs git ls-tree of pre-upgrade migrations/. Hand-driven guest manual-k7stray (stray row 19990101000000 on A, upgrade to fix prototype be4b7430): held closed, progress log 'ROLLBACK_MIGRATION_SET_MISMATCH ... recorded but not in the source [19990101000000]; in the source but not recorded []'. Green guest manual-k7green: 'Checking the restored db.migration ... ok (542 migrations, equal to source 470670e3)'. Unit: TestMigrationSetMismatch* (rollback_migration_set_test.go). Journal: statbus_b tmp/k7ajs4/journal.md
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
