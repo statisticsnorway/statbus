@@ -28,8 +28,8 @@ import (
 // log, which Caddy serves at the fixed public address /upgrade-progress.log
 // for the maintenance page. That log is public by design: during an upgrade
 // the database and the app are down, so nobody can log in, and the people
-// waiting on the site must still see what the upgrade is doing. Only earlier
-// logs rely on their unguessable /logs/ names.
+// waiting on the site must still see what the upgrade is doing. Earlier logs
+// are private: their /logs/ names carry an unguessable random part.
 type ProgressLog struct {
 	projDir string
 	relPath string

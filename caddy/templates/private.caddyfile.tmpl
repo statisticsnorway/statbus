@@ -105,7 +105,7 @@ http://{{.Domain}} {
     # (ops/maintenance/maintenance.html) shows this log to whoever opens the
     # site. tmp/upgrade-progress.log is a link the upgrader keeps pointing at
     # the current upgrade's log (refreshLegacySymlink, progress.go). Earlier
-    # logs stay under /logs/ with unguessable names.
+    # logs are private under /logs/, by their unguessable names.
     handle /upgrade-progress.log {
         root * /statbus-tmp
         file_server
