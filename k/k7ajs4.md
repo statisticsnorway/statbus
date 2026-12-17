@@ -1,6 +1,6 @@
 ---
 id: k7ajs4
-title: "Rollback floor replay applies the target's out-of-order migration"
+title: "Rollback runs a migration of the target on the restored source database"
 state: "todo"
 type: feature
 priority: ""
@@ -13,16 +13,19 @@ stage: "ready"
 ---
 
 ## Goal
-A rollback completes when the failed target's new migration is versioned below the source's daemon floor
+A rollback from a failed V18 to V14 restores V14's database and starts V14 without running any V18 migration
 
 ## Purpose
-Today the floor replay re-runs that failing migration, so the rollback stops at ROLLBACK_SCHEMA_FLOOR_FAILED and the site stays read-only
+Two ways out only, forward to V18 or back to V14; today the floor replay runs V18's migration on V14's database and wedges the rollback
 
 ## Principle
-The source's schema floor is made of the source's migrations; no special case per version
+The restored snapshot is V14's database; a mismatch with V14's migrations fails loudly, never is patched up with migrations
 
 ## Details
-Seen 2026-12-17 16:38 on the flux k8s box (feat/k8s-prototype 24f5e1d6, master merged at 4d6cad0bf): failed-migration to a fixture whose failing migration is versioned 20261202235000, older than the source's newest (20261216183000, the daemon floor since f8e3c4d2e). The migration failed, the snapshot was restored, then 'Re-applying rollback daemon schema floor through db.migration: 20261216183000' ran migrate up --to the floor from the target checkout, which applied 20261202235000 again (absent from db.migration, below the floor) and failed: ROLLBACK_SCHEMA_FLOOR_FAILED, site left in maintenance, read-only, './sb install' guidance. Same code on servers (66c9d61b6). With the fixture's migration versioned after the floor the rollback is expected to complete (harness fixed in 8552fb07f). Question for the owner of the floor replay: replay only the source's migrations (the source checkout's set), or refuse targets whose new migrations sort below the source's newest. Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
+Owner rule 2026-12-17: an upgrade V14 -> V18 has two ways out, forward to V18 or back to V14, each consistent; nothing of V18 runs on the way back.
+Seen 2026-12-17 16:38 on the flux k8s box (feat/k8s-prototype 24f5e1d6): V18's new migration failed (forward impossible), the rollback restored V14's snapshot, then 'Re-applying rollback daemon schema floor through db.migration: 20261216183000' ran migrate up --to the floor with V18's migration files still on disk. V18's migration, numbered 20261202235000 (below the floor), was absent from the restored db, so it ran again on V14's database and failed: ROLLBACK_SCHEMA_FLOOR_FAILED, site read-only, './sb install' guidance. Code: 66c9d61b6 (servers too).
+The restored snapshot is V14's database, which holds every V14 migration by construction, so the replay either applies nothing or applies V18 migrations to V14: the step has no consistent use. Fix direction: remove the replay; after the restore, the database's db.migration must equal V14's migration set, else fail loudly naming the difference. Then V14's code, ./sb and services start.
+Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 
 ## Depends on
 
@@ -30,6 +33,7 @@ Seen 2026-12-17 16:38 on the flux k8s box (feat/k8s-prototype 24f5e1d6, master m
 - [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
 - [ ] [Owner] jhf decides in a note on this task: replay only the source checkout's migrations (then check 2 applies), or refuse a target whose new migration sorts below the source's newest (then check 2 becomes: install refuses that target before the upgrade starts, site unchanged)
 - [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
+- [ ] After a rollback's restore, db.migration equals the source's migration set, checked before V14 starts; a mismatch fails naming it
 
 ## Notes
 
