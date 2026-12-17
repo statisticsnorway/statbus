@@ -1,15 +1,19 @@
 ---
 id: k7ajs4
 title: "Rollback runs a migration of the target on the restored source database"
-state: "todo"
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-b"]
 labels: []
 rank: "zzzzzzzzzzzr"
 created: 2026-12-17
 updated: 2026-12-17
-stage: "ready"
+stage: "active"
+doing_since: "2026-12-17T17:31"
+model: "claude-opus-4-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -47,3 +51,4 @@ check 2: Owner (jhf) 2026-12-17 20:57 to snail: "there are only two way out - ro
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
+- 2026-12-17T17:31 todo/ready -> doing/active (take)
