@@ -43,7 +43,9 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 CALL test_473_new_job('import_473_fails', '94730000');
 COMMIT;
 CALL worker.process_tasks(p_queue => 'import');
-SELECT state, error, imported_rows FROM public.import_job WHERE slug = 'import_473_fails';
+SELECT state, error, imported_rows, error_count
+     , (SELECT count(*) FROM public.import_473_fails_data WHERE state = 'error') AS rows_in_error
+  FROM public.import_job WHERE slug = 'import_473_fails';
 SELECT row_id, state, action, errors FROM public.import_473_fails_data ORDER BY row_id;
 SELECT (SELECT count(*) FROM public.enterprise) AS enterprises
      , (SELECT count(*) FROM public.legal_unit) AS legal_units

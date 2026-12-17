@@ -54,10 +54,12 @@ PL/pgSQL function admin.import_job_process(jsonb,jsonb) line 6 at CALL
 SQL statement "CALL admin.import_job_process($1, $2)"
 PL/pgSQL function worker.process_tasks(integer,integer,text,bigint,worker.process_mode) line 231 at EXECUTE. Rolled back the batch; marking its rows as error and failing job.
 WARNING:  [Job 1] Error detected during processing phase: {"process_contact_error": "Test 473 refuses contacts"}. Job already transitioned to finished.
-SELECT state, error, imported_rows FROM public.import_job WHERE slug = 'import_473_fails';
- state  |                         error                          | imported_rows 
---------+--------------------------------------------------------+---------------
- failed | {"process_contact_error": "Test 473 refuses contacts"} |             0
+SELECT state, error, imported_rows, error_count
+     , (SELECT count(*) FROM public.import_473_fails_data WHERE state = 'error') AS rows_in_error
+  FROM public.import_job WHERE slug = 'import_473_fails';
+ state  |                         error                          | imported_rows | error_count | rows_in_error 
+--------+--------------------------------------------------------+---------------+-------------+---------------
+ failed | {"process_contact_error": "Test 473 refuses contacts"} |             0 |           3 |             3
 (1 row)
 
 SELECT row_id, state, action, errors FROM public.import_473_fails_data ORDER BY row_id;

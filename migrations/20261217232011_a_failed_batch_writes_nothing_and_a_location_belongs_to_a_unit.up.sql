@@ -138,6 +138,14 @@ BEGIN
                 END,
                 v_current_batch);
 
+            -- The job counts the rows in error, those of the failed batch included, as analysis counts
+            -- them (import_job.error_count).
+            EXECUTE format($$
+                UPDATE public.import_job AS j
+                   SET error_count = (SELECT count(*) FROM public.%1$I AS dt WHERE dt.state = 'error')
+                 WHERE j.id = %2$L
+            $$, job.data_table_name /* %1$I */, job.id /* %2$L */);
+
             UPDATE public.import_job
             SET error = CASE WHEN error_state = 'SB001' THEN error_detail
                              ELSE jsonb_build_object('error_in_processing_batch', error_message, 'context', error_context)::TEXT
