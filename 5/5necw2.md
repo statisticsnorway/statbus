@@ -1,7 +1,7 @@
 ---
 id: 5necw2
 title: "Region kinds: regular, auxiliary, and missing (stored as no region)"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -13,8 +13,7 @@ updated: 2026-11-23
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-stage: "active"
-doing_since: "2026-12-17T17:23"
+done_at: "2026-12-17T17:23"
 ---
 
 ## Goal
@@ -101,6 +100,7 @@ landed c50233f on master 2026-12-17: app: the regions download lists path, name,
 landed 4b6933d on master 2026-12-17: app: regions Excel columns are as wide as their longest cell (5necw2)
 470670e35 /regions Advanced switch (Kind, kinds explanation, coordinates only when on; starts on with a centre or non-regular kind) and 'Place on map' in words. Owner approved screenshots round 3 (shots-3) 2026-12-17. CI master 470670e35: app build & lint, Images, Go Test success; Fast Tests success through 4b6933d6a.
 landed 470670e on master 2026-12-17: app: /regions is simple until Advanced shows the kind and coordinates; Place on…
+Reflection (open, 2026-12-17, hibiscus): nothing: the owner's screenshot reviews drove the changes; one gap was mine, screenshots taken mid-animation, fixed by waiting for the switch to settle and using a fresh folder per round
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
@@ -115,3 +115,4 @@ landed 470670e on master 2026-12-17: app: /regions is simple until Advanced show
 - 2026-12-16T17:49 doing/active -> done (done); was doing_since: 2026-11-29T00:32
 - 2026-12-17T11:25 done -> todo/ready (reopen); was done_at: 2026-12-16T17:49
 - 2026-12-17T17:23 todo/ready -> doing/active (take)
+- 2026-12-17T17:23 doing/active -> done (done); was doing_since: 2026-12-17T17:23
