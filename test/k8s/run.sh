@@ -19,6 +19,13 @@
 #   killed-during-rollback  as failed-migration, but the upgrader pod is
 #                        deleted while the rollback restores the snapshot;
 #                        the next pod's upgrader finishes the rollback
+#   killed-during-binary-swap  the upgrade service is killed once after it
+#                        put <to>'s ./sb in the checkout, before its commit
+#                        point; the restarted service rolls back: checkout,
+#                        ./sb and database at <from>
+#
+# The rollback scenarios also assert the db stops within 30 s (fast
+# shutdown) and starts clean.
 #
 # The site must run <from> when a scenario starts (site-up.sh or an earlier
 # scenario). Prerequisite as for the install-recovery harness: <to>'s images
@@ -220,6 +227,54 @@ watch_rollback_services() {
 }
 services_stayed_off() { grep -q "source restored" "$log.services" && ! grep -q -e "running before" -e "could not list" "$log.services"; }
 
+# A rollback switches the db off with the image's stop signal (SIGINT, a
+# fast shutdown, 1qdkwf): db_off_seconds prints how long the rollback's
+# 'switch app worker rest db off' took, from its first Waiting line to its
+# Applied line (the db pod's 120 s grace ends in SIGKILL, so a smart
+# shutdown waiting on a session shows as about 120). db_started_clean: the
+# db's current start found it shut down cleanly.
+db_off_seconds() {
+    upgrader_logs | grep -o '[0-9][0-9]:[0-9][0-9]:[0-9][0-9] \(Waiting\|Applied\): switch app worker rest db off' \
+        | awk '{split($1, t, ":"); s = t[1]*3600 + t[2]*60 + t[3]; if (w == "" && $2 == "Waiting:") w = s; if ($2 == "Applied:") { if (w == "") w = s; d = s - w; if (d < 0) d += 86400; print d; exit } }'
+}
+db_started_clean() { ! kubectl -n "$ns" logs db-0 | grep -q "not properly shut down"; }
+rollback_stopped_db_fast() {
+    local s
+    s=$(db_off_seconds)
+    [ -n "$s" ] || fail "the rollback logged no 'switch app worker rest db off'"
+    [ "$s" -le 30 ] || fail "the rollback's db stop took ${s}s, want at most 30 (fast shutdown, 1qdkwf)"
+    db_started_clean || fail "the db's start after the rollback logged 'not properly shut down'"
+    say "rollback switched the db off in ${s}s; its next start was clean"
+}
+# checkout_at VERSION: the upgrader's checkout and its ./sb are both VERSION
+# (2rex64: a rollback that leaves the target's ./sb on the source checkout).
+checkout_at() {
+    local head sb
+    head=$(kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && git rev-parse --short=8 HEAD')
+    sb=$(kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb --version' | head -1)
+    [ "$head" = "${1:0:8}" ] || fail "checkout HEAD is $head, want ${1:0:8}"
+    case "$sb" in *"sb version ${1:0:8} "*) ;; *) fail "./sb is '$sb', want ${1:0:8} (the checkout's)" ;; esac
+}
+migrations() { db "select count(*) || ' ' || max(version) from db.migration"; }
+# arm_kill CLASS: the upgrade service exits 137 at CLASS's site once (the
+# marker file is consumed), as a process the OS kills there; the supervisor
+# restarts the unit in the same pod, as systemd does on a server. disarm
+# removes the drop-in afterwards.
+arm_kill() {
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c '
+        set -e
+        d=$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d
+        k=$HOME/k8s-gate-kill-armed
+        mkdir -p "$d"
+        printf "[Service]\nEnvironment=STATBUS_INJECT_AT=%s\nEnvironment=STATBUS_INJECT_KILL_AND_REMOVE_FILE=%s\nTimeoutStopSec=5s\nWatchdogSec=0\n" "$1" "$k" > "$d/inject.conf"
+        touch "$k"
+        cd ~/statbus && ./sb upgrader install && ./sb upgrader stop && ./sb upgrader start' sh "$1" >> "$log" 2>&1 || fail "could not arm fault point $1"
+    say "armed one-shot kill at $1"
+}
+disarm() {
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'rm -f "$HOME/k8s-gate-kill-armed" "$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf" && cd ~/statbus && ./sb upgrader install && ./sb upgrader stop && ./sb upgrader start' >> "$log" 2>&1 || fail "could not disarm the fault point"
+}
+
 probe_before() {
     db "create table if not exists public.k8s_gate_probe(v text); truncate public.k8s_gate_probe; insert into public.k8s_gate_probe values ('$scenario before $to')" >/dev/null
 }
@@ -298,6 +353,7 @@ failed-migration)
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    rollback_stopped_db_fast
     pass "rolled back to $from with the data of before"
     ;;
 killed-during-rollback)
@@ -317,7 +373,28 @@ killed-during-rollback)
     probe_kept || fail "data not restored to before the upgrade"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    rollback_stopped_db_fast
     pass "a new upgrader pod finished the interrupted rollback"
+    ;;
+killed-during-binary-swap)
+    # The upgrade service killed after it put <to>'s ./sb in the checkout and
+    # before it recorded that it did (before its commit point): nothing of
+    # <to> has run yet, so the restarted service rolls back, and the box is
+    # at <from> on every axis: checkout, ./sb, database.
+    before=$(migrations)
+    arm_kill killed-by-system-during-binary-swap
+    start_upgrade "$to"
+    wait_log "status=137" || fail "the upgrade service was never killed at the binary swap"
+    [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
+    disarm
+    [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
+    checkout_at "$from"
+    [ "$(migrations)" = "$before" ] || fail "db.migration is '$(migrations)', want '$before' as before the upgrade"
+    [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back"
+    probe_kept || fail "data changed"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "the restarted upgrader rolled back: checkout, ./sb and database at $from"
     ;;
 unsigned-target)
     # <to> is a commit no trusted signer signed: the upgrader refuses it as a

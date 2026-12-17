@@ -97,6 +97,7 @@ case " ${GATES:-missing-images} " in *" missing-images "*) noimg_fresh && gate m
 gate unsigned-target "$UNSIGNED"
 gate happy-upgrade "$HAPPY"
 gate killed-after-commit "$HAPPY"
+gate killed-during-binary-swap "$HAPPY"
 gate failed-migration "$FAILING"
 gate killed-during-rollback "$FAILING"
 cat "$sum"
