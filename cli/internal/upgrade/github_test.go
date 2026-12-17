@@ -84,7 +84,7 @@ func TestGithubDoHonorsHTTPDateRetryAfter_STATBUS341(t *testing.T) {
 	if waited < 88*time.Second || waited > 90*time.Second {
 		t.Fatalf("HTTP-date Retry-After wait = %s, want approximately 90s", waited)
 	}
-	if got := githubRetryDelay(time.Now().Add(10*time.Minute).Format(http.TimeFormat), time.Second, time.Now()); got != 300*time.Second {
+	if got := githubRetryDelay(time.Now().Add(10*time.Minute).UTC().Format(http.TimeFormat), time.Second, time.Now()); got != 300*time.Second {
 		t.Fatalf("HTTP-date Retry-After cap = %s, want 5m", got)
 	}
 }
