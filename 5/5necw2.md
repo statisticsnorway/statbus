@@ -35,7 +35,7 @@ Owner 2026-12-17: names regular, auxiliary, missing; import maps missing to no r
 - [x] /regions shows 'No place' for a no_place region and offers Place on map only for a place without a centre; a Playwright test asserts both
 - [x] A unit on an unknown region counts in Units Missing Region and in the Regions map's units without a region; a test asserts the count
 - [x] The region upload stores regular, auxiliary and missing and refuses another word (SQL 469.1-469.4)
-- [ ] The import stores a missing code as no region in the domestic country with the missing-region warning; an auxiliary code is the unit's region; Empty keeps keeps the stored region, Empty clears clears it (SQL 469.5-469.8, red with the old analyse_location)
+- [x] The import stores a missing code as no region in the domestic country with the missing-region warning; an auxiliary code is the unit's region; Empty keeps keeps the stored region, Empty clears clears it (SQL 469.5-469.8, red with the old analyse_location)
 - [ ] No location names a region of kind missing, and a region in use can't become missing (SQL 469.9-469.10)
 - [ ] /regions shows each region's kind and explains the three kinds, naming the codes of kind missing (Playwright)
 - [ ] A unit with no region shows 'No region' with a note naming the codes stored as no region, and the edit form's region list leaves those codes out (Playwright)
@@ -74,6 +74,7 @@ Owner 2026-12-17 (discussion): (1) kinds renamed regular / auxiliary / missing (
 SQL: migration 20261217164611 (rename to regular/auxiliary/missing; import.analyse_location stores a missing code as no region with the domestic country and the missing-region warning, not an unknown-code warning; timeline_*_def_for and log_region_change drop the kind rule; triggers location_region_is_not_missing and region_missing_is_unused). Test 469: red before the migration (statbus_a tmp/5necw2/469-red-before-migration.out: kind 'regular' refused); green after; mutation with the old analyse_location fails 469.5-469.8 (tmp/5necw2/469-mutation-old-analyse.out: the batch is refused by the location trigger). Redo (down+up) ran on slot a's dev DB.
 c-worker's session has ended; hibiscus takes the reopened redesign.
 check 4: SQL 469.1-469.4 (landed 0b752dca9): no kind column stores regular; regular/auxiliary/missing stored; empty keeps; 'place' refused 'not one of regular, auxiliary, missing'. Red before the migration (statbus_a tmp/5necw2/469-red-before-migration.out).
+check 5: SQL 469.5-469.8: 99 and 9999 rows store no region, country NO, warning {physical_region_code_raw: null}; 2399 stored as region; XX keeps its unknown-code warning; Empty keeps keeps 0301, Empty clears clears it with country NO. Mutation with the old analyse_location fails these (tmp/5necw2/469-mutation-old-analyse.out). Playwright regions-kind-missing-is-no-region asserts the same through the import page.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
