@@ -68,3 +68,4 @@ Rows that break the import's rule (region with a non-domestic country), checked 
 
 ## History
 - 2026-12-17T17:23 request 1 by jhf (for qtx2xm, 5g93bt, 6xfw8b)
+- 2026-12-17T17:23 request 1 not delivered to rabbit: rabbit's jcode session session_rabbit_1789590936166_e926c620c330d5e5 is closed
