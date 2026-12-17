@@ -56,6 +56,7 @@ import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
 import {
   ErrorDisplay,
+  JobErrorDisplay,
   issueValueText,
   warningText,
 } from "@/components/import/ErrorDisplay";
@@ -1199,6 +1200,13 @@ export default function ImportJobDataPage() {
       {notReadyMessage && (
         <div data-import-data-not-ready>
           <Spinner message={notReadyMessage} className="py-12" />
+        </div>
+      )}
+
+      {job?.state === "failed" && job.error && (
+        // A failed job imported nothing; its error says why, such as dates not in the job's form (vtz970).
+        <div className="rounded border border-red-200 bg-red-50 p-3" data-import-job-failed>
+          <JobErrorDisplay error={job.error} />
         </div>
       )}
 

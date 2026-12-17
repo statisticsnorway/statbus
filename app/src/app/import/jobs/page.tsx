@@ -121,6 +121,8 @@ const jobStatuses = [
   { value: "finished", label: "Finished", icon: CheckCircle },
   { value: "rejected", label: "Rejected", icon: ThumbsDown },
   { value: "stopped", label: "Cancelled", icon: CircleStop },
+  // A job that imported nothing, such as one whose file has a date not in the job's form (vtz970).
+  { value: "failed", label: "Failed", icon: AlertCircle },
 ] as const;
 
 type JobStatusValue = (typeof jobStatuses)[number]["value"];
@@ -586,7 +588,13 @@ export default function ImportJobsPage() {
                 <Dialog>
                   <DialogTrigger asChild>
                     <button
-                      onClick={() => setErrorToShow(job.error)}
+                      onClick={(e) => {
+                        // The badge sits in the row's link to the data page: the icon opens the
+                        // error instead of following it.
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setErrorToShow(job.error);
+                      }}
                       className="text-red-500 hover:text-red-700"
                       title="Show error details"
                     >
