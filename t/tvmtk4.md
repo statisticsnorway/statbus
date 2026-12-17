@@ -37,7 +37,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [x] Error downloads (CSV and Excel) write each error as plain text under the file's own column name (via the job's mapping), e.g. 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', and empty cells when there is nothing to report; test red then green
 - [x] Upload page: Simple shows the date format as a plain line with the definition's default; Advanced shows the list of four; it starts in Advanced when the job's format differs from the default; the failure message says to switch to Advanced and choose the format; e2e red then green
 - [x] Job data page: the 'Not run: ...' steps line moves behind an (i) in the header ('Steps: N run, M not run'), and the header shows the job's date format (e.g. 'Dates day.month.year (17.08.2010)'); e2e red then green
-- [ ] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
+- [x] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
 
 ## Notes
 
@@ -48,5 +48,6 @@ check 2: failed-job.test.ts red (tmp/tvmtk4/*-red.txt, rowcounts-red.txt) then g
 check 4: import.issues_text via file_column_name; 472 red/green; tmp/tvmtk4/shots/12c csv: 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', empty warnings ""; 12b xlsx saved
 check 5: import-date-format.test.ts red then green (startsInAdvanced, labels); shots tmp/tvmtk4/shots/01,02,03,06
 check 6: job-columns.test.ts stepsSummary red then green; shots tmp/tvmtk4/shots/04, 08
+check 7: 472 red then green: message contains 'When a date can't be read for certain, nothing is imported, so no wrong date is stored.'; shot tmp/tvmtk4/shots/06
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
