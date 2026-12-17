@@ -88,6 +88,7 @@ SSB check (KLASS API, 2024-06-01): county list 104 = 03..56 plus 99 Uoppgitt; co
 landed dc9e940 on master 2026-12-17: app: the regions Excel download tells Excel its code cells are text on purpose…
 check 10: Owner 2026-12-17: kinds follow whether a code can go on a map. SSB KLASS 104 (counties) + KLASS 4 (regional special codes) checked. da1ec44ae: 21 Svalbard and 22 Jan Mayen with sub-areas regular (25 codes); 23-28 with sub-codes auxiliary (18); 99, 99.99 missing. Loaded on slot a: regular 397, auxiliary 18, missing 2. Tests 003, 469 pass.
 check 10: Owner 2026-12-17: kinds follow whether a code can go on a map. SSB KLASS 104 (counties) + KLASS 4 (regional special codes) checked. da1ec44ae: 21 Svalbard and 22 Jan Mayen with sub-areas regular (25 codes); 23-28 with sub-codes auxiliary (18); 99, 99.99 missing. Loaded on slot a: regular 397, auxiliary 18, missing 2. Tests 003, 469 pass.
+check 10: Owner 2026-12-17: kinds follow whether a code can go on a map. SSB KLASS 104 (counties) + KLASS 4 (regional special codes) checked. da1ec44ae: 21 Svalbard and 22 Jan Mayen with sub-areas regular (25 codes); 23-28 with sub-codes auxiliary (18); 99, 99.99 missing. Loaded on slot a: regular 397, auxiliary 18, missing 2. Tests 003, 469 pass.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
