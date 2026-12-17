@@ -43,5 +43,6 @@ check 1: 639b8ed7d: EXIT trap; red tmp/leak2-red.log 6 dirs/2.0 GB, green tmp/le
 6 Dec 15:27: scratch cleared 3.2 GB -> 42 MB (kept saga_master sql_saga worktree, VS Code/MCP sockets). statbus-livedb-upgrade/-cmd leftovers (1.3 GB, Oct-Nov) held read-only Go module caches; master's livedbtest now pins GOMODCACHE (3k0ne3), none newer than Nov.
 landed 639b8ed on master 2026-12-06: test: dev-sb procurement and run_bounded tests remove their fixtures on exit…
 Where it stands: check 1 landed in 639b8ed7d. Check 2 lists the remaining leakers (lxd-backend ssh-control and shim dirs, 457-* from app-build.test.ts, demo-publication, stop-running-jobs, livedbtest TestPinned); queued for the owner's go (item 11).
+where it stands: 1dyrs9 and ap7ydw remain (queue item 11), waiting on the owner's go.
 ## History
 - 2026-12-06T16:29 todo -> doing/active (take with ck1crs)
