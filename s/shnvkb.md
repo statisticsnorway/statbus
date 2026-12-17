@@ -7,7 +7,7 @@ priority: ""
 assignee: ["slot-d-worker"]
 labels: []
 group: ""
-rank: "zzzzzzzzzzz5"
+rank: "zzzzzzzzzzz4"
 created: 2026-12-05
 updated: 2026-12-05
 model: "claude-opus-5-5"
