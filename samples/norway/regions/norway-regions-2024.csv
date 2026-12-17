@@ -373,37 +373,37 @@ path,name,kind
 56.34,Vardø,regular
 56.36,Unjárga - Nesseby,regular
 99.99,Uoppgitt,missing
-21,Svalbard,auxiliary
-22,Jan Mayen,auxiliary
+21,Svalbard,regular
+22,Jan Mayen,regular
 23,Kontinentalsokkelen,auxiliary
 24,Luftrommet,auxiliary
 25,Utlandet,auxiliary
 26,Havområder,auxiliary
 27,Norske biland,auxiliary
 28,Ekstrafylke,auxiliary
-21.00,Svalbardområde,auxiliary
-21.01,Colesbukta arealplanområde,auxiliary
-21.02,Pyramiden arealplanområde,auxiliary
-21.03,Van Mijenfjorden,auxiliary
-21.04,Nordenskiöld Land nasjonalpark,auxiliary
-21.05,Isfjorden,auxiliary
-21.06,Sassen-Bünsow Land nasjonalpark,auxiliary
-21.07,Nordre Isfjorden nasjonalpark,auxiliary
-21.08,Kongsfjorden,auxiliary
-21.09,Forlandet nasjonalpark,auxiliary
-21.10,Wijdefjorden,auxiliary
-21.11,Longyearbyen arealplanområde,auxiliary
-21.12,Ny-Ålesund arealplanområde,auxiliary
-21.13,Barentsburg arealplanområde,auxiliary
-21.14,Sør-Spitsbergen nasjonalpark,auxiliary
-21.15,Sveagruva arealplanområde,auxiliary
-21.16,Indre Wijdefjorden nasjonalpark,auxiliary
-21.17,Nordvest-Spitsbergen nasjonalpark,auxiliary
-21.18,Nordaust-Svalbard naturreservat,auxiliary
-21.19,Søraust-Svalbard naturreservat,auxiliary
-21.21,Bjørnøya naturreservat,auxiliary
-21.31,Hopen naturreservat,auxiliary
-22.11,Jan Mayen,auxiliary
+21.00,Svalbardområde,regular
+21.01,Colesbukta arealplanområde,regular
+21.02,Pyramiden arealplanområde,regular
+21.03,Van Mijenfjorden,regular
+21.04,Nordenskiöld Land nasjonalpark,regular
+21.05,Isfjorden,regular
+21.06,Sassen-Bünsow Land nasjonalpark,regular
+21.07,Nordre Isfjorden nasjonalpark,regular
+21.08,Kongsfjorden,regular
+21.09,Forlandet nasjonalpark,regular
+21.10,Wijdefjorden,regular
+21.11,Longyearbyen arealplanområde,regular
+21.12,Ny-Ålesund arealplanområde,regular
+21.13,Barentsburg arealplanområde,regular
+21.14,Sør-Spitsbergen nasjonalpark,regular
+21.15,Sveagruva arealplanområde,regular
+21.16,Indre Wijdefjorden nasjonalpark,regular
+21.17,Nordvest-Spitsbergen nasjonalpark,regular
+21.18,Nordaust-Svalbard naturreservat,regular
+21.19,Søraust-Svalbard naturreservat,regular
+21.21,Bjørnøya naturreservat,regular
+21.31,Hopen naturreservat,regular
+22.11,Jan Mayen,regular
 23.11,Sokkelen sør for 62 grader N,auxiliary
 23.21,Sokkelen nord for 62 grader N,auxiliary
 23.99,"Sokkelen, uspesifisert",auxiliary

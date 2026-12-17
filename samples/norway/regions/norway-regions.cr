@@ -50,14 +50,16 @@ rescue ex
   puts "Error opening file #{filepath} for head printing: #{ex.message}"
 end
 
-# The kind of a Norwegian region code (public.region_kind, 5necw2): 99 and 99.99 Uoppgitt mark no
-# region (missing); the special codes 21-28 (Svalbard, Jan Mayen, the continental shelf, air space,
-# abroad, sea areas, the dependencies, Ekstrafylke) are outside any county (auxiliary); every other
-# code is a county or municipality (regular).
+# The kind of a Norwegian region code (public.region_kind, 5necw2), by whether it can go on a map:
+# 99 and 99.99 Uoppgitt mark no region (missing). Of SSB's regional special codes (KLASS 4), 21
+# Svalbard and 22 Jan Mayen are land with places a map shows (regular, beside the counties); 23
+# the continental shelf, 24 air space, 25 abroad, 26 sea areas, 27 the dependencies (three places
+# far apart under one code) and 28 Ekstrafylke (a constructed accounting group of 21, 23 and 25)
+# are no place on a map (auxiliary). Every other code is a county or municipality (regular).
 def region_kind(path : String) : String
   top = path.split('.').first
   return "missing" if top == "99"
-  return "auxiliary" if ["21", "22", "23", "24", "25", "26", "27", "28"].includes?(top)
+  return "auxiliary" if ["23", "24", "25", "26", "27", "28"].includes?(top)
   "regular"
 end
 
