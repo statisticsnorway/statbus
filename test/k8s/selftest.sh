@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -99,7 +99,7 @@ sim() {
         return
     fi
     park pod-deleted-after-binary-swap || log "Resuming the upgrade to $v from the marker"
-    case $FAKE_SCENARIO in failed-migration|killed-during-rollback)
+    case $FAKE_SCENARIO in failed-migration|killed-during-rollback|install-repairs-rollback)
         echo changed > "$S/probe"
         log "NOTICE: k8s gate fixture fails on purpose"
         log "M Rolling back to the previous version:"
@@ -201,9 +201,25 @@ logs*)
 "exec db-0 -- env PGPASSWORD="*)
     pw=${a#exec db-0 -- env PGPASSWORD=}; pw=${pw%% *}
     [ "$pw" = "$(cat "$S/authpw")" ] && echo 1 || { echo 'psql: error: password authentication failed for user "authenticator"' >&2; exit 2; } ;;
-# ./sb install repairs a drifted password as dbroles does;
-# FAKE_FAULT=install-no-sync: it does not (the pod before 6jckre).
+# ./sb install stops the upgrader and repairs what the marker records (here
+# the rollback it was parked in; FAKE_FAULT=install-no-repair: it does not),
+# exiting 75 for a finished rollback, then repairs a drifted password as
+# dbroles does (FAKE_FAULT=install-no-sync: it does not, the pod before
+# 6jckre).
 "exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb install")
+    if [ -e "$S/marker" ]; then
+        v=$(sed -n 's/.*"to":"\([^"]*\)".*/\1/p' "$S/marker")
+        echo "Repairing upgrade 1 to $v (rolling_back) ..."
+        kill "$(cat "$S/sim.pid")" 2>/dev/null || true
+        echo stopped-by-install > "$S/step"
+        [ "${FAKE_FAULT:-}" = install-no-repair ] && exit 1
+        log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ... ok"
+        cp "$S/snapshot" "$S/probe"
+        log "  Regenerating source-version configuration with ./sb.old ... ok"
+        touch "$S/serving"
+        rm -f "$S/maint" "$S/marker"; row "$v" rolled_back
+        exit 75
+    fi
     if [ "$(cat "$S/authpw")" != selftest-auth ] && [ "${FAKE_FAULT:-}" != install-no-sync ]; then
         echo selftest-auth > "$S/authpw"
         echo '  The database held older passwords for authenticator; they now match .env.credentials.'
@@ -221,6 +237,8 @@ logs*)
 # release file is made.
 *"STATBUS_INJECT_AT="*) echo "${!#}" > "$S/armed"; touch "$S/release" ;;
 *"rm -f \"\$HOME/k8s-gate-fault-release\""*) rm -f "$S/release" "$S/armed" ;;
+# The drop-in alone: the next upgrader runs without the fault point.
+*"rm -f \"\$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf\""*) rm -f "$S/armed" ;;
 "exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb upgrader status"*)
     if [ -e "$S/pods/$(pod).deleted" ]; then echo 'State:   inactive'; exit 1; fi
     echo 'State:   active' ;;
@@ -232,7 +250,8 @@ logs*)
         row "$v" scheduled; echo building > "$S/rows/$v.images"
         log "Upgrade to $v: images still building, looking again next cycle" ;;
     *)  row "$v" scheduled
-        nohup "$0" __sim "$v" > "$S/sim.log" 2>&1 & ;;
+        nohup "$0" __sim "$v" > "$S/sim.log" 2>&1 &
+        echo $! > "$S/sim.pid" ;;
     esac
     echo "Scheduled $v" ;;
 *) echo "fake kubectl: unknown: $a" >&2; exit 2 ;;
@@ -262,6 +281,7 @@ want_failure() {
     db-sigkill) echo "db stop took 122s" ;;
     sb-left) echo "./sb is 'sb version $to" ;;
     install-no-sync) echo "./sb install did not report repairing authenticator's password" ;;
+    install-no-repair) echo "./sb install failed (exit 1)" ;;
     api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac

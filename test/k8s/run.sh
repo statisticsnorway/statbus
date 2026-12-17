@@ -27,6 +27,10 @@
 #                        authenticator than .env; ./sb install in the
 #                        upgrader pod makes it equal to .env again, as on a
 #                        server (no upgrade: <to> is unused)
+#   install-repairs-rollback  as failed-migration, and while the rollback
+#                        restores the snapshot the operator runs ./sb install
+#                        in the upgrader pod, which stops the upgrader and
+#                        finishes the rollback itself, as on a server
 #
 # The rollback scenarios also assert the db stops within 30 s (fast
 # shutdown) and starts clean.
@@ -421,6 +425,36 @@ drifted-role-password)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "./sb install made authenticator's password equal to .env again"
+    ;;
+install-repairs-rollback)
+    # The repair an operator runs when an upgrade is stuck (a server's
+    # ./sb install, run where the upgrader runs): it stops the upgrader,
+    # finds the rollback in the marker and finishes it. The upgrader is
+    # parked in the rollback's restore; the drop-in goes first, so the
+    # upgrader that install starts again runs without the fault point, and
+    # the parked process keeps the environment it started with until
+    # install stops it.
+    arm_fault pod-deleted-during-rollback-restore
+    start_upgrade "$to"
+    wait_log 'INJECT: stalling at "pod-deleted-during-rollback-restore"' || fail "the rollback never parked at its snapshot restore"
+    { grep -q "fails on purpose" "$log" || upgrader_logged "fails on purpose"; } || fail "the fixture migration did not reach its deliberate failure (data was never changed)"
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'rm -f "$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf"' >> "$log" 2>&1
+    say "the upgrader is parked in the rollback's restore; running ./sb install"
+    # Exit 75 is install's report of a rollback it finished (the previous
+    # version back and serving; install.sh says so); the state decides.
+    rc=0; kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb install' >> "$log" 2>&1 || rc=$?
+    say "./sb install exited $rc"
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'rm -f "$HOME/k8s-gate-fault-release"' >> "$log" 2>&1
+    case $rc in 0|75) ;; *) fail "./sb install failed (exit $rc): $(tail -3 "$log" | tr '\n' ' ')" ;; esac
+    grep -qF "Repairing upgrade" "$log" || fail "./sb install did not take up the recorded upgrade"
+    [ "$(wait_settled)" = settled ] || fail "rollback did not settle after ./sb install"
+    [ "$(upgrade_state "$to")" = rolled_back ] || fail "upgrade row is $(upgrade_state "$to"), want rolled_back"
+    [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
+    checkout_at "$from"
+    probe_kept || fail "data not restored to before the upgrade"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "./sb install finished the interrupted rollback"
     ;;
 unsigned-target)
     # <to> is a commit no trusted signer signed: the upgrader refuses it as a
