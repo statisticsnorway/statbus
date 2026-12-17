@@ -1,18 +1,16 @@
 ---
 id: ck1crs
 title: "Upgrade check on a server without internet says so, and never wedges"
-state: "doing"
+state: "todo"
 type: feature
 priority: ""
-assignee: ["hibiscus"]
+assignee: []
 labels: []
 group: ""
 rank: "zzzzzzzzzzwh"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T19:24"
-doing_with: "pprqev"
-stage: "active"
+stage: "ready"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
@@ -74,3 +72,4 @@ Where it stands: ships with 1395y7; left is the offline VM run the owner watches
 where it stands: landed; closes at the next RC after it is checked on that release (queue item 13).
 ## History
 - 2026-12-02T19:24 todo -> doing/active (take with pprqev)
+- 2026-12-17T16:36 doing/active -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-12-02T19:24; doing_with: pprqev
