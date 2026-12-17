@@ -1,14 +1,19 @@
 ---
 id: yr61ks
 title: "Import review buttons: one style for Reject, Cancel and Approve"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-a"]
 labels: []
 rank: "zzzzzzzzzzzw"
 created: 2026-12-17
 updated: 2026-12-17
+doing_since: "2026-12-17T17:31"
+stage: "active"
+model: "claude-opus-4-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -30,3 +35,7 @@ Buttons: app/src/components/import/ApproveRows.tsx (Reject, Approve OK rows (n),
 - [ ] The owner approves the buttons visually
 
 ## Notes
+
+
+## History
+- 2026-12-17T17:31 todo -> doing/active (take)
