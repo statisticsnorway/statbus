@@ -1,0 +1,34 @@
+---
+id: nzp2qd
+title: "Cancel import only while a job runs; Reject records who"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Goal
+A job under review ends by Reject alone, Reject records who, and any final state releases jobs queued behind it.
+
+## Purpose
+Owner: Cancel is redundant while deciding the job's fate. bonehound found Reject records no user, and stopping a job under review may leave other imports blocked.
+
+## Principle
+One way to end a job at each stage. The database releases blocked jobs whatever ends the job, scripts included.
+
+## Details
+Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Branch feat/yr61ks-cancel-only-while-running in slot a, by bonehound. Shots go in tmp/yr61ks/shots-2/. Owner reviews before merge.
+
+## Depends on
+
+## Acceptance
+- [ ] e2e: a job waiting for review shows Reject and no Cancel import; a running job shows Cancel import; no Cancel after Reject or Approve
+- [ ] SQL test: reject records rejected_by_user_id; page shows Rejected by X
+- [ ] SQL test: stopping a job under review releases a job queued behind it (red first if it reproduces)
+- [ ] Owner approved screenshots in tmp/yr61ks/shots-2/
+
+## Notes

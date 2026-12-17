@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["bonehound"]
 labels: []
-rank: "zzzzzzzzzzzt"
+rank: "zzzzzzzzzzzr"
 created: 2026-12-17
 updated: 2026-12-17
 model: "claude-opus-4-5"
