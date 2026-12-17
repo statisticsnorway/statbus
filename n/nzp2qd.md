@@ -47,6 +47,9 @@ Added by hibiscus 22:59: (5) a rejected job reaches finished; (6) e2e import-rev
 check 5: test/sql/471 471.3: rejected job state was 'rejected' in b8ae17396's expected (red), now 'finished' after the after-trigger enqueues rejected jobs (commit on branch)
 check 4: Owner reviewed tmp/yr61ks/shots-2 on 2026-12-17 23:08: 'all the other screenshots look good apart from the pushbacks' (pushbacks were on vtz970, now tvmtk4)
 check 6: e2e import-review-approves-ok-rows passes on slot a (1 passed, tmp/yr61ks/e2e-approves.log) asserting Warning analysed/hold; merged as e98ac75fb
+landed 14e7ba7 on master 2026-12-17: import: Cancel import only while a job runs; Reject records who; any end of a…
+landed c71d022 on master 2026-12-17: import: a rejected job is enqueued so it reaches finished (nzp2qd)
+landed e98ac75 on master 2026-12-17: e2e: approve OK rows holds back the warning row as analysed/hold (yzga6e…
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
