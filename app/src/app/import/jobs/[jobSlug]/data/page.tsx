@@ -203,6 +203,18 @@ const dataFetcher = async (
   }
 };
 
+/**
+ * Buttons that decide what happens to the job (yr61ks): each is filled, in the colour of its
+ * outcome, so Reject, Cancel import and the Approve buttons read as one kind of control.
+ * Red ends the job without importing, green imports the OK rows, amber imports the OK and
+ * warning rows. Outlined buttons on this page only show or open something (filters, View, Clone…).
+ */
+const JOB_ACTION_CLASS = {
+  end: "bg-red-600 hover:bg-red-700 text-white",
+  approveOk: "bg-green-600 hover:bg-green-700 text-white",
+  approveWarnings: "bg-amber-600 hover:bg-amber-700 text-white",
+} as const;
+
 export default function ImportJobDataPage() {
   const params = useParams();
   const jobSlug =
@@ -1074,9 +1086,8 @@ export default function ImportJobDataPage() {
       {canCancelImportJob(job.state) && (
         <div className="flex items-center justify-end">
           <Button
-            variant="outline"
             size="sm"
-            className="border-red-300 text-red-600 hover:bg-red-50"
+            className={JOB_ACTION_CLASS.end}
             data-job-cancel=""
             onClick={async () => {
               if (!window.confirm(cancelImportJobQuestion(job.state))) return;
@@ -1131,9 +1142,8 @@ export default function ImportJobDataPage() {
             This job is waiting for your review.
           </span>
           <Button
-            variant="outline"
             size="sm"
-            className="border-red-300 text-red-600 hover:bg-red-50"
+            className={JOB_ACTION_CLASS.end}
             onClick={async () => {
               const client = await getBrowserRestClient();
               const { error } = await client
@@ -1158,8 +1168,8 @@ export default function ImportJobDataPage() {
               data-approve-rows={rows}
               className={
                 rows === "ok"
-                  ? "bg-green-600 hover:bg-green-700 text-white"
-                  : "bg-amber-600 hover:bg-amber-700 text-white"
+                  ? JOB_ACTION_CLASS.approveOk
+                  : JOB_ACTION_CLASS.approveWarnings
               }
               onClick={async () => {
                 try {
