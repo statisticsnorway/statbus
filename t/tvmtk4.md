@@ -31,7 +31,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 ## Depends on
 
 ## Acceptance
-- [ ] SQL test red then green: 2010-02-31 in a YYYY-MM-DD job gives a row error and job message saying it is not a real day, with no advice to change format
+- [x] SQL test red then green: 2010-02-31 in a YYYY-MM-DD job gives a row error and job message saying it is not a real day, with no advice to change format
 - [ ] e2e or test red then green: a failed job's list row and data page say nothing was imported, no 'N ok' counted as imported
 - [ ] Owner approved screenshots in a new numbered folder
 - [ ] Error downloads (CSV and Excel) write each error as plain text under the file's own column name (via the job's mapping), e.g. 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', and empty cells when there is nothing to report; test red then green
@@ -43,5 +43,6 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 
 
 Check 2 also covers: a failed job's 'N ok' chip counts rows that are in error (seen by bonehound, ~/ssb/statbus_a/tmp/gwn5mm/shots/06-failed-batch-nothing-imported.png: '3 ok' on a failed batch, 0 imported).
+check 1: test/sql/472 red (tmp/tvmtk4/471-red.out) then green; 472.x: 2010-02-31 -> 'is not a real day', advice 'Correct the dates in the file', no format advice. c34322c76
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
