@@ -1,14 +1,19 @@
 ---
 id: nzp2qd
 title: "Cancel import only while a job runs; Reject records who"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["bonehound"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
+doing_since: "2026-12-17T17:48"
+stage: "active"
+model: "claude-opus-4-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 - [ ] Owner approved screenshots in tmp/yr61ks/shots-2/
 
 ## Notes
+
+
+## History
+- 2026-12-17T17:48 todo -> doing/active (take)
