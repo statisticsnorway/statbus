@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit failed-migration killed-during-rollback failed-migration+services-early killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -30,14 +30,16 @@ mkdir -p "$base/bin"
 # (the upgrader pod), pods/<pod>.log (lines "STAMP<TAB>text", STAMP the
 # kubelet's, as logs --since-time filters on), pods/<pod>.deleted, serving,
 # maint, marker, dumps, probe, snapshot, rows/<v>.{state,error,images},
-# armed (the fault point's class) and release (its release file), step
-# (the upgrader's step) and deleted_at (the step a deletion hit).
+# armed (the fault point's class) and release (its release file), kill (a
+# one-shot kill's class), head and sb (the checkout's and ./sb's version),
+# step (the upgrader's step) and deleted_at (the step a deletion hit).
 cat > "$base/bin/kubectl" <<'FAKE'
 #!/usr/bin/env bash
 set -u
 S=$FAKE_STATE
 stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 pod() { cat "$S/pod"; }
+hms() { printf '%02d:%02d:%02d' $(($1 / 3600 % 24)) $(($1 % 3600 / 60)) $(($1 % 60)); }
 log() { printf '%s\t%s\n' "$(stamp)" "$*" >> "$S/pods/$(pod).log"; }
 row() { echo "$2" > "$S/rows/$1.state"; }
 # next_pod: the deployment starts the next upgrader pod.
@@ -82,11 +84,31 @@ sim() {
     # by an earlier scenario's line lands here, before any fault point.
     step snapshot || true
     log "  Replacing ./sb with the $v binary (./sb.old kept for rollback) ... ok"
+    # inject.KillHere, one-shot: the service exits 137 and the supervisor
+    # restarts it; it rolls back from before the commit point.
+    # FAKE_FAULT=sb-left: the rollback leaves the target's ./sb (2rex64).
+    if [ "$(cat "$S/kill" 2>/dev/null)" = killed-by-system-during-binary-swap ]; then
+        rm -f "$S/kill"
+        echo "$v" > "$S/sb"
+        log "statbus-upgrader[1]: Main process exited, code=exited, status=137/FAILURE"
+        log "M Upgrade 1 ($v) was interrupted before it changed anything; rolling back to the previous version."
+        [ "${FAKE_FAULT:-}" = sb-left ] || { cp "$S/head" "$S/sb"; log "  Restoring ./sb from ./sb.old ... ok"; }
+        touch "$S/serving"
+        rm -f "$S/maint" "$S/marker"; row "$v" rolled_back
+        echo done > "$S/step"
+        return
+    fi
     park pod-deleted-after-binary-swap || log "Resuming the upgrade to $v from the marker"
     case $FAKE_SCENARIO in failed-migration|killed-during-rollback)
         echo changed > "$S/probe"
         log "NOTICE: k8s gate fixture fails on purpose"
         log "M Rolling back to the previous version:"
+        # The db switched off: SIGINT stops it at once; FAKE_FAULT=db-sigkill
+        # plays the image without a stop signal (1qdkwf), 122 s and a crash
+        # recovery at the next start.
+        w=$(date -u +%s); a=$((w + 1)); [ "${FAKE_FAULT:-}" != db-sigkill ] || { a=$((w + 122)); touch "$S/db-crashed"; }
+        log "$(hms $w) Waiting: switch app worker rest db off: db: 1 pod(s) still running"
+        log "$(hms $a) Applied: switch app worker rest db off"
         # FAKE_FAULT=services-early: app and worker start before the data
         # is restored, which the harness must report.
         [ "${FAKE_FAULT:-}" != services-early ] || touch "$S/serving"
@@ -137,6 +159,9 @@ case "$a" in
 "rollout status deploy/statbus-upgrader "*)
     for _ in $(seq 50); do [ -e "$S/pods/$(pod).deleted" ] || exit 0; sleep 0.2; done; exit 1 ;;
 "delete pod -l app.kubernetes.io/component=upgrader "*) touch "$S/pods/$(pod).deleted"; cat "$S/step" > "$S/deleted_at" ;;
+"logs db-0"*)
+    if [ -e "$S/db-crashed" ]; then echo "LOG:  database system was not properly shut down; automatic recovery in progress"
+    else echo "LOG:  database system was shut down at 2026-12-17 00:00:00 GMT"; fi ;;
 logs*)
     since=1970-01-01T00:00:00Z follow= p=
     for x in "$@"; do case "$x" in --since-time=*) since=${x#*=} ;; -f) follow=1 ;; pod/*) p=${x#pod/} ;; deploy/*) p=$(pod) ;; esac; done
@@ -161,6 +186,7 @@ logs*)
     case "$q" in
     *"insert into public.k8s_gate_probe values ('"*) printf '%s' "$q" | sed -n "s/.*values ('\(.*\)')$/\1/p" > "$S/probe" ;;
     "select v from public.k8s_gate_probe") cat "$S/probe" ;;
+    "select count(*) || ' ' || max(version) from db.migration") echo "540 20261216183000" ;;
     "select state from public.upgrade"*) cat "$S/rows/$v.state" 2>/dev/null ;;
     "select coalesce(failure_code"*) cat "$S/rows/$v.error" 2>/dev/null ;;
     "select docker_images_status"*) cat "$S/rows/$v.images" 2>/dev/null ;;
@@ -173,6 +199,11 @@ logs*)
 "exec deploy/statbus-upgrader -- date "*) stamp ;;
 "exec deploy/statbus-upgrader -- cat "*) cat "$S/marker" 2>/dev/null ;;
 "exec deploy/statbus-upgrader -- sh -c find "*) [ -e "$S/dumps" ] ;;
+# arm_kill: the drop-in names the one-shot kill's class; disarm removes it.
+*"STATBUS_INJECT_KILL_AND_REMOVE_FILE="*) echo "${!#}" > "$S/kill" ;;
+*"rm -f \"\$HOME/k8s-gate-kill-armed\""*) rm -f "$S/kill" ;;
+"exec deploy/statbus-upgrader -- sh -c cd ~/statbus && git rev-parse --short=8 HEAD") cat "$S/head" ;;
+"exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb --version") echo "sb version $(cat "$S/sb") (commit $(cat "$S/sb"))" ;;
 # arm_fault: the drop-in names the class (the script's last argument); the
 # release file is made.
 *"STATBUS_INJECT_AT="*) echo "${!#}" > "$S/armed"; touch "$S/release" ;;
@@ -215,6 +246,8 @@ want_deleted_at() {
 want_failure() {
     case $1 in
     services-early) echo "app/worker ran during the rollback" ;;
+    db-sigkill) echo "db stop took 122s" ;;
+    sb-left) echo "./sb is 'sb version $to" ;;
     api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
@@ -229,6 +262,8 @@ for case_ in $scenarios; do
     export FAKE_STATE=$base/state-$case_ FAKE_SCENARIO=$scenario FAKE_FAULT=$fault
     rm -rf "$FAKE_STATE"; mkdir -p "$FAKE_STATE/pods" "$FAKE_STATE/rows"
     echo "$from" > "$FAKE_STATE/version"
+    echo "$from" > "$FAKE_STATE/head"
+    echo "$from" > "$FAKE_STATE/sb"
     echo statbus-upgrader-1 > "$FAKE_STATE/pod"
     echo idle > "$FAKE_STATE/step"
     touch "$FAKE_STATE/serving"
