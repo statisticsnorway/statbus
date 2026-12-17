@@ -2,8 +2,8 @@ import Papa from "papaparse";
 
 /**
  * The kinds a region code can be (public.region_kind, 5necw2), in the order the Regions page
- * explains them: regular, a region of the country; auxiliary, a real code outside any region
- * (continental shelf, sea areas, air space, abroad); missing, the list's marker for no region,
+ * explains them: regular, a place on the map; auxiliary, a real code that is no place on the map
+ * (continental shelf, sea areas, air space, abroad); missing, the list's marker for an unknown region,
  * which the import stores as no region.
  */
 export const REGION_KINDS = ["regular", "auxiliary", "missing"] as const;
@@ -47,7 +47,7 @@ export async function buildRegionsWorkbook(csv: string) {
       showInputMessage: true,
       promptTitle: "Kind",
       prompt:
-        "regular: a region of the country. auxiliary: a real code outside any region. missing: the code for no region.",
+        "regular: a place on the map. auxiliary: a real code that is no place on the map (shelf, sea, abroad). missing: the code for an unknown region, stored as no region.",
       showErrorMessage: true,
       errorStyle: "stop",
       errorTitle: "Not a kind",

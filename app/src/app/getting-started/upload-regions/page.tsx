@@ -11,6 +11,7 @@ import {
   type UploadPreview,
 } from "@/app/getting-started/upload-csv-form";
 import { ExampleDownloads } from "@/app/getting-started/example-downloads";
+import { regionsExcelBlob } from "@/app/regions/regions-excel";
 import { parseCsvRecords } from "@/app/getting-started/upload-csv-check";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
@@ -221,23 +222,23 @@ const RegionsCountSkeleton = () => (
 
 export default function UploadRegionsPage() {
   const client = useAtomValue(restClientAtom);
-  // The Coordinates switch, as on the Regions list (owner 2026-11-26, 5yxn4w): off, the page tells
-  // only what every country needs, path and name; on, also the coordinates. It starts on when any
-  // region has a centre.
-  const { data: anyCentre } = useSWR(
-    client ? ["regions:any-centre"] : null,
+  // The Advanced switch (owner 2026-12-17, 5necw2): off, the page tells only what most countries
+  // need, path and name; on, also each region's kind and its centre, for a country that comes to
+  // need them. It starts on when a region already has a centre or a kind other than regular.
+  const { data: anyAdvanced } = useSWR(
+    client ? ["regions:any-advanced"] : null,
     async () => {
       const { data: rows, error } = await client!
         .from("region")
         .select("id")
-        .not("latitude", "is", null)
+        .or("latitude.not.is.null,kind.neq.regular")
         .limit(1);
       if (error) throw error;
       return (rows ?? []).length > 0;
     }
   );
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const showCoordinates = chosen ?? anyCentre ?? false;
+  const advanced = chosen ?? anyAdvanced ?? false;
 
   return (
     <section className="space-y-8">
@@ -251,26 +252,26 @@ export default function UploadRegionsPage() {
         <RegionsCountDisplay />
       </Suspense>
       <section className="space-y-3" data-upload-regions-file="">
-        {/* The Coordinates switch on the heading of what it changes, the file's description (owner
-            2026-11-26): the upload itself takes coordinates either way. */}
+        {/* The Advanced switch on the heading of what it changes, the file's description (owner
+            2026-11-26): the upload itself takes every column either way. */}
         <div className="flex items-center justify-between border-b pb-2">
           <h2 className="font-medium">What is a regions file?</h2>
           <div className="flex items-center gap-2">
-            <Label htmlFor="upload-regions-coordinates">Coordinates</Label>
+            <Label htmlFor="upload-regions-advanced">Advanced</Label>
             <Switch
-              id="upload-regions-coordinates"
-              checked={showCoordinates}
+              id="upload-regions-advanced"
+              checked={advanced}
               onCheckedChange={setChosen}
-              data-upload-regions-coordinates=""
+              data-upload-regions-advanced=""
             />
           </div>
         </div>
         <div className="space-y-3 text-sm">
-          {/* The columns every country needs, and the coordinates with the switch on. The columns
-                are those of the view public.region_upload. */}
+          {/* The columns every country needs, and the kind and coordinates with Advanced on. The
+                columns are those of the view public.region_upload. */}
           <p className="mb-1">
             One row per region, with{" "}
-            {showCoordinates ? "these columns" : "two columns"}:
+            {advanced ? "these columns" : "two columns"}:
           </p>
           <ul className="list-disc pl-6">
             <li>
@@ -282,29 +283,29 @@ export default function UploadRegionsPage() {
             <li>
               <code>name</code>: the region&apos;s name.
             </li>
-            {showCoordinates && (
+            {advanced && (
               <>
-                <li>
-                  <code>latitude</code>: degrees north, from -90 to 90,
-                  up to six decimals.
-                </li>
-                <li>
-                  <code>longitude</code>: degrees east, from -180 to 180,
-                  up to six decimals.
-                </li>
-                <li>
-                  <code>altitude</code>: metres above sea level, zero or
-                  more, one decimal. Optional.
-                </li>
                 {/* public.region_kind (5necw2). */}
                 <li>
                   <code>kind</code>: what the code is to a unit.{" "}
-                  <code>regular</code> for a region of the country,{" "}
-                  <code>auxiliary</code> for a real code outside any region
-                  (continental shelf, sea areas, air space, abroad), and{" "}
-                  <code>missing</code> for the code that means no region
-                  (such as 99 Uoppgitt), which the import stores as no
+                  <code>regular</code> for a region that is a place on the map,{" "}
+                  <code>auxiliary</code> for a real code that is no place on the
+                  map (continental shelf, sea areas, air space, abroad), and{" "}
+                  <code>missing</code> for the code that means the region is
+                  unknown (such as 99 Uoppgitt), which the import stores as no
                   region. Optional; a region without one is regular.
+                </li>
+                <li>
+                  <code>latitude</code>: degrees north, from -90 to 90, up to
+                  six decimals.
+                </li>
+                <li>
+                  <code>longitude</code>: degrees east, from -180 to 180, up to
+                  six decimals.
+                </li>
+                <li>
+                  <code>altitude</code>: metres above sea level, zero or more,
+                  one decimal. Optional.
                 </li>
               </>
             )}
@@ -313,13 +314,13 @@ export default function UploadRegionsPage() {
           <p>
             A file changes only what it gives. Regions not in the file, and
             cells left empty, keep what they have.
-            {showCoordinates && (
+            {advanced && (
               <>
                 {" "}
-                To add coordinates to the regions you have, a file of{" "}
-                <code>path</code> and the coordinate columns is enough; the
-                names stay. Start from the regions you have (View all, then
-                Download as CSV or Excel), fill in the coordinates you know, and
+                To add kinds or coordinates to the regions you have, a file of{" "}
+                <code>path</code> and those columns is enough; the names stay.
+                Start from the regions you have (View all, then Download as CSV
+                or Excel), fill in the kinds and coordinates you know, and
                 upload it here. One region at a time: Regions, with Coordinates
                 on, has Edit on each row, and the Regions map has it on the
                 selected region; a centre is removed there.
@@ -330,12 +331,21 @@ export default function UploadRegionsPage() {
             <ExampleDownloads
               csvHref="/demo/regions_demo.csv"
               label="Example file"
+              toExcel={regionsExcelBlob}
             />
-            {showCoordinates && (
-              <ExampleDownloads
-                csvHref="/demo/regions_with_centre_demo.csv"
-                label="Example file of coordinates for listed regions"
-              />
+            {advanced && (
+              <>
+                <ExampleDownloads
+                  csvHref="/demo/regions_advanced_demo.csv"
+                  label="Example file with every column"
+                  toExcel={regionsExcelBlob}
+                />
+                <ExampleDownloads
+                  csvHref="/demo/regions_with_centre_demo.csv"
+                  label="Example file of coordinates for listed regions"
+                  toExcel={regionsExcelBlob}
+                />
+              </>
             )}
           </div>
         </div>

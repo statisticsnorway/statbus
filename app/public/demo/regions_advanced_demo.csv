@@ -1,0 +1,11 @@
+path,name,kind,latitude,longitude,altitude
+03,Oslo,regular,59.913868,10.752245,23
+03.01,Oslo,regular,59.913868,10.752245,23
+46,Vestland,regular,60.391263,5.322054,
+46.01,Bergen,regular,60.391263,5.322054,12
+21,Svalbard,regular,78.223172,15.626723,
+21.11,Longyearbyen arealplanområde,regular,78.223172,15.626723,
+23,Kontinentalsokkelen,auxiliary,,,
+23.99,"Sokkelen, uspesifisert",auxiliary,,,
+99,Uoppgitt,missing,,,
+99.99,Uoppgitt,missing,,,
