@@ -1,0 +1,34 @@
+---
+id: 8rjgej
+title: "Mark an in-use region code missing: one explicit step, then upload"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Goal
+A country can mark an in-use code such as 99 missing through one guided UI step; a scripted upload is refused until that step is done.
+
+## Purpose
+Owner 2026-12-17: most countries start simple (no kind), import units on 99, and only later turn on Advanced and set 99 missing; the guard admin.region_missing_is_unused then refuses the upload with no way forward.
+
+## Principle
+Lego: simple, composable pieces, nothing automatic behind the user's back. The database keeps refusing kind=missing on a region in use. A separate, explicit operation moves the units on that code to no region (as an import of a missing code would: domestic country kept, recorded in history). The UI composes the two: it warns, then runs the move and the upload on the user's confirmation. A script gets a clear refusal naming the operation to run first.
+
+## Details
+Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises when a region in use becomes missing; admin.location_region_is_not_missing stops a location naming a missing code. New: a function (name to settle, e.g. public.region_release_units(path)) that sets region_id to NULL on the locations using that region, keeping country_id (domestic), through the normal temporal path so history and derived tables update; granted to admins. The refusal's message names it and the unit count. Upload Regions preview: a row turning an in-use region missing shows 'N units use 99 Uoppgitt; marking it missing moves them to no region' with a confirm that runs the release, then the upload. Tests: SQL red/green for the refusal message and the release; e2e for the preview warning and the confirmed path.
+
+## Depends on
+
+## Acceptance
+- [ ] SQL: uploading kind=missing for an in-use code is refused with a message naming the release operation and the unit count
+- [ ] SQL: the release operation moves those units to no region in the domestic country, visible in their history, and then the upload succeeds
+- [ ] Upload Regions preview warns with the unit count and, on confirmation, releases then uploads; e2e red before, green after
+- [ ] The owner reviews screenshots of the warning and the result
+
+## Notes
