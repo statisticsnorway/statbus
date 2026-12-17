@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestRollbackSourceServicesStartAfterFloorWithTargetBinaryCanonical(t *testing.T) {
+func TestRollbackSourceServicesStartAfterMigrationSetCheckCanonical(t *testing.T) {
 	source := readUpgradeServiceSource(t)
 	body := extractFuncBody(t, source, "func (d *Service) restoreAndFinalize(")
 	order := []struct {
@@ -14,7 +14,7 @@ func TestRollbackSourceServicesStartAfterFloorWithTargetBinaryCanonical(t *testi
 	}{
 		{"snapshot restore", "d.restoreRollbackSnapshotWithTargetAssets("},
 		{"DB-only start", "d.startRollbackDatabaseOnly("},
-		{"floor migrate", "d.reapplyRollbackDaemonSchemaFloor("},
+		{"restored migration set check", "d.verifyRestoredMigrationSet("},
 		{"source checkout", "d.restoreGitState("},
 		{"source config", "\"./sb.old\""},
 		{"source services", "d.startSourceApplicationStack(ctx, progress)"},
@@ -38,9 +38,9 @@ func TestRollbackConfigGenerationUsesSourceBinaryExplicitly(t *testing.T) {
 	if !strings.Contains(body, "\"./sb.old\", \"config\", \"generate\"") {
 		t.Fatal("rollback config generation must explicitly use source-era sb.old")
 	}
-	floor := strings.Index(body, "d.reapplyRollbackDaemonSchemaFloor(")
+	check := strings.Index(body, "d.verifyRestoredMigrationSet(")
 	publish := strings.Index(body, "d.restoreBinary(")
-	if publish >= 0 && publish < floor {
-		t.Fatal("source binary must not be published before daemon floor replay")
+	if publish >= 0 && publish < check {
+		t.Fatal("source binary must not be published before the restored migration set check")
 	}
 }

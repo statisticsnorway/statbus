@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -505,7 +506,9 @@ const (
 	// § Binary-swap restart + resume.
 	PhaseNewSbUpgrading = "new-sb-upgrading"
 	// PhaseRollbackSchemaFloorFailed holds the box closed after the restored
-	// snapshot could not be brought back to the target daemon schema floor.
+	// snapshot's db.migration was found to differ from the source's migration
+	// set (verifyRestoredMigrationSet, k7ajs4; the name dates from the retired
+	// floor replay that step replaced).
 	// Automatic service starts stay alive-idle on this phase. The exported
 	// RecoverFromFlag entry used by ./sb install deliberately retries it.
 	PhaseRollbackSchemaFloorFailed = "rollback-schema-floor-failed"
@@ -13778,23 +13781,23 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 		return true, nil
 	}
 	if backupPath != "" {
-		if floorErr := d.reapplyRollbackDaemonSchemaFloor(progress); floorErr != nil {
+		if floorErr := d.verifyRestoredMigrationSet(ctx, progress); floorErr != nil {
 			if rollbackStopped(ctx, floorErr) {
-				return true, d.leaveRollbackForSuccessor(progress, id, "the schema floor replay", floorErr)
+				return true, d.leaveRollbackForSuccessor(progress, id, "the restored migration set check", floorErr)
 			}
 			clientsStoppedErr := d.ensureRecoveryClientsStopped(ctx, progress)
 			if holdErr := d.holdRollbackSchemaFloorFailure(ctx, id, backupPath, progress, floorErr, clientsStoppedErr); holdErr != nil {
 				return true, holdErr
 			}
 			progress.Write("ROLLBACK_SCHEMA_FLOOR_FAILED")
-			progress.Write("The database snapshot was restored, but the recovery schema floor could not be re-applied: %v", floorErr)
+			progress.Write("The database snapshot was restored, but its db.migration does not equal the source version's migration set: %v", floorErr)
 			if clientsStoppedErr != nil {
 				progress.Write("Application client containment is NOT VERIFIED: %v. HTTP maintenance and SQL read-only remain active.", clientsStoppedErr)
 			} else {
 				progress.Write("Application clients are stopped and positively verified. HTTP maintenance and SQL read-only remain active.")
 			}
 			progress.Write("The target recovery binary and migration files were preserved.")
-			progress.Write("Fix the reported migration/database error, then run: %s", d.installCommand())
+			progress.Write("Find out how the snapshot came to hold that migration set, then run: %s", d.installCommand())
 			progress.Write("Do not replace ./sb, check out another commit, or start the application services.")
 			return true, nil
 		}
@@ -14230,17 +14233,124 @@ func (d *Service) startRollbackDatabaseOnly(ctx context.Context, progress *Progr
 	return nil
 }
 
-func (d *Service) reapplyRollbackDaemonSchemaFloor(progress *ProgressLog) error {
-	floor := strconv.FormatInt(migrate.DaemonSchemaFloor, 10)
-	progress.Write("  Re-applying rollback daemon schema floor through db.migration: %s", floor)
-	// Harness-only seam (STATBUS-354 Arc B): make ONLY the rollback-time floor
-	// re-application fail, after the snapshot restore and without touching the
-	// original forward application. Inert unless the injection env names it.
+// verifyRestoredMigrationSet proves the restored snapshot is the source
+// version's database before any source code, ./sb or service starts on it
+// (k7ajs4). An upgrade V14 -> V18 has two ways out, forward to V18 or back to
+// V14, and nothing of V18 runs on the way back: the snapshot was taken from
+// V14's database, so its db.migration holds exactly the migrations in V14's
+// tree. The rollback therefore runs no migration at all. A ledger that differs
+// is not V14's database, and patching it with migrations would make a third
+// state, so the rollback holds closed naming every difference.
+func (d *Service) verifyRestoredMigrationSet(ctx context.Context, progress *ProgressLog) error {
+	progress.Write("  Checking the restored db.migration against the source's migration set:")
+	// Harness-only seam (STATBUS-354 Arc B): fail ONLY this post-restore step so
+	// the held-closed terminal and the ./sb install retry are exercised. Inert
+	// unless the injection env names it.
 	if err := inject.ErrorHere("rollback-floor-reapply"); err != nil {
 		return err
 	}
-	return runCommandToLog(d.projDir, MigrateUpTimeout, progress.File(), "rollback-daemon-schema-floor", nil,
-		"./sb", "migrate", "up", "--to", floor, "--verbose")
+	_, sourceSHA, err := resolveGitRestoreTarget(d.projDir, "")
+	if err != nil {
+		return fmt.Errorf("resolve the source commit: %w", err)
+	}
+	source, err := migrationVersionsInGitTree(d.projDir, sourceSHA)
+	if err != nil {
+		return err
+	}
+	if d.queryConn == nil {
+		return fmt.Errorf("no database connection to read db.migration")
+	}
+	rows, err := d.queryConn.Query(ctx, `SELECT version FROM db.migration`)
+	if err != nil {
+		return fmt.Errorf("read db.migration: %w", err)
+	}
+	var recorded []int64
+	for rows.Next() {
+		var v int64
+		if err := rows.Scan(&v); err != nil {
+			rows.Close()
+			return fmt.Errorf("read db.migration: %w", err)
+		}
+		recorded = append(recorded, v)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read db.migration: %w", err)
+	}
+	if err := migrationSetMismatch(sourceSHA, source, recorded); err != nil {
+		progress.Write("  Checking the restored db.migration ... MISMATCH: %v", err)
+		return err
+	}
+	progress.Write("  Checking the restored db.migration ... ok (%d migrations, equal to source %s)", len(source), firstN(sourceSHA, 8))
+	return nil
+}
+
+// migrationSetMismatch compares a restored db.migration ledger with the
+// migration versions in the source tree. nil means they are equal. Otherwise
+// the error names every version recorded but absent from the source, and
+// every source version not recorded.
+func migrationSetMismatch(sourceSHA string, source, recorded []int64) error {
+	inSource := make(map[int64]bool, len(source))
+	for _, v := range source {
+		inSource[v] = true
+	}
+	inLedger := make(map[int64]bool, len(recorded))
+	var extra []int64
+	for _, v := range recorded {
+		inLedger[v] = true
+		if !inSource[v] {
+			extra = append(extra, v)
+		}
+	}
+	var missing []int64
+	for _, v := range source {
+		if !inLedger[v] {
+			missing = append(missing, v)
+		}
+	}
+	if len(extra) == 0 && len(missing) == 0 {
+		return nil
+	}
+	slices.Sort(extra)
+	slices.Sort(missing)
+	return fmt.Errorf("ROLLBACK_MIGRATION_SET_MISMATCH: the restored db.migration differs from the source %s's migrations: recorded but not in the source %v; in the source but not recorded %v", firstN(sourceSHA, 8), extra, missing)
+}
+
+func firstN(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
+}
+
+// migrationVersionsInGitTree lists the up-migration versions in migrations/ at
+// a commit, without touching the working tree (which still holds the target).
+func migrationVersionsInGitTree(projDir, sha string) ([]int64, error) {
+	out, err := runCommandOutput(projDir, "git", "ls-tree", "--name-only", sha, "--", "migrations/")
+	if err != nil {
+		return nil, fmt.Errorf("git ls-tree %s -- migrations/: %w (%s)", sha, err, strings.TrimSpace(out))
+	}
+	var versions []int64
+	seen := map[int64]bool{}
+	for _, line := range strings.Split(out, "\n") {
+		base := filepath.Base(strings.TrimSpace(line))
+		if !strings.HasSuffix(base, ".up.sql") && !strings.HasSuffix(base, ".up.psql") {
+			continue
+		}
+		if len(base) < 14 {
+			continue
+		}
+		v, perr := strconv.ParseInt(base[:14], 10, 64)
+		if perr != nil || seen[v] {
+			continue
+		}
+		seen[v] = true
+		versions = append(versions, v)
+	}
+	if len(versions) == 0 {
+		return nil, fmt.Errorf("no migrations at %s", firstN(sha, 8))
+	}
+	return versions, nil
 }
 
 // preRestoreStopVerifyBudget bounds compose.VerifyStopped's re-check

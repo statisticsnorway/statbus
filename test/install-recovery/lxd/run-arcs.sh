@@ -178,7 +178,7 @@ finalize() {
     # refusal) has nothing pushed, and must not abort this trap under set -u
     # (which would also replace the intended exit code).
     if [ "${ARC_NO_PUSH:-0}" != "1" ] && [ -n "${RUN_ID:-}" ] && [ "$leak" = 0 ]; then
-        for spec in working failing oom ceiling healthpark codeonly crollback; do
+        for spec in working failing failingbelow oom ceiling healthpark codeonly crollback; do
             delete_throwaway_branches "$spec" "$RUN_ID" || true
         done
     fi
@@ -226,6 +226,7 @@ arc_lineage_for() {
         postswap-migration-ceiling)   echo ceiling ;;
         postswap-health-park)         echo healthpark ;;
         un-park-to-completion)        echo codeonly ;;
+        rollback-target-migration-below-source) echo failingbelow ;;
         c-rollback-resurrection)      echo crollback ;;
         *)                            echo working ;;
     esac
@@ -302,6 +303,10 @@ if needs_lineage healthpark; then
     HEALTHPARK_C_FULL="$C_FULL"; HEALTHPARK_C_BRANCH="$C_BRANCH"
     HEALTHPARK_V="$V_VERSION"; HEALTHPARK_V2="$V_VERSION_2"; HEALTHPARK_V3="$V_VERSION_3"
 fi
+if needs_lineage failingbelow; then
+    construct_upgrade_target "$BASE_SHA" failingbelow
+    FAILINGBELOW_B_FULL="$B_FULL"; FAILINGBELOW_B_BRANCH="$B_BRANCH"; FAILINGBELOW_V="$V_VERSION"
+fi
 if needs_lineage codeonly; then
     construct_upgrade_target "$BASE_SHA" codeonly
     CODEONLY_B_FULL="$B_FULL"; CODEONLY_B_BRANCH="$B_BRANCH"
@@ -375,6 +380,7 @@ if needs_lineage healthpark; then
     add_image_target "$HEALTHPARK_B_FULL" "$HEALTHPARK_B_BRANCH"
     add_image_target "$HEALTHPARK_C_FULL" "$HEALTHPARK_C_BRANCH"
 fi
+if needs_lineage failingbelow; then add_image_target "$FAILINGBELOW_B_FULL" "$FAILINGBELOW_B_BRANCH"; fi
 if needs_lineage codeonly; then add_image_target "$CODEONLY_B_FULL" "$CODEONLY_B_BRANCH"; fi
 if needs_lineage crollback; then
     add_image_target "$CROLLBACK_B_FULL" "$CROLLBACK_B_BRANCH"
@@ -467,6 +473,9 @@ for slug in "${arcs[@]}"; do
                 export B_FULL="$HEALTHPARK_B_FULL" B_BRANCH="$HEALTHPARK_B_BRANCH" B_SHORT="$HEALTHPARK_B_SHORT"
                 export C_FULL="$HEALTHPARK_C_FULL" C_BRANCH="$HEALTHPARK_C_BRANCH"
                 export V_VERSION="$HEALTHPARK_V" V_VERSION_2="$HEALTHPARK_V2" V_VERSION_3="$HEALTHPARK_V3"
+                ;;
+            failingbelow)
+                export B_FULL="$FAILINGBELOW_B_FULL" B_BRANCH="$FAILINGBELOW_B_BRANCH" V_VERSION="$FAILINGBELOW_V"
                 ;;
             codeonly)
                 export B_FULL="$CODEONLY_B_FULL" B_BRANCH="$CODEONLY_B_BRANCH"

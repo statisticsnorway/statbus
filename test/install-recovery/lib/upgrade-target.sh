@@ -44,7 +44,7 @@
 #   - writing outputs to $GITHUB_OUTPUT (CI)
 #   - trusting ARC_PUBKEY via arc-helpers.sh::trust_arc_signer (post-install)
 #
-# SPEC ∈ {working, failing, oom, ceiling, healthpark, codeonly, crollback}
+# SPEC ∈ {working, failing, failingbelow, oom, ceiling, healthpark, codeonly, crollback}
 #   working  — B: genuine migration V that SUCCEEDS (CREATE TABLE upgrade_arc_fixture +
 #               upgrade_arc_fixture_2); C: B with V amended in place (prepends a comment
 #               → new bytes, same effect; triggers STATBUS-102 channel-bless re-stamp).
@@ -616,6 +616,21 @@ construct_upgrade_target() {
     # unconditionally for every spec, mirroring V_VERSION_2's own pattern (cheap;
     # unused specs just ignore it).
     V_VERSION_3="$((_latest + 3))"
+    # failingbelow (k7ajs4): V sorts BELOW the base's newest migration, under
+    # the base's daemon schema floor, the shape of a release whose new migration
+    # was written before the source's newest landed. Its rollback must restore
+    # the source's database and run none of the target's migrations.
+    if [ "$_spec" = failingbelow ]; then
+        local _floor
+        _floor="$(sed -nE 's/^const DaemonSchemaFloor int64 = ([0-9]{14})$/\1/p' cli/internal/migrate/daemon_floor.go)"
+        [ -n "$_floor" ] || { echo "construct_upgrade_target: cannot read DaemonSchemaFloor at ${_base_sha:0:8}" >&2; return 1; }
+        # One second before the floor, as a timestamp: migrate ignores a name
+        # that is not a valid time (20261216182999 was skipped, never run).
+        V_VERSION="$(python3 -c 'import sys,datetime as d;f="%Y%m%d%H%M%S";t=d.datetime.strptime(sys.argv[1],f)-d.timedelta(seconds=1);print(t.strftime(f))' "$_floor")"
+        while compgen -G "migrations/${V_VERSION}_*" >/dev/null; do
+            V_VERSION="$(python3 -c 'import sys,datetime as d;f="%Y%m%d%H%M%S";t=d.datetime.strptime(sys.argv[1],f)-d.timedelta(seconds=1);print(t.strftime(f))' "$V_VERSION")"
+        done
+    fi
     local _v_up="migrations/${V_VERSION}_upgrade_arc.up.sql"
     local _v_down="migrations/${V_VERSION}_upgrade_arc.down.sql"
     local _v2_up="migrations/${V_VERSION_2}_upgrade_arc_2.up.sql"
@@ -643,7 +658,7 @@ construct_upgrade_target() {
     git checkout -B "$_b_branch" "$_fixture_base"
     case "$_spec" in
         working)    _ut_write_working_v "$_v_up" "$_v_down" "$_v2_up" "$_v2_down" ;;
-        failing)    _ut_write_failing_v "$_v_up" "$_v_down" ;;
+        failing|failingbelow) _ut_write_failing_v "$_v_up" "$_v_down" ;;
         oom)        _ut_write_oom_v "$_v_up" "$_v_down" ;;
         ceiling)    _ut_write_ceiling_v "$_v_up" "$_v_down" ;;
         healthpark|crollback)
@@ -660,7 +675,7 @@ construct_upgrade_target() {
             _ut_write_codeonly_change "$_marker"
             git add "$_marker"
             ;;
-        *) echo "construct_upgrade_target: unknown SPEC '${_spec}' (expected: working|failing|oom|ceiling|healthpark|codeonly|crollback)" >&2; return 1 ;;
+        *) echo "construct_upgrade_target: unknown SPEC '${_spec}' (expected: working|failing|failingbelow|oom|ceiling|healthpark|codeonly|crollback)" >&2; return 1 ;;
     esac
     git add migrations/
     # The synthetic upgrade-arc fixture migrations are exempted from the doc/db
@@ -703,6 +718,10 @@ construct_upgrade_target() {
             # for uniformity across specs; the oom arc's own script simply
             # never references them (it declares only BASE_SHA/B_FULL/B_BRANCH
             # as required, mirroring rollback-kill-arc.sh's own B-only shape).
+            ;;
+        failingbelow)
+            # Single-phase (A→B only): the rollback is the terminal. C stays
+            # identical to B (unused).
             ;;
         ceiling)
             # No "fixed" phase for the ceiling arc either: single-phase
@@ -807,7 +826,7 @@ delete_throwaway_branches() {
     local _run_id="${2:-${RUN_ID:-}}"
 
     if [ -z "$_spec" ]; then
-        echo "delete_throwaway_branches: SPEC required (working|failing|oom|ceiling|healthpark|codeonly|crollback) — skipping" >&2
+        echo "delete_throwaway_branches: SPEC required (working|failing|failingbelow|oom|ceiling|healthpark|codeonly|crollback) — skipping" >&2
         return 0
     fi
     if [ -z "$_run_id" ]; then

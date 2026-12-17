@@ -43,35 +43,6 @@ pattern=r'run_accepting_rollback_control_exit\s+VM_EXEC\s+bash\s+-c\s+"[^"\n]*\.
 raise SystemExit(0 if re.search(pattern, text) else 1)
 PY
 }
-assert_arc_resolves_candidate_floor() {
-  local file=$1 assertion=$2
-  python3 - "$file" "$assertion" <<'PY'
-import re, sys
-text=open(sys.argv[1]).read()
-checks = [
-    r'source "\$LIB_DIR/schema-floor-assertions\.sh"',
-    r'ROLLBACK_DAEMON_FLOOR=\$\(resolve_candidate_daemon_floor "\$B_FULL"\)',
-    r'WHERE version\s*=\s*\$HISTORICAL_FLOOR;',
-    re.escape(sys.argv[2]),
-]
-raise SystemExit(0 if all(re.search(pattern, text) for pattern in checks) else 1)
-PY
-}
-assert_shared_candidate_floor_resolver() {
-  local file=$1
-  python3 - "$file" <<'PY'
-import re, sys
-text=open(sys.argv[1]).read()
-checks = [
-    r'resolve_candidate_daemon_floor\(\)',
-    r'git show "\$candidate_commit:cli/internal/migrate/daemon_floor\.go"',
-    r'\$2 == "DaemonSchemaFloor"',
-    r'git ls-tree --name-only "\$candidate_commit" -- migrations/',
-]
-raise SystemExit(0 if all(re.search(pattern, text) for pattern in checks) else 1)
-PY
-}
-
 scenario=rollback-schema-floor-failure
 assert_lineage "$WORKFLOW" "$scenario" failing || die "$scenario is not routed to failing"
 ! assert_lineage "$WORKFLOW" "$scenario" working || die "$scenario incorrectly accepts working lineage"
@@ -103,20 +74,10 @@ trap 'rm -f "$old" "$old_arc" "$unguarded_arc"' EXIT
 sed 's/run_accepting_rollback_control_exit VM_EXEC/VM_EXEC/' "$FAILURE_ARC" > "$unguarded_arc"
 ! assert_floor_failure_retry_guard "$unguarded_arc" || die 'unguarded floor-failure retry mutation was not caught'
 
-# Retry ordering follows the floor compiled into the candidate recovery binary.
-assert_shared_candidate_floor_resolver "$SCHEMA_FLOOR_ASSERTIONS" || die 'shared candidate daemon floor resolver is incomplete'
-CANDIDATE_FLOOR=$(resolve_candidate_daemon_floor HEAD)
-[[ "$CANDIDATE_FLOOR" =~ ^[0-9]{14}$ ]] || die 'candidate DaemonSchemaFloor did not resolve to a migration version'
-assert_arc_resolves_candidate_floor "$FAILURE_ARC" 'assert_schema_floor_retry_order "$LOG" "$ROLLBACK_DAEMON_FLOOR"' || die 'floor-failure arc does not separate historical migration from candidate daemon floor'
-stale_floor_arc=$(mktemp)
-trap 'rm -f "$old" "$old_arc" "$unguarded_arc" "$stale_floor_arc"' EXIT
-sed 's/assert_schema_floor_retry_order "$LOG" "$ROLLBACK_DAEMON_FLOOR"/assert_schema_floor_retry_order "$LOG" "$HISTORICAL_FLOOR"/' "$FAILURE_ARC" > "$stale_floor_arc"
-! assert_arc_resolves_candidate_floor "$stale_floor_arc" 'assert_schema_floor_retry_order "$LOG" "$ROLLBACK_DAEMON_FLOOR"' || die 'stale historical-floor ordering mutation was not caught'
-
 # Execute the exact helpers the failure arc uses. This is deliberately stronger
 # than bash -n or grep-only source inspection: it catches set -e control-flow
 # mistakes and validates the stable product progress contract end to end.
-FLOOR_LINE=$(schema_floor_progress_line 20260907120000)
+CHECK_LINE=$(rollback_migration_set_check_line)
 
 continued=no
 run_accepting_rollback_control_exit bash -c 'exit 75'
@@ -125,17 +86,17 @@ continued=yes
 [ "$ROLLBACK_CONTROL_EXIT_RC" = 75 ] || die 'rollback exit helper did not preserve observed exit 75'
 run_accepting_rollback_control_exit bash -c 'exit 0' || die 'success exit 0 was rejected'
 ! run_accepting_rollback_control_exit bash -c 'exit 74' || die 'unexpected exit 74 was accepted'
-assert_schema_floor_retry_order "Restoring database
-$FLOOR_LINE
+assert_rollback_retry_order "Restoring database
+$CHECK_LINE
 Starting services for the previous version ... ok
-Restoring ./sb from ./sb.old ... ok" 20260907120000 || die 'retry stable progress order was rejected'
-! assert_schema_floor_retry_order "$FLOOR_LINE
+Restoring ./sb from ./sb.old ... ok" || die 'retry stable progress order was rejected'
+! assert_rollback_retry_order "$CHECK_LINE
 Restoring database
 Starting services for the previous version ... ok
-Restoring ./sb from ./sb.old ... ok" 20260907120000 >/dev/null 2>&1 || die 'retry order fails open'
-! assert_schema_floor_retry_order "Restoring database
-$FLOOR_LINE
+Restoring ./sb from ./sb.old ... ok" >/dev/null 2>&1 || die 'retry order fails open'
+! assert_rollback_retry_order "Restoring database
+$CHECK_LINE
 Restoring ./sb from ./sb.old ... ok
-Starting services for the previous version ... ok" 20260907120000 >/dev/null 2>&1 || die 'retry source-binary/service order fails open'
+Starting services for the previous version ... ok" >/dev/null 2>&1 || die 'retry source-binary/service order fails open'
 
 echo 'PASS: rc.10 schema-floor family predicates and executable progress/exit-control paths are correct'

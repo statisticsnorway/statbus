@@ -1,34 +1,22 @@
 #!/bin/bash
 
-resolve_candidate_daemon_floor() {
-  local candidate_commit=$1 daemon_floor floor_migration
-  daemon_floor=$(git show "$candidate_commit:cli/internal/migrate/daemon_floor.go" | awk '
-    $1 == "const" && $2 == "DaemonSchemaFloor" && $3 == "int64" && $4 == "=" { print $5 }
-  ')
-  [[ "$daemon_floor" =~ ^[0-9]{14}$ ]] || {
-    echo "✗ could not resolve candidate DaemonSchemaFloor" >&2
-    return 1
-  }
-  floor_migration=$(git ls-tree --name-only "$candidate_commit" -- migrations/ | grep "^migrations/${daemon_floor}_.*\.up\.sql$" || true)
-  [ "$(printf '%s\n' "$floor_migration" | grep -c .)" = 1 ] || {
-    echo "✗ candidate DaemonSchemaFloor does not identify exactly one up migration" >&2
-    return 1
-  }
-  printf '%s\n' "$daemon_floor"
+# rollback_migration_set_check_line is the progress line the rollback writes
+# when the restored db.migration equals the source's migration set (k7ajs4):
+# the rollback runs no migration, it checks the restored ledger instead.
+rollback_migration_set_check_line() {
+  printf 'Checking the restored db.migration ... ok'
 }
 
-schema_floor_progress_line() {
-  printf 'Re-applying rollback daemon schema floor through db.migration: %s' "$1"
-}
-
-assert_schema_floor_retry_order() {
-  local log=$1 floor=$2
-  local floor_line source_binary_line
-  floor_line=$(schema_floor_progress_line "$floor")
+# assert_rollback_retry_order LOG: database restore, then the migration set
+# check, then the source services, then the source binary published last.
+assert_rollback_retry_order() {
+  local log=$1
+  local check_line source_binary_line
+  check_line=$(rollback_migration_set_check_line)
   source_binary_line='Restoring ./sb from ./sb.old ... ok'
-  printf '%s' "$log" | awk -v a='Restoring database' -v b="$floor_line" -v c='Starting services' -v d="$source_binary_line" \
+  printf '%s' "$log" | awk -v a='Restoring database' -v b="$check_line" -v c='Starting services' -v d="$source_binary_line" \
     'index($0,a){w=NR} index($0,b){x=NR} index($0,c){y=NR} index($0,d){z=NR} END{exit !(w&&x&&y&&z&&w<x&&x<y&&y<z)}' || {
-    echo '✗ retry log order is not database restore < floor replay < service start < source binary restore' >&2
+    echo '✗ retry log order is not database restore < migration set check < service start < source binary restore' >&2
     return 1
   }
 }

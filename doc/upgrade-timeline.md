@@ -971,10 +971,19 @@ STATBUS-040/-041.)
 - [`doc/upgrades.md`](upgrades.md) — operator runbook: troubleshooting, log locations, manual triggers.
 ### Rollback schema-floor and cleanup phases
 
-`rollback-schema-floor-failed` retains the target tree, target binary, snapshot
-identity, maintenance barrier, and SQL read-only barrier. Automatic service
-starts hold alive-idle; `./sb install` deliberately re-restores the snapshot and
-retries the ordinary daemon-floor migration.
+A rollback runs no migration. An upgrade V14 -> V18 has two ways out, forward
+to V18 or back to V14, and nothing of V18 runs on the way back (k7ajs4). After
+the snapshot restore and the database-only start, the rollback checks that the
+restored `db.migration` equals the migration set in the source commit's
+`migrations/` (`Checking the restored db.migration ... ok`). The snapshot is
+V14's database, so they are equal by construction.
+
+`rollback-schema-floor-failed` (named for the retired floor replay) is the hold
+when they differ: the progress log names every version recorded but not in the
+source and every source version not recorded (`ROLLBACK_MIGRATION_SET_MISMATCH`).
+It retains the target tree, target binary, snapshot identity, maintenance
+barrier, and SQL read-only barrier. Automatic service starts hold alive-idle;
+`./sb install` deliberately re-restores the snapshot and checks again.
 
 `rollback-clients-live` retains the same recovery assets and barriers when the
 database-only rollback start observes `app`, `worker`, or `rest` alive. It records

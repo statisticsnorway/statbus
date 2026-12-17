@@ -1,7 +1,10 @@
 #!/bin/bash
 # Arc: rollback-schema-floor-failure (STATBUS-354 Phase 7 Arc B)
-# The injected error exists only in rollback-time floor reapplication. Forward
-# migration remains genuine. A final V_fail enters built-in rollback.
+# The injected error exists only in the rollback's post-restore step, the check
+# that the restored db.migration equals the source's migration set (k7ajs4; it
+# replaced the floor replay and keeps the inject class rollback-floor-reapply
+# and the ROLLBACK_SCHEMA_FLOOR_FAILED hold). Forward migration remains genuine.
+# A final V_fail enters built-in rollback.
 #
 # BASE is the ordinary candidate base: this arc exercises the floor-reapply
 # FAILURE HANDLING. The column adoption from a pre-column release is covered by
@@ -29,11 +32,6 @@ UPGRADE_UNIT="statbus-upgrader@statbus.service"
 : "${B_BRANCH:?B_BRANCH required}"
 LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib"
 source "$LIB_DIR/schema-floor-assertions.sh"
-# The rollback runs B's binary before restoring the source tree, and that binary
-# uses the checked-in migrate.DaemonSchemaFloor constant. Resolve the same value
-# from B's commit object rather than conflating it with the historical migration
-# whose once-only ledger contract this arc also checks below.
-ROLLBACK_DAEMON_FLOOR=$(resolve_candidate_daemon_floor "$B_FULL")
 source "$LIB_DIR/vm-bootstrap.sh"
 source "$LIB_DIR/data-helpers.sh"
 source "$LIB_DIR/wedge-helpers.sh"
@@ -71,7 +69,8 @@ LOG_REL=$(row_field "COALESCE(log_relative_file_path,'')"); LOG=$(VM_EXEC bash -
 printf '%s' "$LOG" | grep -q ROLLBACK_SCHEMA_FLOOR_FAILED || { echo '✗ failure missing from progress log' >&2; exit 1; }
 for forbidden in 'Rollback to the previous version complete' 'rolled_back' 'Publishing source binary'; do ! printf '%s' "$LOG" | grep -q "$forbidden" || { echo "✗ forbidden success log: $forbidden" >&2; exit 1; }; done
 # Human-gated retry. Removing injection and running plain install must restore the
-# snapshot again before ordinary floor migration, finish, and publish A last.
+# snapshot again, find its db.migration equal to A's migration set, finish, and
+# publish A last.
 INSTALL_T0=$(VM_EXEC date +%s | tr -d ' \r\n')
 run_accepting_rollback_control_exit VM_EXEC bash -c "rm -f ~/.config/systemd/user/${UPGRADE_UNIT}.d/90-statbus-inject.conf; systemctl --user daemon-reload; cd ~/statbus && ./sb install" || {
   RC=$?
@@ -92,5 +91,5 @@ assert_fingerprint_matches "post-retry == post-A data" "$BASELINE_FP" baseline
 [ "$(VM_EXEC bash -c 'cd ~/statbus && git rev-parse HEAD')" = "$BASE_SHA" ] || { echo '✗ source tree not restored after retry' >&2; exit 1; }
 [ "$(VM_EXEC bash -c 'cd ~/statbus && ./sb --version 2>/dev/null | head -1')" = "$BASE_SB" ] || { echo '✗ source binary not published last' >&2; exit 1; }
 LOG=$(VM_EXEC bash -c "{ cat ~/statbus/tmp/logs/'$LOG_REL' 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/'$LOG_REL'; }")
-assert_schema_floor_retry_order "$LOG" "$ROLLBACK_DAEMON_FLOOR"
+assert_rollback_retry_order "$LOG"
 echo 'PASS: rollback floor failure held closed and plain install converged'
