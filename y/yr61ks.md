@@ -1,7 +1,7 @@
 ---
 id: yr61ks
 title: "Import review buttons: one style for Reject, Cancel and Approve"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["bonehound"]
@@ -9,13 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzt"
 created: 2026-12-17
 updated: 2026-12-17
-doing_since: "2026-12-17T17:31"
-stage: "review"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-17T17:34"
+done_at: "2026-12-17T17:45"
 ---
 
 ## Goal
@@ -45,3 +42,4 @@ check 2: Owner approved 2026-12-17 22:44 via hibiscus: "the action buttons are c
 - 2026-12-17T17:31 todo -> doing/active (take)
 - 2026-12-17T17:34 doing/active -> doing/review (review: bonehound ticked the last own check)
 - 2026-12-17T17:34 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-17T17:45 doing/review -> done (done); was doing_since: 2026-12-17T17:31; review_by: rabbit; review_since: 2026-12-17T17:34
