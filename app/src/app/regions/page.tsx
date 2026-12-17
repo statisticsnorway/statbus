@@ -10,6 +10,7 @@ import RegionTable from "./region-table";
 import useRegion from "./use-region";
 import TableFilters from "./region-table-filters";
 import { RegionsDownloadMenu } from "./regions-download-menu";
+import { RegionKindsExplained } from "./region-kinds";
 import { TopBarWidth } from "@/components/top-bar-width";
 
 export default function RegionPage() {
@@ -47,6 +48,8 @@ export default function RegionPage() {
           showCoordinates={showCoordinates}
           setShowCoordinates={setChosen}
         />
+        {/* What each region's kind means (5necw2), above the list that shows it. */}
+        <RegionKindsExplained />
         <div className="rounded-md border overflow-hidden">
           <RegionTable
             regions={data?.regions ?? []}

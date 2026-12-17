@@ -37,6 +37,8 @@ interface SelectFormFieldProps {
   value?: string | number | null;
   placeholder?: string;
   readonly?: boolean;
+  /** A line under the field while it holds no value, such as why a unit has no region (5necw2). */
+  noteWhenEmpty?: string | null;
 }
 
 export function SelectFormField({
@@ -46,6 +48,7 @@ export function SelectFormField({
   value,
   placeholder = "Select an option...",
   readonly,
+  noteWhenEmpty,
 }: SelectFormFieldProps) {
   const [open, setOpen] = useState(false);
   const [selectedValue, setSelectedValue] = useState(value ?? "");
@@ -126,6 +129,11 @@ export function SelectFormField({
           </Command>
         </PopoverContent>
       </Popover>
+      {noteWhenEmpty && selectedValue === "" && (
+        <p className="text-xs text-gray-500" data-select-note={name}>
+          {noteWhenEmpty}
+        </p>
+      )}
     </div>
   );
 }

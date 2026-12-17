@@ -10,15 +10,16 @@ DECLARE
     v_source TEXT;
 BEGIN
     -- Build source query based on operation. An UPDATE reaches the units only through a region
-    -- whose path or kind changed: units carry the region's path and code (code is generated from
-    -- path), and none of it on an unknown region (public.region_kind), not its name or centre.
-    -- region_used reads the current name from public.region.
+    -- whose path changed: units carry the region's path and code (code is generated from path),
+    -- not its name or centre. A kind never reaches a unit: no location names a region of kind
+    -- missing (admin.location_region_is_not_missing). region_used reads the current name from
+    -- public.region.
     CASE TG_OP
         WHEN 'INSERT' THEN v_source := 'SELECT * FROM new_rows';
         WHEN 'DELETE' THEN v_source := 'SELECT * FROM old_rows';
         WHEN 'UPDATE' THEN
             v_source := 'SELECT o.* FROM old_rows AS o JOIN new_rows AS n ON n.id = o.id'
-                     || ' WHERE n.path OPERATOR(public.<>) o.path OR n.kind <> o.kind';
+                     || ' WHERE n.path OPERATOR(public.<>) o.path';
         ELSE RAISE EXCEPTION 'log_region_change: unsupported operation %', TG_OP;
     END CASE;
 

@@ -7,6 +7,7 @@ import { useStatisticalUnitHierarchy } from "@/components/statistical-unit-detai
 import Loading from "@/components/statistical-unit-details/loading";
 import UnitNotFound from "@/components/statistical-unit-details/unit-not-found";
 import { DisplayFormField } from "@/components/form/display-field";
+import { missingRegionNote, useMissingRegionCodes } from "@/app/regions/missing-region-codes";
 import { EditableField } from "@/components/form/editable-field";
 import { useClientReady } from "@/hooks/use-client-ready";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
@@ -35,6 +36,7 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
     "EnterpriseGeneralInfoForm:revalidateAfterShortName"
   );
   const isClient = useClientReady();
+  const noRegionNote = missingRegionNote(useMissingRegionCodes());
 
   if (!isClient) {
     return <Loading />;
@@ -149,14 +151,18 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
               label="Post Place"
               value={physicalLocation?.postplace}
             />
+            {/* A physical location without a region says so, naming the codes stored as no region (5necw2). */}
             <DisplayFormField
               name="region_id"
               label="Region"
               value={
                 physicalLocation?.region
                   ? `${physicalLocation.region.code} ${physicalLocation.region.name}`
-                  : null
+                  : physicalLocation
+                    ? "No region"
+                    : null
               }
+              note={physicalLocation && !physicalLocation.region ? noRegionNote : null}
             />
             <DisplayFormField
               name="country_id"

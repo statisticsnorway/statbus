@@ -80,7 +80,7 @@ BEGIN
             v_kind := btrim(new_jsonb->>'kind')::public.region_kind;
         ELSE
             fields_with_error := fields_with_error || jsonb_build_object('kind',
-                format('Kind %s is not one of place, no_place, unknown', btrim(new_jsonb->>'kind')));
+                format('Kind %s is not one of regular, auxiliary, missing', btrim(new_jsonb->>'kind')));
         END IF;
     END IF;
 
@@ -107,7 +107,7 @@ BEGIN
                 WHEN v_moves_centre THEN NULL
                 ELSE v_existing.altitude
             END,
-            COALESCE(v_kind, v_existing.kind, 'place'),
+            COALESCE(v_kind, v_existing.kind, 'regular'),
             v_version_id
         )
         ON CONFLICT (version_id, path)

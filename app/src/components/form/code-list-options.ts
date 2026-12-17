@@ -26,14 +26,16 @@ export interface CodeListRow {
  * (region "Europe" above "Denmark") stays a choice.
  *
  * An optional field's list starts with None, whose empty value stores no
- * value (STATBUS-610), the same as an empty cell in an import.
+ * value (STATBUS-610), the same as an empty cell in an import; `noneLabel`
+ * names it for the list (region: "No region", 5necw2).
  */
 export function codeListOptions(
   rows: readonly CodeListRow[],
   {
     optional = false,
     showCode = true,
-  }: { optional?: boolean; showCode?: boolean } = {}
+    noneLabel = "None",
+  }: { optional?: boolean; showCode?: boolean; noneLabel?: string } = {}
 ): CodeListOption[] {
   const ordered = rows.some((row) => row.path)
     ? [...rows].sort((a, b) => comparePaths(a.path ?? "", b.path ?? ""))
@@ -55,7 +57,7 @@ export function codeListOptions(
       };
     });
   return optional
-    ? [{ value: "", label: "None", disabled: false }, ...options]
+    ? [{ value: "", label: noneLabel, disabled: false }, ...options]
     : options;
 }
 

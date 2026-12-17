@@ -17314,7 +17314,7 @@ export type Database = {
           | "establishments_above_legal_unit"
           | "legal_unit_above_establishments"
           | "secondary_activity_equals_primary",
-      region_kind: "place" | "no_place" | "unknown",
+      region_kind: "regular" | "auxiliary" | "missing",
       release_builds_status_type: "building" | "ready" | "failed",
       release_status_type: "commit" | "prerelease" | "release",
       reset_scope: "units" | "getting-started" | "customisation",
@@ -17591,7 +17591,7 @@ export const Constants = {
         "legal_unit_above_establishments",
         "secondary_activity_equals_primary"
       ],
-      region_kind: ["place", "no_place", "unknown"],
+      region_kind: ["regular", "auxiliary", "missing"],
       release_builds_status_type: ["building", "ready", "failed"],
       release_status_type: ["commit", "prerelease", "release"],
       reset_scope: ["units", "getting-started", "customisation"],

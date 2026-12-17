@@ -298,12 +298,13 @@ export default function UploadRegionsPage() {
                 </li>
                 {/* public.region_kind (5necw2). */}
                 <li>
-                  <code>kind</code>: what the code is. <code>place</code>{" "}
-                  for an area on the map, <code>no_place</code> for a code
-                  that is not one (airspace, continental shelf, abroad), and{" "}
-                  <code>unknown</code> for a &apos;not stated&apos; code; a
-                  unit on it counts as missing a region. Optional; a region
-                  without one is a place.
+                  <code>kind</code>: what the code is to a unit.{" "}
+                  <code>regular</code> for a region of the country,{" "}
+                  <code>auxiliary</code> for a real code outside any region
+                  (continental shelf, sea areas, air space, abroad), and{" "}
+                  <code>missing</code> for the code that means no region
+                  (such as 99 Uoppgitt), which the import stores as no
+                  region. Optional; a region without one is regular.
                 </li>
               </>
             )}

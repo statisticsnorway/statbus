@@ -1,0 +1,68 @@
+import Papa from "papaparse";
+
+/**
+ * The kinds a region code can be (public.region_kind, 5necw2), in the order the Regions page
+ * explains them: regular, a region of the country; auxiliary, a real code outside any region
+ * (continental shelf, sea areas, air space, abroad); missing, the list's marker for no region,
+ * which the import stores as no region.
+ */
+export const REGION_KINDS = ["regular", "auxiliary", "missing"] as const;
+export type RegionKind = (typeof REGION_KINDS)[number];
+
+/** The rows below the regions that also offer the kinds, for regions a person adds. */
+const ADDED_ROWS = 1000;
+
+/**
+ * The regions download (public.region_upload as CSV) as an Excel workbook of one sheet,
+ * "Regions". Every cell is text, so codes such as 03 keep their leading zero when the file comes
+ * back. The kind column offers the three kinds as a dropdown, refusing another word, as the
+ * upload does (admin.region_upload_upsert); an empty cell keeps the stored kind.
+ */
+export async function buildRegionsWorkbook(csv: string) {
+  const { default: ExcelJS } = await import("@protobi/exceljs");
+  const rows = (
+    Papa.parse(csv.replace(/^\uFEFF/, ""), {
+      header: false,
+      skipEmptyLines: true,
+    }).data as string[][]
+  ).map((row) => row.map((cell) => String(cell)));
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Regions");
+  for (const row of rows)
+    sheet.addRow(row.map((cell) => (cell === "" ? null : cell)));
+  const header = rows[0] ?? [];
+  header.forEach((_, index) => {
+    sheet.getColumn(index + 1).numFmt = "@";
+  });
+
+  const kindColumn = header.indexOf("kind") + 1;
+  if (kindColumn > 0) {
+    const letter = sheet.getColumn(kindColumn).letter;
+    const lastRow = rows.length + ADDED_ROWS;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (sheet as any).dataValidations.add(`${letter}2:${letter}${lastRow}`, {
+      type: "list",
+      allowBlank: true,
+      formulae: [`"${REGION_KINDS.join(",")}"`],
+      showInputMessage: true,
+      promptTitle: "Kind",
+      prompt:
+        "regular: a region of the country. auxiliary: a real code outside any region. missing: the code for no region.",
+      showErrorMessage: true,
+      errorStyle: "stop",
+      errorTitle: "Not a kind",
+      error: `The kind is one of ${REGION_KINDS.join(", ")}, or empty to keep the stored kind.`,
+    });
+    sheet.getColumn(kindColumn).width = 12;
+  }
+  return workbook;
+}
+
+/** The regions download as an .xlsx file's bytes. */
+export async function regionsExcelBlob(csv: string): Promise<Blob> {
+  const workbook = await buildRegionsWorkbook(csv);
+  const bytes = await workbook.xlsx.writeBuffer();
+  return new Blob([bytes], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+}

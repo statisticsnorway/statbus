@@ -24,6 +24,7 @@ import { SelectFormField } from "@/components/form/select-form-field";
 import { useDetailsPageData } from "@/atoms/edits";
 import { countryOptions } from "@/components/form/country-options";
 import { codeListOptions } from "@/components/form/code-list-options";
+import { missingRegionNote, useMissingRegionCodes } from "@/app/regions/missing-region-codes";
 import { useSWRConfig } from "swr";
 import { EditableImageFieldWithMetadata } from "@/components/form/editable-image-field-with-metadata";
 import { useClientReady } from "@/hooks/use-client-ready";
@@ -47,6 +48,8 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
   );
   const { externalIdentTypes } = useBaseData();
   const { regions, countries, domesticCountryId } = useDetailsPageData();
+  // The codes stored as no region (public.region_kind missing, 5necw2): not a choice, named under an empty Region.
+  const noRegionNote = missingRegionNote(useMissingRegionCodes());
 
   const qualityMarks = useUnitQualityMarks(id, "legal_unit");
   const { data, isLoading, revalidate, error } = useStatisticalUnitDetails(
@@ -83,7 +86,10 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
     (loc) => loc.type === "physical"
   );
 
-  const regionOptions = codeListOptions(regions, { optional: true });
+  const regionOptions = codeListOptions(
+    regions.filter((region) => region.kind !== "missing"),
+    { optional: true, noneLabel: "No region" }
+  );
   const countriesOptions = countryOptions(countries, domesticCountryId);
 
   return (
@@ -205,6 +211,7 @@ export default function GeneralInfoForm({ id }: { readonly id: string }) {
                 value={valueOf("region_id", physicalLocation?.region?.id)}
                 options={regionOptions}
                 placeholder="Select a region"
+                noteWhenEmpty={noRegionNote}
               />
               <SelectFormField
                 name="country_id"

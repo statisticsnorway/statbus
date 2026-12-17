@@ -19,114 +19,114 @@
                                              Disabled: true
                                              ->  Nested Loop Left Join
                                                    Disabled: true
-                                                   ->  Hash Left Join
-                                                         Hash Cond: (pol.country_id = poc.id)
+                                                   ->  Nested Loop Left Join
+                                                         Disabled: true
                                                          ->  Hash Left Join
-                                                               Hash Cond: (lu.status_id = st.id)
+                                                               Hash Cond: (phl.region_id = phr.id)
                                                                ->  Hash Left Join
-                                                                     Hash Cond: (pol.region_id = por.id)
+                                                                     Hash Cond: (phl.country_id = phc.id)
                                                                      ->  Nested Loop Left Join
                                                                            Disabled: true
                                                                            ->  Hash Left Join
-                                                                                 Hash Cond: (phl.country_id = phc.id)
+                                                                                 Hash Cond: (lu.status_id = st.id)
                                                                                  ->  Hash Left Join
-                                                                                       Hash Cond: (phl.region_id = phr.id)
+                                                                                       Hash Cond: (sa.category_id = sac.id)
                                                                                        ->  Nested Loop Left Join
                                                                                              Disabled: true
-                                                                                             ->  Hash Left Join
-                                                                                                   Hash Cond: (sa.category_id = sac.id)
-                                                                                                   ->  Nested Loop Left Join
-                                                                                                         Disabled: true
-                                                                                                         ->  Hash Left Join
-                                                                                                               Hash Cond: (lu.unit_size_id = us.id)
-                                                                                                               ->  Hash Left Join
-                                                                                                                     Hash Cond: (pa.category_id = pac.id)
-                                                                                                                     ->  Nested Loop Left Join
-                                                                                                                           Disabled: true
-                                                                                                                           ->  Hash Left Join
-                                                                                                                                 Hash Cond: (lu.sector_id = s.id)
-                                                                                                                                 ->  Hash Left Join
-                                                                                                                                       Hash Cond: ((t.unit_id = lu_stats.unit_id) AND (t.valid_from = lu_stats.valid_from))
-                                                                                                                                       ->  Hash Left Join
-                                                                                                                                             Hash Cond: (lu.legal_form_id = lf.id)
-                                                                                                                                             ->  Nested Loop
-                                                                                                                                                   Disabled: true
-                                                                                                                                                   ->  Seq Scan on timesegments t
-                                                                                                                                                         Filter: (unit_type = 'legal_unit'::statistical_unit_type)
-                                                                                                                                                   ->  Memoize
-                                                                                                                                                         Cache Key: t.unit_id, t.valid_from, t.valid_until
-                                                                                                                                                         Cache Mode: binary
-                                                                                                                                                         ->  Subquery Scan on lu
-                                                                                                                                                               ->  Limit
-                                                                                                                                                                     ->  Sort
-                                                                                                                                                                           Sort Key: lu_1.valid_from DESC
-                                                                                                                                                                           ->  Seq Scan on legal_unit lu_1
-                                                                                                                                                                                 Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until) AND (id = t.unit_id))
-                                                                                                                                             ->  Hash
-                                                                                                                                                   ->  Seq Scan on legal_form lf
-                                                                                                                                       ->  Hash
-                                                                                                                                             ->  Subquery Scan on lu_stats
-                                                                                                                                                   ->  GroupAggregate
-                                                                                                                                                         Group Key: t_1.unit_id, t_1.valid_from
-                                                                                                                                                         ->  Sort
-                                                                                                                                                               Sort Key: t_1.unit_id, t_1.valid_from
-                                                                                                                                                               ->  Hash Join
-                                                                                                                                                                     Hash Cond: (sfu.stat_definition_id = sd.id)
-                                                                                                                                                                     ->  Hash Join
-                                                                                                                                                                           Hash Cond: (t_1.unit_id = sfu.legal_unit_id)
-                                                                                                                                                                           Join Filter: ((t_1.valid_from < sfu.valid_until) AND (sfu.valid_from < t_1.valid_until))
-                                                                                                                                                                           ->  Seq Scan on timesegments t_1
-                                                                                                                                                                                 Filter: (unit_type = 'legal_unit'::statistical_unit_type)
-                                                                                                                                                                           ->  Hash
-                                                                                                                                                                                 ->  Seq Scan on stat_for_unit sfu
-                                                                                                                                                                     ->  Hash
-                                                                                                                                                                           ->  Seq Scan on stat_definition sd
-                                                                                                                                 ->  Hash
-                                                                                                                                       ->  Seq Scan on sector s
-                                                                                                                           ->  Memoize
-                                                                                                                                 Cache Key: lu.id, t.valid_from, t.valid_until
-                                                                                                                                 Cache Mode: binary
-                                                                                                                                 ->  Subquery Scan on pa
-                                                                                                                                       ->  Limit
-                                                                                                                                             ->  Sort
-                                                                                                                                                   Sort Key: a.id DESC
-                                                                                                                                                   ->  Index Scan using ix_activity_legal_unit_id_valid_range on activity a
-                                                                                                                                                         Index Cond: (legal_unit_id = lu.id)
-                                                                                                                                                         Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until) AND (type = 'primary'::activity_type))
-                                                                                                                     ->  Hash
-                                                                                                                           ->  Seq Scan on activity_category pac
-                                                                                                               ->  Hash
-                                                                                                                     ->  Seq Scan on unit_size us
-                                                                                                         ->  Memoize
-                                                                                                               Cache Key: lu.id, t.valid_from, t.valid_until
-                                                                                                               Cache Mode: binary
-                                                                                                               ->  Subquery Scan on sa
-                                                                                                                     ->  Limit
-                                                                                                                           ->  Sort
-                                                                                                                                 Sort Key: a_1.id DESC
-                                                                                                                                 ->  Index Scan using ix_activity_legal_unit_id_valid_range on activity a_1
-                                                                                                                                       Index Cond: (legal_unit_id = lu.id)
-                                                                                                                                       Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until) AND (type = 'secondary'::activity_type))
+                                                                                             ->  Hash Right Join
+                                                                                                   Hash Cond: (pac.id = pa.category_id)
+                                                                                                   ->  Index Scan using activity_category_pkey on activity_category pac
                                                                                                    ->  Hash
-                                                                                                         ->  Seq Scan on activity_category sac
+                                                                                                         ->  Nested Loop Left Join
+                                                                                                               Disabled: true
+                                                                                                               ->  Hash Left Join
+                                                                                                                     Hash Cond: (lu.legal_form_id = lf.id)
+                                                                                                                     ->  Hash Left Join
+                                                                                                                           Hash Cond: (lu.sector_id = s.id)
+                                                                                                                           ->  Hash Left Join
+                                                                                                                                 Hash Cond: (lu.unit_size_id = us.id)
+                                                                                                                                 ->  Nested Loop
+                                                                                                                                       Disabled: true
+                                                                                                                                       ->  Hash Left Join
+                                                                                                                                             Hash Cond: ((t.unit_id = lu_stats.unit_id) AND (t.valid_from = lu_stats.valid_from))
+                                                                                                                                             ->  Seq Scan on timesegments t
+                                                                                                                                                   Filter: (unit_type = 'legal_unit'::statistical_unit_type)
+                                                                                                                                             ->  Hash
+                                                                                                                                                   ->  Subquery Scan on lu_stats
+                                                                                                                                                         ->  GroupAggregate
+                                                                                                                                                               Group Key: t_1.unit_id, t_1.valid_from
+                                                                                                                                                               ->  Sort
+                                                                                                                                                                     Sort Key: t_1.unit_id, t_1.valid_from
+                                                                                                                                                                     ->  Hash Join
+                                                                                                                                                                           Hash Cond: (sfu.stat_definition_id = sd.id)
+                                                                                                                                                                           ->  Hash Join
+                                                                                                                                                                                 Hash Cond: (t_1.unit_id = sfu.legal_unit_id)
+                                                                                                                                                                                 Join Filter: ((t_1.valid_from < sfu.valid_until) AND (sfu.valid_from < t_1.valid_until))
+                                                                                                                                                                                 ->  Seq Scan on timesegments t_1
+                                                                                                                                                                                       Filter: (unit_type = 'legal_unit'::statistical_unit_type)
+                                                                                                                                                                                 ->  Hash
+                                                                                                                                                                                       ->  Seq Scan on stat_for_unit sfu
+                                                                                                                                                                           ->  Hash
+                                                                                                                                                                                 ->  Seq Scan on stat_definition sd
+                                                                                                                                       ->  Memoize
+                                                                                                                                             Cache Key: t.unit_id, t.valid_from, t.valid_until
+                                                                                                                                             Cache Mode: binary
+                                                                                                                                             ->  Subquery Scan on lu
+                                                                                                                                                   ->  Limit
+                                                                                                                                                         ->  Sort
+                                                                                                                                                               Sort Key: lu_1.valid_from DESC
+                                                                                                                                                               ->  Seq Scan on legal_unit lu_1
+                                                                                                                                                                     Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until) AND (id = t.unit_id))
+                                                                                                                                 ->  Hash
+                                                                                                                                       ->  Seq Scan on unit_size us
+                                                                                                                           ->  Hash
+                                                                                                                                 ->  Seq Scan on sector s
+                                                                                                                     ->  Hash
+                                                                                                                           ->  Seq Scan on legal_form lf
+                                                                                                               ->  Memoize
+                                                                                                                     Cache Key: lu.id, t.valid_from, t.valid_until
+                                                                                                                     Cache Mode: binary
+                                                                                                                     ->  Subquery Scan on pa
+                                                                                                                           ->  Limit
+                                                                                                                                 ->  Sort
+                                                                                                                                       Sort Key: a.id DESC
+                                                                                                                                       ->  Seq Scan on activity a
+                                                                                                                                             Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until) AND (legal_unit_id = lu.id) AND (type = 'primary'::activity_type))
                                                                                              ->  Memoize
                                                                                                    Cache Key: lu.id, t.valid_from, t.valid_until
                                                                                                    Cache Mode: binary
-                                                                                                   ->  Subquery Scan on phl
+                                                                                                   ->  Subquery Scan on sa
                                                                                                          ->  Limit
                                                                                                                ->  Sort
-                                                                                                                     Sort Key: l.id DESC
-                                                                                                                     ->  Index Scan using location_type_establishment_id_valid on location l
-                                                                                                                           Index Cond: ((type = 'physical'::location_type) AND (legal_unit_id = lu.id))
-                                                                                                                           Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until))
+                                                                                                                     Sort Key: a_1.id DESC
+                                                                                                                     ->  Seq Scan on activity a_1
+                                                                                                                           Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until) AND (legal_unit_id = lu.id) AND (type = 'secondary'::activity_type))
                                                                                        ->  Hash
-                                                                                             ->  Seq Scan on region phr
-                                                                                                   Filter: (kind <> 'unknown'::region_kind)
+                                                                                             ->  Index Scan using activity_category_pkey on activity_category sac
                                                                                  ->  Hash
-                                                                                       ->  Seq Scan on country phc
+                                                                                       ->  Seq Scan on status st
                                                                            ->  Memoize
                                                                                  Cache Key: lu.id, t.valid_from, t.valid_until
                                                                                  Cache Mode: binary
+                                                                                 ->  Subquery Scan on phl
+                                                                                       ->  Limit
+                                                                                             ->  Sort
+                                                                                                   Sort Key: l.id DESC
+                                                                                                   ->  Index Scan using location_type_establishment_id_valid on location l
+                                                                                                         Index Cond: ((type = 'physical'::location_type) AND (legal_unit_id = lu.id))
+                                                                                                         Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until))
+                                                                     ->  Hash
+                                                                           ->  Seq Scan on country phc
+                                                               ->  Hash
+                                                                     ->  Seq Scan on region phr
+                                                         ->  Hash Right Join
+                                                               Hash Cond: (poc.id = pol.country_id)
+                                                               ->  Seq Scan on country poc
+                                                               ->  Hash
+                                                                     ->  Hash Right Join
+                                                                           Hash Cond: (por.id = pol.region_id)
+                                                                           ->  Seq Scan on region por
+                                                                           ->  Hash
                                                                                  ->  Subquery Scan on pol
                                                                                        ->  Limit
                                                                                              ->  Sort
@@ -134,12 +134,6 @@
                                                                                                    ->  Index Scan using location_type_establishment_id_valid on location l_1
                                                                                                          Index Cond: ((type = 'postal'::location_type) AND (legal_unit_id = lu.id))
                                                                                                          Filter: ((t.valid_from < valid_until) AND (valid_from < t.valid_until))
-                                                                     ->  Hash
-                                                                           ->  Seq Scan on region por
-                                                               ->  Hash
-                                                                     ->  Seq Scan on status st
-                                                         ->  Hash
-                                                               ->  Seq Scan on country poc
                                                    ->  Memoize
                                                          Cache Key: lu.id, t.valid_from, t.valid_until
                                                          Cache Mode: binary
@@ -187,12 +181,12 @@
                                        ->  Sort
                                              Sort Key: t_2.unit_id, t_2.valid_from, tes.establishment_id
                                              ->  Hash Join
-                                                   Hash Cond: (t_2.unit_id = tes.legal_unit_id)
+                                                   Hash Cond: (tes.legal_unit_id = t_2.unit_id)
                                                    Join Filter: ((t_2.valid_from < tes.valid_until) AND (tes.valid_from < t_2.valid_until))
-                                                   ->  Seq Scan on timesegments t_2
-                                                         Filter: (unit_type = 'legal_unit'::statistical_unit_type)
+                                                   ->  Seq Scan on timeline_establishment tes
                                                    ->  Hash
-                                                         ->  Seq Scan on timeline_establishment tes
+                                                         ->  Seq Scan on timesegments t_2
+                                                               Filter: (unit_type = 'legal_unit'::statistical_unit_type)
          ->  Aggregate
                ->  Sort
                      Sort Key: (unnest(COALESCE(ds.ids, '{}'::integer[])))
@@ -202,5 +196,5 @@
                            ->  ProjectSet
                                  ->  Result
                                        One-Time Filter: (st.used_for_counting AND (GREATEST(lu.valid_from, lu.birth_date) <= t.valid_from) AND (t.valid_until <= LEAST(lu.valid_until, lu.death_date)))
-(202 rows)
+(196 rows)
 

@@ -157,14 +157,14 @@ describe("previewRegionUpload", () => {
   });
 
   it("reads a kind column: a changed kind is a change, an empty one keeps the stored kind, another word is an error", () => {
-    // 5necw2: the file says what each code is (public.region_kind); a new region without a kind is a place.
+    // 5necw2: the file says what each code is (public.region_kind); a new region without a kind is regular.
     const p = previewRegionUpload(
       ["path", "name", "kind"],
       rows(
         ["03", "Oslo", ""],
-        ["11.01", "", "no_place"],
-        ["99", "Uoppgitt", "unknown"],
-        ["98", "Sea", "sea"]
+        ["11.01", "", "auxiliary"],
+        ["99", "Uoppgitt", "missing"],
+        ["98", "Sea", "place"]
       ),
       stored
     );
@@ -176,11 +176,11 @@ describe("previewRegionUpload", () => {
     }).toEqual({
       added: ["99"],
       kindChanged: [
-        ["11.01", "no_place"],
-        ["99", "unknown"],
+        ["11.01", "auxiliary"],
+        ["99", "missing"],
       ],
       unchanged: 1,
-      errors: [{ line: 5, message: "98: kind sea is not one of place, no_place, unknown" }],
+      errors: [{ line: 5, message: "98: kind place is not one of regular, auxiliary, missing" }],
     });
   });
 });

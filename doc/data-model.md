@@ -160,7 +160,7 @@ Enumerated types used across the schema, with their possible values.
 - **`public.power_group_root_status`**: `single`, `cycle`, `multi`
 - **`public.quality_check_kind`**: `row`, `relation`
 - **`public.quality_rule`**: `missing_region`, `missing_activity_category`, `missing_physical_location`, `establishment_activity_differs`, `establishments_above_legal_unit`, `legal_unit_above_establishments`, `secondary_activity_equals_primary`
-- **`public.region_kind`**: `place`, `no_place`, `unknown`
+- **`public.region_kind`**: `regular`, `auxiliary`, `missing`
 - **`public.release_builds_status_type`**: `building`, `ready`, `failed`
 - **`public.release_status_type`**: `commit`, `prerelease`, `release`
 - **`public.reset_scope`**: `units`, `getting-started`, `customisation`

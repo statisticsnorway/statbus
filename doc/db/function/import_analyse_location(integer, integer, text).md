@@ -73,13 +73,13 @@ BEGIN
     -- both physical_country_id and postal_country_id (legacy of the unified UPDATE), so
     -- defaulting must reference each column's OWN address-present condition independently.
     v_physical_country_id_expr := format($$
-        CASE WHEN l.resolved_physical_country_id IS NULL AND l.resolved_physical_region_id IS NOT NULL
+        CASE WHEN l.resolved_physical_country_id IS NULL AND (l.resolved_physical_region_id IS NOT NULL OR l.physical_region_missing)
              THEN %1$L::INTEGER
              ELSE l.resolved_physical_country_id
         END
     $$, v_default_country_id);
     v_postal_country_id_expr := format($$
-        CASE WHEN l.resolved_postal_country_id IS NULL AND l.resolved_postal_region_id IS NOT NULL
+        CASE WHEN l.resolved_postal_country_id IS NULL AND (l.resolved_postal_region_id IS NOT NULL OR l.postal_region_missing)
              THEN %1$L::INTEGER
              ELSE l.resolved_postal_country_id
         END
@@ -105,7 +105,7 @@ BEGIN
         v_fatal_error_condition_sql := format($$(
             (%2$s AND NULLIF(dt.physical_country_iso_2_raw, '') IS NOT NULL AND l.resolved_physical_country_id IS NULL)
             OR
-            (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
+            (dt.physical_region_code_raw IS NOT NULL AND NOT l.physical_region_missing AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
         )$$, v_default_country_id, v_address_present_condition_sql);
         v_fatal_error_json_expr_sql := format($$
             jsonb_strip_nulls(jsonb_build_object(
@@ -114,14 +114,14 @@ BEGIN
                      THEN 'Country is required and must be valid when other physical address details are provided.'
                      ELSE NULL END,
                 'physical_region_code_raw',
-                CASE WHEN (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
+                CASE WHEN (dt.physical_region_code_raw IS NOT NULL AND NOT l.physical_region_missing AND l.resolved_physical_country_id IS NOT NULL AND l.resolved_physical_country_id IS DISTINCT FROM %1$L)
                      THEN 'Region can only be supplied for the domestic country.'
                      ELSE NULL END
             ))
         $$, v_default_country_id, v_address_present_condition_sql);
         v_error_condition_sql := format($$
             -- Invalid region codes for any country (both domestic and foreign)
-            (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL) OR
+            (dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL AND NOT l.physical_region_missing) OR
             -- Missing region warnings for domestic countries: either resolved-as-domestic
             -- or country-defaulted-to-domestic (source NULL + address present). The warning
             -- lives on the field that is actually missing — the region. Country defaulting
@@ -129,7 +129,7 @@ BEGIN
             -- is supplied the country is implied; when neither is supplied the country
             -- defaults silently and the missing-region warning surfaces below). A file without a
             -- region column shows no region, so it has no missing-region warning (tgy816).
-            (%3$L::boolean AND dt.physical_region_code_raw IS NULL AND (
+            (%3$L::boolean AND (dt.physical_region_code_raw IS NULL OR l.physical_region_missing) AND (
                 (l.resolved_physical_country_id IS NOT DISTINCT FROM %1$L AND l.resolved_physical_country_id IS NOT NULL)
                 OR (NULLIF(dt.physical_country_iso_2_raw, '') IS NULL AND %2$s)
             )) OR
@@ -143,8 +143,8 @@ BEGIN
 
         v_warnings_json_expr_sql := format($$
             CASE
-                WHEN dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL THEN jsonb_build_object('physical_region_code_raw', dt.physical_region_code_raw)  -- Invalid region code
-                WHEN %3$L::boolean AND dt.physical_region_code_raw IS NULL AND (
+                WHEN dt.physical_region_code_raw IS NOT NULL AND l.resolved_physical_region_id IS NULL AND NOT l.physical_region_missing THEN jsonb_build_object('physical_region_code_raw', dt.physical_region_code_raw)  -- Invalid region code
+                WHEN %3$L::boolean AND (dt.physical_region_code_raw IS NULL OR l.physical_region_missing) AND (
                        (l.resolved_physical_country_id IS NOT DISTINCT FROM %1$L AND l.resolved_physical_country_id IS NOT NULL)
                        OR (NULLIF(dt.physical_country_iso_2_raw, '') IS NULL AND %2$s)
                      ) THEN jsonb_build_object('physical_region_code_raw', NULL)  -- Missing region for domestic country (resolved or defaulted)
@@ -211,7 +211,7 @@ BEGIN
         v_fatal_error_condition_sql := format($$(
             (%2$s AND NULLIF(dt.postal_country_iso_2_raw, '') IS NOT NULL AND l.resolved_postal_country_id IS NULL)
             OR
-            (dt.postal_region_code_raw IS NOT NULL AND l.resolved_postal_country_id IS NOT NULL AND l.resolved_postal_country_id IS DISTINCT FROM %1$L)
+            (dt.postal_region_code_raw IS NOT NULL AND NOT l.postal_region_missing AND l.resolved_postal_country_id IS NOT NULL AND l.resolved_postal_country_id IS DISTINCT FROM %1$L)
         )$$, v_default_country_id, v_address_present_condition_sql);
         v_fatal_error_json_expr_sql := format($$
             jsonb_strip_nulls(jsonb_build_object(
@@ -220,14 +220,14 @@ BEGIN
                      THEN 'Country is required and must be valid when other postal address details are provided.'
                      ELSE NULL END,
                 'postal_region_code_raw',
-                CASE WHEN (dt.postal_region_code_raw IS NOT NULL AND l.resolved_postal_country_id IS NOT NULL AND l.resolved_postal_country_id IS DISTINCT FROM %1$L)
+                CASE WHEN (dt.postal_region_code_raw IS NOT NULL AND NOT l.postal_region_missing AND l.resolved_postal_country_id IS NOT NULL AND l.resolved_postal_country_id IS DISTINCT FROM %1$L)
                      THEN 'Region can only be supplied for the domestic country.'
                      ELSE NULL END
             ))
         $$, v_default_country_id, v_address_present_condition_sql);
         v_error_condition_sql := format($$
             -- Invalid region codes for any country (both domestic and foreign)
-            (dt.postal_region_code_raw IS NOT NULL AND l.resolved_postal_region_id IS NULL) OR
+            (dt.postal_region_code_raw IS NOT NULL AND l.resolved_postal_region_id IS NULL AND NOT l.postal_region_missing) OR
             -- NOTE: postal does NOT emit a domestic-NULL-region warning. Region is not required
             -- for postal addresses; absence is a principled state, not missing data.
             -- NOTE: postal does NOT emit a country-defaulted warning either. For a postal address,
@@ -240,7 +240,7 @@ BEGIN
 
         v_warnings_json_expr_sql := format($$
             CASE
-                WHEN dt.postal_region_code_raw IS NOT NULL AND l.resolved_postal_region_id IS NULL THEN jsonb_build_object('postal_region_code_raw', dt.postal_region_code_raw)  -- Invalid region code
+                WHEN dt.postal_region_code_raw IS NOT NULL AND l.resolved_postal_region_id IS NULL AND NOT l.postal_region_missing THEN jsonb_build_object('postal_region_code_raw', dt.postal_region_code_raw)  -- Invalid region code
                 -- NOTE: no domestic-NULL-region warning for postal; absence is principled.
                 ELSE '{}'::jsonb
             END ||
@@ -287,7 +287,7 @@ BEGIN
     -- Empty keeps it is a warning (v_error_condition_sql). The columns a job clears are
     -- import.columns_whose_empty_cell_clears.
     v_unknown_cleared_code_sql := format($$(
-        (%1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL)
+        (%1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL AND NOT l.%7$I)
         OR (%2$L::boolean AND NULLIF(dt.%4$I, '') IS NOT NULL AND l.%6$I IS NULL)
     )$$,
         replace(p_step_code, '_location', '') || '_region_code_raw' = ANY (import.columns_whose_empty_cell_clears(v_job)),
@@ -295,9 +295,10 @@ BEGIN
         replace(p_step_code, '_location', '') || '_region_code_raw',
         replace(p_step_code, '_location', '') || '_country_iso_2_raw',
         'resolved_' || replace(p_step_code, '_location', '') || '_region_id',
-        'resolved_' || replace(p_step_code, '_location', '') || '_country_id');
+        'resolved_' || replace(p_step_code, '_location', '') || '_country_id',
+        replace(p_step_code, '_location', '') || '_region_missing');
     v_unknown_cleared_code_json_sql := format($$jsonb_strip_nulls(jsonb_build_object(
-        %3$L, CASE WHEN %1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL
+        %3$L, CASE WHEN %1$L::boolean AND NULLIF(dt.%3$I, '') IS NOT NULL AND l.%5$I IS NULL AND NOT l.%7$I
                    THEN 'The region ''' || dt.%3$I || ''' is not a region in use. Fix the code, or leave the cell empty to clear the stored region (this job clears what a cell leaves empty, "Empty clears").' END,
         %4$L, CASE WHEN %2$L::boolean AND NULLIF(dt.%4$I, '') IS NOT NULL AND l.%6$I IS NULL
                    THEN 'The country ''' || dt.%4$I || ''' is not a country in use. Fix the code, or leave the cell empty to clear the stored country (this job clears what a cell leaves empty, "Empty clears").' END))$$,
@@ -306,7 +307,8 @@ BEGIN
         replace(p_step_code, '_location', '') || '_region_code_raw',
         replace(p_step_code, '_location', '') || '_country_iso_2_raw',
         'resolved_' || replace(p_step_code, '_location', '') || '_region_id',
-        'resolved_' || replace(p_step_code, '_location', '') || '_country_id');
+        'resolved_' || replace(p_step_code, '_location', '') || '_country_id',
+        replace(p_step_code, '_location', '') || '_region_missing');
 
     -- Step 1: Materialize the batch data into a temp table for performance.
     -- The unit id of the job's mode finds the unit's stored location (import.location_row_sql).
@@ -367,10 +369,16 @@ BEGIN
             SELECT
                 bd.row_id AS data_row_id,
                 -- Enhanced region resolution: always look for region by code, but validate context later
-                (SELECT r.id FROM public.region r WHERE r.code = bd.physical_region_code_raw AND r.version_id = (SELECT region_version_id FROM public.settings LIMIT 1)) as resolved_physical_region_id,
+                (SELECT r.id FROM public.region r WHERE r.code = bd.physical_region_code_raw AND r.version_id = (SELECT region_version_id FROM public.settings LIMIT 1) AND r.kind <> 'missing'::public.region_kind) as resolved_physical_region_id,
+                -- A code of kind missing (public.region_kind) is the list's marker for no region: it resolves to
+                -- no region, is not an unknown code, and implies the domestic country as a region does.
+                EXISTS (SELECT 1 FROM public.region r WHERE r.code = bd.physical_region_code_raw AND r.version_id = (SELECT region_version_id FROM public.settings LIMIT 1) AND r.kind = 'missing'::public.region_kind) as physical_region_missing,
                 phys_c.resolved_id as resolved_physical_country_id,
                 -- Enhanced region resolution: always look for region by code, but validate context later
-                (SELECT r.id FROM public.region r WHERE r.code = bd.postal_region_code_raw AND r.version_id = (SELECT region_version_id FROM public.settings LIMIT 1)) as resolved_postal_region_id,
+                (SELECT r.id FROM public.region r WHERE r.code = bd.postal_region_code_raw AND r.version_id = (SELECT region_version_id FROM public.settings LIMIT 1) AND r.kind <> 'missing'::public.region_kind) as resolved_postal_region_id,
+                -- A code of kind missing (public.region_kind) is the list's marker for no region: it resolves to
+                -- no region, is not an unknown code, and implies the domestic country as a region does.
+                EXISTS (SELECT 1 FROM public.region r WHERE r.code = bd.postal_region_code_raw AND r.version_id = (SELECT region_version_id FROM public.settings LIMIT 1) AND r.kind = 'missing'::public.region_kind) as postal_region_missing,
                 post_c.resolved_id as resolved_postal_country_id,
                 phys_lat.p_value as resolved_typed_latitude,
                 phys_lat.p_error_message as latitude_error_msg,

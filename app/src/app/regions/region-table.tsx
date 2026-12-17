@@ -5,12 +5,14 @@ import { Table, TableBody, TableHeader, TableRow, TableCell } from "@/components
 import { usePermission } from "@/atoms/auth";
 import type { Tables } from "@/lib/database.types";
 import { RegionCentreDialog } from "./region-centre-dialog";
+import { REGION_KIND_LABEL } from "./region-kinds";
 
 /**
  * The regions: code, name and level, the columns every country needs. With `showCoordinates` on,
  * one Coordinates column sums up the region's centre (latitude, longitude, and the altitude when set)
  * and offers Show, and Edit for those who may change regions (owner 2026-11-26, 5yxn4w). Both open
- * the location dialog the unit's form uses; Edit saves the centre to public.region.
+ * the location dialog the unit's form uses; Edit saves the centre to public.region. The Kind column
+ * says what each code is to a unit (public.region_kind, 5necw2), as the note above the table explains.
  */
 const RegionTable = ({
   regions,
@@ -28,6 +30,7 @@ const RegionTable = ({
             <TableCell>Code</TableCell>
             <TableCell>Name</TableCell>
             <TableCell className="text-right">Level</TableCell>
+            <TableCell>Kind</TableCell>
             {showCoordinates && (
               <TableCell className="text-right">
                 Coordinates <span className="text-xs font-normal text-gray-500">(lat, lon, alt)</span>
@@ -36,12 +39,12 @@ const RegionTable = ({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {regions.map((region) => {
+          {regions.map((region: Tables<"region">) => {
             const { id, code, path, name, level, latitude, longitude, altitude, kind } = region;
             const placed = latitude != null && longitude != null;
-            // Only a place has a centre to show or set (public.region_kind): a code with no place,
-            // or the list's 'not stated' code, says so instead.
-            const isPlace = kind === "place";
+            // Only a regular region has a centre to show or set (public.region_kind): a code outside
+            // any region, or the code for no region, says so instead.
+            const isRegular = kind === "regular";
             return (
               <TableRow key={id} data-region-row={String(path)}>
                 <TableCell className="py-3 lg:w-36">{code}</TableCell>
@@ -49,10 +52,18 @@ const RegionTable = ({
                   {name}
                 </TableCell>
                 <TableCell className="py-3 text-right tabular-nums">{level}</TableCell>
+                <TableCell
+                  className={isRegular ? "py-3 text-gray-500" : "py-3 font-medium"}
+                  data-region-kind-cell={kind}
+                >
+                  {REGION_KIND_LABEL[kind]}
+                </TableCell>
                 {showCoordinates && (
                   <TableCell className="py-1.5 text-right" data-region-coordinates="" data-region-kind={kind}>
-                    {!isPlace ? (
-                      <span className="text-gray-500">{kind === "no_place" ? "No place" : "Not stated"}</span>
+                    {!isRegular ? (
+                      <span className="text-gray-500">
+                        {kind === "auxiliary" ? "Outside any region" : "Stored as no region"}
+                      </span>
                     ) : (
                     <span className="inline-flex items-center gap-1">
                       {placed ? (

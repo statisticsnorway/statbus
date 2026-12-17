@@ -1,3 +1,5 @@
+import { REGION_KINDS } from "@/app/regions/regions-excel";
+
 /**
  * What a region file would do before it is stored (owner 2026-11-26, 5yxn4w): the upload shows it,
  * and only a confirmed file is sent. It follows the rule admin.region_upload_upsert applies, so the
@@ -38,7 +40,7 @@ export interface RegionUploadPreview {
   renamed: RegionChange[];
   coordinatesSet: RegionChange[];
   coordinatesMoved: RegionChange[];
-  /** Regions the file gives a kind other than a place (new) or than the stored one. */
+  /** Regions the file gives a kind other than regular (new) or than the stored one. */
   kindChanged: RegionChange[];
   unchanged: number;
   /** Stored regions the file does not name: they stay as they are. */
@@ -48,8 +50,8 @@ export interface RegionUploadPreview {
 
 const COLUMNS = ["path", "name", "latitude", "longitude", "altitude", "kind"] as const;
 
-/** public.region_kind: what a region code stands for. */
-const KINDS = ["place", "no_place", "unknown"];
+/** public.region_kind: what a region code is to a unit. */
+const KINDS: readonly string[] = REGION_KINDS;
 
 const PATH = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 
@@ -174,7 +176,7 @@ export function previewRegionUpload(
       known.add(path);
       preview.added.push({ line, path, name });
       if (latitude !== null) preview.coordinatesSet.push({ line, path, name });
-      if (kind && kind !== "place") preview.kindChanged.push({ line, path, name, kind });
+      if (kind && kind !== "regular") preview.kindChanged.push({ line, path, name, kind });
       continue;
     }
 
@@ -202,7 +204,7 @@ export function previewRegionUpload(
       preview.coordinatesMoved.push({ line, path, name: shown });
       changed = true;
     }
-    if (kind && kind !== (current.kind ?? "place")) {
+    if (kind && kind !== (current.kind ?? "regular")) {
       preview.kindChanged.push({ line, path, name: shown, kind });
       changed = true;
     }

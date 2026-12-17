@@ -50,6 +50,17 @@ rescue ex
   puts "Error opening file #{filepath} for head printing: #{ex.message}"
 end
 
+# The kind of a Norwegian region code (public.region_kind, 5necw2): 99 and 99.99 Uoppgitt mark no
+# region (missing); the special codes 21-28 (Svalbard, Jan Mayen, the continental shelf, air space,
+# abroad, sea areas, the dependencies, Ekstrafylke) are outside any county (auxiliary); every other
+# code is a county or municipality (regular).
+def region_kind(path : String) : String
+  top = path.split('.').first
+  return "missing" if top == "99"
+  return "auxiliary" if ["21", "22", "23", "24", "25", "26", "27", "28"].includes?(top)
+  "regular"
+end
+
 def process_csv(filepath : Path, file_type : FileType, csv_builder : CSV::Builder)
   puts "Processing #{filepath}"
   file_content = File.read(filepath)
@@ -81,7 +92,7 @@ def process_csv(filepath : Path, file_type : FileType, csv_builder : CSV::Builde
              raise "Unknown file type for file #{filepath}"
            end
 
-    csv_builder.row(data)
+    csv_builder.row(data + [region_kind(data[0])])
   end
 rescue ex
   puts "Error processing file #{filepath}: #{ex.message}"
@@ -126,7 +137,7 @@ files = files_by_year[selected_year]
 temp_dir = Dir.tempdir
 
 csv_data = CSV.build do |csv_builder|
-  csv_builder.row(["path", "name"])
+  csv_builder.row(["path", "name", "kind"])
   files.each do |f|
     filename = f.url.split('/').last.split('?').first
     filepath = Path.new(File.join(temp_dir, filename))
