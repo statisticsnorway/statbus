@@ -1494,6 +1494,7 @@ export type Database = {
           processing_batch_size: number
           processing_start_at: string | null
           processing_stop_at: string | null
+          rejected_by_user_id: number | null
           review: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state: Database["public"]["Enums"]["import_job_state"]
@@ -1552,6 +1553,7 @@ export type Database = {
           processing_batch_size?: number
           processing_start_at?: string | null
           processing_stop_at?: string | null
+          rejected_by_user_id?: number | null
           review?: Database["public"]["Enums"]["import_review_mode"]
           slug: string
           state?: Database["public"]["Enums"]["import_job_state"]
@@ -1610,6 +1612,7 @@ export type Database = {
           processing_batch_size?: number
           processing_start_at?: string | null
           processing_stop_at?: string | null
+          rejected_by_user_id?: number | null
           review?: Database["public"]["Enums"]["import_review_mode"]
           slug?: string
           state?: Database["public"]["Enums"]["import_job_state"]
@@ -1638,6 +1641,13 @@ export type Database = {
           {
             foreignKeyName: "import_job_approved_by_user_id_fkey"
             columns: ["approved_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "user"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_job_rejected_by_user_id_fkey"
+            columns: ["rejected_by_user_id"]
             isOneToOne: false
             referencedRelation: "user"
             referencedColumns: ["id"]

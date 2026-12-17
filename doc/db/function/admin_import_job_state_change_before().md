@@ -56,6 +56,12 @@ BEGIN
         NEW.changes_rejected_at := v_timestamp;
     END IF;
 
+    -- Who rejected the job (public.import_job.rejected_by_user_id), as approved_by_user_id says
+    -- who approved it.
+    IF NEW.state = 'rejected' AND OLD.state IS DISTINCT FROM 'rejected' THEN
+        NEW.rejected_by_user_id := COALESCE(NEW.rejected_by_user_id, auth.uid());
+    END IF;
+
     -- When a job is finished, waiting, or rejected, it is no longer actively processing a step.
     -- Clear the current step tracking fields.
     IF NEW.state IN ('waiting_for_review', 'finished', 'rejected', 'stopped') THEN

@@ -3,14 +3,17 @@ import {
   canCancelImportJob,
   cancelImportJobQuestion,
   cancelledJobText,
+  rejectedJobText,
 } from "./cancel-job";
 
 describe("cancelling an import job", () => {
-  it("a running or waiting job can be cancelled, an ended one cannot", () => {
+  it("a running job can be cancelled; an ended job or one under review cannot (nzp2qd)", () => {
     expect(canCancelImportJob("waiting_for_upload")).toBe(true);
     expect(canCancelImportJob("analysing_data")).toBe(true);
-    expect(canCancelImportJob("waiting_for_review")).toBe(true);
     expect(canCancelImportJob("processing_data")).toBe(true);
+    expect(canCancelImportJob("waiting_for_review")).toBe(false);
+    expect(canCancelImportJob("approved")).toBe(false);
+    expect(canCancelImportJob("rejected")).toBe(false);
     expect(canCancelImportJob("finished")).toBe(false);
     expect(canCancelImportJob("failed")).toBe(false);
     expect(canCancelImportJob("stopped")).toBe(false);
@@ -31,6 +34,18 @@ describe("cancelling an import job", () => {
     );
     expect(cancelledJobText(null, null)).toBe(
       "Cancelled by a deleted user, 0 rows imported"
+    );
+  });
+
+  it("a rejected job names who rejected it and when", () => {
+    const at = "2026-12-17T22:44:00Z";
+    const when = new Date(at).toLocaleString("nb-NO", {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    expect(rejectedJobText("Ada", at)).toBe(`Rejected by Ada, ${when}`);
+    expect(rejectedJobText(null, at)).toBe(
+      `Rejected by a deleted user, ${when}`
     );
   });
 });

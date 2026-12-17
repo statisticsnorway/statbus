@@ -51,6 +51,7 @@ import {
   canCancelImportJob,
   cancelImportJobQuestion,
   cancelledJobText,
+  rejectedJobText,
 } from "@/app/import/jobs/cancel-job";
 import { importDownloadContextAtom } from "@/atoms/import-download-context";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
@@ -1122,6 +1123,35 @@ export default function ImportJobDataPage() {
             . To run it again, clone it.
           </span>
           {/* The command palette on this page clones the job (its Clone items). */}
+          <Button
+            variant="outline"
+            size="sm"
+            data-job-clone=""
+            onClick={() =>
+              document.dispatchEvent(new Event("toggle-command-palette"))
+            }
+          >
+            <Copy className="mr-1 h-4 w-4" />
+            Clone…
+          </Button>
+        </div>
+      )}
+
+      {/* A rejected job says who rejected it and when, as a cancelled job does, and offers Clone,
+          the way to run it again (nzp2qd). It ends in state finished; changes_rejected_at marks it. */}
+      {job.changes_rejected_at && (
+        <div
+          className="flex flex-wrap items-center gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg text-sm"
+          data-job-rejected=""
+        >
+          <span className="flex-grow">
+            {rejectedJobText(
+              statbusUsers.find((user) => user.id === job.rejected_by_user_id)
+                ?.display_name,
+              job.changes_rejected_at
+            )}
+            . Nothing was imported. To run it again, clone it.
+          </span>
           <Button
             variant="outline"
             size="sm"

@@ -12,9 +12,10 @@ BEGIN
         PERFORM admin.enqueue_import_job_process(NEW.id);
     END IF;
 
-    -- When a review resolves (approve or reject), re-enqueue all blocked jobs.
-    -- These jobs returned without rescheduling because they saw a waiting_for_review job.
-    IF OLD.state = 'waiting_for_review' AND NEW.state IN ('approved', 'rejected') THEN
+    -- When a review ends, by approval, rejection or cancellation (public.import_job_stop, from the
+    -- app or a script), re-enqueue all blocked jobs (nzp2qd). These jobs returned without
+    -- rescheduling because they saw a waiting_for_review job.
+    IF OLD.state = 'waiting_for_review' AND NEW.state IS DISTINCT FROM 'waiting_for_review' THEN
         FOR v_blocked_job IN
             SELECT id FROM public.import_job
             WHERE id <> NEW.id
