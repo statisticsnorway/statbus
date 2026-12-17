@@ -1,7 +1,7 @@
 ---
 id: 5necw2
 title: "Region kinds: regular, auxiliary, and missing (stored as no region)"
-state: "todo"
+state: "doing"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,10 +10,11 @@ group: ""
 rank: "00000000000q"
 created: 2026-11-23
 updated: 2026-11-23
-model: "claude-opus-4"
+model: "claude-opus-5-5"
 branch: "master"
-worktree: "/Users/jhf/ssb/statbus_c"
-stage: "ready"
+worktree: "/Users/jhf/ssb/statbus_test"
+stage: "active"
+doing_since: "2026-12-17T17:23"
 ---
 
 ## Goal
@@ -113,3 +114,4 @@ landed 470670e on master 2026-12-17: app: /regions is simple until Advanced show
 - 2026-11-29T00:32 todo/ready -> doing/active (take)
 - 2026-12-16T17:49 doing/active -> done (done); was doing_since: 2026-11-29T00:32
 - 2026-12-17T11:25 done -> todo/ready (reopen); was done_at: 2026-12-16T17:49
+- 2026-12-17T17:23 todo/ready -> doing/active (take)
