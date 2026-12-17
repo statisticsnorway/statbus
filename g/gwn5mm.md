@@ -1,14 +1,19 @@
 ---
 id: gwn5mm
 title: "Same legal-unit file failed 3 times then imported on dev and demo"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["bonehound"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-17
 updated: 2026-12-17
+doing_since: "2026-12-17T18:09"
+stage: "active"
+model: "claude-opus-4-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -34,3 +39,7 @@ Evidence in statbus_test tmp/rc-imports/ (read-only from niue): dev-job24..28-up
 ## Notes
 
 Cause found read-only (hibiscus 22:45): every failed job was approved with 'Approve OK rows' (approved_rows=ok, held_back_warning_row_count=1): dev 24-26, demo 96-99. Every finished job used 'Approve OK and warning rows' (dev 27-28). The held-back warning row is row 1 (ZEBRA HAVEN SAFARIS 2023-01-01, warning unknown region 22562), the founding row (founding_row_id=1) of rows 2-3 (same tax_ident 2312760075, 2024 and 2025). Holding back a unit's founding row while its later rows are processed leads processing into the contact check and the location exclusion constraint, failing the whole job (68 'use' rows set to error, 0 imported, no legal_unit_id set, so no partial data). Evidence: tmp/rc-imports/dev-jobs-approved.txt, demo-jobs-approved.txt, dev-job24-founding.txt, dev-jobs24-27-rows.txt. Fix direction to settle: holding back a founding row must hold back (or refuse) the rows that depend on it, with a plain row message, so 'Approve OK rows' imports the other units.
+
+
+## History
+- 2026-12-17T18:09 todo -> doing/active (take)
