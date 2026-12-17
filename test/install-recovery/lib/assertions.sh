@@ -61,23 +61,20 @@ assert_monitor_answers() {
 # The served bytes are compared with the file right after: the log may grow in
 # between, so the file must begin with exactly what was served.
 assert_progress_log_serves_row_log() {
-    local when="$1" row_log="$2" domain="${HARNESS_SITE_DOMAIN:-statbus-test.local}" out
+    local when="$1" row_log="$2" domain="${HARNESS_SITE_DOMAIN:-statbus-test.local}"
+    local served=/tmp/arc-upgrade-progress-served.log code size
     [ -n "$row_log" ] || { echo "✗ /upgrade-progress.log $when: the row names no log file" >&2; return 1; }
-    out=$(VM_EXEC bash -c "set -o pipefail
-        served=\$(mktemp)
-        code=\$(curl --noproxy '*' --silent --cacert /home/statbus/harness-certs/ca.crt --max-time 15 \
-            --output \"\$served\" --write-out '%{http_code}' 'https://${domain}/upgrade-progress.log') || code=000
-        size=\$(stat -c %s \"\$served\")
-        if [ \"\$code\" = 200 ] && [ \"\$size\" -gt 0 ] && head -c \"\$size\" ~/statbus/tmp/logs/'${row_log}' | cmp -s - \"\$served\"; then
-            echo \"ok \$size\"
-        else
-            echo \"HTTP \$code, \$size bytes, not the start of tmp/logs/${row_log}\"
-        fi
-        rm -f \"\$served\"" 2>&1) || true
-    case "$out" in
-        ok\ *) echo "  ✓ /upgrade-progress.log $when serves the row's log tmp/logs/${row_log} (${out#ok } bytes)" ;;
-        *) echo "✗ /upgrade-progress.log $when: $out" >&2; return 1 ;;
-    esac
+    # One single-line command per VM_EXEC: both backends pass arguments through
+    # a login shell, and the Hetzner one refuses multi-line arguments.
+    code=$(VM_EXEC curl --noproxy '*' --silent --cacert /home/statbus/harness-certs/ca.crt --max-time 15 \
+        --output "$served" --write-out '%{http_code}' "https://${domain}/upgrade-progress.log" 2>/dev/null) || code=000
+    size=$(VM_EXEC stat -c %s "$served" 2>/dev/null | tr -d ' \r\n') || size=0
+    [ "$code" = 200 ] && [ "${size:-0}" -gt 0 ] \
+        || { echo "✗ /upgrade-progress.log $when: HTTP $code, ${size:-0} bytes" >&2; return 1; }
+    VM_EXEC bash -c "head -c $size ~/statbus/tmp/logs/$row_log | cmp -s - $served" \
+        || { echo "✗ /upgrade-progress.log $when: the $size bytes served are not the start of tmp/logs/$row_log" >&2; return 1; }
+    VM_EXEC rm -f "$served" || true
+    echo "  ✓ /upgrade-progress.log $when serves the row's log tmp/logs/$row_log ($size bytes)"
 }
 
 # assert_maintenance_page_serves (STATBUS-588): with the upgrader's maintenance
