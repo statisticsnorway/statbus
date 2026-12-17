@@ -1,7 +1,7 @@
 ---
 id: k7ajs4
 title: "Rollback floor replay applies the target's out-of-order migration"
-state: "dropped"
+state: "todo"
 type: feature
 priority: ""
 assignee: []
@@ -9,8 +9,7 @@ labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-17
 updated: 2026-12-17
-dropped_reason: "1"
-dropped_at: "2026-12-17T12:07"
+stage: "ready"
 ---
 
 ## Goal
@@ -41,3 +40,4 @@ snail 17:00: flux rerun with the fixture's migration versioned above the floor (
 
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
+- 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
