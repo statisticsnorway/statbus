@@ -1,7 +1,7 @@
 ---
 id: nzp2qd
 title: "Cancel import only while a job runs; Reject records who"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["bonehound"]
@@ -9,13 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
-doing_since: "2026-12-17T17:48"
-stage: "review"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-17T18:09"
+done_at: "2026-12-17T18:15"
 ---
 
 ## Goal
@@ -54,3 +51,4 @@ check 6: e2e import-review-approves-ok-rows passes on slot a (1 passed, tmp/yr61
 - 2026-12-17T17:48 todo -> doing/active (take)
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
 - 2026-12-17T18:09 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-17T18:15 doing/review -> done (done); was doing_since: 2026-12-17T17:48; review_by: rabbit; review_since: 2026-12-17T18:09
