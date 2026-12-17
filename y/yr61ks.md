@@ -10,10 +10,12 @@ rank: "zzzzzzzzzzzw"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T17:31"
-stage: "active"
+stage: "review"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-17T17:34"
 ---
 
 ## Goal
@@ -31,11 +33,13 @@ Buttons: app/src/components/import/ApproveRows.tsx (Reject, Approve OK rows (n),
 ## Depends on
 
 ## Acceptance
-- [ ] A proposal with before and after screenshots is shown to the owner
+- [x] A proposal with before and after screenshots is shown to the owner
 - [ ] The owner approves the buttons visually
 
 ## Notes
 
 
+check 1: Branch feat/yr61ks-review-buttons; before/after shots in statbus_a/tmp/yr61ks/shots; live at https://a.statbus.org:3041/import/jobs/import_job_yr61ks/data
 ## History
 - 2026-12-17T17:31 todo -> doing/active (take)
+- 2026-12-17T17:34 doing/active -> doing/review (review: bonehound ticked the last own check)
