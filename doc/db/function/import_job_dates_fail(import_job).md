@@ -5,11 +5,18 @@ CREATE OR REPLACE FUNCTION import.job_dates_fail(job import_job)
 AS $function$
 DECLARE
     v_column text;
-    v_bad_count bigint;
-    v_counts text[] := '{}';
-    v_example text;
-    v_first_example text;
-    v_total bigint := 0;
+    v_name text;
+    v_form_count bigint;
+    v_day_count bigint;
+    v_form_example text;
+    v_day_example text;
+    v_form_counts text[] := '{}';
+    v_day_counts text[] := '{}';
+    v_first_form_example text;
+    v_first_day_example text;
+    v_form_total bigint := 0;
+    v_day_total bigint := 0;
+    v_parts text[] := '{}';
 BEGIN
     -- The file's date columns: each source column X_raw whose step stores X as a DATE.
     FOR v_column IN
@@ -24,6 +31,7 @@ BEGIN
          GROUP BY 1
          ORDER BY min((src.c->>'priority')::int), 1
     LOOP
+        v_name := import.file_column_name(job, v_column);
         EXECUTE format($$
             WITH bad AS (
                 UPDATE public.%1$I AS dt
@@ -32,25 +40,44 @@ BEGIN
                                 || jsonb_build_object(%2$L, import.date_error_text(dt.%2$I, %3$L))
                  WHERE NULLIF(dt.%2$I, '') IS NOT NULL
                    AND import.parse_date(dt.%2$I, %3$L) IS NULL
-                RETURNING dt.row_id, dt.%2$I AS value
+                RETURNING dt.row_id, dt.%2$I AS value, import.date_in_form(dt.%2$I, %3$L) AS in_form
             )
-            SELECT (SELECT COUNT(*) FROM bad),
-                   (SELECT 'row ' || b.row_id || ' has ' || %4$L || ' ' || b.value FROM bad AS b ORDER BY b.row_id LIMIT 1)
-        $$, job.data_table_name, v_column, job.date_format, regexp_replace(v_column, '_raw$', ''))
-        INTO v_bad_count, v_example;
-        IF v_bad_count > 0 THEN
-            v_counts := v_counts || (regexp_replace(v_column, '_raw$', '') || ' ' || v_bad_count);
-            v_total := v_total + v_bad_count;
-            v_first_example := COALESCE(v_first_example, v_example);
+            SELECT (SELECT COUNT(*) FROM bad WHERE NOT in_form),
+                   (SELECT COUNT(*) FROM bad WHERE in_form),
+                   (SELECT 'row ' || b.row_id || ' has ' || %4$L || ' ' || b.value FROM bad AS b WHERE NOT b.in_form ORDER BY b.row_id LIMIT 1),
+                   (SELECT 'row ' || b.row_id || ' has ' || %4$L || ' ' || b.value FROM bad AS b WHERE b.in_form ORDER BY b.row_id LIMIT 1)
+        $$, job.data_table_name, v_column, job.date_format, v_name)
+        INTO v_form_count, v_day_count, v_form_example, v_day_example;
+        IF v_form_count > 0 THEN
+            v_form_counts := v_form_counts || (v_name || ' ' || v_form_count);
+            v_form_total := v_form_total + v_form_count;
+            v_first_form_example := COALESCE(v_first_form_example, v_form_example);
+        END IF;
+        IF v_day_count > 0 THEN
+            v_day_counts := v_day_counts || (v_name || ' ' || v_day_count);
+            v_day_total := v_day_total + v_day_count;
+            v_first_day_example := COALESCE(v_first_day_example, v_day_example);
         END IF;
     END LOOP;
 
-    IF v_total = 0 THEN
+    IF v_form_total + v_day_total = 0 THEN
         RETURN NULL;
     END IF;
-    RETURN format('Nothing was imported: %s %s not in the form %s (%s). For example %s. Choose the date format your file uses and import again.',
-        v_total, CASE WHEN v_total = 1 THEN 'date is' ELSE 'dates are' END, job.date_format,
-        array_to_string(v_counts, ', '), v_first_example);
+    IF v_form_total > 0 THEN
+        v_parts := v_parts || format('%s %s not in the form %s (%s), for example %s',
+            v_form_total, CASE WHEN v_form_total = 1 THEN 'date is' ELSE 'dates are' END, job.date_format,
+            array_to_string(v_form_counts, ', '), v_first_form_example);
+    END IF;
+    IF v_day_total > 0 THEN
+        v_parts := v_parts || format('%s %s (%s), for example %s',
+            v_day_total, CASE WHEN v_day_total = 1 THEN 'date is not a real day' ELSE 'dates are not real days' END,
+            array_to_string(v_day_counts, ', '), v_first_day_example);
+    END IF;
+    RETURN format('Nothing was imported: %s. When a date can''t be read for certain, nothing is imported, so no wrong date is stored. %s',
+        array_to_string(v_parts, '; '),
+        CASE WHEN v_form_total > 0
+             THEN 'Switch the upload to Advanced, choose the date format your file uses, and import again.'
+             ELSE 'Correct the dates in the file and import again.' END);
 END;
 $function$
 ```

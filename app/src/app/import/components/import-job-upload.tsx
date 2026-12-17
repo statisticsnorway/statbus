@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFormatChoices, dateFormatLabel, startsInAdvanced } from "@/lib/import-date-format";
 import React, { useState, useCallback, useRef } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useRouter } from "next/navigation";
@@ -53,13 +54,6 @@ type UploadPhase =
   | "converting"
   | "uploading";
 
-/** The date forms a file may use (public.import_date_format), each shown with 17 August 2010. */
-const dateFormatChoices: { format: Enums<"import_date_format">; label: string }[] = [
-  { format: "YYYY-MM-DD", label: "year-month-day, like 2010-08-17" },
-  { format: "DD.MM.YYYY", label: "day.month.year, like 17.08.2010" },
-  { format: "DD/MM/YYYY", label: "day/month/year, like 17/08/2010" },
-  { format: "MM/DD/YYYY", label: "month/day/year, like 08/17/2010" },
-];
 
 export function ImportJobUpload({
   jobSlug,
@@ -82,10 +76,11 @@ export function ImportJobUpload({
     job?.empty_cells ?? definitionEmptyCells
   );
   // vtz970: the one form every date in the file is written in (public.import_date_format), for the
-  // whole job; a date in another form fails the job. Shown in Simple and Advanced alike, since only
-  // the person knows how their file writes dates. Starts at the job's, which is its definition's.
+  // whole job; a date in another form fails the job. Simple imports with the definition's and says
+  // it in a line; Advanced lets this job choose another (tvmtk4). Starts at the job's.
+  const definitionDateFormat: Enums<"import_date_format"> = definition?.date_format ?? "YYYY-MM-DD";
   const [dateFormat, setDateFormat] = useState<Enums<"import_date_format">>(
-    job?.date_format ?? definition?.date_format ?? "YYYY-MM-DD"
+    job?.date_format ?? definitionDateFormat
   );
   // The definition's answer to which units a job may touch (import_definition.strategy), which Simple
   // imports with; Advanced lets this job choose (owner 2026-12-02 13:44): Create and update
@@ -94,11 +89,7 @@ export function ImportJobUpload({
   const [strategy, setStrategy] = useState<Enums<"import_strategy">>(job?.strategy ?? definitionStrategy);
   // Simple (default) imports as the definition says. Advanced lets this job answer otherwise; it opens
   // by itself for a job that already answers otherwise than its definition.
-  const [advanced, setAdvanced] = useState(
-    job != null &&
-      definition != null &&
-      (job.empty_cells !== definition.empty_cells || job.strategy !== definition.strategy)
-  );
+  const [advanced, setAdvanced] = useState(startsInAdvanced(job, definition));
   // dbmsxy (owner 2026-11-30 06:33): columns the definition does not know are confirmed, never dropped
   // silently; Upload waits until the person ticks "Upload without them".
   const [unknownConfirmed, setUnknownConfirmed] = useState(false);
@@ -223,6 +214,7 @@ export function ImportJobUpload({
     // Simple takes the definition's answers; Advanced this job's.
     const jobEmptyCells = advanced ? emptyCells : definitionEmptyCells;
     const jobStrategy = advanced ? strategy : definitionStrategy;
+    const jobDateFormat = advanced ? dateFormat : definitionDateFormat;
 
     setError(null);
 
@@ -233,7 +225,7 @@ export function ImportJobUpload({
       const client = await getBrowserRestClient();
       const { error: emptyCellsError } = await client
         .from("import_job")
-        .update({ empty_cells: jobEmptyCells, strategy: jobStrategy, date_format: dateFormat })
+        .update({ empty_cells: jobEmptyCells, strategy: jobStrategy, date_format: jobDateFormat })
         .eq("id", job.id);
       if (emptyCellsError) {
         throw new Error(
@@ -322,6 +314,7 @@ export function ImportJobUpload({
     refreshRelevantCounts,
     emptyCells,
     dateFormat,
+    definitionDateFormat,
     advanced,
     definitionEmptyCells,
     strategy,
@@ -620,21 +613,28 @@ export function ImportJobUpload({
                   </fieldset>
                 )}
 
-                {/* vtz970: the form of every date in the file, for the whole job (public.import_date_format). */}
-                <label className="flex items-center gap-2 text-xs text-gray-700" data-date-format="">
-                  <span className="font-medium">Dates in this file are written as</span>
-                  <select
-                    className="border rounded px-1 py-0.5"
-                    value={dateFormat}
-                    onChange={(e) => setDateFormat(e.target.value as Enums<"import_date_format">)}
-                  >
-                    {dateFormatChoices.map((choice) => (
-                      <option key={choice.format} value={choice.format} data-date-format-option={choice.format}>
-                        {choice.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {/* vtz970, tvmtk4: the form of every date in the file, for the whole job
+                    (public.import_date_format). Simple says the definition's; Advanced chooses. */}
+                {!advanced ? (
+                  <p className="text-xs text-gray-500" data-date-format-simple="">
+                    Dates are written {dateFormatLabel(definitionDateFormat)}. Another form: choose it in Advanced.
+                  </p>
+                ) : (
+                  <label className="flex items-center gap-2 text-xs text-gray-700" data-date-format="">
+                    <span className="font-medium">Dates in this file are written as</span>
+                    <select
+                      className="border rounded px-1 py-0.5"
+                      value={dateFormat}
+                      onChange={(e) => setDateFormat(e.target.value as Enums<"import_date_format">)}
+                    >
+                      {dateFormatChoices.map((format) => (
+                        <option key={format} value={format} data-date-format-option={format}>
+                          {dateFormatLabel(format)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
 
                 {/* Sample data table: a column the import does not take is amber, as the warning
                     names it; ticking "Upload without them" takes those columns out of the preview. */}

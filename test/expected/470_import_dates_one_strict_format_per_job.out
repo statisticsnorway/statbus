@@ -88,9 +88,9 @@ INSERT INTO public.import_470_bad_upload (tax_ident, name, birth_date, sector_co
     ('470000103', 'Good two', '2011-01-01', '1110');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error, error_count FROM public.import_job WHERE slug = 'import_470_bad';
-      slug      | state  |                                                                                            error                                                                                             | error_count 
-----------------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
- import_470_bad | failed | {"error": "Nothing was imported: 1 date is not in the form YYYY-MM-DD (birth_date 1). For example row 2 has birth_date 17/08/2010. Choose the date format your file uses and import again."} |           1
+      slug      | state  |                                                                                                                                                        error                                                                                                                                                         | error_count 
+----------------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
+ import_470_bad | failed | {"error": "Nothing was imported: 1 date is not in the form YYYY-MM-DD (birth_date 1), for example row 2 has birth_date 17/08/2010. When a date can't be read for certain, nothing is imported, so no wrong date is stored. Switch the upload to Advanced, choose the date format your file uses, and import again."} |           1
 (1 row)
 
 SELECT row_id, birth_date_raw, state, errors FROM public.import_470_bad_data ORDER BY row_id;
@@ -143,15 +143,15 @@ INSERT INTO public.import_470_nonday_upload (tax_ident, name, birth_date, sector
     ('470000301', 'No such day', '2010-02-31', '1110');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error, error_count FROM public.import_job WHERE slug = 'import_470_nonday';
-       slug        | state  |                                                                                            error                                                                                             | error_count 
--------------------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
- import_470_nonday | failed | {"error": "Nothing was imported: 1 date is not in the form YYYY-MM-DD (birth_date 1). For example row 1 has birth_date 2010-02-31. Choose the date format your file uses and import again."} |           1
+       slug        | state  |                                                                                                                              error                                                                                                                               | error_count 
+-------------------+--------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
+ import_470_nonday | failed | {"error": "Nothing was imported: 1 date is not a real day (birth_date 1), for example row 1 has birth_date 2010-02-31. When a date can't be read for certain, nothing is imported, so no wrong date is stored. Correct the dates in the file and import again."} |           1
 (1 row)
 
 SELECT row_id, birth_date_raw, state, errors FROM public.import_470_nonday_data ORDER BY row_id;
- row_id | birth_date_raw | state |                                errors                                 
---------+----------------+-------+-----------------------------------------------------------------------
-      1 | 2010-02-31     | error | {"birth_date_raw": "2010-02-31 is not a date in the form YYYY-MM-DD"}
+ row_id | birth_date_raw | state |                       errors                       
+--------+----------------+-------+----------------------------------------------------
+      1 | 2010-02-31     | error | {"birth_date_raw": "2010-02-31 is not a real day"}
 (1 row)
 
 SELECT * FROM pg_temp.birth_dates('4700003');

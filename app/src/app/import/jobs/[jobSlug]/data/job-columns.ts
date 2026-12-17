@@ -102,3 +102,14 @@ export function skippedStepsLine(plan: JobColumnPlan | undefined): string {
   });
   return `Not run: ${groups.join("; ")}`;
 }
+
+/**
+ * The job's steps in a few words for its data page header ("3 run, 7 not run"); which did not run
+ * and why is behind its (i) (skippedStepsLine).
+ */
+export function stepsSummary(plan: JobColumnPlan | undefined): string {
+  if (!plan) return "";
+  const run = plan.steps.filter((s) => s.runs).length;
+  const notRun = plan.steps.length - run;
+  return notRun > 0 ? `${run} run, ${notRun} not run` : `${run} run`;
+}
