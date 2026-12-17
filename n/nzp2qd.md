@@ -42,5 +42,6 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 check 1: app/tests/e2e/import-review-no-cancel.spec.ts: red on master frontend (data-job-cancel count 1 under review, tmp/yr61ks/e2e-red.log), green on b8ae17396 with a MutationObserver showing no Cancel after Reject; running job shows Cancel import (import-job-cancel.spec.ts passes); approved/rejected hidden by canCancelImportJob unit test
 check 2: test/sql/471 471.3: rejected_by = test.admin@statbus.org, COMMENT ON present; page shows 'Rejected by E2E Admin, time' with Clone (shots-2/03)
 check 3: test/sql/471 471.2 red before (queued job stays upload_completed, tmp/yr61ks/test-471-red.out) and green after migration 20261217225018 (queued job finished, 5 rows)
+Added by hibiscus 22:59: (5) a rejected job reaches finished; (6) e2e import-review-approves-ok-rows matches yzga6e hold behaviour
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
