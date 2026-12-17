@@ -70,6 +70,7 @@ dromedary green attempts 7-8 on 15068b7f (logs tmp/ck1crs-0-no-egress-green-atte
 rc.04 (d10e913d6) LXD fleet 47029526158: 0-no-egress PASS, REJECT and DROP passes (offline Check names 'cannot reach github.com', upgrader NRestarts 0; offline schedule fails fast with the reason; ./sb install with the upgrader running exits 0; unrun same-sha recreate ends completed by ./sb install; online Check clears the error; nothing starts by itself; health 200). Check 4 stays open: its final 'upgrade' leg was cut at 00:41 because the recreate path fails (mwrsva: server-side build, stale PostgREST cache). Restore the leg when mwrsva lands, then tick 4 from that RC's fleet. Log: statbus_test/tmp/rc04-fleet/0-no-egress.log
 Where it stands: ships with 1395y7; left is the offline VM run the owner watches at the next RC.
 where it stands: landed; closes at the next RC after it is checked on that release (queue item 13).
+Back to todo: not in active work; it is checked at the next RC together with whejy4, xf3v06, 07334c (queue item 13).
 ## History
 - 2026-12-02T19:24 todo -> doing/active (take with pprqev)
 - 2026-12-17T16:36 doing/active -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-12-02T19:24; doing_with: pprqev
