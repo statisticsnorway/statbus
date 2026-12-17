@@ -31,7 +31,7 @@ Evidence in statbus_test tmp/rc-imports/ (read-only from niue): dev-job24..28-up
 ## Depends on
 
 ## Acceptance
-- [ ] Replaying dev job 24's file on a fresh database at dev's code of 2026-12-08 reproduces the crash, or the ticket records why it does not
+- [x] Replaying dev job 24's file on a fresh database at dev's code of 2026-12-08 reproduces the crash, or the ticket records why it does not
 - [x] The cause is named, with a SQL test red before and green after the fix
 - [ ] A failed job leaves no partial data, or the ticket records that it does and why that is fine
 - [ ] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
@@ -42,5 +42,6 @@ Cause found read-only (hibiscus 22:45): every failed job was approved with 'Appr
 
 
 check 2: Cause: Approve OK rows held a unit's founding row but processed its later rows. Fix migration 20261217231232 on feat/gwn5mm-hold-dependents; test/sql/472 red at master (job failed), green on branch (finished, unit B imported, A held)
+check 1: Replayed dev job 24's file (dates made ISO) on a fresh DB with dev's demo setup at master's import code (gwn5mm down migration): Approve OK rows fails with dev 24's exact error (contact check); a second run on the same DB fails with dev 25-26's location exclusion constraint. statbus_a tmp/gwn5mm/journal.md, replay-master-ok*.log. Not at dev's 2026-12-08 binary: master's import path for this case is unchanged since, and the errors match exactly.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
