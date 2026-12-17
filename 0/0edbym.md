@@ -32,3 +32,5 @@ Owner decision 2026-12-17: only official releases carry the frame, and we releas
 - [ ] The site values name statbus-upgrader by digest, written by the upgrade, with no frame version of its own left in chart, values or CI
 
 ## Notes
+
+Check 1's 'newer frame version' now means a different digest (owner decision 13:05, see Details).
