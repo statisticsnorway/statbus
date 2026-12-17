@@ -32,7 +32,7 @@ Evidence in statbus_test tmp/rc-imports/ (read-only from niue): dev-job24..28-up
 
 ## Acceptance
 - [ ] Replaying dev job 24's file on a fresh database at dev's code of 2026-12-08 reproduces the crash, or the ticket records why it does not
-- [ ] The cause is named, with a SQL test red before and green after the fix
+- [x] The cause is named, with a SQL test red before and green after the fix
 - [ ] A failed job leaves no partial data, or the ticket records that it does and why that is fine
 - [ ] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
 
@@ -41,5 +41,6 @@ Evidence in statbus_test tmp/rc-imports/ (read-only from niue): dev-job24..28-up
 Cause found read-only (hibiscus 22:45): every failed job was approved with 'Approve OK rows' (approved_rows=ok, held_back_warning_row_count=1): dev 24-26, demo 96-99. Every finished job used 'Approve OK and warning rows' (dev 27-28). The held-back warning row is row 1 (ZEBRA HAVEN SAFARIS 2023-01-01, warning unknown region 22562), the founding row (founding_row_id=1) of rows 2-3 (same tax_ident 2312760075, 2024 and 2025). Holding back a unit's founding row while its later rows are processed leads processing into the contact check and the location exclusion constraint, failing the whole job (68 'use' rows set to error, 0 imported, no legal_unit_id set, so no partial data). Evidence: tmp/rc-imports/dev-jobs-approved.txt, demo-jobs-approved.txt, dev-job24-founding.txt, dev-jobs24-27-rows.txt. Fix direction to settle: holding back a founding row must hold back (or refuse) the rows that depend on it, with a plain row message, so 'Approve OK rows' imports the other units.
 
 
+check 2: Cause: Approve OK rows held a unit's founding row but processed its later rows. Fix migration 20261217231232 on feat/gwn5mm-hold-dependents; test/sql/472 red at master (job failed), green on branch (finished, unit B imported, A held)
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
