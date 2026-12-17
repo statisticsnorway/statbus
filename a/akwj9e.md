@@ -1,0 +1,33 @@
+---
+id: akwj9e
+title: "k8s gates: binary-swap kill scenario and a rollback db-stop check"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-17
+updated: 2026-12-17
+---
+
+## Goal
+The k8s gates keep checking 2rex64 and 1qdkwf: a kill during the ./sb swap ends at the source, and a rollback stops the db fast and cleanly
+
+## Purpose
+Both fixes were checked on k8s by hand once (2026-12-17); without a gate a regression returns unseen
+
+## Principle
+Assert the state the site must reach (versions, data, stop time, clean start), red on the build before each fix, green after
+
+## Details
+run.sh: scenario killed-during-binary-swap (one-shot kill at killed-by-system-during-binary-swap, the supervisor restarts the service in the pod; want rolled_back, checkout HEAD, ./sb --version and db.migration at <from>); failed-migration and killed-during-rollback assert the rollback's 'switch app worker rest db off' takes at most 30 s and db-0's start logs no 'not properly shut down'. gates.sh runs the new scenario with the happy fixture. Red: FROM 12728a9c (before 54a06c92d and 91ed1a4f1). Green: FROM at or after 24f5e1d6. Owner asked 2026-12-17 20:57.
+
+## Depends on
+
+## Acceptance
+- [ ] killed-during-binary-swap fails at FROM 12728a9c (./sb at the target) and passes at the branch tip, on a box
+- [ ] failed-migration fails its db-stop check at FROM 12728a9c (stop about 120 s) and passes at the branch tip, on a box
+- [ ] gates.sh runs seven gates, all PASS on argo and flux at the branch tip
+
+## Notes
