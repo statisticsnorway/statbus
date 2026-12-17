@@ -93,6 +93,11 @@ check 10: Owner 2026-12-17: kinds follow whether a code can go on a map. SSB KLA
 Owner 2026-12-17: Upload regions is simple (path, name) until Advanced adds kind and coordinates; f927e5b3c (switch, regions_advanced_demo.csv, region examples' Excel via regionsExcelBlob; upload-regions-advanced.spec red before, green after). 36fbffdfc map wording on /regions ('No place on the map'). Screenshots 12-18 in statbus_a/tmp/5necw2/shots, guide README-tour2.md. Owner approved shots 01-11.
 c50233f96 download columns path,name,kind,coords (matches the advanced example; regions-download-columns.spec red then green). 4b6933d6a Excel columns as wide as their longest cell (jest red then green). Owner's Excel screenshots of v6 and the advanced example: same column order, names whole, no text warnings.
 Owner's Excel screenshots 2026-12-17 on regions-5necw2-v6.xlsx: C2 shows the prompt 'Kind: regular: a place on the map. auxiliary: a real code that is no place on the map (shelf, sea, abroad). missing: the code for an unknown region, stored as no region.'; the dropdown offers regular, auxiliary, missing; column A has no warnings; names show whole.
+landed da1ec44 on master 2026-12-17: samples: Norway's Svalbard and Jan Mayen codes are regular regions (5necw2)
+landed f927e5b on master 2026-12-17: app: Upload regions is simple until Advanced adds the kind and coordinates…
+landed 36fbffd on master 2026-12-17: app: the Regions page words the kinds as on the map (5necw2)
+landed c50233f on master 2026-12-17: app: the regions download lists path, name, kind, then the coordinates (5necw2)
+landed 4b6933d on master 2026-12-17: app: regions Excel columns are as wide as their longest cell (5necw2)
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
