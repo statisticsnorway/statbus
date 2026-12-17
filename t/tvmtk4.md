@@ -34,7 +34,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [x] SQL test red then green: 2010-02-31 in a YYYY-MM-DD job gives a row error and job message saying it is not a real day, with no advice to change format
 - [x] e2e or test red then green: a failed job's list row and data page say nothing was imported, no 'N ok' counted as imported
 - [ ] Owner approved screenshots in a new numbered folder
-- [ ] Error downloads (CSV and Excel) write each error as plain text under the file's own column name (via the job's mapping), e.g. 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', and empty cells when there is nothing to report; test red then green
+- [x] Error downloads (CSV and Excel) write each error as plain text under the file's own column name (via the job's mapping), e.g. 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', and empty cells when there is nothing to report; test red then green
 - [ ] Upload page: Simple shows the date format as a plain line with the definition's default; Advanced shows the list of four; it starts in Advanced when the job's format differs from the default; the failure message says to switch to Advanced and choose the format; e2e red then green
 - [ ] Job data page: the 'Not run: ...' steps line moves behind an (i) in the header ('Steps: N run, M not run'), and the header shows the job's date format (e.g. 'Dates day.month.year (17.08.2010)'); e2e red then green
 - [ ] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
@@ -45,5 +45,6 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 Check 2 also covers: a failed job's 'N ok' chip counts rows that are in error (seen by bonehound, ~/ssb/statbus_a/tmp/gwn5mm/shots/06-failed-batch-nothing-imported.png: '3 ok' on a failed batch, 0 imported).
 check 1: test/sql/472 red (tmp/tvmtk4/471-red.out) then green; 472.x: 2010-02-31 -> 'is not a real day', advice 'Correct the dates in the file', no format advice. c34322c76
 check 2: failed-job.test.ts red (tmp/tvmtk4/*-red.txt, rowcounts-red.txt) then green: processedText 'Nothing imported', okRowsLabel 'not imported', rowCounts ok=0 for failed. Shots tmp/tvmtk4/shots/05, 07 (chip '1 not imported'). hibiscus' gwn5mm case (stale error_count) now reads 'N not imported'.
+check 4: import.issues_text via file_column_name; 472 red/green; tmp/tvmtk4/shots/12c csv: 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', empty warnings ""; 12b xlsx saved
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
