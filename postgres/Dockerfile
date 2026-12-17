@@ -419,6 +419,14 @@ ENV POSTGRES_PASSWORD=${POSTGRES_ADMIN_PASSWORD}
 
 ENTRYPOINT ["docker-entrypoint.sh"]
 EXPOSE 5432
+# SIGINT is PostgreSQL's fast shutdown: it ends the sessions, writes a clean
+# checkpoint and exits. Every runtime that stops this image sends it: Kubernetes
+# takes the stop signal from here, and a server's compose names the same one
+# (postgres/docker-compose.yml). The default SIGTERM is smart shutdown, which
+# waits for every session to end, so one open session held the db until the
+# grace period ran out and SIGKILL forced crash recovery on the next start
+# (1qdkwf; test/db-image-stop-signal-test.sh).
+STOPSIGNAL SIGINT
 CMD ["postgres"]
 
 ####################

@@ -14,7 +14,9 @@ services:
     # clean checkpoint). The default SIGTERM is smart shutdown, which waits for
     # every session, so a stop with the app, rest or worker connected ran into
     # the kill and the next start had to run crash recovery. The grace period
-    # bounds the checkpoint of a large database before Docker kills it.
+    # bounds the checkpoint of a large database before Docker kills it. The
+    # image declares the same STOPSIGNAL (postgres/Dockerfile), which is what
+    # Kubernetes sends (1qdkwf).
     stop_signal: SIGINT
     stop_grace_period: 120s
     healthcheck:
