@@ -36,7 +36,7 @@ Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 ## Acceptance
 - [x] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
 - [x] [Owner] jhf decides in a note on this task: replay only the source checkout's migrations (then check 2 applies), or refuse a target whose new migration sorts below the source's newest (then check 2 becomes: install refuses that target before the upgrade starts, site unchanged)
-- [ ] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
+- [x] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
 - [x] After a rollback's restore, db.migration equals the source's migration set, checked before V14 starts; a mismatch fails naming it
 
 ## Notes
@@ -54,6 +54,7 @@ Arc RED at pre-fix base 470670e3 (run-arcs --from 4f36c3ed8 470670e35 --arc roll
 landed 66814f8 on master 2026-12-17: upgrade: rollback runs no migration; it checks the restored db.migration equals…
 landed 4e21f1c on master 2026-12-17: test: arc harness builds eight fixture lineages with failingbelow (k7ajs4)
 check 1: Arc (server) rollback-target-migration-below-source: RED at pre-fix 470670e3 (held in_progress ROLLBACK_SCHEMA_FLOOR_FAILED after floor replay ran V 20261216182959; statbus_b tmp/k7ajs4/arc-red-detail.log); GREEN at 4e21f1cce (contains fix 66814f83a): rolled_back, V unrecorded, fingerprint identical, demo data counts match, A tree/sb restored, health OK, retry order restore<check<services<sb (tmp/k7ajs4/arc-green-detail.log)
+check 3: Arc (server) rollback-target-migration-below-source: RED at pre-fix 470670e3 (held in_progress ROLLBACK_SCHEMA_FLOOR_FAILED after floor replay ran V 20261216182959; statbus_b tmp/k7ajs4/arc-red-detail.log); GREEN at 4e21f1cce (contains fix 66814f83a): rolled_back, V unrecorded, fingerprint identical, demo data counts match, A tree/sb restored, health OK, retry order restore<check<services<sb (tmp/k7ajs4/arc-green-detail.log)
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
