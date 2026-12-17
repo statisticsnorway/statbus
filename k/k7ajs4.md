@@ -38,6 +38,7 @@ hibiscus: queued for the owner's decision (replay only the source's migrations, 
 snail 17:00: flux rerun with the fixture's migration versioned above the floor (20261217164922) PASS: rolled back with the data of before, floor replay through 20261216183000 clean, db stop 2 s; argo killed-during-rollback PASS 17:02. So only a target migration versioned below the source's newest wedges the rollback.
 
 
+hibiscus: reopened; the drop at 17:07 was my mistake (meant to remove the duplicated check 1). Check 1 and 3 say the same; 3 stands under the owner's answer in check 2.
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
