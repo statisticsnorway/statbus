@@ -45,3 +45,4 @@ check 1: Run 50059607592 at 035331d14: rollback-clients-live-install '✓ /upgra
 ## History
 - 2026-12-17T06:44 todo -> doing/active (take with ck1crs)
 - 2026-12-17T08:36 doing/active -> doing/review (review: hibiscus ticked the last own check)
+- 2026-12-17T08:36 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
