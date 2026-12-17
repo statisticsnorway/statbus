@@ -42,5 +42,6 @@ Fix direction: STOPSIGNAL SIGINT in postgres/Dockerfile, so both runtimes stop t
 
 
 check 2: test/db-image-stop-signal-test.sh plays the k8s stop (image's declared signal, a session open). Red on master image 8181aebc: StopSignal empty -> SIGTERM -> 'received smart shutdown request', still running after 30 s (statbus_a tmp/test-1qdkwf-red2.log). Green on 8f820948 (STOPSIGNAL SIGINT): 'received fast shutdown request', stopped in 1 s, next start 'database system was shut down at' (tmp/test-1qdkwf-green2.log). Landed 91ed1a4f1.
+landed 91ed1a4f1 on master 2026-12-17 (cc7df7287 test, 8f820948b STOPSIGNAL SIGINT, 91ed1a4f1 test fix). Check 1 is the k8s rollback on a real box: rerun snail's walk on argo or flux with images at 91ed1a4f1 or later; 'switch db off' should take seconds and the next db start log no 'not properly shut down'.
 ## History
 - 2026-12-17T07:19 todo -> doing/active (take with ck1crs)
