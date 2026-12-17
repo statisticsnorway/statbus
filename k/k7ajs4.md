@@ -1,7 +1,7 @@
 ---
 id: k7ajs4
 title: "Rollback runs a migration of the target on the restored source database"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["jcode-b"]
@@ -9,11 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzn"
 created: 2026-12-17
 updated: 2026-12-17
-stage: "active"
-doing_since: "2026-12-17T17:31"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-17T18:59"
 ---
 
 ## Goal
@@ -56,7 +55,9 @@ landed 4e21f1c on master 2026-12-17: test: arc harness builds eight fixture line
 check 1: Arc (server) rollback-target-migration-below-source: RED at pre-fix 470670e3 (held in_progress ROLLBACK_SCHEMA_FLOOR_FAILED after floor replay ran V 20261216182959; statbus_b tmp/k7ajs4/arc-red-detail.log); GREEN at 4e21f1cce (contains fix 66814f83a): rolled_back, V unrecorded, fingerprint identical, demo data counts match, A tree/sb restored, health OK, retry order restore<check<services<sb (tmp/k7ajs4/arc-green-detail.log)
 check 3: Arc (server) rollback-target-migration-below-source: RED at pre-fix 470670e3 (held in_progress ROLLBACK_SCHEMA_FLOOR_FAILED after floor replay ran V 20261216182959; statbus_b tmp/k7ajs4/arc-red-detail.log); GREEN at 4e21f1cce (contains fix 66814f83a): rolled_back, V unrecorded, fingerprint identical, demo data counts match, A tree/sb restored, health OK, retry order restore<check<services<sb (tmp/k7ajs4/arc-green-detail.log)
 SHAs: 66814f83a (fix+arc+lineage), 4e21f1cce (lineage counts 7->8 in two tests), f47141125 (live reattempt test no longer rewinds the floor in its restored snapshot; it modelled the retired replay and left the shared livedb rewound, failing 8 livedb tests at e98ac75fb/16a9b4fc7). CI at f47141125: Fast Tests, Go Test, Harness Selftest, Images, CodeQL, app all success. ghcr token / DOCKER_UP_FAILED lines in those logs are stderr of passing tests (e.g. TestInlineInterruptedReconciliationPendingConvergence's designed exit-99 docker shim), printed because the package failed; the FAIL lists of both runs are the identical 8 tests, all one cause.
+Reflection (open, 2026-12-17, piglet): The instruction to prototype on a real guest first paid off: the first fixture V (20261216182999) wasn't a valid timestamp, so migrate silently ignored it and the upgrade completed. The by-hand run caught that before any arc was written. Gap: 'check that db.migration equals V14's set' doesn't say what to do with ledger rows for migrations later deleted from the tree. I kept strict equality and flagged it.
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
 - 2026-12-17T17:31 todo/ready -> doing/active (take)
+- 2026-12-17T18:59 doing/active -> done (done); was doing_since: 2026-12-17T17:31
