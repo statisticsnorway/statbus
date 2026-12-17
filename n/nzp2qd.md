@@ -35,7 +35,7 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 - [x] SQL test: reject records rejected_by_user_id; page shows Rejected by X
 - [x] SQL test: stopping a job under review releases a job queued behind it (red first if it reproduces)
 - [ ] Owner approved screenshots in tmp/yr61ks/shots-2/
-- [ ] SQL test: a rejected job reaches finished (red first)
+- [x] SQL test: a rejected job reaches finished (red first)
 - [ ] e2e import-review-approves-ok-rows asserts the yzga6e hold behaviour and passes
 
 ## Notes
@@ -45,5 +45,6 @@ check 1: app/tests/e2e/import-review-no-cancel.spec.ts: red on master frontend (
 check 2: test/sql/471 471.3: rejected_by = test.admin@statbus.org, COMMENT ON present; page shows 'Rejected by E2E Admin, time' with Clone (shots-2/03)
 check 3: test/sql/471 471.2 red before (queued job stays upload_completed, tmp/yr61ks/test-471-red.out) and green after migration 20261217225018 (queued job finished, 5 rows)
 Added by hibiscus 22:59: (5) a rejected job reaches finished; (6) e2e import-review-approves-ok-rows matches yzga6e hold behaviour
+check 5: test/sql/471 471.3: rejected job state was 'rejected' in b8ae17396's expected (red), now 'finished' after the after-trigger enqueues rejected jobs (commit on branch)
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
