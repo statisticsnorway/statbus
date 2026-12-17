@@ -53,6 +53,7 @@ Check 5 needs the fix deployed to dev (next RC); then compare job 16 rows 142/14
 landed b17a010 on master 2026-12-02: app: the import data page shows every warning, also one with no value, and marks…
 landed 0dcf350 on master 2026-12-02: app: prettier on the import data page change (xa7vcn)
 Where it stands: landed; left is observing the warning list on dev, queued for the owner's go (coordinator queue item 10).
+where it stands: landed; waits to be observed on dev (queue item 10 with vcbb8d).
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
