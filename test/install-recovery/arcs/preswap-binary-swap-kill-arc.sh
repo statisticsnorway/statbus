@@ -128,6 +128,18 @@ assert_upgrade_row_error_matches "$VM_NAME" "INSTALL_PRECONDITION_FAILED"
 assert_db_migration_max_version_unchanged "$VM_NAME" "$BASELINE_MAX_VERSION"
 assert_demo_data_present "$VM_NAME"
 assert_demo_data_counts_match_snapshot "$VM_NAME" "$DATA_SNAPSHOT"
+# 2rex64: the kill lands after ./sb was swapped to B's binary. The rollback
+# returns the box to A on every axis, so the checkout HEAD and ./sb both report A.
+FINAL_HEAD=$(VM_EXEC bash -c "cd ~/statbus && git rev-parse HEAD" | tr -d ' \r\n')
+FINAL_SB_VERSION=$(VM_EXEC bash -c "cd ~/statbus && ./sb --version" | tr -d '\r')
+echo "  checkout HEAD: $FINAL_HEAD   ./sb --version: $FINAL_SB_VERSION"
+if [ "$FINAL_HEAD" != "$BASE_SHA" ] && [ "${FINAL_HEAD:0:${#BASE_SHA}}" != "$BASE_SHA" ]; then
+    echo "✗ checkout HEAD $FINAL_HEAD is not the source A=$BASE_SHA after rollback" >&2; exit 1
+fi
+case "$FINAL_SB_VERSION" in
+    *"${BASE_SHA:0:8}"*) echo "  ✓ ./sb is A's binary (${BASE_SHA:0:8})" ;;
+    *) echo "✗ ./sb reports '$FINAL_SB_VERSION', expected A=${BASE_SHA:0:8}: the swapped target binary was left on a rolled-back box" >&2; exit 1 ;;
+esac
 assert_flag_file_absent "$VM_NAME"
 assert_no_orphan_backup "$VM_NAME"
 assert_health_passes "$VM_NAME"
