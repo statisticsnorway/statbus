@@ -100,7 +100,12 @@ http://{{.Domain}} {
         file_server
     }
 
-    # Upgrade progress log — always accessible
+    # The live upgrade log, public on purpose: during an upgrade the database
+    # and the app are down, so there is no login, and the maintenance page
+    # (ops/maintenance/maintenance.html) shows this log to whoever opens the
+    # site. tmp/upgrade-progress.log is a link the upgrader keeps pointing at
+    # the current upgrade's log (refreshLegacySymlink, progress.go). Earlier
+    # logs stay under /logs/ with unguessable names.
     handle /upgrade-progress.log {
         root * /statbus-tmp
         file_server

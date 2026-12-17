@@ -54,6 +54,32 @@ assert_monitor_answers() {
     echo "  ✓ /monitor serves the health reading $when (HTTP $code, status $status${not_ok:+; $not_ok})"
 }
 
+# assert_progress_log_serves_row_log: the maintenance page reads the live log
+# at the fixed public address /upgrade-progress.log (ops/maintenance/
+# maintenance.html). Caddy must serve there the row's own log, tmp/logs/<name>
+# from public.upgrade.log_relative_file_path, while the site is in maintenance.
+# The served bytes are compared with the file right after: the log may grow in
+# between, so the file must begin with exactly what was served.
+assert_progress_log_serves_row_log() {
+    local when="$1" row_log="$2" domain="${HARNESS_SITE_DOMAIN:-statbus-test.local}" out
+    [ -n "$row_log" ] || { echo "✗ /upgrade-progress.log $when: the row names no log file" >&2; return 1; }
+    out=$(VM_EXEC bash -c "set -o pipefail
+        served=\$(mktemp)
+        code=\$(curl --noproxy '*' --silent --cacert /home/statbus/harness-certs/ca.crt --max-time 15 \
+            --output \"\$served\" --write-out '%{http_code}' 'https://${domain}/upgrade-progress.log') || code=000
+        size=\$(stat -c %s \"\$served\")
+        if [ \"\$code\" = 200 ] && [ \"\$size\" -gt 0 ] && head -c \"\$size\" ~/statbus/tmp/logs/'${row_log}' | cmp -s - \"\$served\"; then
+            echo \"ok \$size\"
+        else
+            echo \"HTTP \$code, \$size bytes, not the start of tmp/logs/${row_log}\"
+        fi
+        rm -f \"\$served\"" 2>&1) || true
+    case "$out" in
+        ok\ *) echo "  ✓ /upgrade-progress.log $when serves the row's log tmp/logs/${row_log} (${out#ok } bytes)" ;;
+        *) echo "✗ /upgrade-progress.log $when: $out" >&2; return 1 ;;
+    esac
+}
+
 # assert_maintenance_page_serves (STATBUS-588): with the upgrader's maintenance
 # marker present, every page answers 503 with the maintenance page while
 # /monitor still serves the health reading; removing the marker brings the site

@@ -229,7 +229,7 @@ During an upgrade, users see a maintenance page instead of the application.
 1. The upgrader creates `~/statbus-maintenance/active` (a plain text file).
 2. Caddy checks for this file on every request via a `file` matcher in the Caddyfile.
 3. If the file exists, Caddy serves `ops/maintenance/maintenance.html` with HTTP 503.
-4. The `/upgrade-progress.log` path is excluded from maintenance mode -- Caddy serves `tmp/upgrade-progress.log` so the maintenance page can show live progress.
+4. The `/upgrade-progress.log` path is excluded from maintenance mode -- Caddy serves `tmp/upgrade-progress.log`, a link to the current upgrade's log, so the maintenance page can show live progress. It is public on purpose: during an upgrade the database and app are down, so there is no login, and whoever opens the site must see what the upgrade is doing. Earlier upgrade logs are under `/logs/` with unguessable names.
 5. The maintenance page auto-refreshes every 5 seconds and checks if the app is back. Once it gets a non-503 response, it redirects the user automatically.
 6. If the upgrade takes longer than 10 minutes, the maintenance page shows a warning.
 

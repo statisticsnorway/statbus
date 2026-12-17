@@ -59,6 +59,9 @@ arc_install_dispatch_with_inject "$INJECT_CLASS" || true
 for svc in app worker rest; do VM_EXEC bash -c "cd ~/statbus && ! docker compose ps --status running --services | grep -qx '$svc'" || { echo "✗ $svc is running during the hold" >&2; exit 1; }; done
 VM_EXEC bash -c 'test -e ~/statbus-maintenance/active' || { echo '✗ maintenance is off during the hold' >&2; exit 1; }
 echo "  ✓ held: row failed (ROLLBACK_FAILED_DB_RESTORE), marker rollback-restore-failed, clients stopped, maintenance on"
+# The maintenance page shows the live log from /upgrade-progress.log: during
+# the hold that is this row's own log, served by Caddy with the app stopped.
+assert_progress_log_serves_row_log "during the hold" "$(row_field log_relative_file_path)" || exit 1
 
 # The human-gated retry: remove the inject, run plain ./sb install once.
 INSTALL_T0=$(VM_EXEC date +%s | tr -d ' \r\n')

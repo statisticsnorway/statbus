@@ -24,10 +24,12 @@ import (
 // run with no row writes a file with id 0, whose basename is stored in
 // public.system_info under install_last_log_relative_file_path.
 //
-// A transitional symlink <projDir>/tmp/upgrade-progress.log points at the
-// active upgrade log. It keeps the legacy Caddy /upgrade-progress.log handle
-// (used by maintenance.html) serving fresh content until that handler is
-// retired.
+// The symlink <projDir>/tmp/upgrade-progress.log points at the active upgrade
+// log, which Caddy serves at the fixed public address /upgrade-progress.log
+// for the maintenance page. That log is public by design: during an upgrade
+// the database and the app are down, so nobody can log in, and the people
+// waiting on the site must still see what the upgrade is doing. Only earlier
+// logs rely on their unguessable /logs/ names.
 type ProgressLog struct {
 	projDir string
 	relPath string
@@ -243,8 +245,9 @@ func AppendProgressLog(projDir, relPath string) *ProgressLog {
 }
 
 // refreshLegacySymlink keeps <projDir>/tmp/upgrade-progress.log, which the
-// maintenance page reads at /upgrade-progress.log, pointing at the currently
-// active row log. Best-effort: symlink errors are non-fatal.
+// maintenance page reads at the public /upgrade-progress.log (see ProgressLog),
+// pointing at the currently active row log. Best-effort: symlink errors are
+// non-fatal.
 func refreshLegacySymlink(projDir, relPath string) {
 	symlinkPath := filepath.Join(projDir, "tmp", "upgrade-progress.log")
 	_ = os.Remove(symlinkPath)                                       // best-effort, see doc comment above

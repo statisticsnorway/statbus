@@ -85,6 +85,9 @@ for svc in app worker rest; do ! service_running "$svc" || { echo "✗ $svc is r
 VM_EXEC bash -c 'test -e ~/statbus-maintenance/active' || { echo '✗ maintenance is off during the hold' >&2; exit 1; }
 VM_EXEC bash -c 'grep -qF "ROLLBACK_FAILED_SERVICES_NOT_STOPPED" ~/statbus/tmp/upgrade-progress.log' || { echo '✗ the progress log does not name ROLLBACK_FAILED_SERVICES_NOT_STOPPED' >&2; exit 1; }
 echo "  ✓ held: marker rollback-clients-live (ROLLBACK_FAILED_SERVICES_NOT_STOPPED), clients stopped, maintenance on"
+# The maintenance page shows the live log from /upgrade-progress.log: during
+# the hold that is this row's own log, served by Caddy with the app stopped.
+assert_progress_log_serves_row_log "during the hold" "$(row_field log_relative_file_path)" || exit 1
 
 # The human-gated retry: remove the inject, run plain ./sb install once.
 INSTALL_T0=$(VM_EXEC date +%s | tr -d ' \r\n')
