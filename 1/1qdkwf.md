@@ -1,15 +1,21 @@
 ---
 id: 1qdkwf
 title: "k8s: db stops by SIGKILL after 120 s; the server stops it with SIGINT"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzt"
 created: 2026-12-16
 updated: 2026-12-16
 parent: "3rpv14"
+doing_with: "ck1crs"
+doing_since: "2026-12-17T07:19"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ Fix direction: STOPSIGNAL SIGINT in postgres/Dockerfile, so both runtimes stop t
 - [ ] A test red before and green after (db stop with an open session: fast shutdown, no SIGKILL)
 
 ## Notes
+
+
+## History
+- 2026-12-17T07:19 todo -> doing/active (take with ck1crs)
