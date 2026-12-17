@@ -62,6 +62,7 @@ hibiscus 2026-12-16 (owner's go, item 6): rebased review/5necw2-region-kinds ont
 check 3: SQL 468.5/468.6 assert missing_region lists the unit and quality_check_count rises; e2e regions-kind-unknown-counts-missing shows the card and the map row with the same count in Chromium and Firefox (slot a, cf3331525).
 landed cf33315 on master 2026-12-16: db, app: regions say whether they are a place, no place or unknown (5necw2)
 hibiscus 2026-12-16: master CI on cf3331525 all green (Fast Tests 49859525421 success, Go Test, Images, app build, Harness Selftest). Open point for the owner, unchanged by this landing: a unit on an unknown region has no physical region, so a region search does not find it under 99 Uoppgitt.
+hibiscus 2026-12-17: reopened at the owner's word: closed too early, details still to discuss with him (what 'unknown' means at import and in search, display of the stored code, and the related questions he raises). Code on master cf3331525 is unchanged.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
