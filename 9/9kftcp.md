@@ -1,14 +1,20 @@
 ---
 id: 9kftcp
 title: "Arcs fetch the maintenance page's live log over HTTPS during a hold"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
+doing_with: "ck1crs"
+doing_since: "2026-12-17T06:44"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ Helper assert_progress_log_serves_row_log in test/install-recovery/lib/assertion
 - [ ] The Caddy handle, progress.go and doc/upgrades.md say the live log is public on purpose and why
 
 ## Notes
+
+
+## History
+- 2026-12-17T06:44 todo -> doing/active (take with ck1crs)
