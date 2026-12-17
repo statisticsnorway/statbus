@@ -35,7 +35,7 @@ Fix direction: STOPSIGNAL SIGINT in postgres/Dockerfile, so both runtimes stop t
 ## Depends on
 
 ## Acceptance
-- [ ] A k8s rollback's 'switch db off' completes in seconds and the next db start logs no 'not properly shut down'
+- [x] A k8s rollback's 'switch db off' completes in seconds and the next db start logs no 'not properly shut down'
 - [x] A test red before and green after (db stop with an open session: fast shutdown, no SIGKILL)
 
 ## Notes
@@ -47,5 +47,6 @@ master CI on 91ed1a4f1: Fast Tests, Go Test, Images, Harness Selftest, app build
 landed cc7df72 on master 2026-12-17: test: the db image stops with a fast shutdown on its own stop signal, as…
 landed 8f82094 on master 2026-12-17: db image: STOPSIGNAL SIGINT, so Kubernetes stops PostgreSQL with a fast shutdown…
 snail 16:23: owner's go for boxes. Branch feat/k8s-prototype merged master at 4d6cad0bf (has 91ed1a4f1); walking check 1 on flux: site from nothing at 24f5e1d66, failed-migration to a fixture on it; evidence the rollback's 'switch db off' duration and db-0's next start log.
+check 1: snail, flux k8s box 2026-12-17, branch feat/k8s-prototype 24f5e1d6 (merged master 4d6cad0bf, has 91ed1a4f1 STOPSIGNAL SIGINT): failed-migration 24f5e1d6 -> fc9c7a05. The rollback's 'switch app worker rest db off' ran 16:38:09 -> 'Applied' 16:38:12 (3 s; before the fix 2 min then SIGKILL); the forward stop 'switch db off' 16:37:06 -> 16:37:09. The restored db's next start 16:38:34: 'database system was shut down at 2026-12-17 16:37:07 GMT', no 'not properly shut down', db-0 0 restarts. Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log, walk-1qdkwf-flux.db-0.log. (The rollback itself then stopped at ROLLBACK_SCHEMA_FLOOR_FAILED for an unrelated cause: the fixture's old-versioned migration fell below the new daemon floor; harness fixed in the next commit, reported to hibiscus.)
 ## History
 - 2026-12-17T07:19 todo -> doing/active (take with ck1crs)
