@@ -1,6 +1,6 @@
 ---
 id: 0edbym
-title: "k8s: a path for new statbus-upgrader frame images to reach sites"
+title: "k8s: statbus-upgrader released with every release, by digest"
 state: todo
 type: feature
 priority: ""
@@ -13,16 +13,16 @@ parent: "3rpv14"
 ---
 
 ## Goal
-A Kubernetes site gets a new statbus-upgrader frame image without a hand edit, as a server gets a new unit file
+Every release publishes statbus-upgrader; an upgrade moves the site to that release's frame by digest, restarting only if it changed
 
 ## Purpose
-The frame image is tagged by its own version in the site values and nothing changes it after install, so its OS packages never get patched
+The frame's OS packages get patched with each release, with one cadence and nothing besides releases changing the upgrader pod
 
 ## Principle
-Mirror the server: the unit file arrives with a release and sb install applies it; on k8s the release's upgrade writes the frame version into the site repository
+Releases only, like every other image: no self-upgrade, no moving tag, no frame version of its own; the frame runs only with its own release
 
 ## Details
-doc/design/k8s-host-pod.md Names: the image changes only when the frame changes. Raised with the owner 2026-12-17 (security releases).
+Owner decision 2026-12-17: only official releases carry the frame, and we release regularly; no self-upgrade, no moving tag, no separate frame version or cadence. CI publishes statbus-upgrader with every release like the other images. The site values name it by digest, so a release whose frame is unchanged leaves the pod alone; that needs a stable digest for an unchanged frame (layer cache, fixed SOURCE_DATE_EPOCH, identical supervisor binary). The upgrade's last step moves the site to the release's frame when the digest differs: one upgrader pod restart. OS patches reach the frame with the next release, including nkwh50's scheduled security releases. A frame runs only with the release it came with, so the supervisor needs no compatibility with other sb versions. At air-gap level 2 the frame is one more image of the release set. Replaces the frame's own version tag (doc/design/k8s-host-pod.md Names).
 
 ## Depends on
 
