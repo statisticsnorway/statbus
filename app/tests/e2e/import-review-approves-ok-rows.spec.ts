@@ -5,7 +5,7 @@ import { test, expect, rest, startImportJob, LEGAL_UNITS } from "./fixtures";
 
 // q1xhg4: a job in review offers "Approve OK rows" and "Approve OK and warning rows" beside
 // Reject, each with the number of rows it processes. Approved for its OK rows, the row with a
-// warning is held back (action skip, no error, its warning kept), the job records who chose which,
+// warning is held back (action hold, state analysed, no error, its warning kept: yzga6e), the job records who chose which,
 // and the data page shows the held-back row under its own filter with a download.
 test("review approves OK rows only and holds back the warning row", async ({
   signedIn: page,
@@ -109,7 +109,7 @@ test("review approves OK rows only and holds back the warning row", async ({
     rows.map((r) => [r.name_raw.split(" ")[0], r.state, r.action])
   ).toEqual([
     ["OK", "processed", "use"],
-    ["Warning", "error", "skip"],
+    ["Warning", "analysed", "hold"],
     ["Error", "error", "skip"],
   ]);
   expect(rows[1].warnings).not.toBeNull();
