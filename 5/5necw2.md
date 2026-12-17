@@ -82,6 +82,7 @@ check 9: Jest regions-excel.test (red: module missing, tmp/5necw2/jest-excel-red
 Checks 1-3 are the superseded first design (place/no_place/unknown, cf3331525); checks 4-10 are the owner's 2026-12-17 design, landed 0b752dca9. Check 10 waits for the owner to confirm Norway's kinds code by code.
 master CI on 0b752dca9 all success: Fast Tests, Go Test, app build & lint, Images, Harness Selftest. Visual inspection guide for the owner: statbus_a tmp/5necw2/README-for-owner.md (URLs on https://a.statbus.org:3041, screenshots in tmp/5necw2/shots/, Excel file tmp/5necw2/regions-5necw2.xlsx). Open: check 10, the owner confirms Norway's kinds code by code.
 dc9e94095: the Excel download marks its cells numberStoredAsText (ignoredErrors), so Excel and GridCraft stop flagging codes such as 11.06; jest red then green; owner asked 2026-12-17 21:04.
+landed 0b752dc on master 2026-12-17: db, app: region kinds are regular, auxiliary and missing; a missing code is…
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
