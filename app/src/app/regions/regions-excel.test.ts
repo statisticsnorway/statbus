@@ -55,6 +55,17 @@ describe("buildRegionsWorkbook", () => {
     expect(sheet.getCell("B2").dataValidation).toBeFalsy();
     expect(sheet.getCell("C2").dataValidation).toBeFalsy();
   });
+
+  // Owner 2026-12-17: "Longyearbyen arealplanområde" showed as "Longyearby" in Excel.
+  it("makes each column wide enough for its longest cell", async () => {
+    const workbook = await buildRegionsWorkbook(csv);
+    const sheet = workbook.getWorksheet("Regions")!;
+    expect(sheet.getColumn(2).width).toBeGreaterThanOrEqual(
+      "Sokkelen, uspesifisert".length
+    );
+    expect(sheet.getColumn(1).width).toBeGreaterThanOrEqual("23.99".length);
+    expect(sheet.getColumn(6).width).toBeGreaterThanOrEqual("auxiliary".length);
+  });
 });
 
 // Codes such as 03 and 11.06 are text on purpose, so they keep their form when the file comes back.

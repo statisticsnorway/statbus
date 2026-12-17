@@ -31,8 +31,16 @@ export async function buildRegionsWorkbook(csv: string) {
   for (const row of rows)
     sheet.addRow(row.map((cell) => (cell === "" ? null : cell)));
   const header = rows[0] ?? [];
+  // Each column as wide as its longest cell (a name such as "Longyearbyen arealplanområde" shows
+  // whole), capped so one long name does not push the other columns off screen.
   header.forEach((_, index) => {
-    sheet.getColumn(index + 1).numFmt = "@";
+    const column = sheet.getColumn(index + 1);
+    column.numFmt = "@";
+    const longest = rows.reduce(
+      (max, row) => Math.max(max, (row[index] ?? "").length),
+      0
+    );
+    column.width = Math.min(Math.max(longest + 2, 8), 50);
   });
 
   const kindColumn = header.indexOf("kind") + 1;
@@ -53,7 +61,10 @@ export async function buildRegionsWorkbook(csv: string) {
       errorTitle: "Not a kind",
       error: `The kind is one of ${REGION_KINDS.join(", ")}, or empty to keep the stored kind.`,
     });
-    sheet.getColumn(kindColumn).width = 12;
+    sheet.getColumn(kindColumn).width = Math.max(
+      sheet.getColumn(kindColumn).width ?? 0,
+      12
+    );
   }
   return workbook;
 }
