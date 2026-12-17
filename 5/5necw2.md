@@ -1,10 +1,10 @@
 ---
 id: 5necw2
-title: "Regions say whether they are a place, no place, or unknown"
+title: "Region kinds: regular, auxiliary, and missing (stored as no region)"
 state: "todo"
 type: feature
 priority: ""
-assignee: ["c-worker"]
+assignee: ["hibiscus"]
 labels: []
 group: ""
 rank: "00000000000q"
@@ -17,16 +17,16 @@ stage: "ready"
 ---
 
 ## Goal
-Each region records whether it is a place, a code with no place, or 'not stated'.
+Each region code says what it is to a unit: regular, auxiliary (outside any region), or missing (stored as no region).
 
 ## Purpose
-Official region lists hold codes that are not places (Norway: airspace, continental shelf, abroad, sea areas, extra county) and a 'not stated' code (99 Uoppgitt). Today the list offers Place on map for them, and a unit on 'not stated' counts as having a region, so the Units Missing Region card misses it.
+Official lists hold codes outside any region (Norway 21-28) and a code for no region (99 Uoppgitt). Stored as a region, 99 hides units from Units Missing Region and from a search for no region; stored as no region, every reader sees one meaning.
 
 ## Principle
-The region upload file says what each code is; nothing is hard-coded per country. The official file is kept as published.
+The region file says each code's kind; nothing is hard-coded per country. A unit with no region is region IS NULL everywhere; no reader has a rule for missing codes.
 
 ## Details
-Owner 2026-11-23 (review of z2qt08/5yxn4w): the official file is kept as published; the kind is an extra column. Built (branch review/5necw2-region-kinds): a region kind column (place, no_place, unknown) in public.region and the region upload. no_place shows 'No place' in the coordinate column and gets no Place on map; unknown counts as a missing region in data quality and on the Regions map, because a unit on it carries no physical region in statistical_unit. Norway today: 23, 24, 25, 26, 27, 28 have no centre and 0 units; 99 and 99.99 Uoppgitt have 0 units (tmp/z2qt08-placeholder-regions.sql).
+Owner 2026-12-17: names regular, auxiliary, missing; import maps missing to no region; display 'No region' with a note naming the missing codes; Regions page explains the kinds; Excel download has a kind dropdown; hibiscus sets Norway's kinds and checks them with the owner code by code. Migration 20261217164611 renames the 5necw2 enum (cf3331525, place/no_place/unknown).
 
 ## Depends on
 - 5yxn4w
@@ -34,6 +34,13 @@ Owner 2026-11-23 (review of z2qt08/5yxn4w): the official file is kept as publish
 - [x] The region upload accepts a kind per region and stores it; a SQL test asserts place, no_place and unknown rows
 - [x] /regions shows 'No place' for a no_place region and offers Place on map only for a place without a centre; a Playwright test asserts both
 - [x] A unit on an unknown region counts in Units Missing Region and in the Regions map's units without a region; a test asserts the count
+- [ ] The region upload stores regular, auxiliary and missing and refuses another word (SQL 469.1-469.4)
+- [ ] The import stores a missing code as no region in the domestic country with the missing-region warning; an auxiliary code is the unit's region; Empty keeps keeps the stored region, Empty clears clears it (SQL 469.5-469.8, red with the old analyse_location)
+- [ ] No location names a region of kind missing, and a region in use can't become missing (SQL 469.9-469.10)
+- [ ] /regions shows each region's kind and explains the three kinds, naming the codes of kind missing (Playwright)
+- [ ] A unit with no region shows 'No region' with a note naming the codes stored as no region, and the edit form's region list leaves those codes out (Playwright)
+- [ ] The Excel regions download offers the three kinds as a dropdown in the kind column (jest)
+- [ ] Norway's region list sets the kinds, confirmed with the owner code by code
 
 ## Questions
 - 2026-11-27T14:47 question 1 by hibiscus to jhf:
