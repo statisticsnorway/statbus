@@ -59,14 +59,18 @@ while [ "$(docker inspect -f '{{.State.Running}}' "$cid")" = true ]; do
     sleep 1
 done
 elapsed=$(( $(date +%s) - t0 ))
-docker logs --since "$since" "$cid" 2>&1 | grep -q 'received fast shutdown request' \
-    || fail "db exited after $signal without a fast shutdown: $(docker logs --since "$since" "$cid" 2>&1 | grep -E 'shutdown' | head -2)"
+# Read the log once into a variable: grep -q on a pipe would stop reading
+# early, and pipefail would count docker's broken pipe as a failure.
+stop_log=$(docker logs --since "$since" "$cid" 2>&1)
+grep -q 'received fast shutdown request' <<<"$stop_log" \
+    || fail "db exited after $signal without a fast shutdown: $(grep -E 'shutdown' <<<"$stop_log" | head -2)"
 echo "  db stopped by $signal in ${elapsed}s with a fast shutdown"
 
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 docker compose up -d db >/dev/null 2>&1
 wait_healthy "$cid"
-docker logs --since "$since" "$cid" 2>&1 | grep -q 'database system was shut down at' \
-    || fail "the next start did not find a clean shutdown: $(docker logs --since "$since" "$cid" 2>&1 | grep -E 'database system' | head -2)"
+start_log=$(docker logs --since "$since" "$cid" 2>&1)
+grep -q 'database system was shut down at' <<<"$start_log" \
+    || fail "the next start did not find a clean shutdown: $(grep -E 'database system' <<<"$start_log" | head -2)"
 echo "  next start found the database cleanly shut down"
 echo "PASS: $IMAGE stops PostgreSQL with a fast shutdown on its own stop signal ($signal)"
