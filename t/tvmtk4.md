@@ -42,5 +42,6 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 ## Notes
 
 
+Check 2 also covers: a failed job's 'N ok' chip counts rows that are in error (seen by bonehound, ~/ssb/statbus_a/tmp/gwn5mm/shots/06-failed-batch-nothing-imported.png: '3 ok' on a failed batch, 0 imported).
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
