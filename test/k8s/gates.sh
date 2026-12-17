@@ -100,6 +100,7 @@ gate killed-after-commit "$HAPPY"
 gate killed-during-binary-swap "$HAPPY"
 gate failed-migration "$FAILING"
 gate killed-during-rollback "$FAILING"
+gate install-repairs-rollback "$FAILING"
 # No upgrade: the site's own version repairs a drifted role password.
 gate drifted-role-password "$FROM"
 cat "$sum"
