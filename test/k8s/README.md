@@ -165,6 +165,9 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-17 | flux and argo (host pod) | failed-migration (flux), killed-during-rollback (argo), run.sh | 24f5e1d6 -> 514272bc | PASS, 2 of 2 (17:00, 17:02) with the fixture's migration after the floor; rollback db stop 2 s |
 | 2026-12-17 | argo (host pod) | killed-during-binary-swap and failed-migration with its db-stop check, run.sh 2527c02d (akwj9e), before both fixes | 12728a9c -> 9d39778d, b6c6b145 | FAIL as intended (21:40, 21:51): `./sb` left at the target (2rex64); the rollback's db stop took 122 s (1qdkwf) |
 | 2026-12-17 | argo (host pod) | the same two, after both fixes | 24f5e1d6 -> 45d4d0a5, 9fca7893 | PASS, 2 of 2 (22:17, 22:25): checkout, `./sb` and database at the source; db off in 2 s, clean start |
+| 2026-12-17 | argo and flux (host pod) | all seven by `gates.sh` (each on a site from nothing, scripts 83d96db7, akwj9e check 3) | 83d96db7 -> 43ac6d12 (no images), 141a5d6c (unsigned), 73a995ff (happy, killed-after-commit, killed-during-binary-swap), c07a397e (failed-migration, killed-during-rollback) | PASS, 14 of 14 (22:48-23:43) |
+| 2026-12-17 | argo (host pod) | drifted-role-password, run.sh ab270737 (6jckre), before the fix | 83d96db7 | FAIL as intended (23:44): the pod's install logged `Could not compare the database role passwords with .env ... exec: "docker": executable file not found` |
+| 2026-12-17 | flux (host pod) | drifted-role-password after the fix, on a site from nothing | ab270737 | PASS (23:49): `./sb install` reported the repair of authenticator's password, which then logs in with the `.env` password |
 
 ## Not covered yet
 
