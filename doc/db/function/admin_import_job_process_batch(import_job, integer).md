@@ -8,6 +8,7 @@ DECLARE
     proc_to_call REGPROC;
     error_message TEXT;
     v_should_disable_triggers BOOLEAN;
+    v_step_error TEXT;
 BEGIN
     RAISE DEBUG '[Job %] Processing batch_seq % through all process steps.', job.id, p_batch_seq;
     -- Only the steps this job runs (public.import_job_step.runs).
@@ -43,8 +44,17 @@ BEGIN
 
         RAISE DEBUG '[Job %] Batch processing: Calling % for step %', job.id, proc_to_call, target_rec.code;
 
-        -- Since this is one transaction, any error will roll back the entire batch.
+        -- The caller runs the batch in one subtransaction: an error rolls back the entire batch.
         EXECUTE format('CALL %s($1, $2, $3)', proc_to_call) USING job.id, p_batch_seq, target_rec.code;
+
+        -- A step that fails records its error on the job (import_job.error) instead of raising. The
+        -- batch then stops here and raises, so admin.import_job_processing_phase rolls back every
+        -- write of the batch, the earlier steps' included, and records the step's error (gwn5mm).
+        SELECT j.error INTO v_step_error FROM public.import_job AS j WHERE j.id = job.id;
+        IF v_step_error IS NOT NULL THEN
+            RAISE EXCEPTION 'Step % failed the batch: %', target_rec.code, v_step_error
+                USING ERRCODE = 'SB001', DETAIL = v_step_error;
+        END IF;
     END LOOP;
 
     -- Re-enable triggers if they were disabled.

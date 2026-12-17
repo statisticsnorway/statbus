@@ -1,0 +1,158 @@
+NOTICE:  identifier "pg_regress/473_import_failed_batch_writes_nothing_and_location_belongs_to_a_unit" will be truncated to "pg_regress/473_import_failed_batch_writes_nothing_and_location_"
+-- gwn5mm: a batch whose step fails writes nothing: the enterprises, legal units and locations of its
+-- earlier steps are rolled back, the job fails with the step's error and the rows say it. A location
+-- belongs to one unit. admin.delete_unitless_locations_and_enterprises removes what failed jobs left
+-- behind before, and leaves valid units alone.
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+\set ON_ERROR_STOP on
+CREATE PROCEDURE test_473_new_job(p_slug text, p_prefix text) LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review)
+  SELECT id, p_slug, '2025-01-01', 'infinity', 'Test 473 (gwn5mm)', 'never'
+    FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+  PERFORM public.import_job_accept_upload_columns(
+      p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug),
+      p_column_names => ARRAY['tax_ident', 'name', 'physical_address_part1', 'physical_postcode',
+                              'physical_country_iso_2', 'physical_region_code', 'email_address']);
+  EXECUTE format($sql$INSERT INTO public.%1$I (tax_ident, name, physical_address_part1, physical_postcode,
+                                               physical_country_iso_2, physical_region_code, email_address)
+                 SELECT %2$L || g, 'Unit ' || %2$L || g, 'Storgata ' || g, '0155', 'NO', '0301', 'unit' || g || '@example.no'
+                   FROM generate_series(1, 3) AS g$sql$,
+                 p_slug || '_upload' /* %1$I */, p_prefix /* %2$L */);
+END;
+$$;
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+COMMIT;
+\echo "473.1 a step that fails the batch (contact) leaves nothing of the batch behind"
+"473.1 a step that fails the batch (contact) leaves nothing of the batch behind"
+-- The contact step fails: a trigger refuses every contact.
+CREATE FUNCTION test_473_refuse_contact() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'Test 473 refuses contacts'; END;
+$$;
+CREATE TRIGGER test_473_refuse_contact BEFORE INSERT ON public.contact
+  FOR EACH ROW EXECUTE FUNCTION test_473_refuse_contact();
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+CALL test_473_new_job('import_473_fails', '94730000');
+COMMIT;
+CALL worker.process_tasks(p_queue => 'import');
+WARNING:  [Job 1] process_contact: Error during temporal_merge: Test 473 refuses contacts. SQLSTATE: P0001
+WARNING:  [Job 1] Error processing batch 1: Step contact failed the batch: {"process_contact_error": "Test 473 refuses contacts"}. Context: PL/pgSQL function admin.import_job_process_batch(import_job,integer) line 52 at RAISE
+SQL statement "CALL admin.import_job_process_batch(job, v_current_batch)"
+PL/pgSQL function admin.import_job_processing_phase(import_job) line 25 at CALL
+PL/pgSQL function admin.import_job_process(integer,jsonb) line 246 at assignment
+SQL statement "CALL admin.import_job_process(job_id, p_info)"
+PL/pgSQL function admin.import_job_process(jsonb,jsonb) line 6 at CALL
+SQL statement "CALL admin.import_job_process($1, $2)"
+PL/pgSQL function worker.process_tasks(integer,integer,text,bigint,worker.process_mode) line 231 at EXECUTE. Rolled back the batch; marking its rows as error and failing job.
+WARNING:  [Job 1] Error detected during processing phase: {"process_contact_error": "Test 473 refuses contacts"}. Job already transitioned to finished.
+SELECT state, error, imported_rows FROM public.import_job WHERE slug = 'import_473_fails';
+ state  |                         error                          | imported_rows 
+--------+--------------------------------------------------------+---------------
+ failed | {"process_contact_error": "Test 473 refuses contacts"} |             0
+(1 row)
+
+SELECT row_id, state, action, errors FROM public.import_473_fails_data ORDER BY row_id;
+ row_id | state | action |                         errors                         
+--------+-------+--------+--------------------------------------------------------
+      1 | error | use    | {"process_contact_error": "Test 473 refuses contacts"}
+      2 | error | use    | {"process_contact_error": "Test 473 refuses contacts"}
+      3 | error | use    | {"process_contact_error": "Test 473 refuses contacts"}
+(3 rows)
+
+SELECT (SELECT count(*) FROM public.enterprise) AS enterprises
+     , (SELECT count(*) FROM public.legal_unit) AS legal_units
+     , (SELECT count(*) FROM public.location) AS locations
+     , (SELECT count(*) FROM public.external_ident) AS external_idents;
+ enterprises | legal_units | locations | external_idents 
+-------------+-------------+-----------+-----------------
+           0 |           0 |         0 |               0
+(1 row)
+
+DROP TRIGGER test_473_refuse_contact ON public.contact;
+\echo "473.2 the same units import once the step works"
+"473.2 the same units import once the step works"
+BEGIN;
+CALL test.set_user_from_email('test.admin@statbus.org');
+CALL test_473_new_job('import_473_ok', '94730000');
+COMMIT;
+CALL worker.process_tasks(p_queue => 'import');
+SELECT state, error, imported_rows FROM public.import_job WHERE slug = 'import_473_ok';
+  state   | error | imported_rows 
+----------+-------+---------------
+ finished |       |             3
+(1 row)
+
+SELECT (SELECT count(*) FROM public.enterprise) AS enterprises
+     , (SELECT count(*) FROM public.legal_unit) AS legal_units
+     , (SELECT count(*) FROM public.location) AS locations
+     , (SELECT count(*) FROM public.contact) AS contacts;
+ enterprises | legal_units | locations | contacts 
+-------------+-------------+-----------+----------
+           3 |           3 |         3 |        3
+(1 row)
+
+\echo "473.3 a location without a unit is refused"
+"473.3 a location without a unit is refused"
+BEGIN;
+SAVEPOINT before_location;
+\set ON_ERROR_STOP off
+\set VERBOSITY terse
+INSERT INTO public.location (type, address_part1, valid_from, valid_until, edit_by_user_id)
+VALUES ('physical', 'Nowhere 1', '2025-01-01', 'infinity', (SELECT id FROM auth.user WHERE email = 'test.admin@statbus.org'));
+ERROR:  new row for relation "location" violates check constraint "location belongs to one unit"
+\set VERBOSITY default
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT before_location;
+ROLLBACK;
+\echo "473.4 the repair removes locations and enterprises a failed job left, and keeps the valid units"
+"473.4 the repair removes locations and enterprises a failed job left, and keeps the valid units"
+BEGIN;
+-- Seed what a failed batch left before the rollback: a location without a unit (the CHECK is lifted for
+-- the seed, as before the migration) and an enterprise without a unit.
+ALTER TABLE public.location DROP CONSTRAINT "location belongs to one unit";
+INSERT INTO public.location (type, address_part1, valid_from, valid_until, edit_by_user_id)
+VALUES ('physical', 'Orphan 1', '2025-01-01', 'infinity', (SELECT id FROM auth.user WHERE email = 'test.admin@statbus.org'))
+     , ('postal', 'Orphan 2', '2025-01-01', 'infinity', (SELECT id FROM auth.user WHERE email = 'test.admin@statbus.org'));
+INSERT INTO public.enterprise (edit_by_user_id, edit_comment)
+SELECT id, 'Test 473 orphan' FROM auth.user WHERE email = 'test.admin@statbus.org';
+SELECT (SELECT count(*) FROM public.enterprise) AS enterprises
+     , (SELECT count(*) FROM public.location) AS locations
+     , (SELECT count(*) FROM public.location WHERE legal_unit_id IS NULL AND establishment_id IS NULL) AS unitless_locations;
+ enterprises | locations | unitless_locations 
+-------------+-----------+--------------------
+           4 |         5 |                  2
+(1 row)
+
+CALL admin.delete_unitless_locations_and_enterprises();
+ALTER TABLE public.location
+    ADD CONSTRAINT "location belongs to one unit" CHECK (num_nonnulls(establishment_id, legal_unit_id) = 1);
+SELECT lu.name, l.type, l.address_part1, en.edit_comment AS enterprise_comment
+  FROM public.legal_unit AS lu
+  JOIN public.enterprise AS en ON en.id = lu.enterprise_id
+  JOIN public.location AS l ON l.legal_unit_id = lu.id
+ ORDER BY lu.name;
+      name      |   type   | address_part1 | enterprise_comment 
+----------------+----------+---------------+--------------------
+ Unit 947300001 | physical | Storgata 1    | Test 473 (gwn5mm)
+ Unit 947300002 | physical | Storgata 2    | Test 473 (gwn5mm)
+ Unit 947300003 | physical | Storgata 3    | Test 473 (gwn5mm)
+(3 rows)
+
+SELECT (SELECT count(*) FROM public.enterprise) AS enterprises
+     , (SELECT count(*) FROM public.location) AS locations
+     , (SELECT count(*) FROM public.contact) AS contacts;
+ enterprises | locations | contacts 
+-------------+-----------+----------
+           3 |         3 |        3
+(1 row)
+
+COMMIT;
