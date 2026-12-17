@@ -40,7 +40,7 @@ Owner 2026-12-17: names regular, auxiliary, missing; import maps missing to no r
 - [x] /regions shows each region's kind and explains the three kinds, naming the codes of kind missing (Playwright)
 - [x] A unit with no region shows 'No region' with a note naming the codes stored as no region, and the edit form's region list leaves those codes out (Playwright)
 - [x] The Excel regions download offers the three kinds as a dropdown in the kind column (jest)
-- [ ] Norway's region list sets the kinds, confirmed with the owner code by code
+- [x] Norway's region list sets the kinds, confirmed with the owner code by code
 
 ## Questions
 - 2026-11-27T14:47 question 1 by hibiscus to jhf:
@@ -86,6 +86,7 @@ landed 0b752dc on master 2026-12-17: db, app: region kinds are regular, auxiliar
 911367114: regions Excel ignoredErrors now also carries twoDigitTextYear (Excel flagged 11.19 as a text date with a two-digit year; owner's own Ignore+save showed the attribute). Owner confirmed in Excel on regions-5necw2-v3.xlsx: no warnings. GridCraft still flags Number Stored as Text and offers no Ignore; owner: leave it, Excel is what people use.
 SSB check (KLASS API, 2024-06-01): county list 104 = 03..56 plus 99 Uoppgitt; codes 21 Svalbard, 22 Jan Mayen, 23 Kontinentalsokkelen, 24 Luftrommet, 25 Utlandet, 26 Havområder, 27 Norske biland, 28 Ekstrafylke are in KLASS 4 'Standard for regionale spesialkoder', not in the county list. So 21-28 auxiliary and 99/99.99 missing match SSB. Awaiting owner's confirmation for check 10.
 landed dc9e940 on master 2026-12-17: app: the regions Excel download tells Excel its code cells are text on purpose…
+check 10: Owner 2026-12-17: kinds follow whether a code can go on a map. SSB KLASS 104 (counties) + KLASS 4 (regional special codes) checked. da1ec44ae: 21 Svalbard and 22 Jan Mayen with sub-areas regular (25 codes); 23-28 with sub-codes auxiliary (18); 99, 99.99 missing. Loaded on slot a: regular 397, auxiliary 18, missing 2. Tests 003, 469 pass.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
