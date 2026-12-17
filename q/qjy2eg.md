@@ -47,6 +47,7 @@ handed on after v2026.11.7: check 2 open, opus-a's active work
 Branch quality/default-off-secondary-equals-primary deleted from origin: git range-diff shows 538c5f8bd = 9383f1f and 0fe3b95e1 = dff701f (identical patches, only rebased).
 Check 2 is blocked: the Norway dump is downloaded to slot b (dbdumps/no_20261216_172239.pg_dump, 2.0 GB), but Docker Desktop has been down machine-wide since ~17:40 on 2026-12-16, so it isn't restored. Next: ./sb start all, then ./sb db restore that file --yes, then a worker run, then compare the card and the search list in a browser.
 check 2: Norway copy restored on slot b (sb db download no, 2026-12-16; 5,230,988 statistical_unit rows) at 639b8ed7. In Chromium and Firefox, the dashboard card 'Secondary activity equals primary' shows 0, and clicking it opens /search?quality=secondary_activity_equals_primary&unit_type=legal_unit,establishment showing 'total 0 results'. Cross-checks: Units missing region 2 = 2 results, Units missing activity category 161,571 = 161,571 results. Screenshots tmp/qc/no-{chromium,firefox}-dashboard.png, -search-{0,1,2}.png
+Owner 2026-12-17: keep the Norway dump statbus_b/dbdumps/no_20261216_172239.pg_dump (2.0 GB, 5.23M statistical_unit rows) for tasks that need a larger dataset.
 ## History
 - 2026-11-26T21:22 todo -> doing/active (take)
 - 2026-12-16T18:51 doing/active -> done (done after kikazaru ticked check 2 (release v2026.11.7)); was doing_since: 2026-11-26T21:22
