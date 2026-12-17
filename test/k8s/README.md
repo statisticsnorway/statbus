@@ -37,7 +37,7 @@ those inputs, as it would a partner's GitLab.
 `<site-dir>` is a StatBus checkout holding the site's `.env.config`,
 `.env.credentials` and `.users.yml`. Logs: `tmp/k8s-gate/`.
 
-All six gates on one box, each on a site installed from nothing at
+All the gates on one box, each on a site installed from nothing at
 `<from>` (`test/k8s/gate-site.sh`: a host-pod site cannot go back to an
 earlier version in place, as a server cannot), with fixtures from
 `test/k8s/gate-fixtures.sh <from>`:
@@ -77,6 +77,7 @@ for the scripts and the `sb` they run.
 | `killed-during-binary-swap` | the upgrade service is killed once after it put `<to>`'s `./sb` in the checkout, before its commit point (one-shot fault point `killed-by-system-during-binary-swap`); the supervisor restarts it in the same pod, as systemd does on a server | rolled back: runs `<from>`, checkout HEAD, `./sb --version` and db.migration as before the upgrade, data unchanged, maintenance off, serving (2rex64) |
 | `failed-migration` | `<to>` carries a migration that changes data, then fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving; no app or worker pod runs from the rollback's start until it has restored the data and the checkout; the rollback's db stop takes at most 30 s and the db's next start is clean (1qdkwf) |
 | `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted while the rollback restores the snapshot (fault point `pod-deleted-during-rollback-restore`) | the next upgrader pod continues the rollback from its durable marker and restores again: runs `<from>`, data as before, maintenance off, serving; db stop and start as failed-migration |
+| `drifted-role-password` | the database holds another password for `authenticator` than `.env` (no upgrade; `gates.sh` passes `<from>` as `<to>`) | `./sb install` in the upgrader pod reports the repair, `authenticator` logs in with the `.env` password again, still `<from>`, data unchanged, serving (6jckre) |
 
 Every scenario ends with no marker in the checkout and the upgrader unit
 active (`./sb upgrader status` in the pod). A scenario reads the upgrader

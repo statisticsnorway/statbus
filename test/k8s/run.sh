@@ -23,6 +23,10 @@
 #                        put <to>'s ./sb in the checkout, before its commit
 #                        point; the restarted service rolls back: checkout,
 #                        ./sb and database at <from>
+#   drifted-role-password  the database holds another password for
+#                        authenticator than .env; ./sb install in the
+#                        upgrader pod makes it equal to .env again, as on a
+#                        server (no upgrade: <to> is unused)
 #
 # The rollback scenarios also assert the db stops within 30 s (fast
 # shutdown) and starts clean.
@@ -395,6 +399,28 @@ killed-during-binary-swap)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "the restarted upgrader rolled back: checkout, ./sb and database at $from"
+    ;;
+drifted-role-password)
+    # A database volume that outlived its .env.credentials holds older
+    # passwords (dbroles): here authenticator's, PostgREST's login. The
+    # repair is the one install command, run where the upgrader runs.
+    pw=$(grep -E '^POSTGRES_AUTHENTICATOR_PASSWORD=' "$site/.env" | cut -d= -f2-)
+    [ -n "$pw" ] || fail "no POSTGRES_AUTHENTICATOR_PASSWORD in $site/.env"
+    # authenticator_login PASSWORD: "1" when authenticator logs in over TCP
+    # with PASSWORD, as PostgREST does.
+    authenticator_login() { kubectl -n "$ns" exec db-0 -- env PGPASSWORD="$1" psql -h 127.0.0.1 -U authenticator -d postgres -Atc 'select 1' 2>/dev/null || true; }
+    [ "$(authenticator_login "$pw")" = 1 ] || fail "authenticator does not log in with the .env password before the scenario"
+    db "alter role authenticator password 'k8s-gate-drifted'" >/dev/null
+    [ "$(authenticator_login "$pw")" != 1 ] || fail "the drift did not take: authenticator still logs in with the .env password"
+    say "authenticator's password in the database now differs from .env"
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb install' >> "$log" 2>&1 || fail "./sb install failed: $(tail -3 "$log" | tr '\n' ' ')"
+    grep -F "The database held older passwords for" "$log" | grep -qF authenticator || fail "./sb install did not report repairing authenticator's password"
+    [ "$(authenticator_login "$pw")" = 1 ] || fail "authenticator does not log in with the .env password after ./sb install"
+    [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
+    probe_kept || fail "data changed"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "./sb install made authenticator's password equal to .env again"
     ;;
 unsigned-target)
     # <to> is a commit no trusted signer signed: the upgrader refuses it as a

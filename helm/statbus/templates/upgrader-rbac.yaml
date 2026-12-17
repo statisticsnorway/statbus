@@ -49,6 +49,14 @@ rules:
     resources: [configmaps]
     resourceNames: [statbus-maintenance]
     verbs: [get, patch]
+  # The role-password sync runs psql in the db container on its local
+  # socket, as the server's `docker compose exec db` (cli/internal/k8s
+  # GitRuntime AdminPsql). Exec over WebSocket is a GET that also needs
+  # create.
+  - apiGroups: [""]
+    resources: [pods/exec]
+    resourceNames: [db-0]
+    verbs: [get, create]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

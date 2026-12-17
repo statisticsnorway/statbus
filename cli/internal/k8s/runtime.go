@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
+	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"github.com/statisticsnorway/statbus/cli/internal/registry"
 
@@ -269,6 +270,23 @@ func (g *GitRuntime) ProbePostgRESTReady(*http.Client) (int, error) {
 		err = fmt.Errorf("rest has no running pod")
 	}
 	return 0, err
+}
+
+// dbPod is the database's pod: the db StatefulSet's one replica, the name
+// the upgrader's Role grants pods/exec on (helm/statbus upgrader-rbac.yaml).
+const dbPod = "db-0"
+
+// AdminPsql is psql in the db pod's db container through the API's exec,
+// as `docker compose exec db` is on a server: the container's local socket,
+// SQL on stdin.
+func (g *GitRuntime) AdminPsql() dbroles.Runner {
+	return func(ctx context.Context, t dbroles.Target, stdin string) (string, error) {
+		out, err := g.Kube.Exec(ctx, g.Namespace, dbPod, "db", dbroles.PsqlCommand(t), stdin)
+		if err != nil {
+			return "", fmt.Errorf("psql in the db container: %w", err)
+		}
+		return out, nil
+	}
 }
 
 // RenderedServingImages is the image each serving service runs from the

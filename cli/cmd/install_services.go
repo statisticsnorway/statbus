@@ -418,7 +418,7 @@ func currentServiceProblems(dir string) ([]serviceProblem, error) {
 
 // rolePasswordsAgree is a seam over dbroles.CheckProject.
 var rolePasswordsAgree = func(dir string) (bool, error) {
-	mismatches, err := dbroles.CheckProject(context.Background(), dir)
+	mismatches, err := dbroles.CheckProject(context.Background(), dir, dbroles.DockerPsql(dir))
 	if err != nil {
 		return false, err
 	}
@@ -438,7 +438,7 @@ func checkServicesDone(dir string) bool {
 
 // syncRolePasswords is a seam over dbroles.SyncProject.
 var syncRolePasswords = func(dir string) ([]dbroles.Mismatch, error) {
-	return dbroles.SyncProject(context.Background(), dir)
+	return dbroles.SyncProject(context.Background(), dir, dbroles.DockerPsql(dir))
 }
 
 // restartPasswordClients is a seam over `docker compose restart <services>`.

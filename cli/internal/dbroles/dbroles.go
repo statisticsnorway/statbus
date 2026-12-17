@@ -267,19 +267,27 @@ func SyncSQL(roles []Role) string {
 	return b.String()
 }
 
-// Runner runs psql inside the db container with stdin and returns stdout.
-// The production runner is DockerPsql; tests substitute a fake.
+// Runner runs PsqlCommand inside the db container with stdin and returns
+// stdout. The runtime supplies it (upgrade.Runtime AdminPsql): DockerPsql on
+// a server, the Kubernetes exec API on the db pod in the upgrader pod; tests
+// substitute a fake.
 type Runner func(ctx context.Context, t Target, stdin string) (string, error)
 
-// DockerPsql runs `docker compose exec -T db psql -U <admin> -d <admindb>` in
-// projDir: the container's local socket, where the admin user is trusted, so it
-// works while TCP password authentication is split. Only non-secret flags are
-// on the command line; the SQL (and any password in it) is on stdin.
+// PsqlCommand is psql as the admin on the db container's local socket, where
+// the admin user is trusted, so it works while TCP password authentication
+// is split. Only non-secret flags are on the command line; the SQL (and any
+// password in it) is on stdin.
+func PsqlCommand(t Target) []string {
+	return []string{"psql", "-X", "-q", "-A", "-t", "-F", "|",
+		"-v", "ON_ERROR_STOP=1", "-U", t.AdminUser, "-d", t.AdminDB}
+}
+
+// DockerPsql is the server's Runner: `docker compose exec -T db` PsqlCommand
+// in projDir.
 func DockerPsql(projDir string) Runner {
 	return func(ctx context.Context, t Target, stdin string) (string, error) {
 		cmd, err := compose.CommandContext(ctx, projDir,
-			"exec", "-T", "db", "psql", "-X", "-q", "-A", "-t", "-F", "|",
-			"-v", "ON_ERROR_STOP=1", "-U", t.AdminUser, "-d", t.AdminDB)
+			append([]string{"exec", "-T", "db"}, PsqlCommand(t)...)...)
 		if err != nil {
 			return "", err
 		}
@@ -342,27 +350,27 @@ func Sync(ctx context.Context, t Target, run Runner) ([]Mismatch, error) {
 	return mismatches, nil
 }
 
-// SyncProject is Sync for projDir with the production runner and a bounded
+// SyncProject is Sync for projDir's .env through run, with a bounded
 // timeout.
-func SyncProject(ctx context.Context, projDir string) ([]Mismatch, error) {
+func SyncProject(ctx context.Context, projDir string, run Runner) ([]Mismatch, error) {
 	t, err := LoadTarget(projDir)
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	return Sync(ctx, t, DockerPsql(projDir))
+	return Sync(ctx, t, run)
 }
 
-// CheckProject is Check for projDir with the production runner.
-func CheckProject(ctx context.Context, projDir string) ([]Mismatch, error) {
+// CheckProject is Check for projDir's .env through run.
+func CheckProject(ctx context.Context, projDir string, run Runner) ([]Mismatch, error) {
 	t, err := LoadTarget(projDir)
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	return Check(ctx, t, DockerPsql(projDir))
+	return Check(ctx, t, run)
 }
 
 // RoleNames lists the role names of mismatches for messages.
