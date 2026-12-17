@@ -1,7 +1,7 @@
 ---
 id: wpsk1k
 title: "Import dates: say why a date is rejected, and stop reading 01/02 as month first"
-state: todo
+state: "dropped"
 type: feature
 priority: ""
 assignee: []
@@ -9,6 +9,8 @@ labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
+dropped_reason: "Replaced by vtz970: the owner's design is one strict format per job and a hard job failure, not better per-row warnings."
+dropped_at: "2026-12-17T16:31"
 ---
 
 ## Goal
@@ -31,3 +33,7 @@ import.analyse_legal_unit (and establishment) put the raw value under birth_date
 - [ ] SQL test red before, green after
 
 ## Notes
+
+
+## History
+- 2026-12-17T16:31 todo -> dropped (drop)
