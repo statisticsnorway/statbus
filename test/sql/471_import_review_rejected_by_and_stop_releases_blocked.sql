@@ -1,7 +1,7 @@
 -- nzp2qd: Reject records who rejected the job under review (public.import_job.rejected_by_user_id),
 -- as Cancel records who cancelled it. Any end of a review, stopping included, releases the jobs the
 -- worker held behind it (admin.import_job_state_change_after), so a job queued behind a cancelled
--- review runs to the end.
+-- review runs to the end. A rejected job reaches its final state, finished, with nothing imported.
 \i test/setup.sql
 \set ON_ERROR_STOP on
 
@@ -49,7 +49,7 @@ COMMIT;
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, imported_rows, stopped_by FROM test_471_job ORDER BY slug;
 
-\echo "471.3 rejecting a job under review records who rejected it and when"
+\echo "471.3 rejecting a job under review records who rejected it and when, and the job reaches finished"
 BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 CALL test_471_new_job('import_471_c_rejected', 'always');

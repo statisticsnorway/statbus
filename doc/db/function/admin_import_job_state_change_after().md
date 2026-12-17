@@ -6,9 +6,10 @@ AS $function$
 DECLARE
     v_blocked_job RECORD;
 BEGIN
-    -- Enqueue the job itself when transitioning from user action states
+    -- Enqueue the job itself when transitioning from user action states. A rejected job is enqueued
+    -- too, so the worker moves it on to finished (admin.import_job_process), its final state (nzp2qd).
     IF (OLD.state = 'waiting_for_upload' AND NEW.state = 'upload_completed') OR
-       (OLD.state = 'waiting_for_review' AND NEW.state = 'approved') THEN
+       (OLD.state = 'waiting_for_review' AND NEW.state IN ('approved', 'rejected')) THEN
         PERFORM admin.enqueue_import_job_process(NEW.id);
     END IF;
 

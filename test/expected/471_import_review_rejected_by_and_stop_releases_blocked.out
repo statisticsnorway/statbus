@@ -2,7 +2,7 @@ NOTICE:  identifier "pg_regress/471_import_review_rejected_by_and_stop_releases_
 -- nzp2qd: Reject records who rejected the job under review (public.import_job.rejected_by_user_id),
 -- as Cancel records who cancelled it. Any end of a review, stopping included, releases the jobs the
 -- worker held behind it (admin.import_job_state_change_after), so a job queued behind a cancelled
--- review runs to the end.
+-- review runs to the end. A rejected job reaches its final state, finished, with nothing imported.
 \i test/setup.sql
 \echo -- test/setup.sql output suppressed for cleaner test output
 -- test/setup.sql output suppressed for cleaner test output
@@ -65,8 +65,8 @@ SELECT slug, state, imported_rows, stopped_by FROM test_471_job ORDER BY slug;
  import_471_b_queued | finished |             5 | 
 (2 rows)
 
-\echo "471.3 rejecting a job under review records who rejected it and when"
-"471.3 rejecting a job under review records who rejected it and when"
+\echo "471.3 rejecting a job under review records who rejected it and when, and the job reaches finished"
+"471.3 rejecting a job under review records who rejected it and when, and the job reaches finished"
 BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 CALL test_471_new_job('import_471_c_rejected', 'always');
@@ -89,7 +89,7 @@ SELECT j.slug, j.state, j.imported_rows, j.has_rejected_at, j.stopped_by
  WHERE j.slug = 'import_471_c_rejected';
          slug          |  state   | imported_rows | has_rejected_at | stopped_by |      rejected_by       
 -----------------------+----------+---------------+-----------------+------------+------------------------
- import_471_c_rejected | rejected |             0 | t               |            | test.admin@statbus.org
+ import_471_c_rejected | finished |             0 | t               |            | test.admin@statbus.org
 (1 row)
 
 \echo "471.4 the column says what it records"

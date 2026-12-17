@@ -1,6 +1,7 @@
 BEGIN;
 
--- nzp2qd: Reject records who rejected, as Approve and Cancel record who approved and who cancelled.
+-- nzp2qd: Reject records who rejected, as Approve and Cancel record who approved and who cancelled,
+-- and a rejected job is enqueued so it reaches finished.
 ALTER TABLE public.import_job
     ADD COLUMN rejected_by_user_id integer REFERENCES auth.user(id) ON DELETE SET NULL;
 COMMENT ON COLUMN public.import_job.rejected_by_user_id IS 'The user who rejected the job under review (state rejected, then finished; changes_rejected_at says when); NULL when not rejected or when that user was deleted.';
@@ -116,9 +117,10 @@ AS $function$
 DECLARE
     v_blocked_job RECORD;
 BEGIN
-    -- Enqueue the job itself when transitioning from user action states
+    -- Enqueue the job itself when transitioning from user action states. A rejected job is enqueued
+    -- too, so the worker moves it on to finished (admin.import_job_process), its final state (nzp2qd).
     IF (OLD.state = 'waiting_for_upload' AND NEW.state = 'upload_completed') OR
-       (OLD.state = 'waiting_for_review' AND NEW.state = 'approved') THEN
+       (OLD.state = 'waiting_for_review' AND NEW.state IN ('approved', 'rejected')) THEN
         PERFORM admin.enqueue_import_job_process(NEW.id);
     END IF;
 
