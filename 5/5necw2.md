@@ -83,6 +83,7 @@ Checks 1-3 are the superseded first design (place/no_place/unknown, cf3331525); 
 master CI on 0b752dca9 all success: Fast Tests, Go Test, app build & lint, Images, Harness Selftest. Visual inspection guide for the owner: statbus_a tmp/5necw2/README-for-owner.md (URLs on https://a.statbus.org:3041, screenshots in tmp/5necw2/shots/, Excel file tmp/5necw2/regions-5necw2.xlsx). Open: check 10, the owner confirms Norway's kinds code by code.
 dc9e94095: the Excel download marks its cells numberStoredAsText (ignoredErrors), so Excel and GridCraft stop flagging codes such as 11.06; jest red then green; owner asked 2026-12-17 21:04.
 landed 0b752dc on master 2026-12-17: db, app: region kinds are regular, auxiliary and missing; a missing code is…
+911367114: regions Excel ignoredErrors now also carries twoDigitTextYear (Excel flagged 11.19 as a text date with a two-digit year; owner's own Ignore+save showed the attribute). Owner confirmed in Excel on regions-5necw2-v3.xlsx: no warnings. GridCraft still flags Number Stored as Text and offers no Ignore; owner: leave it, Excel is what people use.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
