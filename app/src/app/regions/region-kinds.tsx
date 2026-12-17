@@ -31,19 +31,20 @@ export function RegionKindsExplained() {
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <dt className="font-medium">Regular</dt>
         <dd>
-          A region of the country. It can have a centre and is shown on the map.
+          A place on the map: a region of the country, or land outside its
+          regions such as an island territory. It can have a centre.
         </dd>
         <dt className="font-medium">Auxiliary</dt>
         <dd>
-          A real code outside any region, such as the continental shelf, sea
-          areas, air space or abroad. A unit given it has it as its region; it
-          has no centre on the map.
+          A real code that is no place on the map, such as the continental
+          shelf, sea areas, air space or abroad. A unit given it has it as its
+          region; it has no centre.
         </dd>
         <dt className="font-medium">Missing</dt>
         <dd data-region-kinds-missing="">
-          The code that means no region. A unit given it is stored with no
-          region, so it counts as missing a region and a search for no region
-          finds it.{note ? ` ${note}` : ""}
+          The code that means the region is unknown. A unit given it is stored
+          with no region, so it counts as missing a region and a search for no
+          region finds it.{note ? ` ${note}` : ""}
         </dd>
       </dl>
       <p className="mt-2 text-xs text-gray-500">

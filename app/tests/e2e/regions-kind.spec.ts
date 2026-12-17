@@ -52,7 +52,7 @@ test("/regions shows each region's kind, explains the kinds and offers a centre 
     await expect(
       cell("81").getByRole("button", { name: `Place ${NAME} regular on the map` })
     ).toBeVisible();
-    await expect(cell("82")).toHaveText("Outside any region");
+    await expect(cell("82")).toHaveText("No place on the map");
     await expect(cell("82").locator("button")).toHaveCount(0);
     await expect(cell("83")).toHaveText("Stored as no region");
     await expect(cell("83").locator("button")).toHaveCount(0);

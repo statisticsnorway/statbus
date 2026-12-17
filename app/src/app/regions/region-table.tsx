@@ -62,7 +62,7 @@ const RegionTable = ({
                   <TableCell className="py-1.5 text-right" data-region-coordinates="" data-region-kind={kind}>
                     {!isRegular ? (
                       <span className="text-gray-500">
-                        {kind === "auxiliary" ? "Outside any region" : "Stored as no region"}
+                        {kind === "auxiliary" ? "No place on the map" : "Stored as no region"}
                       </span>
                     ) : (
                     <span className="inline-flex items-center gap-1">
