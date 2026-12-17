@@ -1,7 +1,7 @@
 ---
 id: 9kftcp
 title: "Arcs fetch the maintenance page's live log over HTTPS during a hold"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,14 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-17
 updated: 2026-12-17
-doing_with: "ck1crs"
-doing_since: "2026-12-17T06:44"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-17T08:36"
+done_at: "2026-12-17T09:00"
 ---
 
 ## Goal
@@ -47,3 +43,4 @@ master CI on 48275d8eb: app build & lint, Fast Tests, Go Test, Harness Selftest,
 - 2026-12-17T06:44 todo -> doing/active (take with ck1crs)
 - 2026-12-17T08:36 doing/active -> doing/review (review: hibiscus ticked the last own check)
 - 2026-12-17T08:36 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-17T09:00 doing/review -> done (done); was doing_since: 2026-12-17T06:44; doing_with: ck1crs; review_by: rabbit; review_since: 2026-12-17T08:36
