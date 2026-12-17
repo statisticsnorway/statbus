@@ -34,3 +34,5 @@ Seen on the 0wf7wx argo walk 2026-12-04 23:51: './sb install' printed 'Could not
 ## Notes
 
 Seen again 2026-12-17 16:39 on flux (24f5e1d6, master merged): the upgrade service's boot after a rollback logged the same docker-not-found line.
+
+Plan (snail 12-17 22:32): Runtime gains AdminPsql() dbroles.Runner. Server: dbroles.DockerPsql. Pod: Kube.Exec over the API's websocket exec (v5.channel.k8s.io) into db-0, container db, same psql flags, SQL on stdin; Role grants pods/exec on db-0 only. Daemon boot and the pod's ./sb install (before migrations, as on a server after db health) both sync through it. Red/green: Go tests with a fake websocket API server; box proof per acceptance 1.
