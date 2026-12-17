@@ -1,14 +1,19 @@
 ---
 id: tvmtk4
 title: "Import job pages say plainly what was chosen and what went wrong"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-d"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-17
 updated: 2026-12-17
+doing_since: "2026-12-17T18:21"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -35,3 +40,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [ ] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
 
 ## Notes
+
+
+## History
+- 2026-12-17T18:21 todo -> doing/active (take)
