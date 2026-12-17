@@ -38,6 +38,7 @@ Buttons: app/src/components/import/ApproveRows.tsx (Reject, Approve OK rows (n),
 
 check 1: Branch feat/yr61ks-review-buttons; before/after shots in statbus_a/tmp/yr61ks/shots; live at https://a.statbus.org:3041/import/jobs/import_job_yr61ks/data
 check 2: Owner approved 2026-12-17 22:44 via hibiscus: "the action buttons are consistent now - let's go with this". Shots: statbus_a/tmp/yr61ks/shots/. Merged to master as aa41c25ff.
+landed aa41c25 on master 2026-12-17: app: import review buttons share one style, filled in the colour of their…
 ## History
 - 2026-12-17T17:31 todo -> doing/active (take)
 - 2026-12-17T17:34 doing/active -> doing/review (review: bonehound ticked the last own check)
