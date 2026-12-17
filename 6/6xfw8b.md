@@ -54,6 +54,9 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 - [x] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
 - [x] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
 
+## Requests
+- 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1):
+
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
 
@@ -80,3 +83,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
 - 2026-12-03T15:47 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
+- 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1)
