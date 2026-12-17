@@ -1,7 +1,7 @@
 ---
 id: 5necw2
 title: "Regions say whether they are a place, no place, or unknown"
-state: "done"
+state: "todo"
 type: feature
 priority: ""
 assignee: ["c-worker"]
@@ -13,7 +13,7 @@ updated: 2026-11-23
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_c"
-done_at: "2026-12-16T17:49"
+stage: "ready"
 ---
 
 ## Goal
@@ -74,3 +74,4 @@ hibiscus 2026-12-16: master CI on cf3331525 all green (Fast Tests 49859525421 su
 - 2026-11-27T17:18 outcome 1 acknowledged by rabbit
 - 2026-11-29T00:32 todo/ready -> doing/active (take)
 - 2026-12-16T17:49 doing/active -> done (done); was doing_since: 2026-11-29T00:32
+- 2026-12-17T11:25 done -> todo/ready (reopen); was done_at: 2026-12-16T17:49
