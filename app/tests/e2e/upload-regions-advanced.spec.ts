@@ -9,6 +9,8 @@ test("Advanced on Upload regions adds the kind and the coordinates", async ({
   signedIn: page,
 }) => {
   await page.goto("/getting-started/upload-regions");
+  // The switch starts from the stored regions once they load; set it after that, or it flips back.
+  await page.waitForLoadState("networkidle");
   const file = page.locator("[data-upload-regions-file]");
   const advanced = page.getByRole("switch", { name: "Advanced" });
   await expect(advanced).toBeVisible();

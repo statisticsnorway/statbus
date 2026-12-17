@@ -3,37 +3,50 @@ import TableTextSearchFilter from "../../components/table/table-text-search-filt
 import ResetFilterButton from "@/components/table/reset-filter-button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-type RegionQueries = { name: string; code: string; coordinates: "" | "with" | "without" };
+type RegionQueries = {
+  name: string;
+  code: string;
+  coordinates: "" | "with" | "without";
+};
 
 /** "" is All; Radix Select gives no item an empty value, so All is "all" inside the dropdown. */
-const COORDINATE_CHOICES: { value: "all" | "with" | "without"; label: string }[] = [
+const COORDINATE_CHOICES: {
+  value: "all" | "with" | "without";
+  label: string;
+}[] = [
   { value: "all", label: "All" },
   { value: "with", label: "With coordinates" },
   { value: "without", label: "Without coordinates" },
 ];
 
 /**
- * The list's filters (owner 2026-11-26, 5yxn4w): code and name, Reset, then the Coordinates switch,
- * named as the column it shows. On, it shows the Coordinates column and a dropdown filter: all
- * regions, those with a centre, or those without one, which is where an admin edits one. Off
- * resets that filter, so no hidden filter narrows the list.
+ * The list's filters (owner 2026-11-26, 5yxn4w): code and name, Reset, then the Advanced switch,
+ * as on Upload regions (owner 2026-12-17, 5necw2). On, the list shows each region's kind and its
+ * coordinates, with a dropdown filter: all regions, those with a centre, or those without one,
+ * which is where an admin places one. Off resets that filter, so no hidden filter narrows the list.
  */
 export default function RegionTableFilters({
   setQueries,
   setPagination,
   queries,
-  showCoordinates,
-  setShowCoordinates,
+  advanced,
+  setAdvanced,
 }: {
   readonly setQueries: Dispatch<SetStateAction<RegionQueries>>;
   readonly setPagination: Dispatch<
     SetStateAction<{ pageSize: number; pageNumber: number }>
   >;
   readonly queries: RegionQueries;
-  readonly showCoordinates: boolean;
-  readonly setShowCoordinates: (on: boolean) => void;
+  readonly advanced: boolean;
+  readonly setAdvanced: (on: boolean) => void;
 }) {
   const handleFilterChange = (filterName: string, value: string) => {
     setQueries((prev) => {
@@ -45,9 +58,10 @@ export default function RegionTableFilters({
     setQueries({ name: "", code: "", coordinates: "" });
     setPagination((prev) => ({ ...prev, pageNumber: 1 }));
   };
-  const toggleCoordinates = (on: boolean) => {
-    if (!on && queries.coordinates !== "") handleFilterChange("coordinates", "");
-    setShowCoordinates(on);
+  const toggleAdvanced = (on: boolean) => {
+    if (!on && queries.coordinates !== "")
+      handleFilterChange("coordinates", "");
+    setAdvanced(on);
   };
   return (
     <div className="flex w-full flex-wrap items-center gap-2 p-1 lg:p-0">
@@ -61,12 +75,18 @@ export default function RegionTableFilters({
         value={queries["name"]}
         type="name"
       />
-      {showCoordinates && (
+      {advanced && (
         <Select
           value={queries.coordinates || "all"}
-          onValueChange={(v) => handleFilterChange("coordinates", v === "all" ? "" : v)}
+          onValueChange={(v) =>
+            handleFilterChange("coordinates", v === "all" ? "" : v)
+          }
         >
-          <SelectTrigger className="h-9 w-52" aria-label="Coordinates" data-regions-coordinates-filter="">
+          <SelectTrigger
+            className="h-9 w-52"
+            aria-label="Coordinates"
+            data-regions-coordinates-filter=""
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -81,12 +101,12 @@ export default function RegionTableFilters({
       <ResetFilterButton onReset={handleResetFilter} />
       {/* At the right edge, so it stays put when the coordinate filter appears beside the others. */}
       <div className="ml-auto flex h-9 items-center gap-2 px-1">
-        <Label htmlFor="regions-show-coordinates">Coordinates</Label>
+        <Label htmlFor="regions-advanced">Advanced</Label>
         <Switch
-          id="regions-show-coordinates"
-          checked={showCoordinates}
-          onCheckedChange={toggleCoordinates}
-          data-regions-show-coordinates=""
+          id="regions-advanced"
+          checked={advanced}
+          onCheckedChange={toggleAdvanced}
+          data-regions-advanced=""
         />
       </div>
     </div>

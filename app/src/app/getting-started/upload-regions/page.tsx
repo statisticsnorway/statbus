@@ -321,9 +321,9 @@ export default function UploadRegionsPage() {
                 <code>path</code> and those columns is enough; the names stay.
                 Start from the regions you have (View all, then Download as CSV
                 or Excel), fill in the kinds and coordinates you know, and
-                upload it here. One region at a time: Regions, with Coordinates
-                on, has Edit on each row, and the Regions map has it on the
-                selected region; a centre is removed there.
+                upload it here. One region at a time: Regions, with Advanced on,
+                has Edit on each row, and the Regions map has it on the selected
+                region; a centre is removed there.
               </>
             )}
           </p>

@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import { Map as MapIcon, Pencil } from "lucide-react";
+import { Map as MapIcon, MapPin, Pencil } from "lucide-react";
 import { Table, TableBody, TableHeader, TableRow, TableCell } from "@/components/ui/table";
 import { usePermission } from "@/atoms/auth";
 import type { Tables } from "@/lib/database.types";
@@ -8,17 +8,18 @@ import { RegionCentreDialog } from "./region-centre-dialog";
 import { REGION_KIND_LABEL } from "./region-kinds";
 
 /**
- * The regions: code, name and level, the columns every country needs. With `showCoordinates` on,
- * one Coordinates column sums up the region's centre (latitude, longitude, and the altitude when set)
- * and offers Show, and Edit for those who may change regions (owner 2026-11-26, 5yxn4w). Both open
- * the location dialog the unit's form uses; Edit saves the centre to public.region. The Kind column
- * says what each code is to a unit (public.region_kind, 5necw2), as the note above the table explains.
+ * The regions: code, name and level, the columns every country needs. With `advanced` on (owner
+ * 2026-12-17, 5necw2), the Kind column says what each code is to a unit (public.region_kind), as the
+ * note above the table explains, and one Coordinates column sums up the region's centre (latitude,
+ * longitude, and the altitude when set) with Show and Edit; a regular region without a centre offers
+ * Place on map, in words, to those who may change regions (owner 2026-11-26, 5yxn4w). All open the
+ * location dialog the unit's form uses; Edit and Place on map save the centre to public.region.
  */
 const RegionTable = ({
   regions,
   onChanged,
-  showCoordinates,
-}: RegionTableProps & { onChanged?: () => void; showCoordinates: boolean }) => {
+  advanced,
+}: RegionTableProps & { onChanged?: () => void; advanced: boolean }) => {
   const { canAccessAdminTools } = usePermission();
   const [opened, setOpened] = useState<{ region: Tables<"region">; editing: boolean } | null>(null);
 
@@ -30,11 +31,13 @@ const RegionTable = ({
             <TableCell>Code</TableCell>
             <TableCell>Name</TableCell>
             <TableCell className="text-right">Level</TableCell>
-            <TableCell>Kind</TableCell>
-            {showCoordinates && (
-              <TableCell className="text-right">
-                Coordinates <span className="text-xs font-normal text-gray-500">(lat, lon, alt)</span>
-              </TableCell>
+            {advanced && (
+              <>
+                <TableCell>Kind</TableCell>
+                <TableCell className="text-right">
+                  Coordinates <span className="text-xs font-normal text-gray-500">(lat, lon, alt)</span>
+                </TableCell>
+              </>
             )}
           </TableRow>
         </TableHeader>
@@ -52,36 +55,51 @@ const RegionTable = ({
                   {name}
                 </TableCell>
                 <TableCell className="py-3 text-right tabular-nums">{level}</TableCell>
+                {advanced && (
                 <TableCell
                   className={isRegular ? "py-3 text-gray-500" : "py-3 font-medium"}
                   data-region-kind-cell={kind}
                 >
                   {REGION_KIND_LABEL[kind]}
                 </TableCell>
-                {showCoordinates && (
+                )}
+                {advanced && (
                   <TableCell className="py-1.5 text-right" data-region-coordinates="" data-region-kind={kind}>
                     {!isRegular ? (
                       <span className="text-gray-500">
                         {kind === "auxiliary" ? "No place on the map" : "Stored as no region"}
                       </span>
+                    ) : !placed ? (
+                      // No centre yet: nothing to show, so one action in words (owner 2026-12-17).
+                      <span className="inline-flex items-center gap-2">
+                        <span className="text-gray-500">Not set</span>
+                        {canAccessAdminTools && (
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-sm text-gray-800 hover:bg-gray-100"
+                            onClick={() => setOpened({ region, editing: true })}
+                            aria-label={`Place ${name} on the map`}
+                            data-region-edit=""
+                            data-region-place=""
+                          >
+                            <MapPin className="h-4 w-4" aria-hidden="true" />
+                            Place on map
+                          </button>
+                        )}
+                      </span>
                     ) : (
                     <span className="inline-flex items-center gap-1">
-                      {placed ? (
-                        // All three always, in the header's order; a missing altitude is a grey dot,
-                        // so its place shows without words (owner 2026-11-26).
-                        <span className="tabular-nums">
-                          {latitude}, {longitude},{" "}
-                          {altitude ?? <span className="text-gray-400" title="Altitude not set">·</span>}
-                        </span>
-                      ) : (
-                        <span className="text-gray-500">Not set</span>
-                      )}
+                      {/* All three always, in the header's order; a missing altitude is a grey dot,
+                          so its place shows without words (owner 2026-11-26). */}
+                      <span className="tabular-nums">
+                        {latitude}, {longitude},{" "}
+                        {altitude ?? <span className="text-gray-400" title="Altitude not set">·</span>}
+                      </span>
                       <button
                         type="button"
-                        className="ml-1 rounded p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-30 disabled:hover:bg-transparent"
+                        className="ml-1 rounded p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                         onClick={() => setOpened({ region, editing: false })}
-                        disabled={!placed}
-                        title={placed ? "Show on the map" : "No centre to show"}
+                        title="Show on the map"
                         aria-label={`Show ${name} on the map`}
                         data-region-show=""
                       >
@@ -92,10 +110,9 @@ const RegionTable = ({
                           type="button"
                           className="rounded p-1.5 text-gray-600 hover:bg-gray-100 hover:text-gray-900"
                           onClick={() => setOpened({ region, editing: true })}
-                          title={placed ? "Edit the centre" : "Place on map"}
-                          aria-label={placed ? `Edit the centre of ${name}` : `Place ${name} on the map`}
+                          title="Edit the centre"
+                          aria-label={`Edit the centre of ${name}`}
                           data-region-edit=""
-                          data-region-place={placed ? undefined : ""}
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
