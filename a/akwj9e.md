@@ -40,5 +40,6 @@ run.sh: scenario killed-during-binary-swap (one-shot kill at killed-by-system-du
 
 
 2527c02db: run.sh scenario killed-during-binary-swap and the rollback db-stop check (<=30 s, clean start) in failed-migration and killed-during-rollback; gates.sh runs seven. Offline: selftest 12/12 incl. red fakes db-sigkill and sb-left; stop-time parse 122 s on pre-merge logs (e827c211, 6f5fb8a8), 2 s on 514272bc. Box red/green (FROM 12728a9c vs tip) waits for the owner's go.
+Red 1 on argo 21:40: killed-during-binary-swap at FROM 12728a9c (before 54a06c92d) -> 9d39778d: FAIL ./sb is 'sb version 9d39778d', want 12728a9c (tmp/k8s-gate/akwj9e-killed-during-binary-swap-12728a9c.out, argo-killed-during-binary-swap-9d39778d.log).
 ## History
 - 2026-12-17T15:59 todo -> doing/active (take)
