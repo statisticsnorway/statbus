@@ -20,7 +20,12 @@ clone=$root/tmp/fixture-clone
 cd $clone
 git fetch -q origin
 base=$(git rev-parse "$1")
-mig=migrations/20261202235000_k8s_rollback_test_fails_on_purpose
+# The failing migration is versioned at the time the fixtures are made, so
+# it follows every migration of the base, as a release's new migration does.
+# A fixed older version falls below the source's daemon floor once master
+# moves past it, and the rollback's floor replay then applies it too
+# (2026-12-17 flux walk: ROLLBACK_SCHEMA_FLOOR_FAILED).
+mig=migrations/$(date -u +%Y%m%d%H%M%S)_k8s_rollback_test_fails_on_purpose
 fixture() { # name message [pad]
     git checkout -q --detach $base
     if [ -n "${2:-}" ]; then
