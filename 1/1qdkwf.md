@@ -1,7 +1,7 @@
 ---
 id: 1qdkwf
 title: "k8s: db stops by SIGKILL after 120 s; the server stops it with SIGINT"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,10 @@ rank: "zzzzzzzzzzzo"
 created: 2026-12-16
 updated: 2026-12-16
 parent: "3rpv14"
-doing_with: "ck1crs"
-doing_since: "2026-12-17T07:19"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-17T11:50"
 ---
 
 ## Goal
@@ -50,3 +48,4 @@ snail 16:23: owner's go for boxes. Branch feat/k8s-prototype merged master at 4d
 check 1: snail, flux k8s box 2026-12-17, branch feat/k8s-prototype 24f5e1d6 (merged master 4d6cad0bf, has 91ed1a4f1 STOPSIGNAL SIGINT): failed-migration 24f5e1d6 -> fc9c7a05. The rollback's 'switch app worker rest db off' ran 16:38:09 -> 'Applied' 16:38:12 (3 s; before the fix 2 min then SIGKILL); the forward stop 'switch db off' 16:37:06 -> 16:37:09. The restored db's next start 16:38:34: 'database system was shut down at 2026-12-17 16:37:07 GMT', no 'not properly shut down', db-0 0 restarts. Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log, walk-1qdkwf-flux.db-0.log. (The rollback itself then stopped at ROLLBACK_SCHEMA_FLOOR_FAILED for an unrelated cause: the fixture's old-versioned migration fell below the new daemon floor; harness fixed in the next commit, reported to hibiscus.)
 ## History
 - 2026-12-17T07:19 todo -> doing/active (take with ck1crs)
+- 2026-12-17T11:50 doing/active -> done (done); was doing_since: 2026-12-17T07:19; doing_with: ck1crs
