@@ -49,14 +49,25 @@ kubectl -n registry create secret generic zot-auth --from-literal=htpasswd="$htp
 kubectl -n registry rollout restart deploy/zot >/dev/null
 kubectl -n registry rollout status deploy/zot --timeout=300s >/dev/null
 
-# containerd on the node trusts the test CA for this registry (k3s
-# registries.yaml), as a partner's nodes trust their Harbor.
+# containerd on the node trusts the test CA for this registry and pulls
+# docker.io through it (k3s registries.yaml), as a partner's nodes do with
+# their Harbor. The node's own images come from docker.io too: k3s's load
+# balancer (rancher/klipper-lb) starts with the site's proxy Service, and
+# under the firewall only the mirror can serve it.
 scp -q "$ca_dir/ca.crt" "root@$K8S_BOX_IP:/etc/rancher/k3s/statbus-test-ca.crt"
-ssh_box "cat > /etc/rancher/k3s/registries.yaml <<EOT
+ssh_box "umask 077; cat > /etc/rancher/k3s/registries.yaml <<EOT
+mirrors:
+  docker.io:
+    endpoint: [\"https://$host\"]
+    rewrite:
+      \"^(.*)\\\$\": \"dockerhub/\\\$1\"
 configs:
   \"$host\":
     tls:
       ca_file: /etc/rancher/k3s/statbus-test-ca.crt
+    auth:
+      username: statbus
+      password: $password
 EOT
 systemctl restart k3s"
 for _ in $(seq 60); do kubectl get nodes >/dev/null 2>&1 && break; sleep 5; done
