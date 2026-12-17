@@ -181,7 +181,7 @@ active_legal_units AS (
     FROM public.import_309_lu_wsd_upload AS lu
     LEFT JOIN deduped_updates AS upd ON lu.tax_ident = upd.tax_ident
     CROSS JOIN update_time_frame utc
-    WHERE (import.safe_cast_to_date(lu.valid_from)).p_value <= CURRENT_DATE AND CURRENT_DATE < ((import.safe_cast_to_date(lu.valid_to)).p_value + '1 day'::interval)
+    WHERE import.parse_date(lu.valid_from, 'YYYY-MM-DD') <= CURRENT_DATE AND CURRENT_DATE < (import.parse_date(lu.valid_to, 'YYYY-MM-DD') + '1 day'::interval)
 ),
 active_establishments AS (
     SELECT
@@ -192,7 +192,7 @@ active_establishments AS (
         UNION ALL
         SELECT employees, turnover, valid_from, valid_to FROM public.import_309_eswlu_wsd_upload
     ) AS all_es
-    WHERE (import.safe_cast_to_date(all_es.valid_from)).p_value <= CURRENT_DATE AND CURRENT_DATE < ((import.safe_cast_to_date(all_es.valid_to)).p_value + '1 day'::interval)
+    WHERE import.parse_date(all_es.valid_from, 'YYYY-MM-DD') <= CURRENT_DATE AND CURRENT_DATE < (import.parse_date(all_es.valid_to, 'YYYY-MM-DD') + '1 day'::interval)
 ),
 legal_unit_aggs AS (
     SELECT

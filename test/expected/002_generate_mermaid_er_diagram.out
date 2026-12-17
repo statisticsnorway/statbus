@@ -319,6 +319,7 @@ erDiagram
 		timestamp_with_time_zone updated_at
 		boolean unique_units
 		import_empty_cells empty_cells
+		import_date_format date_format
 	}
 	import_definition_step["import_definition_step"] {
 		integer definition_id
@@ -380,6 +381,7 @@ erDiagram
 		integer held_back_warning_row_count
 		timestamp_with_time_zone stopped_at
 		integer stopped_by_user_id
+		import_date_format date_format
 	}
 	import_job_column["import_job_column"] {
 		integer job_id

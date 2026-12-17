@@ -58,7 +58,7 @@ BEGIN
     )
     SELECT dd.date_string, sc.p_value, sc.p_error_message
     FROM distinct_dates dd
-    LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string) AS sc ON TRUE;
+    LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string, v_job.date_format) AS sc ON TRUE;
 
     ANALYZE t_resolved_codes;
     ANALYZE t_resolved_dates;

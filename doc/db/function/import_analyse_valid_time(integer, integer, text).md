@@ -59,7 +59,7 @@ BEGIN
                 sc.p_value,
                 sc.p_error_message
             FROM distinct_dates_cte dd
-            LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string) AS sc ON TRUE
+            LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string, $SQL$ || quote_literal(v_job.date_format) || $SQL$) AS sc ON TRUE
         ),
         -- Step 4: Re-assemble the casted values for each row by joining back to the batch data.
         final_cast_cte AS (

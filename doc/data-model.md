@@ -140,6 +140,7 @@ Enumerated types used across the schema, with their possible values.
 - **`public.history_resolution`**: `year`, `year-month`
 - **`public.import_data_column_purpose`**: `source_input`, `internal`, `pk_id`, `metadata`, `ignored`
 - **`public.import_data_state`**: `pending`, `analysing`, `analysed`, `processing`, `processed`, `error`
+- **`public.import_date_format`**: `YYYY-MM-DD`, `DD.MM.YYYY`, `DD/MM/YYYY`, `MM/DD/YYYY`
 - **`public.import_empty_cells`**: `patch`, `upsert`
 - **`public.import_file_requires`**: `nothing`, `one_of_step`, `one_of_step_when_inserting`
 - **`public.import_job_approved_rows`**: `ok`, `ok_and_warning`
@@ -249,9 +250,9 @@ Configuration for pipeline step ordering and progress tracking.
 ## Import System
 Handles the ingestion of data from external files.
 
-- `import_definition(id, slug, name, data_source_id, user_id, valid_time_from, created_at, updated_at, enabled, note, strategy, mode, custom, valid, validation_error, default_retention_period, import_as_null, unique_units, empty_cells)` — **transient**
+- `import_definition(id, slug, name, data_source_id, user_id, valid_time_from, created_at, updated_at, enabled, note, strategy, mode, custom, valid, validation_error, default_retention_period, import_as_null, unique_units, empty_cells, date_format)` — **transient**
   - Key FKs: data_source_id, user_id.
-  - Enums: `empty_cells` (`public.import_empty_cells`), `mode` (`public.import_mode`), `strategy` (`public.import_strategy`), `valid_time_from` (`public.import_valid_time_from`).
+  - Enums: `date_format` (`public.import_date_format`), `empty_cells` (`public.import_empty_cells`), `mode` (`public.import_mode`), `strategy` (`public.import_strategy`), `valid_time_from` (`public.import_valid_time_from`).
 - `import_step(id, code, name, created_at, updated_at, priority, analyse_procedure, process_procedure, is_holistic, runs, runs_reason)` — **transient**
   - Enums: `runs` (`public.import_step_runs`).
 - `import_definition_step(definition_id, step_id)` — **transient**
@@ -265,9 +266,9 @@ Handles the ingestion of data from external files.
 - `import_mapping(id, source_value, definition_id, source_column_id, target_data_column_id, created_at, updated_at, source_expression, is_ignored, target_data_column_purpose)` — **transient**
   - Key FKs: definition_id, source_column_id, target_data_column_id, target_data_column_id, target_data_column_purpose.
   - Enums: `source_expression` (`public.import_source_expression`), `target_data_column_purpose` (`public.import_data_column_purpose`).
-- `import_job(id, slug, time_frame_ident, default_data_source_code, upload_table_name, data_table_name, current_step_code, definition_id, user_id, approved_by_user_id, stopped_by_user_id, created_at, updated_at, preparing_data_at, analysis_start_at, analysis_stop_at, changes_approved_at, changes_rejected_at, processing_start_at, processing_stop_at, expires_at, stopped_at, description, note, default_valid_from, default_valid_to, priority, analysis_batch_size, processing_batch_size, definition_snapshot, analysis_completed_pct, analysis_rows_per_sec, current_step_priority, max_analysis_priority, total_analysis_steps_weighted, completed_analysis_steps_weighted, total_rows, imported_rows, import_completed_pct, import_rows_per_sec, last_progress_update, state, error, review, edit_comment, error_count, warning_count, unique_units, truncate_overlong, warning, empty_cells, empty_cells_cleared_count, strategy, approved_rows, held_back_warning_row_count)` — **transient**
+- `import_job(id, slug, time_frame_ident, default_data_source_code, upload_table_name, data_table_name, current_step_code, definition_id, user_id, approved_by_user_id, stopped_by_user_id, created_at, updated_at, preparing_data_at, analysis_start_at, analysis_stop_at, changes_approved_at, changes_rejected_at, processing_start_at, processing_stop_at, expires_at, stopped_at, description, note, default_valid_from, default_valid_to, priority, analysis_batch_size, processing_batch_size, definition_snapshot, analysis_completed_pct, analysis_rows_per_sec, current_step_priority, max_analysis_priority, total_analysis_steps_weighted, completed_analysis_steps_weighted, total_rows, imported_rows, import_completed_pct, import_rows_per_sec, last_progress_update, state, error, review, edit_comment, error_count, warning_count, unique_units, truncate_overlong, warning, empty_cells, empty_cells_cleared_count, strategy, approved_rows, held_back_warning_row_count, date_format)` — **transient**
   - Key FKs: approved_by_user_id, definition_id, stopped_by_user_id, user_id.
-  - Enums: `approved_rows` (`public.import_job_approved_rows`), `empty_cells` (`public.import_empty_cells`), `review` (`public.import_review_mode`), `state` (`public.import_job_state`), `strategy` (`public.import_strategy`).
+  - Enums: `approved_rows` (`public.import_job_approved_rows`), `date_format` (`public.import_date_format`), `empty_cells` (`public.import_empty_cells`), `review` (`public.import_review_mode`), `state` (`public.import_job_state`), `strategy` (`public.import_strategy`).
 - `import_job_column(column_name, job_id, ordinal, use, data_column, reason)` — **transient**
   - Key FKs: job_id.
   - Enums: `use` (`public.import_job_column_use`).

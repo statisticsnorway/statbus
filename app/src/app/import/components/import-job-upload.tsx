@@ -53,6 +53,14 @@ type UploadPhase =
   | "converting"
   | "uploading";
 
+/** The date forms a file may use (public.import_date_format), each shown with 17 August 2010. */
+const dateFormatChoices: { format: Enums<"import_date_format">; label: string }[] = [
+  { format: "YYYY-MM-DD", label: "year-month-day, like 2010-08-17" },
+  { format: "DD.MM.YYYY", label: "day.month.year, like 17.08.2010" },
+  { format: "DD/MM/YYYY", label: "day/month/year, like 17/08/2010" },
+  { format: "MM/DD/YYYY", label: "month/day/year, like 08/17/2010" },
+];
+
 export function ImportJobUpload({
   jobSlug,
   nextPage,
@@ -72,6 +80,12 @@ export function ImportJobUpload({
   // its definition's (import_definition.empty_cells), set when the job was created.
   const [emptyCells, setEmptyCells] = useState<Enums<"import_empty_cells">>(
     job?.empty_cells ?? definitionEmptyCells
+  );
+  // vtz970: the one form every date in the file is written in (public.import_date_format), for the
+  // whole job; a date in another form fails the job. Shown in Simple and Advanced alike, since only
+  // the person knows how their file writes dates. Starts at the job's, which is its definition's.
+  const [dateFormat, setDateFormat] = useState<Enums<"import_date_format">>(
+    job?.date_format ?? definition?.date_format ?? "YYYY-MM-DD"
   );
   // The definition's answer to which units a job may touch (import_definition.strategy), which Simple
   // imports with; Advanced lets this job choose (owner 2026-12-02 13:44): Create and update
@@ -219,11 +233,11 @@ export function ImportJobUpload({
       const client = await getBrowserRestClient();
       const { error: emptyCellsError } = await client
         .from("import_job")
-        .update({ empty_cells: jobEmptyCells, strategy: jobStrategy })
+        .update({ empty_cells: jobEmptyCells, strategy: jobStrategy, date_format: dateFormat })
         .eq("id", job.id);
       if (emptyCellsError) {
         throw new Error(
-          `Could not record which units the job may touch and what empty cells do: ${emptyCellsError.message}`
+          `Could not record which units the job may touch, what empty cells do and how dates are written: ${emptyCellsError.message}`
         );
       }
       const { error: columnsError } = await client.rpc(
@@ -307,6 +321,7 @@ export function ImportJobUpload({
     jobSlug,
     refreshRelevantCounts,
     emptyCells,
+    dateFormat,
     advanced,
     definitionEmptyCells,
     strategy,
@@ -604,6 +619,22 @@ export function ImportJobUpload({
                     </p>
                   </fieldset>
                 )}
+
+                {/* vtz970: the form of every date in the file, for the whole job (public.import_date_format). */}
+                <label className="flex items-center gap-2 text-xs text-gray-700" data-date-format="">
+                  <span className="font-medium">Dates in this file are written as</span>
+                  <select
+                    className="border rounded px-1 py-0.5"
+                    value={dateFormat}
+                    onChange={(e) => setDateFormat(e.target.value as Enums<"import_date_format">)}
+                  >
+                    {dateFormatChoices.map((choice) => (
+                      <option key={choice.format} value={choice.format} data-date-format-option={choice.format}>
+                        {choice.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
                 {/* Sample data table: a column the import does not take is amber, as the warning
                     names it; ticking "Upload without them" takes those columns out of the preview. */}

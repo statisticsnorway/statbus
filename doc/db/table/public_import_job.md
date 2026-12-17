@@ -68,6 +68,7 @@
  held_back_warning_row_count       | integer                  |           |          |                                             | plain    |             |              | Rows with a warning held back because the job was approved for its OK rows only: the rows with action hold in its data table (public.import_row_action_type); 0 when approved for OK and warning rows, NULL before approval. error_count does not include them.
  stopped_at                        | timestamp with time zone |           |          |                                             | plain    |             |              | When a person cancelled the job (state stopped, which means cancelled; public.import_job_stop); NULL for a job not cancelled.
  stopped_by_user_id                | integer                  |           |          |                                             | plain    |             |              | The user who cancelled the job (public.import_job_stop); NULL when not cancelled or when that user was deleted.
+ date_format                       | import_date_format       |           | not null |                                             | plain    |             |              | The form of every date cell in this job's file; see the type public.import_date_format. Taken from the definition (import_definition.date_format) when the job is created without one (admin.import_job_derive).
 Indexes:
     "import_job_pkey" PRIMARY KEY, btree (id)
     "import_job_slug_key" UNIQUE CONSTRAINT, btree (slug)
@@ -137,6 +138,7 @@ Not-null constraints:
     "import_job_truncate_overlong_not_null" NOT NULL "truncate_overlong"
     "import_job_empty_cells_not_null" NOT NULL "empty_cells"
     "import_job_strategy_not_null" NOT NULL "strategy"
+    "import_job_date_format_not_null" NOT NULL "date_format"
 Triggers:
     import_job_cleanup BEFORE DELETE OR UPDATE OF upload_table_name, data_table_name ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_cleanup()
     import_job_derive_trigger BEFORE INSERT ON import_job FOR EACH ROW EXECUTE FUNCTION admin.import_job_derive()

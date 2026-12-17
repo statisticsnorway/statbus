@@ -76,7 +76,7 @@ BEGIN
             cast_dates AS MATERIALIZED (
                 SELECT dd.date_string, sc.p_value
                 FROM distinct_dates AS dd
-                LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string) AS sc ON TRUE
+                LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string, $SQL$ || quote_literal(v_job.date_format) || $SQL$) AS sc ON TRUE
             ),
             checked AS (
                 SELECT b.*,

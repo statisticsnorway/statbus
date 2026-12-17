@@ -49,12 +49,12 @@ SAVEPOINT scenario_1_start;
 -- SC1 Constants
 \set sc1_lu_tax_ident '''SC1LU001'''
 \set sc1_job_slug 'test72_sc1_lu_segments'
-\set sc1_p1_from '''2023-01-01'''
-\set sc1_p1_to   '''2023-03-31'''
-\set sc1_p2_from '''2023-04-01'''
-\set sc1_p2_to   '''2023-06-30'''
-\set sc1_p3_from '''2023-07-01'''
-\set sc1_p3_to   '''2023-09-30'''
+\set sc1_p1_from '2023-01-01'
+\set sc1_p1_to   '2023-03-31'
+\set sc1_p2_from '2023-04-01'
+\set sc1_p2_to   '2023-06-30'
+\set sc1_p3_from '2023-07-01'
+\set sc1_p3_to   '2023-09-30'
 
 -- SC1 Create Job
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
@@ -155,8 +155,8 @@ SAVEPOINT scenario_2_start;
 \set sc2_lu1_tax_ident '''SC2LU001'''
 \set sc2_lu2_tax_ident '''SC2LU002'''
 \set sc2_job_slug 'test72_sc2_two_lus'
-\set sc2_valid_from '''2023-01-01'''
-\set sc2_valid_to   '''2023-12-31'''
+\set sc2_valid_from '2023-01-01'
+\set sc2_valid_to   '2023-12-31'
 
 -- SC2 Create Job
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
@@ -289,12 +289,12 @@ SAVEPOINT scenario_3_start;
 \set sc3_es_b3_tax_ident '''SC3ESB003'''
 \set sc3_job_lu_slug 'test72_sc3_lus'
 \set sc3_job_es_slug 'test72_sc3_ests'
-\set sc3_p1_from '''2023-01-01'''
-\set sc3_p1_to   '''2023-03-31'''
-\set sc3_p2_from '''2023-04-01'''
-\set sc3_p2_to   '''2023-06-30'''
-\set sc3_p3_from '''2023-07-01'''
-\set sc3_p3_to   '''2023-09-30'''
+\set sc3_p1_from '2023-01-01'
+\set sc3_p1_to   '2023-03-31'
+\set sc3_p2_from '2023-04-01'
+\set sc3_p2_to   '2023-06-30'
+\set sc3_p3_from '2023-07-01'
+\set sc3_p3_to   '2023-09-30'
 
 -- SC3 Create Jobs for LUs
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
@@ -831,8 +831,8 @@ SAVEPOINT scenario_7_start;
 \set sc7_lu2_tax_ident '''SC7LU002'''
 \set sc7_lu3_tax_ident '''SC7LU003'''
 \set sc7_job_slug 'test72_sc7_multi_lu_same_ent'
-\set sc7_valid_from '''2023-01-01'''
-\set sc7_valid_to   '''2023-12-31'''
+\set sc7_valid_from '2023-01-01'
+\set sc7_valid_to   '2023-12-31'
 
 -- Step 1: Create initial two LUs (they will get separate enterprises initially)
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
@@ -1031,8 +1031,8 @@ SAVEPOINT scenario_8_start;
 \set sc8_es3_tax_ident '''SC8ES003'''
 \set sc8_job_lu_slug 'test72_sc8_lu'
 \set sc8_job_es_slug 'test72_sc8_multi_es'
-\set sc8_valid_from '''2023-01-01'''
-\set sc8_valid_to   '''2023-12-31'''
+\set sc8_valid_from '2023-01-01'
+\set sc8_valid_to   '2023-12-31'
 
 -- Step 1: Create LU
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
@@ -1128,13 +1128,13 @@ SAVEPOINT scenario_9_start;
 -- SC9 Constants
 \set sc9_lu_tax_ident '''SC9LU001'''
 \set sc9_job_slug 'test72_sc9_lu_overlap'
-\set sc9_p1_from '''2023-01-01'''
+\set sc9_p1_from '2023-01-01'
 -- Segment 1
-\set sc9_p1_to   '''2023-06-30'''
+\set sc9_p1_to   '2023-06-30'
 -- Overlaps with Segment 1
-\set sc9_p2_from '''2023-04-01'''
+\set sc9_p2_from '2023-04-01'
 -- Segment 2
-\set sc9_p2_to   '''2023-09-30'''
+\set sc9_p2_to   '2023-09-30'
 
 -- SC9 Create Job
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
@@ -1249,23 +1249,23 @@ SAVEPOINT scenario_10_tb_start;
 \set sc10_tb_job_b2_slug 'test72_sc10_tb_lu_b2'
 
 -- Batch 1 Segments (Initial)
-\set sc10_tb_b1_p1_from '''2023-01-01'''
-\set sc10_tb_b1_p1_to   '''2023-03-31'''
-\set sc10_tb_b1_p2_from '''2023-04-01'''
-\set sc10_tb_b1_p2_to   '''2023-06-30'''
-\set sc10_tb_b1_p3_from '''2023-07-01'''
-\set sc10_tb_b1_p3_to   '''2023-09-30'''
+\set sc10_tb_b1_p1_from '2023-01-01'
+\set sc10_tb_b1_p1_to   '2023-03-31'
+\set sc10_tb_b1_p2_from '2023-04-01'
+\set sc10_tb_b1_p2_to   '2023-06-30'
+\set sc10_tb_b1_p3_from '2023-07-01'
+\set sc10_tb_b1_p3_to   '2023-09-30'
 
 -- Batch 2 Segments (Replacement/Overlapping)
 -- Overlaps B1P1, B1P2
-\set sc10_tb_b2_pA_from '''2023-02-15'''
-\set sc10_tb_b2_pA_to   '''2023-05-15'''
+\set sc10_tb_b2_pA_from '2023-02-15'
+\set sc10_tb_b2_pA_to   '2023-05-15'
 -- Contiguous with pA, overlaps B1P2, B1P3
-\set sc10_tb_b2_pB_from '''2023-05-16'''
-\set sc10_tb_b2_pB_to   '''2023-08-15'''
+\set sc10_tb_b2_pB_from '2023-05-16'
+\set sc10_tb_b2_pB_to   '2023-08-15'
 -- Contiguous with pB, overlaps B1P3, extends
-\set sc10_tb_b2_pC_from '''2023-08-16'''
-\set sc10_tb_b2_pC_to   '''2023-11-30'''
+\set sc10_tb_b2_pC_from '2023-08-16'
+\set sc10_tb_b2_pC_to   '2023-11-30'
 
 -- SC10TB Batch 1: Initial LU Insert
 \echo 'SC10 (Two Batches) Batch 1: Initial Insert of LU with 3 Segments'
@@ -1428,20 +1428,20 @@ SAVEPOINT scenario_11_sb_start;
 \set sc11_sb_job_slug 'test72_sc11_sb_lu_overlap'
 
 -- Initial Segments (equivalent to SC10TB Batch 1)
-\set sc11_sb_s1_p1_from '''2023-01-01'''
-\set sc11_sb_s1_p1_to   '''2023-03-31'''
-\set sc11_sb_s1_p2_from '''2023-04-01'''
-\set sc11_sb_s1_p2_to   '''2023-06-30'''
-\set sc11_sb_s1_p3_from '''2023-07-01'''
-\set sc11_sb_s1_p3_to   '''2023-09-30'''
+\set sc11_sb_s1_p1_from '2023-01-01'
+\set sc11_sb_s1_p1_to   '2023-03-31'
+\set sc11_sb_s1_p2_from '2023-04-01'
+\set sc11_sb_s1_p2_to   '2023-06-30'
+\set sc11_sb_s1_p3_from '2023-07-01'
+\set sc11_sb_s1_p3_to   '2023-09-30'
 
 -- Replacing/Overlapping Segments (equivalent to SC10TB Batch 2)
-\set sc11_sb_s2_pA_from '''2023-02-15''' 
-\set sc11_sb_s2_pA_to   '''2023-05-15'''
-\set sc11_sb_s2_pB_from '''2023-05-16'''
-\set sc11_sb_s2_pB_to   '''2023-08-15'''
-\set sc11_sb_s2_pC_from '''2023-08-16'''
-\set sc11_sb_s2_pC_to   '''2023-11-30'''
+\set sc11_sb_s2_pA_from '2023-02-15'
+\set sc11_sb_s2_pA_to   '2023-05-15'
+\set sc11_sb_s2_pB_from '2023-05-16'
+\set sc11_sb_s2_pB_to   '2023-08-15'
+\set sc11_sb_s2_pC_from '2023-08-16'
+\set sc11_sb_s2_pC_to   '2023-11-30'
 
 -- SC11SB Single Batch: Insert all 6 segments
 \echo 'SC11 (Single Batch): Inserting all 6 LU segments'

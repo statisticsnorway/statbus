@@ -54,8 +54,8 @@ BEGIN
                     WHEN 'now' THEN 'statement_timestamp()'
                     WHEN 'default' THEN
                         CASE current_target_data_column->>'column_name'
-                            WHEN 'valid_from_raw' THEN format('%L', job.default_valid_from)
-                            WHEN 'valid_to_raw' THEN format('%L', job.default_valid_to)
+                            WHEN 'valid_from_raw' THEN format('%L', import.date_text(job.default_valid_from, job.date_format))
+                            WHEN 'valid_to_raw' THEN format('%L', import.date_text(job.default_valid_to, job.date_format))
                             WHEN 'data_source_code_raw' THEN format('%L', job.default_data_source_code)
                             ELSE 'NULL'
                         END

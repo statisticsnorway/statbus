@@ -1315,6 +1315,7 @@ export type Database = {
           created_at: string
           custom: boolean
           data_source_id: number | null
+          date_format: Database["public"]["Enums"]["import_date_format"]
           default_retention_period: string
           empty_cells: Database["public"]["Enums"]["import_empty_cells"]
           enabled: boolean
@@ -1336,6 +1337,7 @@ export type Database = {
           created_at?: string
           custom?: boolean
           data_source_id?: number | null
+          date_format?: Database["public"]["Enums"]["import_date_format"]
           default_retention_period?: string
           empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
           enabled?: boolean
@@ -1357,6 +1359,7 @@ export type Database = {
           created_at?: string
           custom?: boolean
           data_source_id?: number | null
+          date_format?: Database["public"]["Enums"]["import_date_format"]
           default_retention_period?: string
           empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
           enabled?: boolean
@@ -1465,6 +1468,7 @@ export type Database = {
           current_step_code: string | null
           current_step_priority: number | null
           data_table_name: string
+          date_format: Database["public"]["Enums"]["import_date_format"]
           default_data_source_code: string | null
           default_valid_from: string | null
           default_valid_to: string | null
@@ -1522,6 +1526,7 @@ export type Database = {
           current_step_code?: string | null
           current_step_priority?: number | null
           data_table_name: string
+          date_format: Database["public"]["Enums"]["import_date_format"]
           default_data_source_code?: string | null
           default_valid_from?: string | null
           default_valid_to?: string | null
@@ -1579,6 +1584,7 @@ export type Database = {
           current_step_code?: string | null
           current_step_priority?: number | null
           data_table_name?: string
+          date_format?: Database["public"]["Enums"]["import_date_format"]
           default_data_source_code?: string | null
           default_valid_from?: string | null
           default_valid_to?: string | null
@@ -17264,6 +17270,11 @@ export type Database = {
           | "processing"
           | "processed"
           | "error",
+      import_date_format: 
+          | "YYYY-MM-DD"
+          | "DD.MM.YYYY"
+          | "DD/MM/YYYY"
+          | "MM/DD/YYYY",
       import_empty_cells: "patch" | "upsert",
       import_file_requires: 
           | "nothing"
@@ -17535,6 +17546,12 @@ export const Constants = {
         "processing",
         "processed",
         "error"
+      ],
+      import_date_format: [
+        "YYYY-MM-DD",
+        "DD.MM.YYYY",
+        "DD/MM/YYYY",
+        "MM/DD/YYYY"
       ],
       import_empty_cells: ["patch", "upsert"],
       import_file_requires: [

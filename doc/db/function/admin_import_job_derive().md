@@ -125,6 +125,7 @@ BEGIN
 
     -- dbmsxy: what an empty cell does is the definition's answer unless the job states its own.
     NEW.empty_cells := COALESCE(NEW.empty_cells, definition.empty_cells);
+    NEW.date_format := COALESCE(NEW.date_format, definition.date_format);
     -- And which units it may touch, the definition's unless the job chooses (owner 2026-12-02 13:44).
     NEW.strategy := COALESCE(NEW.strategy, definition.strategy);
 

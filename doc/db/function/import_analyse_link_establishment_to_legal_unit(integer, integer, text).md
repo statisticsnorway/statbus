@@ -248,7 +248,7 @@ BEGIN
     $$, v_data_table_name,
         CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(v_job.definition_snapshot->'import_data_column_list') AS idc
                            WHERE idc->>'column_name' = 'birth_date_raw' AND idc->>'purpose' = 'source_input')
-             THEN $b$(import.safe_cast_to_date(NULLIF(dt.birth_date_raw, ''))).p_value$b$
+             THEN format($b$(import.safe_cast_to_date(NULLIF(dt.birth_date_raw, ''), %L)).p_value$b$, v_job.date_format)
              ELSE 'NULL::date' END);
     RAISE DEBUG '[Job %] Creating temp_resolved_links', p_job_id;
     EXECUTE v_sql;

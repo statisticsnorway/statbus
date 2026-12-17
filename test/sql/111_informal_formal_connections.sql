@@ -34,8 +34,8 @@ SELECT
     'Test data load (33_informal_formal_connections.sql)';
 \echo "User uploads legal units (via import job: import_33_lu_era)"
 INSERT INTO public.import_33_lu_era_upload(valid_from, valid_to, tax_ident,stat_ident,name,birth_date,physical_region_code,physical_country_iso_2,primary_activity_category_code,legal_form_code,sector_code,employees,turnover,data_source_code) VALUES
-('2024-01-01','infinity','2212760144','1000','NILE PEARL WATER','01.10.2016','225613','UN','4752','4','6100',2,9000000,'nlr'),
-('2024-01-01','infinity','2812760140','1001','EQUATOR GLOBE SOLUTIONS','01.10.2016','225602','UN','5610','1','6100',2,2400000,'nlr');
+('2024-01-01','infinity','2212760144','1000','NILE PEARL WATER','2016-10-01','225613','UN','4752','4','6100',2,9000000,'nlr'),
+('2024-01-01','infinity','2812760140','1001','EQUATOR GLOBE SOLUTIONS','2016-10-01','225602','UN','5610','1','6100',2,2400000,'nlr');
 
 -- Create Import Job for Formal Establishments
 INSERT INTO public.import_job (definition_id, slug, description, note, edit_comment)
