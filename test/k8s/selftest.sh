@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -194,8 +194,21 @@ logs*)
         for f in "$S"/rows/*.state; do [ -e "$f" ] && [ "$(cat "$f")" = scheduled ] && basename "$f" .state; done; true ;;
     "update public.upgrade set state = 'available'"*)
         for f in "$S"/rows/*.state; do [ -e "$f" ] && [ "$(cat "$f")" = scheduled ] && echo available > "$f"; done; true ;;
+    "alter role authenticator password '"*) printf '%s' "$q" | sed -n "s/.*password '\(.*\)'$/\1/p" > "$S/authpw" ;;
     *) echo "fake kubectl: unknown SQL: $q" >&2; exit 2 ;;
     esac ;;
+# authenticator's TCP login: succeeds with the password the database holds.
+"exec db-0 -- env PGPASSWORD="*)
+    pw=${a#exec db-0 -- env PGPASSWORD=}; pw=${pw%% *}
+    [ "$pw" = "$(cat "$S/authpw")" ] && echo 1 || { echo 'psql: error: password authentication failed for user "authenticator"' >&2; exit 2; } ;;
+# ./sb install repairs a drifted password as dbroles does;
+# FAKE_FAULT=install-no-sync: it does not (the pod before 6jckre).
+"exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb install")
+    if [ "$(cat "$S/authpw")" != selftest-auth ] && [ "${FAKE_FAULT:-}" != install-no-sync ]; then
+        echo selftest-auth > "$S/authpw"
+        echo '  The database held older passwords for authenticator; they now match .env.credentials.'
+    fi
+    echo 'Installed: the site runs this version and the upgrader is starting.' ;;
 "exec deploy/statbus-upgrader -- date "*) stamp ;;
 "exec deploy/statbus-upgrader -- cat "*) cat "$S/marker" 2>/dev/null ;;
 "exec deploy/statbus-upgrader -- sh -c find "*) [ -e "$S/dumps" ] ;;
@@ -231,7 +244,7 @@ if [ -e "$FAKE_STATE/serving" ] && [ ! -e "$FAKE_STATE/maint" ]; then printf 200
 FAKE
 chmod +x "$base/bin/kubectl" "$base/bin/curl"
 mkdir -p "$base/site"
-printf 'SITE_DOMAIN=selftest.statbus.test\nPOSTGRES_APP_DB=statbus_selftest\n' > "$base/site/.env"
+printf 'SITE_DOMAIN=selftest.statbus.test\nPOSTGRES_APP_DB=statbus_selftest\nPOSTGRES_AUTHENTICATOR_PASSWORD=selftest-auth\n' > "$base/site/.env"
 
 # want_deleted_at SCENARIO: the step the scenario's deletion must hit.
 want_deleted_at() {
@@ -248,6 +261,7 @@ want_failure() {
     services-early) echo "app/worker ran during the rollback" ;;
     db-sigkill) echo "db stop took 122s" ;;
     sb-left) echo "./sb is 'sb version $to" ;;
+    install-no-sync) echo "./sb install did not report repairing authenticator's password" ;;
     api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
@@ -268,6 +282,7 @@ for case_ in $scenarios; do
     echo idle > "$FAKE_STATE/step"
     touch "$FAKE_STATE/serving"
     : > "$FAKE_STATE/probe"
+    echo selftest-auth > "$FAKE_STATE/authpw"
     # An earlier scenario's lines in the same pod's log.
     old=2000-01-01T00:00:00Z
     for l in "  Replacing ./sb with the $to binary (./sb.old kept for rollback) ... ok" \

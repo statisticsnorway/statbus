@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -125,6 +126,15 @@ func runK8sInstall() error {
 	fmt.Println("Starting the database at this version ...")
 	if err := svc.EnsureDBUp(ctx); err != nil {
 		return fmt.Errorf("start the database: %w", err)
+	}
+	// As a server's install does once the database is healthy, before
+	// anything logs in over TCP (install_services.go).
+	changed, err := svc.SyncRolePasswords(ctx)
+	if err != nil {
+		return fmt.Errorf("could not make the database passwords match .env.credentials: %w", err)
+	}
+	if len(changed) > 0 {
+		fmt.Printf("  The database held older passwords for %s; they now match .env.credentials.\n", dbroles.RoleNames(changed))
 	}
 	fmt.Println("Applying migrations ...")
 	if err := u.Migrate(); err != nil {

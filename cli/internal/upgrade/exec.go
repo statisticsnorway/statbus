@@ -2403,14 +2403,21 @@ func (d *Service) purgeOrphanBackups(referenced map[string]int, now time.Time) {
 	}
 }
 
-// syncRolePasswords is the seam behind syncRolePasswordsBeforeConnect.
+// syncRolePasswords is the seam behind SyncRolePasswords.
 var syncRolePasswords = dbroles.SyncProject
+
+// SyncRolePasswords makes the database's login-role passwords equal to .env
+// through the runtime's admin psql on the db's local socket (Runtime
+// AdminPsql), and returns the roles it changed.
+func (d *Service) SyncRolePasswords(ctx context.Context) ([]dbroles.Mismatch, error) {
+	return syncRolePasswords(ctx, d.projDir, d.runtime().AdminPsql())
+}
 
 // syncRolePasswordsBeforeConnect makes the database's login-role passwords
 // equal to .env before the daemon's first connection (see Run). It reports
 // what it changed and never fails the boot on its own.
 func (d *Service) syncRolePasswordsBeforeConnect(ctx context.Context) {
-	changed, err := syncRolePasswords(ctx, d.projDir)
+	changed, err := d.SyncRolePasswords(ctx)
 	if err != nil {
 		fmt.Printf("Could not compare the database role passwords with .env (connecting anyway): %v\n", err)
 		return
@@ -2537,6 +2544,9 @@ func (r dockerRuntime) ProbePostgRESTReady(client *http.Client) (int, error) {
 	_ = resp.Body.Close()
 	return resp.StatusCode, nil
 }
+
+// AdminPsql is psql in the db container through `docker compose exec`.
+func (r dockerRuntime) AdminPsql() dbroles.Runner { return dbroles.DockerPsql(r.projDir) }
 
 // StartServingServices starts the serving services (app, worker, rest,
 // proxy) at the configured version and waits until they run: the end of a

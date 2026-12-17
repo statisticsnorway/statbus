@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
 )
 
 // Runtime is the one interface through which sb upgrade service drives the
@@ -123,6 +125,11 @@ type Runtime interface {
 	// another status when PostgREST answered but is not ready, an error when
 	// it could not be reached.
 	ProbePostgRESTReady(client *http.Client) (status int, err error)
+
+	// AdminPsql runs psql as the admin on the db container's local socket
+	// (dbroles.PsqlCommand), where the admin is trusted whatever the role
+	// passwords hold: how the role-password sync reaches the database.
+	AdminPsql() dbroles.Runner
 }
 
 // ObserveQuery selects what Observe reads.
