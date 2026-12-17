@@ -34,7 +34,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [x] An upgrade scheduled from the web UI runs on a Kubernetes site
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
 - [x] The six test/k8s gates (missing-images, unsigned-target, happy-upgrade, killed-after-commit, failed-migration, killed-during-rollback) pass on argo and on flux driven by sb upgrade service
-- [ ] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
+- [x] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
 - [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
 - [x] sb k8s upgrade is gone from the CLI
 - [x] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
@@ -114,3 +114,5 @@ snail 2026-12-04: Owner approved the host-pod model (doc/design/k8s-host-pod.md,
 check 9: run.sh start_upgrade runs ./sb upgrade apply <full sha> in the statbus-upgrader pod (or K8S_GATE_START=ui), which registers and schedules the public.upgrade row as on a server; gates 12/12 at 45c2029e on argo and flux 2026-12-05 used it (tmp/k8s-gate/summary-{argo,flux}.txt).
 
 2026-12-17 8552fb07f: gate-fixtures versions the failing migration at fixture time; the fixed 20261202235000 fell below the daemon floor after the master merge and wedged the rollback (k7ajs4).
+
+check 6: cli/internal/k8s at ab270737 holds no upgrade sequence: its files are exec.go (Kube.Exec), gitops.go (ArgoCD/Flux Refresh/Applied/Unstick), grant.go, kube.go (API client), maintenance.go (ConfigMap switch), render.go, site.go (seal/apply/site-repo values), runtime.go (GitRuntime, the upgrade.Runtime implementation) and upgrade.go (the site configuration struct plus setRunning/waitRunning/commit helpers GitRuntime calls). Every step order lives in cli/internal/upgrade (sb upgrade service), proven by the gates driving it (check 5). Checked by snail 2026-12-17 23:32.
