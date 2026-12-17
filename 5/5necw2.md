@@ -37,7 +37,7 @@ Owner 2026-12-17: names regular, auxiliary, missing; import maps missing to no r
 - [x] The region upload stores regular, auxiliary and missing and refuses another word (SQL 469.1-469.4)
 - [x] The import stores a missing code as no region in the domestic country with the missing-region warning; an auxiliary code is the unit's region; Empty keeps keeps the stored region, Empty clears clears it (SQL 469.5-469.8, red with the old analyse_location)
 - [x] No location names a region of kind missing, and a region in use can't become missing (SQL 469.9-469.10)
-- [ ] /regions shows each region's kind and explains the three kinds, naming the codes of kind missing (Playwright)
+- [x] /regions shows each region's kind and explains the three kinds, naming the codes of kind missing (Playwright)
 - [ ] A unit with no region shows 'No region' with a note naming the codes stored as no region, and the edit form's region list leaves those codes out (Playwright)
 - [ ] The Excel regions download offers the three kinds as a dropdown in the kind column (jest)
 - [ ] Norway's region list sets the kinds, confirmed with the owner code by code
@@ -76,6 +76,7 @@ c-worker's session has ended; hibiscus takes the reopened redesign.
 check 4: SQL 469.1-469.4 (landed 0b752dca9): no kind column stores regular; regular/auxiliary/missing stored; empty keeps; 'place' refused 'not one of regular, auxiliary, missing'. Red before the migration (statbus_a tmp/5necw2/469-red-before-migration.out).
 check 5: SQL 469.5-469.8: 99 and 9999 rows store no region, country NO, warning {physical_region_code_raw: null}; 2399 stored as region; XX keeps its unknown-code warning; Empty keeps keeps 0301, Empty clears clears it with country NO. Mutation with the old analyse_location fails these (tmp/5necw2/469-mutation-old-analyse.out). Playwright regions-kind-missing-is-no-region asserts the same through the import page.
 check 6: SQL 469.9 (UPDATE to region 99 refused by admin.location_region_is_not_missing) and 469.10 (2399 in use can't become missing; unused 91 can).
+check 7: Playwright regions-kind.spec passes on slot a (tmp/5necw2/e2e-1.log): Kind column Regular/Auxiliary/Missing, explanation names '83 (Kindcheck5necw2 not given)', coordinates 'Outside any region' / 'Stored as no region'. Screenshot tmp/5necw2/shots/02-regions-page.png.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
