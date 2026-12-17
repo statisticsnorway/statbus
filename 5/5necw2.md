@@ -39,7 +39,7 @@ Owner 2026-12-17: names regular, auxiliary, missing; import maps missing to no r
 - [x] No location names a region of kind missing, and a region in use can't become missing (SQL 469.9-469.10)
 - [x] /regions shows each region's kind and explains the three kinds, naming the codes of kind missing (Playwright)
 - [x] A unit with no region shows 'No region' with a note naming the codes stored as no region, and the edit form's region list leaves those codes out (Playwright)
-- [ ] The Excel regions download offers the three kinds as a dropdown in the kind column (jest)
+- [x] The Excel regions download offers the three kinds as a dropdown in the kind column (jest)
 - [ ] Norway's region list sets the kinds, confirmed with the owner code by code
 
 ## Questions
@@ -78,6 +78,7 @@ check 5: SQL 469.5-469.8: 99 and 9999 rows store no region, country NO, warning 
 check 6: SQL 469.9 (UPDATE to region 99 refused by admin.location_region_is_not_missing) and 469.10 (2399 in use can't become missing; unused 91 can).
 check 7: Playwright regions-kind.spec passes on slot a (tmp/5necw2/e2e-1.log): Kind column Regular/Auxiliary/Missing, explanation names '83 (Kindcheck5necw2 not given)', coordinates 'Outside any region' / 'Stored as no region'. Screenshot tmp/5necw2/shots/02-regions-page.png.
 check 8: Playwright regions-kind-missing-is-no-region passes on slot a (tmp/5necw2/e2e-2.log): unit page Region 'No region' with note naming 84; edit list has 'No region' and no 84; search Region filter Missing names 84. Screenshots 05, 06, 09, 10 in statbus_a tmp/5necw2/shots/.
+check 9: Jest regions-excel.test (red: module missing, tmp/5necw2/jest-excel-red.log; green after): kind column F2..F(rows+1000) list 'regular,auxiliary,missing', other columns none. The real download from slot a (tmp/5necw2/regions.xlsx) read back with exceljs carries the list on F2.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
