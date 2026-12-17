@@ -74,8 +74,9 @@ const AFTER_IGNORED_ERRORS = [
 
 /**
  * The regions download as .xlsx bytes. Its cells are text on purpose (codes such as 03 and 11.06
- * keep their form), and the sheet says so: an ignoredErrors range marks numberStoredAsText, so
- * Excel does not flag every code cell with "Number Stored as Text". ExcelJS writes no
+ * keep their form), and the sheet says so: an ignoredErrors range marks numberStoredAsText and
+ * twoDigitTextYear, so Excel flags no code cell as "Number Stored as Text" (03) or as a text date
+ * with a two-digit year (11.19 reads as month.year). ExcelJS writes no
  * ignoredErrors, so it is added to the written sheet, in its place in the schema order.
  */
 export async function regionsExcelBytes(csv: string): Promise<Uint8Array> {
@@ -91,7 +92,7 @@ export async function regionsExcelBytes(csv: string): Promise<Uint8Array> {
     ...AFTER_IGNORED_ERRORS.map((tag) => xml.indexOf(tag)).filter((i) => i >= 0)
   );
   files[path] = strToU8(
-    `${xml.slice(0, at)}<ignoredErrors><ignoredError sqref="A1:${lastColumn}${lastRow}" numberStoredAsText="1"/></ignoredErrors>${xml.slice(at)}`
+    `${xml.slice(0, at)}<ignoredErrors><ignoredError sqref="A1:${lastColumn}${lastRow}" numberStoredAsText="1" twoDigitTextYear="1"/></ignoredErrors>${xml.slice(at)}`
   );
   return zipSync(files);
 }

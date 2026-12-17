@@ -58,14 +58,15 @@ describe("buildRegionsWorkbook", () => {
 });
 
 // Codes such as 03 and 11.06 are text on purpose, so they keep their form when the file comes back.
-// The file says so (ignoredErrors numberStoredAsText), so Excel does not flag every code cell.
+// The file says so (ignoredErrors numberStoredAsText and twoDigitTextYear), so Excel does not flag
+// every code cell, neither as a number stored as text (03) nor as a text date (11.19 reads as month.year).
 describe("regionsExcelBytes", () => {
   it("tells Excel the region cells are text on purpose, and stays a workbook Excel opens", async () => {
     const csv = "path,name,kind\n03,Oslo,regular\n11.06,Haugesund,regular\n";
     const bytes = await regionsExcelBytes(csv);
     const sheetXml = strFromU8(unzipSync(bytes)["xl/worksheets/sheet1.xml"]);
     expect(sheetXml).toContain(
-      '<ignoredErrors><ignoredError sqref="A1:C1003" numberStoredAsText="1"/></ignoredErrors>'
+      '<ignoredErrors><ignoredError sqref="A1:C1003" numberStoredAsText="1" twoDigitTextYear="1"/></ignoredErrors>'
     );
     // Schema order: ignoredErrors comes after dataValidations and the page setup, last before </worksheet> here.
     expect(sheetXml.indexOf("<ignoredErrors>")).toBeGreaterThan(
