@@ -1,18 +1,16 @@
 ---
 id: p5ygmf
 title: "Tests leave fixtures in scratch: procurement 2 GB a run, lxd harness dirs"
-state: "doing"
+state: "todo"
 type: feature
 priority: ""
-assignee: ["hibiscus"]
+assignee: []
 labels: []
 group: ""
 rank: "zzzzzzzzzzzh"
 created: 2026-12-06
 updated: 2026-12-06
-doing_since: "2026-12-06T16:29"
-doing_with: "ck1crs"
-stage: "active"
+stage: "ready"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
@@ -46,3 +44,4 @@ Where it stands: check 1 landed in 639b8ed7d. Check 2 lists the remaining leaker
 where it stands: 1dyrs9 and ap7ydw remain (queue item 11), waiting on the owner's go.
 ## History
 - 2026-12-06T16:29 todo -> doing/active (take with ck1crs)
+- 2026-12-17T16:36 doing/active -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-12-06T16:29; doing_with: ck1crs
