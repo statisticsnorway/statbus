@@ -31,7 +31,7 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 ## Depends on
 
 ## Acceptance
-- [ ] e2e: a job waiting for review shows Reject and no Cancel import; a running job shows Cancel import; no Cancel after Reject or Approve
+- [x] e2e: a job waiting for review shows Reject and no Cancel import; a running job shows Cancel import; no Cancel after Reject or Approve
 - [ ] SQL test: reject records rejected_by_user_id; page shows Rejected by X
 - [ ] SQL test: stopping a job under review releases a job queued behind it (red first if it reproduces)
 - [ ] Owner approved screenshots in tmp/yr61ks/shots-2/
@@ -39,5 +39,6 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 ## Notes
 
 
+check 1: app/tests/e2e/import-review-no-cancel.spec.ts: red on master frontend (data-job-cancel count 1 under review, tmp/yr61ks/e2e-red.log), green on b8ae17396 with a MutationObserver showing no Cancel after Reject; running job shows Cancel import (import-job-cancel.spec.ts passes); approved/rejected hidden by canCancelImportJob unit test
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
