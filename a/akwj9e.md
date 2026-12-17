@@ -1,15 +1,20 @@
 ---
 id: akwj9e
 title: "k8s gates: binary-swap kill scenario and a rollback db-stop check"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
 parent: "3rpv14"
+doing_since: "2026-12-17T15:59"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ run.sh: scenario killed-during-binary-swap (one-shot kill at killed-by-system-du
 - [ ] gates.sh runs seven gates, all PASS on argo and flux at the branch tip
 
 ## Notes
+
+
+## History
+- 2026-12-17T15:59 todo -> doing/active (take)
