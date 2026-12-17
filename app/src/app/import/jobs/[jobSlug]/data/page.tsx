@@ -74,10 +74,12 @@ import {
 } from "@/hooks/use-swr-with-auth-refresh";
 import { statbusConfig } from "@/lib/statbus-config";
 import { ImportJobDetails } from "@/app/import/components/import-job-details";
+import { okRowsLabel } from "@/app/import/jobs/failed-job";
 import {
   jobColumnPlanFetcher,
   hiddenDataColumns,
   skippedStepsLine,
+  stepsSummary,
   type JobColumnPlan,
 } from "@/app/import/jobs/[jobSlug]/data/job-columns";
 import {
@@ -1080,6 +1082,8 @@ export default function ImportJobDataPage() {
           definition={job.import_definition ?? null}
           className="mt-1"
           showTable
+          dateFormat={job.date_format}
+          steps={columnPlan ? { summary: stepsSummary(columnPlan), notRun: notRunLine } : undefined}
         />
       </div>
 
@@ -1240,12 +1244,6 @@ export default function ImportJobDataPage() {
         </div>
       )}
 
-      {notRunLine && (
-        <p className="text-sm text-gray-500" data-import-steps-not-run>
-          {notRunLine}
-        </p>
-      )}
-
       {!notReadyMessage && columns.length > 0 && (
         <DataTable
           table={table}
@@ -1292,7 +1290,7 @@ export default function ImportJobDataPage() {
                   onClick={toggleOkFilter}
                 >
                   <span className="font-mono">{formatNumber(okCount)}</span>
-                  &nbsp;ok
+                  &nbsp;{okRowsLabel(job?.state)}
                 </Button>
               ) : null;
             })()}

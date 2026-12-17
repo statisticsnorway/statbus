@@ -1,0 +1,107 @@
+BEGIN;
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+-- tvmtk4: a failed import job says plainly what went wrong. A date in the job's form that is not a
+-- real day (2010-02-31) is named as such, and its job message gives no advice to change the format.
+-- Every date failure says in one sentence why the whole job is refused. Downloads read each error
+-- as plain text under the file's own column name (import.issues_text).
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+CREATE FUNCTION pg_temp.new_job(p_slug text, p_date_format public.import_date_format)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, edit_comment, review, date_format)
+    SELECT id, p_slug, '2024-01-01', 'infinity', 'Test 472 ' || p_slug, 'never', p_date_format
+      FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
+    PERFORM public.import_job_accept_upload_columns(
+        p_job_id => (SELECT id FROM public.import_job WHERE slug = p_slug),
+        p_column_names => ARRAY['tax_ident', 'name', 'birth_date', 'death_date', 'sector_code']);
+END $$;
+\echo "472.1 2010-02-31 in a YYYY-MM-DD job is not a real day; the message says why nothing was imported and asks to correct the date, not to change the format"
+"472.1 2010-02-31 in a YYYY-MM-DD job is not a real day; the message says why nothing was imported and asks to correct the date, not to change the format"
+SELECT pg_temp.new_job('import_472_nonday', 'YYYY-MM-DD');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_472_nonday_upload (tax_ident, name, birth_date, death_date, sector_code) VALUES
+    ('472000001', 'No such day', '2010-02-31', NULL, '1110'),
+    ('472000002', 'A real day', '2010-03-01', NULL, '1110');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_472_nonday';
+       slug        | state  |                                                                                                                       message                                                                                                                       | error_count 
+-------------------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
+ import_472_nonday | failed | Nothing was imported: 1 date is not a real day (birth_date 1), for example row 1 has birth_date 2010-02-31. When a date can't be read for certain, nothing is imported, so no wrong date is stored. Correct the dates in the file and import again. |           1
+(1 row)
+
+SELECT row_id, birth_date_raw, state, errors FROM public.import_472_nonday_data ORDER BY row_id;
+ row_id | birth_date_raw |   state   |                       errors                       
+--------+----------------+-----------+----------------------------------------------------
+      1 | 2010-02-31     | error     | {"birth_date_raw": "2010-02-31 is not a real day"}
+      2 | 2010-03-01     | analysing | {}
+(2 rows)
+
+\echo "472.2 a file with both a date in another form and a day that does not exist: each is named, and the advice is to choose the format in Advanced"
+"472.2 a file with both a date in another form and a day that does not exist: each is named, and the advice is to choose the format in Advanced"
+SELECT pg_temp.new_job('import_472_both', 'YYYY-MM-DD');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_472_both_upload (tax_ident, name, birth_date, death_date, sector_code) VALUES
+    ('472000101', 'Day first', '17/08/2010', NULL, '1110'),
+    ('472000102', 'No such day', '2010-02-30', '2011-04-31', '1110');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_472_both';
+      slug       | state  |                                                                                                                                                                                                   message                                                                                                                                                                                                    | error_count 
+-----------------+--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
+ import_472_both | failed | Nothing was imported: 1 date is not in the form YYYY-MM-DD (birth_date 1), for example row 1 has birth_date 17/08/2010; 2 dates are not real days (birth_date 1, death_date 1), for example row 2 has birth_date 2010-02-30. When a date can't be read for certain, nothing is imported, so no wrong date is stored. Switch the upload to Advanced, choose the date format your file uses, and import again. |           2
+(1 row)
+
+SELECT row_id, state, errors FROM public.import_472_both_data ORDER BY row_id;
+ row_id | state |                                                errors                                                
+--------+-------+------------------------------------------------------------------------------------------------------
+      1 | error | {"birth_date_raw": "17/08/2010 is not a date in the form YYYY-MM-DD"}
+      2 | error | {"birth_date_raw": "2010-02-30 is not a real day", "death_date_raw": "2011-04-31 is not a real day"}
+(2 rows)
+
+\echo "472.3 a download reads each row's issues as plain text under the file's column name; no issues read empty"
+"472.3 a download reads each row's issues as plain text under the file's column name; no issues read empty"
+SELECT d.row_id, import.issues_text(d.errors, j) AS errors_text, import.issues_text(d.warnings, j) AS warnings_text
+  FROM public.import_472_both_data AS d, public.import_job AS j
+ WHERE j.slug = 'import_472_both'
+ ORDER BY d.row_id;
+ row_id |                                    errors_text                                     | warnings_text 
+--------+------------------------------------------------------------------------------------+---------------
+      1 | birth_date: 17/08/2010 is not a date in the form YYYY-MM-DD                        | 
+      2 | birth_date: 2010-02-30 is not a real day; death_date: 2011-04-31 is not a real day | 
+(2 rows)
+
+SELECT import.issues_text('{"physical_region_code_raw": null}'::jsonb, j) AS missing_value
+  FROM public.import_job AS j WHERE j.slug = 'import_472_both';
+         missing_value         
+-------------------------------
+ physical_region_code: missing
+(1 row)
+
+\echo "472.4 a column is named as the job's mapping names it in the file, such as fødselsdato for birth_date"
+"472.4 a column is named as the job's mapping names it in the file, such as fødselsdato for birth_date"
+SELECT import.issues_text('{"birth_date_raw": "17/08/2010 is not a date in the form YYYY-MM-DD", "name_raw": "Missing mandatory value"}'::jsonb,
+       jsonb_populate_record(NULL::public.import_job, jsonb_build_object('definition_snapshot', jsonb_build_object('import_mapping_list', jsonb_build_array(
+           jsonb_build_object('source_column', jsonb_build_object('column_name', 'fødselsdato'),
+                              'target_data_column', jsonb_build_object('column_name', 'birth_date_raw')),
+           jsonb_build_object('source_column', jsonb_build_object('column_name', 'navn'),
+                              'target_data_column', jsonb_build_object('column_name', 'name_raw'))))))) AS errors_text;
+                                         errors_text                                         
+---------------------------------------------------------------------------------------------
+ fødselsdato: 17/08/2010 is not a date in the form YYYY-MM-DD; navn: Missing mandatory value
+(1 row)
+
+ROLLBACK;

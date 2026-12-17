@@ -61,6 +61,7 @@ import {
   parseAsInteger,
 } from "nuqs";
 import Link from "next/link";
+import { processedText, rowCounts } from "./failed-job";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -681,8 +682,6 @@ export default function ImportJobsPage() {
             current_step_code,
             definition_snapshot,
             slug,
-            error_count,
-            warning_count,
           } = row.original;
           if (total_rows === null || total_rows === undefined) {
             return <span className="text-xs text-gray-400">-</span>;
@@ -732,9 +731,7 @@ export default function ImportJobsPage() {
             <div className="space-y-1">
               {isAnalysisComplete &&
                 (() => {
-                  const err = error_count ?? 0;
-                  const warn = warning_count ?? 0;
-                  const ok = Math.max(0, (total_rows ?? 0) - err - warn);
+                  const { ok, notImported, warn, err } = rowCounts(row.original);
                   const content = (
                     <div className="space-y-0.5">
                       <StackedProgress
@@ -742,6 +739,11 @@ export default function ImportJobsPage() {
                           {
                             value: total_rows > 0 ? (ok / total_rows) * 100 : 0,
                             className: "bg-green-800",
+                          },
+                          {
+                            value:
+                              total_rows > 0 ? (notImported / total_rows) * 100 : 0,
+                            className: "bg-zinc-400",
                           },
                           {
                             value:
@@ -757,9 +759,15 @@ export default function ImportJobsPage() {
                         className="h-1.5"
                       />
                       <div className="text-xs font-mono whitespace-nowrap">
-                        <span className="text-green-900">
-                          {formatNumber(ok)} ok
-                        </span>
+                        {notImported > 0 ? (
+                          <span className="text-zinc-600">
+                            {formatNumber(notImported)} not imported
+                          </span>
+                        ) : (
+                          <span className="text-green-900">
+                            {formatNumber(ok)} ok
+                          </span>
+                        )}
                         {warn > 0 && (
                           <span className="text-yellow-600">
                             {" "}
@@ -912,10 +920,6 @@ export default function ImportJobsPage() {
             import_completed_pct !== null &&
             import_completed_pct !== undefined;
 
-          const isProcessingComplete =
-            state === "finished" || import_completed_pct === 100;
-          const processableRows = total_rows - (error_count ?? 0);
-
           return (
             <Link href={`/import/jobs/${slug}/data`} className="block">
               {showProgress && (
@@ -933,9 +937,7 @@ export default function ImportJobsPage() {
                 </div>
               )}
               <div className="text-xs font-mono whitespace-nowrap underline">
-                {isProcessingComplete
-                  ? formatNumber(processableRows)
-                  : `${formatNumber(imported_rows)}/${formatNumber(processableRows)}`}
+                {processedText({ state, total_rows, imported_rows, error_count, import_completed_pct })}
               </div>
             </Link>
           );

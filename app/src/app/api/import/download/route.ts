@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
     const client = await getServerRestClient();
     const { data: job, error: jobError } = await client
       .from("import_job")
-      .select("data_table_name, definition_snapshot, slug")
+      .select("id, data_table_name, definition_snapshot, slug")
       .eq("slug", slug)
       .single();
 
@@ -108,10 +108,13 @@ export async function GET(request: NextRequest) {
     //   - Server-side: api/import/upload/route.ts (for CSV and curl uploads)
     //   - Client-side: lib/excel-to-csv.ts (for browser Excel uploads)
     // The "error" filter includes both errors AND warnings — all problems in one file.
+    // Each error and warning reads as plain text under the file's own column name
+    // (import.issues_text, tvmtk4); the database keeps them keyed by data column.
+    const jobRow = `(SELECT j FROM public.import_job AS j WHERE j.id = ${Number(job.id)})`;
     const errorColumn = filter === "error"
-      ? `errors::text AS "errors", warnings::text AS "warnings"`
+      ? `import.issues_text(errors, ${jobRow}) AS "errors", import.issues_text(warnings, ${jobRow}) AS "warnings"`
       : filter === "warning" || filter === "held_back"
-      ? `warnings::text AS "warnings"`
+      ? `import.issues_text(warnings, ${jobRow}) AS "warnings"`
       : null;
 
     // Build WHERE clause

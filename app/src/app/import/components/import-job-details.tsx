@@ -6,6 +6,8 @@ import { useDetailsPageData } from "@/atoms/edits";
 import { InfoPopover } from "@/components/info-popover";
 import { summarizeJob, type JobValiditySource } from "@/lib/import-job-summary";
 import { cn } from "@/lib/utils";
+import { dateFormatLabel } from "@/lib/import-date-format";
+import type { Enums } from "@/lib/database.types";
 
 interface ImportJobDetailsProps {
   /** The job's dating, source and comment fields, its description and data table. */
@@ -15,6 +17,10 @@ interface ImportJobDetailsProps {
   className?: string;
   /** Show the job's data table: on the data page, which lists its rows. */
   showTable?: boolean;
+  /** The form of the job's dates (import_job.date_format), shown on the data page. */
+  dateFormat?: Enums<"import_date_format"> | null;
+  /** The job's steps in a few words, with the ones that did not run and why behind an (i). */
+  steps?: { summary: string; notRun: string };
 }
 
 /**
@@ -25,7 +31,7 @@ interface ImportJobDetailsProps {
  * read it all. On a narrow screen the line wraps between items, never inside
  * one. Used by the upload pages and the job's data page.
  */
-export function ImportJobDetails({ job, definition, className, showTable = false }: ImportJobDetailsProps) {
+export function ImportJobDetails({ job, definition, className, showTable = false, dateFormat, steps }: ImportJobDetailsProps) {
   const { timeFrames } = useTimeFrame();
   const { dataSources } = useDetailsPageData();
   const summary = summarizeJob(job, timeFrames, dataSources);
@@ -50,6 +56,22 @@ export function ImportJobDetails({ job, definition, className, showTable = false
         </span>
       ),
     },
+    ...(dateFormat ? [{ label: "Dates", value: dateFormatLabel(dateFormat) }] : []),
+    ...(steps?.summary
+      ? [{
+          label: "Steps",
+          value: (
+            <span className="inline-flex items-center gap-1">
+              <span>{steps.summary}</span>
+              {steps.notRun && (
+                <InfoPopover label="Which steps did not run" title="Steps not run" side="bottom">
+                  {steps.notRun}
+                </InfoPopover>
+              )}
+            </span>
+          ),
+        }]
+      : []),
     ...(showTable && job.data_table_name ? [{ label: "Table", value: <span className="font-mono">{job.data_table_name}</span> }] : []),
     ...(summary.comment
       ? [{
