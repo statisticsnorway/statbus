@@ -39,12 +39,6 @@ if [ "$*" = 'compose exec -T db psql -X -q -A -t -F | -v ON_ERROR_STOP=1 -U post
 fi
 case "$*" in
   *"run --rm"*"rsync"*)
-    if [ -f "$STATBUS_TEST_FLOOR_REWIND_ARM" ]; then
-      rm -f "$STATBUS_TEST_FLOOR_REWIND_ARM"
-      eval "$("$STATBUS_TEST_TARGET_SB" config show --postgres)"
-      psql -v ON_ERROR_STOP=1 < "$STATBUS_TEST_FLOOR_DOWN"
-      psql -v ON_ERROR_STOP=1 -c 'DELETE FROM db.migration WHERE version = 20260907120000'
-    fi
     echo "shim: $*"; exit 0 ;;
   *"compose exec db pg_isready"*|*"compose exec"*"pg_isready"*) echo "accepting connections"; exit 0 ;;
 	  *"compose ps"*) echo '[{"Service":"proxy"}]'; exit 0 ;;
@@ -55,12 +49,6 @@ esac
 	}
 	if err := os.WriteFile(filepath.Join(shimDir, "rsync"), []byte(`#!/bin/sh
 set -eu
-if [ -f "$STATBUS_TEST_FLOOR_REWIND_ARM" ]; then
-  rm -f "$STATBUS_TEST_FLOOR_REWIND_ARM"
-  eval "$("$STATBUS_TEST_TARGET_SB" config show --postgres)"
-  psql -v ON_ERROR_STOP=1 < "$STATBUS_TEST_FLOOR_DOWN"
-  psql -v ON_ERROR_STOP=1 -c 'DELETE FROM db.migration WHERE version = 20260907120000'
-fi
 printf 'shim rsync: %s\n' "$*"
 exit 0
 `), 0o755); err != nil {
@@ -69,13 +57,9 @@ exit 0
 	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("STATBUS_TEST_DOCKER_LOG", dockerLog)
 	t.Setenv("STATBUS_TEST_DOCKER_STDIN", stdinLog)
-	t.Setenv("STATBUS_TEST_TARGET_SB", liveSBPath(t))
-	t.Setenv("STATBUS_TEST_FLOOR_DOWN", filepath.Join(projDir, "migrations", "20260907120000_statbus_347_rollback_finish_pending_column.down.sql"))
-	floorRewindArm := filepath.Join(shimDir, "floor-rewind.arm")
-	if err := os.WriteFile(floorRewindArm, []byte("armed\n"), 0o600); err != nil {
-		t.Fatalf("arm pre-floor volume fixture rewind: %v", err)
-	}
-	t.Setenv("STATBUS_TEST_FLOOR_REWIND_ARM", floorRewindArm)
+	// The shimmed restore leaves the database as it is: the restored snapshot
+	// is the source's database, and the rollback checks its db.migration equals
+	// the source's set without running a migration (k7ajs4).
 	// Phase 3 requires the restored source binary explicitly for config generate,
 	// while the target ./sb remains recovery authority until cleanup commits.
 	// Preserve the real development binary because the final publish deliberately
@@ -99,7 +83,6 @@ exit 0
 		_ = os.Remove(filepath.Join(projDir, "sb.old"))
 	})
 
-	keepStateLogCaptureAcrossFloorRoundTrip(t, projDir)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
 	control := NewService(projDir, false, "test", "")
