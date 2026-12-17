@@ -85,6 +85,7 @@ dc9e94095: the Excel download marks its cells numberStoredAsText (ignoredErrors)
 landed 0b752dc on master 2026-12-17: db, app: region kinds are regular, auxiliary and missing; a missing code is…
 911367114: regions Excel ignoredErrors now also carries twoDigitTextYear (Excel flagged 11.19 as a text date with a two-digit year; owner's own Ignore+save showed the attribute). Owner confirmed in Excel on regions-5necw2-v3.xlsx: no warnings. GridCraft still flags Number Stored as Text and offers no Ignore; owner: leave it, Excel is what people use.
 SSB check (KLASS API, 2024-06-01): county list 104 = 03..56 plus 99 Uoppgitt; codes 21 Svalbard, 22 Jan Mayen, 23 Kontinentalsokkelen, 24 Luftrommet, 25 Utlandet, 26 Havområder, 27 Norske biland, 28 Ekstrafylke are in KLASS 4 'Standard for regionale spesialkoder', not in the county list. So 21-28 auxiliary and 99/99.99 missing match SSB. Awaiting owner's confirmation for check 10.
+landed dc9e940 on master 2026-12-17: app: the regions Excel download tells Excel its code cells are text on purpose…
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
