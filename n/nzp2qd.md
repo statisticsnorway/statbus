@@ -35,6 +35,8 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 - [x] SQL test: reject records rejected_by_user_id; page shows Rejected by X
 - [x] SQL test: stopping a job under review releases a job queued behind it (red first if it reproduces)
 - [ ] Owner approved screenshots in tmp/yr61ks/shots-2/
+- [ ] SQL test: a rejected job reaches finished (red first)
+- [ ] e2e import-review-approves-ok-rows asserts the yzga6e hold behaviour and passes
 
 ## Notes
 
