@@ -46,6 +46,10 @@ Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 - 2026-12-18T07:39 question 1 by hibiscus to jhf:
   The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?
 
+## Requests
+- 2026-12-18T08:06 request 1 by jhf:
+  So this is sensible. I presume this is tested in our source code and will become part of our gating. But I don't understand this. Dev and debo are clean you can check Norway's list read-only for sure, but we don't I'm pretty sure this error has not happened anywhere, right? It could only happen in dev as we were developing. So this is tested and finished and reviewed and ready to merge, right?
+
 ## Notes
 
 hibiscus: queued for the owner's decision (replay only the source's migrations, or refuse a target whose new migration sorts below the source's newest); snail confirms the fixture fix 8552fb07f on flux.
@@ -77,3 +81,4 @@ landed de262d3 on master 2026-12-17: test: migration-set check skips when the so
 - 2026-12-17T18:59 doing/active -> done (done); was doing_since: 2026-12-17T17:31
 - 2026-12-18T07:39 done -> todo/ready (reopen); was done_at: 2026-12-17T18:59
 - 2026-12-18T07:39 todo/ready -> todo/design (ask)
+- 2026-12-18T08:06 request 1 by jhf
