@@ -58,6 +58,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   So the true purpose here is not the dependency problems are propagated correctly, both errors and warnings.  And if that isn't handled, and the principle here is that those are caught during analysis and clearly illustrated. It doesn't change the plan, it's just that that's what's the gist of it. An important principle is also that all errors are found during analysis and that processing never crashes because processing has to be batch-oriented to be fast, so that's why we can't have one error in a batch.
   resolved 2026-12-18T08:02 by hibiscus:
     Purpose now: dependent rows carry their founding row's errors and warnings, so Approve OK rows never processes a row whose founding row is held back or refused. Principle now: every error is found in analysis and shown on the row it affects; processing never crashes, because it runs in batches for speed. Added a check that errors propagate the same way as warnings (key founding_row_id, 'Error propagated from row N').
+- 2026-12-18T08:04 request 3 by jhf:
+  I have a question about look at my paste 0804. Do we store the error there on every single row in a huge import and on the job itself? I'm wondering if we should just put it on the job itself and this and then just repeat it visually but not say it in every row or how to do this, and I would like to discuss the error message if it is clear enough. And if we are actually having this kind of errors.
 
 ## Notes
 
@@ -96,3 +98,4 @@ file:paste-0804.png (410331 bytes, sha256:e2150bc7) pasted from the clipboard in
 - 2026-12-18T08:01 request 2 acknowledged by hibiscus
 - 2026-12-18T08:02 request 2 in progress by hibiscus: hug task set gwn5mm
 - 2026-12-18T08:02 resolved request 2 by hibiscus
+- 2026-12-18T08:04 request 3 by jhf
