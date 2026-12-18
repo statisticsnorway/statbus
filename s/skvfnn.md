@@ -66,6 +66,7 @@ Landed dca356b0a-rebased as 7418512a2 on master (worker badger's f8e132405, revi
 landed 7418512 on master 2026-11-28: worker: migrations and the worker take turns on the migrate_up lock, so a…
 landed 2cdea5a on master 2026-11-28: migrate: the lock-wait progress lines ignore a failed terminal write explicitly…
 shipped in v2026.12.0 (7418512)
+Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped in v2026.12.0 (7418512a2, 2cdea5a). Checks 4, 6, 7 and 8 are live observations on a slot with a running worker (resume within a second after migrate up ends or is killed, the 30 s wait line and Ctrl-C, migrate up --now, one full pass instead of two). Nobody did them after worker-skvfnn's session ended on 2026-11-28. Next: a worker runs them on slot d once tvmtk4 is merged there, against current master.
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
@@ -73,3 +74,4 @@ shipped in v2026.12.0 (7418512)
 - 2026-12-18T18:56 request 1 not delivered to worker-skvfnn: no jcode session named worker-skvfnn on this machine
 - 2026-12-18T18:56 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:56 request 1 acknowledged by hibiscus
+- 2026-12-18T18:57 request 1 in progress by hibiscus: hug task note skvfnn "Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped in v2026.12.0 (7418512a2, 2cdea5a). Ch…"
