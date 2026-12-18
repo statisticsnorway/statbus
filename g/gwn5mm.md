@@ -96,6 +96,7 @@ file:shots-2/README.md (1355 bytes, sha256:76ae7b97) Founding-row warning and er
 Commit 61ac7158d on feat/gwn5mm-hold-dependents (pushed, not merged): warning 'Warning propagated from founding row N' (20261217231232 edited in place); errors keyed founding_row_id 'Error propagated from row N'/'rows N, M' (forward migration 20261218130245: propagate_fatal_error_to_entity_batch/_holistic, analyse_external_idents). test/sql/474 red before (name_raw, 'An error on a related new entity row...{4,5}'), green after. Fast suite: 148 pass after accepting 309/314 text; 369,431,472,473,474 pass. Shots: shots-2 (jobs 29 warnings, 30 errors; founding_row_id cell amber/red).
 check 4: 61ac7158d: rows 2-3 warn 'Warning propagated from founding row 1' (472, shots-2 01-02)
 check 5: 61ac7158d: founding_row_id 'Error propagated from row 1' / 'rows 4, 5', found in analysis; 474 red then green; page marks the cell red (shots-2 03-04)
+Commit 58e066890: test renumbered 474 -> 475 (474 is tvmtk4's). Fast suite rerun after accepted outputs: 148/148 pass; 475 passes.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
