@@ -155,3 +155,4 @@ Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not
 - 2026-12-18T15:07 answered asked (question 1), by jhf, for hibiscus (doing/asked -> doing/active):
   > Approve to merge? Import job pages: '2010-02-31 is not a real day'; failed jobs say 'Nothing imported' and 'N not imported'; error downloads are plain text under the file's own column names; upload shows the date format in Simple and lets you change it in Advanced; the job header shows its date format and 'Steps N run, M not run (i)'; the date failure says why the whole job is refused.
   This seems out of date - but you ask again when all has landed, and presented in this task, i.e. with screenshots if anything relevant.
+- 2026-12-18T15:07 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
