@@ -1,15 +1,20 @@
 ---
 id: 0edbym
 title: "k8s: statbus-upgrader released with every release, by digest"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzm"
 created: 2026-12-17
 updated: 2026-12-17
 parent: "3rpv14"
+doing_since: "2026-12-18T01:50"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -34,3 +39,7 @@ Owner decision 2026-12-17: only official releases carry the frame, and we releas
 ## Notes
 
 Check 1's 'newer frame version' now means a different digest (owner decision 13:05, see Details).
+
+
+## History
+- 2026-12-18T01:50 todo -> doing/active (take)
