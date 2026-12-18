@@ -33,7 +33,7 @@ On a server the upgrade runs ./sb config generate and compose recreates the serv
 
 - 0wf7wx
 ## Acceptance
-- [ ] A gate upgrade to a target that adds a .env key used by app shows the key in the app pod's environment after the upgrade, without sb k8s seal run by hand
+- [x] A gate upgrade to a target that adds a .env key used by app shows the key in the app pod's environment after the upgrade, without sb k8s seal run by hand
 - [ ] A failed-migration rollback from that target leaves the app pod with the source's settings
 - [ ] A Go test that renders the per-service settings from a checkout's .env passes after the change (and was red before it)
 
@@ -48,5 +48,6 @@ Red on the flux box 01:09 (snail): site from nothing at 7b1f2732 (before the cha
 Green on both boxes at 7ba3a9f2 (scripts 0d9b765d), 2026-12-18. All three checks hold, but the task can't be ticked because it is blocked by 0wf7wx. Check 1: happy-upgrade 7ba3a9f2->5475b29a PASS on flux 02:59 and argo 03:03, app pod K8S_GATE_SETTING=set-by-the-target and PUBLIC_STATBUS_COMMIT_SHORT=5475b29a. Check 2: failed-migration 7ba3a9f2->fa5d0ee0 PASS on flux 03:25 and argo 03:32, all five statbus-env Secrets equal to before and the app names 7ba3a9f2. Check 3: TestGitRuntimeRecreateWritesTheCheckoutsSettings (red tmp/9ffe6m-red.log). Red on the box before: flux 01:09 (test/k8s/README.md). Follow-up fix 2b96a889a: the start waits for the statbus/settings annotation (red tmp/settings-wait-red.log). Without it the settings rollout replaced db-0 under the first start's migrations on flux 01:42. Sites from nothing on both boxes then installed 9 times each with 0 restarts.
 
 
+check 1: happy-upgrade 7ba3a9f2->5475b29a PASS on flux 02:59 and argo 03:03 (2026-12-18, scripts 0d9b765d): app pod K8S_GATE_SETTING=set-by-the-target and PUBLIC_STATBUS_COMMIT_SHORT=5475b29a, with no sb k8s seal by hand. Red before: flux 01:09 at 7b1f2732->17415471.
 ## History
 - 2026-12-18T01:46 todo -> doing/active (take)
