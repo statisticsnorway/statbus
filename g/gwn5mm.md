@@ -75,6 +75,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   shots-3/02-details-opened.png: "please report it with the details below"
   resolved 2026-12-18T10:23 by hibiscus:
     The processing-failure message now ends 'please report it with the details below' (was 'with this job'); cactus changes processingFailureMessage(), its tests and retakes shots-3.
+- 2026-12-18T10:27 request 5 by jhf:
+  This task seems pretty good now - what's pending?
 
 ## Notes
 
@@ -161,3 +163,4 @@ check 10: 4b131855c on feat/gwn5mm-hold-dependents (cactus): COMMENT ON admin.im
 - 2026-12-18T10:22 request 4 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T10:22 request 4 acknowledged by hibiscus
 - 2026-12-18T10:23 resolved request 4 by hibiscus
+- 2026-12-18T10:27 request 5 by jhf
