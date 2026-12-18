@@ -49,6 +49,13 @@ rules:
     resources: [configmaps]
     resourceNames: [statbus-maintenance]
     verbs: [get, patch]
+  # A recreating start writes each started service's settings from the
+  # checkout's .env, as Compose recreates a container from .env
+  # (cli/internal/k8s writeSettings, a PUT of the whole Secret).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [statbus-env-db, statbus-env-rest, statbus-env-app, statbus-env-worker, statbus-env-proxy]
+    verbs: [update]
   # The role-password sync runs psql in the db container on its local
   # socket, as the server's `docker compose exec db` (cli/internal/k8s
   # GitRuntime AdminPsql). Exec over WebSocket is a GET that also needs

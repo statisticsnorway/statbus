@@ -22,6 +22,7 @@ spec:
   template:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "db") | nindent 8 }}
+      {{- include "statbus.settingsAnnotation" (dict "root" . "name" "db") | nindent 6 }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "db") | nindent 6 }}
       # Compose stop_grace_period: 120s

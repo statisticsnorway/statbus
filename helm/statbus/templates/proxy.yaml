@@ -46,6 +46,7 @@ spec:
   template:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "proxy") | nindent 8 }}
+      {{- include "statbus.settingsAnnotation" (dict "root" . "name" "proxy") | nindent 6 }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "proxy") | nindent 6 }}
       containers:

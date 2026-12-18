@@ -18,6 +18,15 @@ site's commitShort. */ -}}
 {{ default "IfNotPresent" .Values.imagePullPolicy }}
 {{- end }}
 
+{{- /* The pod's settings version: <name>Settings, the resourceVersion of its
+Secret statbus-env-<name> that the upgrader wrote when it recreated the
+service (cli/internal/k8s writeSettings). A change replaces the pods, as
+Compose recreates a container whose environment changed. */ -}}
+{{- define "statbus.settingsAnnotation" -}}
+annotations:
+  statbus/settings: {{ index .root.Values (printf "%sSettings" .name) | default "" | quote }}
+{{- end }}
+
 {{- /* Compose's "depends_on: db: condition: service_healthy" for a db
 client (rest, app, worker): its pod starts its container only once the db
 answers the same pg_isready the db's health check runs. Without it, a first

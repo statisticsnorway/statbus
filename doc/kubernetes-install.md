@@ -39,6 +39,13 @@ There is no `.env` on any host. A site keeps these, and only these:
 seal` turns those into the site repository. Secrets in the site repository
 are SOPS-encrypted; only the age private key opens them.
 
+The sealed Secrets are what the cluster starts with. From then on the
+upgrader pod's checkout holds the site's `.env`, as a server does: whenever
+the upgrader recreates a service (an upgrade, a rollback, `./sb install` in
+the pod) it first writes that service's Secret `statbus-env-<service>` from
+the checkout's `.env`, as Compose recreates a container from `.env`, so a
+setting a new version adds reaches its pods in the same upgrade.
+
 ## Site repository
 
 The operator provides the site repository: an empty Git repository on the
