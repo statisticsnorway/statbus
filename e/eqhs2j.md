@@ -48,3 +48,4 @@ check 1: 7b1f2732a: Desired.HealthyWithin; Kubernetes's start waits Timeout+Heal
 - 2026-12-18T02:34 answered review, by hibiscus, for snail (doing/review -> doing/active):
   > review by rabbit
   looks right: Go test red then green with the box's own text, the 2 min fresh-db budget matches the server install, and 4 sites from nothing did not reproduce it, recorded as unobserved (hibiscus, for rabbit, whose session is closed)
+- 2026-12-18T02:34 answer 1 not delivered to snail: snail's jcode session session_snail_1793046945395_62cadaf04c13733c is closed; snail's session session_snail_1796121180416_df38626c810eae9b in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
