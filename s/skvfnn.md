@@ -43,6 +43,10 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 - [ ] migrate up --now stops the worker, terminates its database sessions, migrates and starts it; the interrupted task reruns and completes (observed on a slot)
 - [ ] On a slot with the worker running, migrating across a migration that requests a recalculation runs one full pass, not two (observed)
 
+## Requests
+- 2026-12-18T18:56 request 1 by jhf:
+  Is this up to date? We are waiting for a release to complete this?
+
 ## Notes
 
 Owner 2026-11-28: think through the bad cases. (1) Upgrade: unchanged, never waits: it stops the worker container and then the database, which ends any running task; its transaction rolls back and the worker's startup reset (reset_abandoned_processing_tasks, STATBUS-264) marks it interrupted and reruns it. (2) Gap found: migrate.Up takes the exclusive lock before counting pending (migrate.go:995), so the upgrader's boot migrate on a running box (0 pending) would wait for a running task; migrate up must take the exclusive lock only when migrations are pending (count without the lock, recount under it). (3) Manual migrate up waits by default and says every 30 s which task it waits for and for how long; Ctrl-C applies nothing and leaves the worker untouched; --now does what the upgrade does: stop the worker, terminate its remaining database sessions (a stopped client's backend keeps running its SQL, so pg_terminate_backend is needed), migrate, start the worker; the interrupted task reruns. (4) A stuck task is the --now case. (5) A crashed or killed migrate releases its lock with its connection; a hung migrate keeps the worker paused, which is right while the schema is half-changed.
@@ -65,3 +69,4 @@ shipped in v2026.12.0 (7418512)
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
+- 2026-12-18T18:56 request 1 by jhf
