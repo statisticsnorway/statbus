@@ -48,7 +48,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] Replaces check 6 (owner 2026-12-18): a processing failure keeps the batches before it imported (partial import, by design) and undoes only the failing batch. It is stored once on the job as import_job.error = {"processing_failed": {"step", "batch_seq", "batch_count", "first_row_id", "last_row_id", "imported_rows", "message", "sqlstate", "detail", "context"}}, with no copy on any row. The page says which batch stopped, which rows were imported and which were not, that it is a StatBus fault to report, and shows the details; the failing batch's rows (batch_seq) link to it. SQL test with a test-only trigger failing batch 2 of 3, red then green; screenshots of the message and the details
 - [x] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
 - [ ] ~~A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green~~ (not relevant: duplicate of check 8, hibiscus, 2026-12-18)
-- [ ] The design is written as intent at its definitions (COMMENT ON or function comments): rows stay 'processing' after a crash so the batch is visible; a job in review holds later jobs because jobs can depend on each other; each batch commits on its own and a failure undoes only its batch; processing_failed is stored only on the job; dependent rows carry their founding row's warning or error
+- [x] The design is written as intent at its definitions (COMMENT ON or function comments): rows stay 'processing' after a crash so the batch is visible; a job in review holds later jobs because jobs can depend on each other; each batch commits on its own and a failure undoes only its batch; processing_failed is stored only on the job; dependent rows carry their founding row's warning or error
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
@@ -124,6 +124,7 @@ detached file:01-processing-stopped-message.png (sha256:12b23294)
 detached file:02-details-opened.png (sha256:5bbc539a)
 detached file:03-row-mark-clicked.png (sha256:9509d5e7)
 Owner 2026-12-18: after a processing crash the rows are left as they are (state 'processing'), not cleaned up, so the affected batch stays visible. A job in review blocking later processing is by design: jobs can depend on each other and there is no analysis of dependencies between jobs.
+check 10: 4b131855c on feat/gwn5mm-hold-dependents (cactus): COMMENT ON admin.import_job_assign_batch_seq, import_job_process, import_job_process_batch, import_job_processing_phase, import.propagate_fatal_error_to_entity_batch/_holistic, COMMENT ON COLUMN import_job.error; body comments at the processing_phase failure handler, the review hold check and the propagated warning. Tests 472/473/475/476 pass, doc/db regenerated
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
