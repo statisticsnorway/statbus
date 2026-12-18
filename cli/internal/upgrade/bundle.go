@@ -369,8 +369,11 @@ func bundleJournalctlBody(parent context.Context) (string, bool) {
 	}
 	ctx, cancel := context.WithTimeout(parent, bundleSectionCmdTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "journalctl",
-		"-u", "statbus-upgrader", "-u", "statbus-upgrade",
+	// The upgrader is the user template unit statbus-upgrader@USER.service
+	// (statbus-upgrade@ before STATBUS-527), so read the user manager's journal
+	// with the template patterns install's journal hints name (ap7ydw).
+	cmd := exec.CommandContext(ctx, "journalctl", "--user",
+		"-u", "statbus-upgrader@*", "-u", "statbus-upgrade@*",
 		"-n", fmt.Sprintf("%d", bundleJournalctlLines),
 		"--no-pager")
 	prepareCmd(cmd)
