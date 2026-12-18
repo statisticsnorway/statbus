@@ -10,10 +10,12 @@ rank: "zzzzzzzzzzvn"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-18T01:48"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+review_by: "hibiscus"
+review_since: "2026-12-18T01:48"
 ---
 
 ## Goal
@@ -145,5 +147,7 @@ check 7: install-repairs-rollback 7ba3a9f2->fa5d0ee0 PASS on flux 03:45 and argo
 check 10: The service reaches the platform only through Runtime: the support bundle moved there last (bf63e7ac5 ServiceSections, 7ba3a9f20 the journal), and compose_authority_types_test pins every docker/journalctl call to a Runtime method. Box proof at 7ba3a9f2 on argo and flux: all 9 gates PASS. happy-upgrade's bundle in the pod holds kubectl logs db-0 lines and the supervisor's upgrader journal.
 
 
+check 2: Full server ladder at the branch tip 99fdbf979, FROM v2026.12.1, all success: Images 50232936678, smoke 50233487116, lxd-fleet 50235559549 (install-recovery scenarios), all arcs 50235562976 (43 jobs).
 ## History
 - 2026-12-18T01:48 todo -> doing/active (take)
+- 2026-12-18T01:48 doing/active -> doing/review (review: snail ticked the last own check)
