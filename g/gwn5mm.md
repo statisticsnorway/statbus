@@ -43,7 +43,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] The cause is named, with a SQL test red before and green after the fix
 - [x] A failed job leaves no partial data, or the ticket records that it does and why that is fine
 - [x] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
-- [ ] Errors propagate like warnings: a row whose founding row has an error carries 'Error propagated from row N', keyed by founding_row_id, as the warning does; SQL test red then green
+- [x] Errors propagate like warnings: a row whose founding row has an error carries 'Error propagated from row N', keyed by founding_row_id, as the warning does; SQL test red then green
 - [ ] A processing failure is stored once, on the job: a plain message naming the step and the batch's rows, that nothing was imported and that it is a StatBus fault to report, with the technical text kept behind it for copying. The batch's rows get no copy of it and keep their analysed state; the data page marks that batch's rows from the job. SQL test and e2e red then green
 
 ## Questions
@@ -95,6 +95,7 @@ file:shots-2/04-founding-row-id-error.png (122913 bytes, sha256:ee4e8fe3) Foundi
 file:shots-2/README.md (1355 bytes, sha256:76ae7b97) Founding-row warning and error, short text
 Commit 61ac7158d on feat/gwn5mm-hold-dependents (pushed, not merged): warning 'Warning propagated from founding row N' (20261217231232 edited in place); errors keyed founding_row_id 'Error propagated from row N'/'rows N, M' (forward migration 20261218130245: propagate_fatal_error_to_entity_batch/_holistic, analyse_external_idents). test/sql/474 red before (name_raw, 'An error on a related new entity row...{4,5}'), green after. Fast suite: 148 pass after accepting 309/314 text; 369,431,472,473,474 pass. Shots: shots-2 (jobs 29 warnings, 30 errors; founding_row_id cell amber/red).
 check 4: 61ac7158d: rows 2-3 warn 'Warning propagated from founding row 1' (472, shots-2 01-02)
+check 5: 61ac7158d: founding_row_id 'Error propagated from row 1' / 'rows 4, 5', found in analysis; 474 red then green; page marks the cell red (shots-2 03-04)
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
