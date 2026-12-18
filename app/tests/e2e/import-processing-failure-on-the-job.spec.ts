@@ -90,7 +90,7 @@ test("a processing failure is told once on the job and marks its batch's rows", 
       "This is a fault in StatBus, not in your file: please report it with this job.",
     { timeout: 30_000 }
   );
-  await failed.getByRole("button", { name: "Details" }).click();
+  await failed.getByRole("button", { name: "Details", exact: true }).click();
   const details = page.locator("[data-processing-failed-details]");
   await expect(details).toContainText("SQLSTATE");
   await expect(details).toContainText("P0001");
