@@ -106,3 +106,4 @@ d9bcc773c: e2e app/tests/e2e/import-upload-date-format.spec.ts asserts Simple sh
   > Two changes from your remarks, now checks on this ticket. (1) Today the date check runs before analysis and ends the job at once, so no other error is found; proposed: analysis runs to the end, bad dates are row errors among the rest, and the job then fails before review. (2) 'Nothing imported' is a special text for any failed job; it is also wrong now that a processing failure keeps earlier batches. Proposed: the regular bar and count of imported rows (0, or e.g. 4 of 12), in red for a failed job. Go?
   Yes, this seems to be a break of our architecture of analysis, based on available columns.
 - 2026-12-18T13:18 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T13:18 answer 1 acknowledged by hibiscus
