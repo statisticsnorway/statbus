@@ -41,6 +41,8 @@ check 2: 2026-12-05 17:14-17:31 on the boxes: 1 site from nothing on argo and 1 
 
 
 check 1: 7b1f2732a: Desired.HealthyWithin; Kubernetes's start waits Timeout+HealthyWithin, the server's up -d plus health wait. The pod's install calls EnsureDBUpWithin(servicesDBHealthyBudget=2m), the server install's fresh-db budget, so a db-0 not ready past the 2 min start Timeout still installs (4 min total). TestGitRuntimeStartWaitsHealthyWithinForASlowBoot (scaled: db held not ready 1 s, Timeout 300 ms, HealthyWithin 3 s): red without the sum with the box's own text 'switch db on at aaaa1111: not applied within 300ms (last: db: 0/1 ready)' (tmp/eqhs2j-red.log), green with it; TestStartAndPullCallersKeepTheirErrors pins EnsureDBUp 60 s and the install's 2 min. go test ./... green.
+Jørgen H. Fjeld set review_by hibiscus here at 2026-12-18T02:38:51-05:00 (commit c2370e1c32b2 "hug task review eqhs2j"); the board had (nothing); kept (nothing)
+Jørgen H. Fjeld set review_since 2026-12-18T02:38 here at 2026-12-18T02:38:51-05:00 (commit c2370e1c32b2 "hug task review eqhs2j"); the board had (nothing); kept (nothing)
 ## History
 - 2026-12-17T19:43 todo -> doing/active (take)
 - 2026-12-17T19:43 doing/active -> doing/review (review: snail ticked the last own check)
