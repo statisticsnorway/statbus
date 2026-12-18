@@ -152,7 +152,7 @@ BEGIN
                       UPDATE public.%1$I AS dt
                          SET warnings = COALESCE(dt.warnings, '{}'::jsonb) || jsonb_build_object(
                                'founding_row_id',
-                               format('Depends on row %%s, which has a warning; held back with it when only OK rows are approved', f.row_id))
+                               format('Warning propagated from founding row %%s', f.row_id))
                         FROM public.%1$I AS f
                        WHERE f.row_id = dt.founding_row_id
                          AND f.row_id <> dt.row_id

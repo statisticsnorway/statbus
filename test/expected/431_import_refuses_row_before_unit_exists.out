@@ -44,10 +44,10 @@ SELECT dt.row_id, dt.valid_from, dt.state, dt.action, e.key, e.value
 FROM public.import_2tsdqp_lu_update_data AS dt
 LEFT JOIN LATERAL jsonb_each_text(dt.errors) AS e(key, value) ON TRUE
 ORDER BY dt.row_id, e.key;
- row_id | valid_from | state | action |   key    |                                                                                value                                                                                
---------+------------+-------+--------+----------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
-      1 | 2025-01-01 | error | skip   | name_raw | An error on a related new entity row caused this row to be skipped. Source error row(s): {2}
-      2 | 2023-01-01 | error | skip   | name_raw | This legal unit exists from 2024-01-01. A row starting 2023-01-01 would create it earlier and needs a name. Start the row on 2024-01-01 or later, or give the name.
+ row_id | valid_from | state | action |       key       |                                                                                value                                                                                
+--------+------------+-------+--------+-----------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      1 | 2025-01-01 | error | skip   | founding_row_id | Error propagated from row 2
+      2 | 2023-01-01 | error | skip   | name_raw        | This legal unit exists from 2024-01-01. A row starting 2023-01-01 would create it earlier and needs a name. Start the row on 2024-01-01 or later, or give the name.
 (2 rows)
 
 \echo "431.3 the legal unit's stored versions: its name kept, nothing stored before 2024-01-01"
@@ -93,10 +93,10 @@ SELECT dt.row_id, dt.valid_from, dt.state, dt.action, e.key, e.value
 FROM public.import_2tsdqp_es_update_data AS dt
 LEFT JOIN LATERAL jsonb_each_text(dt.errors) AS e(key, value) ON TRUE
 ORDER BY dt.row_id, e.key;
- row_id | valid_from | state | action |      key      |                                                                                         value                                                                                         
---------+------------+-------+--------+---------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-      1 | 2025-01-01 | error | skip   | name_raw      | An error on a related new entity row caused this row to be skipped. Source error row(s): {2}
-      2 | 2023-01-01 | error | skip   | establishment | This establishment exists from 2024-01-01. A row starting 2023-01-01 would create it earlier and needs a name and its legal unit. Start the row on 2024-01-01 or later, or give them.
+ row_id | valid_from | state | action |       key       |                                                                                         value                                                                                         
+--------+------------+-------+--------+-----------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      1 | 2025-01-01 | error | skip   | founding_row_id | Error propagated from row 2
+      2 | 2023-01-01 | error | skip   | establishment   | This establishment exists from 2024-01-01. A row starting 2023-01-01 would create it earlier and needs a name and its legal unit. Start the row on 2024-01-01 or later, or give them.
 (2 rows)
 
 \echo "431.6 the establishment's stored versions: name and legal unit kept, nothing stored before 2024-01-01"

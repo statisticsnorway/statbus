@@ -6,7 +6,9 @@ DECLARE
     v_failed_entity_founding_rows INTEGER[];
     v_error_key_for_json TEXT;
 BEGIN
-    v_error_key_for_json := COALESCE(p_error_keys[1], 'propagated_error');
+    -- The skipped row's error is keyed by its data column founding_row_id, as a propagated warning is
+    -- (admin.import_job_process), so the review page marks that cell and the text names the source row.
+    v_error_key_for_json := 'founding_row_id';
 
     -- Find founding_row_ids for any row that was marked as an error by this step (held in a temp table).
     EXECUTE format($$
@@ -21,7 +23,7 @@ BEGIN
         RAISE DEBUG '[Job %] %s: Propagating errors for % failed entities.', p_job_id, p_step_code, array_length(v_failed_entity_founding_rows, 1);
         EXECUTE format($$
             WITH failed_rows AS (
-                SELECT dt.founding_row_id, array_agg(tbe.data_row_id) as error_source_row_ids
+                SELECT dt.founding_row_id, array_agg(tbe.data_row_id ORDER BY tbe.data_row_id) as error_source_row_ids
                 FROM %2$I tbe
                 JOIN public.%1$I dt ON dt.row_id = tbe.data_row_id
                 GROUP BY dt.founding_row_id
@@ -31,7 +33,8 @@ BEGIN
                 action = 'skip',
                 errors = COALESCE(dt.errors, '{}'::jsonb) || jsonb_build_object(
                     %3$L,
-                    'An error on a related new entity row caused this row to be skipped. Source error row(s): ' || fr.error_source_row_ids::TEXT
+                    'Error propagated from ' || CASE WHEN cardinality(fr.error_source_row_ids) > 1 THEN 'rows ' ELSE 'row ' END
+                        || array_to_string(fr.error_source_row_ids, ', ')
                 )
             FROM failed_rows fr
             WHERE dt.founding_row_id = fr.founding_row_id

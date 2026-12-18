@@ -1032,8 +1032,9 @@ BEGIN
                     CASE
                         WHEN pe.final_error_jsonb != '{}'::jsonb THEN pe.final_error_jsonb
                         ELSE jsonb_build_object(
-                                 COALESCE((SELECT value->>'column_name' FROM jsonb_array_elements(%4$L) value WHERE value->>'purpose' = 'source_input' LIMIT 1), 'propagated_error'),
-                                 'An error on a related new entity row caused this row to be skipped. Source error row(s): ' || array_to_string(pe.entity_error_source_row_ids, ', ')
+                                 'founding_row_id',
+                                 'Error propagated from ' || CASE WHEN cardinality(pe.entity_error_source_row_ids) > 1 THEN 'rows ' ELSE 'row ' END
+                                     || array_to_string(pe.entity_error_source_row_ids, ', ')
                              )
                     END
                 -- Strategy mismatch: row operation doesn't match the required strategy.

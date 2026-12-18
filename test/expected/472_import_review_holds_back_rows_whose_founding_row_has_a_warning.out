@@ -50,11 +50,11 @@ SELECT state, warning_count FROM public.import_job WHERE slug = 'import_472';
 
 SELECT row_id, founding_row_id, name_raw, state, action, warnings
   FROM public.import_472_data ORDER BY row_id;
- row_id | founding_row_id |         name_raw          |  state   | action |                                                    warnings                                                    
---------+-----------------+---------------------------+----------+--------+----------------------------------------------------------------------------------------------------------------
+ row_id | founding_row_id |         name_raw          |  state   | action |                           warnings                            
+--------+-----------------+---------------------------+----------+--------+---------------------------------------------------------------
       1 |               1 | A founding row, no region | analysed | use    | {"physical_region_code_raw": null}
-      2 |               1 | A 2024                    | analysed | use    | {"founding_row_id": "Depends on row 1, which has a warning; held back with it when only OK rows are approved"}
-      3 |               1 | A 2025                    | analysed | use    | {"founding_row_id": "Depends on row 1, which has a warning; held back with it when only OK rows are approved"}
+      2 |               1 | A 2024                    | analysed | use    | {"founding_row_id": "Warning propagated from founding row 1"}
+      3 |               1 | A 2025                    | analysed | use    | {"founding_row_id": "Warning propagated from founding row 1"}
       4 |               4 | B                         | analysed | use    | {}
 (4 rows)
 
