@@ -48,6 +48,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] Replaces check 6 (owner 2026-12-18): a processing failure keeps the batches before it imported (partial import, by design) and undoes only the failing batch. It is stored once on the job as import_job.error = {"processing_failed": {"step", "batch_seq", "batch_count", "first_row_id", "last_row_id", "imported_rows", "message", "sqlstate", "detail", "context"}}, with no copy on any row. The page says which batch stopped, which rows were imported and which were not, that it is a StatBus fault to report, and shows the details; the failing batch's rows (batch_seq) link to it. SQL test with a test-only trigger failing batch 2 of 3, red then green; screenshots of the message and the details
 - [x] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
 - [ ] ~~A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green~~ (not relevant: duplicate of check 8, hibiscus, 2026-12-18)
+- [ ] The design is written as intent at its definitions (COMMENT ON or function comments): rows stay 'processing' after a crash so the batch is visible; a job in review holds later jobs because jobs can depend on each other; each batch commits on its own and a failure undoes only its batch; processing_failed is stored only on the job; dependent rows carry their founding row's warning or error
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
