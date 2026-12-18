@@ -137,6 +137,7 @@ Owner 2026-12-18: after a processing crash the rows are left as they are (state 
 check 10: 4b131855c on feat/gwn5mm-hold-dependents (cactus): COMMENT ON admin.import_job_assign_batch_seq, import_job_process, import_job_process_batch, import_job_processing_phase, import.propagate_fatal_error_to_entity_batch/_holistic, COMMENT ON COLUMN import_job.error; body comments at the processing_phase failure handler, the review hold check and the propagated warning. Tests 472/473/475/476 pass, doc/db regenerated
 Question 2 (processing-failure wording) is settled by the owner's answer of 2026-12-18 and checks 7 and request 4 ('please report it with the details below').
 file:shots-3/01-processing-stopped-message.png (154751 bytes, sha256:8714bbb1) replaces sha256:12b23294
+file:shots-3/02-details-opened.png (163939 bytes, sha256:1c2e6eed) replaces sha256:5bbc539a
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
