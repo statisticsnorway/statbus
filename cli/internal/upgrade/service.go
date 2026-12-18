@@ -14250,7 +14250,12 @@ func (d *Service) verifyRestoredMigrationSet(ctx context.Context, progress *Prog
 	}
 	_, sourceSHA, err := resolveGitRestoreTarget(d.projDir, "")
 	if err != nil {
-		return fmt.Errorf("resolve the source commit: %w", err)
+		// Without the source commit there is no source to return to: the source
+		// restore that follows fails on the same ref and ends the rollback in its
+		// git-corrupt terminal (ROLLBACK INCOMPLETE), and no source service starts
+		// on this database. That terminal owns this case.
+		progress.Write("  Checking the restored db.migration ... skipped: the source commit does not resolve (%v); the source restore reports it", err)
+		return nil
 	}
 	source, err := migrationVersionsInGitTree(d.projDir, sourceSHA)
 	if err != nil {
