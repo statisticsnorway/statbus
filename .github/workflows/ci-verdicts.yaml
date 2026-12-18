@@ -19,6 +19,7 @@ on:
       - "app build & lint"
       - "Test Hardening"
       - "Test Smoke"
+      - "RC Speed Tests"
       - "LXD Fork Fleet"
       - "Upgrade Arc Harness"
       - "Release Fleet Orchestrator"

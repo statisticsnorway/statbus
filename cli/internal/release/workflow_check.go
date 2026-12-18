@@ -19,6 +19,9 @@ const (
 	WorkflowGoTest          = "go-test.yaml"
 	WorkflowTestHardening   = "test-hardening.yaml"
 	WorkflowTestSmoke       = "test-smoke.yaml"
+	// WorkflowRCSpeedTests (10wcf9): import speed tests 400 and 401, fired by the
+	// RC tag on one fixed runner type; required green at the RC commit by stable.
+	WorkflowRCSpeedTests = "rc-speed-tests.yaml"
 	// Archived VM workflow identities remain queryable in GitHub Actions and
 	// hold historical happy-path scenario evidence. None satisfies the LXD gate.
 	WorkflowTestInstallLegacy      = "test-install.yaml"

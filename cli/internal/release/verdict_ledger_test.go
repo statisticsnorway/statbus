@@ -183,7 +183,7 @@ func TestCheckWorkflowAtCommitReadsLedgerFirst_wn4xaa(t *testing.T) {
 func TestVerdictLedgerRecordsEveryGatedWorkflow_wn4xaa(t *testing.T) {
 	root := repoRootForRelease(t)
 	gated := []string{WorkflowImages, WorkflowFastTests, WorkflowGoTest, WorkflowHarnessSelftest,
-		WorkflowAppBuildLint, WorkflowTestHardening, WorkflowTestSmoke, WorkflowLXDFleet,
+		WorkflowAppBuildLint, WorkflowTestHardening, WorkflowTestSmoke, WorkflowRCSpeedTests, WorkflowLXDFleet,
 		WorkflowUpgradeArcHarness, WorkflowFleetOrchestrator}
 	var want []string
 	for _, f := range gated {

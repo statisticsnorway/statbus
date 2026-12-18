@@ -1,0 +1,172 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: RC Speed Tests
+
+# 10wcf9: the import speed tests gate each release candidate, not each push.
+#   400_import_benchmark                 analysis/processing ms within limits
+#   401_import_jobs_for_brreg_selection  LU/ES rows/s at or above floors
+# Their absolute floors sit inside the spread between shared runners, so a
+# per-push verdict was noise. Here they run once per RC tag on one fixed runner
+# type (ubuntu-24.04, the type their floors were measured on), and
+# `./sb release stable` requires this workflow green at the RC's commit
+# (release.WorkflowRCSpeedTests, checkStableWorkflowGate). Fast Tests excludes
+# them (all 4xx/5xx, see dev.sh `fast`).
+#
+# Runner: the repo's only self-hosted runner is niue, the production cloud
+# host; an import benchmark there would both load the tenants and be timed
+# against their load. No larger hosted runner is configured. So the steady
+# machine is one fixed hosted type, ubuntu-24.04, never ubuntu-latest.
+#
+# Each failing test's diff is printed and uploaded: both tests run in one
+# migrate-and-test, and a later pg_regress child removes regression.diffs, so
+# the diffs are taken from test/results/<test>.out per test.
+
+on:
+  push:
+    tags: ['v*-rc.*']
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "published: pull the images published for this commit; build: build them here (a commit Images never ran for)"
+        type: choice
+        options: [published, build]
+        default: published
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: rc-speed-tests-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  speed-tests:
+    name: import speed tests 400 and 401
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      PUBLISHED: ${{ github.event_name == 'push' || inputs.images == 'published' }}
+      TESTS: 400_import_benchmark 401_import_jobs_for_brreg_selection
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+
+      - name: Build sb binary
+        working-directory: cli
+        run: |
+          set -euxo pipefail
+          _VERSION=$(git -C .. describe --tags --always --match 'v[0-9]*' 2>/dev/null | sed 's/^v//' || echo "dev")
+          _COMMIT=$(git -C .. rev-parse HEAD)
+          CGO_ENABLED=0 go build \
+            -ldflags "-X 'github.com/statisticsnorway/statbus/cli/cmd.version=${_VERSION}' -X 'github.com/statisticsnorway/statbus/cli/cmd.commit=${_COMMIT}'" \
+            -trimpath -o ../sb .
+
+      - name: Generate config
+        run: |
+          set -euxo pipefail
+          cat > .env.config <<CFG
+          DEPLOYMENT_SLOT_NAME=CI
+          DEPLOYMENT_SLOT_CODE=ci
+          DEPLOYMENT_SLOT_PORT_OFFSET=1
+          CADDY_DEPLOYMENT_MODE=development
+          SITE_DOMAIN=localhost
+          CFG
+          ./sb config generate
+
+      - name: Log in to GHCR
+        if: env.PUBLISHED == 'true'
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for attempt in 1 2 3 4 5; do
+            printf '%s\n' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin && exit 0
+            [ "$attempt" -lt 5 ] && sleep $((attempt * 10))
+          done
+          echo "::error title=ghcr.io login failed::5 attempts" >&2
+          exit 1
+
+      - name: Start services
+        run: |
+          set -euxo pipefail
+          if [ "$PUBLISHED" = true ]; then
+            # Strict: a missing image fails the job rather than rebuilding.
+            docker compose pull --quiet
+            docker compose --profile all up -d
+          else
+            docker compose --profile all up -d --build
+          fi
+
+      - name: Wait for DB
+        run: |
+          for i in $(seq 1 60); do
+            docker compose exec db pg_isready -U postgres 2>/dev/null && { echo "DB ready after ${i}s"; exit 0; }
+            sleep 1
+          done
+          docker compose logs db | tail -30
+          exit 1
+
+      - name: Run import speed tests
+        id: speed_tests
+        env:
+          STATBUS_DB_SEED_NO_FETCH: ${{ (github.event_name == 'push' || inputs.images == 'published') && '0' || '1' }}
+        run: |
+          set -euo pipefail
+          lscpu | grep -E 'Model name|^CPU\(s\)' || true
+          start=$(date +%s)
+          status=0
+          # shellcheck disable=SC2086
+          ./dev.sh migrate-and-test $TESTS || status=$?
+          echo "elapsed_s=$(( $(date +%s) - start ))"
+          for f in test/expected/performance/400_import_benchmark.perf test/expected/performance/401_import_benchmark.perf; do
+            echo "=== $f ==="; sed -n 1,60p "$f" || true
+          done
+          exit "$status"
+
+      - name: Show each test's diff
+        if: always() && (steps.speed_tests.outcome == 'success' || steps.speed_tests.outcome == 'failure')
+        run: |
+          set -euo pipefail
+          out=tmp/rc-speed-tests
+          mkdir -p "$out/diffs"
+          cp -r test/expected/performance "$out/" 2>/dev/null || true
+          docker compose exec -T --workdir /statbus db tar -cf - -C /statbus/test results > "$out/results.tar"
+          tar --no-same-owner -xf "$out/results.tar" -C "$out"
+          status=0
+          for t in $TESTS; do
+            result="$out/results/$t.out"
+            if [ ! -f "$result" ]; then
+              echo "::error::$t produced no output"; status=1; continue
+            fi
+            d=0
+            diff -u --label "test/expected/$t.out" --label "results/$t.out" \
+              "test/expected/$t.out" "$result" > "$out/diffs/$t.diff" || d=$?
+            if [ "$d" -eq 0 ]; then
+              echo "=== $t: matches expected ==="
+            else
+              echo "::error::$t differs from its expected output"
+              echo "=== per-test diff: $t ==="
+              cat "$out/diffs/$t.diff"
+            fi
+          done
+          exit "$status"
+
+      - name: Upload speed test results
+        if: always() && (steps.speed_tests.outcome == 'success' || steps.speed_tests.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: rc-speed-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tmp/rc-speed-tests/
+          retention-days: 30
+
+      - name: Cleanup
+        if: always()
+        run: docker compose --profile all down -v || true

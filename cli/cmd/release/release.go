@@ -1341,6 +1341,7 @@ Pre-flight — only what genuinely needs the RC TAG to exist:
 Operator bypasses (use sparingly — each one is an admission that a
 gate's invariant has NOT been verified for the SHA):
   SKIP_TEST_HARDENING=1    (install-path hardening not exercised)
+  SKIP_RC_SPEED_TESTS=1    (import speed tests 400/401 not exercised)
   SKIP_TEST_INSTALL=1      (Hetzner VM end-to-end install not exercised)
   SKIP_UPGRADE_ARCS=1      (no upgrade-arc regression net was exercised)
   SKIP_INSTALL_RECOVERY=1  (no recovery regression net was exercised)
@@ -1438,6 +1439,8 @@ SKIP_APP_BUILD_LINT) apply at the prerelease cut — see
 		// deadlock. They gate here, keyed on the RC's commit, with the RC
 		// tag as the dispatch ref for the Missing remedy.
 		verdicts = append(verdicts, checkStableWorkflowGate(release.WorkflowTestHardening, "test-hardening", "SKIP_TEST_HARDENING", latestRC, rcCommit, rcShort))
+		// Import speed tests 400 and 401 (10wcf9): tag-fired, one fixed runner type.
+		verdicts = append(verdicts, checkStableWorkflowGate(release.WorkflowRCSpeedTests, "rc-speed-tests", "SKIP_RC_SPEED_TESTS", latestRC, rcCommit, rcShort))
 		verdicts = append(verdicts, checkSmokeGate(projDir, latestRC, rcCommit, rcShort))
 		// The LXD fleet runs the full fault suite against candidate-pinned bases.
 		// Its only successful conclusion is PASSED, so one whole-workflow

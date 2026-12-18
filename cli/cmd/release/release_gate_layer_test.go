@@ -39,6 +39,7 @@ var tagFiredWorkflows = []struct {
 	workflow string // the release.Workflow* constant value
 }{
 	{".github/workflows/test-hardening.yaml", release.WorkflowTestHardening},
+	{".github/workflows/rc-speed-tests.yaml", release.WorkflowRCSpeedTests},
 	// STATBUS-214: test-install's v*-rc.* trigger moved to the fleet
 	// orchestrator, which dispatches it at the tag — the trigger FACT the
 	// layering rests on now lives in the orchestrator's file, so the pin
@@ -103,6 +104,8 @@ func workflowConstName(t *testing.T, workflow string) string {
 		return "WorkflowTestHardening"
 	case release.WorkflowTestSmoke:
 		return "WorkflowTestSmoke"
+	case release.WorkflowRCSpeedTests:
+		return "WorkflowRCSpeedTests"
 	}
 	t.Fatalf("no constant-name mapping for workflow %q", workflow)
 	return ""
