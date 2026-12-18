@@ -103,7 +103,7 @@ func TestCaptureContainerLogsThroughRuntime(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			projDir := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(projDir, "tmp", "upgrade-logs"), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Join(LogsDir(projDir)), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			progress := NewUpgradeLog(projDir, 7, "v0.0.0-rc.test", time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
@@ -113,14 +113,14 @@ func TestCaptureContainerLogsThroughRuntime(t *testing.T) {
 				t.Fatalf("Logs calls = %v, want [svc:500]", rt.logCalls)
 			}
 			base := strings.TrimSuffix(progress.RelPath(), filepath.Ext(progress.RelPath()))
-			got, err := os.ReadFile(filepath.Join(projDir, "tmp", "upgrade-logs", base+".containers", "svc.log"))
+			got, err := os.ReadFile(filepath.Join(LogsDir(projDir), base+".containers", "svc.log"))
 			if err != nil {
 				t.Fatal(err)
 			}
 			if string(got) != c.wantFile {
 				t.Fatalf("svc.log = %q, want %q", got, c.wantFile)
 			}
-			logText, err := os.ReadFile(filepath.Join(projDir, "tmp", "upgrade-logs", progress.RelPath()))
+			logText, err := os.ReadFile(filepath.Join(LogsDir(projDir), progress.RelPath()))
 			if err != nil {
 				t.Fatal(err)
 			}

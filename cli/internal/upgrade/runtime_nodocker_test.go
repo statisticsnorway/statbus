@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"context"
 	"io"
 	"os"
 	"os/exec"
@@ -26,6 +27,16 @@ func (r inPlaceCopyRuntime) RestoreData(out io.Writer, source string) error {
 	b, err := exec.Command("rsync", "-a", "--delete", "--exclude=/"+OperatorConfigSnapshotDir+"/", source+"/", r.pgdata+"/").CombinedOutput()
 	_, _ = out.Write(b)
 	return err
+}
+
+// Observe reports every service stopped, as the rollback leaves them before
+// the restore (restoreDatabase checks the volume is idle through it).
+func (r inPlaceCopyRuntime) Observe(_ context.Context, _ ObserveQuery) ([]ServiceState, error) {
+	var states []ServiceState
+	for _, s := range []string{"db", "app", "worker", "rest"} {
+		states = append(states, ServiceState{Service: s, State: "exited"})
+	}
+	return states, nil
 }
 
 // The upgrade backup and the rollback restore copy the database through the

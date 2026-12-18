@@ -36,8 +36,9 @@ func (f fakeObserveRuntime) Observe(context.Context, ObserveQuery) ([]ServiceSta
 // reference the routed callers must match.
 
 func oldVerifyRecoveryClientsStopped(out []byte, buildErr, runErr error, stderr string) error {
+	// master's liveComposeServices (1395y7) wraps a build failure like the others.
 	if buildErr != nil {
-		return buildErr
+		return fmt.Errorf("verify application services remain stopped during recovery: %w", buildErr)
 	}
 	if runErr != nil {
 		return fmt.Errorf("verify application services remain stopped during recovery: docker compose ps -a: %w (stderr: %s)", runErr, stderr)

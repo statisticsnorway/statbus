@@ -1620,9 +1620,10 @@ func (d *Service) verifyRestoreVolumeIdle(ctx context.Context) error {
 	return nil
 }
 
-// liveComposeServices lists the named services docker compose reports in a
-// live or unknown state, as "service (state)". Absence and Docker's terminal
-// states (exited, created, dead) count as stopped.
+// liveComposeServices lists the named services the runtime reports in a
+// live or unknown state, as "service (state)" (Runtime.Observe with
+// Stopped). Absence and the terminal states (exited, created, dead) count
+// as stopped.
 func (d *Service) liveComposeServices(ctx context.Context, services map[string]bool) ([]string, error) {
 	entries, err := d.runtime().Observe(ctx, ObserveQuery{Stopped: true})
 	if err != nil {
