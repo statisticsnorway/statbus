@@ -79,3 +79,5 @@ Rows that break the import's rule (region with a non-domestic country), checked 
 - 2026-12-17T17:23 request 1 not delivered to rabbit: rabbit's jcode session session_rabbit_1789590936166_e926c620c330d5e5 is closed
 - 2026-12-17T20:59 resolved request 1 by hibiscus
 - 2026-12-17T20:59 request 1 target 5g93bt resolved by hibiscus
+- 2026-12-17T20:59 request 1 target 6xfw8b resolved by hibiscus
+- 2026-12-17T20:59 request 1 closed: all targets resolved
