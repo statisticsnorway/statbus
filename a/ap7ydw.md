@@ -1,15 +1,20 @@
 ---
 id: ap7ydw
 title: "Support bundle captures the upgrader's journal"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["piglet"]
 labels: []
 group: ""
 rank: "zzzzzzzzzzyv"
 created: 2026-12-04
 updated: 2026-12-04
+doing_since: "2026-12-17T20:31"
+stage: "active"
+model: "claude-opus-4-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -33,3 +38,7 @@ install_journal_test.go already asserts the --user/@ form for install's journal 
 ## Notes
 
 snail 2026-12-04 (0wf7wx, branch feat/k8s-prototype, unpushed 1d10de3f6): sb's upgrader-unit operations now go through cli/internal/upgradermanager (Systemd on a server, Supervisor in a k8s pod). The bundle's journal section was left calling journalctl directly; the fix here can read through upgradermanager.ForThisHost().Journal once that lands, which also covers the pod (no journalctl there). Sequence: do ap7ydw after 0wf7wx's upgradermanager reaches master, or fix the --user/@ selection now and switch later.
+
+
+## History
+- 2026-12-17T20:31 todo -> doing/active (take)
