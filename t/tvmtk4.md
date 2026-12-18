@@ -76,6 +76,7 @@ file:01-upload-simple-dates-line.png (124049 bytes, sha256:d531f3c1) replaces sh
 file:README.md (2578 bytes, sha256:255fb8d0) replaces sha256:766a78e6
 af30aef3d: Simple upload date line now only 'Dates are written year-month-day, like 2010-08-17.' Advanced unchanged. No jest/e2e asserted the old text; the shot script tmp/tvmtk4/shot01.mjs asserts the exact Simple line (passed). lint 0 errors, tsc ok, jest src/app/import 33 passed. Shot 01 retaken at 1440x1000.
 Correction: the Simple date line change is commit af30aef3d (pushed on feat/tvmtk4-failed-job-plain), not af30aef3d.
+Correction: the Simple date line change is commit 0d4d772be (pushed on feat/tvmtk4-failed-job-plain); the previous note's af30aef3d was the parent.
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
