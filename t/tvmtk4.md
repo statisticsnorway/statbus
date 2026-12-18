@@ -71,6 +71,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Yes, it was a redundant pass: the analysis steps already read dates in the job's form and collect row errors in both passes; vtz970 added a separate whole-file pass before analysis. Check 8 now removes it: dates stay with the steps that own them, and after analysis one job-level decision, from the errors already collected, fails the job before review. Noted on the ticket; clover confirms the plan, then builds it red then green.
 - 2026-12-18T15:05 request 3 by jhf:
   Not sure we should care aboout in progress jobs.
+  resolved 2026-12-18T15:06 by hibiscus:
+    Dropped: no special handling for jobs mid-analysis during the upgrade; clover builds check 8 without the in-flight rule.
 - 2026-12-18T15:05 request 4 by jhf:
   That requires more testing for a corner case
 
@@ -149,3 +151,4 @@ Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not
 - 2026-12-18T15:06 request 4 acknowledged by hibiscus
 - 2026-12-18T15:06 request 3 in progress by hibiscus: hug task note tvmtk4 "Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule …"
 - 2026-12-18T15:06 request 4 in progress by hibiscus: hug task note tvmtk4 "Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule …"
+- 2026-12-18T15:06 resolved request 3 by hibiscus
