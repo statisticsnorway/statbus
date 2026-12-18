@@ -5,7 +5,7 @@ Jobs: 24 ISO file, 25 day-first file with DD.MM.YYYY, 26 day-first file with the
 
 | File | What to look at | URL |
 |---|---|---|
-| 01-upload-simple-dates-line.png | Simple: one plain line with the definition's date form | https://d.localhost:3071/import/legal-units/upload/import_job_24 |
+| 01-upload-simple-dates-line.png | Simple (1440x1000): one plain line, "Dates are written year-month-day, like 2010-08-17." No pointer to Advanced | https://d.localhost:3071/import/legal-units/upload/import_job_28 |
 | 02-upload-advanced-date-format-list.png | Advanced: the list of four formats (drawn open) | https://d.localhost:3071/import/legal-units/upload/import_job_24 |
 | 03-upload-opens-in-advanced-when-job-format-differs.png | Job format differs from the definition's, so the page opens in Advanced | https://d.localhost:3071/import/legal-units/upload/import_job_25 |
 | 04-day-first-job-data-page-header-dates-and-steps.png | Header: "Dates day.month.year ...", "Steps N run, M not run (i)" | https://d.localhost:3071/import/jobs/import_job_25/data |
