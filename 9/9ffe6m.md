@@ -1,15 +1,20 @@
 ---
 id: 9ffe6m
 title: "k8s: an upgrade's new .env keys reach the serving pods"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzz6"
 created: 2026-12-05
 updated: 2026-12-05
 parent: "3rpv14"
+doing_since: "2026-12-18T01:46"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -41,3 +46,7 @@ Red on the flux box 01:09 (snail): site from nothing at 7b1f2732 (before the cha
 2b96a889a: the await also wants template statbus/settings at the committed value. Without it, the first start in a fresh pod (same version, settings ''->rv) returned on the old ready db-0, and the StatefulSet then replaced db-0 under the migrations (flux 01:42, tmp/k8s-gate/site-flux-20261218T014122/events.txt: 'Delete Pod db-0'). Red tmp/settings-wait-red.log, test TestGitRuntimeRecreateAtTheSameVersionWaitsForTheSettings.
 
 Green on both boxes at 7ba3a9f2 (scripts 0d9b765d), 2026-12-18. All three checks hold, but the task can't be ticked because it is blocked by 0wf7wx. Check 1: happy-upgrade 7ba3a9f2->5475b29a PASS on flux 02:59 and argo 03:03, app pod K8S_GATE_SETTING=set-by-the-target and PUBLIC_STATBUS_COMMIT_SHORT=5475b29a. Check 2: failed-migration 7ba3a9f2->fa5d0ee0 PASS on flux 03:25 and argo 03:32, all five statbus-env Secrets equal to before and the app names 7ba3a9f2. Check 3: TestGitRuntimeRecreateWritesTheCheckoutsSettings (red tmp/9ffe6m-red.log). Red on the box before: flux 01:09 (test/k8s/README.md). Follow-up fix 2b96a889a: the start waits for the statbus/settings annotation (red tmp/settings-wait-red.log). Without it the settings rollout replaced db-0 under the first start's migrations on flux 01:42. Sites from nothing on both boxes then installed 9 times each with 0 restarts.
+
+
+## History
+- 2026-12-18T01:46 todo -> doing/active (take)
