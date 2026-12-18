@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -43,6 +45,31 @@ type fakeCluster struct {
 	// readyAt holds a running service's pod not ready until then (a slow
 	// first boot).
 	readyAt map[string]time.Time
+	// secrets are the Secrets written (PUT), by name: data and
+	// resourceVersion, which changes only when the data does.
+	secrets map[string]fakeSecret
+	rv      int
+}
+
+type fakeSecret struct {
+	Data            map[string]string
+	ResourceVersion string
+}
+
+// env is the environment Secret statbus-env-<svc> holds.
+func (f *fakeCluster) env(t *testing.T, svc string) map[string]string {
+	t.Helper()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := map[string]string{}
+	for k, v := range f.secrets["statbus-env-"+svc].Data {
+		b, err := base64.StdEncoding.DecodeString(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out[k] = string(b)
+	}
+	return out
 }
 
 // ready reports whether the service's running pod is ready now.
@@ -149,6 +176,28 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 				})
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"endpoints": endpoints}}})
+		case r.Method == http.MethodPut && strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/secrets/"):
+			name := p[strings.LastIndex(p, "/")+1:]
+			var s struct {
+				Metadata struct {
+					Name      string `json:"name"`
+					Namespace string `json:"namespace"`
+				} `json:"metadata"`
+				Data map[string]string `json:"data"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&s); err != nil || s.Metadata.Name != name || s.Metadata.Namespace != f.ns {
+				http.Error(w, fmt.Sprintf("bad secret %s: %v %+v", name, err, s.Metadata), http.StatusBadRequest)
+				return
+			}
+			if f.secrets == nil {
+				f.secrets = map[string]fakeSecret{}
+			}
+			old := f.secrets[name]
+			if !reflect.DeepEqual(old.Data, s.Data) {
+				f.rv++
+				f.secrets[name] = fakeSecret{Data: s.Data, ResourceVersion: fmt.Sprint(f.rv)}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"metadata": map[string]any{"name": name, "resourceVersion": f.secrets[name].ResourceVersion}})
 		case strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/services/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{"spec": map[string]any{"ports": []any{map[string]any{"port": 5432}}}})
 		case strings.HasSuffix(p, "/log"):
@@ -227,6 +276,25 @@ func checkoutAt(t *testing.T, projDir, version string) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(projDir, ".env"), []byte("COMMIT_SHORT="+version+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeCompose(t, projDir, "")
+}
+
+// writeCompose writes the checkout's docker-compose.yml with the chart's
+// services, each with COMMIT_SHORT from .env, and app with appEnv besides
+// (Compose environment lines, as a version adds a setting).
+func writeCompose(t *testing.T, projDir, appEnv string) {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("services:\n")
+	for _, svc := range Services {
+		fmt.Fprintf(&b, "  %s:\n    image: ghcr.io/x/%s:${COMMIT_SHORT}\n    environment:\n      COMMIT_SHORT: ${COMMIT_SHORT}\n", svc, svc)
+		if svc == "app" && appEnv != "" {
+			b.WriteString(appEnv)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(projDir, "docker-compose.yml"), []byte(b.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -415,6 +483,67 @@ func TestGitRuntimeStartWaitsHealthyWithinForASlowBoot(t *testing.T) {
 	}
 	if waited := time.Since(start); waited < 900*time.Millisecond {
 		t.Fatalf("start returned after %s, before the database was ready", waited)
+	}
+}
+
+// A recreating start gives each started service the settings the checkout's
+// .env gives it, as Docker Compose recreates a container from .env: an
+// upgrade whose target adds a setting puts it in the app's Secret, and the
+// rollback to the source takes it out again. The commit records the
+// Secret's version (<svc>Settings), which the chart puts on the pods, and
+// it stays the same when the settings do (9ffe6m).
+func TestGitRuntimeRecreateWritesTheCheckoutsSettings(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	ctx := context.Background()
+	settingsValue := func() string {
+		t.Helper()
+		data, err := os.ReadFile(filepath.Join(g.RepoDir, ValuesFile))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, l := range strings.Split(string(data), "\n") {
+			if v, ok := strings.CutPrefix(l, "appSettings: "); ok {
+				return strings.Trim(v, `"`)
+			}
+		}
+		return ""
+	}
+	startApp := func() {
+		t.Helper()
+		if err := g.Apply(ctx, upgrade.Desired{Stop: []string{"app"}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := g.Apply(ctx, upgrade.Desired{Start: []string{"app"}, Recreate: true}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	checkoutAt(t, g.ProjDir, "bbbb2222")
+	writeCompose(t, g.ProjDir, "      NEW_SETTING: ${NEW_SETTING}\n")
+	if err := os.WriteFile(filepath.Join(g.ProjDir, ".env"), []byte("COMMIT_SHORT=bbbb2222\nNEW_SETTING=on\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	startApp()
+	if env := f.env(t, "app"); env["NEW_SETTING"] != "on" || env["COMMIT_SHORT"] != "bbbb2222" {
+		t.Fatalf("app settings at the target = %v, want NEW_SETTING=on at bbbb2222", env)
+	}
+	target := settingsValue()
+	if target == "" || target != f.secrets["statbus-env-app"].ResourceVersion {
+		t.Fatalf("appSettings = %q, want the Secret's resourceVersion %q", target, f.secrets["statbus-env-app"].ResourceVersion)
+	}
+
+	startApp()
+	if again := settingsValue(); again != target {
+		t.Fatalf("appSettings moved from %s to %s with the same settings", target, again)
+	}
+
+	checkoutAt(t, g.ProjDir, "aaaa1111")
+	startApp()
+	if env := f.env(t, "app"); len(env) != 1 || env["COMMIT_SHORT"] != "aaaa1111" {
+		t.Fatalf("app settings after the rollback = %v, want only the source's COMMIT_SHORT=aaaa1111", env)
+	}
+	if back := settingsValue(); back == target {
+		t.Fatalf("appSettings stayed %s after the source's settings were written", back)
 	}
 }
 

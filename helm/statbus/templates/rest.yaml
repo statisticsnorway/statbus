@@ -21,6 +21,7 @@ spec:
   template:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 8 }}
+      {{- include "statbus.settingsAnnotation" (dict "root" . "name" "rest") | nindent 6 }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "rest") | nindent 6 }}
       {{- include "statbus.afterDb" . | nindent 6 }}

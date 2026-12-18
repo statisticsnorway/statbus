@@ -463,12 +463,26 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 				return upgrade.ApplyFailed(upgrade.ApplyStageStart, err, "")
 			}
 			what += " at " + version
+			// As Docker Compose recreates a container with the environment
+			// .env gives it now, each started service's Secret takes the
+			// checkout's settings first; the commit records the Secret's
+			// version, so a pod whose settings changed is replaced even at
+			// the same image.
+			settings, err := g.writeSettings(ctx, d.Start)
+			if err != nil {
+				return upgrade.ApplyFailed(upgrade.ApplyStageStart, err, "")
+			}
 			change = func() error {
 				if err := RecreateAt(g.RepoDir, version, d.Start); err != nil {
 					return err
 				}
 				if err := VendorChart(g.ProjDir, g.RepoDir); err != nil {
 					return err
+				}
+				for _, svc := range d.Start {
+					if err := SetValue(g.RepoDir, settingsKey(svc), settings[svc]); err != nil {
+						return err
+					}
 				}
 				return g.setRunning(d.Start, true)
 			}
@@ -481,6 +495,35 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 		}
 	}
 	return nil
+}
+
+// settingsKey is the values-site.yaml key holding the resourceVersion of
+// svc's Secret statbus-env-<svc>; the chart puts it on the service's pods
+// (statbus.settingsAnnotation), so new settings replace them.
+func settingsKey(svc string) string { return svc + "Settings" }
+
+// writeSettings replaces each service's Secret statbus-env-<svc> with the
+// environment the checkout's .env gives it (ServiceSecrets), and returns
+// each Secret's resourceVersion, unchanged when the settings are.
+func (g *GitRuntime) writeSettings(ctx context.Context, services []string) (map[string]string, error) {
+	objs, err := ServiceSecrets(ctx, g.ProjDir, g.Namespace, services)
+	if err != nil {
+		return nil, fmt.Errorf("render the services' settings from %s: %w", g.ProjDir, err)
+	}
+	versions := map[string]string{}
+	for i, o := range objs {
+		name := "statbus-env-" + services[i]
+		var out struct {
+			Metadata struct {
+				ResourceVersion string `json:"resourceVersion"`
+			} `json:"metadata"`
+		}
+		if err := g.Kube.Do("PUT", fmt.Sprintf("/api/v1/namespaces/%s/secrets/%s", g.Namespace, name), "application/json", o.Manifest, &out); err != nil {
+			return nil, fmt.Errorf("write the settings of %s (Secret %s): %w", services[i], name, err)
+		}
+		versions[services[i]] = out.Metadata.ResourceVersion
+	}
+	return versions, nil
 }
 
 // await waits until every service's workload is on (ready at the

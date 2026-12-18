@@ -51,20 +51,7 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The db pod's memory settings come from chart value db.memory (the
-	// pod's limit and DB_MEM_LIMIT, sized by `sb db memory-env` at start,
-	// helm/statbus/templates/db.yaml), never from the machine running seal.
-	for _, k := range dbMemoryKeys {
-		delete(envs["db"], k)
-	}
-	var objs []Object
-	for _, svc := range Services {
-		objs = append(objs, Object{
-			Name:     "env-" + svc + ".json",
-			Manifest: secret(ns, "statbus-env-"+svc, envs[svc]),
-			Secret:   true,
-		})
-	}
+	objs := serviceSecrets(envs, ns, Services)
 
 	files, err := projectFiles(projDir)
 	if err != nil {
@@ -107,6 +94,36 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	}
 	objs = append(objs, Object{Name: "maintenance-page.json", Manifest: configMap(ns, "statbus-maintenance-page", maint)})
 	return objs, nil
+}
+
+// ServiceSecrets are the Secrets statbus-env-<svc> of services, for
+// namespace ns: each the environment Docker Compose gives that service from
+// the checkout at projDir (its .env), as Render seals them for an install
+// and the upgrader writes them when it recreates the services.
+func ServiceSecrets(ctx context.Context, projDir, ns string, services []string) ([]Object, error) {
+	envs, err := ServiceEnvironments(ctx, projDir)
+	if err != nil {
+		return nil, err
+	}
+	return serviceSecrets(envs, ns, services), nil
+}
+
+func serviceSecrets(envs map[string]map[string]string, ns string, services []string) []Object {
+	// The db pod's memory settings come from chart value db.memory (the
+	// pod's limit and DB_MEM_LIMIT, sized by `sb db memory-env` at start,
+	// helm/statbus/templates/db.yaml), never from the machine running seal.
+	for _, k := range dbMemoryKeys {
+		delete(envs["db"], k)
+	}
+	var objs []Object
+	for _, svc := range services {
+		objs = append(objs, Object{
+			Name:     "env-" + svc + ".json",
+			Manifest: secret(ns, "statbus-env-"+svc, envs[svc]),
+			Secret:   true,
+		})
+	}
+	return objs
 }
 
 // ServiceEnvironments loads the project's Compose files the way
