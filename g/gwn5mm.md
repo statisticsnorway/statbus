@@ -56,6 +56,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
     Rewritten to the gist: title 'Approve OK rows crashed a legal-unit import and left rows behind'; Purpose says what failed in one sentence; Details opens with 'What failed' (held-back first row, its later rows processed, job crashed, nothing imported), then 'How it got worse' (22 enterprises and 2 locations left behind broke the next tries), then the fix in four points and the result (66 imported, 3 held back).
 - 2026-12-18T08:01 request 2 by jhf:
   So the true purpose here is not the dependency problems are propagated correctly, both errors and warnings.  And if that isn't handled, and the principle here is that those are caught during analysis and clearly illustrated. It doesn't change the plan, it's just that that's what's the gist of it. An important principle is also that all errors are found during analysis and that processing never crashes because processing has to be batch-oriented to be fast, so that's why we can't have one error in a batch.
+  resolved 2026-12-18T08:02 by hibiscus:
+    Purpose now: dependent rows carry their founding row's errors and warnings, so Approve OK rows never processes a row whose founding row is held back or refused. Principle now: every error is found in analysis and shown on the row it affects; processing never crashes, because it runs in batches for speed. Added a check that errors propagate the same way as warnings (key founding_row_id, 'Error propagated from row N').
 
 ## Notes
 
@@ -92,3 +94,4 @@ Earlier Details, before the owner's request for a plain ticket (kept for the rec
 - 2026-12-18T08:01 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T08:01 request 2 acknowledged by hibiscus
 - 2026-12-18T08:02 request 2 in progress by hibiscus: hug task set gwn5mm
+- 2026-12-18T08:02 resolved request 2 by hibiscus
