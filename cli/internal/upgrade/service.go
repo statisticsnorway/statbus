@@ -513,7 +513,8 @@ const (
 	// RecoverFromFlag entry used by ./sb install deliberately retries it.
 	PhaseRollbackSchemaFloorFailed = "rollback-schema-floor-failed"
 	// PhaseRollbackClientsLive holds the box closed when the database route was
-	// restarted for schema-floor replay but app/worker/rest was observed live.
+	// restarted to verify the restored migration set but app/worker/rest was
+	// observed live.
 	// Automatic recovery must never widen that violation by starting the full
 	// stack; ./sb install is the deliberate retry entry after the clients stop.
 	PhaseRollbackClientsLive = "rollback-clients-live"
@@ -1622,8 +1623,8 @@ func (e *RollbackDirectionStampError) Error() string {
 
 func (e *RollbackDirectionStampError) Unwrap() error { return e.Err }
 
-// RollbackSchemaFloorMarkerWriteError means the restored database could not be
-// migrated to the daemon floor and the held marker could not be durably changed
+// RollbackSchemaFloorMarkerWriteError means the restored database's migration
+// set differs from the source's (verifyRestoredMigrationSet) and the held marker could not be durably changed
 // to the recognized alive-idle phase. The process must retain its flock. If it
 // released the old StepRollback marker, the next boot could repeat destructive
 // rollback and consume the rollback-death budget.
@@ -2472,8 +2473,8 @@ func (d *Service) recoverFromFlag(ctx context.Context) (err error) {
 	// last operation attempted. recoveryRollback acquires the existing marker
 	// without O_CREATE and revalidates its identity and phase/step from the held
 	// descriptor before rollback can touch anything. Route this BEFORE observed
-	// state: a later rollback-floor replay deliberately makes db.migration look
-	// current, but must never turn an already-committed rollback back forward.
+	// state: the restored snapshot's db.migration can look current, but that must
+	// never turn an already-committed rollback back forward.
 	if routeHeldRecoveryFlag(flag) == recoveryRouteRollback {
 		logRecover("Upgrade %d (%s) has a durable rollback marker; continuing rollback before observed-state routing.", flag.ID, flag.Label())
 		if appendLog != nil {
@@ -4518,7 +4519,7 @@ func (d *Service) verifyBinaryObservedState(rowCommitSHA string) (ObservedState,
 //
 //  2. Every on-disk migration version has a db.migration ledger row. A
 //     missing version means a migration shipped with the current tree but
-//     never ran, even when a later rollback-floor migration is recorded.
+//     never ran, even when a later migration is recorded.
 //
 // Returns (ok, reason). `reason` is a descriptive string suitable for
 // surfacing as the row's `error` column when ok == false.
@@ -5081,7 +5082,7 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	//      the upgrade was supposed to deliver.
 	//   2. Every on-disk migration has a db.migration ledger row — all
 	//      migrations that the current tree expects are applied, including
-	//      versions below a later rollback-floor replay.
+	//      versions below a later recorded migration.
 	//
 	// Tri-state disposition (STATBUS-039, the transactional model):
 	//   - Behind (positively verified): invoke d.rollback() — restores
@@ -13722,9 +13723,10 @@ func (d *Service) writeRollbackTerminal(id int, updateSQL string, failureCode *U
 // audit-trail value the row had at the moment this restore began.
 func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string, failureCode *UpgradeFailureCode, reason, backupPath string, attemptsAtCall int, progress *ProgressLog) (bool, error) {
 	projDir := d.projDir
-	// STATBUS-354 Phase 2: retain the target worktree and target ./sb while the
-	// snapshot is restored, start only its existing DB container, then reapply the
-	// checked-in daemon floor through the ordinary migration engine/ledger.
+	// Retain the target worktree and target ./sb while the snapshot is restored,
+	// start only its existing DB container, then verify the restored db.migration
+	// equals the source's migration set (verifyRestoredMigrationSet, k7ajs4). The
+	// rollback runs no migration.
 	var dbRestoreErr error
 	if backupPath != "" {
 		dbRestoreErr = d.restoreRollbackSnapshotWithTargetAssets(progress, backupPath)
@@ -13732,7 +13734,7 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 		progress.Write("Checking for this upgrade's database snapshot ... ok (none recorded; leaving the live volume unchanged)")
 	}
 	if backupPath != "" && dbRestoreErr == nil {
-		dbRestoreErr = d.startRollbackDatabaseOnly(ctx, progress, "restored database for schema-floor replay")
+		dbRestoreErr = d.startRollbackDatabaseOnly(ctx, progress, "restored database to verify its migration set")
 	}
 	if backupPath == "" {
 		// STATBUS-507: rollback stopped the database before it knew there was

@@ -43,7 +43,7 @@ func TestRecoveryRouteCallersSplitByContract(t *testing.T) {
 		t.Error("park service recovery must receive the already-selected route contract instead of re-deriving position")
 	}
 	if !strings.Contains(rollbackDB, "d.StartDatabaseRouteServingMustBeStopped(ctx)") {
-		t.Error("startRollbackDatabaseOnly must use the held-closed route before schema-floor replay")
+		t.Error("startRollbackDatabaseOnly must use the held-closed route before the restored migration set check")
 	}
 	if !strings.Contains(install, "svc.StartDatabaseRouteServingMayRun(ctx)") {
 		t.Error("install.runCrashRecovery must use route-only startup because the serving tier may legitimately be live")
@@ -53,7 +53,7 @@ func TestRecoveryRouteCallersSplitByContract(t *testing.T) {
 	}
 
 	if got := strings.Count(serviceSource, "d.StartDatabaseRouteServingMustBeStopped"); got != 3 {
-		t.Fatalf("held-closed startup must have exactly the two park source-restoration selections plus rollback schema-floor replay; got %d", got)
+		t.Fatalf("held-closed startup must have exactly the two park source-restoration selections plus the rollback's restored database start; got %d", got)
 	}
 	if got := strings.Count(serviceSource, "d.StartDatabaseRouteServingMayRun"); got != 4 {
 		t.Fatalf("service.go route-only startup must appear only in ordinary daemon boot, unreadable-position deterministic park, AtNew source-schema proof, and rollback ABORT; got %d", got)
