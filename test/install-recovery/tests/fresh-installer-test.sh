@@ -338,7 +338,8 @@ done
 echo 'PASS: port, disk, and restart remedies reach operator without internal diagnostics'
 
 # Reproduce curl|bash under a controlling pseudo-terminal. install.sh itself
-# starts with pipe stdin, then must reattach /dev/tty before launching ./sb.
+# starts with pipe stdin, asks the platform on the terminal (the operator
+# answers server), then must reattach /dev/tty before launching ./sb.
 export HOME="$TMP_ROOT/pty-home" INSTALLER_UNDER_TEST="$ROOT/install.sh"
 mkdir -p "$HOME"
 : > "$TRACE"
@@ -351,6 +352,8 @@ import sys
 pid, fd = pty.fork()
 if pid == 0:
     os.execv("/bin/bash", ["bash", "-c", 'cat "$INSTALLER_UNDER_TEST" | bash -s -- --version v2026.09.0-rc.02'])
+seen = b""
+answered = False
 while True:
     try:
         data = os.read(fd, 4096)
@@ -359,11 +362,16 @@ while True:
     if not data:
         break
     os.write(1, data)
+    seen += data
+    if not answered and b"on Kubernetes from this workstation (k8s)?" in seen:
+        os.write(fd, b"server\n")
+        answered = True
 _, status = os.waitpid(pid, 0)
 sys.exit(os.waitstatus_to_exitcode(status))
 PY
 grep -Fxq 'sb-stdin:tty' "$TRACE"
-echo 'PASS: curl-pipe install under a PTY reattaches terminal stdin before prompting'
+grep -Fq 'on Kubernetes from this workstation (k8s)? [server] server' "$TMP_ROOT/pty-output"
+echo 'PASS: curl-pipe install under a PTY asks the platform, then reattaches terminal stdin before prompting'
 # Exercise real parser/resolver, with fixture transports only. Nothing reaches
 # GitHub, Docker or a database. Each successful case starts from an empty home.
 for shape in env matching default; do

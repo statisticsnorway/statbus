@@ -16,21 +16,22 @@ ops/k8s/namespace-admin-kubeconfig.sh statbus statbus-admin.kubeconfig https://<
 **Send back:** `statbus-admin.kubeconfig` (the token lasts 30 days; re-run to renew).
 If you use your own identity provider instead, bind their group to the `admin` ClusterRole in the namespace.
 
-## 2. GitOps tool objects (Argo CD)
+## 2. GitOps tool objects (Argo CD or Flux)
 
-These live in the `argocd` namespace. Fill in `@REPO_URL@` and `@NAMESPACE@`
-in [`ops/k8s/argocd-site.yaml`](../ops/k8s/argocd-site.yaml) and apply it.
-The header comments in that file give the other two steps:
+These live in the tool's namespace (`argocd` or `flux-system`). The StatBus
+administrator's install (`install.sh --k8s`) writes them, filled in, to
+`statbus-gitops.yaml` and gives you that file. Its header comments give the
+other steps:
 
 - the repository credentials Secret (a read-only deploy key on the site
   repository, which the StatBus administrator provides);
-- the Git host's key line in `argocd-ssh-known-hosts-cm`.
+- on Argo CD, the Git host's key line in `argocd-ssh-known-hosts-cm`.
 
 ## 3. Grants
 
 - **Upgrader grant:** lets StatBus's upgrader refresh and watch the one
   Argo CD Application, nothing more. The StatBus administrator gives you the
-  output of `sb k8s grants`, and you apply it.
+  output of `install.sh --k8s` (`statbus-upgrader-grant.yaml`), and you apply it.
 - **Database port:** if StatBus must expose PostgreSQL, add the Traefik
   `postgres` entrypoint:
   [`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml).

@@ -106,74 +106,67 @@ and `kubectl -n statbus exec db-0 -- psql -U postgres -Atc 'SHOW shared_buffers'
 
 ## Install
 
-1. Generate the configuration in a StatBus checkout of the version to run.
-   With your own certificate (TLS behind Traefik, no Let's Encrypt), place
-   it first; `--files-only` because this checkout runs no Caddy:
+From a workstation with `kubectl` (its current context the site's cluster),
+`sops`, `git` and `curl`, the same installer as on a server:
 
-   ```sh
-   ./sb cert install --files-only fullchain.pem privkey.pem   # own certificate only
-   ./sb config generate
-   ```
+```sh
+export STATBUS_SITE_REPO_URL=ssh://git@git.example.org/statbus-site.git
+export STATBUS_SITE_DEPLOY_KEY=~/statbus-site/deploy_key
+export STATBUS_SITE_KNOWN_HOSTS=~/statbus-site/known_hosts
+export STATBUS_GITOPS=argocd                 # or flux
+export SOPS_AGE_KEY_FILE=~/age.key           # the age private key
+export SOPS_AGE_RECIPIENTS=age1...           # its public key
+curl -fsSL https://statbus.org/install.sh | bash -s -- --k8s
+```
 
-2. Create the site repository and seal the objects into it:
+Without `--k8s` the installer asks server or Kubernetes. It fetches the
+version's `./sb` and checkout into `~/statbus`, and `./sb install --k8s`
+there does the rest, each step safe to run again:
 
-   ```sh
-   git init site && ./sb k8s seal site --age age1... --version <commit_short>
-   (cd site && git add -A && git commit -m "StatBus <commit_short>" && git push)
-   ```
+1. The site's settings, as on a server: the same questions (or
+   `STATBUS_ENV_CONFIG`), users file (`STATBUS_USERS_FILE`), trusted
+   release signer (`--trust-github-user`) and certificate (`STATBUS_TLS_*`,
+   for TLS behind Traefik without Let's Encrypt), then `sb config generate`.
+2. The site repository (local copy `~/statbus-repo`, or
+   `STATBUS_K8S_SITE_REPO`): `sb k8s seal` at this version, commit, push.
+3. The namespace (`STATBUS_K8S_NAMESPACE`, default `statbus`): `sb k8s
+   apply` (the Secrets are decrypted on this machine, never written to disk
+   in plaintext), the upgrader's deploy key, and with a registry mirror its
+   pull secret and CA (see Registry mirror).
+4. The GitOps tool: its repository credentials and the Argo CD Application
+   or Flux GitRepository and HelmRelease, path `chart`, values file
+   `values-site.yaml`. These live in the tool's namespace: without rights
+   there the install writes them, with what else to create, to
+   `statbus-gitops.yaml` for the cluster administrator and stops; run it
+   again once they are applied.
+5. The upgrader's grant (`sb k8s grants`): get and patch on the site's one
+   GitOps object, so the upgrader can ask for a refresh after each push and
+   end a stuck sync. When your credentials may create Roles there, it is
+   applied; otherwise it is written to `statbus-upgrader-grant.yaml` for
+   the cluster administrator. Upgrades work without it: the upgrader logs
+   "No grant on the GitOps object" once, waits for the tool's own poll
+   (Argo CD about 3 minutes, Flux the GitRepository interval), and judges
+   what was applied from the site's own workloads.
+6. The GitOps tool deploys the `statbus-upgrader` pod and db. The pod's
+   first start clones the site's version into `~/statbus` and runs `./sb
+   install` there, as on a server: the database, users, services, then the
+   upgrader. The install ends when the pod reports that version installed.
 
-3. Apply the Secrets and ConfigMaps (decrypted on the operator's machine,
-   never written to disk in plaintext):
+Run on a live site, the install installs the version the site runs (its
+site repository's `commitShort`) and refuses another: upgrades go through
+the upgrader (Upgrade below).
 
-   ```sh
-   SOPS_AGE_KEY_FILE=~/age.key ./sb k8s apply site -n statbus
-   ```
-
-   Then the Secrets the site repository does not carry, in the namespace:
-
-   ```sh
-   # The upgrader's push access to the site repository.
-   kubectl -n statbus create secret generic statbus-site-deploy-key \
-     --from-file=identity=deploy_key --from-file=known_hosts=known_hosts
-   # Only with a site registry (values registry/imagePullSecrets/registryCA):
-   kubectl -n statbus create secret docker-registry statbus-registry \
-     --docker-server=harbor.example.org --docker-username='robot$statbus' --docker-password=...
-   kubectl -n statbus create configmap statbus-registry-ca --from-file=ca.crt=registry-ca.crt
-   ```
-
-4. Point the GitOps tool at the site repository, path `chart`, values file
-   `../values-site.yaml` (Argo CD `helm.valueFiles`, Flux HelmRelease
-   `valuesFiles`). These objects live in the tool's namespace: with
-   namespace-only rights, the cluster administrator applies them. For Argo
-   CD: [`ops/k8s/argocd-site.yaml`](../ops/k8s/argocd-site.yaml) (the
-   Application, with the repository credentials and host key it names). It deploys the `statbus-upgrader` pod and db; the
-   pod's first start clones the site's version into `~/statbus`, fetches
-   its `./sb` and runs `./sb install` there, as `install.sh` does on a
-   server: the database at this version, users, services, then the
-   upgrader's unit. The site answers when it is done.
-
-5. Grant the upgrader: `./sb k8s grants --gitops argocd` (or `flux`)
-   `-n <namespace>`. The grant is get and patch on the site's one GitOps
-   object, in the tool's namespace, so the upgrader can ask for a refresh
-   after each push and end a stuck sync. When your credentials may create
-   Roles there (`kubectl auth can-i create roles -n argocd`), it is
-   applied; otherwise it is written to `statbus-upgrader-grant.yaml`:
-   give that file to the cluster administrator. Upgrades work without it:
-   the upgrader logs "No grant on the GitOps object" once, waits for the
-   tool's own poll (Argo CD about 3 minutes, Flux the GitRepository
-   interval), and judges what was applied from the site's own workloads.
-
-   Argo CD global sync timeout: `controller.sync.timeout.seconds` in
-   ConfigMap `argocd-cmd-params-cm` (namespace argocd; the application
-   controller reads it as `ARGOCD_APPLICATION_CONTROLLER_SYNC_TIMEOUT`;
-   unset or `0` means none). It is not `timeout.reconciliation` in
-   `argocd-cm`, which is the repository poll interval. Without it, a sync
-   that waits on a resource that never becomes healthy runs until the
-   upgrader ends it, which needs the grant. `sb k8s grants` reads it and,
-   when unset, prints the setting to add, e.g.
-   `kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'`
-   followed by `kubectl -n argocd rollout restart statefulset argocd-application-controller`.
-   It must exceed the longest migration.
+Argo CD global sync timeout: `controller.sync.timeout.seconds` in
+ConfigMap `argocd-cmd-params-cm` (namespace argocd; the application
+controller reads it as `ARGOCD_APPLICATION_CONTROLLER_SYNC_TIMEOUT`;
+unset or `0` means none). It is not `timeout.reconciliation` in
+`argocd-cm`, which is the repository poll interval. Without it, a sync
+that waits on a resource that never becomes healthy runs until the
+upgrader ends it, which needs the grant. The install (step 5) reads it
+and, when unset, prints the setting to add, e.g.
+`kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'`
+followed by `kubectl -n argocd rollout restart statefulset argocd-application-controller`.
+It must exceed the longest migration.
 
 ## Namespace-only access
 
