@@ -198,7 +198,22 @@ spec:
   url: $url
   ref: {branch: main}
   secretRef: {name: statbus-site-git}
----
+EOF
+    # The HelmRelease installs whatever the GitRepository last fetched: a
+    # GitRepository left from an earlier site still holds that site's
+    # commit, and a HelmRelease created now would install it first (flux box
+    # 2026-12-18 01:16: the previous site's version began its first start
+    # on the new volumes and left them half installed). Fetch the pushed
+    # commit first.
+    pushed=$(git -C "$repo" rev-parse HEAD)
+    kubectl -n flux-system annotate gitrepository statbus-site --overwrite "reconcile.fluxcd.io/requestedAt=$(date -u +%s)" >/dev/null
+    for _ in $(seq 60); do
+        rev=$(kubectl -n flux-system get gitrepository statbus-site -o jsonpath='{.status.artifact.revision}' 2>/dev/null || true)
+        [ "${rev##*:}" = "$pushed" ] && break
+        sleep 2
+    done
+    [ "${rev##*:}" = "$pushed" ] || { echo "Flux GitRepository statbus-site holds '$rev', not the pushed $pushed" >&2; exit 1; }
+    kubectl apply -f - >/dev/null <<EOF
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata: {name: statbus, namespace: flux-system}
