@@ -1,7 +1,7 @@
 ---
 id: ap7ydw
 title: "Support bundle captures the upgrader's journal"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,13 +9,10 @@ labels: []
 rank: "zzzzzzzzzzyv"
 created: 2026-12-04
 updated: 2026-12-04
-doing_since: "2026-12-17T20:31"
-stage: "review"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-17T20:38"
+done_at: "2026-12-17T23:04"
 ---
 
 ## Goal
@@ -50,3 +47,4 @@ Pod part done by snail on feat/k8s-prototype 7ba3a9f20: the journal is one secti
 - 2026-12-17T20:38 doing/active -> doing/review (review: piglet ticked the last own check)
 - 2026-12-17T20:38 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
 - 2026-12-17T20:58 handed to hibiscus: piglet's session went silent (last seen 2026-12-09 18:54)
+- 2026-12-17T23:04 doing/review -> done (done); was doing_since: 2026-12-17T20:31; review_by: rabbit; review_since: 2026-12-17T20:38
