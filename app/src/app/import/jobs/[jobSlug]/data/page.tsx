@@ -59,7 +59,6 @@ import {
   ErrorDisplay,
   JobErrorDisplay,
   issueValueText,
-  warningText,
 } from "@/components/import/ErrorDisplay";
 import {
   APPROVED_ROWS,
@@ -774,15 +773,34 @@ export default function ImportJobDataPage() {
             ? columnDataKeys.filter((k) => k in rowWarnings)
             : [];
         if (warned.length === 0) return content;
+        // Marked as an errored cell is, in amber: the triangle opens the message, and a
+        // missing value reads "missing".
         return (
           <div
             data-cell-warning
-            className="-mx-1 min-h-5 rounded border border-amber-300 bg-amber-50 px-1"
-            title={warned
-              .map((k) => warningText(k, rowWarnings![k]))
-              .join("\n")}
+            className="-mx-1 flex min-h-5 items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1"
           >
-            {content ?? <span className="text-xs text-amber-700">missing</span>}
+            <div className="min-w-0">
+              {content ?? (
+                <span className="text-xs text-amber-700">missing</span>
+              )}
+            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="rounded p-0.5 text-amber-600 hover:bg-amber-100"
+                  aria-label={`Warning for ${headerText}`}
+                >
+                  <TriangleAlert className="h-4 w-4 shrink-0" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 border-amber-300 bg-amber-50 text-sm text-amber-800">
+                {warned.map((k) => (
+                  <p key={k}>{issueValueText(rowWarnings![k])}</p>
+                ))}
+              </PopoverContent>
+            </Popover>
           </div>
         );
       };
