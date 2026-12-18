@@ -309,6 +309,14 @@ Interactively, a standalone fresh install also asks whether you have a
 certificate; answering no keeps automatic Let's Encrypt. Private and
 development modes refuse certificate input.
 
+On Kubernetes (--k8s, or detected: see sb platform) the same command has
+two places. On a workstation with kubectl it installs the site from this
+checkout: the settings as above, then sb k8s seal into the site repository,
+sb k8s apply, the GitOps tool's objects and sb k8s grants, and waits until
+the statbus-upgrader pod reports this version installed
+(doc/kubernetes-install.md, Install). In that pod, the site's host, it
+installs StatBus as on a server.
+
 install NEVER changes which version is on disk. To change the version:
 
   - ./sb upgrade apply <target> — upgrade (or downgrade) this box to an
@@ -345,7 +353,7 @@ install NEVER changes which version is on disk. To change the version:
 // observe which one a flag chose.
 var (
 	installServerPath = runInstall
-	installK8sPath    = runK8sInstall
+	installK8sPath    = installKubernetes
 )
 
 // reportInstallFailure is the operator boundary for runInstall's error. The

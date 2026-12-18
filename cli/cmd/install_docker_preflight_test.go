@@ -94,7 +94,8 @@ func runInstallShWithDockerAndID(t *testing.T, dockerScript, idScript string) do
 		omit = append(omit, "id")
 	}
 	base := installShPathWithout(t, omit...)
-	cmd := exec.Command("bash", thisRepoFile(t, "install.sh"))
+	// The server's Docker preflight: the server path, stated.
+	cmd := exec.Command("bash", thisRepoFile(t, "install.sh"), "--server")
 	cmd.Dir = home
 	cmd.Env = []string{
 		"HOME=" + home,
@@ -120,7 +121,9 @@ func installUserName(t *testing.T) string {
 	return u.Username
 }
 
-const publicRerun = "curl -fsSL https://statbus.org/install.sh | bash"
+// publicRerun is the install command these tests run: the server's,
+// stated with --server.
+const publicRerun = "curl -fsSL https://statbus.org/install.sh | bash -s -- --server"
 
 func TestInstallShRefusesEachDockerCauseBeforeAnyWork(t *testing.T) {
 	for _, tc := range []struct {

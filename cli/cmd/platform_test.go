@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -102,12 +104,26 @@ func TestInstallDetectsWithoutAFlag(t *testing.T) {
 	}
 }
 
-// --k8s on a machine that is not the upgrader pod runs the Kubernetes path,
-// which fails with its own message: where sb install runs on Kubernetes.
-func TestInstallK8sOutsideThePodSaysWhereToRunIt(t *testing.T) {
+// --k8s on a machine that is not the upgrader pod runs the Kubernetes
+// path's workstation install, which fails with its own message: the
+// inputs it needs.
+func TestInstallK8sOutsideThePodRunsTheWorkstationInstall(t *testing.T) {
 	t.Setenv(platform.PodVariable, "")
+	for _, v := range []string{"STATBUS_SITE_REPO_URL", "STATBUS_SITE_DEPLOY_KEY", "STATBUS_SITE_KNOWN_HOSTS", "STATBUS_GITOPS", "SOPS_AGE_KEY_FILE", "SOPS_AGE_RECIPIENTS", "STATBUS_REGISTRY"} {
+		t.Setenv(v, "")
+	}
+	checkout := t.TempDir()
+	oldExe := installExecutable
+	installExecutable = func() (string, error) { return filepath.Join(checkout, "sb"), nil }
+	t.Cleanup(func() { installExecutable = oldExe })
+	if err := os.WriteFile(filepath.Join(checkout, "sb"), nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(checkout, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	stderr, err := runWithPlatformFlags(t, "--k8s")
-	if err == nil || !strings.Contains(stderr, "on Kubernetes, sb install runs in the statbus-upgrader pod") {
+	if err == nil || !strings.Contains(stderr, "sb install --k8s needs, in the environment:\n  STATBUS_SITE_REPO_URL") {
 		t.Fatalf("sb install --k8s outside the pod: %v, stderr %q", err, stderr)
 	}
 }
@@ -136,4 +152,18 @@ func TestPlatformCommandShowsForcedAndDetected(t *testing.T) {
 	_ = rootCmd.PersistentFlags().Set("server", "false")
 	platformCmd.SetOut(nil)
 	platform.Force("")
+}
+
+// sb k8s holds only the Kubernetes wiring with no server counterpart;
+// the shared verbs are one command each, on the root.
+func TestK8sHoldsOnlyTheWiringWithoutAServerCounterpart(t *testing.T) {
+	var names []string
+	for _, c := range k8sCmd.Commands() {
+		if c.IsAvailableCommand() {
+			names = append(names, c.Name())
+		}
+	}
+	if got := strings.Join(names, " "); got != "apply grants render seal" {
+		t.Fatalf("sb k8s commands = %q, want apply grants render seal", got)
+	}
 }

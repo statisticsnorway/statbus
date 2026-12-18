@@ -117,6 +117,8 @@ trap 'rc=$?; echo "" >&2; echo "install.sh FAILED at line $LINENO: $BASH_COMMAND
 VERSION=""
 CHANNEL=""
 COMMIT_SHA=""
+PLATFORM=""
+NON_INTERACTIVE=""
 SB_INSTALL_ARGS=()
 STATBUS_INSTALL_RERUN_COMMAND='curl -fsSL https://statbus.org/install.sh | bash'
 if [ "$#" -gt 0 ]; then
@@ -132,7 +134,13 @@ while [ $# -gt 0 ]; do
             echo "Error: --prerelease was renamed. Use --channel prerelease instead." >&2
             exit 1
             ;;
-        --non-interactive) SB_INSTALL_ARGS+=(--non-interactive); shift ;;
+        --server|--k8s)
+            if [ -n "$PLATFORM" ] && [ "$PLATFORM" != "${1#--}" ]; then
+                echo "Error: --server and --k8s name different platforms; pass one." >&2
+                exit 1
+            fi
+            PLATFORM="${1#--}"; shift ;;
+        --non-interactive) SB_INSTALL_ARGS+=(--non-interactive); NON_INTERACTIVE=1; shift ;;
         --trust-github-user) SB_INSTALL_ARGS+=(--trust-github-user "$2"); shift 2 ;;
         *) echo "Unknown option: $1"; exit 1 ;;
     esac
@@ -346,10 +354,71 @@ fi
 echo "StatBus Installer"
 echo "================="
 
+# ── PLATFORM (task 0c9xx0) ───────────────────────────────────────────────────────────
+#
+# StatBus installs on a server (Docker, this machine) or on Kubernetes (from
+# this workstation, with kubectl). --server or --k8s is taken as stated.
+# Without one, a run with a terminal asks, offering what this machine looks
+# like; an unattended run (no terminal, or --non-interactive) takes what it
+# looks like, and stops when that is unclear. What it looks like is the rule
+# ./sb applies (cli/internal/platform Detect): the statbus-upgrader pod is
+# Kubernetes; elsewhere docker on PATH is a server and kubectl with a current
+# context a Kubernetes workstation. A platform stated or answered is handed
+# to ./sb install as its flag; a detected one ./sb detects alike.
+PLATFORM_FLAG=""
+[ -z "$PLATFORM" ] || PLATFORM_FLAG="--$PLATFORM"
+statbus_detect_platform() {
+    local server="" k8s=""
+    if [ "${STATBUS_PLATFORM:-}" = kubernetes ]; then echo k8s; return; fi
+    command -v docker >/dev/null 2>&1 && server=1
+    if command -v kubectl >/dev/null 2>&1 && kubectl config current-context >/dev/null 2>&1; then k8s=1; fi
+    case "$server:$k8s" in
+        1:) echo server ;;
+        :1) echo k8s ;;
+        1:1) echo both ;;
+        *) echo none ;;
+    esac
+}
+if [ -z "$PLATFORM" ]; then
+    detected=$(statbus_detect_platform)
+    # The operator's terminal. Pure/local regression seam: a test names a
+    # file holding the answer; production never sets the variable.
+    platform_tty=${STATBUS_INSTALL_TEST_TTY:-/dev/tty}
+    if [ -z "$NON_INTERACTIVE" ] && (: <"$platform_tty") 2>/dev/null; then
+        offer=""
+        case "$detected" in server|k8s) offer=$detected ;; esac
+        exec 7<"$platform_tty"
+        while [ -z "$PLATFORM" ]; do
+            printf 'Install StatBus on this server (server), or on Kubernetes from this workstation (k8s)?%s ' "${offer:+ [$offer]}"
+            answer=""
+            if ! read -r answer <&7 && [ -z "$answer" ] && [ -z "$offer" ]; then
+                echo
+                echo "No answer. Say which: run the install command again with --server or --k8s." >&2
+                exit 1
+            fi
+            case "${answer:-$offer}" in
+                server|k8s) PLATFORM="${answer:-$offer}"; PLATFORM_FLAG="--$PLATFORM" ;;
+                *) echo "Answer server or k8s." ;;
+            esac
+        done
+        exec 7<&-
+    else
+        case "$detected" in
+            server|k8s) PLATFORM=$detected ;;
+            both)
+                echo "This machine looks like both a server (docker on PATH) and a Kubernetes workstation (kubectl with a current context). Say which: run the install command again with --server or --k8s." >&2
+                exit 1 ;;
+            *)
+                echo "No platform found: no docker on PATH (a server) and no kubectl with a current context (a Kubernetes workstation). Install what the platform needs, or say which: run the install command again with --server or --k8s." >&2
+                exit 1 ;;
+        esac
+    fi
+fi
+
 # StatBus is installed as its application user; the sentence is identical to
 # diskpolicy.RootRefusal, which ./sb install also prints. Checked first, before
 # any lock, download or checkout, so a root run leaves nothing behind.
-if [ "$(id -u)" = 0 ]; then
+if [ "$PLATFORM" = server ] && [ "$(id -u)" = 0 ]; then
     echo "StatBus is installed as its application user, not root. Switch to that user with sudo -iu statbus (or the user the setup script created), then run the same install command again: ${STATBUS_INSTALL_RERUN_COMMAND}" >&2
     exit 1
 fi
@@ -411,14 +480,25 @@ statbus_docker_preflight() {
     exit 1
 }
 
-# Prerequisites
-for cmd in git curl; do
+# Prerequisites. A Kubernetes workstation runs kubectl and sops (./sb k8s
+# seal and apply); --commit procures ./sb from its image with Docker, as on a
+# server, and that ./sb is a Linux program.
+prerequisites="git curl"
+[ "$PLATFORM" = k8s ] && prerequisites="git curl kubectl sops"
+for cmd in $prerequisites; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
         echo "Error: $cmd is required but not installed."
         exit 1
     fi
 done
-statbus_docker_preflight
+if [ "$PLATFORM" = server ]; then
+    statbus_docker_preflight
+elif [ -n "$COMMIT_SHA" ]; then
+    if [ "$(uname -s)" != Linux ] || ! command -v docker >/dev/null 2>&1; then
+        echo "Error: --commit takes ./sb from the commit's published image, a Linux program, with Docker: run it on Linux with Docker, or install a release (--version or --channel)." >&2
+        exit 1
+    fi
+fi
 
 # Detect OS and architecture
 OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -1009,6 +1089,31 @@ if [ -z "${SKIP_BINARY_DOWNLOAD:-}" ]; then
         echo "Installed program: $(./sb --version)"
         echo ""
     fi
+fi
+
+# On Kubernetes this workstation's checkout holds the site's settings, and
+# ./sb install --k8s deploys the site from it and waits until the
+# statbus-upgrader pod reports it installed (doc/kubernetes-install.md).
+# Nothing below serves a server's own install: it ends here with ./sb's status.
+if [ "$PLATFORM" = k8s ]; then
+    if [ ! -d "$STATBUS_DIR/cli/internal/platform" ]; then
+        echo "Error: $VERSION predates installing StatBus on Kubernetes from a workstation; install a newer version." >&2
+        exit 1
+    fi
+    statbus_repo_lock_release
+    trap - ERR
+    set +e
+    if (: </dev/tty) 2>/dev/null; then
+        (exec </dev/tty; STATBUS_INSTALL_PROMPTS_TO_TTY=1 ./sb install --k8s ${SB_INSTALL_ARGS[@]+"${SB_INSTALL_ARGS[@]}"})
+    else
+        ./sb install --k8s ${SB_INSTALL_ARGS[@]+"${SB_INSTALL_ARGS[@]}"}
+    fi
+    exit $?
+fi
+# A platform said on a server (--server, or the answer) reaches ./sb as said;
+# a version from before the platform flags has only the server.
+if [ -n "$PLATFORM_FLAG" ] && [ -d "$STATBUS_DIR/cli/internal/platform" ]; then
+    SB_INSTALL_ARGS+=("$PLATFORM_FLAG")
 fi
 
 # A provisioner may stage its own certificate before FRESH creates the checkout.

@@ -83,6 +83,10 @@ func TestAllSBInvocationsFollowTargetBinaryPlacement(t *testing.T) {
 		`./sb install ${SB_INSTALL_ARGS[@]+"${SB_INSTALL_ARGS[@]}"} 2>&1 | (exec 9>&-; tee -a "$install_output") | (exec 9>&-; if [ "$awk_filter" = cat ]; then cat; else awk -f "$awk_filter"; fi)`:                                                    1,
 		`if bundle_path=$(./sb support gather --trigger=install 2>/tmp/sb-support-gather.err); then`:                                                                                                                                                    1,
 		`./sb support write-admin-ui-row \`: 1,
+		// Kubernetes from a workstation: the target binary's sb install --k8s,
+		// with the terminal reattached when there is one (0c9xx0).
+		`(exec </dev/tty; STATBUS_INSTALL_PROMPTS_TO_TTY=1 ./sb install --k8s ${SB_INSTALL_ARGS[@]+"${SB_INSTALL_ARGS[@]}"})`: 1,
+		`./sb install --k8s ${SB_INSTALL_ARGS[@]+"${SB_INSTALL_ARGS[@]}"}`:                                                    1,
 	}
 	got := make(map[string]int)
 	for _, line := range executableLines(body) {

@@ -23,13 +23,15 @@ var k8sNamespace string
 
 var k8sCmd = &cobra.Command{
 	Use:     "k8s",
-	Short:   "Run StatBus on Kubernetes (Helm chart helm/statbus)",
+	Short:   "Kubernetes wiring with no server counterpart (sb install --k8s runs it)",
 	GroupID: operationsGroupID,
-	Long: `Kubernetes support (task 3rpv14). The cluster runs the same images and
-the same generated configuration as Docker Compose: ./sb config generate
-writes .env, .env.credentials and caddy/config/, and ./sb k8s render turns
-them into the Secrets and ConfigMaps the chart reads. See
-doc/kubernetes-install.md.`,
+	Long: `The steps of a Kubernetes site that a server has no counterpart for:
+render, seal, apply and grants. sb install --k8s runs them in order; the
+shared verbs (install, upgrade, support, ...) are the same commands as on a
+server. The cluster runs the same images and the same generated
+configuration as Docker Compose: ./sb config generate writes .env,
+.env.credentials and caddy/config/, and these turn them into the Secrets
+and ConfigMaps the chart reads. See doc/kubernetes-install.md.`,
 }
 
 var k8sRenderCmd = &cobra.Command{
@@ -70,57 +72,62 @@ commitShort in values-site.yaml (default: COMMIT_SHORT of .env when the file
 has none). Commit and push the repository yourself.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		repo := args[0]
-		recipient := k8sAgeRecipient
-		if recipient == "" {
-			r, err := k8s.SiteRecipient(repo)
-			if err != nil {
-				return fmt.Errorf("--age is required for a new site repository: %w", err)
-			}
-			recipient = r
-		}
-		projDir := config.ProjectDir()
-		objs, err := k8s.Render(context.Background(), projDir, k8sNamespace)
+		return sealSite(config.ProjectDir(), args[0], k8sAgeRecipient, k8sVersion, k8sNamespace)
+	},
+}
+
+// sealSite renders the site configuration of the checkout projDir for
+// namespace ns into the site repository repo: sb k8s seal, which sb
+// install --k8s runs as a step. recipient "" is the one in repo's
+// .sops.yaml; version "" keeps the repository's commitShort, or takes
+// COMMIT_SHORT of .env when it has none.
+func sealSite(projDir, repo, recipient, version, ns string) error {
+	if recipient == "" {
+		r, err := k8s.SiteRecipient(repo)
 		if err != nil {
-			return err
+			return fmt.Errorf("--age is required for a new site repository: %w", err)
 		}
-		fmt.Printf("Rendering the site configuration of %s\n", projDir)
-		if err := k8s.Seal(repo, recipient, objs); err != nil {
-			return err
-		}
-		if err := k8s.VendorChart(projDir, repo); err != nil {
-			return err
-		}
-		pgrst, err := k8s.PostgrestImage(context.Background(), projDir)
-		if err != nil {
-			return err
-		}
-		if err := k8s.SetValue(repo, "postgrestImage", pgrst); err != nil {
-			return err
-		}
-		version := k8sVersion
-		if version == "" {
-			if current, err := k8s.CommitShort(repo); err == nil {
-				if err := sealUpgraderDigest(repo, current); err != nil {
-					return err
-				}
-				fmt.Printf("Sealed %d objects into %s (version unchanged)\n", len(objs), repo)
-				return nil
-			}
-			version, err = k8s.EnvCommitShort(projDir)
-			if err != nil {
+		recipient = r
+	}
+	objs, err := k8s.Render(context.Background(), projDir, ns)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Rendering the site configuration of %s\n", projDir)
+	if err := k8s.Seal(repo, recipient, objs); err != nil {
+		return err
+	}
+	if err := k8s.VendorChart(projDir, repo); err != nil {
+		return err
+	}
+	pgrst, err := k8s.PostgrestImage(context.Background(), projDir)
+	if err != nil {
+		return err
+	}
+	if err := k8s.SetValue(repo, "postgrestImage", pgrst); err != nil {
+		return err
+	}
+	if version == "" {
+		if current, err := k8s.CommitShort(repo); err == nil {
+			if err := sealUpgraderDigest(repo, current); err != nil {
 				return err
 			}
+			fmt.Printf("Sealed %d objects into %s (version unchanged)\n", len(objs), repo)
+			return nil
 		}
-		if err := k8s.SetCommitShort(repo, version); err != nil {
+		version, err = k8s.EnvCommitShort(projDir)
+		if err != nil {
 			return err
 		}
-		if err := sealUpgraderDigest(repo, version); err != nil {
-			return err
-		}
-		fmt.Printf("Sealed %d objects into %s, version %s\n", len(objs), repo, version)
-		return nil
-	},
+	}
+	if err := k8s.SetCommitShort(repo, version); err != nil {
+		return err
+	}
+	if err := sealUpgraderDigest(repo, version); err != nil {
+		return err
+	}
+	fmt.Printf("Sealed %d objects into %s, version %s\n", len(objs), repo, version)
+	return nil
 }
 
 // sealUpgraderDigest names the statbus-upgrader image of version, by
@@ -143,7 +150,7 @@ var k8sApplyCmd = &cobra.Command{
 (SOPS_AGE_KEY_FILE) and applies every object with kubectl to the current
 kubeconfig context. The plaintext only passes through memory and kubectl's
 stdin. The chart itself is deployed by the GitOps tool (Argo CD or Flux)
-from the same repository, or by ./sb k8s helm for a cluster without one.`,
+from the same repository.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		objs, err := k8s.Unseal(args[0])
@@ -264,54 +271,61 @@ administrator; upgrades work without it, waiting for the tool's own poll.
 On Argo CD it also checks the global sync timeout.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		grant, err := k8s.Grant(k8sGrantsGitOps, k8sNamespace)
-		if err != nil {
-			return err
-		}
-		canI := func(verb, res, ns string) (bool, error) {
-			out, err := exec.Command("kubectl", "auth", "can-i", verb, res, "-n", ns).Output()
-			ans := strings.TrimSpace(string(out))
-			if ans == "yes" || ans == "no" {
-				return ans == "yes", nil
-			}
-			return false, err
-		}
-		action, err := k8s.DecideGrant(k8sGrantsGitOps, canI)
-		if err != nil {
-			return err
-		}
-		if action == k8s.GrantApply {
-			c := exec.Command("kubectl", "apply", "-f", "-")
-			c.Stdin, c.Stdout, c.Stderr = bytes.NewReader(grant), os.Stdout, os.Stderr
-			if err := c.Run(); err != nil {
-				return fmt.Errorf("apply the grant: %w", err)
-			}
-		} else {
-			if err := os.WriteFile(k8sGrantsOut, grant, 0644); err != nil {
-				return err
-			}
-			ns, _ := k8s.GitOpsNamespace(k8sGrantsGitOps)
-			fmt.Printf("You may not create Roles in namespace %s. Give this to the cluster admin: %s\n", ns, k8sGrantsOut)
-			fmt.Println("(kubectl apply -f " + k8sGrantsOut + "). Until then upgrades wait for the GitOps tool's own poll.")
-		}
-		if k8sGrantsGitOps == "argocd" {
-			// A fresh install's ConfigMap has no data at all; that reads as unset.
-			out, err := exec.Command("kubectl", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "json").Output()
-			var cm struct {
-				Data map[string]string `json:"data"`
-			}
-			if err == nil {
-				err = json.Unmarshal(out, &cm)
-			}
-			v := strings.TrimSpace(cm.Data[k8s.ArgoSyncTimeoutKey])
-			if advice := k8s.ArgoSyncTimeoutAdvice(v, err == nil); advice != "" {
-				fmt.Println(advice)
-			} else {
-				fmt.Printf("Argo CD sync timeout: %s s\n", v)
-			}
-		}
-		return nil
+		return grantUpgrader(k8sGrantsGitOps, k8sNamespace, k8sGrantsOut)
 	},
+}
+
+// grantUpgrader installs the upgrader's grant on the site's GitOps object
+// (tool gitops, site namespace ns), or writes it to out for the cluster
+// administrator: sb k8s grants, which sb install --k8s runs as a step.
+func grantUpgrader(gitops, ns, out string) error {
+	grant, err := k8s.Grant(gitops, ns)
+	if err != nil {
+		return err
+	}
+	canI := func(verb, res, ns string) (bool, error) {
+		out, err := exec.Command("kubectl", "auth", "can-i", verb, res, "-n", ns).Output()
+		ans := strings.TrimSpace(string(out))
+		if ans == "yes" || ans == "no" {
+			return ans == "yes", nil
+		}
+		return false, err
+	}
+	action, err := k8s.DecideGrant(gitops, canI)
+	if err != nil {
+		return err
+	}
+	if action == k8s.GrantApply {
+		c := exec.Command("kubectl", "apply", "-f", "-")
+		c.Stdin, c.Stdout, c.Stderr = bytes.NewReader(grant), os.Stdout, os.Stderr
+		if err := c.Run(); err != nil {
+			return fmt.Errorf("apply the grant: %w", err)
+		}
+	} else {
+		if err := os.WriteFile(out, grant, 0644); err != nil {
+			return err
+		}
+		toolNS, _ := k8s.GitOpsNamespace(gitops)
+		fmt.Printf("You may not create Roles in namespace %s. Give this to the cluster admin: %s\n", toolNS, out)
+		fmt.Println("(kubectl apply -f " + out + "). Until then upgrades wait for the GitOps tool's own poll.")
+	}
+	if gitops == "argocd" {
+		// A fresh install's ConfigMap has no data at all; that reads as unset.
+		data, err := exec.Command("kubectl", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "json").Output()
+		var cm struct {
+			Data map[string]string `json:"data"`
+		}
+		if err == nil {
+			err = json.Unmarshal(data, &cm)
+		}
+		v := strings.TrimSpace(cm.Data[k8s.ArgoSyncTimeoutKey])
+		if advice := k8s.ArgoSyncTimeoutAdvice(v, err == nil); advice != "" {
+			fmt.Println(advice)
+		} else {
+			fmt.Printf("Argo CD sync timeout: %s s\n", v)
+		}
+	}
+	return nil
 }
 
 func init() {
