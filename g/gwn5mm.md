@@ -107,6 +107,7 @@ file:06-founding-row-id-warning-opened.png (104908 bytes, sha256:1892471f)
 file:07-founding-row-id-error-opened.png (127190 bytes, sha256:7ca71fe0)
 file:README.md (1964 bytes, sha256:d484d3ae)
 check 7: 4dab98ec2 (pushed on feat/gwn5mm-hold-dependents): page.tsx's warning branch had no icon at all, only a title tooltip, for every column incl. the missing-region null case; now an amber TriangleAlert popover like errors. e2e tests/e2e/import-data-cell-issue-icon.spec.ts red before fix (Warning for Founding Row Id button not found, tmp/gwn5mm/e2e-icon-red.log), green after (1 passed, e2e-icon-green.log): rows 2-3 open 'Warning propagated from founding row 1', row 5 opens 'Error propagated from row 4'. lint+tsc clean. Shots 05-07 attached.
+Found while testing: tests/e2e/import-data-shows-every-warning.spec.ts (xa7vcn) fails on this slot because its tax_ident 'xa7…' now breaks the tax_ident rule (9 digits, Mod 11), an 07z9tt rule; not from gwn5mm. Also: a job waiting_for_review blocks every other job's processing, so e2e jobs stall while one sits in review.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
