@@ -28,7 +28,7 @@ Seen on the 0wf7wx argo walk 2026-12-04 23:51: './sb install' printed 'Could not
 
 - 0wf7wx
 ## Acceptance
-- [ ] On a Kubernetes site whose app-role password was changed in the database, ./sb install in the statbus-upgrader pod reports the repair and the role's password equals .env.credentials afterwards
+- [x] On a Kubernetes site whose app-role password was changed in the database, ./sb install in the statbus-upgrader pod reports the repair and the role's password equals .env.credentials afterwards
 
 ## Notes
 
@@ -39,3 +39,5 @@ Plan (snail 12-17 22:32): Runtime gains AdminPsql() dbroles.Runner. Server: dbro
 RED 2026-12-17 23:44 on argo, site at 83d96db7 (before the fix), run.sh@ab270737 drifted-role-password: FAIL './sb install did not report repairing authenticator's password'; the pod's install logged 'Could not compare the database role passwords with .env (connecting anyway): ... exec: "docker": executable file not found in $PATH'. Log tmp/k8s-gate/argo-drifted-role-password-83d96db7.log. Selftest 14/14 incl. red fake install-no-sync. Go: TestGitRuntimeAdminPsqlExecsInDBPod, TestSyncRolePasswordsRunsThroughTheRuntime.
 
 Acceptance 1 evidence (tick when 0wf7wx, its blocker, is done): GREEN 2026-12-17 23:49 on flux, site from nothing at ab270737 (the fix, cf4c8d710): run.sh drifted-role-password PASS. ./sb install in the statbus-upgrader pod printed 'The database held older passwords for authenticator; they now match .env.credentials.' right after the db start, authenticator then logs in over TCP with the .env password, site serves, no 'Could not compare' in the upgrader log. RED before it at 83d96db7 on argo (23:44, see note). Log tmp/k8s-gate/flux-drifted-role-password-ab270737.log.
+
+check 1: drifted-role-password PASS on flux 03:50 and argo 04:01 at 7ba3a9f2 (2026-12-18, scripts 0d9b765d, each on a site from nothing): ./sb install in the statbus-upgrader pod reported making authenticator's password equal to .env again. Red before the fix at 83d96db7 on argo (2026-12-17 23:44). Go tests: TestGitRuntimeAdminPsqlExecsInDBPod, TestSyncRolePasswordsRunsThroughTheRuntime. The full server ladder is green at 99fdbf979.
