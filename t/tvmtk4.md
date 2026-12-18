@@ -95,6 +95,7 @@ Correction: the Simple date line change is commit af30aef3d (pushed on feat/tvmt
 Correction: the Simple date line change is commit 0d4d772be (pushed on feat/tvmtk4-failed-job-plain); the previous note's af30aef3d was the parent.
 d9bcc773c: e2e app/tests/e2e/import-upload-date-format.spec.ts asserts Simple shows exactly 'Dates are written year-month-day, like 2010-08-17.' with no date-format list, and Advanced lists the four forms. Red with af30aef3d's component (Received the line plus 'Another form: choose it in Advanced.', statbus_d/tmp/tvmtk4/e2e-date-red.log); green on 0d4d772be (e2e-date-green.log).
 Owner 2026-12-18 (answer to question 2): yes to checks 8 and 9; the pre-analysis date pass breaks the architecture of analysis based on available columns. Check 8 is therefore built as part of the steps that own date columns, each reading its dates with import.parse_date; the job-wide failure is decided after analysis.
+Finding (hibiscus, request 2): the analysis steps already read dates in the job's form, with import.safe_cast_to_date(.., date_format), in analyse_valid_time, analyse_legal_unit, analyse_establishment, analyse_date_consistency and analyse_link_establishment_to_legal_unit, writing row errors in the full and batched passes. vtz970's import.job_dates_fail is a redundant extra pass over the whole file before analysis. Check 8 therefore removes that pass and adds only a job-level decision after analysis, built from the errors the steps collected: any date error fails the job before review.
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
@@ -115,3 +116,4 @@ Owner 2026-12-18 (answer to question 2): yes to checks 8 and 9; the pre-analysis
 - 2026-12-18T13:19 request 2 not delivered to jcode-d: no jcode session named jcode-d on this machine
 - 2026-12-18T13:19 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T13:20 request 2 acknowledged by hibiscus
+- 2026-12-18T13:20 request 2 in progress by hibiscus: hug task note tvmtk4 "Finding (hibiscus, request 2): the analysis steps already read dates in the job's form, with import.safe_cast_to_date(.…"
