@@ -1,0 +1,10 @@
+{
+  "sha": "7ba3a9f2054606ef7e47cde37c1eb4c01dfb69a3",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet test/arc-7ba3a9f2: all scenarios",
+  "run_id": 50214931888,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50214931888",
+  "finished_at": "2026-12-18T03:48:57Z"
+}
