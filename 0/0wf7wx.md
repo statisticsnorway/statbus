@@ -115,6 +115,7 @@ slot b fixes on master: 102182956 (arc harness: V_VERSION* leave the Run-the-arc
 GREEN on master. (a) 102182956: red 50214934894, green 50229667619 (V=20261216182959 below A's newest; needs smoke checkpoint first, smoke 50227760812). (b) ac9ed0e68 + 0dd436c9d: red 50214931888 and 50223034789 (hold line hidden by install.sh display filter), green 50225492720. Journal: statbus_b tmp/journal.md.
 31f9aab62 (seam hardened: absolute path required, stderr warning): Fast Tests 50231852890 success; lxd-fleet scenario 5-install-database-route-interrupted 50233246983 success (hold reached 05:38:21, proxy stopped 05:38:22, PASS).
 check 6: Full ladder at the branch tip 99fdbf979 (master 31f9aab62 merged), FROM v2026.12.1, all success: Images 50232936678, smoke 50233487116, lxd-fleet 50235559549, all arcs 50235562976 (scenarios=all). The two failures at 7ba3a9f2 were master harness defects, fixed on master (102182956; ac9ed0e68, 0dd436c9d, 31f9aab62).
+Question 1 (A or B) withdrawn, not left unanswered: the owner decided on 2026-12-04, recorded in doc/design/k8s-host-pod.md 'How sb talks to the supervisor (owner decision 2026-12-04)': one UpgraderManager interface with systemd and supervisor implementations, A (imitating systemd's commands in the pod) rejected. Check 10 holds on that record. The question was never answered in hug.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
