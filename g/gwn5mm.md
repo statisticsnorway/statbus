@@ -115,6 +115,10 @@ file:01-processing-stopped-message.png (153568 bytes, sha256:12b23294)
 file:02-details-opened.png (162808 bytes, sha256:5bbc539a)
 file:03-row-mark-clicked.png (168092 bytes, sha256:9509d5e7)
 check 7: d4a7a31bd+506d2b3f2 on feat/gwn5mm-hold-dependents (migration 20261217232011 edited in place, unreleased): failure stored once as import_job.error.processing_failed {step,batch_seq,batch_count,first_row_id,last_row_id,imported_rows,message,sqlstate,detail,context}; rows get no copy and stay 'processing'; error_count counts rows in error only; the 6 steps that swallowed errors (activity, contact, establishment, legal_relationship, legal_unit, tags) now re-raise so SQLSTATE and context reach the job. SQL test 476 (trigger fails batch 2 of 3, batch size 2): red on parent (error {process_contact_error}, rows 3-4 'error' with copies, error_count 2), green (step contact, batch 2/3, rows 3-4, imported 2, P0001, rows clean, units 1-2 imported). 473 updated. e2e import-processing-failure-on-the-job: red with UI reverted ([data-processing-failed] not found), green (message, Details with SQLSTATE, rows 3-4 marked, popover). jest ProcessingFailure.test.ts 3/3; lint+tsc clean. Shots shots-3/01-03 + README.
+file:shots-3/01-processing-stopped-message.png (153568 bytes, sha256:12b23294) Processing failure stored once on the job: message, Details, row mark (check 7)
+file:shots-3/02-details-opened.png (162808 bytes, sha256:5bbc539a) Processing failure stored once on the job: message, Details, row mark (check 7)
+file:shots-3/03-row-mark-clicked.png (168092 bytes, sha256:9509d5e7) Processing failure stored once on the job: message, Details, row mark (check 7)
+file:shots-3/README.md (1597 bytes, sha256:8cce4c6e) Processing failure stored once on the job: message, Details, row mark (check 7)
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
