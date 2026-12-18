@@ -65,6 +65,8 @@ Rows that break the import's rule (region with a non-domestic country), checked 
 ## Requests
 - 2026-12-17T17:23 request 1 by jhf (for qtx2xm, 5g93bt, 6xfw8b):
   Maybe you can fix the linting errors on these three tasks. Ask me if there are any clarifications, I'll go to your console.
+  resolved 2026-12-17T20:59 by hibiscus:
+    Lint fixed by hibiscus: Goal one sentence, Purpose and Principle added where missing, 5g93bt's long title shortened (old title and goal moved to Details), 6xfw8b's old goal moved to Details; board upgrade removed the empty group: line from 859 tasks after qdmf0f's two later 'Acceptance criteria' headings were named so hug can read it.
 
 ## Notes
 2026-11-18 13:26 (Rabbit): paused for 50bwaz (reset + factory defaults, owner's detour for the next rc); the owner's open question here comes right after it.
@@ -75,3 +77,4 @@ Rows that break the import's rule (region with a non-domestic country), checked 
 ## History
 - 2026-12-17T17:23 request 1 by jhf (for qtx2xm, 5g93bt, 6xfw8b)
 - 2026-12-17T17:23 request 1 not delivered to rabbit: rabbit's jcode session session_rabbit_1789590936166_e926c620c330d5e5 is closed
+- 2026-12-17T20:59 resolved request 1 by hibiscus
