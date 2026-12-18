@@ -76,3 +76,4 @@ file:shots/README.md (1919 bytes, sha256:4e902a07) Review set: 01-04, 06 screens
 - 2026-12-18T07:38 doing/review -> doing/asked (ask); was review_by: rabbit; review_since: 2026-12-17T18:33
 - 2026-12-18T07:48 request 1 by jhf
 - 2026-12-18T07:48 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T07:48 request 1 acknowledged by hibiscus
