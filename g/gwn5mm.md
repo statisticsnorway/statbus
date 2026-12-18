@@ -10,15 +10,10 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "asked"
+stage: "active"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_what: "Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved)."
-asked_for: "jhf"
-asked_since: "2026-12-18T07:38"
-asked_by: "hibiscus"
-asked_show: "shots/README.md"
 ---
 
 ## Goal
@@ -55,6 +50,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
   Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved).
+  answered 2026-12-18T18:23 by jhf:
+    The "Not in your file" is a presumption, no claim supports this, a statbus error does not necessitate the absence of other errors. Drop that wording. I wonder if we know if there are sensitive data in the Details - if there can be, we'll say nothing of it, people will need to review themselves.
 - 2026-12-18T08:05 question 2 by hibiscus to jhf:
   Proposed job message for a processing failure (check 6): 'Processing stopped at the contact step in batch 1 (rows 1-68). Nothing was imported. This is a fault in StatBus, not in your file: please report it with this job.' The technical text sits behind it for copying. The batch's rows show a red mark linking to that message, with no copy of it. Agree, or what to change?
   answered 2026-12-18T09:28 by jhf:
@@ -177,3 +174,6 @@ Request 4 done: 5a1087a5d, the processing-failure message ends 'please report it
 - 2026-12-18T10:27 request 5 acknowledged by hibiscus
 - 2026-12-18T10:27 request 5 in progress by hibiscus: hug task set gwn5mm
 - 2026-12-18T10:27 resolved request 5 by hibiscus
+- 2026-12-18T18:23 answered asked (question 1), by jhf, for hibiscus (doing/asked -> doing/active):
+  > Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved).
+  The "Not in your file" is a presumption, no claim supports this, a statbus error does not necessitate the absence of other errors. Drop that wording. I wonder if we know if there are sensitive data in the Details - if there can be, we'll say nothing of it, people will need to review themselves.
