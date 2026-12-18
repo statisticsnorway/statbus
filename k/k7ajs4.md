@@ -49,6 +49,8 @@ Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 ## Requests
 - 2026-12-18T08:06 request 1 by jhf:
   So this is sensible. I presume this is tested in our source code and will become part of our gating. But I don't understand this. Dev and debo are clean you can check Norway's list read-only for sure, but we don't I'm pretty sure this error has not happened anywhere, right? It could only happen in dev as we were developing. So this is tested and finished and reviewed and ready to merge, right?
+  resolved 2026-12-18T08:07 by hibiscus:
+    Yes: merged to master with CI green, and gated by the server arc rollback-target-migration-below-source in every release ladder (red before, green after; full ladder green). Never seen in the wild: dev and demo have no rollback in their history and clean migration lists. Strict stays. Norway could not be checked: my ssh key is refused for statbus_no@niue. Ticket closed again.
 
 ## Notes
 
@@ -86,3 +88,4 @@ Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (6681
 - 2026-12-18T08:06 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T08:06 request 1 acknowledged by hibiscus
 - 2026-12-18T08:07 request 1 in progress by hibiscus: hug task note k7ajs4 "Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (66814f83a fix, 4e21f1cce, a809c0aa3 + unit …"
+- 2026-12-18T08:07 resolved request 1 by hibiscus
