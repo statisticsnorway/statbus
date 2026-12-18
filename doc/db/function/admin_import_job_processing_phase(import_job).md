@@ -11,6 +11,7 @@ DECLARE
     error_context TEXT;
     error_detail TEXT;
     error_state TEXT;
+    v_failure JSONB;
     v_holistic_step RECORD;
     v_proc_to_call REGPROC;
     v_targets JSONB;
@@ -50,32 +51,31 @@ BEGIN
                                   error_context = PG_EXCEPTION_CONTEXT,
                                   error_detail = PG_EXCEPTION_DETAIL,
                                   error_state = RETURNED_SQLSTATE;
-            RAISE WARNING '[Job %] Error processing batch %: %. Context: %. Rolled back the batch; marking its rows as error and failing job.',
+            RAISE WARNING '[Job %] Error processing batch %: %. Context: %. Rolled back the batch; failing the job.',
                 job.id, v_current_batch, error_message, error_context;
 
-            -- The batch's rows that were to be imported say why; rows already in error keep their own.
+            -- Stored once, on the job (import_job.error.processing_failed): the step, the batch and its
+            -- rows, what the batches before it imported, and what the database said. The rows get no copy;
+            -- rolled back, the batch's rows are 'processing' again with their own errors and warnings.
+            v_failure := CASE WHEN error_state = 'SB001' THEN error_detail::jsonb
+                              ELSE jsonb_build_object('step', NULL, 'message', error_message, 'sqlstate', error_state,
+                                                      'detail', NULLIF(error_detail, ''), 'context', error_context)
+                         END;
             EXECUTE format($$
-                UPDATE public.%1$I
-                SET state = 'error', errors = COALESCE(errors, '{}'::jsonb) || %2$L
-                WHERE batch_seq = %3$L AND action = 'use'
-            $$, job.data_table_name,
-                CASE WHEN error_state = 'SB001' THEN error_detail::jsonb
-                     ELSE jsonb_build_object('process_batch_error', error_message, 'context', error_context)
-                END,
-                v_current_batch);
-
-            -- The job counts the rows in error, those of the failed batch included, as analysis counts
-            -- them (import_job.error_count).
-            EXECUTE format($$
-                UPDATE public.import_job AS j
-                   SET error_count = (SELECT count(*) FROM public.%1$I AS dt WHERE dt.state = 'error')
-                 WHERE j.id = %2$L
-            $$, job.data_table_name /* %1$I */, job.id /* %2$L */);
+                SELECT %2$L::jsonb || jsonb_build_object(
+                           'batch_seq', %3$L::integer,
+                           'batch_count', %4$L::integer,
+                           'first_row_id', min(dt.row_id),
+                           'last_row_id', max(dt.row_id),
+                           'imported_rows', (SELECT j.imported_rows FROM public.import_job AS j WHERE j.id = %5$L))
+                  FROM public.%1$I AS dt
+                 WHERE dt.batch_seq = %3$L AND dt.state = 'processing'
+            $$, job.data_table_name /* %1$I */, v_failure /* %2$L */, v_current_batch /* %3$L */,
+                v_max_batch /* %4$L */, job.id /* %5$L */)
+            INTO v_failure;
 
             UPDATE public.import_job
-            SET error = CASE WHEN error_state = 'SB001' THEN error_detail
-                             ELSE jsonb_build_object('error_in_processing_batch', error_message, 'context', error_context)::TEXT
-                        END,
+            SET error = jsonb_build_object('processing_failed', v_failure)::TEXT,
                 state = 'failed'
             WHERE id = job.id;
 

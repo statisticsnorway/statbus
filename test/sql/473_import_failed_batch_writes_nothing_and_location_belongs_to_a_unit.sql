@@ -1,5 +1,6 @@
 -- gwn5mm: a batch whose step fails writes nothing: the enterprises, legal units and locations of its
--- earlier steps are rolled back, the job fails with the step's error and the rows say it. A location
+-- earlier steps are rolled back, and the job fails with the step's error, stored once on the job
+-- (import_job.error.processing_failed; the rows keep their state, see 476). A location
 -- belongs to one unit. admin.delete_unitless_locations_and_enterprises removes what failed jobs left
 -- behind before, and leaves valid units alone.
 \i test/setup.sql
@@ -42,8 +43,14 @@ BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 CALL test_473_new_job('import_473_fails', '94730000');
 COMMIT;
+-- The job's warnings print the failure's context, which names table oids; the queries below show it.
+SET client_min_messages TO error;
 CALL worker.process_tasks(p_queue => 'import');
-SELECT state, error, imported_rows, error_count
+RESET client_min_messages;
+-- Stored once on the job (import_job.error.processing_failed); the rows keep their state, no copy.
+SELECT state, error::jsonb -> 'processing_failed' ->> 'step' AS failed_step
+     , error::jsonb -> 'processing_failed' ->> 'message' AS failed_message
+     , imported_rows, error_count
      , (SELECT count(*) FROM public.import_473_fails_data WHERE state = 'error') AS rows_in_error
   FROM public.import_job WHERE slug = 'import_473_fails';
 SELECT row_id, state, action, errors FROM public.import_473_fails_data ORDER BY row_id;

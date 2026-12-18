@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import { copyToClipboard } from "@/lib/copy-to-clipboard";
 import { ChevronDown, ChevronRight, Copy, Check } from "lucide-react";
+import {
+  ProcessingFailureDisplay,
+  parseProcessingFailure,
+} from "@/components/import/ProcessingFailure";
 
 interface ErrorDisplayProps {
   errors: Record<string, string> | null | undefined;
@@ -216,6 +220,8 @@ export function ErrorDisplay({
  */
 interface JobErrorDisplayProps {
   error: string | null | undefined;
+  /** The job's row count, for a processing failure's rows not imported. */
+  totalRows?: number | null;
   className?: string;
 }
 
@@ -284,12 +290,28 @@ function formatContextAsCallStack(context: string): string[] {
  * Displays a job-level error in a readable format.
  * Used in the job error dialog.
  */
-export function JobErrorDisplay({ error, className }: JobErrorDisplayProps) {
+export function JobErrorDisplay({
+  error,
+  totalRows,
+  className,
+}: JobErrorDisplayProps) {
   const [showContext, setShowContext] = useState(false);
   const [copied, setCopied] = useState(false);
 
   if (!error) {
     return null;
+  }
+  // A processing failure has its own plain message and details (import_job.error.processing_failed).
+  const failure = parseProcessingFailure(error);
+  if (failure) {
+    return (
+      <ProcessingFailureDisplay
+        failure={failure}
+        error={error}
+        totalRows={totalRows}
+        className={className}
+      />
+    );
   }
 
   const { mainError, context, additionalFields } = parseJobError(error);

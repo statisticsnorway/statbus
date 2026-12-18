@@ -222,22 +222,10 @@ BEGIN
     EXCEPTION WHEN OTHERS THEN
         GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
         RAISE WARNING '[Job %] process_legal_unit: Unhandled error during batch operation: %', p_job_id, replace(error_message, '%', '%%');
-        -- Attempt to mark individual data rows as error (best effort)
-        BEGIN
-            v_sql := format($$UPDATE public.%1$I dt SET state = %2$L, errors = errors || jsonb_build_object('unhandled_error_process_lu', %3$L) WHERE dt.batch_seq = $1 AND dt.state != 'error'$$, -- LCP not changed here
-                           v_data_table_name /* %1$I */, 'error'::public.import_data_state /* %2$L */, error_message /* %3$L */);
-            RAISE DEBUG '[Job %] process_legal_unit: Marking rows as error in exception handler with SQL: %', p_job_id, v_sql;
-            EXECUTE v_sql USING p_batch_seq;
-        EXCEPTION WHEN OTHERS THEN
-            RAISE WARNING '[Job %] process_legal_unit: Failed to mark individual data rows as error after unhandled exception: %', p_job_id, SQLERRM;
-        END;
-        -- Mark the job as failed
-        UPDATE public.import_job
-        SET error = jsonb_build_object('process_legal_unit_unhandled_error', error_message)::TEXT,
-            state = 'failed'
-        WHERE id = p_job_id;
-        RAISE DEBUG '[Job %] process_legal_unit: Marked job as failed due to unhandled error: %', p_job_id, error_message;
-        -- Don't re-raise - job is marked as failed
+        -- The batch is one subtransaction (admin.import_job_process_batch): re-raised, the error
+        -- rolls back every write of the batch and is stored once on the job, with its SQLSTATE and
+        -- context, as import_job.error.processing_failed (gwn5mm). Rows get no copy of it.
+        RAISE;
     END;
 
     -- The framework now handles advancing priority for all rows, including 'skip'. No update needed here.

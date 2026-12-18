@@ -61,6 +61,10 @@ import {
   issueValueText,
 } from "@/components/import/ErrorDisplay";
 import {
+  parseProcessingFailure,
+  processingFailureMessage,
+} from "@/components/import/ProcessingFailure";
+import {
   APPROVED_ROWS,
   approveJob,
   approveLabel,
@@ -281,6 +285,12 @@ export default function ImportJobDataPage() {
   const notReadyMessage = dataNotReadyMessage(job?.state);
   // Job-level warnings keyed by data column (import_job.warning); see the
   // column header rendering below.
+  // A processing failure is stored once on the job (import_job.error.processing_failed); the rows
+  // of its batch are marked from it, not from a copy on each row.
+  const processingFailure = React.useMemo(
+    () => parseProcessingFailure(job?.error),
+    [job?.error]
+  );
   const jobColumnWarnings = React.useMemo<Record<string, string>>(
     () => (job?.warning as Record<string, string> | null) ?? {},
     [job?.warning]
@@ -733,6 +743,35 @@ export default function ImportJobDataPage() {
       const columnCell = ({ row }: { row: Row<ImportJobDataRow> }) => {
         const content = cellContent(row);
         if (baseKey === "warnings" || baseKey === "errors") return content;
+        // The rows of the batch processing stopped in: their Row Id opens the job's message.
+        if (
+          baseKey === "row_id" &&
+          processingFailure &&
+          row.original.batch_seq === processingFailure.batch_seq
+        ) {
+          return (
+            <div
+              data-row-processing-failed
+              className="-mx-1 flex min-h-5 items-center gap-1 rounded border border-red-300 bg-red-50 px-1"
+            >
+              <div className="min-w-0">{content}</div>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="rounded p-0.5 text-red-600 hover:bg-red-100"
+                    aria-label="Processing stopped in this row's batch"
+                  >
+                    <TriangleAlert className="h-4 w-4 shrink-0" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-96 border-red-300 bg-red-50 text-sm text-red-800">
+                  {processingFailureMessage(processingFailure, job?.total_rows)}
+                </PopoverContent>
+              </Popover>
+            </div>
+          );
+        }
         // A row's errors are keyed the same way (import_analyse_date_consistency writes
         // birth_date_raw, death_date_raw, valid_from_raw, valid_to_raw): the cell they are
         // about shows a triangle that opens the message.
@@ -880,7 +919,14 @@ export default function ImportJobDataPage() {
     });
 
     return finalColumns;
-  }, [tableData?.data, externalIdentTypes, jobColumnWarnings, hiddenColumns]);
+  }, [
+    tableData?.data,
+    externalIdentTypes,
+    jobColumnWarnings,
+    hiddenColumns,
+    processingFailure,
+    job?.total_rows,
+  ]);
 
   const table = useReactTable({
     data: tableData?.data ?? [],
@@ -1252,9 +1298,10 @@ export default function ImportJobDataPage() {
       )}
 
       {job?.state === "failed" && job.error && (
-        // A failed job imported nothing; its error says why, such as dates not in the job's form (vtz970).
+        // A failed job says why: dates not in the job's form (vtz970) fail it before anything is imported; a
+        // processing failure (import_job.error.processing_failed) keeps the batches before it imported.
         <div className="rounded border border-red-200 bg-red-50 p-3" data-import-job-failed>
-          <JobErrorDisplay error={job.error} />
+          <JobErrorDisplay error={job.error} totalRows={job.total_rows} />
         </div>
       )}
 

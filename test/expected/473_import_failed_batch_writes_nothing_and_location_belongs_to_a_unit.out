@@ -1,6 +1,7 @@
 NOTICE:  identifier "pg_regress/473_import_failed_batch_writes_nothing_and_location_belongs_to_a_unit" will be truncated to "pg_regress/473_import_failed_batch_writes_nothing_and_location_"
 -- gwn5mm: a batch whose step fails writes nothing: the enterprises, legal units and locations of its
--- earlier steps are rolled back, the job fails with the step's error and the rows say it. A location
+-- earlier steps are rolled back, and the job fails with the step's error, stored once on the job
+-- (import_job.error.processing_failed; the rows keep their state, see 476). A location
 -- belongs to one unit. admin.delete_unitless_locations_and_enterprises removes what failed jobs left
 -- behind before, and leaves valid units alone.
 \i test/setup.sql
@@ -43,31 +44,27 @@ BEGIN;
 CALL test.set_user_from_email('test.admin@statbus.org');
 CALL test_473_new_job('import_473_fails', '94730000');
 COMMIT;
+-- The job's warnings print the failure's context, which names table oids; the queries below show it.
+SET client_min_messages TO error;
 CALL worker.process_tasks(p_queue => 'import');
-WARNING:  [Job 1] process_contact: Error during temporal_merge: Test 473 refuses contacts. SQLSTATE: P0001
-WARNING:  [Job 1] Error processing batch 1: Step contact failed the batch: {"process_contact_error": "Test 473 refuses contacts"}. Context: PL/pgSQL function admin.import_job_process_batch(import_job,integer) line 52 at RAISE
-SQL statement "CALL admin.import_job_process_batch(job, v_current_batch)"
-PL/pgSQL function admin.import_job_processing_phase(import_job) line 25 at CALL
-PL/pgSQL function admin.import_job_process(integer,jsonb) line 246 at assignment
-SQL statement "CALL admin.import_job_process(job_id, p_info)"
-PL/pgSQL function admin.import_job_process(jsonb,jsonb) line 6 at CALL
-SQL statement "CALL admin.import_job_process($1, $2)"
-PL/pgSQL function worker.process_tasks(integer,integer,text,bigint,worker.process_mode) line 231 at EXECUTE. Rolled back the batch; marking its rows as error and failing job.
-WARNING:  [Job 1] Error detected during processing phase: {"process_contact_error": "Test 473 refuses contacts"}. Job already transitioned to finished.
-SELECT state, error, imported_rows, error_count
+RESET client_min_messages;
+-- Stored once on the job (import_job.error.processing_failed); the rows keep their state, no copy.
+SELECT state, error::jsonb -> 'processing_failed' ->> 'step' AS failed_step
+     , error::jsonb -> 'processing_failed' ->> 'message' AS failed_message
+     , imported_rows, error_count
      , (SELECT count(*) FROM public.import_473_fails_data WHERE state = 'error') AS rows_in_error
   FROM public.import_job WHERE slug = 'import_473_fails';
- state  |                         error                          | imported_rows | error_count | rows_in_error 
---------+--------------------------------------------------------+---------------+-------------+---------------
- failed | {"process_contact_error": "Test 473 refuses contacts"} |             0 |           3 |             3
+ state  | failed_step |      failed_message       | imported_rows | error_count | rows_in_error 
+--------+-------------+---------------------------+---------------+-------------+---------------
+ failed | contact     | Test 473 refuses contacts |             0 |           0 |             0
 (1 row)
 
 SELECT row_id, state, action, errors FROM public.import_473_fails_data ORDER BY row_id;
- row_id | state | action |                         errors                         
---------+-------+--------+--------------------------------------------------------
-      1 | error | use    | {"process_contact_error": "Test 473 refuses contacts"}
-      2 | error | use    | {"process_contact_error": "Test 473 refuses contacts"}
-      3 | error | use    | {"process_contact_error": "Test 473 refuses contacts"}
+ row_id |   state    | action | errors 
+--------+------------+--------+--------
+      1 | processing | use    | {}
+      2 | processing | use    | {}
+      3 | processing | use    | {}
 (3 rows)
 
 SELECT (SELECT count(*) FROM public.enterprise) AS enterprises
