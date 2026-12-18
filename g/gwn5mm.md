@@ -140,6 +140,7 @@ Request 4 done: 5a1087a5d, the processing-failure message ends 'please report it
 Owner 2026-12-18 (answer to question 1): drop 'not in your file' (a StatBus fault does not exclude other errors in the file). The Details can hold the file's own values (PostgreSQL error details quote the failing row), so the page says nothing about sensitivity; people review the details themselves. Approval to merge is asked again after this change.
 file:shots-3/01-processing-stopped-message.png (151610 bytes, sha256:05784439) replaces sha256:8714bbb1 1440x1000 at 1d890351c: message ends 'This is a fault in StatBus: please report it with the details below.'
 file:shots-3/02-details-opened.png (161453 bytes, sha256:3dd068c7) replaces sha256:1c2e6eed 1440x1000 at 1d890351c: Details opened, no sensitivity claim
+1d890351c (feat/gwn5mm-hold-dependents, pushed, not merged): failure message drops 'not in your file'; code comments state details are shown as the database gave them and may hold the file's own values; no page/copy text claims they are safe. jest red 2 failed/green 3 passed; e2e red/green (tmp/gwn5mm/{jest,e2e}-fault-{red,green}.log).
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
