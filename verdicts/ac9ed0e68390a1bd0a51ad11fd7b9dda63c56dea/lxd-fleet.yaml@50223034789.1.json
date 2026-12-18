@@ -1,0 +1,10 @@
+{
+  "sha": "ac9ed0e68390a1bd0a51ad11fd7b9dda63c56dea",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet master: scenarios 5-install-database-route-interrupted",
+  "run_id": 50223034789,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50223034789",
+  "finished_at": "2026-12-18T04:27:33Z"
+}
