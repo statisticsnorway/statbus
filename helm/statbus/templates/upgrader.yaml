@@ -13,9 +13,11 @@
 # anchors the volumes' node, and the db follows it there (db.yaml
 # affinity), reading the version's server files from the checkout.
 #
-# Its image is the frame's version (upgrader.version), not the site's
-# commit, so an upgrade's commits leave the pod that performs them in
-# place. Strategy Recreate: two upgrader pods never run at once.
+# Its image is its version's statbus-upgrader by digest (upgraderDigest),
+# which the upgrade moves as its last step, once the new version serves:
+# the upgrade's own commits leave the pod that performs them in place, and
+# a release whose frame did not change keeps its digest and the pod.
+# Strategy Recreate: two upgrader pods never run at once.
 {{- with include "statbus.upgrader" . | fromYaml }}
 apiVersion: apps/v1
 kind: Deployment

@@ -43,7 +43,7 @@ earlier version in place, as a server cannot), with fixtures from
 `test/k8s/gate-fixtures.sh <from>`:
 
 ```sh
-test/k8s/gates.sh <flux|argo> FROM HAPPY FAILING NOIMG UNSIGNED RUNSHA
+test/k8s/gates.sh <flux|argo> FROM HAPPY FRAME FAILING NOIMG UNSIGNED RUNSHA
 ```
 
 Before paying for a box, `test/k8s/selftest.sh` runs every scenario of
@@ -70,7 +70,7 @@ for the scripts and the `sb` they run.
 
 | Scenario | Die / break HERE | Must end THERE |
 |---|---|---|
-| `happy-upgrade` | nothing | runs `<to>`, data kept, maintenance off, serving |
+| `happy-upgrade` | nothing | runs `<to>`, data kept, maintenance off, serving; the upgrader pod runs `<to>`'s `statbus-upgrader` by digest: the same pod when `<from>`'s frame has that digest (`HAPPY`), a new one when it differs (`FRAME`, 0edbym) |
 | `missing-images` | `<to>` has no images | held: row scheduled with images `building`; still `<from>`, maintenance never on, data unchanged |
 | `unsigned-target` | no trusted signer signed `<to>` | refused for its signature; still `<from>`, maintenance never on, data unchanged |
 | `killed-after-commit` | the upgrader pod is deleted right after the upgrader put `<to>`'s `./sb` in the checkout (fault point `pod-deleted-after-binary-swap`), a server's commit point | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |

@@ -6,6 +6,11 @@
 # site values file naming only what it changes renders on Argo CD and Flux.
 
 commitShort: ""                 # required: the StatBus version (image tag)
+# required: the statbus-upgrader image of that version by digest
+# (sha256:<hex>), written by sb k8s seal and by the upgrade's last step.
+# The frame changes only with a release, so an unchanged frame keeps its
+# digest and its pod (cli/Dockerfile.upgrader).
+upgraderDigest: ""
 postgrestImage: ""              # required: written by sb k8s seal from docker-compose.rest.yml
 dockerHubRegistry: ""           # optional mirror for docker.io images (PostgREST), e.g. harbor.example.org/dockerhub
 registry: ghcr.io/statisticsnorway
@@ -56,9 +61,6 @@ running: {db: true, rest: true, app: true, worker: true, proxy: true}
 # installed and upgraded, as on a server's host. Needs Secret
 # statbus-site-deploy-key (identity, known_hosts).
 upgrader:
-  # The statbus-upgrader image's own version (cli/Dockerfile.upgrader
-  # STATBUS_UPGRADER_VERSION): the frame, not the StatBus version.
-  version: "1"
   homeStorage: 5Gi              # the upgrader's home: the checkout and its sb
   statbusRepository: https://github.com/statisticsnorway/statbus.git
   repo: ""                      # site repository URL the upgrader pushes to (ssh://...)

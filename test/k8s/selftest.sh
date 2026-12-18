@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -145,6 +145,15 @@ sim() {
     touch "$S/serving" "$S/dumps"
     log "Scheduled backup written"
     rm -f "$S/maint" "$S/marker"; row "$v" completed
+    # The last finishing step names <to>'s frame; a changed digest replaces
+    # the upgrader pod (FAKE_FAULT=frame-stale: it stays on the old frame,
+    # frame-restart: an unchanged one is replaced anyway).
+    want=$(cat "$S/frame-of/$v")
+    if [ "$want" != "$(cat "$S/frame")" ]; then
+        [ "${FAKE_FAULT:-}" = frame-stale ] || { echo "$want" > "$S/frame"; next_pod; log "Supervisor started; starting the upgrader's unit"; }
+    elif [ "${FAKE_FAULT:-}" = frame-restart ]; then
+        next_pod; log "Supervisor started; starting the upgrader's unit"
+    fi
     echo done > "$S/step"
 }
 [ "${1:-}" = __sim ] && { sim "$2"; exit 0; }
@@ -173,6 +182,7 @@ case "$a" in
 # A get that finds nothing prints nothing and exits 0, as kubectl's does.
 "get cm statbus-maintenance "*) [ ! -e "$S/maint" ] || echo active ;;
 "get deploy "*readyReplicas*) [ ! -e "$S/serving" ] || echo 1 ;;
+"get pods -l app.kubernetes.io/component=upgrader -o jsonpath="*) [ -e "$S/pods/$(pod).deleted" ] || echo "$(pod)-uid ghcr.io/statisticsnorway/statbus-upgrader@$(cat "$S/frame") true" ;;
 "get pods -l app.kubernetes.io/component=upgrader "*) [ -e "$S/pods/$(pod).deleted" ] || echo "pod/$(pod)" ;;
 "get pods -l app.kubernetes.io/component in (app,worker) "*) [ ! -e "$S/serving" ] || printf 'pod/app-1\npod/worker-1\n' ;;
 "rollout status deploy/statbus-upgrader "*)
@@ -295,7 +305,15 @@ cat > "$base/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
 if [ -e "$FAKE_STATE/serving" ] && [ ! -e "$FAKE_STATE/maint" ]; then printf 200; else printf 503; fi
 FAKE
-chmod +x "$base/bin/kubectl" "$base/bin/curl"
+# The fake docker: buildx imagetools inspect <registry>/statbus-upgrader:<v>
+# prints the manifest of version v's frame, frame-of/<v>.
+cat > "$base/bin/docker" <<'FAKE'
+#!/usr/bin/env bash
+ref=$4; v=${ref##*:}
+[ "$1 $2 $3" = "buildx imagetools inspect" ] && [ -e "$FAKE_STATE/frame-of/$v" ] || { echo "fake docker: unknown: $*" >&2; exit 1; }
+echo "{\"mediaType\":\"application/vnd.oci.image.index.v1+json\",\"digest\":\"$(cat "$FAKE_STATE/frame-of/$v")\"}"
+FAKE
+chmod +x "$base/bin/kubectl" "$base/bin/curl" "$base/bin/docker"
 mkdir -p "$base/site"
 printf 'SITE_DOMAIN=selftest.statbus.test\nPOSTGRES_APP_DB=statbus_selftest\nPOSTGRES_AUTHENTICATOR_PASSWORD=selftest-auth\n' > "$base/site/.env"
 
@@ -319,6 +337,9 @@ want_failure() {
     settings-stale) echo "the app runs without the setting" ;;
     bundle-no-logs) echo "the support bundle in the upgrader pod lacks the db's log lines" ;;
     bundle-no-journal) echo "the support bundle in the upgrader pod lacks the upgrader's journal" ;;
+    frame-stale) echo "the upgrader pod runs 'statbus-upgrader-1-uid sha256:aaaa" ;;
+    frame-restart) echo "the frame kept its digest sha256:aaaa" ;;
+    frame-same) echo "" ;;
     settings-kept) echo "the services' settings after the rollback differ from before the upgrade in: db K8S_GATE_SETTING" ;;
     api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
@@ -342,6 +363,13 @@ for case_ in $scenarios; do
     : > "$FAKE_STATE/probe"
     printf 'app PUBLIC_STATBUS_COMMIT_SHORT=%s\ndb POSTGRES_ADMIN_USER=postgres\n' "$from" > "$FAKE_STATE/settings"
     echo selftest-auth > "$FAKE_STATE/authpw"
+    # The frames: <to>'s differs from <from>'s, except under frame-same and
+    # frame-restart.
+    mkdir -p "$FAKE_STATE/frame-of"
+    printf 'sha256:%064d\n' 0 | tr 0 a > "$FAKE_STATE/frame-of/$from"
+    case $fault in frame-same|frame-restart) cp "$FAKE_STATE/frame-of/$from" "$FAKE_STATE/frame-of/$to" ;;
+    *) printf 'sha256:%064d\n' 0 | tr 0 b > "$FAKE_STATE/frame-of/$to" ;; esac
+    cp "$FAKE_STATE/frame-of/$from" "$FAKE_STATE/frame"
     # An earlier scenario's lines in the same pod's log.
     old=2000-01-01T00:00:00Z
     for l in "  Replacing ./sb with the $to binary (./sb.old kept for rollback) ... ok" \

@@ -135,6 +135,14 @@ type Runtime interface {
 	// the platform lists them and each one's recent output, titled as an
 	// operator would ask for them there.
 	ServiceSections(ctx context.Context) []BundleSection
+
+	// SettleUpgrader moves the upgrader's own host to the version the
+	// checkout now runs, as the last action of a completed upgrade: on
+	// Kubernetes the site's values name that version's statbus-upgrader by
+	// digest, so a release whose frame changed replaces the upgrader pod
+	// once, and one whose frame did not leaves it. A server's host is the
+	// machine, and its unit file is the install fixup's: nothing moves.
+	SettleUpgrader(ctx context.Context) error
 }
 
 // ObserveQuery selects what Observe reads.

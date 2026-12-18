@@ -300,6 +300,42 @@ func SetRunning(repo, service string, on bool) error {
 	return os.WriteFile(path, []byte(strings.Join(rest, "\n")+"\n"), 0644)
 }
 
+// upgraderDigestKey is the values-site.yaml key naming the statbus-upgrader
+// image the upgrader pod runs, by digest (chart statbus.upgraderImage).
+const upgraderDigestKey = "upgraderDigest"
+
+// UpgraderImage is the statbus-upgrader image of version in registry: the
+// frame of the upgrader pod that version runs in (cli/Dockerfile.upgrader).
+func UpgraderImage(registry, version string) string {
+	return registry + "/statbus-upgrader:" + version
+}
+
+// UpgraderDigest reads the digest of the statbus-upgrader image the site's
+// upgrader pod runs from values-site.yaml ("" when it names none).
+func UpgraderDigest(repo string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))
+	if err != nil {
+		return "", err
+	}
+	for _, l := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(l, upgraderDigestKey+":"); ok {
+			return strings.Trim(strings.TrimSpace(v), `"'`), nil
+		}
+	}
+	return "", nil
+}
+
+// SetUpgraderDigest writes the statbus-upgrader image the site's upgrader
+// pod runs, by digest, into values-site.yaml.
+func SetUpgraderDigest(repo, digest string) error {
+	return SetValue(repo, upgraderDigestKey, digest)
+}
+
+// ReleaseRegistry is where StatBus releases publish their images. A site's
+// own registry (chart value registry) mirrors it and keeps their digests,
+// so a digest resolved here names the same image there.
+const ReleaseRegistry = "ghcr.io/statisticsnorway"
+
 // CommitShort reads the version from values-site.yaml.
 func CommitShort(repo string) (string, error) {
 	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))

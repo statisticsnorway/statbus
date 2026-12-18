@@ -2,6 +2,8 @@
 # Throwaway gate fixtures for test/k8s/gates.sh, all on base commit $1, pushed
 # to test/c1b7dx-* refs (deleted after the run) with their Images runs started:
 #   happy    adds a setting (happy-upgrade, killed-after-commit)
+#   frame    as happy, and its statbus-upgrader frame differs (a label), so
+#            happy-upgrade sees the upgrader pod move to it (0edbym)
 #   failing  adds a setting and a migration that changes data on a gate site
 #            and then fails (failed-migration, killed-during-rollback)
 #   big      as failing, and it also rewrites public.k8s_gate_pad when present,
@@ -9,7 +11,7 @@
 #   noimg    empty commit with no Images run (missing-images; the upgrader marks
 #            its row failed 20 min after discovery, so make it just before the run)
 #   unsigned empty unsigned commit (unsigned-target)
-# Prints the five SHAs.
+# Prints the six SHAs.
 #
 #   test/k8s/gate-fixtures.sh <base-commit>
 {
@@ -39,9 +41,13 @@ add_setting() {
     done
     git add cli/internal/config/config.go docker-compose.app.yml postgres/docker-compose.yml
 }
-fixture() { # message [plain|pad] [git commit flags] [setting]
+fixture() { # message [plain|pad] [git commit flags] [setting|frame]
     git checkout -q --detach $base
-    if [ -n "${2:-}" ] || [ "${4:-}" = setting ]; then add_setting; fi
+    if [ -n "${2:-}" ] || [ -n "${4:-}" ]; then add_setting; fi
+    if [ "${4:-}" = frame ]; then
+        printf '\n# THROWAWAY gate fixture (0edbym): a frame of its own.\nLABEL org.statbus.k8s-gate="frame fixture"\n' >> cli/Dockerfile.upgrader
+        git add cli/Dockerfile.upgrader
+    fi
     if [ -n "${2:-}" ]; then
         { cat <<'EOF'
 -- THROWAWAY gate fixture (c1b7dx), on a test/c1b7dx-* ref deleted after the
@@ -81,14 +87,15 @@ EOF
     git rev-parse HEAD
 }
 H=$(fixture "THROWAWAY gate fixture: happy-upgrade target, adds a setting (c1b7dx, ref deleted after the run)" "" "" setting)
+R=$(fixture "THROWAWAY gate fixture: happy-upgrade target with a frame of its own (0edbym, ref deleted after the run)" "" "" frame)
 F=$(fixture "THROWAWAY gate fixture: failing migration (c1b7dx, ref deleted after the run)" plain)
 B=$(fixture "THROWAWAY gate fixture: failing migration rewriting the pad, for a mid-rsync kill (c1b7dx, ref deleted after the run)" pad)
 N=$(fixture "THROWAWAY gate fixture: no images (c1b7dx, ref deleted after the run)")
 U=$(fixture "THROWAWAY gate fixture: unsigned target (c1b7dx, ref deleted after the run)" "" "-c commit.gpgsign=false")
-git push -q -f origin $H:refs/heads/test/c1b7dx-happy $F:refs/heads/test/c1b7dx-failing-migration $B:refs/heads/test/c1b7dx-failing-big \
+git push -q -f origin $H:refs/heads/test/c1b7dx-happy $R:refs/heads/test/c1b7dx-frame $F:refs/heads/test/c1b7dx-failing-migration $B:refs/heads/test/c1b7dx-failing-big \
     $N:refs/heads/test/c1b7dx-no-images $U:refs/heads/test/c1b7dx-unsigned 2>&1 | grep -v '^remote' || true
-for r in test/c1b7dx-happy test/c1b7dx-failing-migration test/c1b7dx-failing-big test/c1b7dx-unsigned; do gh workflow run images.yaml --ref $r; done
-git -C "$root" fetch -q origin test/c1b7dx-happy test/c1b7dx-failing-migration test/c1b7dx-failing-big test/c1b7dx-no-images test/c1b7dx-unsigned
-echo "happy=$H failing=$F big=$B noimages=$N unsigned=$U"
+for r in test/c1b7dx-happy test/c1b7dx-frame test/c1b7dx-failing-migration test/c1b7dx-failing-big test/c1b7dx-unsigned; do gh workflow run images.yaml --ref $r; done
+git -C "$root" fetch -q origin test/c1b7dx-happy test/c1b7dx-frame test/c1b7dx-failing-migration test/c1b7dx-failing-big test/c1b7dx-no-images test/c1b7dx-unsigned
+echo "happy=$H frame=$R failing=$F big=$B noimages=$N unsigned=$U"
 exit
 }

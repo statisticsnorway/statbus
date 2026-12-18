@@ -492,6 +492,57 @@ func TestGitRuntimeServiceSectionsReadTheSupervisorJournal(t *testing.T) {
 	}
 }
 
+// The upgrade's last action moves the upgrader pod to its version's
+// statbus-upgrader image, by digest, in one commit; a version whose frame
+// did not change has the same digest, so no commit and the pod stays; a
+// version without a published frame fails, the site unchanged (0edbym).
+func TestGitRuntimeSettleUpgraderNamesTheVersionsFrameByDigest(t *testing.T) {
+	g, _, person := newGitRuntime(t)
+	ctx := context.Background()
+	changed, kept := "sha256:"+strings.Repeat("b", 64), "sha256:"+strings.Repeat("b", 64)
+	frames := map[string]string{
+		"ghcr.io/x/statbus-upgrader:bbbb2222": changed,
+		"ghcr.io/x/statbus-upgrader:cccc3333": kept,
+	}
+	g.Registry = "ghcr.io/x"
+	g.ImageDigest = func(ref string) (string, error) {
+		if d, ok := frames[ref]; ok {
+			return d, nil
+		}
+		return "", fmt.Errorf("%s is not in the registry (HTTP 404)", ref)
+	}
+	head := func() string { return gitIn(t, person, "ls-remote", "origin", "master") }
+
+	checkoutAt(t, g.ProjDir, "bbbb2222")
+	if err := g.SettleUpgrader(ctx); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if got, _ := UpgraderDigest(person); got != changed {
+		t.Fatalf("upgraderDigest at bbbb2222 = %q, want %q", got, changed)
+	}
+	if msg := gitIn(t, person, "log", "-1", "--format=%s"); strings.TrimSpace(msg) != "upgrade: statbus-upgrader at bbbb2222" {
+		t.Fatalf("last commit %q", msg)
+	}
+
+	checkoutAt(t, g.ProjDir, "cccc3333")
+	before := head()
+	if err := g.SettleUpgrader(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if after := head(); after != before {
+		t.Fatalf("an unchanged frame committed: %s -> %s", before, after)
+	}
+
+	checkoutAt(t, g.ProjDir, "dddd4444")
+	if err := g.SettleUpgrader(ctx); err == nil || !strings.Contains(err.Error(), "statbus-upgrader:dddd4444") {
+		t.Fatalf("a version without its frame settled: %v", err)
+	}
+	if after := head(); after != before {
+		t.Fatalf("a missing frame committed: %s -> %s", before, after)
+	}
+}
+
 // A start waits for its pods' readiness within Timeout plus HealthyWithin,
 // the span a server gives `docker compose up -d` and the health wait after
 // it: a database whose first boot keeps it not ready past Timeout starts

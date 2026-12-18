@@ -28,6 +28,7 @@ func TestChartRendersTheUpgraderRegistryWithoutTheChartValues(t *testing.T) {
 	}
 	site := filepath.Join(t.TempDir(), "values-site.yaml")
 	if err := os.WriteFile(site, []byte(`commitShort: "aaaa1111"
+upgraderDigest: "sha256:`+strings.Repeat("c", 64)+`"
 postgrestImage: "postgrest/postgrest:v16.6"
 upgrader:
   repo: "ssh://git.example.org/site.git"
@@ -39,6 +40,10 @@ upgrader:
 	out, err := exec.Command("helm", "template", "statbus", chart, "-f", site).CombinedOutput()
 	if err != nil {
 		t.Fatalf("helm template: %v\n%s", err, out)
+	}
+	// The upgrader pod runs its version's frame by digest (upgraderDigest).
+	if image := "image: ghcr.io/statisticsnorway/statbus-upgrader@sha256:" + strings.Repeat("c", 64); !strings.Contains(string(out), image) {
+		t.Fatalf("the upgrader pod does not run %s:\n%s", image, out)
 	}
 	want := `- {name: STATBUS_REGISTRY, value: "ghcr.io/statisticsnorway"}`
 	for _, line := range strings.Split(string(out), "\n") {
@@ -82,6 +87,7 @@ func TestDatabaseRecreateRendersOnlyTheDatabaseAtTheTarget(t *testing.T) {
 	gitIn(t, person, "pull", "-q")
 	site := filepath.Join(t.TempDir(), "site.yaml")
 	if err := os.WriteFile(site, []byte(`postgrestImage: "postgrest/postgrest:v16.6"
+upgraderDigest: "sha256:`+strings.Repeat("c", 64)+`"
 upgrader:
   repo: "ssh://git.example.org/site.git"
   siteURL: "https://statbus.example.org"

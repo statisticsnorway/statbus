@@ -4,7 +4,7 @@
 # and fresh volumes), run test/k8s/run.sh for it, judge the end state, and
 # write one line per gate to tmp/k8s-gate/summary-<flavour>.txt.
 #
-#   test/k8s/gates.sh <flux|argo> FROM HAPPY FAILING NOIMG UNSIGNED RUNSHA
+#   test/k8s/gates.sh <flux|argo> FROM HAPPY FRAME FAILING NOIMG UNSIGNED RUNSHA
 #
 # FROM and the fixtures come from test/k8s/gate-fixtures.sh FROM. run.sh is a
 # committed copy (RUNSHA). Run this script from a committed copy as well,
@@ -19,7 +19,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root" || exit
 # kubectl that rides out a dropped tunnel (test/k8s/bin/kubectl), for
 # this script and the scripts and sb it runs.
 export PATH=$root/test/k8s/bin:$PATH
-fl=$1; FROM=$2; HAPPY=$3; FAILING=$4; NOIMG=$5; UNSIGNED=$6; RUNSHA=$7
+fl=$1; FROM=$2; HAPPY=$3; FRAME=$4; FAILING=$5; NOIMG=$6; UNSIGNED=$7; RUNSHA=$8
 # Beside run.sh: it resolves the checkout as ../.. of itself.
 run=test/k8s/.run-gates-$fl-${RUNSHA:0:8}.sh; git show "$RUNSHA":test/k8s/run.sh > $run
 # The box's environment, K8S_BOX_IP included (run.sh reaches the site by it).
@@ -96,6 +96,9 @@ noimg_fresh() {
 case " ${GATES:-missing-images} " in *" missing-images "*) noimg_fresh && gate missing-images "$NOIMG";; esac
 gate unsigned-target "$UNSIGNED"
 gate happy-upgrade "$HAPPY"
+# FRAME's statbus-upgrader differs from FROM's: the upgrader pod moves to it
+# (HAPPY's is FROM's, built the same day: the pod stays).
+gate happy-upgrade "$FRAME"
 gate killed-after-commit "$HAPPY"
 gate killed-during-binary-swap "$HAPPY"
 gate failed-migration "$FAILING"

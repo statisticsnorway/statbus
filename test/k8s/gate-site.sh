@@ -41,8 +41,6 @@ esac
 # an absolute path: seal writes there from the site dir).
 R=$root/$S-repo-hostpod
 export STATBUS_K8S_SITE_REPO=$R
-# The statbus-upgrader frame of the same commit (cli/Dockerfile.upgrader).
-export STATBUS_UPGRADER_VERSION=${v:0:8}
 if [ -n "${K8S_GATE_AIRGAP:-}" ]; then
     # Zot's own image comes from the internet, so the mirror first, then the
     # block; the install below pulls only through the mirror.

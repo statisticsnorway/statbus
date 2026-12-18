@@ -5350,6 +5350,15 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	}
 	// Retain three finalized snapshots after recovery, as normal completion does.
 	d.pruneBackups(ctx, 3)
+	// The last finishing step, as at a normal completion: the upgrader's
+	// host follows the version (Runtime SettleUpgrader).
+	if finishingClean && completionRecorded {
+		if err := d.runtime().SettleUpgrader(ctx); err != nil {
+			finishingClean = false
+			finishingErr = errors.Join(finishingErr, fmt.Errorf("move the upgrader to this version's statbus-upgrader image: %w", err))
+			logRecover("Moving the upgrader to the statbus-upgrader image of %s failed: %v", displayName, err)
+		}
+	}
 	if finishingClean {
 		d.runUpgradeCallback(displayName)
 		logRecover("Upgrade to %s complete (verified serving after flagless recovery).", displayName)
@@ -11714,6 +11723,17 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 		// and nil return remain reserved for a fully clean finishing block below.
 	} else {
 		progress.Write("%s", finishing.fixupLine(time.Since(fixupStart)))
+	}
+	// The upgrader's own host follows the version it now runs (Runtime
+	// SettleUpgrader). On Kubernetes a changed statbus-upgrader image is one
+	// site commit, and the GitOps tool replaces this pod after it applies
+	// it, so this is the last finishing step.
+	if finishingClean {
+		if err := d.runtime().SettleUpgrader(ctx); err != nil {
+			finishingClean = false
+			finishingErr = errors.Join(finishingErr, fmt.Errorf("move the upgrader to this version's statbus-upgrader image: %w", err))
+			progress.Write("  Moving the upgrader to this version's statbus-upgrader image ... failed (the database upgrade succeeded, but process finishing did not): %v", err)
+		}
 	}
 	if finishingClean {
 		d.runUpgradeCallback(displayName)

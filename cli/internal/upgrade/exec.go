@@ -2556,6 +2556,10 @@ func (r dockerRuntime) ProbePostgRESTReady(client *http.Client) (int, error) {
 // AdminPsql is psql in the db container through `docker compose exec`.
 func (r dockerRuntime) AdminPsql() dbroles.Runner { return dbroles.DockerPsql(r.projDir) }
 
+// SettleUpgrader: a server's upgrader runs on the machine itself, whose
+// unit file the upgrade's install fixup already wrote (runInstallFixup).
+func (r dockerRuntime) SettleUpgrader(context.Context) error { return nil }
+
 // StartServingServices starts the serving services (app, worker, rest,
 // proxy) at the checkout's version and settings and waits until they run,
 // as a server's install runs `docker compose up -d`: the end of an install
