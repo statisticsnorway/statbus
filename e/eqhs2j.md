@@ -47,3 +47,4 @@ check 1: 7b1f2732a: Desired.HealthyWithin; Kubernetes's start waits Timeout+Heal
 ## History
 - 2026-12-17T19:43 todo -> doing/active (take)
 - 2026-12-17T19:43 doing/active -> doing/review (review: snail ticked the last own check)
+- 2026-12-17T19:43 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_c
