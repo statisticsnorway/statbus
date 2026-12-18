@@ -48,6 +48,7 @@ check 1: 295c3e524: app/playwright.config.ts, tests/e2e/fixtures.ts (sign-in as 
 landed 040f051 on master 2026-11-28: test(e2e): fixtures open the Establishments import once the form is live, and…
 landed 5655032 on master 2026-11-29: test(e2e): specs delete their import jobs whether they pass or fail, and no…
 shipped in v2026.12.0 (295c3e5)
+Owner 2026-12-18 (answer 1): the browser specs run integrated with the LXD tests, each run on its own suitable instance, concurrently with other tests. Owner asked: release gate only, or CI too? hibiscus: both. On each push to master the specs run as their own job once the per-commit image exists, on an LXD instance installed from that image; Fast Tests does not wait for it, so per-push feedback stays fast, and an import or UI regression shows on the commit that caused it, not first at the candidate. The RC gate requires that job green for the candidate SHA. Branches can dispatch it before merge.
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
@@ -58,3 +59,4 @@ shipped in v2026.12.0 (295c3e5)
 - 2026-12-18T18:45 answer 1 not delivered to rabbit: rabbit's jcode session session_rabbit_1789590936166_e926c620c330d5e5 is closed
 - 2026-12-18T18:45 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:45 answer 1 acknowledged by hibiscus
+- 2026-12-18T18:46 answer 1 in progress by hibiscus: hug task note w3ypj2 "Owner 2026-12-18 (answer 1): the browser specs run integrated with the LXD tests, each run on its own suitable instance…"
