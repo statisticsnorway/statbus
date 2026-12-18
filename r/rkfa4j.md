@@ -1,7 +1,7 @@
 ---
 id: "rkfa4j"
 title: "Upgrade lets the worker finish its current task before stopping it"
-state: "todo"
+state: "dropped"
 assignee: []
 labels:
   - upgrade
@@ -14,7 +14,8 @@ origin: "backlog:DRAFT-002"
 aliases: ["DRAFT-002"]
 backlog_type: "enhancement"
 created: "2026-08-27 16:14"
-stage: "ready"
+dropped_reason: "Owner 2026-12-18 (answer 1): not worth it. People rarely upgrade while work runs; if they do, the UI warned them and they accepted it, and they likely upgrade to fix the very issue that keeps the worker from finishing. The interrupted task's transaction rolls back, and PostgreSQL transactions are trusted as designed."
+dropped_at: "2026-12-18T18:51"
 ---
 
 ## Goal
@@ -86,3 +87,5 @@ Today (code 2026-11-26): the upgrade runs 'docker compose stop app worker rest' 
   I don't think this is worth it - I think people will not upgrade while something is running, and if they do, then they have accepted it i.e. the UI shows a warning, and if they do it's a good chance they upgrade to fix some issue, that means the worker will never finish. I think this task should be dropped. Also trusting in transactions is something we do already - there is no second guessing transactions in PostgreSQL and we use them strategically.
 - 2026-12-18T18:51 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:51 answer 1 acknowledged by hibiscus
+- 2026-12-18T18:51 todo/ready -> dropped (drop)
+- 2026-12-18T18:51 hibiscus read the answer: hug task drop rkfa4j "Owner 2026-12-18 (answer 1): not worth it. People rarely upgrade while work runs; if they do, the UI warned them and th…"
