@@ -227,6 +227,10 @@ Triggers:
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -242,16 +246,12 @@ Triggers:
  primary_for_enterprise               | boolean                   |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  legal_form_code_raw                  | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
  legal_form_id                        | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
@@ -418,6 +418,10 @@ Triggers:
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -435,14 +439,10 @@ Triggers:
  legal_unit_person_ident_raw          | text                      |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
