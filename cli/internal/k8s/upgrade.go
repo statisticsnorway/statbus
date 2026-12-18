@@ -82,8 +82,8 @@ func (u *Upgrade) setRunning(services []string, on bool) error {
 }
 
 // waitRunning: each service's workload has the wanted replica count and,
-// when on, all replicas updated and ready at its version in the
-// repository; off means no pod of it is left.
+// when on, all replicas updated and ready at its version and settings in
+// the repository; off means no pod of it is left.
 func (u *Upgrade) waitRunning(services []string, on bool) func() (bool, string, error) {
 	return func() (bool, string, error) {
 		for _, s := range services {
@@ -91,7 +91,11 @@ func (u *Upgrade) waitRunning(services []string, on bool) func() (bool, string, 
 			if err != nil {
 				return false, "", err
 			}
-			ok, state, err := u.workloadIs(s, on, version)
+			settings, err := ServiceSettings(u.RepoDir, s)
+			if err != nil {
+				return false, "", err
+			}
+			ok, state, err := u.workloadIs(s, on, version, settings)
 			if err != nil || !ok {
 				return false, state, err
 			}
@@ -107,7 +111,7 @@ func workloadPath(ns, svc string) string {
 	return fmt.Sprintf("/apis/apps/v1/namespaces/%s/deployments/%s", ns, svc)
 }
 
-func (u *Upgrade) workloadIs(svc string, on bool, version string) (bool, string, error) {
+func (u *Upgrade) workloadIs(svc string, on bool, version, settings string) (bool, string, error) {
 	var o struct {
 		Metadata struct {
 			Generation int64 `json:"generation"`
@@ -115,6 +119,9 @@ func (u *Upgrade) workloadIs(svc string, on bool, version string) (bool, string,
 		Spec struct {
 			Replicas *int32 `json:"replicas"`
 			Template struct {
+				Metadata struct {
+					Annotations map[string]string `json:"annotations"`
+				} `json:"metadata"`
 				Spec struct {
 					Containers []struct {
 						Image string `json:"image"`
@@ -159,6 +166,13 @@ func (u *Upgrade) workloadIs(svc string, on bool, version string) (bool, string,
 	c := o.Spec.Template.Spec.Containers
 	if svc != "rest" && (len(c) == 0 || !strings.HasSuffix(c[0].Image, ":"+version)) {
 		return false, fmt.Sprintf("%s: not yet at %s", svc, version), nil
+	}
+	// A recreate at the same version changes only the settings: until the
+	// workload carries them, its ready pods are the ones about to be
+	// replaced (flux box 2026-12-18 01:42: the db restarted under the first
+	// start's migrations).
+	if settings != "" && o.Spec.Template.Metadata.Annotations["statbus/settings"] != settings {
+		return false, fmt.Sprintf("%s: not yet at settings %s", svc, settings), nil
 	}
 	if o.Status.UpdatedReplicas < want || o.Status.ReadyReplicas < want || o.Status.Replicas != want {
 		return false, fmt.Sprintf("%s: %d/%d ready", svc, o.Status.ReadyReplicas, want), nil
