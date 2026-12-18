@@ -95,13 +95,17 @@ fi
 # earlier log is gone once the namespace is (eqhs2j lost its first attempt
 # that way). In tmp/k8s-gate/site-<flavour>-<time>/: every pod's restarts,
 # each restarted container's previous log, each pod's log, and the events.
+# Gathering is best effort and keeps the script's exit status: a pod that
+# is still initializing has no log yet (argo 2026-12-18 02:32, where set -e
+# turned a passing site-up into a failure).
 diag=$root/tmp/k8s-gate/site-$fl-$(date -u +%Y%m%dT%H%M%S)
 keep_evidence() {
+    set +e
     mkdir -p "$diag"
     kubectl -n statbus get pods -o jsonpath='{range .items[*]}{.metadata.name} {.status.containerStatuses[0].restartCount}{"\n"}{end}' > "$diag/restarts.txt" 2>&1
     while read -r p n; do
-        kubectl -n statbus logs "$p" > "$diag/$p.log" 2>&1
-        [ "${n:-0}" = 0 ] || kubectl -n statbus logs "$p" --previous > "$diag/$p.previous.log" 2>&1
+        kubectl -n statbus logs "$p" > "$diag/$p.log" 2>&1 < /dev/null
+        [ "${n:-0}" = 0 ] || kubectl -n statbus logs "$p" --previous > "$diag/$p.previous.log" 2>&1 < /dev/null
     done < "$diag/restarts.txt"
     kubectl -n statbus get events --sort-by=.lastTimestamp > "$diag/events.txt" 2>&1
     echo "gate-site: evidence in $diag"
