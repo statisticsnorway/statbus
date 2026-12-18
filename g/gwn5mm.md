@@ -45,6 +45,10 @@ Evidence in statbus_test tmp/rc-imports/ (read-only from niue): dev-job24..28-up
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
   Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved).
 
+## Requests
+- 2026-12-18T07:48 request 1 by jhf:
+  This ticket is not clear enough. A co-worker's legal unit source dates file imports there's so many metadata would have to be succinct to the point. What failed? How did it fail? Not in principle, not all the surroundings, but the core and the gist for me to judge.
+
 ## Notes
 
 Cause found read-only (hibiscus 22:45): every failed job was approved with 'Approve OK rows' (approved_rows=ok, held_back_warning_row_count=1): dev 24-26, demo 96-99. Every finished job used 'Approve OK and warning rows' (dev 27-28). The held-back warning row is row 1 (ZEBRA HAVEN SAFARIS 2023-01-01, warning unknown region 22562), the founding row (founding_row_id=1) of rows 2-3 (same tax_ident 2312760075, 2024 and 2025). Holding back a unit's founding row while its later rows are processed leads processing into the contact check and the location exclusion constraint, failing the whole job (68 'use' rows set to error, 0 imported, no legal_unit_id set, so no partial data). Evidence: tmp/rc-imports/dev-jobs-approved.txt, demo-jobs-approved.txt, dev-job24-founding.txt, dev-jobs24-27-rows.txt. Fix direction to settle: holding back a founding row must hold back (or refuse) the rows that depend on it, with a plain row message, so 'Approve OK rows' imports the other units.
@@ -70,3 +74,4 @@ file:shots/README.md (1919 bytes, sha256:4e902a07) Review set: 01-04, 06 screens
 - 2026-12-17T18:33 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
 - 2026-12-17T20:58 handed to hibiscus: bonehound's session went silent (last seen 2026-12-08 17:40)
 - 2026-12-18T07:38 doing/review -> doing/asked (ask); was review_by: rabbit; review_since: 2026-12-17T18:33
+- 2026-12-18T07:48 request 1 by jhf
