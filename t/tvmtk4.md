@@ -49,5 +49,19 @@ check 4: import.issues_text via file_column_name; 472 red/green; tmp/tvmtk4/shot
 check 5: import-date-format.test.ts red then green (startsInAdvanced, labels); shots tmp/tvmtk4/shots/01,02,03,06
 check 6: job-columns.test.ts stepsSummary red then green; shots tmp/tvmtk4/shots/04, 08
 check 7: 472 red then green: message contains 'When a date can't be read for certain, nothing is imported, so no wrong date is stored.'; shot tmp/tvmtk4/shots/06
+file:01-upload-simple-dates-line.png (125884 bytes, sha256:f1d54dc1) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:02-upload-advanced-date-format-list.png (161663 bytes, sha256:786d08f1) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:03-upload-opens-in-advanced-when-job-format-differs.png (155264 bytes, sha256:eae25635) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:04-day-first-job-data-page-header-dates-and-steps.png (107613 bytes, sha256:9a42c9c0) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:05-jobs-list-failed-job-nothing-imported.png (169076 bytes, sha256:e882e267) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:06-failed-job-message-wrong-form-points-to-advanced.png (180439 bytes, sha256:637114c5) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:07-failed-job-data-page-not-imported-and-row-errors.png (130258 bytes, sha256:5598ebaa) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:08-data-page-steps-info-opened.png (146241 bytes, sha256:7aca4f14) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:09-not-a-real-day-message.png (186845 bytes, sha256:d3b00b24) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:10-not-a-real-day-data-page.png (112050 bytes, sha256:8946445c) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:11-failed-job-before-download.png (130258 bytes, sha256:5598ebaa) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:13-jobs-list-all-jobs.png (183363 bytes, sha256:f6a9deac) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:12c-import_job_26-errors.csv (897 bytes, sha256:bcff04c4) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:README.md (2521 bytes, sha256:766a78e6) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
