@@ -57,6 +57,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Yes, this seems to be a break of our architecture of analysis, based on available columns.
 - 2026-12-18T14:53 question 3 by hibiscus to jhf:
   Single pass needs one ownership move. birth_date and death_date belong to the legal_unit and establishment steps (priority 20), but two earlier steps need the parsed dates: date_consistency (12) and the establishment-to-legal-unit link (19), so each parses the text again. Proposal: the date_consistency step (12) owns birth_date and death_date. It reads each cell once, stores the date or a row error, then checks consistency; later steps read only the parsed dates. valid_from and valid_to stay with valid_time (10). A migration moves the two columns to that step, so new jobs' definition snapshots change; jobs already in analysis when an upgrade lands restart their analysis. Go?
+  answered 2026-12-18T15:05 by jhf:
+    Agreed
 
 ## Requests
 - 2026-12-18T13:17 request 1 by jhf:
@@ -125,3 +127,6 @@ For question 3 (clover's findings, nothing changed): (a) an upgrade stops the wo
 - 2026-12-18T13:20 request 2 in progress by hibiscus: hug task note tvmtk4 "Finding (hibiscus, request 2): the analysis steps already read dates in the job's form, with import.safe_cast_to_date(.…"
 - 2026-12-18T13:20 resolved request 2 by hibiscus
 - 2026-12-18T14:53 asked question 3 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-12-18T15:05 answered asked (question 3), by jhf, for hibiscus (doing/asked -> doing/asked):
+  > Single pass needs one ownership move. birth_date and death_date belong to the legal_unit and establishment steps (priority 20), but two earlier steps need the parsed dates: date_consistency (12) and the establishment-to-legal-unit link (19), so each parses the text again. Proposal: the date_consistency step (12) owns birth_date and death_date. It reads each cell once, stores the date or a row error, then checks consistency; later steps read only the parsed dates. valid_from and valid_to stay with valid_time (10). A migration moves the two columns to that step, so new jobs' definition snapshots change; jobs already in analysis when an upgrade lands restart their analysis. Go?
+  Agreed
