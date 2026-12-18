@@ -693,7 +693,9 @@ export default function ImportJobsPage() {
               state === "finished" ||
               state === "waiting_for_review" ||
               state === "rejected" ||
-              state === "stopped") &&
+              state === "stopped" ||
+              // A job a date failed ends after analysis: its counts show every problem (tvmtk4).
+              state === "failed") &&
             analysis_completed_pct !== null &&
             analysis_completed_pct !== undefined;
 
@@ -758,7 +760,7 @@ export default function ImportJobsPage() {
                         ]}
                         className="h-1.5"
                       />
-                      <div className="text-xs font-mono whitespace-nowrap">
+                      <div className="text-xs font-mono whitespace-nowrap" data-analysis-counts="">
                         {notImported > 0 ? (
                           <span className="text-zinc-600">
                             {formatNumber(notImported)} not imported
