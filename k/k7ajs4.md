@@ -12,7 +12,11 @@ updated: 2026-12-17
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-stage: "ready"
+stage: "design"
+design_question: "The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?"
+design_for: "jhf"
+design_since: "2026-12-18T07:39"
+design_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -37,6 +41,10 @@ Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 - [x] [Owner] jhf decides in a note on this task: replay only the source checkout's migrations (then check 2 applies), or refuse a target whose new migration sorts below the source's newest (then check 2 becomes: install refuses that target before the upgrade starts, site unchanged)
 - [x] An arc (server) whose target adds a failing migration versioned below the source's newest ends rolled_back with data as before: red before the fix, green after
 - [x] After a rollback's restore, db.migration equals the source's migration set, checked before V14 starts; a mismatch fails naming it
+
+## Questions
+- 2026-12-18T07:39 question 1 by hibiscus to jhf:
+  The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?
 
 ## Notes
 
@@ -68,3 +76,4 @@ landed de262d3 on master 2026-12-17: test: migration-set check skips when the so
 - 2026-12-17T17:31 todo/ready -> doing/active (take)
 - 2026-12-17T18:59 doing/active -> done (done); was doing_since: 2026-12-17T17:31
 - 2026-12-18T07:39 done -> todo/ready (reopen); was done_at: 2026-12-17T18:59
+- 2026-12-18T07:39 todo/ready -> todo/design (ask)
