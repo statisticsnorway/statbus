@@ -10,7 +10,6 @@ labels:
   - database
   - performance
   - testing
-group: ""
 rank: "000000000573"
 dependencies: []
 references:

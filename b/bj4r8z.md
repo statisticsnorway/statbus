@@ -9,7 +9,6 @@ labels:
   - performance
   - worker
   - statistical-unit
-group: ""
 rank: "00000000057u"
 dependencies: []
 priority: high

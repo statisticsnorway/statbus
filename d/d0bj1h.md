@@ -13,7 +13,6 @@ labels:
   - clean-code-ship
   - architect-plan
   - naming
-group: ""
 rank: "000000000149"
 dependencies: []
 documentation:

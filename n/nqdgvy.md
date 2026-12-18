@@ -10,7 +10,6 @@ labels:
   - upgrade
   - git
   - version-discovery
-group: ""
 rank: "000000000150"
 dependencies: []
 priority: low

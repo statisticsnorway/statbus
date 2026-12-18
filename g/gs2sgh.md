@@ -12,7 +12,6 @@ labels:
   - upgrade
   - release
   - testing
-group: ""
 rank: "000000000339"
 dependencies: []
 priority: high

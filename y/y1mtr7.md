@@ -9,7 +9,6 @@ updated_date: '2026-10-16 13:56'
 labels:
   - reports
   - data-model
-group: ""
 rank: "000000000458"
 dependencies: []
 priority: medium

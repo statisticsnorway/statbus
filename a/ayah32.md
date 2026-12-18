@@ -13,7 +13,6 @@ labels:
   - install-recovery
   - clarity
   - follow-up
-group: ""
 rank: "000000000127"
 dependencies:
   - STATBUS-070

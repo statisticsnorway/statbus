@@ -10,7 +10,6 @@ updated_date: '2026-08-31 13:06'
 labels:
   - tooling
   - docs
-group: ""
 rank: "000000000372"
 dependencies: []
 priority: medium

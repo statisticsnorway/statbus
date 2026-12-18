@@ -11,7 +11,6 @@ labels:
   - testing
   - dev-tooling
   - fail-fast
-group: ""
 rank: "000000000206"
 dependencies: []
 references:

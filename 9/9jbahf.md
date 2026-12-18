@@ -12,7 +12,6 @@ labels:
   - testing
   - battery
   - upgrade
-group: ""
 rank: "000000000088"
 dependencies: []
 references:

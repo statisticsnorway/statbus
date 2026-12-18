@@ -11,7 +11,6 @@ labels:
   - upgrade
   - cli
   - ops
-group: ""
 rank: "000000000354"
 dependencies: []
 priority: high

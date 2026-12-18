@@ -11,7 +11,6 @@ labels:
   - install-recovery
   - diagrams
   - upgrade
-group: ""
 rank: "000000000046"
 dependencies: []
 references:

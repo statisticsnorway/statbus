@@ -9,7 +9,6 @@ updated_date: '2026-08-31 20:55'
 labels:
   - install
   - ops
-group: ""
 rank: "000000000376"
 dependencies: []
 modified_files:

@@ -10,7 +10,6 @@ labels:
   - upgrade
   - recovery
   - install-recovery
-group: ""
 rank: "000000000241"
 dependencies: []
 references:

@@ -11,7 +11,6 @@ labels:
   - rc.04
   - gate
   - regression-triage
-group: ""
 rank: "000000000120"
 dependencies: []
 priority: high

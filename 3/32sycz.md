@@ -12,7 +12,6 @@ labels:
   - operator-ux
   - product
   - silent-loss
-group: ""
 rank: "000000000179"
 dependencies: []
 references:

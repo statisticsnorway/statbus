@@ -13,7 +13,6 @@ labels:
   - install-recovery
   - documentation
   - coherence
-group: ""
 rank: ""
 dependencies: []
 references:

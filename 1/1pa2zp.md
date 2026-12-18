@@ -10,7 +10,6 @@ labels:
   - install
   - hardening
   - security
-group: ""
 rank: "000000000481"
 dependencies: []
 priority: high

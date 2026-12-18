@@ -12,7 +12,6 @@ labels:
   - product
   - needs-king-decision
   - operator-ux
-group: ""
 rank: "000000000063"
 dependencies: []
 references:

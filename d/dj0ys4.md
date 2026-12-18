@@ -9,7 +9,6 @@ updated_date: '2026-10-18 12:41'
 labels:
   - testing
   - jsonb_stats
-group: ""
 rank: "000000000495"
 dependencies: []
 priority: medium

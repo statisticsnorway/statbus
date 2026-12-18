@@ -7,7 +7,6 @@ labels:
   - upgrade
   - release
   - rc.03
-group: ""
 rank: "000000000109"
 dependencies: []
 priority: high

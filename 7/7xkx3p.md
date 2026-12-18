@@ -12,7 +12,6 @@ labels:
   - dev-tooling
   - seed
   - fail-fast
-group: ""
 rank: "000000000204"
 dependencies: []
 references:

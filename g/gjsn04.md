@@ -8,7 +8,6 @@ assignee: []
 updated_date: '2026-11-16T13:06:00Z'
 labels:
   - dev-tooling
-group: ""
 rank: "000000000599"
 dependencies: []
 priority: medium

@@ -9,7 +9,6 @@ updated_date: '2026-10-21 14:02'
 labels:
   - release-bug
   - install
-group: ""
 rank: "000000000015"
 dependencies: []
 priority: high

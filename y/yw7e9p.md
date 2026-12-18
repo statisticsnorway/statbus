@@ -11,7 +11,6 @@ labels:
   - testing
   - upgrade
   - install-recovery
-group: ""
 rank: ""
 dependencies: []
 references:

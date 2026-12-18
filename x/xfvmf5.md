@@ -10,7 +10,6 @@ updated_date: '2026-07-08 22:01'
 labels:
   - install-recovery
   - harness
-group: ""
 rank: "000000000072"
 dependencies: []
 origin: "backlog:STATBUS-027"

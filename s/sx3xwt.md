@@ -10,7 +10,6 @@ labels:
   - app
   - data-model
   - import
-group: ""
 rank: "000000000444"
 dependencies: []
 priority: high

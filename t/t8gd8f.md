@@ -12,7 +12,6 @@ labels:
   - upgrade
   - cli
   - ux
-group: ""
 rank: "000000000045"
 dependencies: []
 priority: medium

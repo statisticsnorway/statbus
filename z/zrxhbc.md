@@ -6,7 +6,6 @@ assignee: []
 updated_date: '2026-11-10T09:55:00Z'
 labels:
   - setup
-group: ""
 rank: "000000000523"
 dependencies: []
 priority: medium

@@ -7,7 +7,6 @@ labels:
   - cli
   - config
   - ops
-group: ""
 rank: "000000000377"
 dependencies: []
 priority: low

@@ -9,7 +9,6 @@ updated_date: '2026-08-27 13:50'
 labels:
   - upgrade-recovery
   - operator-ux
-group: ""
 rank: "000000000281"
 dependencies: []
 references:

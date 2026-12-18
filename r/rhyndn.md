@@ -11,7 +11,6 @@ labels:
   - install-recovery
   - upgrade
   - follow-up
-group: ""
 rank: "000000000178"
 dependencies: []
 priority: low

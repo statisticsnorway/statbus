@@ -11,7 +11,6 @@ labels:
   - upgrade
   - install
   - ledger
-group: ""
 rank: ""
 dependencies: []
 references:

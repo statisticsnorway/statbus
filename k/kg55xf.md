@@ -10,7 +10,6 @@ labels:
   - quality-gate
   - typescript
   - frontend
-group: ""
 rank: "000000000234"
 dependencies: []
 priority: low

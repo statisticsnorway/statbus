@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - architecture
-group: ""
 rank: "000000000207"
 dependencies: []
 references:

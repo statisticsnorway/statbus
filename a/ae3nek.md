@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["cow"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzz1"
 created: 2026-12-04
 updated: 2026-12-04

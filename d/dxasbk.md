@@ -8,7 +8,6 @@ updated_date: '2026-11-15T13:00:00Z'
 labels:
   - db
   - ops
-group: ""
 rank: "000000000597"
 dependencies: []
 type: "feature"

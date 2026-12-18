@@ -11,7 +11,6 @@ labels:
   - release
   - quality-gate
   - migrations
-group: ""
 rank: "000000000280"
 dependencies: []
 references:

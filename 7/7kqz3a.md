@@ -10,7 +10,6 @@ updated_date: '2026-08-31 19:48'
 labels:
   - ops
   - security
-group: ""
 rank: "000000000319"
 dependencies: []
 priority: low

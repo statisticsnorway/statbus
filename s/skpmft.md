@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - operator-ux
-group: ""
 rank: "000000000161"
 dependencies:
   - STATBUS-109

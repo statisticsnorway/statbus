@@ -13,7 +13,6 @@ labels:
   - robustness
   - architect-plan
   - rc.04
-group: ""
 rank: "000000000106"
 dependencies: []
 references:

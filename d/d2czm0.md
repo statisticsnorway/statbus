@@ -11,7 +11,6 @@ labels:
   - ci
   - testing
   - investigation
-group: ""
 rank: "000000000198"
 dependencies: []
 references:

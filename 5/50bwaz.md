@@ -6,7 +6,6 @@ type: bug
 priority: ""
 assignee: ["rabbit"]
 labels: []
-group: ""
 rank: "zzx"
 created: 2026-11-18
 updated: 2026-11-18

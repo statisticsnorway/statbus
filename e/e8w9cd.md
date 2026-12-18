@@ -10,7 +10,6 @@ labels:
   - tooling
   - team
   - not-install-upgrade
-group: ""
 rank: "000000000216"
 dependencies: []
 priority: medium

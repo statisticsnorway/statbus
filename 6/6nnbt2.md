@@ -11,7 +11,6 @@ labels:
   - deploy
   - fail-fast
   - defect
-group: ""
 rank: "000000000231"
 dependencies: []
 priority: medium

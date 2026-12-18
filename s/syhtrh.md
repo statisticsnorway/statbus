@@ -12,7 +12,6 @@ labels:
   - upgrade
   - ci
   - fail-fast
-group: ""
 rank: "000000000397"
 dependencies: []
 references:

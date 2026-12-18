@@ -10,7 +10,6 @@ labels:
   - release
   - ci
   - infra
-group: ""
 rank: "000000000293"
 dependencies: []
 references:

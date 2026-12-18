@@ -10,7 +10,6 @@ updated_date: '2026-07-12 01:47'
 labels:
   - install-recovery
   - tooling
-group: ""
 rank: "000000000203"
 dependencies: []
 references:

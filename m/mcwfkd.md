@@ -9,7 +9,6 @@ updated_date: '2026-10-30T02:44:00Z'
 labels:
   - harness
   - release
-group: ""
 rank: "000000000519"
 dependencies: []
 priority: high

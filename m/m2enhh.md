@@ -12,7 +12,6 @@ labels:
   - operator-ux
   - fail-fast
   - investigation
-group: ""
 rank: "000000000194"
 dependencies: []
 references:

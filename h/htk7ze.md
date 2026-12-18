@@ -6,7 +6,6 @@ assignee: []
 labels:
   - docs
   - ops
-group: ""
 rank: "000000000446"
 dependencies: []
 priority: high

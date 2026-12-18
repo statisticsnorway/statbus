@@ -6,7 +6,6 @@ type: bug
 priority: "high"
 assignee: ["flamingo"]
 labels: []
-group: ""
 rank: "zzzzy"
 created: 2026-11-21
 updated: 2026-11-21

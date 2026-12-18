@@ -9,7 +9,6 @@ labels:
   - release
   - testing
   - upgrade
-group: ""
 rank: ""
 dependencies: []
 references:

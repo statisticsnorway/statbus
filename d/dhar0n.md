@@ -11,7 +11,6 @@ labels:
   - upgrade
   - ledger
   - bug
-group: ""
 rank: "000000000094"
 dependencies: []
 references:

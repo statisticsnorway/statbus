@@ -10,7 +10,6 @@ labels:
   - install-recovery
   - test
   - watchdog
-group: ""
 rank: "000000000075"
 dependencies: []
 references:

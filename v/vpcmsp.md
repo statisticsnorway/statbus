@@ -10,7 +10,6 @@ labels:
   - upgrade
   - app
   - ux
-group: ""
 rank: "000000000027"
 dependencies: []
 priority: high

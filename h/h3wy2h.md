@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - reliability
-group: ""
 rank: "000000000159"
 dependencies:
   - STATBUS-071

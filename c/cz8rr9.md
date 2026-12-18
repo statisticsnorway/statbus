@@ -10,7 +10,6 @@ updated_date: '2026-08-29 10:59'
 labels:
   - testing
   - migrations
-group: ""
 rank: "000000000361"
 dependencies: []
 priority: medium

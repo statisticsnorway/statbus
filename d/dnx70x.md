@@ -9,7 +9,6 @@ updated_date: '2026-07-23 14:58'
 labels:
   - tooling
   - not-install-upgrade
-group: ""
 rank: "000000000116"
 dependencies: []
 documentation:

@@ -9,7 +9,6 @@ updated_date: '2026-10-28T01:09:00Z'
 labels:
   - install
   - operator
-group: ""
 rank: "000000000504"
 dependencies: []
 priority: high

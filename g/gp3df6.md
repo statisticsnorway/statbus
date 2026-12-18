@@ -11,7 +11,6 @@ labels:
   - ci
   - test
   - tech-debt
-group: ""
 rank: "000000000069"
 dependencies: []
 priority: high

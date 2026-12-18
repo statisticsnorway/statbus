@@ -9,7 +9,6 @@ labels:
   - install-recovery
   - ci
   - observability
-group: ""
 rank: "000000000056"
 dependencies: []
 references:

@@ -9,7 +9,6 @@ updated_date: '2026-10-08 11:45'
 labels:
   - app
   - data-model
-group: ""
 rank: "000000000445"
 dependencies: []
 priority: high

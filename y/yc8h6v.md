@@ -12,7 +12,6 @@ labels:
   - compose
   - field-report
   - cli
-group: ""
 rank: ""
 dependencies: []
 references:

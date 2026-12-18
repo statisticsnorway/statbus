@@ -11,7 +11,6 @@ labels:
   - testing
   - infrastructure
   - not-install-upgrade
-group: ""
 rank: "000000000236"
 dependencies: []
 priority: medium

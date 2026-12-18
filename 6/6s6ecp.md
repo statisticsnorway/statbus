@@ -11,7 +11,6 @@ labels:
   - safety-machinery
   - testing
   - follow-up
-group: ""
 rank: "000000000126"
 dependencies:
   - STATBUS-078

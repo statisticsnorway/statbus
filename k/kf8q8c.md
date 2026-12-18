@@ -10,7 +10,6 @@ labels:
   - ops
   - upgrade
   - install
-group: ""
 rank: "000000000369"
 dependencies: []
 priority: medium

@@ -9,7 +9,6 @@ labels:
   - upgrade
   - install
   - regression
-group: ""
 rank: ""
 dependencies: []
 references:

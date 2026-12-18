@@ -6,7 +6,6 @@ assignee: []
 updated_date: '2026-10-30T12:33:00Z'
 labels:
   - enhancement
-group: ""
 rank: "000000000527"
 dependencies: []
 priority: medium

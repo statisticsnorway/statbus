@@ -9,7 +9,6 @@ updated_date: '2026-08-18 15:40'
 labels:
   - upgrade-recovery
   - quality-gate
-group: ""
 rank: "000000000279"
 dependencies: []
 references:

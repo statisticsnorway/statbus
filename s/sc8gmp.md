@@ -10,7 +10,6 @@ updated_date: '2026-08-31 11:43'
 labels:
   - upgrade
   - testing
-group: ""
 rank: "000000000365"
 dependencies: []
 priority: low

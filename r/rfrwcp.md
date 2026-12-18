@@ -10,7 +10,6 @@ updated_date: '2026-08-28 13:24'
 labels:
   - install-recovery
   - testing
-group: ""
 rank: "000000000346"
 dependencies: []
 priority: medium

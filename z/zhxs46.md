@@ -14,7 +14,6 @@ labels:
   - design
   - needs-king-ratification
   - operator-ux
-group: ""
 rank: "000000000090"
 dependencies: []
 references:

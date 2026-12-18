@@ -12,7 +12,6 @@ labels:
   - images
   - reliability
   - product
-group: ""
 rank: "000000000101"
 dependencies: []
 priority: high

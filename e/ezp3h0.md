@@ -8,7 +8,6 @@ labels:
   - ui
   - time
   - design
-group: ""
 rank: "00000000057w"
 dependencies: []
 priority: high

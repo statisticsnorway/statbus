@@ -13,7 +13,6 @@ labels:
   - production
   - fail-fast
   - deploy
-group: ""
 rank: "000000000217"
 dependencies: []
 priority: high

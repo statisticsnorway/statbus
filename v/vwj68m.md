@@ -10,7 +10,6 @@ updated_date: '2026-09-03 16:33'
 labels:
   - release
   - ux
-group: ""
 rank: "000000000391"
 dependencies: []
 priority: medium

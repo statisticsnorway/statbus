@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["hibiscus"]
 labels: []
-group: ""
 rank: "zq"
 created: 2026-11-18
 updated: 2026-11-18

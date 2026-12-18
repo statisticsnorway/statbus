@@ -9,7 +9,6 @@ updated_date: '2026-09-29 08:05'
 labels:
   - harness
   - owner-decision
-group: ""
 rank: "000000000418"
 dependencies: []
 priority: high

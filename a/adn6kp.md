@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - product
-group: ""
 rank: "000000000057"
 dependencies: []
 references:

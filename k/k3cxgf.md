@@ -11,7 +11,6 @@ labels:
   - postgres
   - fail-fast
   - follow-up
-group: ""
 rank: "000000000177"
 dependencies: []
 origin: "backlog:STATBUS-129"

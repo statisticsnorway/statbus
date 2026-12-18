@@ -8,7 +8,6 @@ assignee: []
 updated_date: '2026-08-27 13:03'
 labels:
   - upgrade
-group: ""
 rank: "000000000312"
 dependencies: []
 priority: high

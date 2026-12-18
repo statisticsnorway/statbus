@@ -9,7 +9,6 @@ updated_date: '2026-09-23 15:10'
 labels:
   - git-hygiene
   - not-install-upgrade
-group: ""
 rank: "000000000021"
 dependencies: []
 references:

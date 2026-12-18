@@ -9,7 +9,6 @@ updated_date: '2026-10-21 23:36'
 labels:
   - bug
   - ci
-group: ""
 rank: "000000000509"
 dependencies: []
 priority: high

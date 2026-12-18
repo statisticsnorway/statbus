@@ -7,7 +7,6 @@ updated_date: '2026-09-29 08:04'
 labels:
   - release-bug
   - install
-group: ""
 rank: "00000000000x"
 dependencies:
   - STATBUS-408

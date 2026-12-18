@@ -10,7 +10,6 @@ updated_date: '2026-08-28 21:30'
 labels:
   - upgrade
   - cli
-group: ""
 rank: "000000000352"
 dependencies: []
 priority: high

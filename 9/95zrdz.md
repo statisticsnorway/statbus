@@ -12,7 +12,6 @@ labels:
   - recovery
   - product
   - data-safety
-group: ""
 rank: "000000000211"
 dependencies: []
 references:

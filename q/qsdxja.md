@@ -10,7 +10,6 @@ labels:
   - release
   - ux
   - cli
-group: ""
 rank: "000000000515"
 dependencies: []
 priority: high

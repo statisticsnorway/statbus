@@ -5,7 +5,6 @@ state: "doing"
 assignee: []
 updated_date: '2026-11-07T16:39:00Z'
 labels: []
-group: ""
 rank: "00000000052m"
 dependencies: []
 type: "chore"

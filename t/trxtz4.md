@@ -11,7 +11,6 @@ labels:
   - upgrade
   - install-recovery
   - testing
-group: ""
 rank: "000000000351"
 dependencies: []
 priority: high

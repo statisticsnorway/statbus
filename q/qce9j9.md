@@ -9,7 +9,6 @@ updated_date: '2026-11-07T11:21:00Z'
 labels:
   - installer
   - setup
-group: ""
 rank: "000000000547"
 dependencies: []
 priority: high

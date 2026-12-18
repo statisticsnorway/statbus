@@ -9,7 +9,6 @@ labels:
   - ops
   - release
   - product
-group: ""
 rank: "000000000385"
 dependencies: []
 priority: low

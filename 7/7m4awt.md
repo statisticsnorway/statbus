@@ -11,7 +11,6 @@ labels:
   - install-recovery
   - product
   - silent-loss
-group: ""
 rank: "000000000183"
 dependencies: []
 references:

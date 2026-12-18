@@ -10,7 +10,6 @@ labels:
   - ops
   - upgrade
   - resilience
-group: ""
 rank: "000000000386"
 dependencies: []
 priority: medium

@@ -10,7 +10,6 @@ updated_date: '2026-08-18 19:08'
 labels:
   - ci
   - quality-gate
-group: ""
 rank: "000000000288"
 dependencies: []
 references:

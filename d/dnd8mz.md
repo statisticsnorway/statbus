@@ -10,7 +10,6 @@ labels:
   - upgrade
   - cli
   - correctness
-group: ""
 rank: "000000000393"
 dependencies: []
 priority: medium

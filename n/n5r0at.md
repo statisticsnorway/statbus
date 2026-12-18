@@ -10,7 +10,6 @@ labels:
   - install
   - fidelity
   - uganda
-group: ""
 rank: "000000000470"
 dependencies: []
 priority: high

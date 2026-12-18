@@ -10,7 +10,6 @@ labels:
   - fail-fast
   - defect
   - cli
-group: ""
 rank: "000000000233"
 dependencies: []
 priority: medium

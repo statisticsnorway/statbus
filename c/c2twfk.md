@@ -10,7 +10,6 @@ labels:
   - docs
   - backup
   - cleanup
-group: ""
 rank: "000000000165"
 dependencies: []
 references:

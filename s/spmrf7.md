@@ -11,7 +11,6 @@ labels:
   - ops
   - cloud
   - upgrade
-group: ""
 rank: "000000000370"
 dependencies: []
 priority: medium

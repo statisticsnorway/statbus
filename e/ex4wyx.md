@@ -10,7 +10,6 @@ labels:
   - release
   - docs
   - cloud
-group: ""
 rank: "000000000488"
 dependencies: []
 priority: medium

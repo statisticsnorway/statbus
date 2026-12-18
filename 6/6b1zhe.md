@@ -9,7 +9,6 @@ updated_date: '2026-11-10T09:17:00Z'
 labels:
   - setup
   - security
-group: ""
 rank: "000000000522"
 dependencies: []
 priority: high

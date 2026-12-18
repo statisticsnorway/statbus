@@ -10,7 +10,6 @@ labels:
   - worker
   - production
   - norway
-group: ""
 rank: "000000000308"
 dependencies: []
 priority: high

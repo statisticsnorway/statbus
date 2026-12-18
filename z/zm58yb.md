@@ -10,7 +10,6 @@ labels:
   - auth
   - worker
   - security
-group: ""
 rank: "zzzzzzzzzzq3"
 dependencies: []
 documentation:

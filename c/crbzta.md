@@ -10,7 +10,6 @@ labels:
   - release
   - ci
   - cost
-group: ""
 rank: "000000000026"
 dependencies:
   - STATBUS-350

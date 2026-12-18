@@ -7,7 +7,6 @@ updated_date: '2026-10-13 13:56'
 labels:
   - install
   - ux
-group: ""
 rank: "000000000474"
 dependencies: []
 priority: medium

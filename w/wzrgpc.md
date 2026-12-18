@@ -13,7 +13,6 @@ labels:
   - test-fidelity
   - product
   - needs-king-ratification
-group: ""
 rank: "000000000079"
 dependencies:
   - STATBUS-033

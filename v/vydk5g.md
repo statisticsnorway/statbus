@@ -10,7 +10,6 @@ updated_date: '2026-08-18 15:03'
 labels:
   - ci
   - install-recovery
-group: ""
 rank: "000000000267"
 dependencies: []
 references:

@@ -10,7 +10,6 @@ labels:
   - install
   - hardening
   - docker
-group: ""
 rank: "000000000483"
 dependencies: []
 priority: high

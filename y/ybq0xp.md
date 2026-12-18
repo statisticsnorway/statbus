@@ -9,7 +9,6 @@ labels:
   - upgrade
   - recovery
   - security
-group: ""
 rank: "000000000009"
 dependencies: []
 references:

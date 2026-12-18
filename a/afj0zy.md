@@ -9,7 +9,6 @@ updated_date: '2026-11-07T20:48:00Z'
 labels:
   - build
   - ci
-group: ""
 rank: "000000000563"
 dependencies: []
 type: "feature"

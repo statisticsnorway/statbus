@@ -12,7 +12,6 @@ labels:
   - ci
   - quality-gate
   - upgrade
-group: ""
 rank: "000000000246"
 dependencies: []
 priority: medium

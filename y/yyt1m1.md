@@ -9,7 +9,6 @@ updated_date: '2026-09-29 08:04'
 labels:
   - release-bug
   - install
-group: ""
 rank: "000000000016"
 dependencies:
   - STATBUS-386

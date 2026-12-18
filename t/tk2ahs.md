@@ -11,7 +11,6 @@ labels:
   - upgrade
   - migration
   - config
-group: ""
 rank: "000000000153"
 dependencies: []
 references:

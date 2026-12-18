@@ -10,7 +10,6 @@ updated_date: '2026-06-30 20:33'
 labels:
   - build-caching
   - performance
-group: ""
 rank: "000000000167"
 dependencies: []
 modified_files:

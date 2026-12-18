@@ -13,7 +13,6 @@ labels:
   - upgrade
   - release
   - norway
-group: ""
 rank: "000000000080"
 dependencies: []
 references:

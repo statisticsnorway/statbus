@@ -10,7 +10,6 @@ labels:
   - bug
   - worker
   - recovery
-group: ""
 rank: "000000000562"
 dependencies: []
 priority: high

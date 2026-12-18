@@ -9,7 +9,6 @@ updated_date: '2026-10-17 17:41'
 labels:
   - upgrade
   - github
-group: ""
 rank: "000000000498"
 dependencies: []
 priority: high

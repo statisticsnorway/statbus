@@ -8,7 +8,6 @@ labels:
   - cli
   - testing
   - release
-group: ""
 rank: "000000000568"
 dependencies: []
 priority: high

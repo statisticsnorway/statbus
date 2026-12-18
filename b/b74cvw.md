@@ -10,7 +10,6 @@ updated_date: '2026-08-18 09:55'
 labels:
   - operator-ux
   - cli
-group: ""
 rank: "000000000250"
 dependencies: []
 references:

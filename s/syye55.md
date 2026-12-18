@@ -9,7 +9,6 @@ updated_date: '2026-08-27 13:51'
 labels:
   - worker
   - upgrade
-group: ""
 rank: "000000000311"
 dependencies: []
 priority: high

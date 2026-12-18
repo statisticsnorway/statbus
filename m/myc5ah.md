@@ -12,7 +12,6 @@ labels:
   - de-jargon
   - upgrade
   - recovery
-group: ""
 rank: "000000000212"
 dependencies: []
 references:

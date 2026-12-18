@@ -12,7 +12,6 @@ labels:
   - recovery
   - triage
   - defect
-group: ""
 rank: "000000000244"
 dependencies: []
 references:

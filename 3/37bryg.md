@@ -11,7 +11,6 @@ labels:
   - release
   - install
   - fail-fast
-group: ""
 rank: "000000000005"
 dependencies: []
 priority: high

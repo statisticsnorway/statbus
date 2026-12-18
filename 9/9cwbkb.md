@@ -10,7 +10,6 @@ labels:
   - app
   - dashboard
   - data-model
-group: ""
 rank: "000000000443"
 dependencies: []
 priority: high

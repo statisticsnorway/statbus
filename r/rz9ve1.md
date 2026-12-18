@@ -9,7 +9,6 @@ labels:
   - docs
   - hygiene
   - db
-group: ""
 rank: "000000000089"
 dependencies: []
 references:

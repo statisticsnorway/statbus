@@ -11,7 +11,6 @@ labels:
   - derive
   - performance
   - worker
-group: ""
 rank: "000000000534"
 dependencies: []
 priority: high

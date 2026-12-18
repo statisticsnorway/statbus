@@ -10,7 +10,6 @@ updated_date: '2026-08-28 23:12'
 labels:
   - upgrade
   - cloud
-group: ""
 rank: "000000000350"
 dependencies: []
 priority: medium

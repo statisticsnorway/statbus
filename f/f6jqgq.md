@@ -9,7 +9,6 @@ labels:
   - ops
   - security
   - fleet
-group: ""
 rank: "000000000039"
 dependencies:
   - STATBUS-357

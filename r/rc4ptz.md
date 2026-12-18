@@ -10,7 +10,6 @@ labels:
   - install-recovery
   - harness
   - tooling
-group: ""
 rank: "000000000232"
 dependencies: []
 priority: low

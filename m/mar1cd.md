@@ -11,7 +11,6 @@ labels:
   - test-harness
   - phase-2-followon
   - hardening
-group: ""
 rank: "000000000141"
 dependencies: []
 priority: low

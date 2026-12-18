@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["jcode-r69fpr"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzrq"
 created: 2026-11-26
 updated: 2026-11-26

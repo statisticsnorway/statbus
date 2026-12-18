@@ -9,7 +9,6 @@ labels:
   - install
   - users
   - security
-group: ""
 rank: "000000000401"
 dependencies: []
 priority: high

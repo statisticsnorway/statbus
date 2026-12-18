@@ -8,7 +8,6 @@ labels:
   - testing
   - harness
   - fail-fast
-group: ""
 rank: "000000000029"
 dependencies: []
 priority: high

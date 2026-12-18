@@ -10,7 +10,6 @@ labels:
   - install
   - uganda
   - release
-group: ""
 rank: "000000000480"
 dependencies: []
 priority: high

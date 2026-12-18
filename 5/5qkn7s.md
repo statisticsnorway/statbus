@@ -10,7 +10,6 @@ updated_date: '2026-08-27 13:50'
 labels:
   - quality-gate
   - process
-group: ""
 rank: "000000000260"
 dependencies: []
 references:

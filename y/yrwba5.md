@@ -5,7 +5,6 @@ state: "todo"
 assignee: []
 labels:
   - import
-group: ""
 rank: "00000000057l"
 dependencies:
   - STATBUS-546

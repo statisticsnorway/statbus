@@ -13,7 +13,6 @@ labels:
   - import
   - performance
   - not-install-upgrade
-group: ""
 rank: "000000000245"
 dependencies: []
 priority: medium

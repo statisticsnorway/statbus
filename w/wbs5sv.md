@@ -9,7 +9,6 @@ labels:
   - upgrade
   - service
   - install
-group: ""
 rank: "000000000405"
 dependencies: []
 priority: medium

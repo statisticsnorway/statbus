@@ -9,7 +9,6 @@ updated_date: '2026-07-13 13:16'
 labels:
   - import
   - not-install-upgrade
-group: ""
 rank: "000000000156"
 dependencies: []
 modified_files:

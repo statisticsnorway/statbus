@@ -11,7 +11,6 @@ labels:
   - defect
   - two-tier-validation
   - not-install-upgrade
-group: ""
 rank: "000000000226"
 dependencies: []
 references:

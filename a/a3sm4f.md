@@ -9,7 +9,6 @@ labels:
   - release
   - cli
   - cost
-group: ""
 rank: "000000000395"
 dependencies:
   - STATBUS-351

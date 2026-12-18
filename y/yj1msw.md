@@ -11,7 +11,6 @@ labels:
   - deploy
   - upgrade
   - footgun
-group: ""
 rank: "000000000085"
 dependencies: []
 modified_files:

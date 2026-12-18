@@ -10,7 +10,6 @@ labels:
   - release
   - ci
   - fail-fast
-group: ""
 rank: "000000000025"
 dependencies: []
 priority: high

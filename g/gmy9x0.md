@@ -13,7 +13,6 @@ labels:
   - recovery
   - product
   - follow-up
-group: ""
 rank: "000000000099"
 dependencies: []
 priority: medium

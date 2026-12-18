@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["snail"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzz7"
 created: 2026-12-05
 updated: 2026-12-05

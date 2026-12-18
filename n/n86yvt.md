@@ -12,7 +12,6 @@ labels:
   - install-recovery
   - defect
   - safety-core
-group: ""
 rank: "000000000240"
 dependencies: []
 priority: medium

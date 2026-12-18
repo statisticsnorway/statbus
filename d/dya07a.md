@@ -7,7 +7,6 @@ updated_date: '2026-10-13 14:12'
 labels:
   - install
   - hardening
-group: ""
 rank: "000000000472"
 dependencies: []
 priority: medium

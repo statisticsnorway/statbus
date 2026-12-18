@@ -10,7 +10,6 @@ updated_date: '2026-08-28 11:57'
 labels:
   - ops
   - cloud
-group: ""
 rank: "000000000329"
 dependencies: []
 priority: high

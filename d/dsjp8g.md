@@ -11,7 +11,6 @@ labels:
   - install-recovery
   - ci
   - harness
-group: ""
 rank: "000000000100"
 dependencies: []
 priority: high

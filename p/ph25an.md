@@ -6,7 +6,6 @@ type: bug
 priority: ""
 assignee: ["jcode-a"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzul"
 created: 2026-12-01
 updated: 2026-12-01

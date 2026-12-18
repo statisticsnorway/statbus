@@ -8,7 +8,6 @@ updated_date: '2026-09-14 12:56'
 labels:
   - release
   - cli
-group: ""
 rank: ""
 dependencies: []
 priority: high

@@ -11,7 +11,6 @@ labels:
   - images
   - reliability
   - one-off
-group: ""
 rank: "000000000110"
 dependencies: []
 priority: medium

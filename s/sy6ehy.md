@@ -11,7 +11,6 @@ labels:
   - upgrade
   - install-log-honesty
   - operator-ux
-group: ""
 rank: "000000000097"
 dependencies: []
 references:

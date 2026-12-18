@@ -10,7 +10,6 @@ labels:
   - upgrade
   - recovery
   - hardening
-group: ""
 rank: "000000000128"
 dependencies: []
 references:

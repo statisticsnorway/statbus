@@ -11,7 +11,6 @@ labels:
   - operator-ux
   - safety
   - standalone
-group: ""
 rank: "000000000081"
 dependencies: []
 references:

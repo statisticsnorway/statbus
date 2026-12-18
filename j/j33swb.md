@@ -10,7 +10,6 @@ labels:
   - database
   - upgrade
   - security
-group: ""
 rank: "000000000407"
 dependencies: []
 priority: high

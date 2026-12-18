@@ -12,7 +12,6 @@ labels:
   - upgrade
   - install
   - install-log-honesty
-group: ""
 rank: "000000000095"
 dependencies: []
 references:

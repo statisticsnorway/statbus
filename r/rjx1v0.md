@@ -11,7 +11,6 @@ labels:
   - release
   - operator-ux
   - quality-gate
-group: ""
 rank: "000000000249"
 dependencies: []
 references:

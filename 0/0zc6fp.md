@@ -10,7 +10,6 @@ labels:
   - upgrade
   - phase-2-followon
   - post-rc.04
-group: ""
 rank: "000000000139"
 dependencies: []
 priority: low

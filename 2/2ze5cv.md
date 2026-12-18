@@ -9,7 +9,6 @@ updated_date: '2026-10-28T02:47:00Z'
 labels:
   - ci
   - lxd
-group: ""
 rank: "000000000500"
 dependencies: []
 priority: high

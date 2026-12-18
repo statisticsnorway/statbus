@@ -13,7 +13,6 @@ labels:
   - upgrade
   - testing-foundation
   - triage
-group: ""
 rank: "000000000248"
 dependencies: []
 references:

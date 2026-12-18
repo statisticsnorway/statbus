@@ -12,7 +12,6 @@ labels:
   - third-party
   - release
   - fail-fast
-group: ""
 rank: "zzzzzzzzzy"
 dependencies:
   - STATBUS-384

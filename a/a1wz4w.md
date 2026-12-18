@@ -7,7 +7,6 @@ updated_date: '2026-10-07 10:38'
 labels:
   - ci
   - release
-group: ""
 rank: ""
 dependencies: []
 references:

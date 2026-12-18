@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - testing
-group: ""
 rank: "000000000006"
 dependencies: []
 priority: high

@@ -7,7 +7,6 @@ labels:
   - web
   - release
   - niue
-group: ""
 rank: "000000000508"
 dependencies: []
 priority: medium

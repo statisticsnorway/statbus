@@ -10,7 +10,6 @@ updated_date: '2026-08-19 10:27'
 labels:
   - ops
   - release
-group: ""
 rank: "000000000297"
 dependencies: []
 references:

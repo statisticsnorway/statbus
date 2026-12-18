@@ -10,7 +10,6 @@ labels:
   - app
   - db
   - editing
-group: ""
 rank: "00000000057s"
 dependencies: []
 priority: high

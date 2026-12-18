@@ -10,7 +10,6 @@ updated_date: '2026-08-31 20:42'
 labels:
   - release
   - quality-gate
-group: ""
 rank: "000000000298"
 dependencies: []
 references:

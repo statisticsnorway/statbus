@@ -6,7 +6,6 @@ assignee: []
 updated_date: '2026-10-08 19:24'
 labels:
   - app
-group: ""
 rank: "000000000421"
 dependencies: []
 priority: high

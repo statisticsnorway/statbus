@@ -14,7 +14,6 @@ labels:
   - test-fidelity
   - architect-plan
   - king-ratified
-group: ""
 rank: "000000000133"
 dependencies: []
 references:

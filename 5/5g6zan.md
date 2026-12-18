@@ -9,7 +9,6 @@ labels:
   - install
   - certificate
   - ubuntu
-group: ""
 rank: "zzzzzzzzzzqa"
 dependencies:
   - STATBUS-389

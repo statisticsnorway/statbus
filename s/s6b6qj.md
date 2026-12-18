@@ -10,7 +10,6 @@ labels:
   - release-bug
   - ci
   - dx
-group: ""
 rank: "000000000036"
 dependencies:
   - STATBUS-368

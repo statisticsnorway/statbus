@@ -8,7 +8,6 @@ assignee: []
 updated_date: '2026-10-31T16:39:00Z'
 labels:
   - test
-group: ""
 rank: "000000000463"
 dependencies: []
 priority: medium

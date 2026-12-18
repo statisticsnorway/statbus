@@ -12,7 +12,6 @@ labels:
   - release
   - quality-gate
   - install-recovery
-group: ""
 rank: "000000000263"
 dependencies: []
 references:

@@ -7,7 +7,6 @@ updated_date: '2026-10-28T01:09:00Z'
 labels:
   - install
   - performance
-group: ""
 rank: "000000000497"
 dependencies: []
 priority: medium

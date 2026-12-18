@@ -13,7 +13,6 @@ labels:
   - recovery
   - defect
   - park
-group: ""
 rank: "000000000247"
 dependencies: []
 references:

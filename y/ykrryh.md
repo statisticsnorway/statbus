@@ -10,7 +10,6 @@ updated_date: '2026-10-07 12:57'
 labels:
   - app
   - devx
-group: ""
 rank: "000000000442"
 dependencies: []
 priority: low

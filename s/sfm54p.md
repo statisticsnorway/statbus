@@ -9,7 +9,6 @@ updated_date: '2026-11-07T19:52:00Z'
 labels:
   - caddy
   - upgrade
-group: ""
 rank: "000000000561"
 dependencies: []
 priority: high

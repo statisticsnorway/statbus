@@ -17,7 +17,6 @@ labels:
   - architect-plan
   - needs-king-ratification
   - norway
-group: ""
 rank: "000000000083"
 dependencies: []
 references:

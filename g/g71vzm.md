@@ -7,7 +7,6 @@ updated_date: '2026-11-16T16:54:00Z'
 labels:
   - performance
   - db
-group: ""
 rank: "0000000005f"
 dependencies: []
 type: "feature"

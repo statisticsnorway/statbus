@@ -9,7 +9,6 @@ labels:
   - import
   - norway
   - brreg
-group: ""
 rank: "000000000577"
 dependencies: []
 priority: high

@@ -6,7 +6,6 @@ assignee: ["rabbit"]
 updated_date: '2026-11-16T13:53:00Z'
 labels:
   - dev-tooling
-group: ""
 rank: "000000000606"
 dependencies: []
 priority: high

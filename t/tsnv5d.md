@@ -7,7 +7,6 @@ state: "done"
 assignee: []
 updated_date: '2026-06-21 20:15'
 labels: []
-group: ""
 rank: "000000000146"
 dependencies: []
 origin: "backlog:STATBUS-099"

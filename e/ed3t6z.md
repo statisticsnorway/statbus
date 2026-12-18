@@ -11,7 +11,6 @@ labels:
   - testing
   - upgrade
   - worker
-group: ""
 rank: "000000000325"
 dependencies: []
 priority: medium

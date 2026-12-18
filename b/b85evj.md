@@ -11,7 +11,6 @@ labels:
   - config
   - ops
   - defect
-group: ""
 rank: "000000000380"
 dependencies: []
 priority: high

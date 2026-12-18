@@ -7,7 +7,6 @@ labels:
   - upgrade
   - ui
   - release
-group: ""
 rank: "000000000582"
 dependencies: []
 priority: high

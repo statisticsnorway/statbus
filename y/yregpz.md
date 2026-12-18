@@ -5,7 +5,6 @@ state: "todo"
 assignee: []
 labels:
   - install
-group: ""
 rank: "000000000437"
 dependencies: []
 priority: medium

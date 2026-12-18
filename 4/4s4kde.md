@@ -7,7 +7,6 @@ state: "done"
 assignee: []
 updated_date: '2026-11-02T11:49:00Z'
 labels: []
-group: ""
 rank: "000000000536"
 dependencies: []
 type: "feature"

@@ -11,7 +11,6 @@ labels:
   - ci
   - testing
   - tooling
-group: ""
 rank: "000000000210"
 dependencies: []
 references:

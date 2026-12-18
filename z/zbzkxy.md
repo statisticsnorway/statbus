@@ -12,7 +12,6 @@ labels:
   - foundational
   - king-decision
   - architect-plan
-group: ""
 rank: "000000000108"
 dependencies: []
 references:

@@ -11,7 +11,6 @@ labels:
   - upgrade
   - field-report
   - operator-experience
-group: ""
 rank: ""
 dependencies: []
 references:

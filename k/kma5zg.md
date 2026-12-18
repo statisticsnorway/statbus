@@ -10,7 +10,6 @@ labels:
   - upgrade
   - ops
   - bug
-group: ""
 rank: "000000000301"
 dependencies: []
 priority: high

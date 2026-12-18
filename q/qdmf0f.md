@@ -11,7 +11,6 @@ labels:
   - upgrade
   - cli
   - config
-group: ""
 rank: "000000000353"
 dependencies: []
 priority: high

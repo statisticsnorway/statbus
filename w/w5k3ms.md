@@ -11,7 +11,6 @@ labels:
   - recovery
   - health
   - hardening
-group: ""
 rank: "000000000151"
 dependencies: []
 priority: medium

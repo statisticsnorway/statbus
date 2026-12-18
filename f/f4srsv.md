@@ -8,7 +8,6 @@ labels:
   - install
   - cloud
   - security
-group: ""
 rank: "000000000484"
 dependencies: []
 priority: high

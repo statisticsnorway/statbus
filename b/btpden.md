@@ -7,7 +7,6 @@ updated_date: '2026-06-11 08:34'
 labels:
   - upgrade
   - rollback
-group: ""
 rank: "000000000047"
 dependencies: []
 references:

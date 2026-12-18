@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["hamster"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzr"
 created: 2026-11-26
 updated: 2026-11-26

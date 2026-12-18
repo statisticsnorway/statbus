@@ -13,7 +13,6 @@ labels:
   - cli
   - compatibility
   - harness
-group: ""
 rank: "00000000000w"
 dependencies: []
 references:

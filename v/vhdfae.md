@@ -10,7 +10,6 @@ labels:
   - upgrade
   - deploy
   - park
-group: ""
 rank: "000000000273"
 dependencies: []
 references:

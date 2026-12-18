@@ -6,7 +6,6 @@ title: >-
 state: "done"
 assignee: []
 labels: []
-group: ""
 rank: "000000000383"
 dependencies: []
 priority: medium

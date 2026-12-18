@@ -11,7 +11,6 @@ labels:
   - ci
   - notify
   - investigation
-group: ""
 rank: "000000000170"
 dependencies: []
 origin: "backlog:STATBUS-123"

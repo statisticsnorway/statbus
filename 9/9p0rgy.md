@@ -10,7 +10,6 @@ labels:
   - upgrade
   - cli
   - recovery
-group: ""
 rank: "000000000513"
 dependencies: []
 priority: high

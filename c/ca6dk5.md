@@ -6,7 +6,6 @@ type: spike
 priority: "medium"
 assignee: ["rabbit"]
 labels: []
-group: ""
 rank: "zzzzz"
 created: 2026-11-21
 updated: 2026-11-21

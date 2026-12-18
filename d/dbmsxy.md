@@ -6,7 +6,6 @@ type: feature
 priority: "high"
 assignee: ["flamingo"]
 labels: []
-group: ""
 rank: "00000000000s"
 created: 2026-11-21
 updated: 2026-11-21

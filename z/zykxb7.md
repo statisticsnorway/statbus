@@ -9,7 +9,6 @@ labels:
   - standalone
   - tooling
   - not-install-upgrade
-group: ""
 rank: "zzzzzzzzzzq5"
 dependencies: []
 priority: low

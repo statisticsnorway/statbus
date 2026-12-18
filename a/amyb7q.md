@@ -12,7 +12,6 @@ labels:
   - robustness
   - install-recovery
   - product-bug
-group: ""
 rank: "000000000102"
 dependencies: []
 priority: high

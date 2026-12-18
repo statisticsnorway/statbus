@@ -12,7 +12,6 @@ labels:
   - app
   - dashboard
   - reports
-group: ""
 rank: "000000000441"
 dependencies: []
 priority: medium

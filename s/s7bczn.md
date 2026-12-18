@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["slot-d-worker"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzx8"
 created: 2026-12-03
 updated: 2026-12-03

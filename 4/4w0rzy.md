@@ -10,7 +10,6 @@ labels:
   - install-recovery
   - ci
   - tooling
-group: ""
 rank: "000000000201"
 dependencies: []
 references:

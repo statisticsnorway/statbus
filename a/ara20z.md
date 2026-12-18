@@ -12,7 +12,6 @@ labels:
   - recovery
   - install-recovery
   - health
-group: ""
 rank: "000000000196"
 dependencies: []
 references:

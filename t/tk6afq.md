@@ -11,7 +11,6 @@ labels:
   - rc.04
   - gate
   - release
-group: ""
 rank: "000000000122"
 dependencies:
   - STATBUS-074

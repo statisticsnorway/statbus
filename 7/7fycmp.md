@@ -11,7 +11,6 @@ labels:
   - operator-ux
   - product
   - upgrade
-group: ""
 rank: "000000000187"
 dependencies: []
 references:

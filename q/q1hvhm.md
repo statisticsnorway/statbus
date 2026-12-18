@@ -8,7 +8,6 @@ labels:
   - harness
   - testing
   - upgrade
-group: ""
 rank: "000000000040"
 dependencies:
   - STATBUS-361

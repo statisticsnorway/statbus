@@ -6,7 +6,6 @@ type: bug
 priority: "medium"
 assignee: ["hibiscus"]
 labels: []
-group: ""
 rank: "zzzh"
 created: 2026-11-18
 updated: 2026-11-18

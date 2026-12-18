@@ -10,7 +10,6 @@ updated_date: '2026-08-28 23:41'
 labels:
   - testing
   - tooling
-group: ""
 rank: "000000000358"
 dependencies: []
 priority: high

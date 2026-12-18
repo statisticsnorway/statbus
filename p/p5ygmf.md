@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: []
 labels: []
-group: ""
 rank: "zzzzzzzzzzz9"
 created: 2026-12-06
 updated: 2026-12-06

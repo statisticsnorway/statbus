@@ -11,7 +11,6 @@ labels:
   - reporting
   - architect-plan
   - not-install-upgrade
-group: ""
 rank: "zzzzzzzzyq"
 dependencies: []
 priority: medium

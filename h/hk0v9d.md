@@ -11,7 +11,6 @@ labels:
   - install-recovery
   - harness
   - tech-debt
-group: ""
 rank: "000000000066"
 dependencies: []
 origin: "backlog:STATBUS-021"

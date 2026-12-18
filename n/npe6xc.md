@@ -12,7 +12,6 @@ labels:
   - product-bug
   - needs-king-decision
   - rune-wedge
-group: ""
 rank: "000000000062"
 dependencies: []
 references:

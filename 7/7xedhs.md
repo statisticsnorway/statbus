@@ -10,7 +10,6 @@ updated_date: '2026-07-09 00:12'
 labels:
   - testing
   - tooling
-group: ""
 rank: "000000000189"
 dependencies:
   - STATBUS-133

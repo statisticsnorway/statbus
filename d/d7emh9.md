@@ -9,7 +9,6 @@ labels:
   - upgrade
   - recovery
   - cli
-group: ""
 rank: "zzzzzzzzzzh"
 dependencies:
   - STATBUS-382

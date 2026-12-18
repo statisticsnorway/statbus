@@ -10,7 +10,6 @@ labels:
   - upgrade
   - fail-fast
   - constraints
-group: ""
 rank: "000000000023"
 dependencies: []
 priority: high

@@ -10,7 +10,6 @@ labels:
   - security
   - dependencies
   - app
-group: ""
 rank: "000000000037"
 dependencies:
   - STATBUS-367

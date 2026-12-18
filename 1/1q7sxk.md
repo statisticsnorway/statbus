@@ -12,7 +12,6 @@ labels:
   - cli
   - compose
   - fail-fast
-group: ""
 rank: "00000000000v"
 dependencies: []
 references:

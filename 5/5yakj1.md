@@ -13,7 +13,6 @@ labels:
   - upgrade
   - controlled-B
   - refactor
-group: ""
 rank: "000000000168"
 dependencies: []
 references:

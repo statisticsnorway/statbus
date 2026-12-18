@@ -13,7 +13,6 @@ labels:
   - product
   - operator-ux
   - install-recovery
-group: ""
 rank: "000000000195"
 dependencies: []
 references:

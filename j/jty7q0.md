@@ -11,7 +11,6 @@ labels:
   - release
   - ops
   - upgrade
-group: ""
 rank: "000000000294"
 dependencies: []
 references:

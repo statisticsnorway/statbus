@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - cli
-group: ""
 rank: "000000000033"
 dependencies: []
 references:

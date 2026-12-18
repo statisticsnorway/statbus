@@ -13,7 +13,6 @@ labels:
   - migrations
   - rc.04
   - pedagogy
-group: ""
 rank: "000000000125"
 dependencies:
   - STATBUS-077

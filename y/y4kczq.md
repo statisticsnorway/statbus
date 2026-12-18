@@ -12,7 +12,6 @@ labels:
   - regression
   - architect-plan
   - gating
-group: ""
 rank: "000000000115"
 dependencies: []
 priority: high

@@ -9,7 +9,6 @@ labels:
   - install
   - configuration
   - certificates
-group: ""
 rank: "000000000410"
 dependencies:
   - STATBUS-399

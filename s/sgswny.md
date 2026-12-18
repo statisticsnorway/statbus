@@ -11,7 +11,6 @@ labels:
   - seed
   - migrations
   - sql-saga
-group: ""
 rank: "000000000516"
 dependencies: []
 priority: high

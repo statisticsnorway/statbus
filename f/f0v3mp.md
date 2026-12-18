@@ -9,7 +9,6 @@ updated_date: '2026-07-03 19:04'
 labels:
   - decisions
   - coordination
-group: ""
 rank: "000000000175"
 dependencies: []
 priority: high

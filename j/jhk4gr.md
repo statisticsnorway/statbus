@@ -12,7 +12,6 @@ labels:
   - upgrade
   - production
   - fail-fast
-group: ""
 rank: "000000000219"
 dependencies: []
 priority: high

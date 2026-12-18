@@ -10,7 +10,6 @@ labels:
   - ci
   - release
   - quality-gate
-group: ""
 rank: "000000000271"
 dependencies: []
 references:

@@ -7,7 +7,6 @@ labels:
   - release
   - ops
   - resilience
-group: ""
 rank: "000000000388"
 dependencies: []
 priority: "low"

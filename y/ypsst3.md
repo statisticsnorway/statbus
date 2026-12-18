@@ -12,7 +12,6 @@ labels:
   - docs
   - clarity
   - de-jargon
-group: ""
 rank: "000000000155"
 dependencies: []
 references:

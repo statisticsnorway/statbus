@@ -10,7 +10,6 @@ labels:
   - app
   - import
   - devx
-group: ""
 rank: "000000000453"
 dependencies: []
 priority: high

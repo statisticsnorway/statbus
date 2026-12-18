@@ -11,7 +11,6 @@ labels:
   - testing
   - fail-fast
   - follow-up
-group: ""
 rank: "000000000180"
 dependencies: []
 origin: "backlog:STATBUS-132"

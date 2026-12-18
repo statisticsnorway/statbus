@@ -11,7 +11,6 @@ labels:
   - postgrest
   - dependencies
   - deferred
-group: ""
 rank: "000000000098"
 dependencies: []
 references:

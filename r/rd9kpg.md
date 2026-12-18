@@ -7,7 +7,6 @@ updated_date: '2026-10-20 20:45'
 labels:
   - install
   - design
-group: ""
 rank: "000000000436"
 dependencies: []
 priority: medium

@@ -9,7 +9,6 @@ updated_date: '2026-11-07T21:02:00Z'
 labels:
   - upgrade
   - ux
-group: ""
 rank: "000000000564"
 dependencies: []
 type: "feature"

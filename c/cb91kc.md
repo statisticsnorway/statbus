@@ -10,7 +10,6 @@ labels:
   - upgrade
   - backup
   - performance
-group: ""
 rank: "000000000162"
 dependencies: []
 references:

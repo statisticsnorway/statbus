@@ -12,7 +12,6 @@ labels:
   - sessions
   - investigation
   - install-recovery
-group: ""
 rank: "000000000197"
 dependencies: []
 references:

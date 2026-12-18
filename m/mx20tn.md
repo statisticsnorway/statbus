@@ -9,7 +9,6 @@ labels:
   - upgrade
   - recovery
   - cli
-group: ""
 rank: "000000000034"
 dependencies:
   - STATBUS-527

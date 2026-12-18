@@ -8,7 +8,6 @@ assignee: []
 updated_date: '2026-10-08 19:24'
 labels:
   - sql
-group: ""
 rank: "000000000459"
 dependencies: []
 priority: medium

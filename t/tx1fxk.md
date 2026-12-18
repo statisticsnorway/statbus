@@ -8,7 +8,6 @@ labels:
   - security
   - dependencies
   - app
-group: ""
 rank: "000000000035"
 dependencies: []
 references: []

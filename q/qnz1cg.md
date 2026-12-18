@@ -10,7 +10,6 @@ updated_date: '2026-08-19 21:37'
 labels:
   - release
   - ci
-group: ""
 rank: "000000000306"
 dependencies: []
 priority: high

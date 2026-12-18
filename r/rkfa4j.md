@@ -6,7 +6,6 @@ assignee: []
 labels:
   - upgrade
   - worker
-group: ""
 rank: ""
 dependencies: []
 priority: "low"

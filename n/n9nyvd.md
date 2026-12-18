@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["rabbit"]
 labels: ["app"]
-group: ""
 rank: "v"
 created: 2026-11-17
 updated: 2026-11-17

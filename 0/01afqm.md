@@ -10,7 +10,6 @@ labels:
   - upgrade-ui
   - ux
   - post-rc.04
-group: ""
 rank: "000000000135"
 dependencies: []
 priority: medium

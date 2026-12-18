@@ -11,7 +11,6 @@ labels:
   - upgrade
   - health-check
   - postgrest
-group: ""
 rank: "000000000077"
 dependencies: []
 documentation:

@@ -9,7 +9,6 @@ assignee: []
 updated_date: '2026-08-28 22:41'
 labels:
   - worker
-group: ""
 rank: "000000000318"
 dependencies: []
 priority: low

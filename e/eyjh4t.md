@@ -10,7 +10,6 @@ labels:
   - security
   - dependencies
   - app
-group: ""
 rank: ""
 dependencies: []
 references:

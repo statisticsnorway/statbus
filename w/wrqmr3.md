@@ -8,7 +8,6 @@ labels:
   - release-bug
   - install
   - logging
-group: ""
 rank: "000000000403"
 dependencies:
   - STATBUS-402

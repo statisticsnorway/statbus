@@ -8,7 +8,6 @@ labels:
   - database
   - dependencies
   - sql-saga
-group: ""
 rank: "000000000514"
 dependencies: []
 priority: high

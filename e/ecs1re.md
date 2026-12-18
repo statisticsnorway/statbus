@@ -14,7 +14,6 @@ labels:
   - gate
   - freshness-guard
   - regression-triage
-group: ""
 rank: "000000000123"
 dependencies:
   - STATBUS-075

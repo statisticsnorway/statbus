@@ -10,7 +10,6 @@ labels:
   - release-bug
   - ci
   - release
-group: ""
 rank: "000000000413"
 dependencies: []
 priority: medium

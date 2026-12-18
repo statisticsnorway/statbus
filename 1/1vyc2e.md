@@ -11,7 +11,6 @@ labels:
   - ci
   - install-recovery
   - release
-group: ""
 rank: "000000000287"
 dependencies: []
 references:

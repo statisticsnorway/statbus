@@ -9,7 +9,6 @@ assignee:
 updated_date: '2026-08-27 15:02'
 labels:
   - release
-group: ""
 rank: "000000000322"
 dependencies: []
 priority: high

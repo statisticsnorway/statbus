@@ -11,7 +11,6 @@ labels:
   - cli
   - config
   - ops
-group: ""
 rank: "000000000378"
 dependencies: []
 priority: medium

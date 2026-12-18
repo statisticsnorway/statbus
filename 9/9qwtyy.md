@@ -10,7 +10,6 @@ labels:
   - backup
   - ops
   - data-safety
-group: ""
 rank: "000000000163"
 dependencies: []
 references:

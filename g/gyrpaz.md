@@ -10,7 +10,6 @@ updated_date: '2026-07-14 10:36'
 labels:
   - import
   - not-install-upgrade
-group: ""
 rank: "000000000154"
 dependencies: []
 origin: "backlog:STATBUS-120"

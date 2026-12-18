@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["rabbit"]
 labels: ["app", "import"]
-group: ""
 rank: "x"
 created: 2026-11-17
 updated: 2026-11-17

@@ -11,7 +11,6 @@ updated_date: '2026-06-18 08:22'
 labels:
   - install-recovery
   - harness
-group: ""
 rank: "000000000071"
 dependencies: []
 priority: medium

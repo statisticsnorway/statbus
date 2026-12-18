@@ -10,7 +10,6 @@ labels:
   - setup
   - security
   - field-report
-group: ""
 rank: "000000000489"
 dependencies: []
 priority: high

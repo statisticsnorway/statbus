@@ -12,7 +12,6 @@ labels:
   - release
   - quality-gate
   - tooling
-group: ""
 rank: "000000000292"
 dependencies: []
 references:

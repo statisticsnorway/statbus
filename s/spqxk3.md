@@ -9,7 +9,6 @@ updated_date: '2026-10-21 23:38'
 labels:
   - db
   - sql_saga
-group: ""
 rank: "000000000502"
 dependencies: []
 priority: high

@@ -14,7 +14,6 @@ labels:
   - procurement
   - architect-plan
   - king-decision
-group: ""
 rank: "000000000103"
 dependencies: []
 references:

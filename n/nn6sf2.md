@@ -11,7 +11,6 @@ labels:
   - team-hooks
   - tooling
   - operator-ux
-group: ""
 rank: "000000000181"
 dependencies: []
 references:

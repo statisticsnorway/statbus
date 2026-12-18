@@ -11,7 +11,6 @@ labels:
   - upgrade
   - recovery
   - data-safety
-group: ""
 rank: "000000000160"
 dependencies:
   - STATBUS-071

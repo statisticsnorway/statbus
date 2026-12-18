@@ -11,7 +11,6 @@ labels:
   - install
   - recovery
   - config
-group: ""
 rank: ""
 dependencies: []
 references:

@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["rabbit"]
 labels: ["maps"]
-group: ""
 rank: "zzzzzzzzh"
 created: 2026-11-23
 updated: 2026-11-23

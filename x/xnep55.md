@@ -7,7 +7,6 @@ updated_date: '2026-10-20 20:45'
 labels:
   - ci
   - tests
-group: ""
 rank: "000000000424"
 dependencies: []
 priority: medium

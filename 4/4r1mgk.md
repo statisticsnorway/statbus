@@ -12,7 +12,6 @@ labels:
   - upgrade
   - recovery
   - park
-group: ""
 rank: "000000000251"
 dependencies: []
 references:

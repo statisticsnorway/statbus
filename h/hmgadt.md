@@ -8,7 +8,6 @@ labels:
   - ui
   - edit
   - temporal
-group: ""
 rank: "00000000058c"
 dependencies: []
 priority: high

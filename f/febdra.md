@@ -6,7 +6,6 @@ type: bug
 priority: ""
 assignee: ["rabbit"]
 labels: ["db", "edit", "security"]
-group: ""
 rank: "z"
 created: 2026-11-17
 updated: 2026-11-17

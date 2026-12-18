@@ -10,7 +10,6 @@ labels:
   - worker
   - go-port
   - not-install-upgrade
-group: ""
 rank: "zzzzzzzzzzq1"
 dependencies: []
 type: "feature"

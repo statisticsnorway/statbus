@@ -11,7 +11,6 @@ labels:
   - ci
   - test
   - release
-group: ""
 rank: "000000000092"
 dependencies: []
 priority: medium

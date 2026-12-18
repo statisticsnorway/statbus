@@ -11,7 +11,6 @@ labels:
   - recovery
   - product
   - install-recovery
-group: ""
 rank: "000000000192"
 dependencies: []
 references:

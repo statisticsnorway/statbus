@@ -14,7 +14,6 @@ labels:
   - statbus-017
   - architect-plan
   - follow-up
-group: ""
 rank: "000000000114"
 dependencies: []
 priority: high

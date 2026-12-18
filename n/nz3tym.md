@@ -10,7 +10,6 @@ updated_date: '2026-07-13 08:17'
 labels:
   - ci
   - not-install-upgrade
-group: ""
 rank: "000000000215"
 dependencies:
   - STATBUS-166

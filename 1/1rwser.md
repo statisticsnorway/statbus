@@ -11,7 +11,6 @@ labels:
   - api
   - configuration
   - postgrest
-group: ""
 rank: "000000000411"
 dependencies: []
 references:

@@ -8,7 +8,6 @@ updated_date: '2026-09-14 09:46'
 labels:
   - ci
   - release
-group: ""
 rank: ""
 dependencies: []
 priority: high

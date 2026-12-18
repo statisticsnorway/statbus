@@ -8,7 +8,6 @@ updated_date: '2026-11-13T12:06:00Z'
 labels:
   - bug
   - app
-group: ""
 rank: "00000000058k"
 dependencies: []
 type: "bug"

@@ -7,7 +7,6 @@ updated_date: '2026-09-29 08:04'
 labels:
   - release-bug
   - ci
-group: ""
 rank: "000000000415"
 dependencies: []
 priority: high

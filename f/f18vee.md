@@ -5,7 +5,6 @@ state: "todo"
 assignee: []
 updated_date: '2026-11-02T21:45:00Z'
 labels: []
-group: ""
 rank: "000000000540"
 dependencies: []
 type: "feature"

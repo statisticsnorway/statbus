@@ -11,7 +11,6 @@ labels:
   - cli
   - frontend
   - devx
-group: ""
 rank: "000000000440"
 dependencies: []
 priority: medium

@@ -11,7 +11,6 @@ labels:
   - build-caching
   - seed
   - performance
-group: ""
 rank: "000000000166"
 dependencies: []
 origin: "backlog:STATBUS-116"

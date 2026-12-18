@@ -8,7 +8,6 @@ labels:
   - ui
   - edit
   - location
-group: ""
 rank: "000000000583"
 dependencies: []
 priority: high

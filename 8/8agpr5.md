@@ -9,7 +9,6 @@ updated_date: '2026-10-28T08:30:00Z'
 labels:
   - upgrade
   - db
-group: ""
 rank: "000000000427"
 dependencies: []
 priority: high

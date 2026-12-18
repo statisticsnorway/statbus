@@ -9,7 +9,6 @@ updated_date: '2026-10-08 18:18'
 labels:
   - sql
   - import
-group: ""
 rank: "000000000462"
 dependencies: []
 priority: medium

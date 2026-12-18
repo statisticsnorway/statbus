@@ -10,7 +10,6 @@ labels:
   - ui
   - upgrades
   - frontend
-group: ""
 rank: "000000000438"
 dependencies: []
 priority: high

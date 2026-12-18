@@ -8,7 +8,6 @@ labels:
   - upgrade
   - recovery
   - release
-group: ""
 rank: "000000000567"
 dependencies: []
 priority: high

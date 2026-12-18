@@ -12,7 +12,6 @@ labels:
   - fidelity
   - install-sh
   - follow-up
-group: ""
 rank: "000000000129"
 dependencies: []
 references:

@@ -8,7 +8,6 @@ assignee: []
 updated_date: '2026-10-08 15:57'
 labels:
   - installer
-group: ""
 rank: "000000000448"
 dependencies: []
 priority: high

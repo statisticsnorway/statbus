@@ -8,7 +8,6 @@ assignee: []
 updated_date: '2026-11-10T09:12:00Z'
 labels:
   - bug
-group: ""
 rank: "000000000555"
 dependencies: []
 priority: high

@@ -9,7 +9,6 @@ updated_date: '2026-08-28 21:39'
 labels:
   - worker
   - testing
-group: ""
 rank: "000000000316"
 dependencies: []
 priority: medium

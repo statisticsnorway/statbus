@@ -9,7 +9,6 @@ updated_date: '2026-10-08 12:25'
 labels:
   - sql
   - devx
-group: ""
 rank: "000000000450"
 dependencies: []
 priority: medium

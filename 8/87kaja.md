@@ -12,7 +12,6 @@ labels:
   - determinism
   - testing
   - STATBUS-116
-group: ""
 rank: "000000000169"
 dependencies:
   - STATBUS-116

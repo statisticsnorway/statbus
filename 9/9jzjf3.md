@@ -12,7 +12,6 @@ labels:
   - testing
   - migrations
   - release
-group: ""
 rank: "000000000360"
 dependencies: []
 priority: high

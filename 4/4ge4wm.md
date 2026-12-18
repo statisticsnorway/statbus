@@ -14,7 +14,6 @@ labels:
   - recovery
   - flag-timing
   - regression-triage
-group: ""
 rank: "000000000124"
 dependencies:
   - STATBUS-075

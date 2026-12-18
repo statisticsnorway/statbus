@@ -6,7 +6,6 @@ type: chore
 priority: "low"
 assignee: []
 labels: []
-group: ""
 rank: "zzzzzv"
 created: 2026-11-21
 updated: 2026-11-21

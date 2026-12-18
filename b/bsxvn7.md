@@ -6,7 +6,6 @@ type: bug
 priority: "high"
 assignee: ["rabbit"]
 labels: []
-group: ""
 rank: "00000000000o"
 created: 2026-11-22
 updated: 2026-11-22

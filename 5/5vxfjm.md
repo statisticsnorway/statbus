@@ -6,7 +6,6 @@ type: spike
 priority: ""
 assignee: ["hibiscus"]
 labels: []
-group: ""
 rank: "zzzzq"
 created: 2026-11-21
 updated: 2026-11-21

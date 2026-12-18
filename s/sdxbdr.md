@@ -10,7 +10,6 @@ labels:
   - recovery
   - robustness
   - rc.03
-group: ""
 rank: "0000000005i"
 dependencies:
   - STATBUS-058

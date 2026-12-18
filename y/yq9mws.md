@@ -7,7 +7,6 @@ labels:
   - db
   - worker
   - admin
-group: ""
 rank: "000000000595"
 dependencies: []
 priority: medium

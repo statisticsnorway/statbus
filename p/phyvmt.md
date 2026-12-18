@@ -7,7 +7,6 @@ updated_date: '2026-10-15 16:11'
 labels:
   - upgrade
   - install
-group: ""
 rank: "000000000492"
 dependencies: []
 priority: high

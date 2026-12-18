@@ -12,7 +12,6 @@ labels:
   - harness
   - test-fidelity
   - needs-design
-group: ""
 rank: "000000000068"
 dependencies: []
 priority: medium

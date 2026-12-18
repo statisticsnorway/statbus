@@ -10,7 +10,6 @@ updated_date: '2026-08-28 08:29'
 labels:
   - cli
   - ci
-group: ""
 rank: "000000000336"
 dependencies: []
 priority: low

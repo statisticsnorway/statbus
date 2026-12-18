@@ -13,7 +13,6 @@ labels:
   - testing-foundation
   - architect-plan
   - doctrine
-group: ""
 rank: "000000000118"
 dependencies: []
 documentation:

@@ -9,7 +9,6 @@ updated_date: '2026-11-06T21:44:00Z'
 labels:
   - cli
   - backup
-group: ""
 rank: "000000000554"
 dependencies: []
 type: "feature"

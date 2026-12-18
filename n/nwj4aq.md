@@ -11,7 +11,6 @@ labels:
   - release
   - cli
   - correctness
-group: ""
 rank: "000000000394"
 dependencies:
   - STATBUS-348

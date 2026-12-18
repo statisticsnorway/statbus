@@ -11,7 +11,6 @@ labels:
   - ci
   - quality-gate
   - typescript
-group: ""
 rank: "000000000225"
 dependencies: []
 priority: medium

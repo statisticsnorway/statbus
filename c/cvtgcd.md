@@ -11,7 +11,6 @@ labels:
   - docs
   - upgrade
   - diagrams
-group: ""
 rank: "000000000086"
 dependencies: []
 modified_files:

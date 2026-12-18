@@ -12,7 +12,6 @@ labels:
   - testing
   - investigation
   - quarantined
-group: ""
 rank: "000000000199"
 dependencies: []
 references:

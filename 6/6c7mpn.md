@@ -9,7 +9,6 @@ updated_date: '2026-10-08 15:05'
 labels:
   - installer
   - docs
-group: ""
 rank: "000000000447"
 dependencies: []
 priority: high

@@ -10,7 +10,6 @@ labels:
   - frontend
   - worker
   - progress
-group: ""
 rank: "000000000565"
 dependencies: []
 priority: high

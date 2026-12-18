@@ -10,7 +10,6 @@ labels:
   - release
   - test-harness
   - defect
-group: ""
 rank: "000000000390"
 dependencies: []
 priority: high

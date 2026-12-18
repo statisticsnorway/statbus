@@ -9,7 +9,6 @@ labels:
   - cli
   - error-handling
   - security
-group: ""
 rank: "000000000043"
 dependencies: []
 priority: medium

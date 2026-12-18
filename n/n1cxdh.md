@@ -10,7 +10,6 @@ labels:
   - release-bug
   - install
   - error-handling
-group: ""
 rank: "000000000402"
 dependencies:
   - STATBUS-387

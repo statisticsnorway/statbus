@@ -13,7 +13,6 @@ labels:
   - rc.04
   - gate
   - critical-path
-group: ""
 rank: "000000000121"
 dependencies:
   - STATBUS-084

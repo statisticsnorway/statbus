@@ -11,7 +11,6 @@ labels:
   - install-recovery
   - ci
   - infra
-group: ""
 rank: "000000000274"
 dependencies: []
 references:

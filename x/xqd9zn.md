@@ -11,7 +11,6 @@ labels:
   - upgrade
   - install
   - naming
-group: ""
 rank: "000000000510"
 dependencies: []
 priority: high

@@ -12,7 +12,6 @@ labels:
   - upgrade
   - defect
   - install-recovery
-group: ""
 rank: "000000000235"
 dependencies: []
 priority: medium

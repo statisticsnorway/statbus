@@ -12,7 +12,6 @@ labels:
   - recovery
   - product
   - audit
-group: ""
 rank: "000000000076"
 dependencies: []
 references:

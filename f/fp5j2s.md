@@ -9,7 +9,6 @@ labels:
   - install-recovery
   - rename
   - ci
-group: ""
 rank: "000000000051"
 dependencies: []
 references:

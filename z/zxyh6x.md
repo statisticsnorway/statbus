@@ -10,7 +10,6 @@ labels:
   - derive
   - facets
   - bug
-group: ""
 rank: "000000000521"
 dependencies: []
 priority: high

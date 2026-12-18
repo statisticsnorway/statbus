@@ -11,7 +11,6 @@ labels:
   - product
   - diagnostics
   - low-priority
-group: ""
 rank: "000000000064"
 dependencies: []
 references:

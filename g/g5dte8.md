@@ -9,7 +9,6 @@ labels:
   - api
   - hierarchy
   - design
-group: ""
 rank: "zzzzzzzzyh"
 dependencies: []
 origin: "backlog:DRAFT-001"

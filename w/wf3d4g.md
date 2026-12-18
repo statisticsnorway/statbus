@@ -10,7 +10,6 @@ labels:
   - ops
   - ci
   - fail-fast
-group: ""
 rank: "000000000176"
 dependencies: []
 origin: "backlog:STATBUS-128"

@@ -11,7 +11,6 @@ labels:
   - phase-2
   - authority
   - framework
-group: ""
 rank: "000000000138"
 dependencies: []
 priority: high

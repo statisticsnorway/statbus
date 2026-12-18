@@ -9,7 +9,6 @@ updated_date: '2026-11-07T17:02:00Z'
 labels:
   - performance
   - worker
-group: ""
 rank: "000000000552"
 dependencies: []
 priority: medium

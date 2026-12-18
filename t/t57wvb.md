@@ -5,7 +5,6 @@ state: "done"
 assignee: []
 updated_date: '2026-11-04T00:10:00Z'
 labels: []
-group: ""
 rank: "000000000541"
 dependencies: []
 priority: medium

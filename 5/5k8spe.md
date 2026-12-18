@@ -9,7 +9,6 @@ labels:
   - install
   - recovery
   - database
-group: ""
 rank: "000000000408"
 dependencies: []
 priority: high

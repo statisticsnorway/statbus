@@ -8,7 +8,6 @@ labels:
   - cli
   - config
   - cleanup
-group: ""
 rank: "000000000511"
 dependencies: []
 priority: medium

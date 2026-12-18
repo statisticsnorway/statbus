@@ -6,7 +6,6 @@ type: feature
 priority: ""
 assignee: ["calf"]
 labels: []
-group: ""
 rank: "zzzzzzzzzzyj"
 created: 2026-12-03
 updated: 2026-12-03

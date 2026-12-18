@@ -10,7 +10,6 @@ labels:
   - install-recovery
   - harness
   - inject
-group: ""
 rank: "000000000067"
 dependencies: []
 priority: medium

@@ -11,7 +11,6 @@ labels:
   - ci
   - quality-gate
   - tooling
-group: ""
 rank: "000000000277"
 dependencies: []
 references:

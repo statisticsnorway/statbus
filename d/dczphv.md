@@ -8,7 +8,6 @@ labels:
   - install-recovery
   - rename
   - review
-group: ""
 rank: "000000000048"
 dependencies: []
 references:

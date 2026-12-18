@@ -8,7 +8,6 @@ labels:
   - upgrade
   - rollback
   - recovery
-group: ""
 rank: "000000000490"
 dependencies: []
 priority: medium

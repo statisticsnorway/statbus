@@ -10,7 +10,6 @@ labels:
   - install
   - fidelity
   - docs
-group: ""
 rank: "000000000471"
 dependencies: []
 priority: high

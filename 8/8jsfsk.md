@@ -7,7 +7,6 @@ updated_date: '2026-11-08T17:58:00Z'
 labels:
   - ci
   - testing
-group: ""
 rank: ""
 dependencies: []
 references:

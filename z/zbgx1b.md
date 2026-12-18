@@ -11,7 +11,6 @@ labels:
   - test-hermeticity
   - rc.04
   - foundational
-group: ""
 rank: "000000000113"
 dependencies: []
 priority: high

@@ -11,7 +11,6 @@ labels:
   - upgrade
   - cli
   - foundational
-group: ""
 rank: "000000000111"
 dependencies: []
 priority: high
