@@ -18,7 +18,7 @@ worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
-The pod's first start waits for a fresh database as long as a server's install does, so it never fails mid-install.
+The pod's first start waits for a fresh database with the server install's budget, 2 min for the start plus 2 min for health (4 min in all), so it never fails mid-install.
 
 ## Purpose
 A first start that fails restarts the upgrader container and runs ./sb install again; a site from nothing crash-loops through partial installs before it serves, and a slower node could exhaust the supervisor's restart budget.
@@ -32,7 +32,7 @@ Seen 2026-12-05 on the flux box 62.238.61.46 (cpx42, k3s), site from nothing at 
 ## Depends on
 
 ## Acceptance
-- [x] A site from nothing whose db-0 is held not-ready past 2 min (simulated in a Go test of the k8s install's db start) installs without the upgrader container restarting
+- [x] A site from nothing whose db-0 stays not ready past the 2 min start Timeout but is ready within the 4 min total (simulated in a Go test of the k8s install's db start) installs without the upgrader container restarting
 - [x] db-0's boot is recorded in 4 sites from nothing on a box: the timeout did not reproduce, and its cause is recorded as unobserved
 
 ## Notes
