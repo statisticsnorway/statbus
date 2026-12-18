@@ -109,6 +109,7 @@ snail 02:35: argo gates at d5c9553c passed missing-images, unsigned-target, happ
 check 6: Arc run 50212643033 at 7ba3a9f2 (feat/k8s-prototype with master 9c14b3a4b merged, ref test/arc-7ba3a9f2), from v2026.12.1 after smoke 50210776247: c-rollback-resurrection and restore-broke-reattempt both success, freshness verdict success.
 check 6 ticked on the combined evidence: the ladder at ab270737 passed smoke, lxd-fleet 50183978760 and 36 of 38 arcs (50183983216). The other two, master arc regressions fixed in 9c14b3a4b and merged as c39399391, pass at 7ba3a9f2 after smoke 50210776247 (arc run 50212643033). The commits since ab270737 touch only the k8s runtime, the bundle and the test/k8s harness.
 Correction to the last note: between ab270737 and 7ba3a9f2 the master merge c39399391 also brought master's server changes (arc fixes, a809c0aa3), not only k8s and harness commits. Those passed master's own ladder. On the branch, only smoke and the two arcs were rerun at 7ba3a9f2.
+Correction: 'those passed master's own ladder' is unverified. master has no recent lxd-fleet or arc run of its own. To back check 6 at the tip: lxd-fleet and all arcs at 7ba3a9f2 are dispatched now (smoke 50210776247 is already green there).
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
