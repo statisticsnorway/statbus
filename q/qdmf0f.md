@@ -146,7 +146,7 @@ Comment #1's argument was the frozen box: while policy is unresolved, the landed
 4. **Contradictory policy input still refuses**, unchanged — the 254 guard is correct and untouched.
 5. **The landed park-and-serve fork (3ff11f1d6) and dispatch guard (3d102d676) become the final form**, asserted in tests, not rebuilt.
 
-## Acceptance criteria
+## Acceptance criteria (revised design)
 
 1. A fresh box with only `SITE_DOMAIN` specified generates a complete, serving standalone configuration.
 2. A fresh box with **no** `SITE_DOMAIN` refuses, naming the key and the edit — never emitting a config that cannot serve.
@@ -241,7 +241,7 @@ Safe both ways: deleting a seeded value changes nothing, and a differing value i
 - **Cloud role-correction arm: ABSORBED.** It becomes the channel-override write above.
 - **Ledger-hygiene arm: PREREQUISITE, not companion.** Switching the niue slots to `prerelease` makes every stable row already registered there **off-channel** — and **nothing retracts off-channel rows** (verified: every retirement path keys on version ordering; `d.channel` appears only at intake and announce, never in a retirement predicate). **This transition would MANUFACTURE the exact stale-offer residue already confirmed live on et, jo and ug.** Land the hygiene arm first, or the switch creates the problem it sits beside.
 
-## Acceptance criteria
+## Acceptance criteria (after the STATBUS-328 verdict)
 
 1. A fresh box with only `SITE_DOMAIN` set generates a complete, serving **standalone** config following `stable`.
 2. A fresh box with **no** `SITE_DOMAIN` refuses actionably in standalone — never a config that cannot serve.
