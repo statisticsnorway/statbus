@@ -72,6 +72,7 @@ file:11-failed-job-before-download.png (130258 bytes, sha256:5598ebaa) Review se
 file:13-jobs-list-all-jobs.png (183363 bytes, sha256:f6a9deac) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
 file:12c-import_job_26-errors.csv (897 bytes, sha256:bcff04c4) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
 file:README.md (2521 bytes, sha256:766a78e6) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
+file:01-upload-simple-dates-line.png (124049 bytes, sha256:d531f3c1) replaces sha256:f1d54dc1
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
