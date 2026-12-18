@@ -4,7 +4,7 @@ title: "Identifier clashes: download them and fix them with a correction job"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["piglet"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzyh"
 created: 2026-12-03
@@ -85,3 +85,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
 - 2026-12-03T15:47 review 1 delivered to rabbit (session_rabbit_1796250486666_5ba25b05d7745b45)
 - 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1)
+- 2026-12-17T20:58 handed to hibiscus: piglet's session went silent (last seen 2026-12-09 18:54)

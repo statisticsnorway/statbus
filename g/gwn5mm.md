@@ -4,7 +4,7 @@ title: "Same legal-unit file failed 3 times then imported on dev and demo"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["bonehound"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-17
@@ -54,3 +54,4 @@ pawprint/hibiscus 23:43: failed batch now sets import_job.error_count to the row
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
 - 2026-12-17T18:33 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-17T20:58 handed to hibiscus: bonehound's session went silent (last seen 2026-12-08 17:40)

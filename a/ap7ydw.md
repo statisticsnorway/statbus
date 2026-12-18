@@ -4,7 +4,7 @@ title: "Support bundle captures the upgrader's journal"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["piglet"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzyv"
 created: 2026-12-04
@@ -48,3 +48,4 @@ landed 1b1d980 on master 2026-12-17: bundle: read the upgrader's user template u
 - 2026-12-17T20:31 todo -> doing/active (take)
 - 2026-12-17T20:38 doing/active -> doing/review (review: piglet ticked the last own check)
 - 2026-12-17T20:38 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
+- 2026-12-17T20:58 handed to hibiscus: piglet's session went silent (last seen 2026-12-09 18:54)

@@ -4,7 +4,7 @@ title: "The app has a Playwright setup that tasks' browser checks run on"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["rabbit"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzte"
 created: 2026-11-28
@@ -53,3 +53,4 @@ shipped in v2026.12.0 (295c3e5)
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
+- 2026-12-17T20:58 handed to hibiscus: rabbit's session went silent (last seen 2026-12-09 09:22)
