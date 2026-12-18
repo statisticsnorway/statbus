@@ -10,14 +10,10 @@ rank: "zzzzzzzzzzte"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T22:24"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-asked_what: "Which slot should CI run the browser specs (app/tests/e2e) against: a fresh database started inside the CI job, or a standing test slot such as statbus_test? The specs need a running app, PostgREST and the e2e admin account."
-asked_for: "jhf"
-asked_since: "2026-11-29T01:20"
-asked_by: "rabbit"
 ---
 
 ## Goal
@@ -41,6 +37,8 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 ## Questions
 - 2026-11-29T01:20 question 1 by rabbit to jhf:
   Which slot should CI run the browser specs (app/tests/e2e) against: a fresh database started inside the CI job, or a standing test slot such as statbus_test? The specs need a running app, PostgREST and the e2e admin account.
+  answered 2026-12-18T18:45 by jhf:
+    I think it should work integrated with our LXD tests, so that it gets a suitable instance. And can run concurrently with other tests.Only for release gate or also for CI?
 
 ## Notes
 
@@ -54,3 +52,6 @@ shipped in v2026.12.0 (295c3e5)
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
 - 2026-12-17T20:58 handed to hibiscus: rabbit's session went silent (last seen 2026-12-09 09:22)
+- 2026-12-18T18:45 answered asked, by jhf, for rabbit (doing/asked -> doing/active):
+  > Which slot should CI run the browser specs (app/tests/e2e) against: a fresh database started inside the CI job, or a standing test slot such as statbus_test? The specs need a running app, PostgREST and the e2e admin account.
+  I think it should work integrated with our LXD tests, so that it gets a suitable instance. And can run concurrently with other tests.Only for release gate or also for CI?
