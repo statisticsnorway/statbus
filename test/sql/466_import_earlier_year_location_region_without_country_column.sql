@@ -46,12 +46,14 @@ INSERT INTO public.import_466_2023_upload (tax_ident, name, physical_address_par
 VALUES ('465000001', 'Domestic unit', 'Storgata 1', 'OSLO', '0301');
 CALL worker.process_tasks(p_queue => 'import');
 
-\echo "466.2 the 2023 job imports the row; its 2023 physical location has the region's country"
+\echo "466.2 the 2023 job imports the row; the physical location, equal in 2023 and 2024, is one period [2023-01-01,2025-01-01) with its address and the region's country"
 SELECT state, error IS NOT NULL AS has_job_error, error::jsonb->>'error_in_processing_batch' AS processing_error, imported_rows
   FROM public.import_job WHERE slug = 'import_466_2023';
 SELECT row_id, operation, state, action, errors - 'context' AS errors
   FROM public.import_466_2023_data ORDER BY row_id;
-SELECT l.type, l.valid_range, r.code AS region, c.iso_2 FROM public.location AS l
+-- Adjacent periods with equal data merge by design (sql_saga temporal_merge), so the 2023 row
+-- extends the 2024 location instead of adding a second one.
+SELECT l.type, l.valid_range, l.address_part1, l.postplace, r.code AS region, c.iso_2 FROM public.location AS l
   JOIN public.external_ident AS ei ON ei.legal_unit_id = l.legal_unit_id AND ei.ident = '465000001'
   LEFT JOIN public.region AS r ON r.id = l.region_id
   LEFT JOIN public.country AS c ON c.id = l.country_id ORDER BY l.type, l.valid_range;
