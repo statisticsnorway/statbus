@@ -287,6 +287,17 @@ probe_before() {
     db "create table if not exists public.k8s_gate_probe(v text); truncate public.k8s_gate_probe; insert into public.k8s_gate_probe values ('$scenario before $to')" >/dev/null
 }
 probe_kept() { [ "$(db "select v from public.k8s_gate_probe")" = "$scenario before $to" ]; }
+# app_env KEY: KEY in the running app pod's environment, which it took from
+# Secret statbus-env-app when it started (9ffe6m).
+app_env() { kubectl -n "$ns" exec deploy/app -- printenv "$1" 2>/dev/null || true; }
+# settings: every service's Secret statbus-env-<svc>, key=value sorted, as
+# the upgrader last wrote it from the checkout's .env.
+settings() {
+    local s
+    for s in db rest app worker proxy; do
+        kubectl -n "$ns" get secret "statbus-env-$s" -o go-template="{{range \$k, \$v := .data}}$s {{\$k}}={{\$v}}{{\"\\n\"}}{{end}}"
+    done
+}
 
 [ "$(running_version)" = "$from" ] || fail "site runs $(running_version), scenario needs $from"
 [ -z "$(state_file)" ] || fail "an upgrade is recorded in the upgrader pod before the scenario: $(state_file | tr -d '\n' | cut -c1-300)"
@@ -296,6 +307,7 @@ done
 [ -z "$(db "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")" ] || fail "an upgrade is already scheduled: $(db "select left(commit_sha, 8) from public.upgrade where state = 'scheduled'")"
 say "start: $scenario on $flavour, $from -> $to, site https://$domain"
 probe_before
+settings_before=$(settings) || fail "could not read the services' settings (Secrets statbus-env-*)"
 
 case "$scenario" in
 happy-upgrade)
@@ -306,6 +318,11 @@ happy-upgrade)
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    # <to> (test/k8s/gate-fixtures.sh) adds .env key K8S_GATE_SETTING for
+    # app and db, as a release adds a setting: the upgrade carries the
+    # target's settings to the pods, as Compose recreates from .env.
+    [ "$(app_env K8S_GATE_SETTING)" = set-by-the-target ] || fail "the app runs without the setting $to adds: K8S_GATE_SETTING='$(app_env K8S_GATE_SETTING)', want set-by-the-target"
+    [ "$(app_env PUBLIC_STATBUS_COMMIT_SHORT)" = "${to:0:8}" ] || fail "the app's settings name commit '$(app_env PUBLIC_STATBUS_COMMIT_SHORT)', want ${to:0:8}"
     # Scheduled logical backups run in the upgrader pod (due at its start
     # when the newest dump is older than BACKUP_INTERVAL, 24h) and land on
     # the snapshot volume: after the upgrade a dump younger than 24h is there.
@@ -362,7 +379,11 @@ failed-migration)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     rollback_stopped_db_fast
-    pass "rolled back to $from with the data of before"
+    # The target's db started with the target's settings (its added key)
+    # before the migration failed; the rollback writes the source's back.
+    [ "$(settings)" = "$settings_before" ] || fail "the services' settings after the rollback differ from before the upgrade in: $(diff <(echo "$settings_before") <(settings) | grep '^[<>]' | sed 's/^[<>] //' | cut -d= -f1 | sort -u | tr '\n' ' ')"
+    [ "$(app_env PUBLIC_STATBUS_COMMIT_SHORT)" = "${from:0:8}" ] || fail "the app's settings name commit '$(app_env PUBLIC_STATBUS_COMMIT_SHORT)', want ${from:0:8}"
+    pass "rolled back to $from with the data and settings of before"
     ;;
 killed-during-rollback)
     watch_rollback_services
