@@ -594,12 +594,19 @@ func adoptInheritedMutexes(installDir string) (adoptedInstallLock, adoptedUpgrad
 // pulls before it take minutes. When STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED
 // names a file, the installer prints a fixed line, then waits (at most ten
 // minutes) until that file exists, so the scenario acts at exactly this point.
-// Production invocations never set the variable.
+// Unset or empty: no effect. Production installs never set it. Only an
+// absolute file path activates it; any other value is refused, so a stray
+// value cannot stall an install. While active it announces itself on stdout
+// and stderr.
 func holdBeforeSeedForTest() error {
 	release := os.Getenv("STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED")
 	if release == "" {
 		return nil
 	}
+	if !filepath.IsAbs(release) {
+		return fmt.Errorf("STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED must be an absolute file path (test seam), got %q; unset it for a normal install", release)
+	}
+	fmt.Fprintf(os.Stderr, "WARNING: test seam STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED is set: the install pauses before Seed until %s exists\n", release)
 	fmt.Printf("INSTALL_TEST_HOLD: before Seed, waiting for %s\n", release)
 	deadline := time.Now().Add(10 * time.Minute)
 	for time.Now().Before(deadline) {

@@ -38,3 +38,11 @@ func TestHoldBeforeSeedForTestUnsetProceeds(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A value that is not an absolute path is refused, never waited on.
+func TestHoldBeforeSeedForTestRefusesRelativePath(t *testing.T) {
+	t.Setenv("STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED", "1")
+	if err := holdBeforeSeedForTest(); err == nil {
+		t.Fatal("relative value was accepted")
+	}
+}
