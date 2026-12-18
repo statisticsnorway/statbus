@@ -14,33 +14,37 @@ FIRST_LOG="${HARNESS_ROOT}/tmp/install-recovery-${VM_NAME}-first.log"
 SECOND_LOG="${HARNESS_ROOT}/tmp/install-recovery-${VM_NAME}-recovery.log"
 rm -f "$MARKER" "$LOG" "$FIRST_LOG" "$SECOND_LOG"
 WATCH_LOG="${HARNESS_ROOT}/tmp/install-recovery-${VM_NAME}-route-watcher.log"
-# Watch the services completion boundary and kill only the route provider.
-# The install can either use the in-service route or fail with a bounded diagnosis.
+# The installer holds before Seed (holdBeforeSeedForTest in cli/cmd/install.go)
+# until RELEASE exists in the guest. The watcher stops only the route provider
+# while the installer holds, then releases it: the interruption lands after
+# Services and before Seed every time, however long the image pulls take.
+RELEASE=/tmp/statbus-install-route-hold-release
+VM_EXEC rm -f "$RELEASE"
 harness_register_log db-route-watcher "$WATCH_LOG" "$(_hcloud_server_ip "$VM_NAME")"
 (
-  for ((i=0; i<1200; i++)); do
-    if grep -Eq '^\[[0-9]+/[0-9]+\] Services +(DONE|OK)' "$LOG" 2>/dev/null; then break; fi
-    sleep 0.1
-  done
-  grep -Eq '^\[[0-9]+/[0-9]+\] Services +(DONE|OK)' "$LOG" || exit 1
-  # A late stop is not an interrupted migration fixture.
-  if grep -Eq '^\[[0-9]+/[0-9]+\] (Seed|Migrations) ' "$LOG"; then exit 1; fi
-  VM_EXEC bash -c 'cd ~/statbus && docker compose --profile all stop proxy' || exit 1
-  if grep -Eq '^\[[0-9]+/[0-9]+\] (Seed|Migrations) ' "$LOG"; then exit 1; fi
+  trap 'VM_EXEC touch "$RELEASE" || true' EXIT
+  echo "$(date -u +%FT%TZ) waiting for the installer's hold before Seed"
+  until grep -q '^INSTALL_TEST_HOLD: before Seed' "$LOG" 2>/dev/null; do sleep 1; done
+  echo "$(date -u +%FT%TZ) installer holds before Seed"
+  grep -Eq '^\[[0-9]+/[0-9]+\] Services +(DONE|OK)' "$LOG" || { echo 'hold reached without Services DONE/OK'; exit 1; }
+  if grep -Eq '^\[[0-9]+/[0-9]+\] (Seed|Migrations) ' "$LOG"; then echo 'Seed or Migrations already started at the hold'; exit 1; fi
+  VM_EXEC bash -c 'cd ~/statbus && docker compose --profile all stop proxy' || { echo 'docker compose stop proxy failed'; exit 1; }
   date +%s > "$MARKER"
+  echo "$(date -u +%FT%TZ) proxy stopped, releasing the installer"
 ) > "$WATCH_LOG" 2>&1 &
 watcher=$!
 # The detached long-stage runner reports a nonzero remote exit as
 # remote-stage-failed[install]. That is the expected result of this first
 # invocation, not a harness failure. Capture its status and only accept it
 # after checking the specific route diagnosis below.
-if install_statbus_in_vm "$VM_NAME" 2>"$FIRST_LOG.wrapper"; then
+if HARNESS_INSTALL_HOLD_BEFORE_SEED="$RELEASE" install_statbus_in_vm "$VM_NAME" 2>"$FIRST_LOG.wrapper"; then
   first_rc=0
 else
   first_rc=$?
 fi
 kill "$watcher" 2>/dev/null || true
 wait "$watcher" 2>/dev/null || true
+echo "---- route watcher log ----"; cat "$WATCH_LOG" 2>/dev/null || true
 test -f "$MARKER" || { echo 'route interruption did not occur' >&2; exit 1; }
 stopped_at=$(cat "$MARKER")
 if (( $(date +%s) - stopped_at > 300 )); then

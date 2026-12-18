@@ -996,7 +996,13 @@ lxd_capture_failure() {
         for entry in "${LXD_REGISTERED_LOGS[@]+"${LXD_REGISTERED_LOGS[@]}"}"; do
             label=${entry%%|*}; path=${entry#*|}
             echo "[capture] ==== registered guest log: $label $path ===="
-            _lxd_host lxc exec "$name" -- cat "$path" || echo "[capture] $path is absent or unreadable"
+            # A scenario may register a runner-side log (its watcher writes
+            # under HARNESS_ROOT): read that locally, a guest path in the guest.
+            if [ -n "${HARNESS_ROOT:-}" ] && [[ "$path" == "$HARNESS_ROOT"/* ]]; then
+                cat "$path" || echo "[capture] $path is absent or unreadable"
+            else
+                _lxd_host lxc exec "$name" -- cat "$path" || echo "[capture] $path is absent or unreadable"
+            fi
         done
     } > "$out" 2>&1
     echo "$out"
@@ -1548,7 +1554,7 @@ install_statbus_in_vm() {
         commit=$(git -C "$HARNESS_ROOT" rev-parse HEAD)
         [ "$commit" = "$(git -C "$HARNESS_ROOT" rev-parse "$LXD_CANDIDATE^{commit}")" ] || return 2
         _lxd_stage_candidate_install
-        VM_SCRIPT_INLINE install-head "$commit" "${HARNESS_DEPLOYMENT_MODE:-standalone}" "${HARNESS_NO_CUSTOM_CERT:-0}" <<'REMOTE' 2>&1 | tee -a "$log"
+        VM_SCRIPT_INLINE install-head "$commit" "${HARNESS_DEPLOYMENT_MODE:-standalone}" "${HARNESS_NO_CUSTOM_CERT:-0}" "${HARNESS_INSTALL_HOLD_BEFORE_SEED:-}" <<'REMOTE' 2>&1 | tee -a "$log"
 #!/usr/bin/env bash
 set -e
 if [ ! -d "$HOME/statbus/.git" ]; then
@@ -1597,7 +1603,8 @@ if [ -f /tmp/env-credentials ]; then
     install -m 0600 /tmp/env-credentials "$HOME/statbus/.env.credentials"
 fi
 cp /tmp/users.yml "$HOME/statbus/.users.yml"
-STATBUS_MIN_DISK_GB=5 GIT_NETWORK_MAX_ATTEMPTS=8 GIT_NETWORK_RETRY_DELAY_S=45 DOCKER_PULL_MAX_ATTEMPTS=5 DOCKER_PULL_RETRY_DELAY_S=30 bash /tmp/statbus-install.sh --commit "$1" --trust-github-user jhf
+# $4 is HARNESS_INSTALL_HOLD_BEFORE_SEED: see holdBeforeSeedForTest in cli/cmd/install.go.
+STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED="${4:-}" STATBUS_MIN_DISK_GB=5 GIT_NETWORK_MAX_ATTEMPTS=8 GIT_NETWORK_RETRY_DELAY_S=45 DOCKER_PULL_MAX_ATTEMPTS=5 DOCKER_PULL_RETRY_DELAY_S=30 bash /tmp/statbus-install.sh --commit "$1" --trust-github-user jhf
 REMOTE
         rc=${PIPESTATUS[0]}
         _lxd_install_exit "$rc"

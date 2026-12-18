@@ -587,6 +587,31 @@ func adoptInheritedMutexes(installDir string) (adoptedInstallLock, adoptedUpgrad
 	return adoptedInstallLock, adoptedUpgradeLock
 }
 
+// holdBeforeSeedForTest is a regression seam for the install-recovery
+// scenario 5-install-database-route-interrupted. That scenario interrupts the
+// database route after Services and before Seed. A watcher racing the step
+// log cannot hit that window reliably: the window is a few seconds and image
+// pulls before it take minutes. When STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED
+// names a file, the installer prints a fixed line, then waits (at most ten
+// minutes) until that file exists, so the scenario acts at exactly this point.
+// Production invocations never set the variable.
+func holdBeforeSeedForTest() error {
+	release := os.Getenv("STATBUS_INSTALL_TEST_HOLD_BEFORE_SEED")
+	if release == "" {
+		return nil
+	}
+	fmt.Printf("INSTALL_TEST_HOLD: before Seed, waiting for %s\n", release)
+	deadline := time.Now().Add(10 * time.Minute)
+	for time.Now().Before(deadline) {
+		if _, err := os.Stat(release); err == nil {
+			fmt.Println("INSTALL_TEST_HOLD: released")
+			return nil
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	return fmt.Errorf("test hold before Seed: %s did not appear within 10 minutes", release)
+}
+
 func runInstall() (installErr error) {
 	// Pure/local regression seam for installer Git diagnostics. Production
 	// invocations never set this variable.
@@ -1352,6 +1377,12 @@ func runInstall() (installErr error) {
 
 	for i, s := range steps {
 		prefix := fmt.Sprintf("[%d/%d] %-20s", i+1, total, s.name)
+
+		if s.name == "Seed" {
+			if err := holdBeforeSeedForTest(); err != nil {
+				return err
+			}
+		}
 
 		// Quiesce gate: enter the DDL window before Seed (only if we
 		// actually need to run Seed; if check passes, skip quiesce and
