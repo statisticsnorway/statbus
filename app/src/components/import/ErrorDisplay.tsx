@@ -306,7 +306,7 @@ export function JobErrorDisplay({ error, className }: JobErrorDisplayProps) {
       {/* Main error message */}
       <div className="p-4 bg-red-50 border border-red-200 rounded-md">
         <div className="flex items-start justify-between gap-2">
-          <div className="font-medium text-red-800">{mainError}</div>
+          <div className="font-medium text-red-800 whitespace-pre-line" data-job-error-message="">{mainError}</div>
           <button
             onClick={handleCopy}
             className="p-1.5 rounded hover:bg-red-100 transition-colors flex-shrink-0"

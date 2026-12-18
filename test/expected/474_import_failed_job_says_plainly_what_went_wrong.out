@@ -35,9 +35,11 @@ INSERT INTO public.import_474_nonday_upload (tax_ident, name, birth_date, death_
     ('474000002', 'A real day', '2010-03-01', NULL, '1110');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_474_nonday';
-       slug        | state  |                                                                                                                       message                                                                                                                       | error_count 
--------------------+--------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
- import_474_nonday | failed | Nothing was imported: 1 date is not a real day (birth_date 1), for example row 1 has birth_date 2010-02-31. When a date can't be read for certain, nothing is imported, so no wrong date is stored. Correct the dates in the file and import again. |           1
+       slug        | state  |                            message                            | error_count 
+-------------------+--------+---------------------------------------------------------------+-------------
+ import_474_nonday | failed | 1 date in birth_date is not a real day: row 1 has 2010-02-31.+|           1
+                   |        | Nothing was imported.                                        +| 
+                   |        | Correct it in your file and import again.                     | 
 (1 row)
 
 SELECT row_id, birth_date_raw, state, errors FROM public.import_474_nonday_data ORDER BY row_id;
@@ -60,9 +62,11 @@ INSERT INTO public.import_474_both_upload (tax_ident, name, birth_date, death_da
     ('474000102', 'No such day', '2010-02-30', '2011-04-31', '1110');
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_474_both';
-      slug       | state  |                                                                                                                                                                                                   message                                                                                                                                                                                                    | error_count 
------------------+--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
- import_474_both | failed | Nothing was imported: 1 date is not in the form YYYY-MM-DD (birth_date 1), for example row 1 has birth_date 17/08/2010; 2 dates are not real days (birth_date 1, death_date 1), for example row 2 has birth_date 2010-02-30. When a date can't be read for certain, nothing is imported, so no wrong date is stored. Switch the upload to Advanced, choose the date format your file uses, and import again. |           2
+      slug       | state  |                                                                                           message                                                                                            | error_count 
+-----------------+--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------
+ import_474_both | failed | 1 date in birth_date is not in the form YYYY-MM-DD, for example row 1: 17/08/2010. 2 dates in birth_date (1), death_date (1) are not real days, for example row 2 has birth_date 2010-02-30.+|           2
+                 |        | When one date is in another form, the others may be read wrong too, so nothing was imported.                                                                                                +| 
+                 |        | Write the dates in your file as YYYY-MM-DD, or choose your file's date format under Advanced on the upload page, and import again.                                                           | 
 (1 row)
 
 SELECT row_id, state, errors FROM public.import_474_both_data ORDER BY row_id;
@@ -102,6 +106,26 @@ SELECT import.issues_text('{"birth_date_raw": "17/08/2010 is not a date in the f
                                          errors_text                                         
 ---------------------------------------------------------------------------------------------
  fødselsdato: 17/08/2010 is not a date in the form YYYY-MM-DD; navn: Missing mandatory value
+(1 row)
+
+\echo "474.5 dates in another form: the message names the column and an example, says why nothing was imported, and gives both remedies"
+"474.5 dates in another form: the message names the column and an example, says why nothing was imported, and gives both remedies"
+SELECT pg_temp.new_job('import_474_form', 'YYYY-MM-DD');
+ new_job 
+---------
+ 
+(1 row)
+
+INSERT INTO public.import_474_form_upload (tax_ident, name, birth_date, death_date, sector_code) VALUES
+    ('474000201', 'Day first', '01.02.1999', NULL, '1110'),
+    ('474000202', 'Day first too', '17.08.2010', NULL, '1110');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_474_form';
+      slug       | state  |                                                              message                                                               | error_count 
+-----------------+--------+------------------------------------------------------------------------------------------------------------------------------------+-------------
+ import_474_form | failed | 2 dates in birth_date are not in the form YYYY-MM-DD, for example row 1: 01.02.1999.                                              +|           2
+                 |        | When one date is in another form, the others may be read wrong too, so nothing was imported.                                      +| 
+                 |        | Write the dates in your file as YYYY-MM-DD, or choose your file's date format under Advanced on the upload page, and import again. | 
 (1 row)
 
 ROLLBACK;
