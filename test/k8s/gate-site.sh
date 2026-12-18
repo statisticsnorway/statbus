@@ -111,10 +111,14 @@ keep_evidence() {
 trap keep_evidence EXIT
 ops/k8s/site-up.sh $fl $S "${v:0:8}"
 # site-up returns once the site answers: wait for every workload to run this
-# version's images from the site's registry and be ready.
+# version's images from the site's registry and be ready: each StatBus
+# image at this version's tag, the upgrader's at the digest seal wrote
+# (upgraderDigest, 0edbym).
 reg=ghcr.io; grep -q '^registry:' $R/values-site.yaml && reg=${STATBUS_REGISTRY%%/*}
+dig=$(sed -n 's/^upgraderDigest: *"\{0,1\}\(sha256:[0-9a-f]*\)"\{0,1\}$/\1/p' $R/values-site.yaml)
+[ -n "$dig" ] || { echo "gate-site: values-site.yaml names no upgraderDigest" >&2; exit 1; }
 for _ in $(seq 90); do
-    stale=$(kubectl -n statbus get deploy,sts -o jsonpath='{range .items[*]}{.metadata.name}={.spec.template.spec.containers[0].image} {.status.readyReplicas}/{.spec.replicas}{"\n"}{end}' | grep -E 'statbus-' | grep -vE "=$reg/[^ ]*:${v:0:8} " ; kubectl -n statbus get pods --no-headers | grep -v ' 1/1 ' || true)
+    stale=$(kubectl -n statbus get deploy,sts -o jsonpath='{range .items[*]}{.metadata.name}={.spec.template.spec.containers[0].image} {.status.readyReplicas}/{.spec.replicas}{"\n"}{end}' | grep -E 'statbus-' | grep -vE "=$reg/[^ ]*(:${v:0:8}|/statbus-upgrader@$dig) " ; kubectl -n statbus get pods --no-headers | grep -v ' 1/1 ' || true)
     [ -z "$stale" ] && break
     sleep 10
 done
