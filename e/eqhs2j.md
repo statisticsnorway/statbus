@@ -52,3 +52,4 @@ Jørgen H. Fjeld set review_since 2026-12-18T02:38 here at 2026-12-18T02:38:51-0
   looks right: Go test red then green with the box's own text, the 2 min fresh-db budget matches the server install, and 4 sites from nothing did not reproduce it, recorded as unobserved (hibiscus, for rabbit, whose session is closed)
 - 2026-12-18T02:34 answer 1 not delivered to snail: snail's jcode session session_snail_1793046945395_62cadaf04c13733c is closed; snail's session session_snail_1796121180416_df38626c810eae9b in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-18T04:12 snail read the answer: hug task set eqhs2j
+- 2026-12-18T04:12 outcome 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
