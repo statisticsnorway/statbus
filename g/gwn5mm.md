@@ -49,6 +49,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
 - [ ] ~~A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green~~ (not relevant: duplicate of check 8, hibiscus, 2026-12-18)
 - [x] The design is written as intent at its definitions (COMMENT ON or function comments): rows stay 'processing' after a crash so the batch is visible; a job in review holds later jobs because jobs can depend on each other; each batch commits on its own and a failure undoes only its batch; processing_failed is stored only on the job; dependent rows carry their founding row's warning or error
+- [ ] Merged to master after the owner's approval: rebased on master, the full SQL suite (incl. 4xx) and the import e2e pass locally, CI green for the merge SHA
+- [ ] After the next release reaches dev and demo: 0 unitless locations and enterprises there, and the co-worker's file (dates ISO) imports with Approve OK rows (66 imported, 3 held back)
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
@@ -166,3 +168,4 @@ check 10: 4b131855c on feat/gwn5mm-hold-dependents (cactus): COMMENT ON admin.im
 - 2026-12-18T10:27 request 5 by jhf
 - 2026-12-18T10:27 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T10:27 request 5 acknowledged by hibiscus
+- 2026-12-18T10:27 request 5 in progress by hibiscus: hug task set gwn5mm
