@@ -74,6 +74,7 @@ landed 359663e on master 2026-12-17: migrate: refuse invalid migration names whe
 landed 9bad365 on master 2026-12-17: upgrade: name the rollback's database start for what it does now (k7ajs4)
 landed a809c0a on master 2026-12-17: upgrade: a rollback whose source commit does not resolve ends in the git-corrupt…
 landed de262d3 on master 2026-12-17: test: migration-set check skips when the source commit does not resolve (k7ajs4)
+Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (66814f83a fix, 4e21f1cce, a809c0aa3 + unit test de262d351 for a missing source ref, 9bad36587 wording, 102182956 arc wiring), CI green. Gated: the server arc rollback-target-migration-below-source runs in the arc harness of every release ladder; red at 470670e3, green at de262d351 and 50229667619; the full ladder at snail's 99fdbf979 (master 31f9aab62 merged) passed all arcs. Never seen in the wild: dev and demo have no rollback in their upgrade history and their migration lists (536) are all in the code (statbus_test tmp/rc-imports/rollbacks-dev-demo.txt, ledger-*.txt). Norway: my ssh key is refused for statbus_no@niue (read-only check not possible from here).
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
@@ -84,3 +85,4 @@ landed de262d3 on master 2026-12-17: test: migration-set check skips when the so
 - 2026-12-18T08:06 request 1 by jhf
 - 2026-12-18T08:06 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T08:06 request 1 acknowledged by hibiscus
+- 2026-12-18T08:07 request 1 in progress by hibiscus: hug task note k7ajs4 "Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (66814f83a fix, 4e21f1cce, a809c0aa3 + unit …"
