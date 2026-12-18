@@ -117,6 +117,7 @@ file:02-failed-job-message-opened.png (197628 bytes, sha256:e092ccc1)
 file:03-not-a-real-day-message.png (189420 bytes, sha256:5c0c0711)
 file:04-failed-job-data-page-all-row-errors.png (135763 bytes, sha256:66122ad5)
 Checks 8-11 on feat/tvmtk4-failed-job-plain (not merged): 9f4a171e5 (10, 11: three-line message, pre-line box; 474 and jest ErrorDisplay.test.tsx red then green), af40ecf37 (9: Processed bar and count, red; failed-job.test.ts red then green), 3843076ca (8: birth/death dates owned by date_consistency, one read each, date errors fail the job after analysis whatever its review setting; 474.6 red then green; single-pass grep in the commit message), d82aa987f (8: jobs list shows a failed job's analysis counts; e2e import-failed-job-shows-full-analysis red then green). Full SQL suite run: the remaining failures (400 timing under load, 402, 404 date-dependent text, 406, 412, 418, 466) fail the same way on the parent. Shots in shots-2/ (attached).
+file:shots-2-README.md (1157 bytes, sha256:42266d29)
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
