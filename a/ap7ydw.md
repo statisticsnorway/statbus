@@ -11,10 +11,12 @@ rank: "zzzzzzzzzzyv"
 created: 2026-12-04
 updated: 2026-12-04
 doing_since: "2026-12-17T20:31"
-stage: "active"
+stage: "review"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_by: "rabbit"
+review_since: "2026-12-17T20:38"
 ---
 
 ## Goal
@@ -33,7 +35,7 @@ install_journal_test.go already asserts the --user/@ form for install's journal 
 
 ## Acceptance
 - [x] A Go test asserts the bundle's journalctl arguments select the user template units, failing before the change
-- [ ] A bundle taken on a guest running the per-commit image shows upgrader journal lines
+- [x] A bundle taken on a guest running the per-commit image shows upgrader journal lines
 
 ## Notes
 
@@ -41,5 +43,7 @@ snail 2026-12-04 (0wf7wx, branch feat/k8s-prototype, unpushed 1d10de3f6): sb's u
 
 
 check 1: 1b1d98070 TestBundleJournalctlSelectsUserTemplateUnits (journalctl shim): red before ('ARGS -u statbus-upgrader -u statbus-upgrade -n 200 --no-pager'), green after ('--user -u statbus-upgrader@* -u statbus-upgrade@*')
+check 2: Guest manual-apbundle (A=470670e3 held at ROLLBACK_SCHEMA_FLOOR_FAILED by f09c0b7a): ./sb support gather journal section read '-- No entries --' (statbus_b tmp/ap7ydw-red-guest.txt). Per-commit sb from ghcr statbus-sb:1b1d9807 (worktree at 1b1d9807, same user journal): section shows statbus-upgrader-statbus[1813] lines (tmp/ap7ydw-green-guest.txt)
 ## History
 - 2026-12-17T20:31 todo -> doing/active (take)
+- 2026-12-17T20:38 doing/active -> doing/review (review: piglet ticked the last own check)
