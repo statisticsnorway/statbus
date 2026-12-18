@@ -47,7 +47,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [ ] A processing failure is stored once, on the job: a plain message naming the step and the batch's rows, that nothing was imported and that it is a StatBus fault to report, with the technical text kept behind it for copying. The batch's rows get no copy of it and keep their analysed state; the data page marks that batch's rows from the job. SQL test and e2e red then green
 - [x] Replaces check 6 (owner 2026-12-18): a processing failure keeps the batches before it imported (partial import, by design) and undoes only the failing batch. It is stored once on the job as import_job.error = {"processing_failed": {"step", "batch_seq", "batch_count", "first_row_id", "last_row_id", "imported_rows", "message", "sqlstate", "detail", "context"}}, with no copy on any row. The page says which batch stopped, which rows were imported and which were not, that it is a StatBus fault to report, and shows the details; the failing batch's rows (batch_seq) link to it. SQL test with a test-only trigger failing batch 2 of 3, red then green; screenshots of the message and the details
 - [x] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
-- [ ] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
+- [ ] ~~A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green~~ (not relevant: duplicate of check 8, hibiscus, 2026-12-18)
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
