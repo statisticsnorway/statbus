@@ -482,7 +482,8 @@ statbus_docker_preflight() {
 
 # Prerequisites. A Kubernetes workstation runs kubectl and sops (./sb k8s
 # seal and apply); --commit procures ./sb from its image with Docker, as on a
-# server, and that ./sb is a Linux program.
+# server, and that ./sb is a Linux program, so that Docker passes the same
+# preflight a server's does.
 prerequisites="git curl"
 [ "$PLATFORM" = k8s ] && prerequisites="git curl kubectl sops"
 for cmd in $prerequisites; do
@@ -498,6 +499,7 @@ elif [ -n "$COMMIT_SHA" ]; then
         echo "Error: --commit takes ./sb from the commit's published image, a Linux program, with Docker: run it on Linux with Docker, or install a release (--version or --channel)." >&2
         exit 1
     fi
+    statbus_docker_preflight
 fi
 
 # Detect OS and architecture
