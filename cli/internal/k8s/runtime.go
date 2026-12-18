@@ -415,8 +415,9 @@ func (g *GitRuntime) DataPaths() (pgdata, snapshots string) {
 // Apply commits the running switches of desired and waits on the cluster
 // until the workloads show them: Stop off (no pod left), the images
 // published when Pull is set, then Start on at the repository's version
-// and ready. Recreate needs nothing more: the GitOps tool applies the
-// repository's version.
+// and ready, within Timeout plus the HealthyWithin the caller gives the
+// started services to become healthy. Recreate needs nothing more: the
+// GitOps tool applies the repository's version.
 func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 	if err := g.ensureClone(); err != nil {
 		return upgrade.ApplyFailed(upgrade.ApplyStageStop, fmt.Errorf("clone site repository: %w", err), "")
@@ -475,7 +476,7 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 		if _, err := g.commit("upgrade: "+what, change); err != nil {
 			return upgrade.ApplyFailed(upgrade.ApplyStageStart, fmt.Errorf("%s: %w", what, err), "")
 		}
-		if err := g.await(ctx, what, d.Start, true, timeout); err != nil {
+		if err := g.await(ctx, what, d.Start, true, timeout+d.HealthyWithin); err != nil {
 			return upgrade.ApplyFailed(upgrade.ApplyStageStart, err, "")
 		}
 	}

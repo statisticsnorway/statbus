@@ -1422,14 +1422,22 @@ func (d *Service) waitForDBHealthProgress(timeout time.Duration, probed func()) 
 // containersAtFlagTarget self-heal precondition. That caller uses
 // EnsureDBReachable below.
 func (d *Service) EnsureDBUp(ctx context.Context) error {
-	if err := d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 2 * time.Minute, Docker: dockerApply{Mode: dockerRunOutput}}); err != nil {
+	return d.EnsureDBUpWithin(ctx, 60*time.Second)
+}
+
+// EnsureDBUpWithin starts the database at the checkout's version and waits
+// up to healthy for it to become healthy after it starts: the upgrade
+// service's boot gives it 60 s (EnsureDBUp), an install the install's
+// budget for a fresh database (servicesDBHealthyBudget in cmd).
+func (d *Service) EnsureDBUpWithin(ctx context.Context, healthy time.Duration) error {
+	if err := d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 2 * time.Minute, HealthyWithin: healthy, Docker: dockerApply{Mode: dockerRunOutput}}); err != nil {
 		var ae *applyError
 		if errors.As(err, &ae) && !ae.notBuilt {
 			return fmt.Errorf("docker compose up -d db: %w (%s)", ae.err, strings.TrimSpace(ae.output))
 		}
 		return unwrapApplyError(err)
 	}
-	if err := d.waitForDBHealth(60 * time.Second); err != nil {
+	if err := d.waitForDBHealth(healthy); err != nil {
 		return fmt.Errorf("db did not become healthy after compose up: %w", err)
 	}
 	return nil

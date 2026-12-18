@@ -40,6 +40,14 @@ type fakeCluster struct {
 	// lag watches pass before the cluster applies the pushed values (a sync
 	// that holds the next commit).
 	lag int
+	// readyAt holds a running service's pod not ready until then (a slow
+	// first boot).
+	readyAt map[string]time.Time
+}
+
+// ready reports whether the service's running pod is ready now.
+func (f *fakeCluster) ready(svc string) bool {
+	return !time.Now().Before(f.readyAt[svc])
 }
 
 func (f *fakeCluster) apply(t *testing.T) {
@@ -99,11 +107,15 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 			if f.running[svc] {
 				want = 1
 			}
+			ready := want
+			if !f.ready(svc) {
+				ready = 0
+			}
 			o := map[string]any{
 				"metadata": map[string]any{"generation": 1, "resourceVersion": "7"},
 				"spec": map[string]any{"replicas": want, "template": map[string]any{"spec": map[string]any{
 					"containers": []any{map[string]any{"image": "ghcr.io/x/" + svc + ":" + f.versions[svc]}}}}},
-				"status": map[string]any{"observedGeneration": 1, "replicas": want, "updatedReplicas": want, "readyReplicas": want},
+				"status": map[string]any{"observedGeneration": 1, "replicas": want, "updatedReplicas": want, "readyReplicas": ready},
 			}
 			_ = json.NewEncoder(w).Encode(o)
 		case p == "/api/v1/namespaces/"+f.ns+"/pods/db-0":
@@ -120,7 +132,7 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 					"metadata": map[string]any{"name": svc + "-pod"},
 					"spec":     map[string]any{"containers": []any{map[string]any{"image": "ghcr.io/x/" + svc + ":" + f.versions[svc]}}},
 					"status": map[string]any{"phase": "Running", "containerStatuses": []any{map[string]any{
-						"ready": true, "imageID": "ghcr.io/x/" + svc + "@sha256:" + svc,
+						"ready": f.ready(svc), "imageID": "ghcr.io/x/" + svc + "@sha256:" + svc,
 						"state":     map[string]any{"running": map[string]any{"startedAt": "2026-12-02T20:00:00Z"}},
 						"lastState": map[string]any{"terminated": map[string]any{"reason": map[bool]string{true: "OOMKilled", false: "Error"}[f.lastOOM], "exitCode": 137, "startedAt": "2026-12-02T19:00:00Z"}},
 					}}},
@@ -373,6 +385,36 @@ func TestGitRuntimeServiceSectionsReadPods(t *testing.T) {
 	}
 	if got := bodies["kubectl -n "+ns+" logs worker (tail 200)"]; !strings.Contains(got, "could not read the logs: worker has no pod") {
 		t.Fatalf("worker logs section = %q", got)
+	}
+}
+
+// A start waits for its pods' readiness within Timeout plus HealthyWithin,
+// the span a server gives `docker compose up -d` and the health wait after
+// it: a database whose first boot keeps it not ready past Timeout starts
+// when the caller gives it time to become healthy (eqhs2j), and fails
+// within Timeout when it does not.
+func TestGitRuntimeStartWaitsHealthyWithinForASlowBoot(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	ctx := context.Background()
+	holdNotReady := func(d time.Duration) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.readyAt = map[string]time.Time{"db": time.Now().Add(d)}
+	}
+
+	holdNotReady(time.Second)
+	err := g.Apply(ctx, upgrade.Desired{Start: []string{"db"}, Recreate: true, Timeout: 300 * time.Millisecond})
+	if err == nil || !strings.Contains(err.Error(), "not applied within 300ms") {
+		t.Fatalf("start without HealthyWithin = %v, want not applied within the Timeout", err)
+	}
+
+	holdNotReady(time.Second)
+	start := time.Now()
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"db"}, Recreate: true, Timeout: 300 * time.Millisecond, HealthyWithin: 3 * time.Second}); err != nil {
+		t.Fatalf("start with HealthyWithin = %v, want the database started once ready", err)
+	}
+	if waited := time.Since(start); waited < 900*time.Millisecond {
+		t.Fatalf("start returned after %s, before the database was ready", waited)
 	}
 }
 
