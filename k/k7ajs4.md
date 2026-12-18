@@ -1,7 +1,7 @@
 ---
 id: k7ajs4
 title: "Rollback runs a migration of the target on the restored source database"
-state: "done"
+state: "todo"
 type: feature
 priority: ""
 assignee: ["jcode-b"]
@@ -12,7 +12,7 @@ updated: 2026-12-17
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-done_at: "2026-12-17T18:59"
+stage: "ready"
 ---
 
 ## Goal
@@ -67,3 +67,4 @@ landed de262d3 on master 2026-12-17: test: migration-set check skips when the so
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
 - 2026-12-17T17:31 todo/ready -> doing/active (take)
 - 2026-12-17T18:59 doing/active -> done (done); was doing_since: 2026-12-17T17:31
+- 2026-12-18T07:39 done -> todo/ready (reopen); was done_at: 2026-12-17T18:59
