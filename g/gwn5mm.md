@@ -79,6 +79,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
     The processing-failure message now ends 'please report it with the details below' (was 'with this job'); cactus changes processingFailureMessage(), its tests and retakes shots-3.
 - 2026-12-18T10:27 request 5 by jhf:
   This task seems pretty good now - what's pending?
+  resolved 2026-12-18T10:27 by hibiscus:
+    Pending: (1) cactus is applying request 4's wording and retaking shots-3; (2) your approval to merge (question 1; question 2 is settled, noted); (3) then merge: rebase on master, full SQL suite incl. 4xx and the import e2e, CI green (new check 11); (4) after the next release, confirm on dev and demo that the leftovers are gone and the co-worker's file imports (new check 12).
 
 ## Notes
 
@@ -170,3 +172,4 @@ Question 2 (processing-failure wording) is settled by the owner's answer of 2026
 - 2026-12-18T10:27 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T10:27 request 5 acknowledged by hibiscus
 - 2026-12-18T10:27 request 5 in progress by hibiscus: hug task set gwn5mm
+- 2026-12-18T10:27 resolved request 5 by hibiscus
