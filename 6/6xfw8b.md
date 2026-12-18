@@ -20,7 +20,7 @@ review_by: "rabbit"
 ---
 
 ## Goal
-A failed import job whose rows clash on identifiers lets a person download the clashes, decide the right identifier for each unit with a note why, upload them as an identifier correction job, and then rerun the failed job so those rows import.
+A person downloads a failed job's identifier clashes, corrects them in a correction job, and reruns the failed job.
 
 ## Purpose
 Owner workflow 2026-12-03: units loaded one year with wrong identifiers make next year's import fail, because an identifier changed or points at another unit. Normal update jobs never change or remove a stored identifier (they may use any unique subset), so today there is no principled way to correct one.
@@ -29,6 +29,8 @@ Owner workflow 2026-12-03: units loaded one year with wrong identifiers make nex
 Principled blocks, not machinery: the correction job is its own import type and is not linked to the failed job; the person reruns the failed job with clone settings and upload. Every identifier given must match as strictly as in a normal upload. History of a change lives in the unit's notes (added, never replacing); old identifiers are not kept as disabled rows. Unresolved rows are errors, so the person iterates: download errors, fix, upload again. Normal update jobs keep never removing identifiers.
 
 ## Details
+A failed import job whose rows clash on identifiers lets a person download the clashes, decide the right identifier for each unit with a note why, upload them as an identifier correction job, and then rerun the failed job so those rows import.
+
 Agreed flow (jhf, 2026-12-03):
 
 1. Clash: an unstable identifier (the stored value differs from the file's for the same unit) or identifiers pointing at different units. A duplicate within the file is not a clash.
