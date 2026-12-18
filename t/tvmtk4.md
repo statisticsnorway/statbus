@@ -69,6 +69,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
   The architecture of analysis, full and batched passes, all collecting errors, surely this is an analysis step, and should be integrated! We are not doing multple redundant passes? I mean is going on here
   resolved 2026-12-18T13:20 by hibiscus:
     Yes, it was a redundant pass: the analysis steps already read dates in the job's form and collect row errors in both passes; vtz970 added a separate whole-file pass before analysis. Check 8 now removes it: dates stay with the steps that own them, and after analysis one job-level decision, from the errors already collected, fails the job before review. Noted on the ticket; clover confirms the plan, then builds it red then green.
+- 2026-12-18T15:05 request 3 by jhf:
+  Not sure we should care aboout in progress jobs.
 
 ## Notes
 
@@ -134,3 +136,4 @@ Owner 2026-12-18 answer 2: agreed, date_consistency (12) owns birth_date and dea
 - 2026-12-18T15:05 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T15:05 answer 2 acknowledged by hibiscus
 - 2026-12-18T15:05 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 answer 2: agreed, date_consistency (12) owns birth_date and death_date; jobs in analysis when the upgr…"
+- 2026-12-18T15:05 request 3 by jhf
