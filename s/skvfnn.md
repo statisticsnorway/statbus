@@ -46,6 +46,8 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 ## Requests
 - 2026-12-18T18:56 request 1 by jhf:
   Is this up to date? We are waiting for a release to complete this?
+  resolved 2026-12-18T18:57 by hibiscus:
+    Not waiting for a release: the code shipped in v2026.12.0 (7418512a2). Checks 4, 6, 7 and 8 are live observations on a slot with a running worker, left undone when worker-skvfnn's session ended on 2026-11-28. hibiscus took the task over and noted its status; a worker runs those four observations on slot d after tvmtk4 merges.
 
 ## Notes
 
@@ -75,3 +77,4 @@ Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped
 - 2026-12-18T18:56 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:56 request 1 acknowledged by hibiscus
 - 2026-12-18T18:57 request 1 in progress by hibiscus: hug task note skvfnn "Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped in v2026.12.0 (7418512a2, 2cdea5a). Ch…"
+- 2026-12-18T18:57 resolved request 1 by hibiscus
