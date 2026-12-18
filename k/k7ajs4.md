@@ -4,7 +4,7 @@ title: "Rollback runs a migration of the target on the restored source database"
 state: "todo"
 type: feature
 priority: ""
-assignee: ["jcode-b"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzn"
 created: 2026-12-17
