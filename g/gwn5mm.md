@@ -46,7 +46,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] Errors propagate like warnings: a row whose founding row has an error carries 'Error propagated from row N', keyed by founding_row_id, as the warning does; SQL test red then green
 - [ ] A processing failure is stored once, on the job: a plain message naming the step and the batch's rows, that nothing was imported and that it is a StatBus fault to report, with the technical text kept behind it for copying. The batch's rows get no copy of it and keep their analysed state; the data page marks that batch's rows from the job. SQL test and e2e red then green
 - [x] Replaces check 6 (owner 2026-12-18): a processing failure keeps the batches before it imported (partial import, by design) and undoes only the failing batch. It is stored once on the job as import_job.error = {"processing_failed": {"step", "batch_seq", "batch_count", "first_row_id", "last_row_id", "imported_rows", "message", "sqlstate", "detail", "context"}}, with no copy on any row. The page says which batch stopped, which rows were imported and which were not, that it is a StatBus fault to report, and shows the details; the failing batch's rows (batch_seq) link to it. SQL test with a test-only trigger failing batch 2 of 3, red then green; screenshots of the message and the details
-- [ ] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
+- [x] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
 - [ ] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
 
 ## Questions
@@ -109,6 +109,7 @@ file:07-founding-row-id-error-opened.png (127190 bytes, sha256:7ca71fe0)
 file:README.md (1964 bytes, sha256:d484d3ae)
 check 7: 4dab98ec2 (pushed on feat/gwn5mm-hold-dependents): page.tsx's warning branch had no icon at all, only a title tooltip, for every column incl. the missing-region null case; now an amber TriangleAlert popover like errors. e2e tests/e2e/import-data-cell-issue-icon.spec.ts red before fix (Warning for Founding Row Id button not found, tmp/gwn5mm/e2e-icon-red.log), green after (1 passed, e2e-icon-green.log): rows 2-3 open 'Warning propagated from founding row 1', row 5 opens 'Error propagated from row 4'. lint+tsc clean. Shots 05-07 attached.
 Found while testing: tests/e2e/import-data-shows-every-warning.spec.ts (xa7vcn) fails on this slot because its tax_ident 'xa7…' now breaks the tax_ident rule (9 digits, Mod 11), an 07z9tt rule; not from gwn5mm. Also: a job waiting_for_review blocks every other job's processing, so e2e jobs stall while one sits in review.
+check 8: 4dab98ec2 on feat/gwn5mm-hold-dependents: data/page.tsx columnCell's warning branch rendered no icon (any column, with or without a value); now the same TriangleAlert popover as errors, in amber. e2e tests/e2e/import-data-cell-issue-icon.spec.ts red before (warning button not found), green after; clicks open 'Warning propagated from founding row 1' and 'Error propagated from row 4'. Shots shots-2/05-07 (cactus)
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
