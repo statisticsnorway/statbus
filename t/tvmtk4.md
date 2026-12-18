@@ -61,6 +61,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
   11-failed-job-before-download.png: Some newlines in that text would truly make it a bit less dense! And I guess jsonb can embed them?
   resolved 2026-12-18T13:17 by hibiscus:
     Yes, a jsonb string holds newlines (\n). New check 11: the date failure message is three lines, issue / consequence / remedies, and both places that show it keep the line breaks. clover does it with checks 8-10.
+- 2026-12-18T13:19 request 2 by jhf:
+  The architecture of analysis, full and batched passes, all collecting errors, surely this is an analysis step, and should be integrated! We are not doing multple redundant passes? I mean is going on here
 
 ## Notes
 
@@ -109,3 +111,4 @@ Owner 2026-12-18 (answer to question 2): yes to checks 8 and 9; the pre-analysis
 - 2026-12-18T13:18 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T13:18 answer 1 acknowledged by hibiscus
 - 2026-12-18T13:19 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 (answer to question 2): yes to checks 8 and 9; the pre-analysis date pass breaks the architecture of a…"
+- 2026-12-18T13:19 request 2 by jhf
