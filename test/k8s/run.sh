@@ -290,6 +290,18 @@ probe_kept() { [ "$(db "select v from public.k8s_gate_probe")" = "$scenario befo
 # app_env KEY: KEY in the running app pod's environment, which it took from
 # Secret statbus-env-app when it started (9ffe6m).
 app_env() { kubectl -n "$ns" exec deploy/app -- printenv "$1" 2>/dev/null || true; }
+# bundle_has_db_log: ./sb support gather in the upgrader pod carries the
+# db's recent output as the cluster shows it: a line of its section is a line
+# of `kubectl logs db-0` (c1b7dx: the bundle reads the services through the
+# Runtime). The section is kept beside the log.
+bundle_has_db_log() {
+    local f
+    f=$(kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb support gather' 2>&1 | sed -n 's/^Support bundle written to //p')
+    [ -n "$f" ] || return 1
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- cat "$f" | sed -n "/^=== kubectl -n $ns logs db (tail 200) ===\$/,/^=== kubectl -n $ns logs rest/p" > "$log.bundle-db"
+    kubectl -n "$ns" logs db-0 -c db --tail=200 | grep -v '^$' > "$log.db-tail"
+    grep -Fxqf "$log.db-tail" "$log.bundle-db"
+}
 # settings: every service's Secret statbus-env-<svc>, key=value sorted, as
 # the upgrader last wrote it from the checkout's .env.
 settings() {
@@ -323,6 +335,7 @@ happy-upgrade)
     # target's settings to the pods, as Compose recreates from .env.
     [ "$(app_env K8S_GATE_SETTING)" = set-by-the-target ] || fail "the app runs without the setting $to adds: K8S_GATE_SETTING='$(app_env K8S_GATE_SETTING)', want set-by-the-target"
     [ "$(app_env PUBLIC_STATBUS_COMMIT_SHORT)" = "${to:0:8}" ] || fail "the app's settings name commit '$(app_env PUBLIC_STATBUS_COMMIT_SHORT)', want ${to:0:8}"
+    bundle_has_db_log || fail "the support bundle in the upgrader pod lacks the db's log lines: $(grep -m1 . "$log.bundle-db" 2>/dev/null | cut -c1-160) $(sed -n 3p "$log.bundle-db" 2>/dev/null | cut -c1-160)"
     # Scheduled logical backups run in the upgrader pod (due at its start
     # when the newest dump is older than BACKUP_INTERVAL, 24h) and land on
     # the snapshot volume: after the upgrade a dump younger than 24h is there.
