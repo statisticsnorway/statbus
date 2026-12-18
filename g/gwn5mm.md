@@ -120,6 +120,7 @@ file:shots-3/02-details-opened.png (162808 bytes, sha256:5bbc539a) Processing fa
 file:shots-3/03-row-mark-clicked.png (168092 bytes, sha256:9509d5e7) Processing failure stored once on the job: message, Details, row mark (check 7)
 file:shots-3/README.md (1597 bytes, sha256:8cce4c6e) Processing failure stored once on the job: message, Details, row mark (check 7)
 detached file:01-processing-stopped-message.png (sha256:12b23294)
+detached file:02-details-opened.png (sha256:5bbc539a)
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
