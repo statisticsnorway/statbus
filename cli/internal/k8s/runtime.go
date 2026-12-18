@@ -21,6 +21,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"github.com/statisticsnorway/statbus/cli/internal/registry"
+	"github.com/statisticsnorway/statbus/cli/internal/supervisor"
 
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -801,7 +802,8 @@ func podState(svc string, p pod, resolve func(ref string) (string, error)) upgra
 
 // ServiceSections is the bundle's view of the services in the cluster: each
 // service's pods (phase, readiness, restarts, image), as `kubectl get pods`
-// lists them, and each service's last 200 lines (Logs).
+// lists them, each service's last 200 lines (Logs), and the upgrader's
+// journal.
 func (g *GitRuntime) ServiceSections(ctx context.Context) []upgrade.BundleSection {
 	var b strings.Builder
 	for _, svc := range Services {
@@ -837,7 +839,25 @@ func (g *GitRuntime) ServiceSections(ctx context.Context) []upgrade.BundleSectio
 		}
 		sections = append(sections, upgrade.BundleSection{Title: fmt.Sprintf("kubectl -n %s logs %s (tail 200)", g.Namespace, svc), Body: body})
 	}
-	return sections
+	return append(sections, upgrade.BundleSection{Title: upgrade.UpgraderJournalTitle, Body: upgraderJournal()})
+}
+
+// upgraderJournal is the last 200 lines of the upgrader units in the
+// supervisor's journal (supervisor.JournalPath, on the home volume), as
+// journalctl -u 'statbus-upgrader@*' shows them on a server.
+func upgraderJournal() string {
+	recs, err := supervisor.ReadJournal(supervisor.JournalPath(), []string{"statbus-upgrader@*", "statbus-upgrade@*"})
+	if err != nil {
+		return fmt.Sprintf("(journal unavailable: %v)", err)
+	}
+	if len(recs) > 200 {
+		recs = recs[len(recs)-200:]
+	}
+	var b strings.Builder
+	for _, r := range recs {
+		b.WriteString(supervisor.Short(r) + "\n")
+	}
+	return upgrade.RedactInlineSecrets(b.String())
 }
 
 // Logs returns the last lines of the service's first pod.
