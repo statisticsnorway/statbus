@@ -815,6 +815,9 @@ jobs:
           FAILINGBELOW_B_FULL: ${{ needs.construct.outputs.failingbelow_b_full }}
           FAILINGBELOW_B_BRANCH: ${{ needs.construct.outputs.failingbelow_b_branch }}
           FAILINGBELOW_V: ${{ needs.construct.outputs.failingbelow_v }}
+          V_VERSION: ${{ needs.construct.outputs.v_version }}
+          V_VERSION_2: ${{ needs.construct.outputs.v_version_2 }}
+          V_VERSION_3: ${{ needs.construct.outputs.v_version_3 }}
           CODEONLY_B_FULL: ${{ needs.construct.outputs.codeonly_b_full }}
           CODEONLY_B_BRANCH: ${{ needs.construct.outputs.codeonly_b_branch }}
           CROLLBACK_B_FULL: ${{ needs.construct.outputs.crollback_b_full }}
@@ -835,6 +838,13 @@ jobs:
             *)                                          lineage=working ;;
           esac
           echo "Scenario '${SCENARIO}' → fixture lineage '${lineage}'"
+          # Every lineage shares construct's V numbers except failingbelow,
+          # whose V sorts below A's newest (overridden in its branch below).
+          {
+            echo "V_VERSION=${V_VERSION}"
+            echo "V_VERSION_2=${V_VERSION_2}"
+            echo "V_VERSION_3=${V_VERSION_3}"
+          } >> "$GITHUB_ENV"
           if [ "$lineage" = failing ]; then
             {
               echo "B_FULL=${FAILING_B_FULL}"
@@ -915,9 +925,9 @@ jobs:
           BASE_SHA: ${{ needs.construct.outputs.base_sha }}
           # B_FULL / C_FULL / B_BRANCH / C_BRANCH (and B_SHORT) are exported to
           # $GITHUB_ENV by the lineage step above.
-          V_VERSION: ${{ needs.construct.outputs.v_version }}
-          V_VERSION_2: ${{ needs.construct.outputs.v_version_2 }}
-          V_VERSION_3: ${{ needs.construct.outputs.v_version_3 }}
+          # V_VERSION / V_VERSION_2 / V_VERSION_3 also come from the lineage
+          # step via $GITHUB_ENV. They stay out of this env block: step env
+          # overrides $GITHUB_ENV, and the failingbelow lineage's V differs.
           SCENARIO: ${{ matrix.scenario }}
         run: |
           set -euo pipefail
