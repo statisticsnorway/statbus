@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair happy-upgrade+settings-stale failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -99,6 +99,10 @@ sim() {
         return
     fi
     park pod-deleted-after-binary-swap || log "Resuming the upgrade to $v from the marker"
+    # The target's db starts with the target's settings: its Secret takes
+    # the key the target adds (9ffe6m).
+    cp "$S/settings" "$S/settings.source"
+    echo "db K8S_GATE_SETTING=set-by-the-target" >> "$S/settings"
     case $FAKE_SCENARIO in failed-migration|killed-during-rollback|install-repairs-rollback)
         echo changed > "$S/probe"
         log "NOTICE: k8s gate fixture fails on purpose"
@@ -121,6 +125,9 @@ sim() {
         cp "$S/snapshot" "$S/probe"
         log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ... ok"
         log "  Regenerating source-version configuration with ./sb.old ... ok"
+        # The source's settings written back (FAKE_FAULT=settings-kept: the
+        # target's stay, the pod before 9ffe6m).
+        [ "${FAKE_FAULT:-}" = settings-kept ] || cp "$S/settings.source" "$S/settings"
         touch "$S/serving"
         log "  Starting services for the previous version ... ok"
         rm -f "$S/maint" "$S/marker"; row "$v" rolled_back
@@ -128,6 +135,13 @@ sim() {
         return ;;
     esac
     echo "$v" > "$S/version"
+    # The services recreated at the target take its settings
+    # (FAKE_FAULT=settings-stale: they keep the source's, the pod before
+    # 9ffe6m).
+    if [ "${FAKE_FAULT:-}" != settings-stale ]; then
+        sed -i.bak "s/^app PUBLIC_STATBUS_COMMIT_SHORT=.*/app PUBLIC_STATBUS_COMMIT_SHORT=$v/" "$S/settings"
+        echo "app K8S_GATE_SETTING=set-by-the-target" >> "$S/settings"
+    fi
     touch "$S/serving" "$S/dumps"
     log "Scheduled backup written"
     rm -f "$S/maint" "$S/marker"; row "$v" completed
@@ -151,6 +165,11 @@ if [ "${FAKE_FAULT:-}" = api-drops ]; then
 fi
 case "$a" in
 "get statefulset db "*) echo "ghcr.io/statbus/db:$(cat "$S/version")" ;;
+# The Secret's data (here plain), one "svc key=value" line per key, as
+# run.sh's go-template prints it.
+"get secret statbus-env-"*) s=${a#get secret statbus-env-}; s=${s%% *}; grep "^$s " "$S/settings" | sort; true ;;
+# The app pod's environment is its Secret's.
+"exec deploy/app -- printenv "*) sed -n "s/^app ${!#}=//p" "$S/settings" | grep . ;;
 # A get that finds nothing prints nothing and exits 0, as kubectl's does.
 "get cm statbus-maintenance "*) [ ! -e "$S/maint" ] || echo active ;;
 "get deploy "*readyReplicas*) [ ! -e "$S/serving" ] || echo 1 ;;
@@ -282,6 +301,8 @@ want_failure() {
     sb-left) echo "./sb is 'sb version $to" ;;
     install-no-sync) echo "./sb install did not report repairing authenticator's password" ;;
     install-no-repair) echo "./sb install failed (exit 1)" ;;
+    settings-stale) echo "the app runs without the setting" ;;
+    settings-kept) echo "the services' settings after the rollback differ from before the upgrade in: db K8S_GATE_SETTING" ;;
     api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
@@ -302,6 +323,7 @@ for case_ in $scenarios; do
     echo idle > "$FAKE_STATE/step"
     touch "$FAKE_STATE/serving"
     : > "$FAKE_STATE/probe"
+    printf 'app PUBLIC_STATBUS_COMMIT_SHORT=%s\ndb POSTGRES_ADMIN_USER=postgres\n' "$from" > "$FAKE_STATE/settings"
     echo selftest-auth > "$FAKE_STATE/authpw"
     # An earlier scenario's lines in the same pod's log.
     old=2000-01-01T00:00:00Z

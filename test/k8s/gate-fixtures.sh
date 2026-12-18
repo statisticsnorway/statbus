@@ -1,9 +1,9 @@
 #!/bin/bash
 # Throwaway gate fixtures for test/k8s/gates.sh, all on base commit $1, pushed
 # to test/c1b7dx-* refs (deleted after the run) with their Images runs started:
-#   happy    empty commit (happy-upgrade, killed-after-commit)
-#   failing  a migration that changes data on a gate site and then fails
-#            (failed-migration, killed-during-rollback)
+#   happy    adds a setting (happy-upgrade, killed-after-commit)
+#   failing  adds a setting and a migration that changes data on a gate site
+#            and then fails (failed-migration, killed-during-rollback)
 #   big      as failing, and it also rewrites public.k8s_gate_pad when present,
 #            so the rollback's restore copies hundreds of MB (a kill mid-rsync)
 #   noimg    empty commit with no Images run (missing-images; the upgrader marks
@@ -26,8 +26,22 @@ base=$(git rev-parse "$1")
 # moves past it, and the rollback's floor replay then applies it too
 # (2026-12-17 flux walk: ROLLBACK_SCHEMA_FLOOR_FAILED).
 mig=migrations/$(date -u +%Y%m%d%H%M%S)_k8s_rollback_test_fails_on_purpose
-fixture() { # name message [pad]
+# add_setting: the target adds .env key K8S_GATE_SETTING, as a release adds
+# a setting: its config generate writes it, and Compose gives it to app and
+# db. happy-upgrade sees it reach the app pod; failed-migration sees the
+# rollback take it from the db's settings again (9ffe6m).
+add_setting() {
+    perl -0pi -e 's/(\tfmt\.Fprintf\(&b, "PUBLIC_BROWSER_REST_URL=%s\\n", cfg\.BrowserAPIURL\)\n)/$1\tfmt.Fprintf(&b, "K8S_GATE_SETTING=set-by-the-target\\n")\n\tclasses.declare("K8S_GATE_SETTING", RestartApp, RestartDB)\n/' cli/internal/config/config.go
+    perl -0pi -e 's/(\n      PUBLIC_DEBUG: [^\n]*\n)/$1      K8S_GATE_SETTING: \${K8S_GATE_SETTING:?K8S_GATE_SETTING must be set in the generated .env}\n/' docker-compose.app.yml
+    perl -0pi -e 's/(\n    environment:\n)/$1      K8S_GATE_SETTING: \${K8S_GATE_SETTING:?K8S_GATE_SETTING must be set in the generated .env}\n/' postgres/docker-compose.yml
+    for f in cli/internal/config/config.go docker-compose.app.yml postgres/docker-compose.yml; do
+        grep -q K8S_GATE_SETTING $f || { echo "gate-fixtures: no place for K8S_GATE_SETTING in $f" >&2; exit 1; }
+    done
+    git add cli/internal/config/config.go docker-compose.app.yml postgres/docker-compose.yml
+}
+fixture() { # message [plain|pad] [git commit flags] [setting]
     git checkout -q --detach $base
+    if [ -n "${2:-}" ] || [ "${4:-}" = setting ]; then add_setting; fi
     if [ -n "${2:-}" ]; then
         { cat <<'EOF'
 -- THROWAWAY gate fixture (c1b7dx), on a test/c1b7dx-* ref deleted after the
@@ -66,7 +80,7 @@ EOF
     fi
     git rev-parse HEAD
 }
-H=$(fixture "THROWAWAY gate fixture: happy-upgrade target (c1b7dx, ref deleted after the run)")
+H=$(fixture "THROWAWAY gate fixture: happy-upgrade target, adds a setting (c1b7dx, ref deleted after the run)" "" "" setting)
 F=$(fixture "THROWAWAY gate fixture: failing migration (c1b7dx, ref deleted after the run)" plain)
 B=$(fixture "THROWAWAY gate fixture: failing migration rewriting the pad, for a mid-rsync kill (c1b7dx, ref deleted after the run)" pad)
 N=$(fixture "THROWAWAY gate fixture: no images (c1b7dx, ref deleted after the run)")
