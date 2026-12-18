@@ -1,0 +1,10 @@
+{
+  "sha": "02208e3631541439dec15ba1970a1426485edac4",
+  "workflow": "rc-speed-tests.yaml",
+  "name": "RC Speed Tests",
+  "run_id": 50412304994,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50412304994",
+  "finished_at": "2026-12-18T23:55:37Z"
+}
