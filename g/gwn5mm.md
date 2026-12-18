@@ -51,6 +51,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 ## Requests
 - 2026-12-18T07:48 request 1 by jhf:
   This ticket is not clear enough. A co-worker's legal unit source dates file imports there's so many metadata would have to be succinct to the point. What failed? How did it fail? Not in principle, not all the surroundings, but the core and the gist for me to judge.
+  resolved 2026-12-18T07:48 by hibiscus:
+    Rewritten to the gist: title 'Approve OK rows crashed a legal-unit import and left rows behind'; Purpose says what failed in one sentence; Details opens with 'What failed' (held-back first row, its later rows processed, job crashed, nothing imported), then 'How it got worse' (22 enterprises and 2 locations left behind broke the next tries), then the fix in four points and the result (66 imported, 3 held back).
 
 ## Notes
 
@@ -82,3 +84,4 @@ Earlier Details, before the owner's request for a plain ticket (kept for the rec
 - 2026-12-18T07:48 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T07:48 request 1 acknowledged by hibiscus
 - 2026-12-18T07:48 request 1 in progress by hibiscus: hug task note gwn5mm "Earlier Details, before the owner's request for a plain ticket (kept for the record): Evidence in statbus_test tmp/rc-i…"
+- 2026-12-18T07:48 resolved request 1 by hibiscus
