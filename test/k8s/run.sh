@@ -142,6 +142,19 @@ state_file() { kubectl -n "$ns" exec deploy/statbus-upgrader -- cat /home/statbu
 # it in the pod; it exits 0 when the unit is active and runs the ./sb on
 # disk.
 upgrader_status() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb upgrader status' 2>&1; }
+# wait_upgrader_active: until the upgrader unit is active, as ./sb install
+# leaves it starting ("the upgrader is starting": the start is queued, on a
+# server and in the pod alike); its start must end within the bound
+# (K8S_GATE_UPGRADER_START_S seconds, 300 by default). Exits non-zero when it
+# does not.
+wait_upgrader_active() {
+    local deadline=$(( $(date +%s) + ${K8S_GATE_UPGRADER_START_S:-300} ))
+    while :; do
+        upgrader_status >/dev/null && return 0
+        [ "$(date +%s)" -lt "$deadline" ] || return 1
+        sleep 2
+    done
+}
 # wait_settled: until the upgrade row for $to is final (completed, failed,
 # rolled_back), no upgrade is recorded in the checkout, the upgrader pod is
 # ready and its upgrader unit is active.
@@ -497,6 +510,7 @@ drifted-role-password)
     kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && ./sb install' >> "$log" 2>&1 || fail "./sb install failed: $(tail -3 "$log" | tr '\n' ' ')"
     grep -F "The database held older passwords for" "$log" | grep -qF authenticator || fail "./sb install did not report repairing authenticator's password"
     [ "$(authenticator_login "$pw")" = 1 ] || fail "authenticator does not log in with the .env password after ./sb install"
+    wait_upgrader_active || fail "the upgrader did not become active after ./sb install: $(upgrader_status | head -2 | tr '\n' ' ')"
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     probe_kept || fail "data changed"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"

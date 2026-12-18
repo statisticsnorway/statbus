@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -253,6 +253,7 @@ logs*)
         echo selftest-auth > "$S/authpw"
         echo '  The database held older passwords for authenticator; they now match .env.credentials.'
     fi
+    echo 3 > "$S/activating"
     echo 'Installed: the site runs this version and the upgrader is starting.' ;;
 "exec deploy/statbus-upgrader -- date "*) stamp ;;
 # sb support gather: the bundle's db section holds db-0's log lines
@@ -285,6 +286,15 @@ logs*)
 *"rm -f \"\$HOME/.config/statbus-upgrader/statbus-upgrader@.service.d/inject.conf\""*) rm -f "$S/armed" ;;
 "exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb upgrader status"*)
     if [ -e "$S/pods/$(pod).deleted" ]; then echo 'State:   inactive'; exit 1; fi
+    # After ./sb install the unit is activating for a few looks
+    # (FAKE_FAULT=upgrader-stays-activating: it never becomes active).
+    if [ -e "$S/activating" ]; then
+        n=$(cat "$S/activating")
+        if [ "$n" -gt 0 ] || [ "${FAKE_FAULT:-}" = upgrader-stays-activating ]; then
+            echo $((n - 1)) > "$S/activating"; echo 'State:   activating (enabled: enabled)'; exit 1
+        fi
+        rm -f "$S/activating"
+    fi
     echo 'State:   active' ;;
 "exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb upgrade apply "*)
     v=${!#}; v=${v:0:8}
@@ -333,6 +343,7 @@ want_failure() {
     db-sigkill) echo "db stop took 122s" ;;
     sb-left) echo "./sb is 'sb version $to" ;;
     install-no-sync) echo "./sb install did not report repairing authenticator's password" ;;
+    upgrader-stays-activating) echo "the upgrader did not become active after ./sb install" ;;
     install-no-repair) echo "./sb install failed (exit 1)" ;;
     settings-stale) echo "the app runs without the setting" ;;
     bundle-no-logs) echo "the support bundle in the upgrader pod lacks the db's log lines" ;;
@@ -383,7 +394,7 @@ for case_ in $scenarios; do
              "Upgrade to $to: images still building, looking again next cycle"; do
         printf '%s\t%s\n' "$old" "$l" >> "$FAKE_STATE/pods/statbus-upgrader-1.log"
     done
-    out=$(PATH=$base/bin:$PATH bash "$run" selftest "$base/site" "$scenario" "$from" "$to" 2>&1) && rc=0 || rc=$?
+    out=$(PATH=$base/bin:$PATH K8S_GATE_UPGRADER_START_S=10 bash "$run" selftest "$base/site" "$scenario" "$from" "$to" 2>&1) && rc=0 || rc=$?
     want=$(want_deleted_at "$scenario")
     got=$(cat "$FAKE_STATE/deleted_at" 2>/dev/null || true)
     if [ -n "$fault" ] && [ -n "$(want_failure "$fault")" ]; then
