@@ -122,6 +122,7 @@ file:shots-3/README.md (1597 bytes, sha256:8cce4c6e) Processing failure stored o
 detached file:01-processing-stopped-message.png (sha256:12b23294)
 detached file:02-details-opened.png (sha256:5bbc539a)
 detached file:03-row-mark-clicked.png (sha256:9509d5e7)
+Owner 2026-12-18: after a processing crash the rows are left as they are (state 'processing'), not cleaned up, so the affected batch stays visible. A job in review blocking later processing is by design: jobs can depend on each other and there is no analysis of dependencies between jobs.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
