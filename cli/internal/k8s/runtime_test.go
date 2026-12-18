@@ -342,6 +342,40 @@ func TestGitRuntimeObserveReadsPods(t *testing.T) {
 	}
 }
 
+// The support bundle's service sections in the pod are the cluster's: each
+// service's pods with phase, readiness and image, a stopped service named as
+// having no pod, and each running service's recent log lines.
+func TestGitRuntimeServiceSectionsReadPods(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	f.running["worker"] = false
+	sections := g.ServiceSections(context.Background())
+	var titles []string
+	bodies := map[string]string{}
+	for _, s := range sections {
+		titles = append(titles, s.Title)
+		bodies[s.Title] = s.Body
+	}
+	ns := g.Namespace
+	want := []string{"kubectl -n " + ns + " get pods"}
+	for _, svc := range Services {
+		want = append(want, "kubectl -n "+ns+" logs "+svc+" (tail 200)")
+	}
+	if strings.Join(titles, "|") != strings.Join(want, "|") {
+		t.Fatalf("titles = %q, want %q", titles, want)
+	}
+	pods := bodies[want[0]]
+	if !strings.Contains(pods, "db: db-pod Running ready 1/1 restarts 0 ghcr.io/x/db:aaaa1111\n") ||
+		!strings.Contains(pods, "worker: no pod\n") {
+		t.Fatalf("pods section =\n%s", pods)
+	}
+	if got := bodies["kubectl -n "+ns+" logs db (tail 200)"]; got != "last 200 lines\n" {
+		t.Fatalf("db logs section = %q", got)
+	}
+	if got := bodies["kubectl -n "+ns+" logs worker (tail 200)"]; !strings.Contains(got, "could not read the logs: worker has no pod") {
+		t.Fatalf("worker logs section = %q", got)
+	}
+}
+
 // The site repository follows the checkout as Docker Compose does: a
 // recreating start commits the checkout's version and chart together with
 // the switches, and the workloads come up at that version; a stop or a

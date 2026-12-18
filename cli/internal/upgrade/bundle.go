@@ -124,7 +124,7 @@ func (d *Service) writeDiagnosticBundle(parent context.Context, id int, progress
 	}
 	bw := bufio.NewWriter(f)
 
-	WriteBundleSections(ctx, bw, d.projDir, id, rowJSON, logAbsPath, TriggerService)
+	WriteBundleSections(ctx, bw, d.runtime(), d.projDir, id, rowJSON, logAbsPath, TriggerService)
 
 	if err := bw.Flush(); err != nil {
 		narrate("Warning: bundle write failed (flush): %v", err)
@@ -155,10 +155,36 @@ func (d *Service) writeDiagnosticBundle(parent context.Context, id int, progress
 	}
 }
 
+// BundleSection is one titled part of the support bundle.
+type BundleSection struct{ Title, Body string }
+
+// bundleServices are the services whose recent output the bundle carries,
+// in its order.
+var bundleServices = []string{"db", "proxy", "rest", "app", "worker"}
+
+// ServiceSections is the bundle's view of the services on a server: the
+// containers as Docker Compose lists them and each service's last 200 lines.
+func (r dockerRuntime) ServiceSections(ctx context.Context) []BundleSection {
+	sections := []BundleSection{{"docker compose ps -a", bundleCommandBody(ctx, r.projDir, "docker", "compose", "ps", "-a")}}
+	for _, service := range bundleServices {
+		sections = append(sections, BundleSection{fmt.Sprintf("docker compose logs %s (tail 200)", service),
+			bundleCommandBody(ctx, r.projDir, "docker", "compose", "logs", "--no-color", "--tail", "200", service)})
+	}
+	return sections
+}
+
+// WriteSupportBundle writes the support bundle for upgrade id (0 with no
+// row) to w, with the services as the runtime the service drives reports
+// them: `sb support gather` on a server or in the upgrader pod.
+func (d *Service) WriteSupportBundle(ctx context.Context, w io.Writer, id int, rowJSON, logAbsPath string, trigger Trigger) {
+	WriteBundleSections(ctx, w, d.runtime(), d.projDir, id, rowJSON, logAbsPath, trigger)
+}
+
 // WriteBundleSections emits all sections to w in the canonical order.
 // Extracted so bundle_test.go can drive the same writer against a byte
-// buffer with a fixture row + env file, and so cli/cmd/support_bundle.go
-// can call it without a live database connection.
+// buffer with a fixture row + env file, and so WriteSupportBundle can
+// call it without a live database connection. The services' sections
+// come from rt (Runtime ServiceSections).
 //
 // trigger identifies the path that asked for the bundle (service
 // failure transition / install.sh wrapper / operator ad-hoc). It is
@@ -166,7 +192,7 @@ func (d *Service) writeDiagnosticBundle(parent context.Context, id int, progress
 // Install and adhoc triggers additionally emit install-terminal.txt
 // so the wrapper's SYSTEM UNUSABLE banner has a named-invariant
 // anchor even when the upgrade row does not exist.
-func WriteBundleSections(ctx context.Context, w io.Writer, projDir string, id int, rowJSON, logAbsPath string, trigger Trigger) {
+func WriteBundleSections(ctx context.Context, w io.Writer, rt Runtime, projDir string, id int, rowJSON, logAbsPath string, trigger Trigger) {
 	// Pull summary fields out of the row JSON for the header line.
 	// Best-effort — a parse failure produces a header with blanks.
 	var rowMap map[string]interface{}
@@ -184,10 +210,8 @@ func WriteBundleSections(ctx context.Context, w io.Writer, projDir string, id in
 	bundleSection(w,
 		fmt.Sprintf("log tail (last %d lines from %s)", bundleLogTailLines, filepath.Base(logAbsPath)),
 		bundleLogTailBody(logAbsPath, bundleLogTailLines))
-	bundleSection(w, "docker compose ps -a", bundleCommandBody(ctx, projDir, "docker", "compose", "ps", "-a"))
-	for _, service := range []string{"db", "proxy", "rest", "app", "worker"} {
-		bundleSection(w, fmt.Sprintf("docker compose logs %s (tail 200)", service),
-			bundleCommandBody(ctx, projDir, "docker", "compose", "logs", "--no-color", "--tail", "200", service))
+	for _, s := range rt.ServiceSections(ctx) {
+		bundleSection(w, s.Title, s.Body)
 	}
 	if body, ok := bundleJournalctlBody(ctx); ok {
 		bundleSection(w, "automatic update service logs (tail 200)", body)

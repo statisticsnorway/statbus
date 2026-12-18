@@ -25,7 +25,7 @@ func TestWriteBundleSections_Composition(t *testing.T) {
 	rowJSON := `{"id":42,"commit_sha":"abc123def456","state":"failed","version":"v2026.04.0-rc.9"}`
 
 	var buf bytes.Buffer
-	WriteBundleSections(context.Background(), &buf, dir, 42, rowJSON, logPath, TriggerService)
+	WriteBundleSections(context.Background(), &buf, dockerRuntime{projDir: dir}, dir, 42, rowJSON, logPath, TriggerService)
 	output := buf.String()
 
 	wantSections := []string{
@@ -82,7 +82,7 @@ func TestWriteBundleSections_RedactedEnv(t *testing.T) {
 	logPath := filepath.Join(dir, "no.log")
 
 	var buf bytes.Buffer
-	WriteBundleSections(context.Background(), &buf, dir, 1, `{"id":1,"state":"failed"}`, logPath, TriggerService)
+	WriteBundleSections(context.Background(), &buf, dockerRuntime{projDir: dir}, dir, 1, `{"id":1,"state":"failed"}`, logPath, TriggerService)
 	output := buf.String()
 
 	// Secret keys must have their values replaced
@@ -137,7 +137,7 @@ func TestWriteBundleSections_InlineLogRedaction(t *testing.T) {
 	}
 
 	var buf bytes.Buffer
-	WriteBundleSections(context.Background(), &buf, dir, 1, `{"id":1,"state":"failed"}`, logPath, TriggerService)
+	WriteBundleSections(context.Background(), &buf, dockerRuntime{projDir: dir}, dir, 1, `{"id":1,"state":"failed"}`, logPath, TriggerService)
 	output := buf.String()
 
 	// Inline secret values must not appear verbatim
