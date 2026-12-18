@@ -22,6 +22,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/supervisor"
 )
 
@@ -70,15 +71,15 @@ type Manager interface {
 	JournalCommand(unit string) string
 }
 
-// ForThisHost is the manager of the host sb runs on: the supervisor in the
-// upgrader pod (STATBUS_PLATFORM=kubernetes, set by the chart), systemd
+// ForThisHost is the manager of the host sb runs on: the supervisor where
+// sb serves Kubernetes (the upgrader pod; internal/platform), systemd
 // elsewhere.
 func ForThisHost() Manager { return ForThisHostWith(nil) }
 
 // ForThisHostWith is ForThisHost with run as the server's systemctl runner
 // (a test seam; nil runs systemctl).
 func ForThisHostWith(run func(args ...string) (string, error)) Manager {
-	if os.Getenv("STATBUS_PLATFORM") == "kubernetes" {
+	if platform.IsKubernetes() {
 		return Supervisor{}
 	}
 	return Systemd{Run: run}

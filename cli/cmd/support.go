@@ -119,7 +119,13 @@ func writeSupportBundle(projDir, outPath string, trig upgrade.Trigger) error {
 	// runtime of where sb runs: Docker on a server, the cluster in the
 	// upgrader pod.
 	svc := upgrade.NewService(projDir, false, version, commit)
-	if onKubernetes() {
+	k8sHere, err := kubernetesHere()
+	if err != nil {
+		_ = f.Close()
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if k8sHere {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			_ = f.Close()
 			_ = os.Remove(tmpPath)

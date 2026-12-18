@@ -11,15 +11,6 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
-// platformKubernetes is STATBUS_PLATFORM in the upgrader pod (the chart sets
-// it): `sb upgrade service` then drives the site repository and the cluster
-// (k8s.GitRuntime) instead of Docker Compose. Anywhere else the variable is
-// unset and the server runtime runs as before.
-const platformKubernetes = "kubernetes"
-
-// onKubernetes reports whether this process is the upgrader pod's.
-func onKubernetes() bool { return os.Getenv("STATBUS_PLATFORM") == platformKubernetes }
-
 // useKubernetes makes d the upgrader pod's: the Git runtime drives the
 // site. The pod is otherwise the server host (doc/design/k8s-host-pod.md):
 // the checkout at ~/statbus, its ./sb, and the statbus-upgrader supervisor
@@ -30,8 +21,11 @@ func useKubernetes(d *upgrade.Service) error {
 }
 
 // useKubernetesRuntime gives d the pod's Git runtime, from the chart's
-// environment.
+// environment; outside the pod it says where to run the verb.
 func useKubernetesRuntime(d *upgrade.Service) (*k8s.Upgrade, error) {
+	if err := inUpgraderPod(commandPath()); err != nil {
+		return nil, err
+	}
 	k8sUpgradeRepo = envOr("STATBUS_SITE_REPO", k8sUpgradeRepo)
 	k8sUpgradeGitOps = envOr("STATBUS_GITOPS", k8sUpgradeGitOps)
 	k8sUpgradeSiteURL = envOr("SITE_URL", k8sUpgradeSiteURL)
@@ -96,6 +90,9 @@ func beginK8sInstall(projDir string, bypass bool) (release func(), err error) {
 // nor starts the upgrader (acquireOrBypass, stopUpgraderForInstall), and the
 // unit is installed for the handover the parent makes by exiting 42.
 func runK8sInstall() error {
+	if err := inUpgraderPod("install"); err != nil {
+		return err
+	}
 	projDir, err := installProjectDir()
 	if err != nil {
 		return err
