@@ -10,10 +10,15 @@ rank: "zzzzzzzzzzzz"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:21"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+asked_by: "hibiscus"
+asked_show: "README.md"
+asked_what: "Approve to merge? Import job pages: '2010-02-31 is not a real day'; failed jobs say 'Nothing imported' and 'N not imported'; error downloads are plain text under the file's own column names; upload shows the date format in Simple and lets you change it in Advanced; the job header shows its date format and 'Steps N run, M not run (i)'; the date failure says why the whole job is refused."
+asked_for: "jhf"
+asked_since: "2026-12-18T07:38"
 ---
 
 ## Goal
@@ -38,6 +43,10 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [x] Upload page: Simple shows the date format as a plain line with the definition's default; Advanced shows the list of four; it starts in Advanced when the job's format differs from the default; the failure message says to switch to Advanced and choose the format; e2e red then green
 - [x] Job data page: the 'Not run: ...' steps line moves behind an (i) in the header ('Steps: N run, M not run'), and the header shows the job's date format (e.g. 'Dates day.month.year (17.08.2010)'); e2e red then green
 - [x] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
+
+## Questions
+- 2026-12-18T07:38 question 1 by hibiscus to jhf (show README.md):
+  Approve to merge? Import job pages: '2010-02-31 is not a real day'; failed jobs say 'Nothing imported' and 'N not imported'; error downloads are plain text under the file's own column names; upload shows the date format in Simple and lets you change it in Advanced; the job header shows its date format and 'Steps N run, M not run (i)'; the date failure says why the whole job is refused.
 
 ## Notes
 
@@ -65,3 +74,4 @@ file:12c-import_job_26-errors.csv (897 bytes, sha256:bcff04c4) Review set (Excel
 file:README.md (2521 bytes, sha256:766a78e6) Review set (Excel download stays in ~/ssb/statbus_d/tmp/tvmtk4/shots/)
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
+- 2026-12-18T07:38 doing/active -> doing/asked (ask)
