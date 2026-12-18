@@ -71,6 +71,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Yes, it was a redundant pass: the analysis steps already read dates in the job's form and collect row errors in both passes; vtz970 added a separate whole-file pass before analysis. Check 8 now removes it: dates stay with the steps that own them, and after analysis one job-level decision, from the errors already collected, fails the job before review. Noted on the ticket; clover confirms the plan, then builds it red then green.
 - 2026-12-18T15:05 request 3 by jhf:
   Not sure we should care aboout in progress jobs.
+- 2026-12-18T15:05 request 4 by jhf:
+  That requires more testing for a corner case
 
 ## Notes
 
@@ -139,3 +141,4 @@ Owner 2026-12-18 answer 2: agreed, date_consistency (12) owns birth_date and dea
 - 2026-12-18T15:05 request 3 by jhf
 - 2026-12-18T15:05 request 3 not delivered to jcode-d: no jcode session named jcode-d on this machine
 - 2026-12-18T15:05 request 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T15:05 request 4 by jhf
