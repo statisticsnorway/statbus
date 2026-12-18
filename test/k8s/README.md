@@ -169,6 +169,7 @@ Rows before 2026-12-02 10:00 ran the earlier design (upgrade Job, supervisor API
 | 2026-12-17 | argo and flux (host pod) | all seven by `gates.sh` (each on a site from nothing, scripts 83d96db7, akwj9e check 3) | 83d96db7 -> 43ac6d12 (no images), 141a5d6c (unsigned), 73a995ff (happy, killed-after-commit, killed-during-binary-swap), c07a397e (failed-migration, killed-during-rollback) | PASS, 14 of 14 (22:48-23:43) |
 | 2026-12-17 | argo (host pod) | drifted-role-password, run.sh ab270737 (6jckre), before the fix | 83d96db7 | FAIL as intended (23:44): the pod's install logged `Could not compare the database role passwords with .env ... exec: "docker": executable file not found` |
 | 2026-12-17 | flux (host pod) | drifted-role-password after the fix, on a site from nothing | ab270737 | PASS (23:49): `./sb install` reported the repair of authenticator's password, which then logs in with the `.env` password |
+| 2026-12-18 | argo and flux (host pod) | install-repairs-rollback, run.sh 1cafe869 (c1b7dx check 7), each on a site from nothing | ab270737 -> 3128e717 | PASS, 2 of 2 (00:10, 00:12): install stopped the parked upgrader, finished the rollback and exited 75; the upgrader it restarted met install's advisory lock once and the supervisor restarted it |
 
 ## Not covered yet
 
