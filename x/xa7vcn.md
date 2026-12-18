@@ -40,6 +40,10 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [x] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
 - [ ] After the fix is deployed to dev, job 16 rows 142, 143 and 149 show both their birth-date and their region warning, as the Excel download does
 
+## Requests
+- 2026-12-18T18:58 request 1 by jhf:
+  So is this deployed to dev and can be checked?
+
 ## Notes
 
 
@@ -57,3 +61,4 @@ cactus 2026-12-18: the e2e import-data-shows-every-warning fails on slot a only,
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
+- 2026-12-18T18:58 request 1 by jhf
