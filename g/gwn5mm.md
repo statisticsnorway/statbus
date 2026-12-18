@@ -10,10 +10,15 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "active"
+stage: "asked"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+asked_show: "shots-3/01-processing-stopped-message.png"
+asked_what: "Approve to merge? Everything you asked is in: dependent rows carry 'Warning propagated from founding row N' / 'Error propagated from row N', keyed by founding_row_id, with a clickable icon on the cell (shots-2 05-07); a processing failure is stored once on the job, earlier batches stay imported, rows keep 'processing' and the failing batch's rows link to the message, which now ends 'This is a fault in StatBus: please report it with the details below.' (shots-3); the design is written as intent at its definitions; a one-time cleanup removes the 22 enterprises and 2 locations left on dev and demo. On yes: rebase on master, full SQL suite and import e2e, merge, CI."
+asked_for: "jhf"
+asked_since: "2026-12-18T18:26"
+asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -56,6 +61,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   Proposed job message for a processing failure (check 6): 'Processing stopped at the contact step in batch 1 (rows 1-68). Nothing was imported. This is a fault in StatBus, not in your file: please report it with this job.' The technical text sits behind it for copying. The batch's rows show a red mark linking to that message, with no copy of it. Agree, or what to change?
   answered 2026-12-18T09:28 by jhf:
     This seems off, processing can stop at any batch, and import is then partial. This is by design to achieve speed, which is why the analysis must be complete. Reporting with details is correct, also show screenshot of those details. Agreed on the linking, if sensible representation is available, give me details of the jsonb. And how do you trigger this? I.e. is it a known crash, or do you use an injection from our pg regress tests where you introduce an error?
+- 2026-12-18T18:26 question 3 by hibiscus to jhf (show shots-3/01-processing-stopped-message.png):
+  Approve to merge? Everything you asked is in: dependent rows carry 'Warning propagated from founding row N' / 'Error propagated from row N', keyed by founding_row_id, with a clickable icon on the cell (shots-2 05-07); a processing failure is stored once on the job, earlier batches stay imported, rows keep 'processing' and the failing batch's rows link to the message, which now ends 'This is a fault in StatBus: please report it with the details below.' (shots-3); the design is written as intent at its definitions; a one-time cleanup removes the 22 enterprises and 2 locations left on dev and demo. On yes: rebase on master, full SQL suite and import e2e, merge, CI.
 
 ## Requests
 - 2026-12-18T07:48 request 1 by jhf:
@@ -184,3 +191,4 @@ file:shots-3/02-details-opened.png (161453 bytes, sha256:3dd068c7) replaces sha2
 - 2026-12-18T18:23 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:23 answer 2 acknowledged by hibiscus
 - 2026-12-18T18:23 hibiscus read the answer: hug task note gwn5mm "Owner 2026-12-18 (answer to question 1): drop 'not in your file' (a StatBus fault does not exclude other errors in the …"
+- 2026-12-18T18:26 doing/active -> doing/asked (ask)
