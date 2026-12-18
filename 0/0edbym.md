@@ -33,7 +33,7 @@ Owner decision 2026-12-17: only official releases carry the frame, and we releas
 
 ## Acceptance
 - [x] An upgrade to a release with a different frame digest leaves the upgrader pod on the new frame image, proven on argo and flux
-- [ ] A release whose frame did not change publishes statbus-upgrader with the previous release's digest, and an upgrade to it leaves the upgrader pod running
+- [x] A release whose frame did not change publishes statbus-upgrader with the previous release's digest, and an upgrade to it leaves the upgrader pod running
 - [ ] The site values name statbus-upgrader by digest, written by the upgrade, with no frame version of its own left in chart, values or CI
 
 ## Notes
@@ -42,5 +42,6 @@ Owner decision 2026-12-17: only official releases carry the frame, and we releas
 411ab0070 pushed: upgraderDigest in chart/values, seal writes it, Runtime SettleUpgrader as the upgrade's last finishing step (normal and flagless-recovery completion), reproducible frame build in images.yaml (SOURCE_DATE_EPOCH=0, rewrite-timestamp, no provenance, no-cache), Dockerfile drops apt logs/ldconfig cache, empties shadow lastchg, -buildid=; version-tag job, STATBUS_UPGRADER_VERSION, upgrader.version removed; release check + manifest include statbus-upgrader. Local: two no-cache builds equal digest; unlinked imported-package change keeps digest. Unit test red/green, selftest 23/23 with frame-same/stale/restart (red with old run.sh). Next: CI, fixtures (new 'frame' fixture), gates on argo+flux.
 check 2 CI evidence: Images runs at 411ab007 and its fixtures, built independently (no-cache) 07:27-07:33, publish one statbus-upgrader index digest sha256:07fdcc5536b9 for 411ab007, 761b2065 (happy), 38ebf21a, 09508667, d81bc311 (amd64 99c2e59dc080, arm64 bb6a7a83f613, the same arm64 digest as the local no-cache build); the frame fixture 201b65a1 (one LABEL) gives sha256:5c80cde16f2b. 99fdbf97 (before: provenance attestations) was 3fe184d51a74. Gates on argo and flux started 07:33 (driver test/k8s/.gates-411ab007.sh): happy-upgrade 761b2065 (frame unchanged, pod must stay) and 201b65a1 (frame changed, pod must move).
 check 1: Gates at 411ab007 (driver test/k8s/.gates-411ab007.sh, gate-site 1436aa64), 2026-12-18: happy-upgrade 411ab007->201b65a1 (a frame of its own, digest 5c80cde16f2b) PASS on argo 08:20:48 and flux 08:21:42: 'the upgrader pod moved to 201b65a1's frame 5c80cde16f2b from 07fdcc5536b9'; run.sh asserts the pod ready on the registry's digest of statbus-upgrader:<to> (tmp/k8s-gate/{argo,flux}-happy-upgrade-201b65a1.log). All 20 gates passed.
+check 2: CI: independent no-cache Images runs for 411ab007 and fixtures 761b2065, 38ebf21a, 09508667, d81bc311 published one statbus-upgrader digest sha256:07fdcc5536b9 (each arch equal too; arm64 equals the local build). Box: happy-upgrade 411ab007->761b2065 PASS on argo 08:12:27 and flux 08:13:19, 'the upgrader pod stayed on its unchanged frame 07fdcc5536b9' (same pod UID, run.sh). Unit: TestGitRuntimeSettleUpgraderNamesTheVersionsFrameByDigest, unchanged digest makes no commit.
 ## History
 - 2026-12-18T01:50 todo -> doing/active (take)
