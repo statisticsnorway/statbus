@@ -83,3 +83,4 @@ landed de262d3 on master 2026-12-17: test: migration-set check skips when the so
 - 2026-12-18T07:39 todo/ready -> todo/design (ask)
 - 2026-12-18T08:06 request 1 by jhf
 - 2026-12-18T08:06 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T08:06 request 1 acknowledged by hibiscus
