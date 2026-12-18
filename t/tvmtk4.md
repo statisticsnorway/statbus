@@ -63,6 +63,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Yes, a jsonb string holds newlines (\n). New check 11: the date failure message is three lines, issue / consequence / remedies, and both places that show it keep the line breaks. clover does it with checks 8-10.
 - 2026-12-18T13:19 request 2 by jhf:
   The architecture of analysis, full and batched passes, all collecting errors, surely this is an analysis step, and should be integrated! We are not doing multple redundant passes? I mean is going on here
+  resolved 2026-12-18T13:20 by hibiscus:
+    Yes, it was a redundant pass: the analysis steps already read dates in the job's form and collect row errors in both passes; vtz970 added a separate whole-file pass before analysis. Check 8 now removes it: dates stay with the steps that own them, and after analysis one job-level decision, from the errors already collected, fails the job before review. Noted on the ticket; clover confirms the plan, then builds it red then green.
 
 ## Notes
 
@@ -117,3 +119,4 @@ Finding (hibiscus, request 2): the analysis steps already read dates in the job'
 - 2026-12-18T13:19 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T13:20 request 2 acknowledged by hibiscus
 - 2026-12-18T13:20 request 2 in progress by hibiscus: hug task note tvmtk4 "Finding (hibiscus, request 2): the analysis steps already read dates in the job's form, with import.safe_cast_to_date(.…"
+- 2026-12-18T13:20 resolved request 2 by hibiscus
