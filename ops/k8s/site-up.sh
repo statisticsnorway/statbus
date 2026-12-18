@@ -4,7 +4,7 @@
 # the box's test CA, the node's AppArmor profiles, Traefik on argo), then
 # runs the same install an operator runs from a workstation,
 # ./sb install --k8s (doc/kubernetes-install.md), and checks the site
-# answers (task 3rpv14).
+# answers, and its first administrator logs in (task 3rpv14).
 #
 #   ops/k8s/site-up.sh <argo|flux> <site-dir> <version>
 #
@@ -105,15 +105,29 @@ gitops=flux; [ "$stack" = argo ] && gitops=argocd
 (cd "$site" && STATBUS_GITOPS=$gitops STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns \
     ./sb install --k8s --non-interactive --trust-github-user "${STATBUS_K8S_TRUST_GITHUB_USER:-jhf}")
 
-step "The site answers"
+step "The site answers and its administrator logs in"
 # The sslip.io name is the box's address; --resolve keeps a local resolver
 # that rewrites unknown names (an ISP's error page) out of the check.
 resolve=(); [ -z "${K8S_BOX_IP:-}" ] || resolve=(--resolve "$domain:443:$K8S_BOX_IP")
+answered=""
 for _ in $(seq 120); do
     code=$(curl -s "${resolve[@]}" --cacert "$ca_dir/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true)
-    case "$code" in 200|401) echo "https://$domain answers ($code)"; exit 0 ;; esac
+    case "$code" in 200|401) answered=$code; break ;; esac
     sleep 10
 done
-echo "site did not answer within 20 minutes; see kubectl -n $ns get pods" >&2
-exit 1
+[ -n "$answered" ] || { echo "site did not answer within 20 minutes; see kubectl -n $ns get pods" >&2; exit 1; }
+echo "https://$domain answers ($answered)"
+# A working site is one its users can use: the first admin_user of the
+# site's .users.yml logs in through the proxy and PostgREST, as the
+# browser does.
+read -r email password < <(awk '
+    /^- / { e=""; p=""; r="" }
+    /email:/ { e=$2 } /password:/ { p=$2 } /role:/ { r=$2 }
+    e && p && r=="admin_user" { print e, p; exit }' "$site/.users.yml")
+[ -n "${email:-}" ] || { echo "site-up: no admin_user in $site/.users.yml" >&2; exit 1; }
+login=$(curl -sS "${resolve[@]}" --cacert "$ca_dir/ca.crt" -H 'Content-Type: application/json' -H 'Accept: application/json' \
+    -d "$(jq -n --arg e "$email" --arg p "$password" '{email:$e,password:$p}')" "https://$domain/rest/rpc/login" || true)
+[ "$(jq -r .is_authenticated <<<"$login" 2>/dev/null)" = true ] || { echo "site-up: $email cannot log in: $login" >&2; exit 1; }
+echo "$email logs in"
+exit 0
 }
