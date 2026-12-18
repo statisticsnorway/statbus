@@ -1,18 +1,19 @@
 ---
 id: j2g6wd
 title: "Lint every open task once hug stops linting done tasks"
-state: "todo"
+state: "doing"
 type: chore
 priority: "low"
-assignee: []
+assignee: ["snail"]
 labels: []
 rank: "000000000004"
 created: 2026-11-18
 updated: 2026-11-18
-stage: "ready"
+stage: "active"
 model: "claude-opus-5-5"
-branch: "master"
-worktree: "/Users/jhf/ssb/statbus"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+doing_since: "2026-12-18T01:49"
 ---
 
 ## Goal
@@ -64,3 +65,4 @@ Installed: hug v0.7.84; hug upgrade reports nothing pending (applied 2026-11-19)
 - 2026-11-22T23:23 todo/ready -> doing/active (take with 5vxfjm)
 - 2026-11-27T17:04 doing/active -> doing/waiting (wait)
 - 2026-12-16T16:10 doing/waiting -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-11-22T23:23; doing_with: 5vxfjm; waiting_asked_by: hibiscus; waiting_on: hug still lints done tasks; the owner's walkthrough of today's items comes first (ppvxg2 now); waiting_since: 2026-11-27T17:04
+- 2026-12-18T01:49 todo/ready -> doing/active (take)
