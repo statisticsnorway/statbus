@@ -53,6 +53,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   This ticket is not clear enough. A co-worker's legal unit source dates file imports there's so many metadata would have to be succinct to the point. What failed? How did it fail? Not in principle, not all the surroundings, but the core and the gist for me to judge.
   resolved 2026-12-18T07:48 by hibiscus:
     Rewritten to the gist: title 'Approve OK rows crashed a legal-unit import and left rows behind'; Purpose says what failed in one sentence; Details opens with 'What failed' (held-back first row, its later rows processed, job crashed, nothing imported), then 'How it got worse' (22 enterprises and 2 locations left behind broke the next tries), then the fix in four points and the result (66 imported, 3 held back).
+- 2026-12-18T08:01 request 2 by jhf:
+  So the true purpose here is not the dependency problems are propagated correctly, both errors and warnings.  And if that isn't handled, and the principle here is that those are caught during analysis and clearly illustrated. It doesn't change the plan, it's just that that's what's the gist of it. An important principle is also that all errors are found during analysis and that processing never crashes because processing has to be batch-oriented to be fast, so that's why we can't have one error in a batch.
 
 ## Notes
 
@@ -85,3 +87,4 @@ Earlier Details, before the owner's request for a plain ticket (kept for the rec
 - 2026-12-18T07:48 request 1 acknowledged by hibiscus
 - 2026-12-18T07:48 request 1 in progress by hibiscus: hug task note gwn5mm "Earlier Details, before the owner's request for a plain ticket (kept for the record): Evidence in statbus_test tmp/rc-i…"
 - 2026-12-18T07:48 resolved request 1 by hibiscus
+- 2026-12-18T08:01 request 2 by jhf
