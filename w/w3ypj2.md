@@ -57,3 +57,4 @@ shipped in v2026.12.0 (295c3e5)
   I think it should work integrated with our LXD tests, so that it gets a suitable instance. And can run concurrently with other tests.Only for release gate or also for CI?
 - 2026-12-18T18:45 answer 1 not delivered to rabbit: rabbit's jcode session session_rabbit_1789590936166_e926c620c330d5e5 is closed
 - 2026-12-18T18:45 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T18:45 answer 1 acknowledged by hibiscus
