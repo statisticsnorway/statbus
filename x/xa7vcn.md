@@ -58,9 +58,11 @@ landed 0dcf350 on master 2026-12-02: app: prettier on the import data page chang
 Where it stands: landed; left is observing the warning list on dev, queued for the owner's go (coordinator queue item 10).
 where it stands: landed; waits to be observed on dev (queue item 10 with vcbb8d).
 cactus 2026-12-18: the e2e import-data-shows-every-warning fails on slot a only, because slot a's database has the 07z9tt tax_ident rule (digits exactly 9 + mod11) applied for screenshots, and the spec's tax_idents break it. On a fresh database (CI) the rule is not set. Make the spec use valid check-digit numbers so it does not depend on a slot's rules.
+file:dev-missing-region-check.csv (241 bytes, sha256:aa44f3fe) Check file for dev: 2 establishments under legal unit 2200019, one without a region
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
 - 2026-12-18T18:58 request 1 by jhf
 - 2026-12-18T18:58 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:58 request 1 acknowledged by hibiscus
+- 2026-12-18T18:59 request 1 in progress by hibiscus: hug task attach xa7vcn /Users/jhf/ssb/statbus_b/tmp/xa7vcn/dev-missing-region-check.csv
