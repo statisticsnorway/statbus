@@ -75,6 +75,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Dropped: no special handling for jobs mid-analysis during the upgrade; clover builds check 8 without the in-flight rule.
 - 2026-12-18T15:05 request 4 by jhf:
   That requires more testing for a corner case
+  resolved 2026-12-18T15:06 by hibiscus:
+    Agreed and dropped with request 3: no in-flight rule, so no corner-case test.
 
 ## Notes
 
@@ -152,3 +154,4 @@ Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not
 - 2026-12-18T15:06 request 3 in progress by hibiscus: hug task note tvmtk4 "Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule …"
 - 2026-12-18T15:06 request 4 in progress by hibiscus: hug task note tvmtk4 "Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule …"
 - 2026-12-18T15:06 resolved request 3 by hibiscus
+- 2026-12-18T15:06 resolved request 4 by hibiscus
