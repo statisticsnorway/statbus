@@ -87,7 +87,7 @@ test("a processing failure is told once on the job and marks its batch's rows", 
   await expect(failed).toContainText(
     "Processing stopped in batch 2 of 3 (rows 3-4), at the contact step. " +
       "Rows 1-2 were imported; rows 3-6 were not. " +
-      "This is a fault in StatBus, not in your file: please report it with the details below.",
+      "This is a fault in StatBus: please report it with the details below.",
     { timeout: 30_000 }
   );
   await failed.getByRole("button", { name: "Details", exact: true }).click();

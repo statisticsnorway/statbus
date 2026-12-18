@@ -42,7 +42,10 @@ const rowRange = (from: number, to: number) =>
 
 /**
  * The plain message for a processing failure: where it stopped, what was imported and what was not,
- * and that it is a StatBus fault to report. The one place to change its wording.
+ * and that it is a StatBus fault to report. The one place to change its wording. It claims only the
+ * fault: the file may have other problems too. The details below it are shown as the database gave
+ * them and may hold the file's own values (PostgreSQL error details can quote the failing row); the
+ * page says nothing about their sensitivity, people review them themselves before sending.
  */
 export function processingFailureMessage(
   f: ProcessingFailure,
@@ -65,10 +68,14 @@ export function processingFailureMessage(
         ? ` ${rowRange(1, f.first_row_id - 1).replace(/^r/, "R")} were imported; ${notImported} were not.`
         : " Nothing was imported.";
   }
-  return `${stopped}${outcome} This is a fault in StatBus, not in your file: please report it with the details below.`;
+  return `${stopped}${outcome} This is a fault in StatBus: please report it with the details below.`;
 }
 
-/** The message of a processing failure, with its details behind a toggle and a copy button. */
+/**
+ * The message of a processing failure, with its details behind a toggle and a copy button. The
+ * details (database message, SQLSTATE, detail, context) and the copied error are shown as the
+ * database gave them, unredacted: they may hold the file's own values.
+ */
 export function ProcessingFailureDisplay({
   failure,
   error,
