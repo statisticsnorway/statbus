@@ -54,48 +54,55 @@ BEGIN
         FROM jsonb_array_elements(v_job.definition_snapshot->'import_data_column_list') AS idc
         WHERE idc->>'column_name' = 'death_date_raw' AND idc->>'purpose' = 'source_input'
     ) THEN
+        -- The owner's read: each birth_date and death_date cell of every row of the batch is read
+        -- once, in the job's form (import.safe_cast_to_date), into the typed birth_date and
+        -- death_date the later steps take. A cell that cannot be read is the row's error under its
+        -- own column, and the row is skipped; import.job_date_failure_message then fails the job
+        -- once analysis is done.
+        v_sql := format($SQL$
+            UPDATE public.%1$I AS dt SET
+                birth_date = b.p_value,
+                death_date = d.p_value,
+                state = CASE WHEN b.p_error_message IS NOT NULL OR d.p_error_message IS NOT NULL
+                             THEN 'error'::public.import_data_state ELSE dt.state END,
+                action = CASE WHEN b.p_error_message IS NOT NULL OR d.p_error_message IS NOT NULL
+                              THEN 'skip'::public.import_row_action_type ELSE dt.action END,
+                errors = (COALESCE(dt.errors, '{}'::jsonb) - ARRAY['birth_date_raw', 'death_date_raw'])
+                         || jsonb_strip_nulls(jsonb_build_object('birth_date_raw', b.p_error_message,
+                                                                 'death_date_raw', d.p_error_message))
+            FROM public.%1$I AS src
+            CROSS JOIN LATERAL import.safe_cast_to_date(src.birth_date_raw, %2$L) AS b
+            CROSS JOIN LATERAL import.safe_cast_to_date(src.death_date_raw, %2$L) AS d
+            WHERE src.row_id = dt.row_id AND src.batch_seq = $1;
+        $SQL$, v_data_table_name /* %1$I */, v_job.date_format /* %2$L */);
+        EXECUTE v_sql USING p_batch_seq;
+
         v_sql := format($SQL$
             WITH batch AS (
                 SELECT dt.row_id,
                        dt.valid_from,
                        dt.valid_to,
                        dt.valid_until,
-                       NULLIF(dt.birth_date_raw, '') AS birth_date_raw,
-                       NULLIF(dt.death_date_raw, '') AS death_date_raw
+                       dt.birth_date,
+                       dt.death_date
                 FROM public.%1$I AS dt
                 WHERE dt.batch_seq = $1
                   AND dt.action IS DISTINCT FROM 'skip'
             ),
-            distinct_dates AS (
-                SELECT birth_date_raw AS date_string FROM batch WHERE birth_date_raw IS NOT NULL
-                UNION
-                SELECT death_date_raw AS date_string FROM batch WHERE death_date_raw IS NOT NULL
-            ),
-            -- The same cast the core unit step uses later. An unparseable date is
-            -- NULL here; reporting it is the core step's job (a warning), not ours.
-            cast_dates AS MATERIALIZED (
-                SELECT dd.date_string, sc.p_value
-                FROM distinct_dates AS dd
-                LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string, $SQL$ || quote_literal(v_job.date_format) || $SQL$) AS sc ON TRUE
-            ),
             checked AS (
                 SELECT b.*,
-                       bd.p_value AS birth_date,
-                       dd.p_value AS death_date,
-                       (bd.p_value IS NOT NULL AND b.valid_until IS NOT NULL AND bd.p_value >= b.valid_until) AS born_after_window,
+                       (b.birth_date IS NOT NULL AND b.valid_until IS NOT NULL AND b.birth_date >= b.valid_until) AS born_after_window,
                        -- f2gx3m: a unit valid from a year is born in that year or before it.
-                       (bd.p_value IS NOT NULL AND b.valid_from IS NOT NULL AND bd.p_value < b.valid_until
-                        AND extract(year FROM b.valid_from) < extract(year FROM bd.p_value)) AS born_in_later_year,
-                       (dd.p_value IS NOT NULL AND b.valid_from IS NOT NULL AND dd.p_value <= b.valid_from) AS died_before_window,
+                       (b.birth_date IS NOT NULL AND b.valid_from IS NOT NULL AND b.birth_date < b.valid_until
+                        AND extract(year FROM b.valid_from) < extract(year FROM b.birth_date)) AS born_in_later_year,
+                       (b.death_date IS NOT NULL AND b.valid_from IS NOT NULL AND b.death_date <= b.valid_from) AS died_before_window,
                        -- F: the existence window [birth_date, death_date) is empty.
-                       (bd.p_value IS NOT NULL AND dd.p_value IS NOT NULL AND dd.p_value <= bd.p_value) AS born_on_or_after_death,
+                       (b.birth_date IS NOT NULL AND b.death_date IS NOT NULL AND b.death_date <= b.birth_date) AS born_on_or_after_death,
                        -- A: existence cannot start after the day analysis starts.
-                       (bd.p_value IS NOT NULL AND %4$L::DATE < bd.p_value) AS born_after_analysis,
+                       (b.birth_date IS NOT NULL AND %4$L::DATE < b.birth_date) AS born_after_analysis,
                        -- D: the death, the end of existence, is after the row's period.
-                       (dd.p_value IS NOT NULL AND b.valid_until IS NOT NULL AND b.valid_until < dd.p_value) AS died_after_window
+                       (b.death_date IS NOT NULL AND b.valid_until IS NOT NULL AND b.valid_until < b.death_date) AS died_after_window
                 FROM batch AS b
-                LEFT JOIN cast_dates AS bd ON bd.date_string = b.birth_date_raw
-                LEFT JOIN cast_dates AS dd ON dd.date_string = b.death_date_raw
             ),
             described AS (
                 SELECT c.*,

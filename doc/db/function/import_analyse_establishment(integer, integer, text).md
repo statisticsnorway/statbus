@@ -9,8 +9,8 @@ DECLARE
     v_error_count INT := 0;
     v_update_count INT := 0;
     v_sql TEXT;
-    v_error_keys_to_clear_arr TEXT[] := ARRAY['name_raw', 'sector_code_raw', 'unit_size_code_raw', 'birth_date_raw', 'death_date_raw', 'status_code_raw', 'establishment'];
-    v_warning_keys_arr TEXT[] := ARRAY['sector_code_raw', 'unit_size_code_raw', 'birth_date_raw', 'death_date_raw', 'valid_from_raw'];
+    v_error_keys_to_clear_arr TEXT[] := ARRAY['name_raw', 'sector_code_raw', 'unit_size_code_raw', 'status_code_raw', 'establishment'];
+    v_warning_keys_arr TEXT[] := ARRAY['sector_code_raw', 'unit_size_code_raw', 'valid_from_raw'];
 BEGIN
     RAISE DEBUG '[Job %] analyse_establishment (Batch): Starting analysis for batch_seq %', p_job_id, p_batch_seq;
 
@@ -27,19 +27,31 @@ BEGIN
     v_sql := format($$
         CREATE TEMP TABLE t_batch_data ON COMMIT DROP AS
         SELECT dt.row_id, dt.operation, dt.name_raw, dt.status_id, establishment_id,
-               dt.sector_code_raw, dt.unit_size_code_raw, dt.birth_date_raw, dt.death_date_raw,
+               dt.sector_code_raw, dt.unit_size_code_raw, %3$s AS birth_date, %4$s AS death_date,
                dt.valid_from, dt.valid_until, dt.founding_row_id, dt.%2$I AS parent_id
         FROM %1$I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
     $$, v_data_table_name,
         CASE WHEN v_job.definition_snapshot->'import_definition'->>'mode' = 'establishment_informal'
-             THEN 'enterprise_id' ELSE 'legal_unit_id' END);
+             THEN 'enterprise_id' ELSE 'legal_unit_id' END,
+        -- %3$s: the typed birth_date its owner, the date_consistency step, wrote; a definition without
+        -- that step has no birth_date column.
+        CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(v_job.definition_snapshot->'import_data_column_list') AS idc
+                           WHERE idc->>'column_name' = 'birth_date')
+             THEN 'dt.birth_date' ELSE 'NULL::date' END,
+        -- %4$s: the typed death_date its owner, the date_consistency step, wrote; a definition without
+        -- that step has no death_date column.
+        CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(v_job.definition_snapshot->'import_data_column_list') AS idc
+                           WHERE idc->>'column_name' = 'death_date')
+             THEN 'dt.death_date' ELSE 'NULL::date' END);
     EXECUTE v_sql USING p_batch_seq;
 
     ANALYZE t_batch_data;
 
-    -- Step 2: Resolve all distinct codes and dates from the batch in separate temp tables.
+    -- Step 2: Resolve all distinct codes from the batch in a temp table. The dates are read by their
+    -- owner, the date_consistency step (import.analyse_date_consistency): this step takes the typed
+    -- birth_date and death_date it wrote.
     IF to_regclass('pg_temp.t_resolved_codes') IS NOT NULL THEN DROP TABLE t_resolved_codes; END IF;
     CREATE TEMP TABLE t_resolved_codes ON COMMIT DROP AS
     WITH distinct_codes AS (
@@ -52,18 +64,7 @@ BEGIN
     LEFT JOIN public.sector_enabled s ON dc.type = 'sector' AND dc.code = s.code
     LEFT JOIN public.unit_size_enabled us ON dc.type = 'unit_size' AND dc.code = us.code;
 
-    IF to_regclass('pg_temp.t_resolved_dates') IS NOT NULL THEN DROP TABLE t_resolved_dates; END IF;
-    CREATE TEMP TABLE t_resolved_dates ON COMMIT DROP AS
-    WITH distinct_dates AS (
-        SELECT birth_date_raw AS date_string FROM t_batch_data WHERE NULLIF(birth_date_raw, '') IS NOT NULL
-        UNION SELECT death_date_raw AS date_string FROM t_batch_data WHERE NULLIF(death_date_raw, '') IS NOT NULL
-    )
-    SELECT dd.date_string, sc.p_value, sc.p_error_message
-    FROM distinct_dates dd
-    LEFT JOIN LATERAL import.safe_cast_to_date(dd.date_string, v_job.date_format) AS sc ON TRUE;
-
     ANALYZE t_resolved_codes;
-    ANALYZE t_resolved_dates;
 
     -- Rows that start their unit's timeline (STATBUS-580): no other row of the same unit in this file
     -- (founding_row_id, all batches) and no stored version of the unit starts earlier. Only such a row can
@@ -107,18 +108,12 @@ BEGIN
                 bd.row_id as data_row_id, bd.valid_from, bd.valid_until,
                 bd.operation, bd.name_raw as name, bd.status_id, bd.establishment_id, bd.parent_id,
                 bd.sector_code_raw as sector_code, bd.unit_size_code_raw as unit_size_code,
-                bd.birth_date_raw as birth_date, bd.death_date_raw as death_date,
                 s.resolved_id as resolved_sector_id,
                 us.resolved_id as resolved_unit_size_id,
-                b_date.p_value as resolved_typed_birth_date,
-                b_date.p_error_message as birth_date_error_msg,
-                d_date.p_value as resolved_typed_death_date,
-                d_date.p_error_message as death_date_error_msg
+                bd.birth_date as resolved_typed_birth_date
             FROM t_batch_data bd
             LEFT JOIN t_resolved_codes s ON bd.sector_code_raw = s.code AND s.type = 'sector'
             LEFT JOIN t_resolved_codes us ON bd.unit_size_code_raw = us.code AND us.type = 'unit_size'
-            LEFT JOIN t_resolved_dates b_date ON bd.birth_date_raw = b_date.date_string
-            LEFT JOIN t_resolved_dates d_date ON bd.death_date_raw = d_date.date_string
         ), lookups AS (
             SELECT lb.*,
                    -- STATBUS-580: born earlier in the same year as the period this row starts the unit's timeline
@@ -145,8 +140,6 @@ BEGIN
             name = NULLIF(trim(l.name), ''),
             sector_id = CASE WHEN %5$L::boolean THEN NULL ELSE l.resolved_sector_id END,
             unit_size_id = l.resolved_unit_size_id,
-            birth_date = l.resolved_typed_birth_date,
-            death_date = l.resolved_typed_death_date,
             state = CASE
                         WHEN l.establishment_id IS NULL AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
                         WHEN %6$L::boolean AND NULLIF(trim(l.name), '') IS NULL THEN 'error'::public.import_data_state
@@ -213,17 +206,13 @@ BEGIN
                                      (dt.warnings - %3$L::TEXT[]) ||
                                      jsonb_build_object('sector_code_raw', CASE WHEN NOT 'sector_code_raw' = ANY (%7$L::text[]) AND NOT %5$L::boolean AND NULLIF(l.sector_code, '') IS NOT NULL AND l.resolved_sector_id IS NULL THEN l.sector_code ELSE NULL END) ||
                                      jsonb_build_object('unit_size_code_raw', CASE WHEN NOT 'unit_size_code_raw' = ANY (%7$L::text[]) AND NULLIF(l.unit_size_code, '') IS NOT NULL AND l.resolved_unit_size_id IS NULL THEN l.unit_size_code ELSE NULL END) ||
-                                     jsonb_build_object('birth_date_raw', CASE
-                                         WHEN NULLIF(l.birth_date, '') IS NOT NULL AND l.birth_date_error_msg IS NOT NULL THEN l.birth_date
-                                         ELSE NULL END) ||
                                      -- STATBUS-580: the birth date is the fact; valid_from is the field to correct.
                                      jsonb_build_object('valid_from_raw', CASE
                                          WHEN l.born_before_timeline THEN
                                              'After the birth date ' || l.resolved_typed_birth_date || ' in the same year. If the unit existed from birth, set valid_from to '
                                              || l.resolved_typed_birth_date || '. Why: history counts the unit as added in ' || to_char(l.valid_from, 'FMMonth YYYY')
                                              || ', not as born, so it is missing from the births of ' || to_char(l.valid_from, 'YYYY') || '.'
-                                         ELSE NULL END) ||
-                                     jsonb_build_object('death_date_raw', CASE WHEN NULLIF(l.death_date, '') IS NOT NULL AND l.death_date_error_msg IS NOT NULL THEN l.death_date ELSE NULL END)
+                                         ELSE NULL END)
                                     )
                                 ELSE dt.warnings
                             END
