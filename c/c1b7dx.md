@@ -33,7 +33,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
 - [x] The six test/k8s gates (missing-images, unsigned-target, happy-upgrade, killed-after-commit, failed-migration, killed-during-rollback) pass on argo and on flux driven by sb upgrade service
 - [x] cli/internal/k8s holds no upgrade sequence of its own (only the Git implementation)
-- [ ] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
+- [x] On Kubernetes, ./sb install run in the upgrader pod finds and repairs an interrupted or broken upgrade, as on a server
 - [x] sb k8s upgrade is gone from the CLI
 - [x] The k8s gates start upgrades with sb upgrade schedule/apply, writing the upgrade row like the server tests
 - [ ] sb upgrade service drives its platform only through the Runtime interface (Apply, Observe, Logs, KilledForMemory, Handover, SetMaintenance, DataPaths), with a Docker and a Git implementation
@@ -134,3 +134,5 @@ Box check of the bundle in the pod (flux, 01:09, site at 7b1f2732): sb support g
 check 2 evidence (can't tick: blocked by 3rpv14): the full server ladder at the branch tip 99fdbf979, FROM v2026.12.1, all success. Images 50232936678, smoke 50233487116, lxd-fleet 50235559549, all arcs 50235562976. With the box gates (checks 7 and 10, noted above), all of c1b7dx's open checks now have evidence.
 
 check 2: Full server ladder at the branch tip 99fdbf979, FROM v2026.12.1, all success: Images 50232936678, smoke 50233487116, lxd-fleet 50235559549 (install-recovery scenarios), all arcs 50235562976 (43 jobs).
+
+check 7: install-repairs-rollback 7ba3a9f2->fa5d0ee0 PASS on flux 03:45 and argo 03:55 (2026-12-18, scripts 0d9b765d, each on a site from nothing): ./sb install in the upgrader pod finished the interrupted rollback. Also drifted-role-password PASS on both (install repairs authenticator's password).
