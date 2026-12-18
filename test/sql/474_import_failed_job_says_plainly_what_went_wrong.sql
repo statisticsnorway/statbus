@@ -97,4 +97,23 @@ SELECT string_agg(state::text, ' -> ' ORDER BY seq) AS states_seen FROM pg_temp.
 SELECT row_id, state, action, birth_date_raw, birth_date, errors, warnings FROM public.import_474_full_data ORDER BY row_id;
 SELECT COUNT(*) AS legal_units_imported FROM public.legal_unit WHERE name IN ('Day first', 'Fine');
 
+\echo "474.7 birth_date and death_date belong to the date_consistency step: a custom definition that maps birth_date without that step is invalid, so no date is lost"
+INSERT INTO public.import_definition (slug, name, note, strategy, mode, valid_time_from, valid)
+VALUES ('legal_unit_474_no_dates_step', 'Test 474 no date step', 'Maps birth_date without date_consistency', 'insert_or_update', 'legal_unit', 'job_provided', false);
+INSERT INTO public.import_definition_step (definition_id, step_id)
+SELECT (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_474_no_dates_step'), ds.step_id
+  FROM public.import_definition_step AS ds JOIN public.import_step AS s ON s.id = ds.step_id
+ WHERE ds.definition_id = (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_job_provided')
+   AND s.code <> 'date_consistency';
+INSERT INTO public.import_source_column (definition_id, column_name, priority)
+VALUES ((SELECT id FROM public.import_definition WHERE slug = 'legal_unit_474_no_dates_step'), 'birth_date', 1);
+INSERT INTO public.import_mapping (definition_id, source_column_id, target_data_column_id)
+SELECT sc.definition_id, sc.id, dc.id
+  FROM public.import_source_column AS sc
+  JOIN public.import_data_column AS dc ON dc.column_name = 'birth_date_raw'
+ WHERE sc.definition_id = (SELECT id FROM public.import_definition WHERE slug = 'legal_unit_474_no_dates_step');
+SELECT slug, valid,
+       validation_error LIKE '%targets data column "birth_date_raw" in step "date_consistency", but this step is not part of the definition%' AS refuses_birth_date_without_its_step
+  FROM public.import_definition WHERE slug = 'legal_unit_474_no_dates_step';
+
 ROLLBACK;
