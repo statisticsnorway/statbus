@@ -111,6 +111,7 @@ Owner 2026-12-18, single pass: each date cell's text is read exactly once, by th
 For question 3 (clover's findings, nothing changed): (a) an upgrade stops the worker, migrates, then resumes each job where it stopped, with its old definition snapshot and the new procedure code; there is no restart rule today. For the ownership move only jobs in analysing_data matter: a row past step 12 but not yet at 20 would reach the new legal_unit step with an empty parsed birth_date and silently lose it. Rule in the same migration: rows of jobs in analysing_data with last_completed_priority >= 12 go back to 11 and rerun from date_consistency (each step clears its own keys, so rerunning is safe). Jobs in review, approved, processing or done are unaffected. (b) The second reads of birth_date/death_date text are in date_consistency (12) and the link step (19); process_* and count_empty_cells_cleared only check whether the column is given, not its value.
 Owner 2026-12-18 answer 2: agreed, date_consistency (12) owns birth_date and death_date; jobs in analysis when the upgrade lands rerun from step 12. clover builds check 8 accordingly.
 Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule and its test are dropped, since the corner case needs more testing than it is worth.
+Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once checks 8-11 have landed, with an up-to-date summary and the relevant screenshots (shots-2) attached to this task.
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
@@ -157,3 +158,4 @@ Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not
   This seems out of date - but you ask again when all has landed, and presented in this task, i.e. with screenshots if anything relevant.
 - 2026-12-18T15:07 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T15:07 answer 3 acknowledged by hibiscus
+- 2026-12-18T17:22 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once checks 8-11 have landed, with an up-to-da…"
