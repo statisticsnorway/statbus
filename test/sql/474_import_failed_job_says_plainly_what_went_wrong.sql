@@ -60,4 +60,12 @@ SELECT import.issues_text('{"birth_date_raw": "17/08/2010 is not a date in the f
            jsonb_build_object('source_column', jsonb_build_object('column_name', 'navn'),
                               'target_data_column', jsonb_build_object('column_name', 'name_raw'))))))) AS errors_text;
 
+\echo "474.5 dates in another form: the message names the column and an example, says why nothing was imported, and gives both remedies"
+SELECT pg_temp.new_job('import_474_form', 'YYYY-MM-DD');
+INSERT INTO public.import_474_form_upload (tax_ident, name, birth_date, death_date, sector_code) VALUES
+    ('474000201', 'Day first', '01.02.1999', NULL, '1110'),
+    ('474000202', 'Day first too', '17.08.2010', NULL, '1110');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_474_form';
+
 ROLLBACK;
