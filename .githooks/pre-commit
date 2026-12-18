@@ -80,6 +80,17 @@ fi
 
 STAGED_MIGRATIONS=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^migrations/.*\.sql$' || true)
 
+# Migration file names must parse the way the applier parses them
+# (cli/internal/migrate InvalidMigrationFiles): the runtime skips an invalid
+# name with a WARN, so it would never run (k7ajs4).
+for f in $(git diff --cached --name-only --diff-filter=ACMR | grep -E '^migrations/[^/]*\.up\.p?sql$' || true); do
+    b=${f#migrations/}
+    if ! printf '%s' "$b" | grep -Eq '^[0-9]{14}_' || ! python3 -c 'import sys,datetime;datetime.datetime.strptime(sys.argv[1][:14],"%Y%m%d%H%M%S")' "$b" 2>/dev/null; then
+        echo "pre-commit: $f is not a valid migration name (YYYYMMDDHHMMSS must be a real time); migrate would skip it." >&2
+        exit 1
+    fi
+done
+
 if [ -n "$STAGED_MIGRATIONS" ]; then
     # EXEMPTION (STATBUS-118, widened STATBUS-425 M3b): synthetic upgrade-arc
     # test fixtures (migrations/*_upgrade_arc[_N].{up,down}.sql) are

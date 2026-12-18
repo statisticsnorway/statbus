@@ -677,6 +677,16 @@ construct_upgrade_target() {
             ;;
         *) echo "construct_upgrade_target: unknown SPEC '${_spec}' (expected: working|failing|failingbelow|oom|ceiling|healthpark|codeonly|crollback)" >&2; return 1 ;;
     esac
+    # A fixture migration name the applier would skip never runs, so the arc
+    # would test nothing (k7ajs4: 20261216182999 was skipped and B completed).
+    local _mig
+    for _mig in migrations/*.up.sql migrations/*.up.psql; do
+        [ -e "$_mig" ] || continue
+        python3 -c 'import sys,re,datetime;b=sys.argv[1].split("/")[-1];m=re.match(r"(\d{14})_",b);m or sys.exit(1);datetime.datetime.strptime(m.group(1),"%Y%m%d%H%M%S")' "$_mig" 2>/dev/null || {
+            echo "construct_upgrade_target: $_mig is not a valid migration name; migrate would skip it" >&2
+            return 1
+        }
+    done
     git add migrations/
     # The synthetic upgrade-arc fixture migrations are exempted from the doc/db
     # pairing pre-commit hook by a NAMED in-guard rule (.githooks/pre-commit,

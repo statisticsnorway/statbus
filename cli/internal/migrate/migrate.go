@@ -98,6 +98,41 @@ func parseMigrationFile(path string) (*MigrationFile, error) {
 	}, nil
 }
 
+// ParseMigrationName parses a migrations/ file name the way the applier does:
+// the version of a valid up migration (YYYYMMDDHHMMSS that is a real time,
+// .up.sql or .up.psql), ok=false for a down file, err for a name the applier
+// would skip (see listMigrationFiles). Every reader of migrations/ that does not
+// go through listMigrationFiles, such as a git-tree listing, uses this so no
+// reader counts a file the applier ignores.
+func ParseMigrationName(base string) (version int64, ok bool, err error) {
+	mf, err := parseMigrationFile(base)
+	if err != nil {
+		return 0, false, err
+	}
+	return mf.Version, mf.IsUp, nil
+}
+
+// InvalidMigrationFiles names every *.up.sql / *.up.psql in projDir/migrations
+// that the applier would skip. It is the authoring-time refusal: the repo test
+// TestRepoMigrationFilesAreValid, the pre-commit hook and the arc fixture
+// builder fail on a non-empty result, so an invalid name never ships.
+func InvalidMigrationFiles(projDir string) ([]string, error) {
+	var bad []string
+	for _, pat := range []string{"*.up.sql", "*.up.psql"} {
+		matches, err := filepath.Glob(filepath.Join(projDir, "migrations", pat))
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range matches {
+			if _, err := parseMigrationFile(f); err != nil {
+				bad = append(bad, err.Error())
+			}
+		}
+	}
+	sort.Strings(bad)
+	return bad, nil
+}
+
 // useDockerPsql determines whether to use docker compose exec for psql.
 // DOCKER_PSQL=1/true forces docker mode. DOCKER_PSQL=0/false forces host mode.
 // Otherwise auto-detects: host psql if available, docker fallback if not.
@@ -732,7 +767,11 @@ func listMigrationFiles(projDir string) ([]*MigrationFile, error) {
 			// is invisible to BOTH by construction — they can never disagree on what a
 			// migration is. Valid-name files with OTHER defects (duplicate version
 			// below; unreadable at apply time) still hard-error. The warn text is a
-			// stable, greppable marker.
+			// stable, greppable marker. Invalid names are refused where they are
+			// written instead: InvalidMigrationFiles, enforced by the repo test
+			// TestRepoMigrationFilesAreValid, the .githooks/pre-commit hook and
+			// construct_upgrade_target (k7ajs4: an arc fixture named
+			// 20261216182999 was skipped here and its upgrade silently completed).
 			fmt.Fprintf(os.Stderr, "WARN: ignoring invalid migration file %s: %v\n", filepath.Base(f), err)
 			continue
 		}

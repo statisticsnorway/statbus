@@ -9603,12 +9603,9 @@ func migrationMaxInGitTree(projDir, sha string) (int64, error) {
 		if !strings.HasSuffix(base, ".up.sql") && !strings.HasSuffix(base, ".up.psql") {
 			continue
 		}
-		if len(base) < 14 {
-			continue
-		}
-		v, perr := strconv.ParseInt(base[:14], 10, 64)
-		if perr != nil {
-			continue // non-conforming name — the applier (migrate.MaxDiskVersion) ignores it too
+		v, isUp, perr := migrate.ParseMigrationName(base)
+		if perr != nil || !isUp {
+			continue // the applier (migrate.MaxDiskVersion) ignores this name too
 		}
 		if v > max {
 			max = v
@@ -14337,11 +14334,8 @@ func migrationVersionsInGitTree(projDir, sha string) ([]int64, error) {
 		if !strings.HasSuffix(base, ".up.sql") && !strings.HasSuffix(base, ".up.psql") {
 			continue
 		}
-		if len(base) < 14 {
-			continue
-		}
-		v, perr := strconv.ParseInt(base[:14], 10, 64)
-		if perr != nil || seen[v] {
+		v, isUp, perr := migrate.ParseMigrationName(base)
+		if perr != nil || !isUp || seen[v] {
 			continue
 		}
 		seen[v] = true
