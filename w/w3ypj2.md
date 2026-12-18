@@ -33,6 +33,9 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 ## Acceptance
 - [x] pnpm run test:e2e runs a committed spec that signs in and opens Import against local dev
 - [ ] A CI job runs the e2e specs on push and its status is visible on the commit
+- [ ] The e2e specs run on an LXD instance installed from the commit's own image, with the e2e admin account seeded there (no secret in the repo), as a job that runs concurrently with the other LXD tests and Fast Tests.
+- [ ] That job runs on every push to master and on dispatch for any branch; its SHA-attributed status shows on the commit, and a failing spec keeps its Playwright trace and screenshots as an artifact.
+- [ ] The release-candidate gate requires the job green for the candidate SHA; a deliberately failing spec blocks the candidate (run IDs red and green recorded).
 
 ## Questions
 - 2026-11-29T01:20 question 1 by rabbit to jhf:
