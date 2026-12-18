@@ -1,7 +1,7 @@
 ---
 id: 9ffe6m
 title: "k8s: an upgrade's new .env keys reach the serving pods"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,11 +10,10 @@ rank: "zzzzzzzzzzz6"
 created: 2026-12-05
 updated: 2026-12-05
 parent: "3rpv14"
-doing_since: "2026-12-18T01:46"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+done_at: "2026-12-18T01:48"
 ---
 
 ## Goal
@@ -46,6 +45,7 @@ Red before the change: TestGitRuntimeRecreateWritesTheCheckoutsSettings failed w
 check 1: happy-upgrade 7ba3a9f2->5475b29a PASS on flux 02:59 and argo 03:03 (2026-12-18, scripts 0d9b765d). The app pod had K8S_GATE_SETTING=set-by-the-target and PUBLIC_STATBUS_COMMIT_SHORT=5475b29a, with no sb k8s seal run by hand.
 check 2: failed-migration 7ba3a9f2->fa5d0ee0 PASS on flux 03:25 and argo 03:32. All five statbus-env Secrets were equal to before the upgrade, and the app named 7ba3a9f2.
 check 3: TestGitRuntimeRecreateWritesTheCheckoutsSettings green, and go test ./... green at 99fdbf979.
+Reflection (open, 2026-12-18, snail): One gap: 'Demonstrate that regression tests detect the defect' covered the settings write but not what it set off. The first box green run hid a second defect: the settings rollout replaced db-0 under the first start. Only a site built from nothing on flux showed it (fixed in 2b96a889a).
 ## History
 - 2026-12-18T01:46 todo -> doing/active (take)
 - 2026-12-18T01:46 doing/active -> doing/review (review: snail ticked the last own check)
@@ -54,3 +54,5 @@ check 3: TestGitRuntimeRecreateWritesTheCheckoutsSettings green, and go test ./.
   > review by hibiscus
   looks right: red on the flux box before, green gates on argo and flux, Go test red then green (hibiscus)
 - 2026-12-18T01:47 answer 1 not delivered to snail: snail's jcode session session_snail_1793046945395_62cadaf04c13733c is closed; snail's session session_snail_1796121180416_df38626c810eae9b in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-18T01:48 doing/active -> done (done); was doing_since: 2026-12-18T01:46
+- 2026-12-18T01:48 snail read the answer: hug task done 9ffe6m
