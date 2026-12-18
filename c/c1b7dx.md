@@ -28,7 +28,7 @@ Plan (owner review 15:35): (1) Inventory every runtime touch in sb upgrade servi
 - 0wf7wx
 ## Acceptance
 - [ ] ~~sb upgrade service calls one apply interface with a Docker and a Git implementation~~ (not relevant: replaced by the check naming the Runtime jobs, snail, 2026-12-02)
-- [ ] The release ladder and install-recovery scenarios pass on the refactored server upgrader
+- [x] The release ladder and install-recovery scenarios pass on the refactored server upgrader
 - [x] An upgrade scheduled from the web UI runs on a Kubernetes site
 - [x] [Owner] The owner approves doc/design/one-upgrader-inventory.md (approval recorded there; it starts the Docker routing, a rejection revises the inventory)
 - [x] The six test/k8s gates (missing-images, unsigned-target, happy-upgrade, killed-after-commit, failed-migration, killed-during-rollback) pass on argo and on flux driven by sb upgrade service
@@ -132,3 +132,5 @@ Box check of the bundle in the pod (flux, 01:09, site at 7b1f2732): sb support g
 2026-12-18 box proof at 7ba3a9f2 (scripts 0d9b765d), all 9 gates PASS on argo and flux (test/k8s/README.md). Check 10 (support bundle through the Runtime): happy-upgrade runs sb support gather in the pod and finds lines of kubectl logs db-0 in the bundle's db section (bundle_has_db_log, after the pods/log grant 277106abb) and the supervisor's upgrader journal in its 'automatic update service logs' section (7ba3a9f2, bundle_has_journal, ap7ydw). Check 7: install-repairs-rollback 7ba3a9f2->fa5d0ee0 PASS on flux 03:45 and argo 03:55. Check 2 (server ladder) is not green at the tip: 2 master harness defects (see 0wf7wx note), routed to hibiscus.
 
 check 2 evidence (can't tick: blocked by 3rpv14): the full server ladder at the branch tip 99fdbf979, FROM v2026.12.1, all success. Images 50232936678, smoke 50233487116, lxd-fleet 50235559549, all arcs 50235562976. With the box gates (checks 7 and 10, noted above), all of c1b7dx's open checks now have evidence.
+
+check 2: Full server ladder at the branch tip 99fdbf979, FROM v2026.12.1, all success: Images 50232936678, smoke 50233487116, lxd-fleet 50235559549 (install-recovery scenarios), all arcs 50235562976 (43 jobs).
