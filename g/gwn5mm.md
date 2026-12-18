@@ -61,6 +61,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
     Purpose now: dependent rows carry their founding row's errors and warnings, so Approve OK rows never processes a row whose founding row is held back or refused. Principle now: every error is found in analysis and shown on the row it affects; processing never crashes, because it runs in batches for speed. Added a check that errors propagate the same way as warnings (key founding_row_id, 'Error propagated from row N').
 - 2026-12-18T08:04 request 3 by jhf:
   I have a question about look at my paste 0804. Do we store the error there on every single row in a huge import and on the job itself? I'm wondering if we should just put it on the job itself and this and then just repeat it visually but not say it in every row or how to do this, and I would like to discuss the error message if it is clear enough. And if we are actually having this kind of errors.
+  resolved 2026-12-18T08:05 by hibiscus:
+    Note added: today the failure is stored once on the job (raw SQL text) AND copied to every row of the failed batch (dev 24: 68 rows); the paste-0804 text is artificial (a test trigger); on dev and demo the only processing failures ever are these 7 jobs, all this bug. Proposed check 6: store it once on the job with a plain message (step, batch rows, nothing imported, a StatBus fault to report) and the technical text kept for copying; rows get no copy and stay analysed; the page marks the batch's rows from the job. Asked you to confirm the wording.
 
 ## Notes
 
@@ -104,3 +106,4 @@ Request 3 (paste-0804, shot 06): where a processing failure is stored today. (1)
 - 2026-12-18T08:04 request 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T08:04 request 3 acknowledged by hibiscus
 - 2026-12-18T08:05 request 3 in progress by hibiscus: hug task note gwn5mm "Request 3 (paste-0804, shot 06): where a processing failure is stored today. (1) Once on the job, import_job.error, as …"
+- 2026-12-18T08:05 resolved request 3 by hibiscus
