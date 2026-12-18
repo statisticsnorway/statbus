@@ -72,7 +72,7 @@ func TestStopAndVerifyRecoveryClientsThroughApply(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			projDir := t.TempDir()
-			if err := os.MkdirAll(filepath.Join(projDir, "tmp", "upgrade-logs"), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Join(LogsDir(projDir)), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			progress := NewUpgradeLog(projDir, 3, "v0.0.0-rc.test", time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
@@ -85,7 +85,7 @@ func TestStopAndVerifyRecoveryClientsThroughApply(t *testing.T) {
 			if !reflect.DeepEqual(rt.calls, want) {
 				t.Fatalf("Apply calls = %+v, want %+v", rt.calls, want)
 			}
-			logText, err := os.ReadFile(filepath.Join(projDir, "tmp", "upgrade-logs", progress.RelPath()))
+			logText, err := os.ReadFile(filepath.Join(LogsDir(projDir), progress.RelPath()))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -181,7 +181,7 @@ func (f *fakeApplyObserveRuntime) Observe(context.Context, ObserveQuery) ([]Serv
 // one they kept the combined output. The helper sets exactly that.
 func TestApplyWithProgressSelectsTheOldRunner(t *testing.T) {
 	projDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(projDir, "tmp", "upgrade-logs"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(LogsDir(projDir)), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	progress := NewUpgradeLog(projDir, 4, "v0.0.0-rc.test", time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC))
