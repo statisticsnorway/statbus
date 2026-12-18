@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -246,12 +246,18 @@ logs*)
     echo 'Installed: the site runs this version and the upgrader is starting.' ;;
 "exec deploy/statbus-upgrader -- date "*) stamp ;;
 # sb support gather: the bundle's db section holds db-0's log lines
-# (FAKE_FAULT=bundle-no-logs: the API refused them, the Role before pods/log).
+# (FAKE_FAULT=bundle-no-logs: the API refused them, the Role before pods/log)
+# and its journal section the upgrader's last lines (FAKE_FAULT=
+# bundle-no-journal: journalctl's, which the pod lacks).
 "exec deploy/statbus-upgrader -- sh -c cd ~/statbus && ./sb support gather")
     { echo "=== kubectl -n statbus logs db (tail 200) ==="; echo
       if [ "${FAKE_FAULT:-}" = bundle-no-logs ]; then echo '(could not read the logs: GET /api/v1/namespaces/statbus/pods/db-0/log?tailLines=200: HTTP 403)'
       else "$0" logs db-0 -c db --tail=200; fi
-      echo; echo "=== kubectl -n statbus logs rest (tail 200) ==="; } > "$S/bundle"
+      echo; echo "=== kubectl -n statbus logs rest (tail 200) ==="
+      echo; echo "=== automatic update service logs (tail 200) ==="; echo
+      if [ "${FAKE_FAULT:-}" = bundle-no-journal ]; then echo '(journal unavailable)'
+      else "$0" -n statbus logs deploy/statbus-upgrader | tail -20; fi
+      echo; echo "=== git log -20 ==="; } > "$S/bundle"
     echo "Support bundle written to /home/statbus/statbus/support-bundle-selftest.txt" ;;
 "exec deploy/statbus-upgrader -- cat /home/statbus/statbus/support-bundle-selftest.txt") cat "$S/bundle" ;;
 "exec deploy/statbus-upgrader -- cat "*) cat "$S/marker" 2>/dev/null ;;
@@ -312,6 +318,7 @@ want_failure() {
     install-no-repair) echo "./sb install failed (exit 1)" ;;
     settings-stale) echo "the app runs without the setting" ;;
     bundle-no-logs) echo "the support bundle in the upgrader pod lacks the db's log lines" ;;
+    bundle-no-journal) echo "the support bundle in the upgrader pod lacks the upgrader's journal" ;;
     settings-kept) echo "the services' settings after the rollback differ from before the upgrade in: db K8S_GATE_SETTING" ;;
     api-drops|follow-stops) echo "" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
