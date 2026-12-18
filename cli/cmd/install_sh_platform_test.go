@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -14,6 +15,13 @@ import (
 // and curl that fail. answer, when not nil, is what the operator types at
 // the terminal (STATBUS_INSTALL_TEST_TTY). It returns the output.
 func installShPlatformRun(t *testing.T, docker, k8s bool, answer *string, args ...string) string {
+	t.Helper()
+	return installShPlatformRunWith(t, nil, docker, k8s, answer, args...)
+}
+
+// installShPlatformRunWith is installShPlatformRun with more stub commands,
+// name to script body.
+func installShPlatformRunWith(t *testing.T, more map[string]string, docker, k8s bool, answer *string, args ...string) string {
 	t.Helper()
 	home, stubs := t.TempDir(), t.TempDir()
 	write := func(name, body string) {
@@ -28,6 +36,9 @@ func installShPlatformRun(t *testing.T, docker, k8s bool, answer *string, args .
 	}
 	if k8s {
 		write("kubectl", "[ \"$1 $2\" = 'config current-context' ] && echo test-cluster && exit 0\nexit 1\n")
+	}
+	for name, body := range more {
+		write(name, body)
 	}
 	base := installShPathWithout(t, "docker", "kubectl", "sops", "git", "curl")
 	cmd := exec.Command("bash", append([]string{thisRepoFile(t, "install.sh")}, args...)...)
@@ -111,6 +122,23 @@ func TestInstallShAsksThePlatform(t *testing.T) {
 				t.Fatalf("install.sh answered %q printed\n%s\nwant %q, then a line starting %q", c.answer, out, asked, c.want)
 			}
 		})
+	}
+}
+
+// A Kubernetes workstation's --commit install takes ./sb from the commit's
+// image with Docker, so on Linux it meets Docker's preflight, as a server
+// does: a Docker that does not answer is named before any clone, not met
+// later as a failed image pull.
+// Elsewhere ./sb's image does not run, and the install says so.
+func TestInstallShK8sCommitChecksDocker(t *testing.T) {
+	want := "Error: --commit takes ./sb from the commit's published image, a Linux program, with Docker"
+	if runtime.GOOS == "linux" {
+		want = serverPath
+	}
+	out := installShPlatformRunWith(t, map[string]string{"sops": "exit 0\n"}, true, true, nil,
+		"--k8s", "--commit", "a2e746714ea226ed5792cc994d31b1ca87e079af", "--non-interactive")
+	if !lineHasPrefix(out, want) {
+		t.Fatalf("install.sh --k8s --commit printed\n%s\nwant a line starting %q", out, want)
 	}
 }
 
