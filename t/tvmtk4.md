@@ -92,6 +92,7 @@ af30aef3d: Simple upload date line now only 'Dates are written year-month-day, l
 Correction: the Simple date line change is commit af30aef3d (pushed on feat/tvmtk4-failed-job-plain), not af30aef3d.
 Correction: the Simple date line change is commit 0d4d772be (pushed on feat/tvmtk4-failed-job-plain); the previous note's af30aef3d was the parent.
 d9bcc773c: e2e app/tests/e2e/import-upload-date-format.spec.ts asserts Simple shows exactly 'Dates are written year-month-day, like 2010-08-17.' with no date-format list, and Advanced lists the four forms. Red with af30aef3d's component (Received the line plus 'Another form: choose it in Advanced.', statbus_d/tmp/tvmtk4/e2e-date-red.log); green on 0d4d772be (e2e-date-green.log).
+Owner 2026-12-18 (answer to question 2): yes to checks 8 and 9; the pre-analysis date pass breaks the architecture of analysis based on available columns. Check 8 is therefore built as part of the steps that own date columns, each reading its dates with import.parse_date; the job-wide failure is decided after analysis.
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
@@ -107,3 +108,4 @@ d9bcc773c: e2e app/tests/e2e/import-upload-date-format.spec.ts asserts Simple sh
   Yes, this seems to be a break of our architecture of analysis, based on available columns.
 - 2026-12-18T13:18 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T13:18 answer 1 acknowledged by hibiscus
+- 2026-12-18T13:19 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 (answer to question 2): yes to checks 8 and 9; the pre-analysis date pass breaks the architecture of a…"
