@@ -25,13 +25,16 @@ asked_show: "shots/README.md"
 Approve OK rows imports a file's OK units, never crashes the job, and a crashed job leaves nothing behind.
 
 ## Purpose
-What failed: a co-worker uploaded a 76-row legal-unit file and chose Approve OK rows. Row 1 had a warning (unknown region), so it was held back. Rows 2-3 are the same unit's later years, and they were still processed. With the unit's first row missing there was no unit to attach them to, so the whole job crashed and nothing was imported. How it got worse: the crash left 22 enterprises and 2 locations with no unit behind. The next two tries hit those leftovers and crashed with a different error. The fourth try used Approve OK and warning rows, which includes row 1, and imported. Same on demo.
+A co-worker's legal-unit file crashed three times on dev and demo when only OK rows were approved, and each crash left rows behind that broke the next try.
 
 ## Principle
 A problem in the file is a row error, never a job crash. A crashed job leaves nothing behind.
 
 ## Details
-Fix, on branch feat/gwn5mm-hold-dependents: (1) holding back a row also holds back the same unit's later rows, each with the warning 'Depends on row 1, which has a warning'; (2) a crashing batch undoes everything it wrote; (3) the database refuses a location with no unit; (4) a one-time cleanup removes the 22 enterprises and 2 locations left on dev and demo. Result on the co-worker's file: Approve OK rows imports 66 and holds back 3. Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: statbus_test tmp/rc-imports/, statbus_a tmp/gwn5mm/; earlier details are in the notes.
+What failed: the 76-row file was approved with Approve OK rows. Row 1 had a warning (unknown region), so it was held back. Rows 2-3 are the same unit's later years and were still processed. With the unit's first row missing there was no unit to attach them to, so the whole job crashed and nothing was imported.
+How it got worse: the crash left 22 enterprises and 2 locations with no unit. The next two tries hit those leftovers and crashed with a different error. The fourth try used Approve OK and warning rows, which includes row 1, and imported. Same on demo.
+Fix, on branch feat/gwn5mm-hold-dependents: (1) holding back a row also holds back the same unit's later rows, each with the warning 'Depends on row 1, which has a warning'; (2) a crashing batch undoes everything it wrote; (3) the database refuses a location with no unit; (4) a one-time cleanup removes the 22 enterprises and 2 locations left on dev and demo. Result on the co-worker's file: Approve OK rows imports 66 and holds back 3.
+Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: statbus_test tmp/rc-imports/, statbus_a tmp/gwn5mm/.
 
 ## Depends on
 
