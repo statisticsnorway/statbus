@@ -1,7 +1,7 @@
 ---
 id: 0wf7wx
 title: "Upgrader pod as a small host: statbus-upgrader image + checkout volume"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -9,11 +9,10 @@ labels: []
 rank: "zzzzzzzzzzyq"
 created: 2026-12-04
 updated: 2026-12-04
-doing_since: "2026-12-04T18:21"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+done_at: "2026-12-18T01:46"
 ---
 
 ## Goal
@@ -112,7 +111,9 @@ GREEN on master. (a) 102182956: red 50214934894, green 50229667619 (V=2026121618
 31f9aab62 (seam hardened: absolute path required, stderr warning): Fast Tests 50231852890 success; lxd-fleet scenario 5-install-database-route-interrupted 50233246983 success (hold reached 05:38:21, proxy stopped 05:38:22, PASS).
 check 6: Full ladder at the branch tip 99fdbf979 (master 31f9aab62 merged), FROM v2026.12.1, all success: Images 50232936678, smoke 50233487116, lxd-fleet 50235559549, all arcs 50235562976 (scenarios=all). The two failures at 7ba3a9f2 were master harness defects, fixed on master (102182956; ac9ed0e68, 0dd436c9d, 31f9aab62).
 Question 1 (A or B) withdrawn, not left unanswered: the owner decided on 2026-12-04, recorded in doc/design/k8s-host-pod.md 'How sb talks to the supervisor (owner decision 2026-12-04)': one UpgraderManager interface with systemd and supervisor implementations, A (imitating systemd's commands in the pod) rejected. Check 10 holds on that record. The question was never answered in hug.
+Reflection (open, 2026-12-18, snail): One gap: 'Match verification to the claim' did not stop me from ticking check 6 on two rerun arcs plus a ladder at an older commit. The check names the branch tip, so only a full ladder at the tip shows it. I unticked it and reran the full ladder at 99fdbf979, which passed. Also, an owner decision recorded in a design doc left its hug question open for two weeks: hug's ask has no link to where the answer gets recorded.
 ## History
 - 2026-12-04T18:21 todo -> doing/active (take)
 - 2026-12-04T19:14 doing/active -> doing/asked (ask)
 - 2026-12-18T01:46 doing/asked -> doing/active (resume); was asked_by: snail; asked_check: 10; asked_for: jhf; asked_since: 2026-12-04T19:14; asked_what: A or B? A: the pod answers systemctl, journalctl and loginctl through the supervisor, and sb's server code runs unchanged. That is built locally (99c5795b7) and deletes Host. B: sb calls the supervisor through a Host interface, which adds a Kubernetes branch at each systemctl call. I recommend A because it keeps one code path. B means restoring Host and rewriting those calls.
+- 2026-12-18T01:46 doing/active -> done (done); was doing_since: 2026-12-04T18:21
