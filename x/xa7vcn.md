@@ -63,3 +63,4 @@ cactus 2026-12-18: the e2e import-data-shows-every-warning fails on slot a only,
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
 - 2026-12-18T18:58 request 1 by jhf
 - 2026-12-18T18:58 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T18:58 request 1 acknowledged by hibiscus
