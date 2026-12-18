@@ -1,7 +1,8 @@
 ```sql
-CREATE OR REPLACE FUNCTION import.job_dates_fail(job import_job)
+CREATE OR REPLACE FUNCTION import.job_date_failure_message(job import_job)
  RETURNS text
  LANGUAGE plpgsql
+ STABLE
 AS $function$
 DECLARE
     v_column text;
@@ -38,23 +39,22 @@ BEGIN
          ORDER BY min((src.c->>'priority')::int), 1
     LOOP
         v_name := import.file_column_name(job, v_column);
+        -- The errors the column's owning step recorded: import.date_error_text's two endings tell a
+        -- cell in another form from a day that does not exist. The example is the row's stored cell.
         EXECUTE format($$
             WITH bad AS (
-                UPDATE public.%1$I AS dt
-                   SET state = 'error',
-                       errors = COALESCE(dt.errors, '{}'::jsonb)
-                                || jsonb_build_object(%2$L, import.date_error_text(dt.%2$I, %3$L))
-                 WHERE NULLIF(dt.%2$I, '') IS NOT NULL
-                   AND import.parse_date(dt.%2$I, %3$L) IS NULL
-                RETURNING dt.row_id, dt.%2$I AS value, import.date_in_form(dt.%2$I, %3$L) AS in_form
+                SELECT dt.row_id, dt.%1$I AS value, (dt.errors->>%1$L) LIKE '%% is not a real day' AS in_form
+                  FROM public.%2$I AS dt
+                 WHERE (dt.errors->>%1$L) LIKE '%% is not a real day'
+                    OR (dt.errors->>%1$L) LIKE '%% is not a date in the form %%'
             )
             SELECT (SELECT COUNT(*) FROM bad WHERE NOT in_form),
                    (SELECT COUNT(*) FROM bad WHERE in_form),
-                   (SELECT 'row ' || b.row_id || ' has ' || %4$L || ' ' || b.value FROM bad AS b WHERE NOT b.in_form ORDER BY b.row_id LIMIT 1),
-                   (SELECT 'row ' || b.row_id || ' has ' || %4$L || ' ' || b.value FROM bad AS b WHERE b.in_form ORDER BY b.row_id LIMIT 1),
+                   (SELECT 'row ' || b.row_id || ' has ' || %3$L || ' ' || b.value FROM bad AS b WHERE NOT b.in_form ORDER BY b.row_id LIMIT 1),
+                   (SELECT 'row ' || b.row_id || ' has ' || %3$L || ' ' || b.value FROM bad AS b WHERE b.in_form ORDER BY b.row_id LIMIT 1),
                    (SELECT 'row ' || b.row_id || ': ' || b.value FROM bad AS b WHERE NOT b.in_form ORDER BY b.row_id LIMIT 1),
                    (SELECT 'row ' || b.row_id || ' has ' || b.value FROM bad AS b WHERE b.in_form ORDER BY b.row_id LIMIT 1)
-        $$, job.data_table_name, v_column, job.date_format, v_name)
+        $$, v_column, job.data_table_name, v_name)
         INTO v_form_count, v_day_count, v_form_example, v_day_example, v_form_example_one, v_day_example_one;
         IF v_form_count > 0 THEN
             v_form_counts := v_form_counts || (v_name || ' (' || v_form_count || ')');

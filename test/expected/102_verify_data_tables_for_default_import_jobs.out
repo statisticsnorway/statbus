@@ -164,6 +164,10 @@ Describing table for definition: legal_unit_job_provided (Job: t54_lu_tc, Data T
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -179,16 +183,12 @@ Describing table for definition: legal_unit_job_provided (Job: t54_lu_tc, Data T
  primary_for_enterprise               | boolean                   |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  legal_form_code_raw                  | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
  legal_form_id                        | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
@@ -313,6 +313,10 @@ Describing table for definition: legal_unit_source_dates (Job: t54_lu_sd, Data T
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -328,16 +332,12 @@ Describing table for definition: legal_unit_source_dates (Job: t54_lu_sd, Data T
  primary_for_enterprise               | boolean                   |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  legal_form_code_raw                  | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
  legal_form_id                        | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
@@ -462,6 +462,10 @@ Describing table for definition: establishment_for_lu_job_provided (Job: t54_est
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -479,14 +483,10 @@ Describing table for definition: establishment_for_lu_job_provided (Job: t54_est
  legal_unit_person_ident_raw          | text                      |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
@@ -611,6 +611,10 @@ Describing table for definition: establishment_for_lu_source_dates (Job: t54_est
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -628,14 +632,10 @@ Describing table for definition: establishment_for_lu_source_dates (Job: t54_est
  legal_unit_person_ident_raw          | text                      |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
@@ -760,6 +760,10 @@ Describing table for definition: establishment_without_lu_job_provided (Job: t54
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -775,14 +779,10 @@ Describing table for definition: establishment_without_lu_job_provided (Job: t54
  primary_for_enterprise               | boolean                   |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 
@@ -907,6 +907,10 @@ Describing table for definition: establishment_without_lu_source_dates (Job: t54
  valid_from                           | date                      |           |          | 
  valid_to                             | date                      |           |          | 
  valid_until                          | date                      |           |          | 
+ birth_date_raw                       | text                      |           |          | 
+ death_date_raw                       | text                      |           |          | 
+ birth_date                           | date                      |           |          | 
+ death_date                           | date                      |           |          | 
  operation                            | import_row_operation_type |           |          | 
  action                               | import_row_action_type    |           |          | 
  legal_unit_id                        | integer                   |           |          | 
@@ -922,14 +926,10 @@ Describing table for definition: establishment_without_lu_source_dates (Job: t54
  primary_for_enterprise               | boolean                   |           |          | 
  name_raw                             | text                      |           |          | 
  name                                 | text                      |           |          | 
- birth_date_raw                       | text                      |           |          | 
- death_date_raw                       | text                      |           |          | 
  sector_code_raw                      | text                      |           |          | 
  unit_size_code_raw                   | text                      |           |          | 
  sector_id                            | integer                   |           |          | 
  unit_size_id                         | integer                   |           |          | 
- birth_date                           | date                      |           |          | 
- death_date                           | date                      |           |          | 
  physical_address_part1_raw           | text                      |           |          | 
  physical_address_part1               | text                      |           |          | 
  physical_address_part2_raw           | text                      |           |          | 

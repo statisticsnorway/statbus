@@ -53,6 +53,10 @@ FROM def;
  valid_from                           | date                      |           |          |                              | plain    |              | 
  valid_to                             | date                      |           |          |                              | plain    |              | 
  valid_until                          | date                      |           |          |                              | plain    |              | 
+ birth_date_raw                       | text                      |           |          |                              | extended |              | 
+ death_date_raw                       | text                      |           |          |                              | extended |              | 
+ birth_date                           | date                      |           |          |                              | plain    |              | 
+ death_date                           | date                      |           |          |                              | plain    |              | 
  operation                            | import_row_operation_type |           |          |                              | plain    |              | 
  action                               | import_row_action_type    |           |          |                              | plain    |              | 
  legal_unit_id                        | integer                   |           |          |                              | plain    |              | 
@@ -68,16 +72,12 @@ FROM def;
  primary_for_enterprise               | boolean                   |           |          |                              | plain    |              | 
  name_raw                             | text                      |           |          |                              | extended |              | 
  name                                 | text                      |           |          |                              | extended |              | 
- birth_date_raw                       | text                      |           |          |                              | extended |              | 
- death_date_raw                       | text                      |           |          |                              | extended |              | 
  sector_code_raw                      | text                      |           |          |                              | extended |              | 
  unit_size_code_raw                   | text                      |           |          |                              | extended |              | 
  legal_form_code_raw                  | text                      |           |          |                              | extended |              | 
  sector_id                            | integer                   |           |          |                              | plain    |              | 
  unit_size_id                         | integer                   |           |          |                              | plain    |              | 
  legal_form_id                        | integer                   |           |          |                              | plain    |              | 
- birth_date                           | date                      |           |          |                              | plain    |              | 
- death_date                           | date                      |           |          |                              | plain    |              | 
  physical_address_part1_raw           | text                      |           |          |                              | extended |              | 
  physical_address_part1               | text                      |           |          |                              | extended |              | 
  physical_address_part2_raw           | text                      |           |          |                              | extended |              | 

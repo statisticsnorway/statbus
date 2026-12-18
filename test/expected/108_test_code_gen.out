@@ -76,26 +76,18 @@ SELECT * FROM import_data_column_baseline;
        7 |        2 | status_id                            | INTEGER                          | internal     | t           |               | f
        8 |        1 | name_raw                             | TEXT                             | source_input | t           |               | f
        8 |        2 | name                                 | TEXT                             | internal     | t           |               | f
-       8 |        3 | birth_date_raw                       | TEXT                             | source_input | t           |               | f
-       8 |        4 | death_date_raw                       | TEXT                             | source_input | t           |               | f
        8 |        5 | sector_code_raw                      | TEXT                             | source_input | t           |               | f
        8 |        6 | unit_size_code_raw                   | TEXT                             | source_input | t           |               | f
        8 |        7 | legal_form_code_raw                  | TEXT                             | source_input | t           |               | f
        8 |        8 | sector_id                            | INTEGER                          | internal     | t           |               | f
        8 |        9 | unit_size_id                         | INTEGER                          | internal     | t           |               | f
        8 |       10 | legal_form_id                        | INTEGER                          | internal     | t           |               | f
-       8 |       11 | birth_date                           | DATE                             | internal     | t           |               | f
-       8 |       12 | death_date                           | DATE                             | internal     | t           |               | f
        9 |        1 | name_raw                             | TEXT                             | source_input | t           |               | f
        9 |        2 | name                                 | TEXT                             | internal     | t           |               | f
-       9 |        3 | birth_date_raw                       | TEXT                             | source_input | t           |               | f
-       9 |        4 | death_date_raw                       | TEXT                             | source_input | t           |               | f
        9 |        5 | sector_code_raw                      | TEXT                             | source_input | t           |               | f
        9 |        6 | unit_size_code_raw                   | TEXT                             | source_input | t           |               | f
        9 |        7 | sector_id                            | INTEGER                          | internal     | t           |               | f
        9 |        8 | unit_size_id                         | INTEGER                          | internal     | t           |               | f
-       9 |        9 | birth_date                           | DATE                             | internal     | t           |               | f
-       9 |       10 | death_date                           | DATE                             | internal     | t           |               | f
       10 |        1 | physical_address_part1_raw           | TEXT                             | source_input | t           |               | f
       10 |        2 | physical_address_part1               | TEXT                             | internal     | t           |               | f
       10 |        3 | physical_address_part2_raw           | TEXT                             | source_input | t           |               | f
@@ -184,7 +176,11 @@ SELECT * FROM import_data_column_baseline;
       19 |       11 | legal_relationship_id                | INTEGER                          | pk_id        | t           |               | f
       20 |          | cluster_root_legal_unit_id           | INTEGER                          | internal     | t           |               | f
       20 |          | derived_power_group_id               | INTEGER                          | internal     | t           |               | f
-(134 rows)
+      22 |        1 | birth_date_raw                       | TEXT                             | source_input | t           |               | f
+      22 |        2 | death_date_raw                       | TEXT                             | source_input | t           |               | f
+      22 |        3 | birth_date                           | DATE                             | internal     | t           |               | f
+      22 |        4 | death_date                           | DATE                             | internal     | t           |               | f
+(130 rows)
 
 \echo "Initial import_source_column state (default definitions):"
 "Initial import_source_column state (default definitions):"

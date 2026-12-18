@@ -324,16 +324,12 @@ END $$;
  primary_for_enterprise               | boolean                   |           |          |                              | plain    |              | 
  name_raw                             | text                      |           |          |                              | extended |              | 
  name                                 | text                      |           |          |                              | extended |              | 
- birth_date_raw                       | text                      |           |          |                              | extended |              | 
- death_date_raw                       | text                      |           |          |                              | extended |              | 
  sector_code_raw                      | text                      |           |          |                              | extended |              | 
  unit_size_code_raw                   | text                      |           |          |                              | extended |              | 
  legal_form_code_raw                  | text                      |           |          |                              | extended |              | 
  sector_id                            | integer                   |           |          |                              | plain    |              | 
  unit_size_id                         | integer                   |           |          |                              | plain    |              | 
  legal_form_id                        | integer                   |           |          |                              | plain    |              | 
- birth_date                           | date                      |           |          |                              | plain    |              | 
- death_date                           | date                      |           |          |                              | plain    |              | 
  physical_address_part1_raw           | text                      |           |          |                              | extended |              | 
  physical_address_part1               | text                      |           |          |                              | extended |              | 
  physical_address_part2_raw           | text                      |           |          |                              | extended |              | 

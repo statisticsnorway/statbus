@@ -68,4 +68,33 @@ INSERT INTO public.import_474_form_upload (tax_ident, name, birth_date, death_da
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_474_form';
 
+\echo "474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always"
+-- Each state the job takes is noted, so the test sees the states it passed through.
+RESET ROLE;
+CREATE TABLE pg_temp.test_474_state_seen (slug text, state public.import_job_state, seq serial);
+CREATE FUNCTION pg_temp.note_state() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.slug = 'import_474_full' AND NEW.state IS DISTINCT FROM OLD.state THEN
+        INSERT INTO pg_temp.test_474_state_seen (slug, state) VALUES (NEW.slug, NEW.state);
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER test_474_note_state AFTER UPDATE OF state ON public.import_job FOR EACH ROW EXECUTE FUNCTION pg_temp.note_state();
+GRANT ALL ON pg_temp.test_474_state_seen, pg_temp.test_474_state_seen_seq_seq TO PUBLIC;
+CALL test.set_user_from_email('test.admin@statbus.org');
+SELECT pg_temp.new_job('import_474_full', 'YYYY-MM-DD');
+UPDATE public.import_job SET review = 'always' WHERE slug = 'import_474_full';
+INSERT INTO public.import_474_full_upload (tax_ident, name, birth_date, death_date, sector_code) VALUES
+    ('474000301', 'Day first', '01.02.1999', NULL, '1110'),
+    ('474000302', '', '2001-02-03', NULL, '1110'),
+    ('474000303', 'Fine', '2002-03-04', NULL, '1110');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT state, error::jsonb->>'error' AS message, error_count, warning_count,
+       completed_analysis_steps_weighted = total_analysis_steps_weighted AS analysis_complete,
+       analysis_stop_at IS NOT NULL AS analysis_stopped, processing_start_at IS NULL AS never_processed
+  FROM public.import_job WHERE slug = 'import_474_full';
+SELECT string_agg(state::text, ' -> ' ORDER BY seq) AS states_seen FROM pg_temp.test_474_state_seen;
+SELECT row_id, state, action, birth_date_raw, birth_date, errors, warnings FROM public.import_474_full_data ORDER BY row_id;
+SELECT COUNT(*) AS legal_units_imported FROM public.legal_unit WHERE name IN ('Day first', 'Fine');
+
 ROLLBACK;

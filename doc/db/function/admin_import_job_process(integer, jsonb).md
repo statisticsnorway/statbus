@@ -59,8 +59,6 @@ BEGIN
         WHEN 'preparing_data' THEN
             DECLARE
                 v_data_row_count BIGINT;
-                v_dates_failure TEXT;
-                v_date_error_count INTEGER;
             BEGIN
                 RAISE DEBUG '[Job %] Calling import_job_prepare.', job_id;
                 PERFORM admin.import_job_prepare(job);
@@ -82,23 +80,8 @@ BEGIN
                 RAISE DEBUG '[Job %] Running ANALYZE on data table %', job_id, job.data_table_name;
                 EXECUTE format('ANALYZE public.%I', job.data_table_name);
 
-                -- Every date cell of the whole file is read in the job's one format before any
-                -- analysis step (import.job_dates_fail): one that does not parse fails the job.
-                -- Runs each time the job is prepared, so a job prepared again is scanned again.
-                v_dates_failure := import.job_dates_fail(job);
-                IF v_dates_failure IS NOT NULL THEN
-                    EXECUTE format($$SELECT COUNT(*) FROM public.%I WHERE state = 'error'$$, job.data_table_name)
-                    INTO v_date_error_count;
-                    UPDATE public.import_job
-                    -- A job's error is JSON; its "error" is the message shown (JobErrorDisplay).
-                    SET error = jsonb_build_object('error', v_dates_failure)::text, error_count = v_date_error_count, state = 'failed'
-                    WHERE id = job.id
-                    RETURNING * INTO job;
-                    should_reschedule := FALSE;
-                ELSE
-                    job := admin.import_job_set_state(job, 'analysing_data');
-                    should_reschedule := TRUE;
-                END IF;
+                job := admin.import_job_set_state(job, 'analysing_data');
+                should_reschedule := TRUE;
             END;
 
         WHEN 'analysing_data' THEN
@@ -107,6 +90,7 @@ BEGIN
                 v_old_step_code TEXT;
                 v_error_count INTEGER;
                 v_warning_count INTEGER;
+                v_date_failure TEXT;
             BEGIN
                 RAISE DEBUG '[Job %] Starting analysis phase.', job_id;
 
@@ -158,7 +142,19 @@ BEGIN
 
                     RAISE DEBUG '[Job %] Analysis complete. error_count=%, warning_count=%', job.id, v_error_count, v_warning_count;
 
-                    IF job.review = 'always'
+                    -- Analysis has found every problem of the file in one round, each date read once
+                    -- by the step that owns its column. A date that could not be read fails the whole
+                    -- job now, whatever its review setting, so no row of it is reviewed or imported
+                    -- (import.job_date_failure_message).
+                    v_date_failure := import.job_date_failure_message(job);
+                    IF v_date_failure IS NOT NULL THEN
+                        UPDATE public.import_job
+                        -- A job's error is JSON; its "error" is the message shown (JobErrorDisplay).
+                        SET error = jsonb_build_object('error', v_date_failure)::text, state = 'failed'
+                        WHERE id = job.id
+                        RETURNING * INTO job;
+                        should_reschedule := FALSE;
+                    ELSIF job.review = 'always'
                        OR (job.review = 'if_errors' AND v_error_count > 0)
                        OR (job.review = 'if_warnings_or_errors' AND (v_error_count > 0 OR v_warning_count > 0))
                     THEN
