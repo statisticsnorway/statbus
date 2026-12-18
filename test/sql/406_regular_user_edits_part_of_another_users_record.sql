@@ -30,7 +30,9 @@ RETURNING id AS lu_id \gset
 -- Two categories of the installation's standard, as the edit form offers them (public.activity_category_enabled).
 SELECT id AS cat_a FROM public.activity_category_enabled ORDER BY path LIMIT 1 \gset
 SELECT id AS cat_b FROM public.activity_category_enabled ORDER BY path OFFSET 1 LIMIT 1 \gset
-SELECT id AS region_id FROM public.region ORDER BY path DESC LIMIT 1 \gset
+-- A regular region: a location takes a region of kind regular or auxiliary, not the missing marker
+-- (admin.location_region_is_not_missing).
+SELECT id AS region_id FROM public.region WHERE kind = 'regular' ORDER BY path DESC LIMIT 1 \gset
 INSERT INTO public.activity (valid_from, valid_to, type, category_id, legal_unit_id, edit_by_user_id, edit_at)
 VALUES ('2024-01-01', 'infinity', 'primary', :cat_a, :lu_id, :admin_id, now())
 RETURNING id AS activity_id \gset

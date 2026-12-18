@@ -51,7 +51,7 @@ ROLLBACK TO SAVEPOINT before_invalid;
 INSERT INTO public.external_ident_type (code, name, priority, enabled)
 VALUES ('Demo Variable', 'Demo Ident', 91, false);
 ERROR:  new row for relation "external_ident_type" violates check constraint "external_ident_type_code_is_csv_column_name"
-DETAIL:  Failing row contains (5, Demo Variable, Demo Ident, regular, null, null, 91, f).
+DETAIL:  Failing row contains (5, Demo Variable, Demo Ident, regular, null, null, 91, f, null, null, null, null).
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT before_invalid;
 \set ON_ERROR_STOP off
