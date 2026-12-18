@@ -124,7 +124,8 @@ func runK8sInstall() error {
 		return err
 	}
 	fmt.Println("Starting the database at this version ...")
-	if err := svc.EnsureDBUp(ctx); err != nil {
+	// As a server's install waits for a fresh database (install_services.go).
+	if err := svc.EnsureDBUpWithin(ctx, servicesDBHealthyBudget); err != nil {
 		return fmt.Errorf("start the database: %w", err)
 	}
 	// As a server's install does once the database is healthy, before

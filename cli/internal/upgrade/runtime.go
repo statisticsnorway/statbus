@@ -185,6 +185,12 @@ type Desired struct {
 	Recreate bool
 	// Timeout bounds the pull and the start.
 	Timeout time.Duration
+	// HealthyWithin is how long the caller then waits for the started
+	// services to become healthy. Docker's start returns once the containers
+	// run and leaves that wait to the caller; Kubernetes's returns only once
+	// the pods are ready, so it waits Timeout plus HealthyWithin, the same
+	// total.
+	HealthyWithin time.Duration
 	// Docker holds the server runner details, kept byte-identical in step 2;
 	// step 3 collapses what the Git implementation shows unneeded. The Git
 	// implementation ignores it.
