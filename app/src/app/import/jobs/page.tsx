@@ -12,7 +12,7 @@ import {
 } from "@/hooks/use-swr-with-auth-refresh";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { Spinner } from "@/components/ui/spinner";
-import { formatDuration } from "@/lib/utils";
+import { cn, formatDuration } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -61,7 +61,7 @@ import {
   parseAsInteger,
 } from "nuqs";
 import Link from "next/link";
-import { processedText, rowCounts } from "./failed-job";
+import { processedBar, processedText, rowCounts } from "./failed-job";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -915,28 +915,25 @@ export default function ImportJobsPage() {
             return <span className="text-xs text-gray-400">-</span>;
           }
 
-          const showProgress =
-            (state === "processing_data" || state === "finished") &&
-            import_completed_pct !== null &&
-            import_completed_pct !== undefined;
+          const bar = processedBar({ state, total_rows, imported_rows, error_count, import_completed_pct });
 
           return (
             <Link href={`/import/jobs/${slug}/data`} className="block">
-              {showProgress && (
-                <div className="flex items-center space-x-2">
+              {bar && (
+                <div className="flex items-center space-x-2" data-processed-bar={bar.failed ? "failed" : "regular"}>
                   <Progress
-                    value={import_completed_pct ?? 0}
-                    className="h-1.5 flex-grow"
+                    value={bar.value}
+                    className={cn("h-1.5 flex-grow", bar.failed && "bg-red-200 [&>[data-slot=progress-indicator]]:bg-red-600")}
                   />
-                  <span className="text-xs text-gray-500 font-mono">
-                    {(import_completed_pct ?? 0)
+                  <span className={cn("text-xs font-mono", bar.failed ? "text-red-600" : "text-gray-500")}>
+                    {bar.value
                       .toFixed(2)
                       .replace(/\.?0+$/, "")}
                     %
                   </span>
                 </div>
               )}
-              <div className="text-xs font-mono whitespace-nowrap underline">
+              <div className={cn("text-xs font-mono whitespace-nowrap underline", state === "failed" && "text-red-600")} data-processed-count="">
                 {processedText({ state, total_rows, imported_rows, error_count, import_completed_pct })}
               </div>
             </Link>
