@@ -9,11 +9,13 @@ labels: []
 rank: "000000000004"
 created: 2026-11-18
 updated: 2026-11-18
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 doing_since: "2026-12-18T01:49"
+review_by: "hibiscus"
+review_since: "2026-12-18T01:49"
 ---
 
 ## Goal
@@ -33,7 +35,7 @@ Installed: hug v0.7.84; hug upgrade reports nothing pending (applied 2026-11-19)
 ## Acceptance
 - [x] [Owner] Decides whether to run hug upgrade --apply; the answer is recorded in the notes. Yes: run it, which moves the waits of yq5tr6, ezp3h0, mtw92d and hmgadt to asked and changes the memory hooks in the other projects' .jcode/config.toml, then re-lint. No: fix yq5tr6's old-layout field by hand and leave Rabbit's tasks to him.
 - [x] With hug v0.7.53 or later installed, hug task lint reports no findings on done or dropped tasks
-- [ ] hug task lint reports no findings on any open task, except tasks another agent has taken, which are named in the notes
+- [x] hug task lint reports no findings on any open task, except tasks another agent has taken, which are named in the notes
 
 ## Requests
 - 2026-11-19T16:28 request 1 by jhf:
@@ -52,6 +54,7 @@ Installed: hug v0.7.84; hug upgrade reports nothing pending (applied 2026-11-19)
 2026-11-22 22:25 resumed (z2qt08 waits on the owner's approvals). Board 166 findings on 52 open tasks. Not mine to fix: senzch (rabbit), k5q120 and qtx2xm (rabbit), 5g93bt (architect). Fixed so far, each with no findings after: 2gpcs7, xhxnsy (mine), 52ja31, 217dx5, 6d20t9, kvbebr, r39dqb, rws25b: goals shortened to one sentence, the former goal kept at the top of Details (tmp/hug/j2g6wd-goal.sh, which checks the old text survives). 5vxfjm's doing-idle cleared by a real note (parked behind z2qt08). Next: the tasks also missing Purpose/Principle, written from each task's own text.
 2026-11-22 22:31 lint pass: board findings 166 -> 23 (hug task lint). Fixed (no findings now, each via tmp/hug/j2g6wd-split.sh or -goal.sh, which keep the former Goal verbatim at the top of Details and fail if it is lost): 2gpcs7, xhxnsy, 52ja31, 217dx5, 6d20t9, kvbebr, r39dqb, rws25b, 08n010, 10wcf9, 44rnw3, 5g6zan, 5hgwtd, 5k9m79, 6vdf1a, 7fycbk, 9vpx9v, b01kp0, d7emh9, d96y7q, e334k3, f18vee, fct728, g5dte8, h5rmvt, htk7ze, jkx64j, jz84kz, m56t1p, nqdn7e, n5m4d5, pt0g17, yq9mws, q7a2dg, rd9kpg, sf7ghq, w0sg6y, xc0qyq, xnep55, yregpz, yrp486, yrwba5, zm58yb, zykxb7; 5vxfjm's doing-idle cleared. Left by rule: another agent's tasks qtx2xm, k5q120, senzch (rabbit), 5g93bt (architect). Left for the owner (asked, one question each): y9jbvp (rc.03, likely obsolete), rkfa4j and wn4xaa (no acceptance: await his ruling). Not touched: acceptance checks the reviewer suggested rewriting (their meaning is each task owner's); pt0g17's checks still ask for concurrency the owner rejected (noted on pt0g17).
 2026-11-28 23:04 lint with hug v0.7.118: 26 findings on 18 tasks. Most are stale-owner on doing tasks (15): hug sees no live harness session for jcode agents (hibiscus, rabbit), so every task a jcode agent has taken is flagged; retaking ppvxg2 did not clear it. That is hug's session detection, not the tasks. Others' tasks: qtx2xm (rabbit, missing Goal/Purpose/Principle), 5g93bt (architect: long title and Goal, missing Purpose/Principle), f2gx3m (rabbit), qjy2eg and 1tx1ed (opus-a: branch gone). Mine: 5necw2 shipped-not-done is a false lead (the shipped commit e52d181 was the UN centre side job; checks 1-3 are the task's real work, still open).
+check 3: hug task lint 2026-12-18 06:49: 2 findings on the whole board, both on tasks another agent has taken: whejy4 and xf3v06 (kestrel, branch-gone: pipeline-fixes is deleted while both are doing). They are kestrel's to close or move. Every other open task has no findings.
 ## History
 - 2026-11-18T00:40 todo -> doing/active (take)
 - 2026-11-18T00:40 doing/active -> doing/waiting (wait)
@@ -66,3 +69,4 @@ Installed: hug v0.7.84; hug upgrade reports nothing pending (applied 2026-11-19)
 - 2026-11-27T17:04 doing/active -> doing/waiting (wait)
 - 2026-12-16T16:10 doing/waiting -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-11-22T23:23; doing_with: 5vxfjm; waiting_asked_by: hibiscus; waiting_on: hug still lints done tasks; the owner's walkthrough of today's items comes first (ppvxg2 now); waiting_since: 2026-11-27T17:04
 - 2026-12-18T01:49 todo/ready -> doing/active (take)
+- 2026-12-18T01:49 doing/active -> doing/review (review: snail ticked the last own check)
