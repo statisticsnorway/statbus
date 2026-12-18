@@ -45,6 +45,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
 - [x] Errors propagate like warnings: a row whose founding row has an error carries 'Error propagated from row N', keyed by founding_row_id, as the warning does; SQL test red then green
 - [ ] A processing failure is stored once, on the job: a plain message naming the step and the batch's rows, that nothing was imported and that it is a StatBus fault to report, with the technical text kept behind it for copying. The batch's rows get no copy of it and keep their analysed state; the data page marks that batch's rows from the job. SQL test and e2e red then green
+- [ ] Replaces check 6 (owner 2026-12-18): a processing failure keeps the batches before it imported (partial import, by design) and undoes only the failing batch. It is stored once on the job as import_job.error = {"processing_failed": {"step", "batch_seq", "batch_count", "first_row_id", "last_row_id", "imported_rows", "message", "sqlstate", "detail", "context"}}, with no copy on any row. The page says which batch stopped, which rows were imported and which were not, that it is a StatBus fault to report, and shows the details; the failing batch's rows (batch_seq) link to it. SQL test with a test-only trigger failing batch 2 of 3, red then green; screenshots of the message and the details
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
@@ -126,3 +127,4 @@ Commit 58e066890: test renumbered 474 -> 475 (474 is tvmtk4's). Fast suite rerun
   This seems off, processing can stop at any batch, and import is then partial. This is by design to achieve speed, which is why the analysis must be complete. Reporting with details is correct, also show screenshot of those details. Agreed on the linking, if sensible representation is available, give me details of the jsonb. And how do you trigger this? I.e. is it a known crash, or do you use an injection from our pg regress tests where you introduce an error?
 - 2026-12-18T09:28 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T09:28 answer 1 acknowledged by hibiscus
+- 2026-12-18T09:39 hibiscus read the answer: hug task set gwn5mm
