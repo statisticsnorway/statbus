@@ -24,6 +24,13 @@ worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
+Location rules are defined once and give the same verdict whether a unit is edited in the app or imported.
+
+## Purpose
+Edits could store locations that imports refuse, such as a region with a foreign country, so the register held impossible rows and two sets of rules drifted apart.
+
+## Principle
+Each rule is defined once and used by both paths; hard rules are enforced by the database; the owner chooses where the shared rules live before anything is built.
 
 ## Acceptance
 - [ ] #1 [Owner] Chooses where the shared rules live and which are hard versus warnings, after a walk-through of the candidates. The answer is recorded in this ticket's notes and becomes the build plan.
