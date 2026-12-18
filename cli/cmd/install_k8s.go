@@ -261,19 +261,8 @@ func runK8sWorkstationInstall() error {
 		return err
 	}
 
-	// The site's settings are made as on a server, by the same steps of
-	// the server's step table (runInstall): the same questions, answer
-	// file (STATBUS_ENV_CONFIG), users file, trusted signer and
-	// certificate, then the generated files the cluster gets.
-	for _, st := range k8sSettingsSteps {
-		if st.done(projDir) {
-			fmt.Printf("%-16s already done\n", st.name)
-			continue
-		}
-		k8sStep("%s", st.name)
-		if err := st.run(projDir); err != nil {
-			return fmt.Errorf("%s: %w", st.name, err)
-		}
+	if err := makeK8sSettings(projDir); err != nil {
+		return err
 	}
 	version, err := k8s.EnvCommitShort(projDir)
 	if err != nil {
@@ -390,6 +379,28 @@ func runK8sWorkstationInstall() error {
 
 	k8sStep("Waiting for the statbus-upgrader pod to install %s", version)
 	return waitPodInstalled(s.Namespace, version, 30*time.Minute)
+}
+
+// makeK8sSettings makes the site's settings as on a server, by the same
+// steps of the server's step table (runInstall): the same questions,
+// answer file (STATBUS_ENV_CONFIG), users file, trusted signer and
+// certificate, then the generated files the cluster gets. The unattended
+// input is checked and read first, as runInstall does before its steps.
+func makeK8sSettings(projDir string) error {
+	if err := validateFreshInstallInput(projDir, false); err != nil {
+		return err
+	}
+	for _, st := range k8sSettingsSteps {
+		if st.done(projDir) {
+			fmt.Printf("%-16s already done\n", st.name)
+			continue
+		}
+		k8sStep("%s", st.name)
+		if err := st.run(projDir); err != nil {
+			return fmt.Errorf("%s: %w", st.name, err)
+		}
+	}
+	return nil
 }
 
 // k8sSettingsSteps are the server step table's settings steps, in its
