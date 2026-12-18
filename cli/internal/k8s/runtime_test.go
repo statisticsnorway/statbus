@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/statisticsnorway/statbus/cli/internal/supervisor"
 	"github.com/statisticsnorway/statbus/cli/internal/testgit"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -444,6 +445,7 @@ func TestGitRuntimeServiceSectionsReadPods(t *testing.T) {
 	for _, svc := range Services {
 		want = append(want, "kubectl -n "+ns+" logs "+svc+" (tail 200)")
 	}
+	want = append(want, upgrade.UpgraderJournalTitle)
 	if strings.Join(titles, "|") != strings.Join(want, "|") {
 		t.Fatalf("titles = %q, want %q", titles, want)
 	}
@@ -457,6 +459,36 @@ func TestGitRuntimeServiceSectionsReadPods(t *testing.T) {
 	}
 	if got := bodies["kubectl -n "+ns+" logs worker (tail 200)"]; !strings.Contains(got, "could not read the logs: worker has no pod") {
 		t.Fatalf("worker logs section = %q", got)
+	}
+}
+
+// The pod's bundle carries the upgrader's journal as a server's does: the
+// upgrader units' lines from the supervisor's journal on the home volume,
+// as journalctl shows them, with inline secrets redacted (ap7ydw).
+func TestGitRuntimeServiceSectionsReadTheSupervisorJournal(t *testing.T) {
+	g, _, _ := newGitRuntime(t)
+	t.Setenv("HOME", t.TempDir())
+	j, err := supervisor.OpenJournal(supervisor.JournalPath(), 1<<20, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	j.Unit("statbus-upgrader@statbus.service", "sb", 7, "upgrade 3 failed, token=abc123")
+	j.Unit("other.service", "other", 8, "not the upgrader")
+	if err := j.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var journal []string
+	for _, s := range g.ServiceSections(context.Background()) {
+		if s.Title == upgrade.UpgraderJournalTitle {
+			journal = append(journal, s.Body)
+		}
+	}
+	if len(journal) != 1 {
+		t.Fatalf("%d journal sections, want 1", len(journal))
+	}
+	lines := strings.Split(strings.TrimSuffix(journal[0], "\n"), "\n")
+	if len(lines) != 1 || !strings.HasSuffix(lines[0], " sb[7]: upgrade 3 failed, token=***REDACTED***") {
+		t.Fatalf("journal section =\n%s", journal[0])
 	}
 }
 

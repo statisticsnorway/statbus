@@ -51,8 +51,10 @@ The bundle includes:
   - Install-terminal.txt (named invariant that drove termination, if any)
   - Registered runtime invariants (for forward-compat diagnostics)
   - Log tail from the latest upgrade log
-  - docker compose ps
-  - journalctl tail (if available)
+  - docker compose ps and the services' logs (the pods and their logs
+    in the Kubernetes upgrader pod)
+  - the automatic update service's journal (the supervisor's journal
+    in the Kubernetes upgrader pod)
   - git log
   - caddy config
   - Redacted .env (secrets replaced with ***REDACTED***)

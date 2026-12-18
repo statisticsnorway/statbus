@@ -163,14 +163,30 @@ type BundleSection struct{ Title, Body string }
 var bundleServices = []string{"db", "proxy", "rest", "app", "worker"}
 
 // ServiceSections is the bundle's view of the services on a server: the
-// containers as Docker Compose lists them and each service's last 200 lines.
+// containers as Docker Compose lists them, each service's last 200 lines,
+// and the upgrader's journal.
 func (r dockerRuntime) ServiceSections(ctx context.Context) []BundleSection {
 	sections := []BundleSection{{"docker compose ps -a", bundleCommandBody(ctx, r.projDir, "docker", "compose", "ps", "-a")}}
 	for _, service := range bundleServices {
 		sections = append(sections, BundleSection{fmt.Sprintf("docker compose logs %s (tail 200)", service),
 			bundleCommandBody(ctx, r.projDir, "docker", "compose", "logs", "--no-color", "--tail", "200", service)})
 	}
-	return sections
+	journal, ok := bundleJournalctlBody(ctx)
+	if !ok {
+		journal = "(journal unavailable)"
+	}
+	return append(sections, BundleSection{UpgraderJournalTitle, journal})
+}
+
+// UpgraderJournalTitle names the bundle section with the upgrader's last
+// 200 journal lines: journalctl on a server, the supervisor's journal in
+// the upgrader pod.
+const UpgraderJournalTitle = "automatic update service logs (tail 200)"
+
+// RedactInlineSecrets scrubs password=, token= and secret= values from
+// text a bundle section carries.
+func RedactInlineSecrets(s string) string {
+	return bundleInlineSecretRe.ReplaceAllString(s, "$1=***REDACTED***")
 }
 
 // WriteSupportBundle writes the support bundle for upgrade id (0 with no
@@ -213,17 +229,7 @@ func WriteBundleSections(ctx context.Context, w io.Writer, rt Runtime, projDir s
 	for _, s := range rt.ServiceSections(ctx) {
 		bundleSection(w, s.Title, s.Body)
 	}
-	if body, ok := bundleJournalctlBody(ctx); ok {
-		bundleSection(w, "automatic update service logs (tail 200)", body)
-	} else {
-		bundleSection(w, "automatic update service logs (tail 200)", "(journal unavailable)")
-	}
 	bundleSection(w, "container log snapshot (pre-rollback capture)", bundleContainerLogsBody(projDir, logAbsPath))
-	if body, ok := bundleJournalctlBody(ctx); ok {
-		bundleSection(w,
-			fmt.Sprintf("journalctl tail (last %d lines from the upgrader)", bundleJournalctlLines),
-			body)
-	}
 	bundleSection(w, fmt.Sprintf("git log -%d", bundleGitLogCount),
 		bundleCommandBody(ctx, projDir, "git", "log", fmt.Sprintf("-%d", bundleGitLogCount), "--oneline", "--decorate"))
 	bundleSection(w, "caddy config", bundleCaddyConfigBody(projDir))
@@ -410,7 +416,7 @@ func bundleJournalctlBody(parent context.Context) (string, bool) {
 		// unhappy (permission, missing unit, etc.).
 		body += fmt.Sprintf("\n(journalctl failed: %v)\n", err)
 	}
-	return bundleInlineSecretRe.ReplaceAllString(body, "$1=***REDACTED***"), true
+	return RedactInlineSecrets(body), true
 }
 
 // bundleRedactedEnvBody emits `KEY=value` lines from <projDir>/.env,
