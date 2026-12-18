@@ -51,6 +51,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved).
 - 2026-12-18T08:05 question 2 by hibiscus to jhf:
   Proposed job message for a processing failure (check 6): 'Processing stopped at the contact step in batch 1 (rows 1-68). Nothing was imported. This is a fault in StatBus, not in your file: please report it with this job.' The technical text sits behind it for copying. The batch's rows show a red mark linking to that message, with no copy of it. Agree, or what to change?
+  answered 2026-12-18T09:28 by jhf:
+    This seems off, processing can stop at any batch, and import is then partial. This is by design to achieve speed, which is why the analysis must be complete. Reporting with details is correct, also show screenshot of those details. Agreed on the linking, if sensible representation is available, give me details of the jsonb. And how do you trigger this? I.e. is it a known crash, or do you use an injection from our pg regress tests where you introduce an error?
 
 ## Requests
 - 2026-12-18T07:48 request 1 by jhf:
@@ -119,3 +121,6 @@ Commit 58e066890: test renumbered 474 -> 475 (474 is tvmtk4's). Fast suite rerun
 - 2026-12-18T08:05 request 3 in progress by hibiscus: hug task note gwn5mm "Request 3 (paste-0804, shot 06): where a processing failure is stored today. (1) Once on the job, import_job.error, as …"
 - 2026-12-18T08:05 resolved request 3 by hibiscus
 - 2026-12-18T08:05 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-12-18T09:28 answered asked (question 2), by jhf, for hibiscus (doing/asked -> doing/asked):
+  > Proposed job message for a processing failure (check 6): 'Processing stopped at the contact step in batch 1 (rows 1-68). Nothing was imported. This is a fault in StatBus, not in your file: please report it with this job.' The technical text sits behind it for copying. The batch's rows show a red mark linking to that message, with no copy of it. Agree, or what to change?
+  This seems off, processing can stop at any batch, and import is then partial. This is by design to achieve speed, which is why the analysis must be complete. Reporting with details is correct, also show screenshot of those details. Agreed on the linking, if sensible representation is available, give me details of the jsonb. And how do you trigger this? I.e. is it a known crash, or do you use an injection from our pg regress tests where you introduce an error?
