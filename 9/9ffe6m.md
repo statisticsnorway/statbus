@@ -53,3 +53,4 @@ check 3: TestGitRuntimeRecreateWritesTheCheckoutsSettings green, and go test ./.
 - 2026-12-18T01:47 answered review, by hibiscus, for snail (doing/review -> doing/active):
   > review by hibiscus
   looks right: red on the flux box before, green gates on argo and flux, Go test red then green (hibiscus)
+- 2026-12-18T01:47 answer 1 not delivered to snail: snail's jcode session session_snail_1793046945395_62cadaf04c13733c is closed; snail's session session_snail_1796121180416_df38626c810eae9b in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
