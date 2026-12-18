@@ -18,4 +18,4 @@ email = ["hhz@ssb.no"]
 "gpt-5" = ["high"]
 
 [board]
-coordinator = "rabbit"
+coordinator = "hibiscus"
