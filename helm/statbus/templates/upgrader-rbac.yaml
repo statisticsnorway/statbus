@@ -19,6 +19,12 @@ rules:
   - apiGroups: [""]
     resources: [pods]
     verbs: [get, list]
+  # A service's recent output (GitRuntime.Logs): the migration OOM
+  # classifier, rollback diagnostics and the support bundle's log sections,
+  # as a server reads `docker compose logs`.
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
   # A service is healthy when its Service routes to the pod: a ready
   # endpoint in its EndpointSlices (cli/internal/k8s publishedOnService)
   # and a connection to the Service's port (answersOnService).
