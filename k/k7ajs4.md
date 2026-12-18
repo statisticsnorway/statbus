@@ -60,6 +60,8 @@ Follow-up 359663ec7: invalid migration names refused at authoring time (runtime 
 landed f471411 on master 2026-12-17: test: live reattempt race restores the source's database as is (k7ajs4)
 landed 359663e on master 2026-12-17: migrate: refuse invalid migration names where they are written (k7ajs4)
 landed 9bad365 on master 2026-12-17: upgrade: name the rollback's database start for what it does now (k7ajs4)
+landed a809c0a on master 2026-12-17: upgrade: a rollback whose source commit does not resolve ends in the git-corrupt…
+landed de262d3 on master 2026-12-17: test: migration-set check skips when the source commit does not resolve (k7ajs4)
 ## History
 - 2026-12-17T12:07 todo -> dropped (drop)
 - 2026-12-17T12:07 dropped -> todo/ready (reopen); was dropped_at: 2026-12-17T12:07; dropped_reason: 1
