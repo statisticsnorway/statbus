@@ -617,7 +617,7 @@ export function ImportJobUpload({
                     (public.import_date_format). Simple says the definition's; Advanced chooses. */}
                 {!advanced ? (
                   <p className="text-xs text-gray-500" data-date-format-simple="">
-                    Dates are written {dateFormatLabel(definitionDateFormat)}. Another form: choose it in Advanced.
+                    Dates are written {dateFormatLabel(definitionDateFormat)}.
                   </p>
                 ) : (
                   <label className="flex items-center gap-2 text-xs text-gray-700" data-date-format="">
