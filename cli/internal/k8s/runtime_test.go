@@ -32,6 +32,7 @@ type fakeCluster struct {
 	watches  int
 	lastOOM  bool
 	versions map[string]string // service -> version its pod runs
+	settings map[string]string // service -> settings version its pods carry
 	running  map[string]bool
 	// unrouted services' pods are Ready but not yet ready endpoints of
 	// their Service (kube-proxy has not caught up).
@@ -110,6 +111,7 @@ func (f *fakeCluster) apply(t *testing.T) {
 			k, v, _ := strings.Cut(strings.TrimSpace(l), ":")
 			f.running[k] = strings.TrimSpace(v) == "true"
 			f.versions[k] = serviceVersion(k)
+			f.settings[k], _ = ServiceSettings(dir, k)
 		}
 	}
 }
@@ -140,8 +142,10 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 			}
 			o := map[string]any{
 				"metadata": map[string]any{"generation": 1, "resourceVersion": "7"},
-				"spec": map[string]any{"replicas": want, "template": map[string]any{"spec": map[string]any{
-					"containers": []any{map[string]any{"image": "ghcr.io/x/" + svc + ":" + f.versions[svc]}}}}},
+				"spec": map[string]any{"replicas": want, "template": map[string]any{
+					"metadata": map[string]any{"annotations": map[string]any{"statbus/settings": f.settings[svc]}},
+					"spec": map[string]any{
+						"containers": []any{map[string]any{"image": "ghcr.io/x/" + svc + ":" + f.versions[svc]}}}}},
 				"status": map[string]any{"observedGeneration": 1, "replicas": want, "updatedReplicas": want, "readyReplicas": ready},
 			}
 			_ = json.NewEncoder(w).Encode(o)
@@ -233,7 +237,7 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 	gitIn(t, person, "commit", "-q", "-m", "install")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}, refusing: map[string]bool{}}
+	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, settings: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}, refusing: map[string]bool{}}
 	f.apply(t)
 	srv := f.server(t)
 	t.Cleanup(srv.Close)
@@ -544,6 +548,27 @@ func TestGitRuntimeRecreateWritesTheCheckoutsSettings(t *testing.T) {
 	}
 	if back := settingsValue(); back == target {
 		t.Fatalf("appSettings stayed %s after the source's settings were written", back)
+	}
+}
+
+// A recreate at the version the workload already runs changes only its
+// settings: the start waits until the workload carries them, since until
+// then its ready pods are the ones the new settings replace (flux box
+// 2026-12-18 01:42: the first start's db restarted under its migrations).
+func TestGitRuntimeRecreateAtTheSameVersionWaitsForTheSettings(t *testing.T) {
+	g, f, _ := newGitRuntime(t)
+	ctx := context.Background()
+	f.mu.Lock()
+	f.lag = 3
+	f.mu.Unlock()
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"db"}, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	want := f.secrets["statbus-env-db"].ResourceVersion
+	if f.lag != 0 || f.settings["db"] != want {
+		t.Fatalf("start returned with the cluster at settings %q (%d watches still to apply), want %q applied", f.settings["db"], f.lag, want)
 	}
 }
 

@@ -204,6 +204,22 @@ func ServiceCommitShort(repo, svc string) (string, error) {
 	return CommitShort(repo)
 }
 
+// ServiceSettings is the settings version a service's pods carry
+// (annotation statbus/settings, chart statbus.settingsAnnotation): its
+// <svc>Settings value, empty when the upgrader never wrote one.
+func ServiceSettings(repo, svc string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))
+	if err != nil {
+		return "", err
+	}
+	for _, l := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(l, settingsKey(svc)+":"); ok {
+			return strings.Trim(strings.TrimSpace(v), `"'`), nil
+		}
+	}
+	return "", nil
+}
+
 // SetValue sets a top-level scalar key of values-site.yaml, keeping every
 // other line the site wrote.
 func SetValue(repo, key, value string) error {
