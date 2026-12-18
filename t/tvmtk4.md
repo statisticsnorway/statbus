@@ -10,15 +10,10 @@ rank: "zzzzzzzzzzzz"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:21"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_by: "hibiscus"
-asked_show: "README.md"
-asked_what: "Approve to merge? Import job pages: '2010-02-31 is not a real day'; failed jobs say 'Nothing imported' and 'N not imported'; error downloads are plain text under the file's own column names; upload shows the date format in Simple and lets you change it in Advanced; the job header shows its date format and 'Steps N run, M not run (i)'; the date failure says why the whole job is refused."
-asked_for: "jhf"
-asked_since: "2026-12-18T07:38"
 ---
 
 ## Goal
@@ -51,6 +46,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show README.md):
   Approve to merge? Import job pages: '2010-02-31 is not a real day'; failed jobs say 'Nothing imported' and 'N not imported'; error downloads are plain text under the file's own column names; upload shows the date format in Simple and lets you change it in Advanced; the job header shows its date format and 'Steps N run, M not run (i)'; the date failure says why the whole job is refused.
+  answered 2026-12-18T15:07 by jhf:
+    This seems out of date - but you ask again when all has landed, and presented in this task, i.e. with screenshots if anything relevant.
 - 2026-12-18T10:37 question 2 by hibiscus to jhf:
   Two changes from your remarks, now checks on this ticket. (1) Today the date check runs before analysis and ends the job at once, so no other error is found; proposed: analysis runs to the end, bad dates are row errors among the rest, and the job then fails before review. (2) 'Nothing imported' is a special text for any failed job; it is also wrong now that a processing failure keeps earlier batches. Proposed: the regular bar and count of imported rows (0, or e.g. 4 of 12), in red for a failed job. Go?
   answered 2026-12-18T13:18 by jhf:
@@ -155,3 +152,6 @@ Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not
 - 2026-12-18T15:06 request 4 in progress by hibiscus: hug task note tvmtk4 "Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule …"
 - 2026-12-18T15:06 resolved request 3 by hibiscus
 - 2026-12-18T15:06 resolved request 4 by hibiscus
+- 2026-12-18T15:07 answered asked (question 1), by jhf, for hibiscus (doing/asked -> doing/active):
+  > Approve to merge? Import job pages: '2010-02-31 is not a real day'; failed jobs say 'Nothing imported' and 'N not imported'; error downloads are plain text under the file's own column names; upload shows the date format in Simple and lets you change it in Advanced; the job header shows its date format and 'Steps N run, M not run (i)'; the date failure says why the whole job is refused.
+  This seems out of date - but you ask again when all has landed, and presented in this task, i.e. with screenshots if anything relevant.
