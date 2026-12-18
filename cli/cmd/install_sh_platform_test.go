@@ -98,7 +98,7 @@ func TestInstallShChoosesThePlatform(t *testing.T) {
 // Without a flag, a run with a terminal asks, offering what the machine
 // looks like, and takes the answer; Enter takes the offer.
 func TestInstallShAsksThePlatform(t *testing.T) {
-	const question = "Install StatBus on this server (server), or on Kubernetes from this workstation (k8s)?"
+	const question = "Platform (server/k8s)"
 	for _, c := range []struct {
 		name        string
 		docker, k8s bool
@@ -114,11 +114,8 @@ func TestInstallShAsksThePlatform(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out := installShPlatformRun(t, c.docker, c.k8s, &c.answer)
-			asked := question + " "
-			if c.offer != "" {
-				asked = question + " [" + c.offer + "] "
-			}
-			if !strings.Contains(out, asked) || !lineHasPrefix(out, c.want) {
+			asked := question + " [" + c.offer + "]: "
+			if !strings.Contains(out, "Where will StatBus run?\n") || !strings.Contains(out, asked) || !lineHasPrefix(out, c.want) {
 				t.Fatalf("install.sh answered %q printed\n%s\nwant %q, then a line starting %q", c.answer, out, asked, c.want)
 			}
 		})
@@ -150,12 +147,9 @@ func lineHasPrefix(out, prefix string) bool {
 			if strings.HasPrefix(l, prefix) {
 				return true
 			}
-			_, after, ok := strings.Cut(l, "? ")
+			_, after, ok := strings.Cut(l, "]: ")
 			if !ok {
 				break
-			}
-			if strings.HasPrefix(after, "[") {
-				_, after, _ = strings.Cut(after, "] ")
 			}
 			l = after
 		}

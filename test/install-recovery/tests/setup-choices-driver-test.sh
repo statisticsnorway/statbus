@@ -38,9 +38,16 @@ format=$(sed -n '/^func askCertQuestion/,/^}/p' "$ROOT/cli/cmd/install_cert.go" 
 [ -n "$label" ] && [ -n "$shape" ] && [ -n "$format" ] || { echo "FAIL could not read the certificate prompt from cli/cmd/install_cert.go"; exit 1; }
 # shellcheck disable=SC2059 # the format is the product's own Printf format
 cert_prompt=$(printf "$format" "$label" "$shape")
+# The platform question as install.sh prints it on a server (offer server).
+platform_format=$(sed -n "s/^ *printf '\(Platform [^']*\)' \"\$offer\"$/\1/p" "$ROOT/install.sh")
+[ -n "$platform_format" ] || { echo "FAIL could not read the platform question from install.sh"; exit 1; }
+# shellcheck disable=SC2059 # the format is install.sh's own printf format
+platform_prompt=$(printf "$platform_format" server)
 
 cat > "$WORK/installer.sh" <<EOF
 #!/usr/bin/env bash
+read -r -p "$platform_prompt" a
+[ -z "\$a" ] || { echo "platform answer was '\$a', expected Enter"; exit 3; }
 echo "[4/19] Configuration        RUNNING"
 echo "  How will people reach StatBus?"
 echo "    development: testing on this computer only"
@@ -77,8 +84,8 @@ HOME="$WORK" SETUP_CHOICES_INSTALLER="$WORK/installer.sh" \
     expect "$WORK/setup-choices.exp" et.statbus-test.local Ethiopia et jhf 20 20 >"$WORK/run.log" 2>&1
 rc=$?
 summary=$(grep -o 'SETUP-CHOICES questions asked: .*' "$WORK/run.log" | tail -1)
-if [ "$rc" -eq 0 ] && [ "$summary" = "SETUP-CHOICES questions asked: mode=1 domain=1 country=1 review=1 certificate-offer=1 signer=1" ]; then
-    echo "PASS the driver answers every setup question once, including the certificate offer '$cert_prompt'"
+if [ "$rc" -eq 0 ] && [ "$summary" = "SETUP-CHOICES questions asked: platform=1 mode=1 domain=1 country=1 review=1 certificate-offer=1 signer=1" ]; then
+    echo "PASS the driver answers every setup question once, including the platform question '$platform_prompt' and the certificate offer '$cert_prompt'"
     exit 0
 fi
 echo "FAIL the driver did not answer the installer's questions (exit $rc)"
