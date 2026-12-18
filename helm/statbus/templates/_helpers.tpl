@@ -76,15 +76,15 @@ option A). Absent means on. */ -}}
 {{- if eq (toString (index $r .name)) "false" }}0{{ else }}1{{ end }}
 {{- end }}
 
-{{- /* The upgrader's image is the frame's own version (upgrader.version),
-not the site's commit (doc/design/k8s-host-pod.md, Names). */ -}}
+{{- /* The upgrader's image is its version's statbus-upgrader by digest
+(upgraderDigest), so a release whose frame did not change leaves the pod
+in place (doc/design/k8s-host-pod.md, Names). */ -}}
 {{- define "statbus.upgraderImage" -}}
-{{ default "ghcr.io/statisticsnorway" .Values.registry }}/statbus-upgrader:{{ (include "statbus.upgrader" . | fromYaml).version }}
+{{ default "ghcr.io/statisticsnorway" .Values.registry }}/statbus-upgrader@{{ required "upgraderDigest is required (sb k8s seal writes it)" .Values.upgraderDigest }}
 {{- end }}
 
 {{- define "statbus.upgrader" -}}
 {{- $u := default dict .Values.upgrader -}}
-version: {{ default "1" $u.version | quote }}
 homeStorage: {{ default "5Gi" $u.homeStorage }}
 statbusRepository: {{ default "https://github.com/statisticsnorway/statbus.git" $u.statbusRepository | quote }}
 repo: {{ required "upgrader.repo is required" $u.repo | quote }}

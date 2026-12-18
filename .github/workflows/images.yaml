@@ -270,8 +270,9 @@ jobs:
           - {name: proxy, context: ./caddy, file: ./caddy/Dockerfile}
           # The chart's optional egress proxy (egress/, task wmjjy4).
           - {name: egress, context: ./egress, file: ./egress/Dockerfile}
-          # The Kubernetes upgrader pod's frame (doc/design/k8s-host-pod.md);
-          # upgrader-version below publishes its own version tag.
+          # The Kubernetes upgrader pod's frame (doc/design/k8s-host-pod.md),
+          # built reproducibly (below) so a commit whose frame did not change
+          # publishes the previous digest and the site's pod stays.
           - {name: upgrader, context: ./cli, file: ./cli/Dockerfile.upgrader}
         platform:
           - {runner: ubuntu-24.04, arch: amd64}
@@ -337,6 +338,15 @@ jobs:
             VERSION=${{ needs.describe.outputs.commit_short }}
             COMMIT=${{ matrix.service.name == 'app' && steps.app-provenance.outputs.commit_sha || github.sha }}
             BUILD=published
+            ${{ matrix.service.name == 'upgrader' && 'SOURCE_DATE_EPOCH=0' || '' }}
+          # statbus-upgrader is reproducible: a fixed SOURCE_DATE_EPOCH, file
+          # times rewritten to it and no attestations, so its digest names
+          # the frame's content alone (the site values name it by digest).
+          provenance: ${{ matrix.service.name == 'upgrader' && 'false' || '' }}
+          outputs: ${{ matrix.service.name == 'upgrader' && 'type=image,rewrite-timestamp=true' || '' }}
+          # Built afresh, so each commit's frame carries the OS packages of
+          # its day: a release patches the frame exactly when they changed.
+          no-cache: ${{ matrix.service.name == 'upgrader' }}
           cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ env.ORG }}/statbus-${{ matrix.service.name }}:buildcache-${{ matrix.platform.arch }}
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.ORG }}/statbus-${{ matrix.service.name }}:buildcache-${{ matrix.platform.arch }},mode=max
 
@@ -505,53 +515,6 @@ jobs:
         run: |
           SRC="${{ env.REGISTRY }}/${{ env.ORG }}/statbus-${{ matrix.service }}:${{ needs['decide-exempt-only'].outputs.parent_short }}"
           DST="${{ env.REGISTRY }}/${{ env.ORG }}/statbus-${{ matrix.service }}:${{ needs.describe.outputs.commit_short }}"
-          ops/release/verify-public-image.sh "$SRC" "$DST"
-
-  upgrader-version:
-    name: Publish statbus-upgrader's version tag (master)
-    # The chart runs statbus-upgrader:<upgrader.version>, the frame's own
-    # version (ENV STATBUS_UPGRADER_VERSION in cli/Dockerfile.upgrader), not
-    # a commit. The first master commit built at a version publishes that
-    # tag from its commit tag; later commits at the same version leave it,
-    # so a site's frame never changes under it. A changed frame takes a new
-    # version. Branches publish only commit tags.
-    needs: [describe, manifest, retag]
-    if: >-
-      ${{ !cancelled() &&
-          github.ref == 'refs/heads/master' &&
-          needs.describe.result == 'success' &&
-          (needs.manifest.result == 'success' || needs.retag.result == 'success') }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-
-      - name: Log in to ghcr.io
-        env:
-          GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for attempt in 1 2 3 4 5; do
-            printf '%s\n' "$GHCR_TOKEN" | docker login "$REGISTRY" -u "$GHCR_USER" --password-stdin && exit 0
-            [ "$attempt" -lt 5 ] && { echo "ghcr.io login attempt $attempt/5 failed; retrying in $((attempt * 10))s" >&2; sleep $((attempt * 10)); }
-          done
-          echo "::error title=ghcr.io login failed::5 attempts; registry or runner DNS unavailable" >&2
-          exit 1
-
-      - name: Publish statbus-upgrader:<version> once
-        run: |
-          set -euo pipefail
-          version=$(sed -n 's/^ENV STATBUS_UPGRADER_VERSION=//p' cli/Dockerfile.upgrader)
-          [ -n "$version" ] || { echo "::error::cli/Dockerfile.upgrader names no STATBUS_UPGRADER_VERSION" >&2; exit 1; }
-          SRC="${{ env.REGISTRY }}/${{ env.ORG }}/statbus-upgrader:${{ needs.describe.outputs.commit_short }}"
-          DST="${{ env.REGISTRY }}/${{ env.ORG }}/statbus-upgrader:${version}"
-          if docker buildx imagetools inspect "$DST" >/dev/null 2>&1; then
-            echo "$DST exists; a version tag is published once."
-            exit 0
-          fi
-          docker buildx imagetools create --tag "$DST" "$SRC"
           ops/release/verify-public-image.sh "$SRC" "$DST"
 
   seed:

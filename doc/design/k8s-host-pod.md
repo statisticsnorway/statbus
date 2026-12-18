@@ -88,8 +88,15 @@ from `statbus-sb:<commit>` as on a server.
 the server's `statbus-upgrader@statbus.service`. On both, the name is the place
 the upgrader runs, not the upgrader's code: the unit file and the image are
 the stable frame, and the `./sb` they run comes from the checked-out version.
-The image is therefore tagged by its own version, not by the site's commit,
-and changes only when the frame changes, as a systemd unit file does.
+The image is built with every StatBus commit and released with every release,
+like the other images, but the site values name it by digest
+(`upgraderDigest`): the upgrade's last finishing step moves the pod to its
+release's frame, which restarts the pod only when the digest changed. The
+build is reproducible, so a release whose frame and OS packages did not
+change has the previous digest and leaves the pod running; OS patches reach
+the frame with the next release (owner decision 2026-12-17, task 0edbym).
+The frame has no version or cadence of its own, and runs only with the
+release it came with.
 
 ### How sb talks to the supervisor (owner decision 2026-12-04)
 

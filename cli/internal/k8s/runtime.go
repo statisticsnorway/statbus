@@ -40,6 +40,9 @@ type GitRuntime struct {
 	// ImageConfigDigest resolves an image reference to its image ID for
 	// the nodes' architecture; nil means the registry (ImageConfigDigest).
 	ImageConfigDigest func(ref string) (string, error)
+	// ImageDigest resolves an image reference to the digest a pod pulls
+	// it by; nil means the registry (registry.ImageDigest).
+	ImageDigest func(ref string) (string, error)
 	// Dial opens a TCP connection to a Service address (host:port); nil
 	// means net.DialTimeout with a one-second bound.
 	Dial func(address string) error
@@ -858,6 +861,42 @@ func upgraderJournal() string {
 		b.WriteString(supervisor.Short(r) + "\n")
 	}
 	return upgrade.RedactInlineSecrets(b.String())
+}
+
+// SettleUpgrader moves the upgrader pod to the statbus-upgrader image of
+// the version the checkout runs, by digest (upgraderDigest), as the
+// upgrade's last action. A changed digest is one commit, which replaces
+// this pod once the GitOps tool applies it, so nothing waits for it; an
+// unchanged one is no commit and the pod stays.
+func (g *GitRuntime) SettleUpgrader(context.Context) error {
+	if err := g.ensureClone(); err != nil {
+		return fmt.Errorf("clone site repository: %w", err)
+	}
+	version, err := EnvCommitShort(g.ProjDir)
+	if err != nil {
+		return err
+	}
+	ref := UpgraderImage(g.Registry, version)
+	resolve := registry.ImageDigest
+	if g.ImageDigest != nil {
+		resolve = g.ImageDigest
+	}
+	digest, err := resolve(ref)
+	if err != nil {
+		return fmt.Errorf("the statbus-upgrader image of %s: %w", version, err)
+	}
+	rev, err := g.commit("upgrade: statbus-upgrader at "+version, func() error {
+		return SetUpgraderDigest(g.RepoDir, digest)
+	})
+	if err != nil {
+		return fmt.Errorf("move the upgrader to %s: %w", ref, err)
+	}
+	if rev == "" {
+		g.logf("The upgrader pod runs the statbus-upgrader image of %s already (%s); it stays.", version, digest)
+		return nil
+	}
+	g.logf("Moved the upgrader pod to the statbus-upgrader image of %s (%s); it restarts when the site applies it.", version, digest)
+	return nil
 }
 
 // Logs returns the last lines of the service's first pod.

@@ -316,6 +316,20 @@ bundle_has_journal() {
     kubectl -n "$ns" logs deploy/statbus-upgrader > "$log.upgrader-tail" 2>/dev/null
     [ -s "$log.bundle-journal" ] && ! grep -Fxvqf "$log.upgrader-tail" "$log.bundle-journal"
 }
+# upgrader_pod: '<uid> <image digest> <ready>' of the upgrader's pod, one
+# line per pod. frame_digest VERSION: the digest of VERSION's
+# statbus-upgrader where releases are published, which a site's mirror
+# keeps. upgrader_pod_runs DIGEST: one pod, on DIGEST, ready.
+upgrader_pod() {
+    kubectl -n "$ns" get pods -l app.kubernetes.io/component=upgrader \
+        -o jsonpath='{range .items[*]}{.metadata.uid} {.status.containerStatuses[0].imageID} {.status.containerStatuses[0].ready}{"\n"}{end}' |
+        awk '{ sub(/.*@/, "", $2); print }'
+}
+frame_digest() {
+    docker buildx imagetools inspect "ghcr.io/statisticsnorway/statbus-upgrader:${1:0:8}" --format '{{json .Manifest}}' |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["digest"])'
+}
+upgrader_pod_runs() { [ "$(upgrader_pod | awk '{ print $2, $3 }')" = "$1 true" ]; }
 # settings: every service's Secret statbus-env-<svc>, key=value sorted, as
 # the upgrader last wrote it from the checkout's .env.
 settings() {
@@ -334,12 +348,25 @@ done
 say "start: $scenario on $flavour, $from -> $to, site https://$domain"
 probe_before
 settings_before=$(settings) || fail "could not read the services' settings (Secrets statbus-env-*)"
+frame_before=$(upgrader_pod) || fail "could not read the upgrader pod"
 
 case "$scenario" in
 happy-upgrade)
     start_upgrade "$to"
     [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
     [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is $(upgrade_state "$to"), want completed: $(upgrade_error "$to")"
+    # The upgrader pod runs <to>'s statbus-upgrader by digest (0edbym): the
+    # same pod when <from>'s frame had that digest, else a new one, which
+    # the checks below then exec into.
+    want=$(frame_digest "$to") || fail "statbus-upgrader:${to:0:8} has no digest in the release registry"
+    for _ in $(seq 60); do upgrader_pod_runs "$want" && break; sleep 5; done
+    upgrader_pod_runs "$want" || fail "the upgrader pod runs '$(upgrader_pod)', want ready on $want (statbus-upgrader:${to:0:8}); before: $frame_before"
+    if [ "${frame_before#* }" = "$want true" ]; then
+        [ "$(upgrader_pod)" = "$frame_before" ] || fail "the frame kept its digest $want, but the upgrader pod was replaced: $frame_before -> $(upgrader_pod)"
+        frame="the upgrader pod stayed on its unchanged frame ${want:7:12}"
+    else
+        frame="the upgrader pod moved to ${to:0:8}'s frame ${want:7:12} from $(echo "$frame_before" | awk '{ print substr($2, 8, 12) }')"
+    fi
     [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
     probe_kept || fail "data written before the upgrade is gone"
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
@@ -358,7 +385,7 @@ happy-upgrade)
     fresh_dump() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'find "$HOME"/statbus-upgrade-snapshots/dbdumps -name "*.pg_dump" -mmin -1440 | grep -q .' >/dev/null 2>&1; }
     for _ in $(seq 120); do fresh_dump && break; sleep 2; done
     fresh_dump || fail "no dump younger than 24h on the snapshot volume: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
-    pass "runs $to, data kept, serving, scheduled backup on the snapshot volume"
+    pass "runs $to, data kept, serving, scheduled backup on the snapshot volume, $frame"
     ;;
 missing-images)
     # As on a server, a version without published images is held: the row

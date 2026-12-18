@@ -1,6 +1,6 @@
 # The statbus-upgrader image: the frame of the Kubernetes upgrader pod, the
-# counterpart of a server host (doc/design/k8s-host-pod.md). It carries no
-# StatBus version. The pod's home volume holds the checkout (~/statbus) and
+# counterpart of a server host (doc/design/k8s-host-pod.md). It runs no
+# StatBus version of its own. The pod's home volume holds the checkout (~/statbus) and
 # its ./sb, exactly as on a server; this image supplies what the server
 # host supplies around them:
 #   - the supervisor as PID 1 (cli/statbus-upgrader, cli/internal/supervisor),
@@ -12,13 +12,16 @@
 #     DOCKER_PSQL=0), tar, zstd;
 #   - the user statbus, home /home/statbus, as the server's install user.
 #
-# Tagged by its own version (STATBUS_UPGRADER_VERSION below), not by the
-# StatBus commit: it changes only when the frame changes, as a systemd unit
-# file does. The Images workflow builds it at every commit
-# (statbus-upgrader:<commit>) and publishes statbus-upgrader:<version> once,
-# from the first master commit at that version; a changed frame takes a new
-# version, and the chart's upgrader.version default follows it. A branch
-# runs its own frame with upgrader.version set to a commit.
+# Built with every StatBus commit (statbus-upgrader:<commit>), and a
+# release's site values name it by digest (chart upgraderDigest), which the
+# upgrade's last step moves to. The build is reproducible: the Images
+# workflow fixes SOURCE_DATE_EPOCH, rewrites file times and adds no
+# attestations, and the apt step below leaves no logs or caches that vary
+# by build. A commit whose frame and OS packages did not change thus has
+# the previous digest, and an upgrade to it leaves the pod running; one
+# whose packages were patched moves the pod to the new frame. The binary
+# carries no build ID, so it changes only with the code it links, not with
+# other changes to the packages it imports.
 #
 # Local build:
 #   docker build -f cli/Dockerfile.upgrader -t statbus-upgrader:test ./cli
@@ -32,7 +35,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . ./
 RUN --mount=type=cache,id=go-build-upgrader,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" -o /statbus-upgrader ./statbus-upgrader
+    CGO_ENABLED=0 GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -buildid=" -o /statbus-upgrader ./statbus-upgrader
 
 FROM ubuntu:24.04
 ARG postgresql_major=18
@@ -42,7 +45,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && curl -fsSL --retry 3 -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
     && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update && apt-get install -y --no-install-recommends postgresql-client-${postgresql_major} \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/log/alternatives.log /var/cache/ldconfig/aux-cache
 
 # rsync copies pgdata/ (postgres, uid 999) to the snapshot volume and back
 # as statbus with --super (cli/internal/k8s runtime.go SnapshotData): these
@@ -51,13 +54,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN setcap cap_chown,cap_dac_override,cap_fowner+ep /usr/bin/rsync
 
 # statbus is uid 1000 in every image version, so files on the home volume
-# keep one owner (the base image's ubuntu user, also 1000, goes).
+# keep one owner (the base image's ubuntu user, also 1000, goes). Its
+# shadow entry has no last-change day (password aging off; the account has
+# no password), so the layer does not depend on the day it was built.
 RUN userdel -r ubuntu && useradd -m -u 1000 -U -s /bin/bash statbus \
+    && sed -i 's/^statbus:\([^:]*\):[0-9]*:/statbus:\1::/' /etc/shadow \
     && install -d -o statbus -g statbus -m 0700 /run/statbus-upgrader
 
 COPY --from=build /statbus-upgrader /usr/local/bin/statbus-upgrader
 
-ENV STATBUS_UPGRADER_VERSION=1
 USER statbus
 WORKDIR /home/statbus
 ENTRYPOINT ["/usr/local/bin/statbus-upgrader"]

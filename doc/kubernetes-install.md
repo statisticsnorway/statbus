@@ -318,11 +318,15 @@ unit, which finishes a recorded upgrade or rollback, so the exec may end
 early; `./sb upgrader logs` in the pod, or
 `kubectl -n statbus logs deploy/statbus-upgrader`, shows the rest.
 
-The pod's own image is the frame (`statbus-upgrader:<upgrader.version>`),
-not the site's version, so an upgrade's commits leave it in place. A
-version whose chart names a newer frame replaces the pod when its chart
-is applied; the new pod resumes from the marker, as a server does after
-a reboot.
+The pod's own image is its release's frame, named by digest
+(`statbus-upgrader@<upgraderDigest>`, which `sb k8s seal` writes). An
+upgrade's last finishing step names the new release's frame; when that
+digest differs it is one more site commit, the GitOps tool replaces the
+pod, and the new pod starts idle, as a server after a reboot. A release
+whose frame did not change has the same digest and leaves the pod
+running. A site's own registry mirror must keep the images' digests
+(Harbor's proxy cache does; Zot from v2.1.22 with
+`http.compat: ["docker2s2"]`).
 
 ## Recovery by hand
 

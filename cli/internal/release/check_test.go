@@ -180,13 +180,13 @@ func allImages(present bool) map[string]bool {
 	return m
 }
 
-func TestDockerServicesAreTheSixDeployableImages(t *testing.T) {
+func TestDockerServicesAreTheSevenDeployableImages(t *testing.T) {
 	want := map[string]bool{
 		"app": true, "db": true, "worker": true,
-		"proxy": true, "sb": true, "seed": true,
+		"proxy": true, "sb": true, "seed": true, "upgrader": true,
 	}
 	if len(dockerServices) != len(want) {
-		t.Fatalf("expected six docker services, got %d: %v", len(dockerServices), dockerServices)
+		t.Fatalf("expected seven docker services, got %d: %v", len(dockerServices), dockerServices)
 	}
 	for _, svc := range dockerServices {
 		if !want[svc] {

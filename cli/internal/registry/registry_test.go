@@ -1,7 +1,9 @@
 package registry
 
 import (
+	"crypto/sha256"
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -80,6 +82,31 @@ func TestImageExistsSendsDockerConfigCredentialsOnBasic(t *testing.T) {
 		if err != nil || got != want {
 			t.Errorf("%s: exists=%v err=%v, want %v", tag, got, err, want)
 		}
+	}
+}
+
+// The digest a pod pulls by is the sha256 of the manifest's bytes as the
+// registry serves them (the multi-arch index for a published image).
+func TestImageDigestIsTheManifestsSHA256(t *testing.T) {
+	index := `{"mediaType":"application/vnd.oci.image.index.v1+json","manifests":[]}`
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/ghcr/x/statbus-upgrader/manifests/bbbb2222") {
+			_, _ = w.Write([]byte(index))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer ts.Close()
+	registryTransport = ts.Client().Transport
+	defer func() { registryTransport = nil }()
+	t.Setenv("DOCKER_CONFIG", t.TempDir())
+	ref := strings.TrimPrefix(ts.URL, "https://") + "/ghcr/x/statbus-upgrader"
+	got, err := ImageDigest(ref + ":bbbb2222")
+	if want := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(index))); err != nil || got != want {
+		t.Fatalf("digest %q %v, want %q", got, err, want)
+	}
+	if _, err := ImageDigest(ref + ":cccc3333"); err == nil {
+		t.Error("a missing image has a digest")
 	}
 }
 

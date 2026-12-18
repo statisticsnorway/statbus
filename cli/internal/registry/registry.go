@@ -88,6 +88,21 @@ func ImageConfigDigest(ref, arch string) (string, error) {
 
 const manifestAccept = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json"
 
+// ImageDigest is the digest (sha256:<hex>) of the manifest ref names, as
+// the registry stores it: the identity a pod pulls with <repo>@<digest>,
+// the same on every registry that copies the image (a site's mirror). A
+// missing image is an error.
+func ImageDigest(ref string) (string, error) {
+	status, body, err := manifest("GET", ref, manifestAccept)
+	if err != nil {
+		return "", err
+	}
+	if status != http.StatusOK {
+		return "", fmt.Errorf("%s is not in the registry (HTTP %d)", ref, status)
+	}
+	return fmt.Sprintf("sha256:%x", sha256.Sum256(body)), nil
+}
+
 // Repository is ref without its tag or digest.
 func Repository(ref string) string {
 	if i := strings.Index(ref, "@"); i >= 0 {

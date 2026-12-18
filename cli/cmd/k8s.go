@@ -16,6 +16,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/registry"
 )
 
 var k8sNamespace string
@@ -99,7 +100,10 @@ has none). Commit and push the repository yourself.`,
 		}
 		version := k8sVersion
 		if version == "" {
-			if _, err := k8s.CommitShort(repo); err == nil {
+			if current, err := k8s.CommitShort(repo); err == nil {
+				if err := sealUpgraderDigest(repo, current); err != nil {
+					return err
+				}
 				fmt.Printf("Sealed %d objects into %s (version unchanged)\n", len(objs), repo)
 				return nil
 			}
@@ -111,9 +115,25 @@ has none). Commit and push the repository yourself.`,
 		if err := k8s.SetCommitShort(repo, version); err != nil {
 			return err
 		}
+		if err := sealUpgraderDigest(repo, version); err != nil {
+			return err
+		}
 		fmt.Printf("Sealed %d objects into %s, version %s\n", len(objs), repo, version)
 		return nil
 	},
+}
+
+// sealUpgraderDigest names the statbus-upgrader image of version, by
+// digest, as the image the site's upgrader pod runs (chart upgraderDigest):
+// the frame that version was released with, resolved where releases are
+// published; the site's registry mirror keeps that digest.
+func sealUpgraderDigest(repo, version string) error {
+	ref := k8s.UpgraderImage(k8s.ReleaseRegistry, version)
+	digest, err := registry.ImageDigest(ref)
+	if err != nil {
+		return fmt.Errorf("the upgrader pod's image: %w", err)
+	}
+	return k8s.SetUpgraderDigest(repo, digest)
 }
 
 var k8sApplyCmd = &cobra.Command{
@@ -142,12 +162,12 @@ from the same repository, or by ./sb k8s helm for a cluster without one.`,
 // (helm/statbus/templates/upgrader.yaml); useKubernetesRuntime reads the
 // ones the chart sets at each start.
 var (
-	k8sUpgradeRepo     = os.Getenv("STATBUS_SITE_REPO")                        // site repository URL (ssh://...)
-	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")                     // GitOps tool that applies the site repository: argocd or flux
-	k8sUpgradeTimeout  = 20 * time.Minute                                      // longest wait for the new version to be applied and migrated
-	k8sUpgradeSiteURL  = os.Getenv("SITE_URL")                                 // the site's public URL (maintenance page check)
-	k8sUpgradeRegistry = envOr("STATBUS_REGISTRY", "ghcr.io/statisticsnorway") // registry of the StatBus images (chart value registry)
-	k8sUpgradeDataDir  = "/var/lib/postgresql/data"                            // the db's data volume as mounted in the pod (pgdata/)
+	k8sUpgradeRepo     = os.Getenv("STATBUS_SITE_REPO")                 // site repository URL (ssh://...)
+	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")              // GitOps tool that applies the site repository: argocd or flux
+	k8sUpgradeTimeout  = 20 * time.Minute                               // longest wait for the new version to be applied and migrated
+	k8sUpgradeSiteURL  = os.Getenv("SITE_URL")                          // the site's public URL (maintenance page check)
+	k8sUpgradeRegistry = envOr("STATBUS_REGISTRY", k8s.ReleaseRegistry) // registry of the StatBus images (chart value registry)
+	k8sUpgradeDataDir  = "/var/lib/postgresql/data"                     // the db's data volume as mounted in the pod (pgdata/)
 )
 
 func envOr(key, def string) string {
@@ -197,7 +217,9 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 			for _, svc := range services {
 				images = append(images, fmt.Sprintf("%s/statbus-%s:%s", k8sUpgradeRegistry, svc, version))
 			}
-			return images
+			// The upgrader pod's own image of that version, which the upgrade
+			// moves to last (Runtime SettleUpgrader).
+			return append(images, k8s.UpgraderImage(k8sUpgradeRegistry, version))
 		},
 		ProjDir: projDir, DataDir: k8sUpgradeDataDir, Home: os.Getenv("HOME"),
 		Maint:   k8s.Maintenance{Kube: kube, Namespace: k8sNamespace, SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443"},
