@@ -24,10 +24,14 @@ harness_register_log db-route-watcher "$WATCH_LOG" "$(_hcloud_server_ip "$VM_NAM
 (
   trap 'VM_EXEC touch "$RELEASE" || true' EXIT
   echo "$(date -u +%FT%TZ) waiting for the installer's hold before Seed"
-  until grep -q '^INSTALL_TEST_HOLD: before Seed' "$LOG" 2>/dev/null; do sleep 1; done
+  # install.sh's display filter drops the hold line, so read sb's unfiltered
+  # output in the guest (install.sh's install_output file).
+  OUT='~/statbus/tmp/install-last-run-output.txt'
+  until VM_EXEC bash -c "grep -q '^INSTALL_TEST_HOLD: before Seed' $OUT" 2>/dev/null; do sleep 2; done
   echo "$(date -u +%FT%TZ) installer holds before Seed"
-  grep -Eq '^\[[0-9]+/[0-9]+\] Services +(DONE|OK)' "$LOG" || { echo 'hold reached without Services DONE/OK'; exit 1; }
-  if grep -Eq '^\[[0-9]+/[0-9]+\] (Seed|Migrations) ' "$LOG"; then echo 'Seed or Migrations already started at the hold'; exit 1; fi
+  VM_EXEC bash -c "cat $OUT" > "$WATCH_LOG.output" || true
+  grep -Eq '^\[[0-9]+/[0-9]+\] Services +(DONE|OK)' "$WATCH_LOG.output" || { echo 'hold reached without Services DONE/OK'; exit 1; }
+  if grep -Eq '^\[[0-9]+/[0-9]+\] (Seed|Migrations) ' "$WATCH_LOG.output"; then echo 'Seed or Migrations already started at the hold'; exit 1; fi
   VM_EXEC bash -c 'cd ~/statbus && docker compose --profile all stop proxy' || { echo 'docker compose stop proxy failed'; exit 1; }
   date +%s > "$MARKER"
   echo "$(date -u +%FT%TZ) proxy stopped, releasing the installer"
