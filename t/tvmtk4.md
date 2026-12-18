@@ -113,6 +113,7 @@ Owner 2026-12-18 answer 2: agreed, date_consistency (12) owns birth_date and dea
 Owner 2026-12-18 (requests 3 and 4): jobs mid-analysis during an upgrade are not catered for; the in-flight reset rule and its test are dropped, since the corner case needs more testing than it is worth.
 Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once checks 8-11 have landed, with an up-to-date summary and the relevant screenshots (shots-2) attached to this task.
 file:01-jobs-list-failed-job-analysis-and-processed.png (205484 bytes, sha256:80850493)
+file:02-failed-job-message-opened.png (197628 bytes, sha256:e092ccc1)
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
