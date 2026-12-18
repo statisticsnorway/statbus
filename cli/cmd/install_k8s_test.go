@@ -5,7 +5,38 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/statisticsnorway/statbus/cli/internal/installinput"
 )
+
+// A Kubernetes site's settings take the unattended answers as a server's
+// do: the release signer named in the answer file (TRUST_GITHUB_USER) is
+// the one the Trusted signers step trusts, with no --trust-github-user.
+func TestK8sSettingsTakeTheAnswerFilesSigner(t *testing.T) {
+	dir, content := unattendedFixture(t)
+	input := filepath.Join(t.TempDir(), "input.env")
+	if err := os.WriteFile(input, []byte(content+"TRUST_GITHUB_USER=jhf\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(installinput.EnvConfig, input)
+	trusted := ""
+	steps := k8sSettingsSteps
+	t.Cleanup(func() { k8sSettingsSteps = steps })
+	k8sSettingsSteps = k8sSettingsSteps[:0:0]
+	for _, st := range steps {
+		if st.name == "Trusted signers" {
+			st.done = func(string) bool { return false }
+			st.run = func(string) error { trusted = trustGitHubUser; return nil }
+			k8sSettingsSteps = append(k8sSettingsSteps, st)
+		}
+	}
+	if err := makeK8sSettings(dir); err != nil {
+		t.Fatal(err)
+	}
+	if trusted != "jhf" {
+		t.Fatalf("the Trusted signers step saw signer %q, want the answer file's jhf", trusted)
+	}
+}
 
 // readK8sSite takes the workstation's inputs from the environment, with
 // the defaults the guide names, and names every missing input at once.
