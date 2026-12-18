@@ -137,6 +137,7 @@ file:shots-3/01-processing-stopped-message.png (154751 bytes, sha256:8714bbb1) r
 file:shots-3/02-details-opened.png (163939 bytes, sha256:1c2e6eed) replaces sha256:5bbc539a
 file:shots-3/03-row-mark-clicked.png (170115 bytes, sha256:fabde33b) replaces sha256:9509d5e7
 Request 4 done: 5a1087a5d, the processing-failure message ends 'please report it with the details below'; jest 3/3 and e2e pass; shots-3/01-03 retaken and re-attached (cactus). At merge (check 11): rebase picks up master's 461 change (16a9b4fc7) and the 466 fix (58e72efa0).
+Owner 2026-12-18 (answer to question 1): drop 'not in your file' (a StatBus fault does not exclude other errors in the file). The Details can hold the file's own values (PostgreSQL error details quote the failing row), so the page says nothing about sensitivity; people review the details themselves. Approval to merge is asked again after this change.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
@@ -179,3 +180,4 @@ Request 4 done: 5a1087a5d, the processing-failure message ends 'please report it
   The "Not in your file" is a presumption, no claim supports this, a statbus error does not necessitate the absence of other errors. Drop that wording. I wonder if we know if there are sensitive data in the Details - if there can be, we'll say nothing of it, people will need to review themselves.
 - 2026-12-18T18:23 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:23 answer 2 acknowledged by hibiscus
+- 2026-12-18T18:23 hibiscus read the answer: hug task note gwn5mm "Owner 2026-12-18 (answer to question 1): drop 'not in your file' (a StatBus fault does not exclude other errors in the …"
