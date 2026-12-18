@@ -92,3 +92,5 @@ d9bcc773c: e2e app/tests/e2e/import-upload-date-format.spec.ts asserts Simple sh
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
 - 2026-12-18T10:37 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
 - 2026-12-18T13:17 request 1 by jhf
+- 2026-12-18T13:17 request 1 not delivered to jcode-d: no jcode session named jcode-d on this machine
+- 2026-12-18T13:17 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
