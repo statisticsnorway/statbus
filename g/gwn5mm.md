@@ -50,6 +50,13 @@ Check 3 finding (bonehound 23:17): a failed job DOES leave partial data. The fir
 Correction (hibiscus): failed jobs DID leave partial data. bonehound's replay: the first failed batch left 22 enterprises and 2 locations with no unit; those orphan locations caused dev 25-26's exclusion error. Read-only count on dev and demo matches exactly (tmp/rc-imports/orphans-dev-demo.txt). Scope added on feat/gwn5mm-hold-dependents: (a) a failing batch undoes all its writes, (b) a constraint that a location belongs to a unit (and the enterprise equivalent if the data model requires it), (c) a forward repair removing the orphans, deterministic, before the constraint.
 check 3: Before: a failed job DID leave partial data (replay: 22 enterprises and 2 locations without unit, = dev/demo per orphans-dev-demo.txt; 473.1 red: 3 enterprises/LUs/locations). Fixed on feat/gwn5mm-hold-dependents 841aba071: a failing batch rolls back all its writes (473.1 green: 0), CHECK 'location belongs to one unit', repair admin.delete_unitless_locations_and_enterprises (473.4, and the replay DB: 22/2 -> 0/0). Journal statbus_a tmp/gwn5mm/journal.md
 pawprint/hibiscus 23:43: failed batch now sets import_job.error_count to the rows in error (473.1 red 0 vs 3 rows, green 3/3), on feat/gwn5mm-hold-dependents
+file:shots/01-before-review.png (117526 bytes, sha256:3f7cdce1) Review set: 01-04, 06 screenshots, 05 replay table, README
+file:shots/02-before-failed.png (128983 bytes, sha256:32acf811) Review set: 01-04, 06 screenshots, 05 replay table, README
+file:shots/03-after-review.png (126521 bytes, sha256:1fee843c) Review set: 01-04, 06 screenshots, 05 replay table, README
+file:shots/04-after-finished.png (111496 bytes, sha256:a803cbd1) Review set: 01-04, 06 screenshots, 05 replay table, README
+file:shots/05-dev-file-replay.md (1783 bytes, sha256:9cddf75d) Review set: 01-04, 06 screenshots, 05 replay table, README
+file:shots/06-failed-batch-nothing-imported.png (120892 bytes, sha256:770e9a35) Review set: 01-04, 06 screenshots, 05 replay table, README
+file:shots/README.md (1919 bytes, sha256:4e902a07) Review set: 01-04, 06 screenshots, 05 replay table, README
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
