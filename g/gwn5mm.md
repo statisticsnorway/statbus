@@ -25,10 +25,10 @@ asked_show: "shots/README.md"
 Approve OK rows imports a file's OK units, never crashes the job, and a crashed job leaves nothing behind.
 
 ## Purpose
-A co-worker's legal-unit file crashed three times on dev and demo when only OK rows were approved, and each crash left rows behind that broke the next try.
+Rows that depend on another row, such as a unit's later years on its founding row, must carry that row's errors and warnings, so approving only OK rows never processes a row whose founding row is held back or refused.
 
 ## Principle
-A problem in the file is a row error, never a job crash. A crashed job leaves nothing behind.
+Every error is found in analysis and shown on the row it affects: a dependent row carries its founding row's error or warning, clearly marked. Processing never crashes: it runs in batches for speed, so a single error inside a batch is not allowed to happen there.
 
 ## Details
 What failed: the 76-row file was approved with Approve OK rows. Row 1 had a warning (unknown region), so it was held back. Rows 2-3 are the same unit's later years and were still processed. With the unit's first row missing there was no unit to attach them to, so the whole job crashed and nothing was imported.
@@ -43,6 +43,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] The cause is named, with a SQL test red before and green after the fix
 - [x] A failed job leaves no partial data, or the ticket records that it does and why that is fine
 - [x] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
+- [ ] Errors propagate like warnings: a row whose founding row has an error carries 'Error propagated from row N', keyed by founding_row_id, as the warning does; SQL test red then green
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
@@ -90,3 +91,4 @@ Earlier Details, before the owner's request for a plain ticket (kept for the rec
 - 2026-12-18T08:01 request 2 by jhf
 - 2026-12-18T08:01 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T08:01 request 2 acknowledged by hibiscus
+- 2026-12-18T08:02 request 2 in progress by hibiscus: hug task set gwn5mm
