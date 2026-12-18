@@ -57,6 +57,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 ## Requests
 - 2026-12-18T13:17 request 1 by jhf:
   11-failed-job-before-download.png: Some newlines in that text would truly make it a bit less dense! And I guess jsonb can embed them?
+  resolved 2026-12-18T13:17 by hibiscus:
+    Yes, a jsonb string holds newlines (\n). New check 11: the date failure message is three lines, issue / consequence / remedies, and both places that show it keep the line breaks. clover does it with checks 8-10.
 
 ## Notes
 
@@ -97,3 +99,4 @@ d9bcc773c: e2e app/tests/e2e/import-upload-date-format.spec.ts asserts Simple sh
 - 2026-12-18T13:17 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T13:17 request 1 acknowledged by hibiscus
 - 2026-12-18T13:17 request 1 in progress by hibiscus: hug task set tvmtk4
+- 2026-12-18T13:17 resolved request 1 by hibiscus
