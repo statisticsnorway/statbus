@@ -18,7 +18,7 @@ worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
-The pod's first start waits for a fresh database with the server install's budget, 2 min for the start plus 2 min for health (4 min in all), so it never fails mid-install.
+The pod's first start gives a fresh db the server install's budget (2 min start + 2 min health), so it never fails mid-install
 
 ## Purpose
 A first start that fails restarts the upgrader container and runs ./sb install again; a site from nothing crash-loops through partial installs before it serves, and a slower node could exhaust the supervisor's restart budget.
@@ -51,3 +51,4 @@ Jørgen H. Fjeld set review_since 2026-12-18T02:38 here at 2026-12-18T02:38:51-0
   > review by rabbit
   looks right: Go test red then green with the box's own text, the 2 min fresh-db budget matches the server install, and 4 sites from nothing did not reproduce it, recorded as unobserved (hibiscus, for rabbit, whose session is closed)
 - 2026-12-18T02:34 answer 1 not delivered to snail: snail's jcode session session_snail_1793046945395_62cadaf04c13733c is closed; snail's session session_snail_1796121180416_df38626c810eae9b in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-18T04:12 snail read the answer: hug task set eqhs2j
