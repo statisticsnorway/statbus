@@ -1,7 +1,7 @@
 ---
 id: 6jckre
 title: "Kubernetes: role-password sync has no runner in the pod"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,11 +10,10 @@ rank: "zzzzzzzzzzz3"
 created: 2026-12-05
 updated: 2026-12-05
 parent: "3rpv14"
-doing_since: "2026-12-18T01:49"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+done_at: "2026-12-18T01:49"
 ---
 
 ## Goal
@@ -42,5 +41,7 @@ Fix cf4c8d710. The Runtime has AdminPsql() (dbroles.Runner). The server uses dbr
 Red before the fix: on argo at 83d96db7 (2026-12-17 23:44), drifted-role-password failed. The pod's install could not run psql ("docker": executable file not found). The selftest's red fake is install-no-sync.
 
 check 1: drifted-role-password PASS on flux 03:50 and argo 04:01 at 7ba3a9f2 (2026-12-18, scripts 0d9b765d, each on a site from nothing). ./sb install in the statbus-upgrader pod reported making authenticator's password equal to .env again. The full server ladder is green at 99fdbf979.
+Reflection (open, 2026-12-18, snail): nothing: the instructions covered it. The tick waited for its blocker 0wf7wx, as hug requires.
 ## History
 - 2026-12-18T01:49 todo -> doing/active (take)
+- 2026-12-18T01:49 doing/active -> done (done); was doing_since: 2026-12-18T01:49
