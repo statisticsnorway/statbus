@@ -148,19 +148,20 @@ type Runtime interface {
 Each commit: `go test ./...` green, then the install-recovery scenarios and
 release ladder gates for that release.
 
-## Open for step 3
+## Closed in step 3: the Docker-only reads
 
-Docker-only reads that stay outside `Runtime` after step 2 group 2b. Each
-decides or reports which image a container really runs; the Git
-implementation decides what "at target" means, and `ServiceState` grows an
-image-identity field then. Each carries the comment "Docker-only, step 3".
-
-| File: function | What it reads |
-|---|---|
-| service.go: dockerImageReferenceID | `docker image inspect --format {{.Id}}`: the image ID a reference names |
-| service.go: sourceServingRenderedImageReferences | `docker compose config`: the images the source version would run |
-| exec.go: proxyContainerID | `docker compose ps -a -q proxy`: Kubernetes runs the proxy too (a Caddy Deployment), but starting an existing container by its ID is a Docker mechanism |
-| bundle.go: WriteBundleSections, bundleJournalctlBody | support bundle: `compose ps`, logs (`--no-color --tail`, a different argument order from Logs), journal |
+The reads step 2 left outside `Runtime` are now its methods, each with a
+Docker and a Kubernetes implementation: image identity as
+`ServiceState.RequestedImage`, `ServiceState.DaemonImageID`,
+`RenderedServingImages` and `ImageReferenceID` (see below); the proxy
+container's ID is read inside the Docker `Apply` (`startExisting`), which
+starts an existing container by its ID, a Docker mechanism; the support
+bundle's service sections are `Runtime.ServiceSections` (Docker: `docker
+compose ps -a` and each service's logs, unchanged; Kubernetes: each
+service's pods and their last 200 log lines). The bundle's journal section
+reads the server's systemd unit and is absent where there is no journalctl.
+Every `docker` command in `cli/internal/upgrade` runs in a `dockerRuntime`
+method.
 
 `KilledForMemory` returns the container's last exit state (OOMKilled, exit
 code, start time), not a bare bool: the migration OOM classifier tells an
@@ -232,7 +233,7 @@ Service, and the Service accepting a connection.
 - **Observe is where recovery decides direction.** Its outputs drive forward-or-rollback. A Git implementation must report "at target" only when the pods really run the target images, never from Git alone.
 - **Stop-and-verify on Kubernetes** means replicas 0 and then waiting until the pods are gone, not merely that the commit was applied.
 - **`docker compose exec db pg_isready`** becomes a SQL connection probe, which works on both runtimes and could replace the Docker form for both.
-- **The support bundle** depends on journalctl; on Kubernetes it would collect pod logs.
+- **The support bundle** depends on journalctl; on Kubernetes it collects the pods and their logs (`Runtime.ServiceSections`).
 
 ## Open for the owner
 

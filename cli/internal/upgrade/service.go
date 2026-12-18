@@ -10195,8 +10195,8 @@ func extractImageDigest(image string) string {
 	return digest
 }
 
-// Docker-only, step 3: image identity; Git impl decides what at-target means
-// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+// dockerContainerImageID is a container's immutable image ID: the Docker
+// implementation of ServiceState.DaemonImageID (Observe).
 func (r dockerRuntime) dockerContainerImageID(ctx context.Context, containerID string) (string, error) {
 	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "inspect", "--format", "{{.Image}}", containerID)
@@ -10211,8 +10211,8 @@ func (r dockerRuntime) dockerContainerImageID(ctx context.Context, containerID s
 	return normalizedDockerImageID(string(out))
 }
 
-// Docker-only, step 3: image identity; Git impl decides what at-target means
-// (doc/design/one-upgrader-inventory.md, "Open for step 3").
+// dockerContainerConfigImage is the image reference a container was created
+// from: the Docker implementation of ServiceState.RequestedImage (Observe).
 func (r dockerRuntime) dockerContainerConfigImage(ctx context.Context, containerID string) (string, error) {
 	d := r
 	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "inspect", "--format", "{{.Config.Image}}", containerID)

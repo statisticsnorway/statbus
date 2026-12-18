@@ -112,9 +112,19 @@ func writeSupportBundle(projDir, outPath string, trig upgrade.Trigger) error {
 	}
 	bw := bufio.NewWriter(f)
 
-	// No live DB row — pass an empty JSON object so WriteBundleSections
-	// can still emit the header with "id=0 commit= state=".
-	upgrade.WriteBundleSections(context.Background(), bw, projDir, 0, "{}", logPath, trig)
+	// No live DB row: an empty JSON object, so the bundle still emits the
+	// header with "id=0 commit= state=". The services are read through the
+	// runtime of where sb runs: Docker on a server, the cluster in the
+	// upgrader pod.
+	svc := upgrade.NewService(projDir, false, version, commit)
+	if onKubernetes() {
+		if _, err := useKubernetesRuntime(svc); err != nil {
+			_ = f.Close()
+			_ = os.Remove(tmpPath)
+			return err
+		}
+	}
+	svc.WriteSupportBundle(context.Background(), bw, 0, "{}", logPath, trig)
 
 	if err := bw.Flush(); err != nil {
 		_ = f.Close()          // best-effort; already erroring out

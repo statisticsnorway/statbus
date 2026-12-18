@@ -553,9 +553,10 @@ type pod struct {
 	Status struct {
 		Phase             string `json:"phase"`
 		ContainerStatuses []struct {
-			Ready   bool   `json:"ready"`
-			ImageID string `json:"imageID"`
-			State   struct {
+			Ready        bool   `json:"ready"`
+			RestartCount int    `json:"restartCount"`
+			ImageID      string `json:"imageID"`
+			State        struct {
 				Running *struct {
 					StartedAt time.Time `json:"startedAt"`
 				} `json:"running"`
@@ -752,6 +753,47 @@ func podState(svc string, p pod, resolve func(ref string) (string, error)) upgra
 		return imageID, nil
 	}
 	return s
+}
+
+// ServiceSections is the bundle's view of the services in the cluster: each
+// service's pods (phase, readiness, restarts, image), as `kubectl get pods`
+// lists them, and each service's last 200 lines (Logs).
+func (g *GitRuntime) ServiceSections(ctx context.Context) []upgrade.BundleSection {
+	var b strings.Builder
+	for _, svc := range Services {
+		pods, err := g.pods(svc)
+		if err != nil {
+			fmt.Fprintf(&b, "%s: (could not list pods: %v)\n", svc, err)
+			continue
+		}
+		if len(pods) == 0 {
+			fmt.Fprintf(&b, "%s: no pod\n", svc)
+		}
+		for _, p := range pods {
+			ready, restarts := 0, 0
+			for _, c := range p.Status.ContainerStatuses {
+				if c.Ready {
+					ready++
+				}
+				restarts += c.RestartCount
+			}
+			image := ""
+			if len(p.Spec.Containers) > 0 {
+				image = p.Spec.Containers[0].Image
+			}
+			fmt.Fprintf(&b, "%s: %s %s ready %d/%d restarts %d %s\n", svc, p.Metadata.Name, p.Status.Phase,
+				ready, len(p.Status.ContainerStatuses), restarts, image)
+		}
+	}
+	sections := []upgrade.BundleSection{{Title: "kubectl -n " + g.Namespace + " get pods", Body: b.String()}}
+	for _, svc := range Services {
+		body, err := g.Logs(ctx, svc, 200)
+		if err != nil {
+			body += fmt.Sprintf("\n(could not read the logs: %v)\n", err)
+		}
+		sections = append(sections, upgrade.BundleSection{Title: fmt.Sprintf("kubectl -n %s logs %s (tail 200)", g.Namespace, svc), Body: body})
+	}
+	return sections
 }
 
 // Logs returns the last lines of the service's first pod.

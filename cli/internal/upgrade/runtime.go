@@ -130,6 +130,11 @@ type Runtime interface {
 	// (dbroles.PsqlCommand), where the admin is trusted whatever the role
 	// passwords hold: how the role-password sync reaches the database.
 	AdminPsql() dbroles.Runner
+
+	// ServiceSections are the support bundle's view of the services: how
+	// the platform lists them and each one's recent output, titled as an
+	// operator would ask for them there.
+	ServiceSections(ctx context.Context) []BundleSection
 }
 
 // ObserveQuery selects what Observe reads.
