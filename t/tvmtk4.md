@@ -115,6 +115,7 @@ Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once ch
 file:01-jobs-list-failed-job-analysis-and-processed.png (205484 bytes, sha256:80850493)
 file:02-failed-job-message-opened.png (197628 bytes, sha256:e092ccc1)
 file:03-not-a-real-day-message.png (189420 bytes, sha256:5c0c0711)
+file:04-failed-job-data-page-all-row-errors.png (135763 bytes, sha256:66122ad5)
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
