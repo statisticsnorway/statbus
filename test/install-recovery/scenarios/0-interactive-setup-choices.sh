@@ -6,6 +6,7 @@
 # standalone country install, through the candidate's own install.sh on a PTY.
 #
 # WHAT IT DRIVES (expect, matched by the question's own words, never by order):
+#   - Platform:         Enter. A server with Docker is offered server.
 #   - Deployment mode:  Enter. The suggestion must be standalone (STATBUS-465)
 #                       and the question must explain development, standalone
 #                       and private.
@@ -188,11 +189,11 @@ if {[info exists env(SETUP_CHOICES_INSTALLER)]} { set installer $env(SETUP_CHOIC
 match_max 262144
 set prompts_file "$env(HOME)/setup-choices-prompts.txt"
 log_file -noappend "$env(HOME)/setup-choices-transcript.txt"
-array set asked {mode 0 domain 0 name 0 code 0 review 0 cert 0 trust 0}
+array set asked {platform 0 mode 0 domain 0 name 0 code 0 review 0 cert 0 trust 0}
 
 proc asked_summary {} {
     global asked
-    return "mode=$asked(mode) domain=$asked(domain) country-name=$asked(name) country-code=$asked(code) review=$asked(review) certificate-offer=$asked(cert) signer=$asked(trust)"
+    return "platform=$asked(platform) mode=$asked(mode) domain=$asked(domain) country-name=$asked(name) country-code=$asked(code) review=$asked(review) certificate-offer=$asked(cert) signer=$asked(trust)"
 }
 proc fail {msg} {
     puts stderr "\nSETUP-CHOICES FAIL: $msg"
@@ -219,6 +220,15 @@ set installer_args {}
 if {[info exists env(SETUP_CHOICES_INSTALLER_ARGS)]} { set installer_args $env(SETUP_CHOICES_INSTALLER_ARGS) }
 spawn -noecho bash $installer {*}$installer_args
 expect {
+    -re {Platform \(server/k8s\) \[([^]\r\n]*)\]: } {
+        incr asked(platform)
+        set buf $expect_out(buffer)
+        record "platform" $buf
+        if {$asked(platform) > 1} { fail "the platform question was asked again: Enter did not accept the suggestion ($buf)" }
+        expect_value "suggested platform" server $expect_out(1,string)
+        send "\r"
+        exp_continue
+    }
     -re {Deployment mode \(development/standalone/private\) \[([^]\r\n]*)\]: } {
         incr asked(mode)
         set buf $expect_out(buffer)
@@ -267,7 +277,7 @@ expect {
         set buf $expect_out(buffer)
         record "answer review" $buf
         if {$asked(review) > 1} { fail "the answer review was asked again: Enter did not accept the answers ($buf)" }
-        foreach k {mode domain name code} {
+        foreach k {platform mode domain name code} {
             if {$asked($k) != 1} { fail "the answer review came before every setup question was asked exactly once" }
         }
         # The operator accepts values they can read: the summary shows each
@@ -302,7 +312,7 @@ expect {
     -re {Trust key\(s\) from github\.com/([A-Za-z0-9-]+)\? \[Y/n\] } {
         incr asked(trust)
         record "release signer" $expect_out(buffer)
-        foreach k {mode domain name code} {
+        foreach k {platform mode domain name code} {
             if {$asked($k) != 1} { fail "the signer question came before every setup question was asked exactly once" }
         }
         expect_value "release signer offered" $want_signer $expect_out(1,string)

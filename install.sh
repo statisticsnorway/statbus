@@ -388,8 +388,13 @@ if [ -z "$PLATFORM" ]; then
         offer=""
         case "$detected" in server|k8s) offer=$detected ;; esac
         exec 7<"$platform_tty"
+        # Shaped like ./sb install's questions: what each answer means, then
+        # "Question (choices) [default]: ", the brackets empty with no default.
+        echo "Where will StatBus run?"
+        echo "  server: on this computer, with Docker"
+        echo "  k8s: on a Kubernetes cluster, installed from this workstation with kubectl"
         while [ -z "$PLATFORM" ]; do
-            printf 'Install StatBus on this server (server), or on Kubernetes from this workstation (k8s)?%s ' "${offer:+ [$offer]}"
+            printf 'Platform (server/k8s) [%s]: ' "$offer"
             answer=""
             if ! read -r answer <&7 && [ -z "$answer" ] && [ -z "$offer" ]; then
                 echo

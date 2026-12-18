@@ -363,14 +363,14 @@ while True:
         break
     os.write(1, data)
     seen += data
-    if not answered and b"on Kubernetes from this workstation (k8s)?" in seen:
+    if not answered and b"Platform (server/k8s) [server]: " in seen:
         os.write(fd, b"server\n")
         answered = True
 _, status = os.waitpid(pid, 0)
 sys.exit(os.waitstatus_to_exitcode(status))
 PY
 grep -Fxq 'sb-stdin:tty' "$TRACE"
-grep -Fq 'on Kubernetes from this workstation (k8s)? [server] server' "$TMP_ROOT/pty-output"
+grep -Fq 'Platform (server/k8s) [server]: server' "$TMP_ROOT/pty-output"
 echo 'PASS: curl-pipe install under a PTY asks the platform, then reattaches terminal stdin before prompting'
 # Exercise real parser/resolver, with fixture transports only. Nothing reaches
 # GitHub, Docker or a database. Each successful case starts from an empty home.
