@@ -47,3 +47,4 @@ check 2: Guest manual-apbundle (A=470670e3 held at ROLLBACK_SCHEMA_FLOOR_FAILED 
 ## History
 - 2026-12-17T20:31 todo -> doing/active (take)
 - 2026-12-17T20:38 doing/active -> doing/review (review: piglet ticked the last own check)
+- 2026-12-17T20:38 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
