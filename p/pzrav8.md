@@ -45,6 +45,7 @@ landed on master as f6250cf1d 2026-12-16 (with pzrav8 eaca58a33, 2psas6/8bcy70 4
 landed d7fc1a2 on master 2026-12-16: test(install-recovery): rollback-clients-live-install arc; hold arcs require the…
 landed eaca58a on master 2026-12-16: fix(upgrade): ./sb install starts the upgrader again when its recovery ends in a…
 master CI on f6250cf1d: all 20 runs success (Fast Tests, Go Test, Images, Test Smoke, Harness Selftest, app build & lint).
+Observation (snail, c1b7dx gate install-repairs-rollback, 2026-12-18): when ./sb install finishes a parked rollback, the unit restarts the upgrader via beforeRolledBackExit just before install's own exit 75, while install still holds the advisory lock. The new upgrader exits 1 'another upgrader is already running (advisory lock held)' and the supervisor restarts it a moment later. Same order on a server with systemd Restart=. One failed start per install-finished rollback: harmless today but a false failure in logs. Fix direction: release the lock (or exit) before triggering the restart.
 ## History
 - 2026-12-16T16:11 todo -> doing/active (take with ck1crs)
 - 2026-12-16T18:17 doing/active -> doing/review (review: hibiscus ticked the last own check)
