@@ -43,6 +43,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [x] Upload page: Simple shows the date format as a plain line with the definition's default; Advanced shows the list of four; it starts in Advanced when the job's format differs from the default; the failure message says to switch to Advanced and choose the format; e2e red then green
 - [x] Job data page: the 'Not run: ...' steps line moves behind an (i) in the header ('Steps: N run, M not run'), and the header shows the job's date format (e.g. 'Dates day.month.year (17.08.2010)'); e2e red then green
 - [x] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
+- [ ] A date failure lets analysis finish: the date check marks each bad cell as a row error, every analysis step still runs, and only then the job ends as failed (never reaching review or processing). The Analysis column shows the full result (N ok, M err), so a person sees every problem in one round; SQL test red then green
+- [ ] Processed uses the regular display for a failed job: the bar and count of imported rows (0 when nothing was imported, the earlier batches' rows after a processing failure), not a special 'Nothing imported' text; test red then green
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show README.md):
