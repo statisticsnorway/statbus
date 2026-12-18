@@ -101,6 +101,10 @@ check 4: 61ac7158d: rows 2-3 warn 'Warning propagated from founding row 1' (472,
 check 5: 61ac7158d: founding_row_id 'Error propagated from row 1' / 'rows 4, 5', found in analysis; 474 red then green; page marks the cell red (shots-2 03-04)
 Commit 58e066890: test renumbered 474 -> 475 (474 is tvmtk4's). Fast suite rerun after accepted outputs: 148/148 pass; 475 passes.
 Check 6 superseded by the check above: owner 2026-12-18 answer 1: processing can stop at any batch and the import is then partial, by design for speed; report with details and show them; the linking is agreed. The failure in shot 06 and test 473 is injected (a test-only BEFORE INSERT trigger on contact raising an exception, dropped after); it is no known crash. The only real processing failures seen are this ticket's 7 jobs on dev and demo.
+file:05-founding-row-id-warning-icon.png (101379 bytes, sha256:57066ee5)
+file:06-founding-row-id-warning-opened.png (104908 bytes, sha256:1892471f)
+file:07-founding-row-id-error-opened.png (127190 bytes, sha256:7ca71fe0)
+file:README.md (1964 bytes, sha256:d484d3ae)
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
