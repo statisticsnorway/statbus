@@ -14,11 +14,7 @@ origin: "backlog:DRAFT-002"
 aliases: ["DRAFT-002"]
 backlog_type: "enhancement"
 created: "2026-08-27 16:14"
-design_asked_by: "hibiscus"
-design_question: "drain-before-upgrade awaits your ruling on the architect's design (2026-08-27): finish pending work with a bounded drain before upgrading, falling back to interruption. Accept it (then it gets acceptance checks), reject it, or drop the task?"
-design_for: "jhf"
-design_since: "2026-11-22T23:31"
-stage: "design"
+stage: "ready"
 ---
 
 ## Goal
@@ -42,6 +38,8 @@ Today (code 2026-11-26): the upgrade runs 'docker compose stop app worker rest' 
 ## Questions
 - 2026-11-22T23:31 question 1 by hibiscus to jhf:
   drain-before-upgrade awaits your ruling on the architect's design (2026-08-27): finish pending work with a bounded drain before upgrading, falling back to interruption. Accept it (then it gets acceptance checks), reject it, or drop the task?
+  answered 2026-12-18T18:51 by jhf:
+    I don't think this is worth it - I think people will not upgrade while something is running, and if they do, then they have accepted it i.e. the UI shows a warning, and if they do it's a good chance they upgrade to fix some issue, that means the worker will never finish. I think this task should be dropped. Also trusting in transactions is something we do already - there is no second guessing transactions in PostgreSQL and we use them strategically.
 
 
 ## Requests
@@ -83,3 +81,6 @@ Today (code 2026-11-26): the upgrade runs 'docker compose stop app worker rest' 
 - 2026-11-27T15:40 resolved request 4 by rabbit
 - 2026-11-27T15:41 resolved request 2 by rabbit
 - 2026-11-27T15:41 resolved request 3 by rabbit
+- 2026-12-18T18:51 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
+  > drain-before-upgrade awaits your ruling on the architect's design (2026-08-27): finish pending work with a bounded drain before upgrading, falling back to interruption. Accept it (then it gets acceptance checks), reject it, or drop the task?
+  I don't think this is worth it - I think people will not upgrade while something is running, and if they do, then they have accepted it i.e. the UI shows a warning, and if they do it's a good chance they upgrade to fix some issue, that means the worker will never finish. I think this task should be dropped. Also trusting in transactions is something we do already - there is no second guessing transactions in PostgreSQL and we use them strategically.
