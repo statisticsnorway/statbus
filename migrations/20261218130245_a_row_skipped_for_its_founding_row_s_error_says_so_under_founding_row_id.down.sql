@@ -1233,4 +1233,10 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $procedure$;
 
+COMMENT ON PROCEDURE admin.import_job_process(integer, jsonb) IS NULL;
+
+COMMENT ON FUNCTION admin.import_job_assign_batch_seq(text, integer, boolean, import_data_state, boolean) IS NULL;
+COMMENT ON PROCEDURE import.propagate_fatal_error_to_entity_batch(integer, text, integer, text[], text) IS NULL;
+COMMENT ON PROCEDURE import.propagate_fatal_error_to_entity_holistic(integer, text, text, text[], text) IS NULL;
+
 END;

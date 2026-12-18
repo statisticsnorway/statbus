@@ -159,8 +159,10 @@ BEGIN
                 job.id, v_current_batch, error_message, error_context;
 
             -- Stored once, on the job (import_job.error.processing_failed): the step, the batch and its
-            -- rows, what the batches before it imported, and what the database said. The rows get no copy;
-            -- rolled back, the batch's rows are 'processing' again with their own errors and warnings.
+            -- rows, what the batches before it imported, and what the database said. The rows get no copy.
+            -- The rows of this batch and of the batches after it keep 'processing' and their batch_seq on
+            -- purpose: they are not reset to analysed, so the affected batch stays visible on the data page
+            -- (owner, gwn5mm).
             v_failure := CASE WHEN error_state = 'SB001' THEN error_detail::jsonb
                               ELSE jsonb_build_object('step', NULL, 'message', error_message, 'sqlstate', error_state,
                                                       'detail', NULLIF(error_detail, ''), 'context', error_context)
@@ -1404,6 +1406,12 @@ END;
 $procedure$;
 
 COMMENT ON COLUMN public.import_job.error IS
-'Why the job failed, as jsonb text keyed by what failed. A processing failure is {"processing_failed": {step, batch_seq, batch_count, first_row_id, last_row_id, imported_rows, message, sqlstate, detail, context}}: the step and batch it stopped in, the batch''s rows, the rows the batches before it imported (they stay imported), and what the database said. It is stored here only; the rows of the batch get no copy and the data page marks them from it (gwn5mm).';
+'Why the job failed, as jsonb text keyed by what failed. This is the one place a processing failure is stored, and the rows carry no copy of it. A processing failure is {"processing_failed": {step, batch_seq, batch_count, first_row_id, last_row_id, imported_rows, message, sqlstate, detail, context}}: the step and batch it stopped in, the batch''s rows, the rows the batches before it imported (they stay imported), and what the database said. It is stored here only; the rows of the batch get no copy and the data page marks them from it (gwn5mm).';
+
+
+COMMENT ON PROCEDURE admin.import_job_process_batch(import_job, integer) IS
+'Runs one processing batch through every step the job runs. Each batch commits on its own, for speed: a failing step raises (SQLSTATE SB001, the failure as jsonb in DETAIL), admin.import_job_processing_phase undoes only this batch, and the batches before it stay imported. A processing failure is a StatBus fault, so analysis must find every row error before processing starts (gwn5mm).';
+COMMENT ON FUNCTION admin.import_job_processing_phase(import_job) IS
+'Processes the next batch, then the holistic steps. Batches commit one by one, for speed: when a batch fails, only that batch is undone, the batches before it stay imported (a partial import, by design), and the failure is stored once as import_job.error.processing_failed. Because processing does not stop to judge rows, analysis must find every error first. The rows of the failing batch and later batches keep ''processing'' and their batch_seq on purpose: they are not reset to analysed, so the affected batch stays visible (gwn5mm).';
 
 END;

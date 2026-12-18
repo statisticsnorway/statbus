@@ -1243,4 +1243,16 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $procedure$;
 
+-- Why a job waits while another is in review: stated at the procedure (gwn5mm).
+COMMENT ON PROCEDURE admin.import_job_process(integer, jsonb) IS
+'Advances an import job one step. While another job is waiting_for_review, every other job that is not itself in review, approved or rejected waits here, by design: jobs can depend on each other (a later file may update the units an earlier one adds), and nothing analyses the dependencies between jobs, so a job runs only once the review before it is resolved by approving or rejecting it.';
+
+
+COMMENT ON FUNCTION admin.import_job_assign_batch_seq(text, integer, boolean, import_data_state, boolean) IS
+'Numbers the rows into batches and sets their state. For processing, every ''use'' row gets ''processing'' and its batch_seq up front. If processing fails, the rows of the failing batch and of the batches after it keep ''processing'' and their batch_seq on purpose: they are not reset to analysed, so the affected batch stays visible (gwn5mm).';
+COMMENT ON PROCEDURE import.propagate_fatal_error_to_entity_batch(integer, text, integer, text[], text) IS
+'A dependent row carries its founding row''s error, as it carries its warning (admin.import_job_process), keyed by founding_row_id with the text ''Error propagated from row N''. So approving OK rows never processes a row without its founding row (gwn5mm).';
+COMMENT ON PROCEDURE import.propagate_fatal_error_to_entity_holistic(integer, text, text, text[], text) IS
+'A dependent row carries its founding row''s error, as it carries its warning (admin.import_job_process), keyed by founding_row_id with the text ''Error propagated from row N''. So approving OK rows never processes a row without its founding row (gwn5mm).';
+
 END;

@@ -1370,4 +1370,7 @@ BEGIN
 END;
 $procedure$;
 
+COMMENT ON PROCEDURE admin.import_job_process_batch(import_job, integer) IS NULL;
+COMMENT ON FUNCTION admin.import_job_processing_phase(import_job) IS NULL;
+
 END;

@@ -55,8 +55,10 @@ BEGIN
                 job.id, v_current_batch, error_message, error_context;
 
             -- Stored once, on the job (import_job.error.processing_failed): the step, the batch and its
-            -- rows, what the batches before it imported, and what the database said. The rows get no copy;
-            -- rolled back, the batch's rows are 'processing' again with their own errors and warnings.
+            -- rows, what the batches before it imported, and what the database said. The rows get no copy.
+            -- The rows of this batch and of the batches after it keep 'processing' and their batch_seq on
+            -- purpose: they are not reset to analysed, so the affected batch stays visible on the data page
+            -- (owner, gwn5mm).
             v_failure := CASE WHEN error_state = 'SB001' THEN error_detail::jsonb
                               ELSE jsonb_build_object('step', NULL, 'message', error_message, 'sqlstate', error_state,
                                                       'detail', NULLIF(error_detail, ''), 'context', error_context)
