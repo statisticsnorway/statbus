@@ -44,6 +44,7 @@ snail 2026-12-04 (0wf7wx, branch feat/k8s-prototype, unpushed 1d10de3f6): sb's u
 check 1: 1b1d98070 TestBundleJournalctlSelectsUserTemplateUnits (journalctl shim): red before ('ARGS -u statbus-upgrader -u statbus-upgrade -n 200 --no-pager'), green after ('--user -u statbus-upgrader@* -u statbus-upgrade@*')
 check 2: Guest manual-apbundle (A=470670e3 held at ROLLBACK_SCHEMA_FLOOR_FAILED by f09c0b7a): ./sb support gather journal section read '-- No entries --' (statbus_b tmp/ap7ydw-red-guest.txt). Per-commit sb from ghcr statbus-sb:1b1d9807 (worktree at 1b1d9807, same user journal): section shows statbus-upgrader-statbus[1813] lines (tmp/ap7ydw-green-guest.txt)
 landed 1b1d980 on master 2026-12-17: bundle: read the upgrader's user template units' journal (ap7ydw)
+Pod part done by snail on feat/k8s-prototype 7ba3a9f20: the journal is one section, the last in ServiceSections (upgrade.UpgraderJournalTitle). dockerRuntime reads journalctl; GitRuntime reads the supervisor journal (supervisor.JournalPath), redacted with upgrade.RedactInlineSecrets. Tests red first (tmp/journal-section-red.log), go test green. Box proof comes with the next happy-upgrade gate. Lands on master with the k8s merge.
 ## History
 - 2026-12-17T20:31 todo -> doing/active (take)
 - 2026-12-17T20:38 doing/active -> doing/review (review: piglet ticked the last own check)
