@@ -13,11 +13,11 @@ export interface ProcessedJob {
 
 /**
  * The jobs list's Processed text: the rows a job can import (those without an error), and while
- * it processes, how many of them are in.
+ * it processes, how many of them are in. A failed job counts the rows it did import: 0 when it
+ * failed before processing, the earlier batches' rows when processing failed (tvmtk4).
  */
 export function processedText(job: ProcessedJob): string {
-  // A failed job imports nothing: no row of it counts as processed (tvmtk4).
-  if (job.state === "failed") return "Nothing imported";
+  if (job.state === "failed") return formatNumber(job.imported_rows);
   const processableRows = (job.total_rows ?? 0) - (job.error_count ?? 0);
   const isProcessingComplete = job.state === "finished" || job.import_completed_pct === 100;
   return isProcessingComplete
@@ -50,4 +50,19 @@ export function rowCounts(job: RowCountJob): { ok: number; notImported: number; 
   const warn = job.warning_count ?? 0;
   const clean = Math.max(0, (job.total_rows ?? 0) - err - warn);
   return job.state === "failed" ? { ok: 0, notImported: clean, warn, err } : { ok: clean, notImported: 0, warn, err };
+}
+
+/**
+ * The jobs list's Processed bar: shown once a job processes, and for a failed job, whose bar is
+ * red and fills with the share of its rows imported before it failed (tvmtk4).
+ */
+export function processedBar(job: ProcessedJob): { value: number; failed: boolean } | null {
+  if (job.state === "failed") {
+    const total = job.total_rows ?? 0;
+    return { value: total > 0 ? ((job.imported_rows ?? 0) / total) * 100 : 0, failed: true };
+  }
+  if ((job.state === "processing_data" || job.state === "finished") && job.import_completed_pct != null) {
+    return { value: job.import_completed_pct, failed: false };
+  }
+  return null;
 }
