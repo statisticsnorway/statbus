@@ -70,3 +70,5 @@ shipped in v2026.12.0 (7418512)
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
 - 2026-12-18T18:56 request 1 by jhf
+- 2026-12-18T18:56 request 1 not delivered to worker-skvfnn: no jcode session named worker-skvfnn on this machine
+- 2026-12-18T18:56 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
