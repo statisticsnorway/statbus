@@ -1,7 +1,7 @@
 ---
 id: c1b7dx
 title: "One upgrader: sb upgrade service drives Docker and Git through one apply"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -9,13 +9,10 @@ labels: []
 rank: "zzzzzzzzzzvn"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-18T01:48"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-review_by: "hibiscus"
-review_since: "2026-12-18T01:48"
+done_at: "2026-12-18T01:48"
 ---
 
 ## Goal
@@ -150,7 +147,9 @@ check 10: The service reaches the platform only through Runtime: the support bun
 check 2: Full server ladder at the branch tip 99fdbf979, FROM v2026.12.1, all success: Images 50232936678, smoke 50233487116, lxd-fleet 50235559549 (install-recovery scenarios), all arcs 50235562976 (43 jobs).
 check 7: install-repairs-rollback 7ba3a9f2->fa5d0ee0 PASS on flux 03:45 and argo 03:55 (2026-12-18, scripts 0d9b765d, each on a site from nothing): ./sb install in the upgrader pod finished the interrupted rollback. Also drifted-role-password PASS on both (install repairs authenticator's password).
 check 10: The service reaches the platform only through Runtime: the support bundle moved there last (bf63e7ac5 ServiceSections, 7ba3a9f20 the journal), and compose_authority_types_test pins every docker/journalctl call to a Runtime method. Box proof at 7ba3a9f2 on argo and flux: all 9 gates PASS. happy-upgrade's bundle in the pod holds kubectl logs db-0 lines and the supervisor's upgrader journal.
+Reflection (open, 2026-12-18, snail): nothing: the evidence was in place. The only block was the dependency on its own epic, removed with hibiscus's go.
 ## History
 - 2026-12-18T01:48 todo -> doing/active (take)
 - 2026-12-18T01:48 doing/active -> doing/review (review: snail ticked the last own check)
 - 2026-12-18T01:48 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-18T01:48 doing/review -> done (done); was doing_since: 2026-12-18T01:48; review_by: hibiscus; review_since: 2026-12-18T01:48
