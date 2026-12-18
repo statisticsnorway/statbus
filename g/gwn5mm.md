@@ -44,6 +44,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] A failed job leaves no partial data, or the ticket records that it does and why that is fine
 - [x] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
 - [ ] Errors propagate like warnings: a row whose founding row has an error carries 'Error propagated from row N', keyed by founding_row_id, as the warning does; SQL test red then green
+- [ ] A processing failure is stored once, on the job: a plain message naming the step and the batch's rows, that nothing was imported and that it is a StatBus fault to report, with the technical text kept behind it for copying. The batch's rows get no copy of it and keep their analysed state; the data page marks that batch's rows from the job. SQL test and e2e red then green
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
