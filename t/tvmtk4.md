@@ -45,6 +45,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [x] A date failure message says in one short sentence why the whole job is refused: when any date can't be read for certain, nothing is imported, so no wrong date is stored; SQL test red then green
 - [ ] A date failure lets analysis finish: the date check marks each bad cell as a row error, every analysis step still runs, and only then the job ends as failed (never reaching review or processing). The Analysis column shows the full result (N ok, M err), so a person sees every problem in one round; SQL test red then green
 - [ ] Processed uses the regular display for a failed job: the bar and count of imported rows (0 when nothing was imported, the earlier batches' rows after a processing failure), not a special 'Nothing imported' text; test red then green
+- [ ] The date failure message leads with the issue, then the consequence, then the two remedies: '2 dates in birth_date are not in the form YYYY-MM-DD, for example row 1: 01.02.1999. When one date is in another form, the others may be read wrong too, so nothing was imported. Write the dates in your file as YYYY-MM-DD, or choose your file's date format under Advanced on the upload page, and import again.' A day that does not exist: '1 date in birth_date is not a real day: row 1 has 2010-02-31. Nothing was imported. Correct it in your file and import again.' SQL test red then green
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show README.md):
