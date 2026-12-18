@@ -11,6 +11,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/install"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
@@ -120,7 +121,7 @@ func runInlineUpgradeScheduled(projDir string, detail *install.Detail) error {
 func runInlineUpgradeScheduledWithLock(projDir string, detail *install.Detail, adopted *upgrade.FlagLock) error {
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
-	if onKubernetes() {
+	if platform.IsKubernetes() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			return fmt.Errorf("crash recovery: %w", err)
 		}
@@ -214,7 +215,7 @@ func runInlineRestoreReattemptWithLock(projDir string, detail *install.Detail, a
 	}
 
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
-	if onKubernetes() {
+	if platform.IsKubernetes() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			return fmt.Errorf("crash recovery: %w", err)
 		}
@@ -334,7 +335,7 @@ func runCrashRecovery(projDir string, restartIfRecovered *func()) error {
 func runCrashRecoveryWithLock(projDir string, restartIfRecovered *func(), adopted *upgrade.FlagLock) error {
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
-	if onKubernetes() {
+	if platform.IsKubernetes() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			return fmt.Errorf("crash recovery: %w", err)
 		}

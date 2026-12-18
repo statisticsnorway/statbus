@@ -64,7 +64,10 @@ var rootCmd = &cobra.Command{
 	// fail (exit 69); read-only commands warn-and-proceed. Silent no-op
 	// when the build commit is unknown, when projDir isn't a git
 	// checkout, or when git is unavailable — see freshness.IsStale.
-	PersistentPreRun: stalenessGuard,
+	PersistentPreRun: func(c *cobra.Command, args []string) {
+		forcePlatform(c)
+		stalenessGuard(c, args)
+	},
 }
 
 // exitBinaryUnusable (69 = EX_UNAVAILABLE, sysexits.h; declared with the other

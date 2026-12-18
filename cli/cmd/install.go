@@ -317,22 +317,36 @@ install NEVER changes which version is on disk. To change the version:
 
   curl -fsSL https://statbus.org/install.sh | bash`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		if onKubernetes() {
-			// installCmd silences Cobra's error print (runInstall reports
-			// its own), so the pod's install prints its error here.
-			err := runK8sInstall()
+		// installCmd silences Cobra's error print (runInstall reports its
+		// own), so the platform's choice and the Kubernetes install print
+		// their errors here.
+		k8sHere, err := kubernetesHere()
+		if err != nil {
+			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "Error: %v\n", err)
+			return err
+		}
+		if k8sHere {
+			err := installK8sPath()
 			if err != nil {
 				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "Error: %v\n", err)
 			}
 			return err
 		}
-		err := runInstall()
+		err = installServerPath()
 		if err != nil {
 			reportInstallFailure(cmd.ErrOrStderr(), err)
 		}
 		return err
 	},
 }
+
+// installServerPath and installK8sPath are sb install's two platform paths
+// (installCmd picks one through internal/platform); variables so a test can
+// observe which one a flag chose.
+var (
+	installServerPath = runInstall
+	installK8sPath    = runK8sInstall
+)
 
 // reportInstallFailure is the operator boundary for runInstall's error. The
 // raw error goes to the installation diagnostics file (crash-recovery errors

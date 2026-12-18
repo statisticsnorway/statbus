@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 )
 
 // A failed lifecycle action carries the unit's journal tail, read through
@@ -17,7 +19,7 @@ func TestServiceFailureWithJournal(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("STATBUS_PLATFORM", "")
+	onPlatform(t, platform.Server, false)
 	cause := errors.New("start timed out")
 	err := serviceFailureWithJournal("enable service", "statbus-upgrader@statbus.service", cause)
 	if !errors.Is(err, cause) || !strings.Contains(err.Error(), "--user -u statbus-upgrader@statbus.service -n 40 --no-pager") || !strings.Contains(err.Error(), "service root cause") {

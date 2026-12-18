@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/unitfloor"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -13,7 +14,7 @@ import (
 // own: the operator who runs ./sb install in the pod reads why it failed
 // (box walk 2026-12-05: it exited 1 with no word).
 func TestK8sInstallPrintsItsError(t *testing.T) {
-	t.Setenv("STATBUS_PLATFORM", platformKubernetes)
+	onPlatform(t, platform.Kubernetes, true)
 	orig := installExecutable
 	installExecutable = func() (string, error) { return "", errors.New("no binary") }
 	t.Cleanup(func() { installExecutable = orig })
