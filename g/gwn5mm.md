@@ -10,12 +10,15 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "review"
+stage: "asked"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "rabbit"
-review_since: "2026-12-17T18:33"
+asked_what: "Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved)."
+asked_for: "jhf"
+asked_since: "2026-12-18T07:38"
+asked_by: "hibiscus"
+asked_show: "shots/README.md"
 ---
 
 ## Goal
@@ -37,6 +40,10 @@ Evidence in statbus_test tmp/rc-imports/ (read-only from niue): dev-job24..28-up
 - [x] The cause is named, with a SQL test red before and green after the fix
 - [x] A failed job leaves no partial data, or the ticket records that it does and why that is fine
 - [x] The file, dates made one format, imports on master with row errors only: duplicate tax_ident, non-domestic region
+
+## Questions
+- 2026-12-18T07:38 question 1 by hibiscus to jhf (show shots/README.md):
+  Approve to merge? 'Approve OK rows' now also holds back a unit's later rows when its first row has a warning; a failing batch undoes all it wrote; the database refuses a location with no unit; a one-time cleanup removes the 22 enterprises and 2 locations left behind on dev and demo. Tested on your co-worker's dev file: 66 imported, 3 held back (dev job 28 got 69 with warnings approved).
 
 ## Notes
 
@@ -62,3 +69,4 @@ file:shots/README.md (1919 bytes, sha256:4e902a07) Review set: 01-04, 06 screens
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
 - 2026-12-17T18:33 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
 - 2026-12-17T20:58 handed to hibiscus: bonehound's session went silent (last seen 2026-12-08 17:40)
+- 2026-12-18T07:38 doing/review -> doing/asked (ask); was review_by: rabbit; review_since: 2026-12-17T18:33
