@@ -41,5 +41,6 @@ Owner decision 2026-12-17: only official releases carry the frame, and we releas
 Check 1's 'newer frame version' now means a different digest (owner decision 13:05, see Details).
 
 
+411ab0070 pushed: upgraderDigest in chart/values, seal writes it, Runtime SettleUpgrader as the upgrade's last finishing step (normal and flagless-recovery completion), reproducible frame build in images.yaml (SOURCE_DATE_EPOCH=0, rewrite-timestamp, no provenance, no-cache), Dockerfile drops apt logs/ldconfig cache, empties shadow lastchg, -buildid=; version-tag job, STATBUS_UPGRADER_VERSION, upgrader.version removed; release check + manifest include statbus-upgrader. Local: two no-cache builds equal digest; unlinked imported-package change keeps digest. Unit test red/green, selftest 23/23 with frame-same/stale/restart (red with old run.sh). Next: CI, fixtures (new 'frame' fixture), gates on argo+flux.
 ## History
 - 2026-12-18T01:50 todo -> doing/active (take)
