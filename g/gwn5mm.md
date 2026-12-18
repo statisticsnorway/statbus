@@ -165,3 +165,4 @@ check 10: 4b131855c on feat/gwn5mm-hold-dependents (cactus): COMMENT ON admin.im
 - 2026-12-18T10:23 resolved request 4 by hibiscus
 - 2026-12-18T10:27 request 5 by jhf
 - 2026-12-18T10:27 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T10:27 request 5 acknowledged by hibiscus
