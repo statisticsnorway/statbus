@@ -1,7 +1,7 @@
 ---
 id: eqhs2j
 title: "k8s: first start's db switch times out on a slow first boot"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,11 +10,10 @@ rank: "zzzzzzzzzzz7"
 created: 2026-12-05
 updated: 2026-12-05
 parent: "3rpv14"
-doing_since: "2026-12-17T19:43"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+done_at: "2026-12-18T04:12"
 ---
 
 ## Goal
@@ -43,6 +42,7 @@ check 2: 2026-12-05 17:14-17:31 on the boxes: 1 site from nothing on argo and 1 
 check 1: 7b1f2732a: Desired.HealthyWithin; Kubernetes's start waits Timeout+HealthyWithin, the server's up -d plus health wait. The pod's install calls EnsureDBUpWithin(servicesDBHealthyBudget=2m), the server install's fresh-db budget, so a db-0 not ready past the 2 min start Timeout still installs (4 min total). TestGitRuntimeStartWaitsHealthyWithinForASlowBoot (scaled: db held not ready 1 s, Timeout 300 ms, HealthyWithin 3 s): red without the sum with the box's own text 'switch db on at aaaa1111: not applied within 300ms (last: db: 0/1 ready)' (tmp/eqhs2j-red.log), green with it; TestStartAndPullCallersKeepTheirErrors pins EnsureDBUp 60 s and the install's 2 min. go test ./... green.
 Jørgen H. Fjeld set review_by hibiscus here at 2026-12-18T02:38:51-05:00 (commit c2370e1c32b2 "hug task review eqhs2j"); the board had (nothing); kept (nothing)
 Jørgen H. Fjeld set review_since 2026-12-18T02:38 here at 2026-12-18T02:38:51-05:00 (commit c2370e1c32b2 "hug task review eqhs2j"); the board had (nothing); kept (nothing)
+Reflection (open, 2026-12-18, snail): The hug rule that requests reach the coordinator's live session left a gap: rabbit's review request went undelivered, and so did hibiscus's answer, for 15 hours, because rabbit's session was closed and my live session sits in another checkout. Nothing told me to check hug task show for undelivered answers after a session change. hibiscus's DM is what surfaced it.
 ## History
 - 2026-12-17T19:43 todo -> doing/active (take)
 - 2026-12-17T19:43 doing/active -> doing/review (review: snail ticked the last own check)
@@ -53,3 +53,4 @@ Jørgen H. Fjeld set review_since 2026-12-18T02:38 here at 2026-12-18T02:38:51-0
 - 2026-12-18T02:34 answer 1 not delivered to snail: snail's jcode session session_snail_1793046945395_62cadaf04c13733c is closed; snail's session session_snail_1796121180416_df38626c810eae9b in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-18T04:12 snail read the answer: hug task set eqhs2j
 - 2026-12-18T04:12 outcome 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-18T04:12 doing/active -> done (done); was doing_since: 2026-12-17T19:43
