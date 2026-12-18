@@ -65,7 +65,7 @@ export function processingFailureMessage(
         ? ` ${rowRange(1, f.first_row_id - 1).replace(/^r/, "R")} were imported; ${notImported} were not.`
         : " Nothing was imported.";
   }
-  return `${stopped}${outcome} This is a fault in StatBus, not in your file: please report it with this job.`;
+  return `${stopped}${outcome} This is a fault in StatBus, not in your file: please report it with the details below.`;
 }
 
 /** The message of a processing failure, with its details behind a toggle and a copy button. */

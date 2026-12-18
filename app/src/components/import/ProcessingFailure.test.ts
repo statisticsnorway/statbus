@@ -32,7 +32,7 @@ describe("processing failure", () => {
     expect(processingFailureMessage(failure, 3000)).toBe(
       "Processing stopped in batch 2 of 3 (rows 1001-2000), at the contact step. " +
         "Rows 1-1000 were imported; rows 1001-3000 were not. " +
-        "This is a fault in StatBus, not in your file: please report it with this job."
+        "This is a fault in StatBus, not in your file: please report it with the details below."
     );
   });
 
@@ -44,7 +44,7 @@ describe("processing failure", () => {
       )
     ).toBe(
       "Processing stopped in batch 1 of 3 (rows 1-68), at the contact step. Nothing was imported. " +
-        "This is a fault in StatBus, not in your file: please report it with this job."
+        "This is a fault in StatBus, not in your file: please report it with the details below."
     );
   });
 });
