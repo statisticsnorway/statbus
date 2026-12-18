@@ -12,11 +12,7 @@ updated: 2026-12-17
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-stage: "design"
-design_question: "The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?"
-design_for: "jhf"
-design_since: "2026-12-18T07:39"
-design_asked_by: "hibiscus"
+stage: "ready"
 ---
 
 ## Goal
@@ -45,6 +41,8 @@ Logs: statbus_c tmp/k8s-gate/walk-1qdkwf-flux.pod.log.
 ## Questions
 - 2026-12-18T07:39 question 1 by hibiscus to jhf:
   The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?
+  answered 2026-12-18T08:07 by hibiscus:
+    From jhf's request 1 (2026-12-18): 'So this is sensible.' Strict stays. Norway check: not possible from here (ssh key refused); never seen on dev or demo. Recorded by hibiscus.
 
 ## Requests
 - 2026-12-18T08:06 request 1 by jhf:
@@ -89,3 +87,6 @@ Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (6681
 - 2026-12-18T08:06 request 1 acknowledged by hibiscus
 - 2026-12-18T08:07 request 1 in progress by hibiscus: hug task note k7ajs4 "Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (66814f83a fix, 4e21f1cce, a809c0aa3 + unit …"
 - 2026-12-18T08:07 resolved request 1 by hibiscus
+- 2026-12-18T08:07 answered design, by hibiscus, for hibiscus (todo/design -> todo/ready):
+  > The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?
+  From jhf's request 1 (2026-12-18): 'So this is sensible.' Strict stays. Norway check: not possible from here (ssh key refused); never seen on dev or demo. Recorded by hibiscus.
