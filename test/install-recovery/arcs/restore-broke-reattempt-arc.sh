@@ -540,15 +540,15 @@ echo "── 6th dispatch: ./sb install (no inject) → crash recovery starts th
 ABORT_RC=0
 VM_EXEC bash -c "cd ~/statbus && STATBUS_MIN_DISK_GB=5 ./sb install --non-interactive --trust-github-user jhf" || ABORT_RC=$?
 echo "[OBSERVE] 6th dispatch (abort) exit: $ABORT_RC"
-# STATBUS-354 changed the git-corrupt abort from the old catastrophic os.Exit(1)
-# to the degraded "ROLLBACK INCOMPLETE" terminal (restoreAndFinalize records
-# state='failed' + ROLLBACK INCOMPLETE and returns, then rollback() exits 75 =
-# EX_TEMPFAIL). The safety property the arc proves is unchanged: state stays
-# 'failed' (never rolled_back), backup_path retained, recovery_attempts=1, and
-# the re-attempt refuses before destructive work. NOTE for the architect: exit
-# 75 is documented as "clean rollback / retry later", which is arguably wrong
-# for a degraded box; if that contract is tightened later, revert this line.
-[ "$ABORT_RC" = "75" ] || { echo "✗ the ABORT dispatch exited $ABORT_RC, expected 75 (STATBUS-354 degraded ROLLBACK INCOMPLETE, EX_TEMPFAIL)" >&2; exit 1; }
+# The git-corrupt abort is the degraded "ROLLBACK INCOMPLETE" terminal
+# (STATBUS-354): restoreAndFinalize records state='failed' and the box stays
+# held closed. A one-shot caller such as this ./sb install exits 1 on a
+# degraded rollback and 75 only on a completed one (exitAfterRollback,
+# 443d21453, 2psas6/8bcy70; pzrav8), so install reports the held site as a
+# failure. The safety property is unchanged: state stays 'failed' (never
+# rolled_back), backup_path retained, recovery_attempts=1, and the re-attempt
+# refuses before destructive work.
+[ "$ABORT_RC" = "1" ] || { echo "✗ the ABORT dispatch exited $ABORT_RC, expected 1 (one-shot degraded rollback, exitAfterRollback)" >&2; exit 1; }
 
 FINAL_STATE_B=$(row_state_for "$B_FULL")
 FINAL_ERROR_B=$(row_error_for "$B_FULL")
