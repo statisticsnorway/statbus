@@ -1,7 +1,7 @@
 ---
 id: k7ajs4
 title: "Rollback runs a migration of the target on the restored source database"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -12,8 +12,7 @@ updated: 2026-12-17
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-stage: "active"
-doing_since: "2026-12-18T08:08"
+done_at: "2026-12-18T08:08"
 ---
 
 ## Goal
@@ -92,3 +91,4 @@ Owner 2026-12-18 (request 1): strict is sensible. Status: merged to master (6681
   > The rollback now requires the restored migration list to equal the source version's exactly. A server whose list still records a migration later deleted from the code would hold on rollback, naming that version. Dev and demo are clean (536 each, all in the code). Keep it strict? And shall I check Norway's list read only?
   From jhf's request 1 (2026-12-18): 'So this is sensible.' Strict stays. Norway check: not possible from here (ssh key refused); never seen on dev or demo. Recorded by hibiscus.
 - 2026-12-18T08:08 todo/ready -> doing/active (take)
+- 2026-12-18T08:08 doing/active -> done (done); was doing_since: 2026-12-18T08:08
