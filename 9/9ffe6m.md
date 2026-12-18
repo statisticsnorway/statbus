@@ -11,12 +11,10 @@ created: 2026-12-05
 updated: 2026-12-05
 parent: "3rpv14"
 doing_since: "2026-12-18T01:46"
-stage: "review"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-review_by: "hibiscus"
-review_since: "2026-12-18T01:46"
 ---
 
 ## Goal
@@ -52,3 +50,6 @@ check 3: TestGitRuntimeRecreateWritesTheCheckoutsSettings green, and go test ./.
 - 2026-12-18T01:46 todo -> doing/active (take)
 - 2026-12-18T01:46 doing/active -> doing/review (review: snail ticked the last own check)
 - 2026-12-18T01:46 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-18T01:47 answered review, by hibiscus, for snail (doing/review -> doing/active):
+  > review by hibiscus
+  looks right: red on the flux box before, green gates on argo and flux, Go test red then green (hibiscus)
