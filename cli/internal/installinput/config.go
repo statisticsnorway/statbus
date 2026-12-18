@@ -149,8 +149,9 @@ func suggestedSiteDomain(fqdn string) string {
 
 // Ask runs the deployment questions. Every question explains itself and
 // offers a default where a useful one exists (STATBUS-400). A standalone or
-// private installation serves a country, so it asks for the country name and
-// country code (STATBUS-466); development may invent both.
+// private installation serves a country, so it asks the country once, by code,
+// three-letter code or name, and stores the table's name and two-letter code
+// (STATBUS-466, 3y64xw); development may invent both.
 //
 // previous optionally carries the answers from a review the operator rejected,
 // so pressing Enter keeps them and only the wrong answer is retyped.
@@ -160,7 +161,7 @@ func Ask(prompt func(label, fallback string) string, previous ...map[string]stri
 		kept = previous[0]
 	}
 	var b strings.Builder
-	var mode, domain, name string
+	var mode, domain, name, countryCode string
 	for _, f := range fields {
 		if f.installationOnly || f.optional {
 			continue
@@ -188,14 +189,15 @@ func Ask(prompt func(label, fallback string) string, previous ...map[string]stri
 			if mode == "development" {
 				name = prompt("  A name people will recognize in the web interface. A development installation may invent one.\n  "+DevelopmentNamePrompt, keptOr(kept, f.key, "StatBus"))
 			} else {
-				name = askCountryName(prompt, domain, kept[f.key])
+				// One question gives both name and code (3y64xw).
+				name, countryCode = askCountry(prompt, domain, kept[f.key], kept["DEPLOYMENT_SLOT_CODE"])
 			}
 			answer = name
 		case "DEPLOYMENT_SLOT_CODE":
 			if mode == "development" {
 				answer = askDevelopmentCode(prompt, domain, kept[f.key])
 			} else {
-				answer = askCountryCode(prompt, name, domain, kept[f.key])
+				answer = countryCode
 			}
 		}
 		fmt.Fprintf(&b, "%s=%s\n", f.key, answer)
@@ -220,64 +222,6 @@ func askMode(prompt func(label, fallback string) string, f field, fallback strin
 			return answer
 		}
 		label = "  Please answer development, standalone or private. Press Enter for " + fallback + ".\n  " + f.prompt
-	}
-	return answer
-}
-
-func askCountryName(prompt func(label, fallback string) string, domain, previous string) string {
-	suggestion, reason := SuggestCountry(domain)
-	intro := "  Which country does this installation serve? Its name is shown in the web interface, for example Norway."
-	if previous != "" {
-		suggestion = previous
-		intro += "\n  Press Enter to keep the earlier answer."
-	} else if suggestion != "" {
-		intro += "\n  Suggested " + reason + "; press Enter to accept it."
-	}
-	label := intro + "\n  " + CountryNamePrompt
-	answer := ""
-	for attempt := 0; attempt < askAttempts && answer == ""; attempt++ {
-		answer = strings.TrimSpace(prompt(label, suggestion))
-		label = "  Please type the country name people will see, for example Norway.\n  " + CountryNamePrompt
-	}
-	return answer
-}
-
-func askCountryCode(prompt func(label, fallback string) string, countryName, domain, previous string) string {
-	suggestion := SuggestCountryCode(countryName, domain)
-	label := "  The country's code: two or three lowercase letters, used in container names and the subdomain, for example no for Norway."
-	if previous != "" {
-		suggestion = previous
-		label += "\n  Press Enter to keep the earlier answer."
-	} else if suggestion != "" {
-		label += "\n  Suggested from " + countryName + "; press Enter to accept it."
-	}
-	label += "\n  " + CountryCodePrompt
-	answer := ""
-	for attempt := 0; attempt < askAttempts; attempt++ {
-		answer = strings.ToLower(strings.TrimSpace(prompt(label, suggestion)))
-		switch {
-		case answer == "":
-			label = "  Please type the country code, for example no.\n  " + CountryCodePrompt
-			continue
-		case !slotCode.MatchString(answer):
-			label = "  " + answer + " cannot be used: the code must be " + slotCodeShape + ", for example no.\n  " + CountryCodePrompt
-			continue
-		}
-		advice := CountryCodeAdvice(answer, countryName)
-		if advice == "" {
-			return answer
-		}
-		// Warn, never block: a deliberate test installation keeps its code
-		// by pressing Enter, and the reason is on screen, not hidden.
-		confirmed := strings.ToLower(strings.TrimSpace(prompt("  "+advice+"\n  For a deliberate test installation, press Enter to keep "+answer+". Otherwise type the country code.\n  "+CountryCodePrompt, answer)))
-		if confirmed == "" || confirmed == answer {
-			return answer
-		}
-		suggestion, answer = confirmed, confirmed
-		if slotCode.MatchString(confirmed) && CountryCodeAdvice(confirmed, countryName) == "" {
-			return confirmed
-		}
-		label = "  Check the code " + confirmed + ", or press Enter to keep it.\n  " + CountryCodePrompt
 	}
 	return answer
 }
@@ -430,6 +374,11 @@ func parse(content, trustFlag string) (Answers, error) {
 	}
 	if code, ok := values["DEPLOYMENT_SLOT_CODE"]; ok && !slotCode.MatchString(code) {
 		return Answers{}, fmt.Errorf("STATBUS_ENV_CONFIG: DEPLOYMENT_SLOT_CODE=%s must be %s (%s)", code, slotCodeShape, CountryCodePrompt)
+	}
+	if code, ok := values["DEPLOYMENT_SLOT_CODE"]; ok {
+		if refusal := CountryCodeRefusal(values["CADDY_DEPLOYMENT_MODE"], code); refusal != "" {
+			return Answers{}, fmt.Errorf("STATBUS_ENV_CONFIG: %s", refusal)
+		}
 	}
 	var b strings.Builder
 	for _, f := range fields {

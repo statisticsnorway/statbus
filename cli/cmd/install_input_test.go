@@ -12,10 +12,10 @@ import (
 // countryAnswer answers the standalone country questions (STATBUS-466).
 func countryAnswer(label string) (string, bool) {
 	switch {
-	case strings.HasSuffix(label, installinput.CountryNamePrompt):
+	case strings.HasSuffix(label, "\n  "+installinput.CountryPrompt):
 		return "Norway", true
-	case strings.HasSuffix(label, installinput.CountryCodePrompt):
-		return "no", true
+	case strings.HasSuffix(label, installinput.CountryConfirmPrompt):
+		return "", true
 	}
 	return "", false
 }

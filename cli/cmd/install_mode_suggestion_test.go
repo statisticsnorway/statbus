@@ -73,12 +73,12 @@ const modeQuestion = "Deployment mode (development/standalone/private)"
 
 func pressEnterOnMode() map[string]string {
 	return map[string]string{
-		modeQuestion:                       "",
-		"Domain name":                      "statbus.example.org",
-		installinput.DevelopmentNamePrompt: "Example",
-		installinput.DevelopmentCodePrompt: "ex",
-		installinput.CountryNamePrompt:     "Norway",
-		installinput.CountryCodePrompt:     "no",
+		modeQuestion:                        "",
+		"Domain name":                       "statbus.example.org",
+		installinput.DevelopmentNamePrompt:  "Example",
+		installinput.DevelopmentCodePrompt:  "ex",
+		"\n  " + installinput.CountryPrompt: "Norway",
+		installinput.CountryConfirmPrompt:   "",
 	}
 }
 

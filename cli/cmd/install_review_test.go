@@ -38,12 +38,12 @@ func TestInteractiveReviewCorrectsATypoBeforeWriting(t *testing.T) {
 	steps := []struct{ suffix, answer string }{
 		{modeQuestion, ""},
 		{"Domain name", "statbus.exmaple.org"},
-		{installinput.CountryNamePrompt, "Norway"},
-		{installinput.CountryCodePrompt, "no"},
+		{"\n  " + installinput.CountryPrompt, "Norway"},
+		{installinput.CountryConfirmPrompt, ""},
 		{modeQuestion, ""},
 		{"Domain name", "statbus.example.org"},
-		{installinput.CountryNamePrompt, ""},
-		{installinput.CountryCodePrompt, ""},
+		{"\n  " + installinput.CountryPrompt, ""},
+		{installinput.CountryConfirmPrompt, ""},
 	}
 	secondPass := map[string]string{}
 	index := 0
@@ -102,10 +102,10 @@ func TestInteractiveReviewCorrectsATypoBeforeWriting(t *testing.T) {
 		t.Fatalf("asked %d questions, want %d (the review must ask them all again)", index, len(steps))
 	}
 	for suffix, want := range map[string]string{
-		modeQuestion:                   "standalone",
-		"Domain name":                  "statbus.exmaple.org",
-		installinput.CountryNamePrompt: "Norway",
-		installinput.CountryCodePrompt: "no",
+		modeQuestion:                        "standalone",
+		"Domain name":                       "statbus.exmaple.org",
+		"\n  " + installinput.CountryPrompt: "no",
+		installinput.CountryConfirmPrompt:   "no",
 	} {
 		if got := secondPass[suffix]; got != want {
 			t.Errorf("second pass offered %q as the default for %q, want %q", got, suffix, want)

@@ -42,7 +42,7 @@ func (s *scripted) prompt(label, fallback string) string {
 		s.fallbacks = map[string][]string{}
 	}
 	for suffix, queue := range s.answers {
-		if strings.HasSuffix(label, "\n  "+suffix) || label == "  "+suffix {
+		if strings.HasSuffix(label, "\n  "+suffix) || label == "  "+suffix || strings.HasSuffix(label, ". "+suffix) {
 			s.fallbacks[suffix] = append(s.fallbacks[suffix], fallback)
 			if len(queue) == 0 {
 				return fallback
@@ -127,36 +127,36 @@ func TestStandaloneCountryAnswers(t *testing.T) {
 	noHostZone(t)
 	s := &scripted{answers: map[string][]string{
 		"Deployment mode (development/standalone/private)": {""},
-		"Domain name":     {"statbus.example.org"},
-		CountryNamePrompt: {"Ethiopia"},
-		CountryCodePrompt: {"et"},
+		"Domain name":        {"statbus.example.org"},
+		CountryPrompt:        {"Ethiopia"},
+		CountryConfirmPrompt: {""},
 	}}
 	content := Ask(s.prompt)
 	if get(t, content, "DEPLOYMENT_SLOT_NAME") != "Ethiopia" || get(t, content, "DEPLOYMENT_SLOT_CODE") != "et" {
 		t.Fatalf("answers not kept:\n%s", content)
 	}
-	if got := s.fallbacks[CountryCodePrompt][0]; got != "et" {
-		t.Errorf("code default after naming Ethiopia = %q, want et", got)
+	if got := s.fallbacks[CountryConfirmPrompt][0]; got != "et" {
+		t.Errorf("confirm default after naming Ethiopia = %q, want et", got)
 	}
 }
 
 // The manual test box's documented answer (ops/manual-box.sh guide): a box
 // that serves no real country uses United Nations, whose code un is in the
-// country list, so the code is suggested and kept without a warning.
+// country list.
 func TestUnitedNationsIsAnAcceptedInstallationCountry(t *testing.T) {
 	noHostZone(t)
 	s := &scripted{answers: map[string][]string{
 		"Deployment mode (development/standalone/private)": {""},
-		"Domain name":     {"statbus-manual.statbus-test.local"},
-		CountryNamePrompt: {"United Nations"},
-		CountryCodePrompt: {""},
+		"Domain name":        {"statbus-manual.statbus-test.local"},
+		CountryPrompt:        {"United Nations"},
+		CountryConfirmPrompt: {""},
 	}}
 	content := Ask(s.prompt)
 	if get(t, content, "DEPLOYMENT_SLOT_NAME") != "United Nations" || get(t, content, "DEPLOYMENT_SLOT_CODE") != "un" {
 		t.Fatalf("United Nations answers not kept:\n%s", content)
 	}
-	if advice := CountryCodeAdvice("un", "United Nations"); advice != "" {
-		t.Errorf("un for United Nations draws a warning: %s", advice)
+	if _, err := Validate(content); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -178,9 +178,9 @@ func TestStandalonePressEnterUsesRealSignals(t *testing.T) {
 			t.Cleanup(func() { HostTimeZone = old })
 			s := &scripted{answers: map[string][]string{
 				"Deployment mode (development/standalone/private)": {""},
-				"Domain name":     {tc.domain},
-				CountryNamePrompt: {""},
-				CountryCodePrompt: {""},
+				"Domain name":        {tc.domain},
+				CountryPrompt:        {""},
+				CountryConfirmPrompt: {""},
 			}}
 			content, err := Validate(Ask(s.prompt))
 			if err != nil {
@@ -203,19 +203,19 @@ func TestStandalonePressEnterUsesRealSignals(t *testing.T) {
 // the key; it never falls back to StatBus/local.
 func TestStandalonePressEnterWithoutSignalRequiresEntry(t *testing.T) {
 	noHostZone(t)
+	empty := make([]string, countryAttempts)
 	s := &scripted{answers: map[string][]string{
 		"Deployment mode (development/standalone/private)": {""},
-		"Domain name":     {"statbus.example.org"},
-		CountryNamePrompt: {"", "", ""},
-		CountryCodePrompt: {"", "", ""},
+		"Domain name": {"statbus.example.org"},
+		CountryPrompt: empty,
 	}}
 	content := Ask(s.prompt)
-	for _, f := range s.fallbacks[CountryNamePrompt] {
+	for _, f := range s.fallbacks[CountryPrompt] {
 		if f != "" {
-			t.Fatalf("name offered %q without a signal", f)
+			t.Fatalf("country offered %q without a signal", f)
 		}
 	}
-	if len(s.fallbacks[CountryNamePrompt]) != askAttempts || len(s.fallbacks[CountryCodePrompt]) != askAttempts {
+	if len(s.fallbacks[CountryPrompt]) != countryAttempts {
 		t.Fatalf("empty answers must be re-asked: %v", s.fallbacks)
 	}
 	if strings.Contains(content, "StatBus") || strings.Contains(content, "=local") {
@@ -224,7 +224,7 @@ func TestStandalonePressEnterWithoutSignalRequiresEntry(t *testing.T) {
 	if _, err := Validate(content); err == nil || !strings.Contains(err.Error(), "DEPLOYMENT_SLOT_NAME (Country name)") {
 		t.Fatalf("want refusal naming the country, got %v", err)
 	}
-	if !strings.Contains(strings.Join(s.labels, "\n"), "Please type the country name people will see, for example Norway.") {
+	if !strings.Contains(strings.Join(s.labels, "\n"), "Please type the country's code or name, for example no or Norway, or ? for the list.") {
 		t.Error("re-ask does not explain")
 	}
 }
@@ -234,9 +234,9 @@ func TestPrivateAsksForTheCountry(t *testing.T) {
 	noHostZone(t)
 	s := &scripted{answers: map[string][]string{
 		"Deployment mode (development/standalone/private)": {"private"},
-		"Domain name":     {"ma.statbus.org"},
-		CountryNamePrompt: {""},
-		CountryCodePrompt: {""},
+		"Domain name":        {"ma.statbus.org"},
+		CountryPrompt:        {""},
+		CountryConfirmPrompt: {""},
 	}}
 	content := Ask(s.prompt)
 	if get(t, content, "DEPLOYMENT_SLOT_NAME") != "Morocco" || get(t, content, "DEPLOYMENT_SLOT_CODE") != "ma" {
@@ -283,56 +283,13 @@ func TestDevelopmentInventsNameAndCode(t *testing.T) {
 	}
 }
 
-// A code that is not a country code warns but never blocks; Enter keeps it.
-func TestCountryCodeWarningHasExplainedEscapeHatch(t *testing.T) {
-	noHostZone(t)
-	s := &scripted{answers: map[string][]string{
-		"Deployment mode (development/standalone/private)": {""},
-		"Domain name":     {"no.statbus.org"},
-		CountryNamePrompt: {""},
-		CountryCodePrompt: {"test", ""},
-	}}
-	content := Ask(s.prompt)
-	if get(t, content, "DEPLOYMENT_SLOT_CODE") != "test" {
-		t.Fatalf("deliberate test code not kept:\n%s", content)
-	}
-	all := strings.Join(s.labels, "\n")
-	for _, want := range []string{`"test" is not a country code`, "For a deliberate test installation, press Enter to keep test."} {
-		if !strings.Contains(all, want) {
-			t.Errorf("missing %q:\n%s", want, all)
-		}
-	}
-	// Another country's code is called out; typing the right one fixes it.
-	s = &scripted{answers: map[string][]string{
-		"Deployment mode (development/standalone/private)": {""},
-		"Domain name":     {"no.statbus.org"},
-		CountryNamePrompt: {""},
-		CountryCodePrompt: {"se", "no"},
-	}}
-	content = Ask(s.prompt)
-	if get(t, content, "DEPLOYMENT_SLOT_CODE") != "no" || !strings.Contains(strings.Join(s.labels, "\n"), `"se" is the country code of Sweden, not Norway.`) {
-		t.Fatalf("got\n%s\n%s", content, strings.Join(s.labels, "\n"))
-	}
-	// A malformed code is refused and re-asked, never written.
-	s = &scripted{answers: map[string][]string{
-		"Deployment mode (development/standalone/private)": {""},
-		"Domain name":     {"no.statbus.org"},
-		CountryNamePrompt: {""},
-		CountryCodePrompt: {"No Way", ""},
-	}}
-	content = Ask(s.prompt)
-	if get(t, content, "DEPLOYMENT_SLOT_CODE") != "no" || !strings.Contains(strings.Join(s.labels, "\n"), "no way cannot be used: the code must be lowercase letters") {
-		t.Fatalf("got\n%s\n%s", content, strings.Join(s.labels, "\n"))
-	}
-}
-
 func TestModeQuestionReasksUnknownAnswers(t *testing.T) {
 	noHostZone(t)
 	s := &scripted{answers: map[string][]string{
 		"Deployment mode (development/standalone/private)": {"public", "Private"},
-		"Domain name":     {"jo.statbus.org"},
-		CountryNamePrompt: {""},
-		CountryCodePrompt: {""},
+		"Domain name":        {"jo.statbus.org"},
+		CountryPrompt:        {""},
+		CountryConfirmPrompt: {""},
 	}}
 	content := Ask(s.prompt)
 	if get(t, content, "CADDY_DEPLOYMENT_MODE") != "private" {
@@ -340,23 +297,20 @@ func TestModeQuestionReasksUnknownAnswers(t *testing.T) {
 	}
 }
 
+// Unattended answers: a known code whose country is not the named one is
+// noted; a code outside the table is refused (TestUnattendedRefusesCodeNotInTable).
 func TestUnattendedAnswerAdviceAndRefusals(t *testing.T) {
 	for _, tc := range []struct {
 		mode, name, code string
 		advises          bool
 	}{
 		{"standalone", "Norway", "no", false},
-		{"standalone", "Norway", "nor", false},
-		{"private", "Install Test", "test", true},
 		{"standalone", "Norway", "se", true},
 		{"development", "StatBus", "local", false},
 	} {
 		advice := AnswerAdvice(tc.mode, tc.name, tc.code)
 		if (advice != "") != tc.advises {
 			t.Errorf("%+v: advice %q", tc, advice)
-		}
-		if advice != "" && !strings.Contains(advice, "Continuing with") {
-			t.Errorf("advice must say the install continues: %q", advice)
 		}
 	}
 	base := "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=statbus.ssb.no\nDEPLOYMENT_SLOT_NAME=Norway\n"

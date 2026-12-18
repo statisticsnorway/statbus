@@ -127,7 +127,7 @@ func TestSavedSignerConsentSurvivesCompletedConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	answers := filepath.Join(t.TempDir(), "install-input.env")
-	content := "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=example.org\nDEPLOYMENT_SLOT_NAME=Install Test\nDEPLOYMENT_SLOT_CODE=test\nTRUST_GITHUB_USER=jhf\n"
+	content := "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=example.org\nDEPLOYMENT_SLOT_NAME=United Nations\nDEPLOYMENT_SLOT_CODE=un\nTRUST_GITHUB_USER=jhf\n"
 	if err := os.WriteFile(answers, []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestRunInstallImportsConsentAfterInstallFlagRecovery(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := withRunInstallDetectionHooks(t)
 			answers := filepath.Join(t.TempDir(), "install-input.env")
-			if err := os.WriteFile(answers, []byte("CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=example.org\nDEPLOYMENT_SLOT_NAME=Install Test\nDEPLOYMENT_SLOT_CODE=test\nTRUST_GITHUB_USER=jhf\n"), 0600); err != nil {
+			if err := os.WriteFile(answers, []byte("CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=example.org\nDEPLOYMENT_SLOT_NAME=United Nations\nDEPLOYMENT_SLOT_CODE=un\nTRUST_GITHUB_USER=jhf\n"), 0600); err != nil {
 				t.Fatal(err)
 			}
 			t.Setenv("STATBUS_ENV_CONFIG", answers)

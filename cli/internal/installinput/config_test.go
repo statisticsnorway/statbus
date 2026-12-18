@@ -12,10 +12,10 @@ import (
 // countryAnswer answers the standalone country questions like an operator.
 func countryAnswer(label string) (string, bool) {
 	switch {
-	case strings.HasSuffix(label, CountryNamePrompt):
+	case strings.HasSuffix(label, "\n  "+CountryPrompt):
 		return "Norway", true
-	case strings.HasSuffix(label, CountryCodePrompt):
-		return "no", true
+	case strings.HasSuffix(label, CountryConfirmPrompt):
+		return "", true
 	}
 	return "", false
 }
@@ -27,6 +27,10 @@ func TestPromptsAndRequiredKeysAreSameSet(t *testing.T) {
 			if strings.HasSuffix(label, f.prompt) {
 				asked[f.prompt] = true
 			}
+		}
+		// The one country question answers both the name and the code.
+		if strings.HasSuffix(label, "\n  "+CountryPrompt) {
+			asked[CountryNamePrompt], asked[CountryCodePrompt] = true, true
 		}
 		if strings.HasSuffix(label, "Domain name") {
 			return "example.org"
@@ -221,14 +225,14 @@ func TestSetupChoiceExplanationsAndDefaults(t *testing.T) {
 		case strings.HasSuffix(label, "Domain name"):
 			domainDefault = fallback
 			return "statbus.stat.fi"
-		case strings.HasSuffix(label, CountryNamePrompt):
+		case strings.HasSuffix(label, "\n  "+CountryPrompt):
 			nameDefault = fallback
-		case strings.HasSuffix(label, CountryCodePrompt):
+		case strings.HasSuffix(label, CountryConfirmPrompt):
 			codeDefault = fallback
 		}
 		return fallback
 	})
-	if modeDefault != "standalone" || domainDefault != "" || nameDefault != "Finland" || codeDefault != "fi" {
+	if modeDefault != "standalone" || domainDefault != "" || nameDefault != "fi" || codeDefault != "fi" {
 		t.Fatalf("defaults: mode %q domain %q name %q code %q", modeDefault, domainDefault, nameDefault, codeDefault)
 	}
 	if _, err := Validate(content); err != nil {
@@ -238,10 +242,9 @@ func TestSetupChoiceExplanationsAndDefaults(t *testing.T) {
 	for _, explained := range []string{
 		"development: testing on this computer only", "standalone: this computer serves the public website", "private: another web server forwards visitors",
 		"The web address people will use",
-		"Which country does this installation serve? Its name is shown in the web interface",
-		"Suggested from the domain statbus.stat.fi; press Enter to accept it.",
-		"used in container names and the subdomain",
-		"Suggested from Finland; press Enter to accept it.",
+		"Which country does this installation serve? Type its two-letter code, its three-letter code or its name, or ? for the list.",
+		"Suggested from the domain statbus.stat.fi (Finland); press Enter to accept it.",
+		"fi is Finland (fi). Press Enter to confirm",
 	} {
 		if !strings.Contains(all, explained) {
 			t.Errorf("missing explanation %q in:\n%s", explained, all)
@@ -253,7 +256,7 @@ func TestSetupChoiceExplanationsAndDefaults(t *testing.T) {
 // with its own certificate (doc/DEPLOYMENT.md): accepted, emitted when
 // present, omitted when absent, and refused half-given.
 func TestCustomCertificatePair_STATBUS418(t *testing.T) {
-	base := "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=statbus.example.no\nDEPLOYMENT_SLOT_NAME=Test\nDEPLOYMENT_SLOT_CODE=ts\nTRUST_GITHUB_USER=jhf\n"
+	base := "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=statbus.example.no\nDEPLOYMENT_SLOT_NAME=Norway\nDEPLOYMENT_SLOT_CODE=no\nTRUST_GITHUB_USER=jhf\n"
 
 	withPair := base + "TLS_CERT_FILE=/data/custom-certs/domain.crt\nTLS_KEY_FILE=/data/custom-certs/domain.key\n"
 	out, err := Validate(withPair)
@@ -320,10 +323,8 @@ func TestAskOffersFQDNAsSiteDomainDefault(t *testing.T) {
 				return value
 			}
 			switch {
-			case strings.HasSuffix(label, CountryNamePrompt):
+			case strings.HasSuffix(label, "\n  "+CountryPrompt):
 				return "Norway"
-			case strings.HasSuffix(label, CountryCodePrompt):
-				return "no"
 			}
 			return ""
 		})
