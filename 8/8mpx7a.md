@@ -52,3 +52,4 @@ check 4: master addf96fd7: Browser Specs run 50540271819 success; LXD fleet run 
 ## History
 - 2026-12-19T15:57 todo -> doing/active (take)
 - 2026-12-19T17:01 doing/active -> doing/review (review: maple ticked the last own check)
+- 2026-12-19T17:01 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
