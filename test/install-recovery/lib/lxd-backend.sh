@@ -901,7 +901,23 @@ _lxd_fork_from_base() {
     # hosts, while hardening's package indexes came from mirrors.edge.kernel.org.
     # apt-get update -qq alone left a stale binary pkgcache containing only
     # Docker packages. Restore the mirror, invalidate it, and require Apache.
-    _lxd_host lxc exec "$name" -- bash -c 'set -e; if grep -qE "http://(archive|security).ubuntu.com/ubuntu" /etc/apt/sources.list.d/ubuntu.sources; then sed -i -e "s#http://archive.ubuntu.com/ubuntu#https://mirrors.edge.kernel.org/ubuntu#g" -e "s#http://security.ubuntu.com/ubuntu#https://mirrors.edge.kernel.org/ubuntu#g" /etc/apt/sources.list.d/ubuntu.sources; fi; apt-get update -qq; rm -f /var/cache/apt/pkgcache.bin /var/cache/apt/srcpkgcache.bin; apt-cache show apache2 >/dev/null'
+    # Scenarios that install a package in the fork (apache2, expect) need a fresh index. One outside
+    # mirror must not stop every fork: each source gets a bounded attempt, and when the kernel.org
+    # mirror is unreachable (runs 50439105668, 50443979892: IPv6 unreachable, IPv4 refused) the
+    # Ubuntu archive is tried over IPv4. The error names every mirror tried.
+    _lxd_host lxc exec "$name" -- bash -c 'set -e
+src=/etc/apt/sources.list.d/ubuntu.sources
+opts="-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=2"
+refresh() { apt-get update -qq $opts "$@" 2>&1 | tee /tmp/apt-update.log; ! grep -qE "^(W: Failed to fetch|E: )" /tmp/apt-update.log; }
+sed -i -e "s#http://archive.ubuntu.com/ubuntu#https://mirrors.edge.kernel.org/ubuntu#g" -e "s#http://security.ubuntu.com/ubuntu#https://mirrors.edge.kernel.org/ubuntu#g" "$src"
+if ! refresh; then
+    echo "apt: mirrors.edge.kernel.org unreachable; trying archive.ubuntu.com and security.ubuntu.com over IPv4" >&2
+    sed -i -e "s#https://mirrors.edge.kernel.org/ubuntu#http://archive.ubuntu.com/ubuntu#g" "$src"
+    echo "Acquire::ForceIPv4 \"true\";" > /etc/apt/apt.conf.d/99statbus-harness-ipv4
+    refresh || { echo "REFUSE: no package index from mirrors.edge.kernel.org or archive.ubuntu.com (IPv4)" >&2; exit 1; }
+fi
+rm -f /var/cache/apt/pkgcache.bin /var/cache/apt/srcpkgcache.bin
+apt-cache show apache2 >/dev/null'
     # Earlier prototype snapshots wrote /run/user/0 by expanding $(id -u) as
     # root. Append the actual statbus UID so nested login shells reach its bus.
     _lxd_host lxc exec "$name" -- bash -c 'echo "export XDG_RUNTIME_DIR=/run/user/1001" >> /home/statbus/.profile'
