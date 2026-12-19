@@ -69,6 +69,7 @@ Directions agreed while working through the questions. The strategy is decided (
   2. **The partner stack**: k3s 1.37 with Argo CD 3.3 (installed by Helm), Traefik as the ingress, namespace-only access, the site's own GitLab and image registry, amd64 (see 9h). Box: `ops/k8s-box.sh argo`, which already runs k3s 1.37; it needs Traefik back on for the TLS passthrough test (option A, 9i).
 - **Any other stack only on request.** Because the design reuses the same chart, images and `sb` code, adding a stack when a site asks should be small work; we do not pre-emptively support or test the platform matrix (9g is background, not commitments).
 - **Testing stays split by runtime.** The existing LXD release ladder remains Docker Compose focused and unchanged. Each Kubernetes stack gets its own machine and test run, running concurrently with the LXD ladder, not folded into it.
+- **Our own instances (owner, 2026-12-19):** niue stays Docker Compose only. A Kubernetes instance of our own, on a server of its own as the Kubernetes canary, is for the owner to take up with the team.
 
 ### Former options (kept for the record)
 
