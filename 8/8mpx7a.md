@@ -4,7 +4,7 @@ title: "The test server is secured by setup.sh itself, not a copy"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode-8mpx7a"]
+assignee: ["maple"]
 labels: []
 rank: "zzzzzzzzzzzq"
 created: 2026-12-19
@@ -14,7 +14,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-held_by: ["jcode-8mpx7a"]
+held_by: ["jcode-8mpx7a","maple"]
 ---
 
 ## Goal
