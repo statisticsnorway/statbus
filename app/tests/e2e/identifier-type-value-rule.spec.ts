@@ -3,35 +3,31 @@ import { test, expect, rest } from "./fixtures";
 /**
  * mfsh20: an identifier type's value rule is written through simple forms or as a custom
  * expression, and the page's tester shows the database's own decision for each sample
- * (public.ident_check_test, the rule definition import analysis uses). Uses a regular identifier
- * type with code e2e_rule_ident and no stored values, made on the first run; the test leaves it
- * without a rule.
+ * (public.ident_check_test, the rule definition import analysis uses). The test makes its own
+ * regular identifier type, with no stored values, and deletes it after, so the other tests see
+ * only the types they expect.
  */
 test("the value rule is written as a simple form, recognised again, and tested by the database", async ({
   signedIn: page,
 }) => {
-  const typeQuery =
-    "external_ident_type?code=eq.e2e_rule_ident&select=id,value_expression";
-  if ((await rest<unknown[]>(page, typeQuery)).length === 0) {
-    const created = await page.request.post("/rest/external_ident_type", {
-      data: {
-        code: "e2e_rule_ident",
-        name: "E2E rule identifier",
-        shape: "regular",
-        priority: 901,
-        enabled: true,
-      },
-    });
-    expect(created.ok(), await created.text()).toBeTruthy();
-  }
-  const [identType] = await rest<
-    { id: number; value_expression: string | null }[]
-  >(page, typeQuery);
+  const code = `e2e_rule_ident_${Date.now()}`;
+  const created = await page.request.post("/rest/external_ident_type", {
+    headers: { Prefer: "return=representation" },
+    data: {
+      code,
+      name: "E2E rule identifier",
+      shape: "regular",
+      priority: 901,
+      enabled: true,
+    },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const [identType] = (await created.json()) as { id: number }[];
 
   const setRule = (expression: string) =>
     page.request.post("/rest/rpc/external_ident_type_rule_apply", {
       data: {
-        type_code: "e2e_rule_ident",
+        type_code: code,
         value_expression: expression,
         rule_message: "",
         check_function: "",
@@ -45,7 +41,7 @@ test("the value rule is written as a simple form, recognised again, and tested b
   ) => {
     const response = await page.request.post("/rest/rpc/ident_check_test", {
       data: {
-        type_code: "e2e_rule_ident",
+        type_code: code,
         value_expression: expression,
         rule_message: "",
         check_function: checkFunction,
@@ -61,7 +57,7 @@ test("the value rule is written as a simple form, recognised again, and tested b
   const openEditor = async () => {
     await page.goto("/admin/external-idents");
     await page
-      .getByRole("row", { name: /e2e_rule_ident/ })
+      .getByRole("row", { name: new RegExp(code) })
       .getByRole("button")
       .first()
       .click();
@@ -143,7 +139,7 @@ test("the value rule is written as a simple form, recognised again, and tested b
       .click();
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(
-      page.getByRole("row", { name: /e2e_rule_ident/ })
+      page.getByRole("row", { name: new RegExp(code) })
     ).toContainText("Digits, 5 to 9");
     editor = await openEditor();
     await expect(editor.getByTestId("rule-summary")).toHaveText(
@@ -154,6 +150,9 @@ test("the value rule is written as a simple form, recognised again, and tested b
     await expect(editor.getByLabel("Fewest digits")).toHaveValue("5");
     await expect(editor.getByLabel("Most digits")).toHaveValue("9");
   } finally {
-    await setRule(identType.value_expression ?? "");
+    const removed = await page.request.delete(
+      `/rest/external_ident_type?id=eq.${identType.id}`
+    );
+    expect(removed.ok(), await removed.text()).toBeTruthy();
   }
 });

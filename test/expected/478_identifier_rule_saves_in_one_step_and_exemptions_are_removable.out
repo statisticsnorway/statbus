@@ -41,7 +41,7 @@ SELECT public.external_ident_type_save(
     name => 'Statistical Identifier', code => 'tax_ident', description => NULL, shape => 'regular',
     labels => NULL, priority => 2, enabled => true,
     rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
-    confirmed_count => 1);
+    confirmed_count => 1, remove_exemption_ids => NULL);
 ERROR:  duplicate key value violates unique constraint "external_ident_type_code_key"
 CONTEXT:  SQL statement "UPDATE public.external_ident_type AS t
        SET name = external_ident_type_save.name,
@@ -52,7 +52,7 @@ CONTEXT:  SQL statement "UPDATE public.external_ident_type AS t
            priority = external_ident_type_save.priority,
            enabled = external_ident_type_save.enabled
      WHERE t.id = external_ident_type_save.type_id"
-PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer) line 18 at SQL statement
+PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer,integer[]) line 22 at SQL statement
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT failing_save;
 SELECT * FROM stat_ident_rule;
@@ -68,7 +68,7 @@ SELECT public.external_ident_type_save(
     name => 'Statistical number', code => 'stat_ident', description => NULL, shape => 'regular',
     labels => NULL, priority => 2, enabled => true,
     rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
-    confirmed_count => 1) AS exempted;
+    confirmed_count => 1, remove_exemption_ids => NULL) AS exempted;
  exempted 
 ----------
         1
@@ -80,13 +80,32 @@ SELECT * FROM stat_ident_rule;
  Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | {45901}
 (1 row)
 
-\echo "478.3 removing the exemption is refused while a unit stores the value, naming the unit"
-"478.3 removing the exemption is refused while a unit stores the value, naming the unit"
+\echo "478.3 the exemption tells why it cannot be removed while a unit stores the value, naming the unit"
+"478.3 the exemption tells why it cannot be removed while a unit stores the value, naming the unit"
+SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
+  FROM public.external_ident_exemption AS ex WHERE ex.ident = '45901';
+ ident |                                                removal_refusal                                                
+-------+---------------------------------------------------------------------------------------------------------------
+ 45901 | Statistical number 45901 is still stored on legal unit 1 (Old register number): correct the value there first
+(1 row)
+
+\echo "478.4 a Save that removes it is refused as a whole: the renamed type and the exemption stay as they were"
+"478.4 a Save that removes it is refused as a whole: the renamed type and the exemption stay as they were"
 SAVEPOINT held;
 \set ON_ERROR_STOP off
-DELETE FROM public.external_ident_exemption WHERE ident = '45901';
+SELECT public.external_ident_type_save(
+    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
+    name => 'Statistical register number', code => 'stat_ident', description => NULL, shape => 'regular',
+    labels => NULL, priority => 2, enabled => true,
+    rule_changed => false, value_expression => NULL, rule_message => NULL, check_function => NULL,
+    confirmed_count => 0,
+    remove_exemption_ids => ARRAY(SELECT id FROM public.external_ident_exemption WHERE ident = '45901'));
 ERROR:  Statistical number 45901 is still stored on legal unit 1 (Old register number): correct the value there first
-CONTEXT:  PL/pgSQL function admin.external_ident_exemption_remove_guard() line 27 at RAISE
+CONTEXT:  PL/pgSQL function admin.external_ident_exemption_remove_guard() line 6 at RAISE
+SQL statement "DELETE FROM public.external_ident_exemption AS ex
+     WHERE ex.type_id = external_ident_type_save.type_id
+       AND ex.id = ANY(COALESCE(external_ident_type_save.remove_exemption_ids, '{}'))"
+PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer,integer[]) line 19 at SQL statement
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT held;
 SELECT * FROM stat_ident_rule;
@@ -95,19 +114,37 @@ SELECT * FROM stat_ident_rule;
  Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | {45901}
 (1 row)
 
-\echo "478.4 once the unit's value is corrected, the exemption is removed"
-"478.4 once the unit's value is corrected, the exemption is removed"
+\echo "478.5 once the unit's value is corrected, nothing refuses, and Save removes the exemption with the other fields"
+"478.5 once the unit's value is corrected, nothing refuses, and Save removes the exemption with the other fields"
 UPDATE public.external_ident SET ident = 'NO100002'
  WHERE ident = '45901' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident');
-DELETE FROM public.external_ident_exemption WHERE ident = '45901';
-SELECT * FROM stat_ident_rule;
-        name        |  value_expression  | rule_message | exempted 
---------------------+--------------------+--------------+----------
- Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | 
+SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
+  FROM public.external_ident_exemption AS ex WHERE ex.ident = '45901';
+ ident | removal_refusal 
+-------+-----------------
+ 45901 | 
 (1 row)
 
-\echo "478.5 a refused value gives a short message; the explanation is separate"
-"478.5 a refused value gives a short message; the explanation is separate"
+SELECT public.external_ident_type_save(
+    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
+    name => 'Statistical register number', code => 'stat_ident', description => NULL, shape => 'regular',
+    labels => NULL, priority => 2, enabled => true,
+    rule_changed => false, value_expression => NULL, rule_message => NULL, check_function => NULL,
+    confirmed_count => 0,
+    remove_exemption_ids => ARRAY(SELECT id FROM public.external_ident_exemption WHERE ident = '45901')) AS exempted;
+ exempted 
+----------
+        0
+(1 row)
+
+SELECT * FROM stat_ident_rule;
+            name             |  value_expression  | rule_message | exempted 
+-----------------------------+--------------------+--------------+----------
+ Statistical register number | ^[A-Z]{2}[0-9]{6}$ |              | 
+(1 row)
+
+\echo "478.6 a refused value gives a short message; the explanation is separate"
+"478.6 a refused value gives a short message; the explanation is separate"
 SELECT sample, error, detail FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7',
     ARRAY['123456785', '123456789', '12345678']);
   sample   |                        error                         |                                                                                                                                                                                                          detail                                                                                                                                                                                                          
