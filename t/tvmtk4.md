@@ -1,7 +1,7 @@
 ---
 id: tvmtk4
 title: "Import job pages say plainly what was chosen and what went wrong"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,11 +9,10 @@ labels: []
 rank: "zzzzzzzzzzzh"
 created: 2026-12-17
 updated: 2026-12-17
-doing_since: "2026-12-17T18:21"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-19T17:55"
 ---
 
 ## Goal
@@ -162,6 +161,7 @@ landed 3b554cf on master 2026-12-19: import: restore master's founding-row warni
 landed ad68d13 on master 2026-12-19: migrations: re-time tvmtk4's migrations after master's 20261219025807 (tvmtk4)
 landed 8b89f79 on master 2026-12-19: test: 470 expects a date-failed job's clean rows analysed, like any job's…
 Landed on master at 8b89f79ff. CI for 8b89f79ff: Browser Specs 50546988737 success, Images 50546456801 success, app build 50546456818 success. Go Test 50546456874 failed on 3y64xw's lint, red since d88bd968c and fixed by abf7064aa. PG Tests 50546988744 was cancelled (superseded). CI for abf7064aa, which contains tvmtk4: PG Tests 50548044343 success. Its Browser Specs 50548044281 failed only on regions-download-columns, a 2-min timeout. The app code is identical to 8b89f79ff, where that spec passed, so this is not tvmtk4. Reported to hibiscus.
+Reflection (open, 2026-12-19, tulip): The merge brief did not say that slot d's e2e base URL is https://d.localhost:3071 via Caddy. I used the dev server on 3077, whose /rest proxy returns 500, and lost about an hour to sign-in timeouts. The brief also did not say that a recreated dev DB lacks the e2e user and the loaded units that some import specs need, so local e2e is only partial after a rebuild. Browser Specs on CI was the real check.
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
@@ -227,3 +227,4 @@ Landed on master at 8b89f79ff. CI for 8b89f79ff: Browser Specs 50546988737 succe
   > Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI.
   Superseded: jhf said on 2026-12-19 (answer to question 5) that approving shots-3 makes this shots-2 question obsolete.
 - 2026-12-19T14:46 answer 4 in progress by hibiscus: hug task answer tvmtk4 4 "Superseded: jhf said on 2026-12-19 (answer to question 5) that approving shots-3 makes this shots-2 question obsolete."
+- 2026-12-19T17:55 doing/active -> done (done); was doing_since: 2026-12-17T18:21
