@@ -43,8 +43,8 @@ CADDY_DEPLOYMENT_MODE=standalone
 SITE_DOMAIN=statbus-test.local
 TLS_CERT_FILE=/data/custom-certs/domain.crt
 TLS_KEY_FILE=/data/custom-certs/domain.key
-DEPLOYMENT_SLOT_NAME=Install Test
-DEPLOYMENT_SLOT_CODE=test
+DEPLOYMENT_SLOT_NAME=United Nations
+DEPLOYMENT_SLOT_CODE=un
 TRUST_GITHUB_USER=jhf
 CONFIG
 )

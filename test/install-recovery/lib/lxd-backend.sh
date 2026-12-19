@@ -473,8 +473,8 @@ _lxd_prepare_fresh_answers() {
     [[ "$domain" =~ ^[a-zA-Z0-9.-]+$ ]] || return 2
     fixture=$(mktemp "$LXD_LOG_DIR/s2-env-XXXXXX")
     cat > "$fixture" <<CONFIG
-DEPLOYMENT_SLOT_NAME=Install Test
-DEPLOYMENT_SLOT_CODE=test
+DEPLOYMENT_SLOT_NAME=United Nations
+DEPLOYMENT_SLOT_CODE=un
 DEPLOYMENT_SLOT_PORT_OFFSET=1
 CADDY_DEPLOYMENT_MODE=$mode
 SITE_DOMAIN=$domain
@@ -639,7 +639,7 @@ _lxd_build_base_for_candidate() {
     _lxd_push "$host_staging" "$base/home/statbus/users.yml"
     _lxd_host rm -f "$host_staging"
     _lxd_host lxc exec "$base" -- chown statbus:statbus /home/statbus/users.yml
-    _lxd_host lxc exec "$base" -- bash -c 'printf "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=statbus-test.local\nTLS_CERT_FILE=/data/custom-certs/domain.crt\nTLS_KEY_FILE=/data/custom-certs/domain.key\nDEPLOYMENT_SLOT_NAME=Install Test\nDEPLOYMENT_SLOT_CODE=test\nTRUST_GITHUB_USER=jhf\n" > /home/statbus/install-input.env; chown statbus:statbus /home/statbus/install-input.env; chmod 600 /home/statbus/install-input.env'
+    _lxd_host lxc exec "$base" -- bash -c 'printf "CADDY_DEPLOYMENT_MODE=standalone\nSITE_DOMAIN=statbus-test.local\nTLS_CERT_FILE=/data/custom-certs/domain.crt\nTLS_KEY_FILE=/data/custom-certs/domain.key\nDEPLOYMENT_SLOT_NAME=United Nations\nDEPLOYMENT_SLOT_CODE=un\nTRUST_GITHUB_USER=jhf\n" > /home/statbus/install-input.env; chown statbus:statbus /home/statbus/install-input.env; chmod 600 /home/statbus/install-input.env'
     start=$(date +%s)
     _lxd_mark "REAL tagged installer start $tag $base"
     local installer_url=https://statbus.org/install.sh
@@ -705,8 +705,8 @@ install -d -m 0755 ~/statbus-maintenance
 install -d -m 0755 ~/statbus-backups
 # Same content as vm-bootstrap.sh's env-config fixture for a current-era box.
 ( umask 077; cat > .env.config <<'ENVCONFIG'
-DEPLOYMENT_SLOT_NAME=Install Test
-DEPLOYMENT_SLOT_CODE=test
+DEPLOYMENT_SLOT_NAME=United Nations
+DEPLOYMENT_SLOT_CODE=un
 DEPLOYMENT_SLOT_PORT_OFFSET=1
 CADDY_DEPLOYMENT_MODE=standalone
 SITE_DOMAIN=statbus-test.local
@@ -1656,7 +1656,7 @@ set -e
     if [ "$2" = standalone ] && [ "$4" != 1 ] && [ "$8" != 1 ]; then
         printf 'TLS_CERT_FILE=/data/custom-certs/domain.crt\nTLS_KEY_FILE=/data/custom-certs/domain.key\n'
     fi
-    printf 'DEPLOYMENT_SLOT_NAME=Install Test\nDEPLOYMENT_SLOT_CODE=test\nTRUST_GITHUB_USER=jhf\n'
+    printf 'DEPLOYMENT_SLOT_NAME=United Nations\nDEPLOYMENT_SLOT_CODE=un\nTRUST_GITHUB_USER=jhf\n'
 } > "$HOME/install-input.env" )
 case "$(umask)" in *[4567]) echo 'harness: umask strips other-read'; exit 70 ;; esac
 export STATBUS_ENV_CONFIG="$HOME/install-input.env"

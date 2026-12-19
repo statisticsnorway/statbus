@@ -46,7 +46,7 @@ echo 0 > "$TMP_ROOT/ledger-attempts"
 VM_EXEC() {
     local command_string="$*"
     case "$command_string" in
-        *'POSTGRES_APP_DB'*) echo statbus_test ;;
+        *'POSTGRES_APP_DB'*) echo statbus_un ;;
         *'POSTGRES_ADMIN_USER'*) echo postgres ;;
         *'pg_dump --schema-only'*) echo 'CREATE TABLE public.retry_fixture (id integer);' ;;
         *'FROM db.migration'*)
@@ -100,7 +100,7 @@ echo 'PASS: exhausted database reads fail loudly with no snapshot output'
 VM_EXEC() {
     local command_string="$*"
     case "$command_string" in
-        *'POSTGRES_APP_DB'*) echo statbus_test ;;
+        *'POSTGRES_APP_DB'*) echo statbus_un ;;
         *'POSTGRES_ADMIN_USER'*) echo postgres ;;
         *'pg_dump --schema-only'*) echo 'CREATE TABLE public.retry_fixture (id integer);' ;;
         *'FROM db.migration'*) echo "$EMPTY_SHA" ;;

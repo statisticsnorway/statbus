@@ -68,8 +68,8 @@ reset_fixture() {
     cat > "$HOME/statbus/.env.config" <<'CONFIG'
 CADDY_DEPLOYMENT_MODE=private
 SITE_DOMAIN=statbus-test.local
-DEPLOYMENT_SLOT_NAME=Install Test
-DEPLOYMENT_SLOT_CODE=test
+DEPLOYMENT_SLOT_NAME=United Nations
+DEPLOYMENT_SLOT_CODE=un
 DEPLOYMENT_SLOT_PORT_OFFSET=1
 UPGRADE_TRUSTED_SIGNER_jhf=preserve-this
 STATBUS_URL=before-tuning

@@ -24,7 +24,7 @@ HARNESS_ROOT=$ROOT
 render() {
     local base="$1" config="$TMP_ROOT/$2.config" credentials="$TMP_ROOT/$2.credentials"
     BASE_SHA="$base"
-    (umask 077; printf 'DEPLOYMENT_SLOT_CODE=test\n' > "$config"; : > "$credentials")
+    (umask 077; printf 'DEPLOYMENT_SLOT_CODE=un\n' > "$config"; : > "$credentials")
     harness_render_github_token "$config" "$credentials"
     [ "$(file_mode "$config")" = 600 ] || fail "config permissions for $base"
     [ "$(file_mode "$credentials")" = 600 ] || fail "credentials permissions for $base"
@@ -32,17 +32,17 @@ render() {
 
 export GITHUB_TOKEN=dummy-arc-token-not-a-secret
 render 626bc0d9b post361
-[ "$(cat "$TMP_ROOT/post361.config")" = 'DEPLOYMENT_SLOT_CODE=test' ] || fail 'post-361 token leaked into config'
+[ "$(cat "$TMP_ROOT/post361.config")" = 'DEPLOYMENT_SLOT_CODE=un' ] || fail 'post-361 token leaked into config'
 [ "$(cat "$TMP_ROOT/post361.credentials")" = 'GITHUB_TOKEN=dummy-arc-token-not-a-secret' ] || fail 'post-361 credentials lack token'
 render '' current
-[ "$(cat "$TMP_ROOT/current.config")" = 'DEPLOYMENT_SLOT_CODE=test' ] || fail 'unset BASE_SHA must use current-era config'
+[ "$(cat "$TMP_ROOT/current.config")" = 'DEPLOYMENT_SLOT_CODE=un' ] || fail 'unset BASE_SHA must use current-era config'
 [ "$(cat "$TMP_ROOT/current.credentials")" = 'GITHUB_TOKEN=dummy-arc-token-not-a-secret' ] || fail 'unset BASE_SHA must use current-era credentials'
 
 render '626bc0d9b^' boundary-before
 [ "$(tail -n 1 "$TMP_ROOT/boundary-before.config")" = 'GITHUB_TOKEN=dummy-arc-token-not-a-secret' ] || fail 'parent of 361 must keep legacy placement'
 [ ! -s "$TMP_ROOT/boundary-before.credentials" ] || fail 'parent of 361 must not carry credentials token'
 render 730b5001c pre361
-[ "$(cat "$TMP_ROOT/pre361.config")" = $'DEPLOYMENT_SLOT_CODE=test\nGITHUB_TOKEN=dummy-arc-token-not-a-secret' ] || fail 'pre-361 config lacks token'
+[ "$(cat "$TMP_ROOT/pre361.config")" = $'DEPLOYMENT_SLOT_CODE=un\nGITHUB_TOKEN=dummy-arc-token-not-a-secret' ] || fail 'pre-361 config lacks token'
 [ ! -s "$TMP_ROOT/pre361.credentials" ] || fail 'pre-361 credentials incorrectly contain token'
 
 render d53731ec5 schema-floor
@@ -51,7 +51,7 @@ render d53731ec5 schema-floor
 
 unset GITHUB_TOKEN
 render 626bc0d9b anonymous
-[ "$(cat "$TMP_ROOT/anonymous.config")" = 'DEPLOYMENT_SLOT_CODE=test' ] || fail 'anonymous config changed'
+[ "$(cat "$TMP_ROOT/anonymous.config")" = 'DEPLOYMENT_SLOT_CODE=un' ] || fail 'anonymous config changed'
 [ ! -s "$TMP_ROOT/anonymous.credentials" ] || fail 'anonymous credentials unexpectedly populated'
 
 export GITHUB_TOKEN=dummy-arc-token-not-a-secret

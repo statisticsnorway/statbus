@@ -803,8 +803,8 @@ _apply_hardening() {
     local env_config_file env_credentials_file users_file
     env_config_file=$(umask 077; mktemp)
     cat > "$env_config_file" << 'ENVCONFIG'
-DEPLOYMENT_SLOT_NAME=Install Test
-DEPLOYMENT_SLOT_CODE=test
+DEPLOYMENT_SLOT_NAME=United Nations
+DEPLOYMENT_SLOT_CODE=un
 DEPLOYMENT_SLOT_PORT_OFFSET=1
 CADDY_DEPLOYMENT_MODE=__HARNESS_DEPLOYMENT_MODE__
 SITE_DOMAIN=__HARNESS_SITE_DOMAIN__
@@ -1723,8 +1723,8 @@ set -e
 CADDY_DEPLOYMENT_MODE=${HARNESS_DEPLOYMENT_MODE:-standalone}
 SITE_DOMAIN=${HARNESS_SITE_DOMAIN:-statbus-test.local}
 $(if [ "${HARNESS_DEPLOYMENT_MODE:-standalone}" = standalone ] && [ "${HARNESS_NO_CUSTOM_CERT:-0}" != 1 ] && [ "${HARNESS_CERT_THROUGH_INSTALLER:-0}" != 1 ]; then printf 'TLS_CERT_FILE=/data/custom-certs/domain.crt\nTLS_KEY_FILE=/data/custom-certs/domain.key'; fi)
-DEPLOYMENT_SLOT_NAME=Install Test
-DEPLOYMENT_SLOT_CODE=test
+DEPLOYMENT_SLOT_NAME=United Nations
+DEPLOYMENT_SLOT_CODE=un
 TRUST_GITHUB_USER=jhf
 CONFIG
 )
