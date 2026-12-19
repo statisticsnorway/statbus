@@ -41,7 +41,7 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 - [x] migrate up with no pending migrations takes no exclusive lock, so the upgrader's boot migrate on a running box does not wait for a task (test)
 - [x] While it waits, migrate up prints every 30 s the running task and its elapsed time; Ctrl-C applies nothing and the worker continues
 - [x] migrate up --now stops the worker, terminates its database sessions, migrates and starts it; the interrupted task reruns and completes (observed on a slot)
-- [ ] On a slot with the worker running, migrating across a migration that requests a recalculation runs one full pass, not two (observed)
+- [x] On a slot with the worker running, migrating across a migration that requests a recalculation runs one full pass, not two (observed)
 
 ## Requests
 - 2026-12-18T18:56 request 1 by jhf:
@@ -72,6 +72,7 @@ Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped
 check 4: Observed on slot d 2026-12-19 (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run1, run3). Normal: migrate ExclusiveLock granted 00:38:54.068 after task 989 committed 00:38:53.915; migrate 'ok (1 applied)' 00:38:55.024; worker 'Queue maintenance resumes' 00:38:55.058, task 990 started 00:38:55.068. Killed: SIGKILL to sb 00:43:52.099, worker resumes 00:43:52.106, next task 00:43:52.116. Blocking pg_advisory_lock_shared, no timer. Finding reported: the killed migrate's orphaned psql backend keeps running its migration after the lock is released.
 check 6: Observed on slot d (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run1, run2): 'Waiting 30s for the migrate lock, held by: worker task skvfnn_sleep (task 989), running 34s...' at 00:38:13.510, 'Waiting 1m0s ... running 64s' at 00:38:43.465. SIGINT to waiting migrate up (pid 68004, SIGINT at default) 00:41:50: its lock request gone by 00:41:55, nothing applied (version unchanged), worker continued: task 997 started 2 ms after 996 completed, no wait.
 check 7: Observed on slot d (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run4): migrate up --now with task 1000 (60 s) running: worker container stopped 00:47:10.49, '1 database sessions ended', migration applied 00:47:12-00:47:32, worker started 00:47:52, 'Reset 1 abandoned processing tasks to interrupted state', task 1000 rerun 00:47:52.565 and completed 00:48:52.572. Output also showed 'WARNING: PID 143336 is not a PostgreSQL backend process' (task backend already gone).
+check 8: Observed on slot d (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run5): worker running, migrate up across two migrations that each call enqueue_derive_statistical_unit_all (second after 15 s): one collect_changes (1004) created 00:49:43.646, started 00:49:58.811 after migrate ended 00:49:58.763; new tasks: 1 collect_changes, 1 derive_units_phase, 1 derive_statistical_unit, 1 derive_reports_phase: one pass.
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
