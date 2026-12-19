@@ -53,6 +53,7 @@ file:shots/README.md (881 bytes, sha256:28f97dd7)
 check 1: c88d57996: test/sql/479.1 refusal reads 'Region 99 is used by 2 unit(s) ... Run public.region_release_units('99') first ...'; red on master's guard (old location-count message, no step), green after; 469.10 updated
 check 2: c88d57996: 479.2-479.4: region_release_units('99') returns 2, both units' locations get no region with country NO kept and edit_comment 'Region 99 Uoppgitt released to no region'; statistical_unit last_edit_comment shows it (history) and missing_region holds; then 99,missing uploads
 check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI (no warning element), green after, with upload-regions-button and -advanced (3 passed); tsc 0, lint 0 errors, jest 791
+Owner 2026-12-19 (answer 1): approved; as designed. The move and the upload stay separate pieces (lego): preparing the data is one step, uploading it another, and a failed upload after the move is the uploader's to finish by uploading again. The web UI composes them with consistent advice. No combined move-and-upload function; an agent could wrap both in one SQL transaction, but we do not advise it.
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
@@ -64,3 +65,4 @@ check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI
   This is according to the design. Your caveat is, of course. The thing, if you are preparing data, then the data preparation happens. If you then fail to upload the data that you prepared for, that is on you. Through the web UI, we're going to do it, and the advice is going to be consistent, right? So I think that there is no shared upload and move function, which is the Lego principles. We can't have both, as far as I can tell. We could using SQL and a transaction, but we're not gonna advise towards doing that, but any agent who wanted to could, of course.
 - 2026-12-19T14:26 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:26 answer 1 acknowledged by hibiscus
+- 2026-12-19T14:26 hibiscus read the answer: hug task note 8rjgej "Owner 2026-12-19 (answer 1): approved; as designed. The move and the upload stay separate pieces (lego): preparing the …"
