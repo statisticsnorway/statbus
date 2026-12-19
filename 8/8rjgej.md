@@ -34,7 +34,7 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 - [x] SQL: uploading kind=missing for an in-use code is refused with a message naming the release operation and the unit count
 - [x] SQL: the release operation moves those units to no region in the domestic country, visible in their history, and then the upload succeeds
 - [x] Upload Regions preview warns with the unit count and, on confirmation, releases then uploads; e2e red before, green after
-- [ ] The owner reviews screenshots of the warning and the result
+- [x] The owner reviews screenshots of the warning and the result
 
 ## Questions
 - 2026-12-18T22:08 question 1 by hibiscus to jhf (show shots/01-upload-warns-units-use-99-and-names-the-move.png):
@@ -54,6 +54,7 @@ check 1: c88d57996: test/sql/479.1 refusal reads 'Region 99 is used by 2 unit(s)
 check 2: c88d57996: 479.2-479.4: region_release_units('99') returns 2, both units' locations get no region with country NO kept and edit_comment 'Region 99 Uoppgitt released to no region'; statistical_unit last_edit_comment shows it (history) and missing_region holds; then 99,missing uploads
 check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI (no warning element), green after, with upload-regions-button and -advanced (3 passed); tsc 0, lint 0 errors, jest 791
 Owner 2026-12-19 (answer 1): approved; as designed. The move and the upload stay separate pieces (lego): preparing the data is one step, uploading it another, and a failed upload after the move is the uploader's to finish by uploading again. The web UI composes them with consistent advice. No combined move-and-upload function; an agent could wrap both in one SQL transaction, but we do not advise it.
+check 4: jhf approved 2026-12-19 (answer 1) from shots/01-04
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
