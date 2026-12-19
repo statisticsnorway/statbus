@@ -1,7 +1,7 @@
 ---
 id: nzp2qd
 title: "Cancel import only while a job runs; Reject records who"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["sunflower"]
@@ -12,8 +12,7 @@ updated: 2026-12-17
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-stage: "active"
-doing_since: "2026-12-18T20:53"
+done_at: "2026-12-18T20:53"
 ---
 
 ## Goal
@@ -55,6 +54,7 @@ landed e98ac75 on master 2026-12-17: e2e: approve OK rows holds back the warning
 Reopened 2026-12-19: sunflower found that admin.import_job_state_change_after re-enqueues held jobs only on an UPDATE out of review, so a job DELETEd while waiting_for_review strands the queue (e2e timeouts on slot a; logs statbus_a tmp/gwn5mm/e2e-review-delete-{red,green}.log). e2e teardown fixed on master 7de2c568a (reject, then delete); the database fix is check 7.
 landed 5c79728 on master 2026-12-18: import: deleting a job in review releases the jobs queued behind it (nzp2qd)
 check 7: master 5c79728cf: admin.import_job_release_queued is the one release, called by import_job_state_change_after and a new AFTER DELETE trigger (job deleted in review). Test 477 red before (B stays upload_completed, statbus_a tmp/nzp2qd/test-477-red.log), green after (B finished, 5 imported). Fast suite 148 passed plus 461/471/472/473/477. Fast Tests 50423563126 success, Images/Push/Harness success; Go Test and app build were cancelled, superseded by later master pushes.
+Reflection (open, 2026-12-18, sunflower): The instruction 'Kill processes by PID only' was clear, but I used pkill by name once. The e2e teardown's DELETE hid a DB gap that no instruction pointed at; measuring found it.
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
@@ -62,3 +62,4 @@ check 7: master 5c79728cf: admin.import_job_release_queued is the one release, c
 - 2026-12-17T18:15 doing/review -> done (done); was doing_since: 2026-12-17T17:48; review_by: rabbit; review_since: 2026-12-17T18:09
 - 2026-12-18T19:56 done -> todo/ready (reopen); was done_at: 2026-12-17T18:15
 - 2026-12-18T20:53 todo/ready -> doing/active (take)
+- 2026-12-18T20:53 doing/active -> done (done); was doing_since: 2026-12-18T20:53
