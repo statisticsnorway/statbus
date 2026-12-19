@@ -59,6 +59,7 @@ landed cb90078 on master 2026-12-18: ci: the browser specs' guest holds Norway's
 landed b6f3513 on master 2026-12-18: test(e2e): the identifier value-rule spec makes its e2e_rule_ident type when…
 landed c6b068f on master 2026-12-18: test(e2e): specs run on the shipped image and any dataset (w3ypj2)
 landed 95ee6be on master 2026-12-18: test(e2e): map legs get their region a point, Customize expects the instance's…
+blossom: Browser Specs on LXD. Commits 67d48186e (workflow, run-e2e.sh, gate), 68ae5c05c (sb psql shim), cb90078be (Norway BRREG selection), b6f351371/c6b068f73/95ee6be18/02bb39f1b (specs from instance data, map hook opt-in statbus.testHooks, races), ac74b2f21 (fork apt fallback: mirrors.edge.kernel.org unreachable failed 50439105668 a1 and 50443979892 a1), 655b5f515 (per-push on, gate test). Runs: 50420493191 37/27, 50430936977 46/17, 50435834385 60/3, 50439105668a2 60/3, GREEN 50443979892a2 @02bb39f1b 63 passed 3 skipped. Findings: 3 specs skip on a fresh instance (no turnover-summed LU with own turnover, no tagged upgrade, no completed scheduled upgrade); Norway sample regions have no lat/long.
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
