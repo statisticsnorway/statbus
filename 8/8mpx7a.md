@@ -49,6 +49,7 @@ check 1: up.sh secure_host runs setup-ubuntu-lts.sh --non-interactive --only-sta
 check 2: marker /root/fleet-secured-<image>-<sha256 of setup-ubuntu-lts.sh>; trial: changed setup.sh re-ran and wrote a new marker, unchanged run skipped
 check 3: trial server statbus-lxd-trial-8mpx7a: see note; server deleted
 check 4: master addf96fd7: Browser Specs run 50540271819 success; LXD fleet run 50541473915 success (dispatched from=v2026.12.1 to=addf96fd7, re-secured CI's server via setup.sh)
+Follow-up 23900e611 (hibiscus): a deferred security setup prints one plain line, ::warning:: only under GITHUB_ACTIONS=true. test/lxd-fleet-up-defer-test.sh red (two lines, ::warning:: outside Actions) then green.
 ## History
 - 2026-12-19T15:57 todo -> doing/active (take)
 - 2026-12-19T17:01 doing/active -> doing/review (review: maple ticked the last own check)
