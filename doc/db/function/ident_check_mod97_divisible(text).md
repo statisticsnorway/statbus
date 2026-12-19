@@ -7,7 +7,7 @@ AS $function$
     SELECT CASE
         WHEN value !~ '^[0-9]{3,}$' THEN 'must be digits only, at least 3'
         WHEN value::numeric % 97 <> 0 OR right(value, 2) = '00'
-            THEN 'the last two digits are not a valid mod 97 key'
+            THEN 'the check digits are wrong'
     END
 $function$
 ```

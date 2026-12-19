@@ -25,7 +25,7 @@ AS $function$
                  + COALESCE(NULLIF(substr(value, length(value) - 16, 1), '')::int, 0)
                  + substr('0246813579', COALESCE(NULLIF(substr(value, length(value) - 17, 1), '')::int, 0) + 1, 1)::int
                  + COALESCE(NULLIF(substr(value, length(value) - 18, 1), '')::int, 0)) % 10 <> 0
-            THEN 'last digit is not a valid Luhn check digit'
+            THEN 'the check digit is wrong'
     END
 $function$
 ```

@@ -33,6 +33,8 @@ Not-null constraints:
     "external_ident_exemption_reason_not_null" NOT NULL "reason"
     "external_ident_exemption_edit_by_user_id_not_null" NOT NULL "edit_by_user_id"
     "external_ident_exemption_edit_at_not_null" NOT NULL "edit_at"
+Triggers:
+    external_ident_exemption_remove_guard BEFORE DELETE ON external_ident_exemption FOR EACH ROW EXECUTE FUNCTION admin.external_ident_exemption_remove_guard()
 Access method: heap
 
 ```

@@ -13221,6 +13221,24 @@ export type Database = {
         }
         Returns: Record<string, unknown>[]
       },
+      external_ident_type_save: {
+        Args: {
+          type_id?: number
+          name?: string
+          code?: string
+          description?: string
+          shape?: Database["public"]["Enums"]["external_ident_shape"]
+          labels?: string
+          priority?: number
+          enabled?: boolean
+          rule_changed?: boolean
+          value_expression?: string
+          rule_message?: string
+          check_function?: string
+          confirmed_count?: number
+        }
+        Returns: number
+      },
       external_ident_type_with_rule: {
         Args: {
           type_code?: string
@@ -16540,6 +16558,12 @@ export type Database = {
           refresh_session_jti?: string
         }
         Returns: boolean
+      },
+      rule_explanation: {
+        Args: {
+          external_ident_type?: Database["public"]["Tables"]["external_ident_type"]["Row"]
+        }
+        Returns: string
       },
       running_identity: {
         Args: Record<string, never>

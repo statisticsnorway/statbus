@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/dialog";
 import { AdminDialogFooter } from "@/app/admin/admin-dialog-footer";
 import { Tables } from "@/lib/database.types";
-import { useActionState, useState } from "react";
+import { useActionState, useCallback, useRef, useState } from "react";
 import { FormField } from "@/components/form/form-field";
 import { SubmissionFeedbackDebugInfo } from "@/components/form/submission-feedback-debug-info";
 import {
@@ -18,20 +18,20 @@ import { SwitchField } from "@/components/form/switch-field";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { ValueRuleEditor } from "./value-rule-editor";
+import { RuleState, ValueRuleEditor } from "./value-rule-editor";
 
 export function ExternalIdentTypeForm({
   externalIdentType,
   isOpen,
   onOpenChange,
   onSuccess,
-  onRuleApplied,
+  showExemptions = false,
 }: {
   readonly externalIdentType: Tables<"external_ident_type"> | null;
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
   readonly onSuccess: () => void;
-  readonly onRuleApplied: () => void;
+  readonly showExemptions?: boolean;
 }) {
   const isEdit = !!externalIdentType;
   const action = isEdit
@@ -39,6 +39,30 @@ export function ExternalIdentTypeForm({
     : createExternalIdentType;
   const [state, formAction, pending] = useActionState(action, null);
   const [shape, setShape] = useState("regular");
+  // Save is the one commit point (public.external_ident_type_save): a changed rule is first
+  // checked against the stored values; when some fail, they are shown and Save names how many it
+  // exempts, and the next Save sets the rule and exempts them in one transaction.
+  const [ruleState, setRuleState] = useState<RuleState | null>(null);
+  const ruleStateRef = useRef<RuleState | null>(null);
+  const onRuleState = useCallback((next: RuleState) => {
+    ruleStateRef.current = next;
+    setRuleState(next);
+  }, []);
+  const formRef = useRef<HTMLFormElement>(null);
+  const ruleChanged = shape === "regular" && (ruleState?.changed ?? false);
+  const failingCount = ruleChanged ? (ruleState?.failingCount ?? null) : null;
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    const current = ruleStateRef.current;
+    if (
+      !current?.changed ||
+      shape !== "regular" ||
+      current.failingCount !== null
+    )
+      return;
+    event.preventDefault();
+    const count = await current.preview();
+    if (count === 0) formRef.current?.requestSubmit();
+  };
 
   useGuardedEffect(
     () => {
@@ -64,7 +88,9 @@ export function ExternalIdentTypeForm({
       <DialogContent className="sm:max-w-[525px] md:max-w-4xl max-h-[calc(100dvh-2rem)] flex flex-col">
         {/* The body scrolls between the title and the footer, so Save and Cancel stay on screen. */}
         <form
+          ref={formRef}
           action={formAction}
+          onSubmit={handleSubmit}
           autoComplete="off"
           className="flex flex-col min-h-0"
         >
@@ -165,7 +191,8 @@ export function ExternalIdentTypeForm({
             {isEdit && shape === "regular" && (
               <ValueRuleEditor
                 externalIdentType={externalIdentType}
-                onApplied={onRuleApplied}
+                onRuleState={onRuleState}
+                showExemptions={showExemptions}
               />
             )}
             <FormField
@@ -192,8 +219,43 @@ export function ExternalIdentTypeForm({
               />
             </div>
           </div>
+          {isEdit && (
+            <>
+              <input
+                type="hidden"
+                name="rule_changed"
+                value={String(ruleChanged)}
+              />
+              <input
+                type="hidden"
+                name="value_expression"
+                value={ruleState?.valueExpression ?? ""}
+              />
+              <input
+                type="hidden"
+                name="rule_message"
+                value={ruleState?.ruleMessage ?? ""}
+              />
+              <input
+                type="hidden"
+                name="check_function"
+                value={ruleState?.checkFunction ?? ""}
+              />
+              <input
+                type="hidden"
+                name="confirmed_count"
+                value={failingCount ?? ""}
+              />
+            </>
+          )}
           <AdminDialogFooter
-            submitLabel={isEdit ? "Save changes" : "Create"}
+            submitLabel={
+              !isEdit
+                ? "Create"
+                : failingCount
+                  ? `Save rule and exempt ${failingCount} values`
+                  : "Save changes"
+            }
             pending={pending}
             state={state}
           />

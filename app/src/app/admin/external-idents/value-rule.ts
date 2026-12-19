@@ -46,9 +46,12 @@ export function expressionFromRuleForm(form: ValueRuleForm): string {
   }
 }
 
-/** The message the database gives when rule_message is empty. */
-export function generatedRuleMessage(code: string, expression: string): string {
-  return `${code}: does not match ${expression}`;
+/**
+ * The message the database gives when rule_message is empty (admin.external_ident_rule_sql):
+ * short, naming the type; the expression is in the explanation behind the (i).
+ */
+export function generatedRuleMessage(typeName: string): string {
+  return `Not a valid ${typeName}`;
 }
 
 /**

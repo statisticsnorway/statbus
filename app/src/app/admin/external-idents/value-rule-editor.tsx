@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { getBrowserRestClient } from "@/context/RestClientStore";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { Tables } from "@/lib/database.types";
+import { MessageWithDetails } from "@/components/message/message-with-details";
 import {
   ValueRuleForm,
   checkFunctionOptionLabel,
@@ -18,7 +19,11 @@ import {
   ruleSummary,
 } from "./value-rule";
 
-type SampleResult = { sample: string; error: string | null };
+type SampleResult = {
+  sample: string;
+  error: string | null;
+  detail: string | null;
+};
 type FailingValue = {
   external_ident_id: number;
   ident: string;
@@ -29,24 +34,43 @@ type FailingValue = {
 type CheckFunction = { name: string; description: string | null };
 type Exemption = Pick<
   Tables<"external_ident_exemption">,
-  "id" | "ident" | "reason" | "edit_at"
+  "id" | "ident" | "reason" | "edit_at" | "edit_by_user_id"
 >;
+
+/**
+ * The rule as edited, for the dialog's Save (external_ident_type_save), the one commit point:
+ * Save sets a changed rule and exempts the stored values that fail it, in one transaction.
+ * failingCount is the number of distinct stored values the preview showed, null before a preview.
+ */
+export type RuleState = {
+  changed: boolean;
+  valueExpression: string;
+  ruleMessage: string;
+  checkFunction: string;
+  failingCount: number | null;
+  /** Lists the stored values that fail the rule as edited; resolves to their count. */
+  preview: () => Promise<number | null>;
+};
 
 const DEFAULT_SAMPLES = "";
 const SHOWN_FAILING_VALUES = 50;
 
 /**
  * The rule of a regular identifier type (external_ident_type.value_expression): written through
- * simple forms or as a custom expression, tested on sample values by the database, and applied
- * only after the admin has seen the stored values it would exempt
- * (public.external_ident_type_rule_preview, then public.external_ident_type_rule_apply).
+ * simple forms or as a custom expression, tested on sample values by the database. "Check stored
+ * values" only previews (public.external_ident_type_rule_preview); the dialog's Save sets the rule
+ * and exempts the values shown (public.external_ident_type_save). The type's exemptions are listed
+ * with who recorded them and when, each removable once no unit stores a value that would fail.
  */
 export function ValueRuleEditor({
   externalIdentType,
-  onApplied,
+  onRuleState,
+  showExemptions = false,
 }: {
   readonly externalIdentType: Tables<"external_ident_type">;
-  readonly onApplied: () => void;
+  readonly onRuleState: (state: RuleState) => void;
+  /** Opened from a unit's exempt mark: the rule opens with its exemption list in view. */
+  readonly showExemptions?: boolean;
 }) {
   const [form, setForm] = useState<ValueRuleForm>(() =>
     ruleFormFromExpression(externalIdentType.value_expression)
@@ -64,9 +88,10 @@ export function ValueRuleEditor({
   const [failingValues, setFailingValues] = useState<FailingValue[] | null>(
     null
   );
-  const [applyMessage, setApplyMessage] = useState<string | null>(null);
   const [exemptions, setExemptions] = useState<Exemption[]>([]);
   const [exemptionsVersion, setExemptionsVersion] = useState(0);
+  const [userNames, setUserNames] = useState<Record<number, string>>({});
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const storedExpression = externalIdentType.value_expression ?? "";
   const storedCheckFunction = externalIdentType.check_function ?? "";
@@ -74,7 +99,7 @@ export function ValueRuleEditor({
   // 'Check values' on: the type has a rule. A stored rule shows as its one-line
   // summary until opened, so the dialog stays short.
   const [checking, setChecking] = useState(storedHasRule);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(showExemptions && storedHasRule);
 
   const expression = expressionFromRuleForm(form);
   const storedMessage = externalIdentType.rule_message ?? "";
@@ -131,10 +156,28 @@ export function ValueRuleEditor({
         const client = await getBrowserRestClient();
         const { data } = await client
           .from("external_ident_exemption")
-          .select("id, ident, reason, edit_at")
+          .select("id, ident, reason, edit_at, edit_by_user_id")
           .eq("type_id", externalIdentType.id)
           .order("ident");
-        if (!cancelled) setExemptions(data ?? []);
+        if (cancelled) return;
+        setExemptions(data ?? []);
+        const userIds = [
+          ...new Set((data ?? []).map((row) => row.edit_by_user_id)),
+        ];
+        if (userIds.length === 0) return;
+        const { data: users } = await client
+          .from("user")
+          .select("id, display_name, email")
+          .in("id", userIds);
+        if (cancelled) return;
+        setUserNames(
+          Object.fromEntries(
+            (users ?? []).map((user) => [
+              user.id,
+              user.display_name || user.email || `user ${user.id}`,
+            ])
+          )
+        );
       })();
       return () => {
         cancelled = true;
@@ -175,11 +218,9 @@ export function ValueRuleEditor({
   const changeForm = (next: ValueRuleForm) => {
     setForm(next);
     setFailingValues(null);
-    setApplyMessage(null);
   };
 
-  const preview = async () => {
-    setApplyMessage(null);
+  const preview = async (): Promise<number | null> => {
     const client = await getBrowserRestClient();
     const { data, error } = await client.rpc(
       "external_ident_type_rule_preview",
@@ -193,35 +234,25 @@ export function ValueRuleEditor({
     if (error) {
       setRuleError(error.message);
       setFailingValues(null);
-      return;
+      return null;
     }
-    setFailingValues((data ?? []) as FailingValue[]);
+    const values = (data ?? []) as FailingValue[];
+    setFailingValues(values);
+    return new Set(values.map((value) => value.ident)).size;
   };
 
-  const apply = async () => {
-    if (failingValues === null) return;
-    const confirmedCount = new Set(failingValues.map((value) => value.ident))
-      .size;
+  const removeExemption = async (exemption: Exemption) => {
+    setRemoveError(null);
     const client = await getBrowserRestClient();
-    const { data, error } = await client.rpc("external_ident_type_rule_apply", {
-      type_code: code,
-      value_expression: expression,
-      rule_message: ruleMessage,
-      check_function: checkFunction,
-      confirmed_count: confirmedCount,
-    });
+    const { error } = await client
+      .from("external_ident_exemption")
+      .delete()
+      .eq("id", exemption.id);
     if (error) {
-      setRuleError(error.message);
+      setRemoveError(error.message);
       return;
     }
-    setFailingValues(null);
-    setApplyMessage(
-      data
-        ? `Rule applied. ${data} stored values were exempted.`
-        : "Rule applied."
-    );
     setExemptionsVersion((version) => version + 1);
-    onApplied();
   };
 
   const explanation =
@@ -231,6 +262,31 @@ export function ValueRuleEditor({
   const distinctFailing = failingValues
     ? new Set(failingValues.map((value) => value.ident)).size
     : 0;
+
+  // The dialog reads the rule as edited when Save is pressed: reported whenever its primitives
+  // change. preview closes over exactly those primitives, so the reported one is current.
+  const failingCount = failingValues === null ? null : distinctFailing;
+  useGuardedEffect(
+    () => {
+      onRuleState({
+        changed: isChanged,
+        valueExpression: expression,
+        ruleMessage,
+        checkFunction,
+        failingCount,
+        preview,
+      });
+    },
+    [
+      isChanged,
+      expression,
+      ruleMessage,
+      checkFunction,
+      failingCount,
+      onRuleState,
+    ],
+    "ValueRuleEditor:reportRuleState"
+  );
 
   // Whether the rule being edited holds against stored values, and applying it.
   const outcome = (
@@ -252,7 +308,7 @@ export function ValueRuleEditor({
               <div className="text-sm" data-testid="rule-preview">
                 {distinctFailing === 0
                   ? "Every stored value passes this rule."
-                  : `${distinctFailing} stored values fail this rule. Applying it exempts them, with the reason "present before the rule of today".`}
+                  : `${distinctFailing} stored values fail this rule. Saving exempts them, with the reason "present before the rule of today".`}
               </div>
               {failingValues.length > 0 && (
                 <ul className="text-xs font-mono max-h-32 overflow-auto">
@@ -269,18 +325,8 @@ export function ValueRuleEditor({
                   )}
                 </ul>
               )}
-              <Button type="button" onClick={apply}>
-                {distinctFailing === 0
-                  ? "Apply rule"
-                  : `Apply rule and exempt ${distinctFailing} values`}
-              </Button>
             </>
           )}
-        </div>
-      )}
-      {applyMessage && (
-        <div className="text-sm text-green-700" role="status">
-          {applyMessage}
         </div>
       )}
     </>
@@ -457,7 +503,9 @@ export function ValueRuleEditor({
                 <Input
                   id="rule-message"
                   value={ruleMessage}
-                  placeholder={generatedRuleMessage(code, expression)}
+                  placeholder={generatedRuleMessage(
+                    externalIdentType.name ?? code
+                  )}
                   onChange={(event) => setRuleMessage(event.target.value)}
                 />
               </div>
@@ -474,7 +522,6 @@ export function ValueRuleEditor({
                 onChange={(event) => {
                   setCheckFunction(event.target.value);
                   setFailingValues(null);
-                  setApplyMessage(null);
                 }}
               >
                 <option value="">None</option>
@@ -519,7 +566,10 @@ export function ValueRuleEditor({
                         <span className="text-green-700">passes</span>
                       ) : (
                         <span className="text-red-700">
-                          fails: {result.error}
+                          <MessageWithDetails
+                            message={`fails: ${result.error}`}
+                            details={result.detail}
+                          />
                         </span>
                       )}
                     </li>
@@ -531,14 +581,41 @@ export function ValueRuleEditor({
             {exemptions.length > 0 && (
               <div className="grid gap-1" data-testid="rule-exemptions">
                 <Label className="text-xs">Exempted values</Label>
-                <ul className="text-xs max-h-32 overflow-auto">
+                <ul className="text-xs max-h-40 overflow-auto grid gap-1">
                   {exemptions.map((exemption) => (
-                    <li key={exemption.id}>
-                      <code className="font-mono">{exemption.ident}</code>:{" "}
-                      {exemption.reason}
+                    <li
+                      key={exemption.id}
+                      data-exemption={exemption.ident}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <span>
+                        <code className="font-mono">{exemption.ident}</code>:{" "}
+                        {exemption.reason}
+                        <span className="text-gray-500">
+                          {" "}
+                          (
+                          {userNames[exemption.edit_by_user_id] ??
+                            `user ${exemption.edit_by_user_id}`}
+                          , {exemption.edit_at.slice(0, 10)})
+                        </span>
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-6 px-2 text-xs"
+                        onClick={() => removeExemption(exemption)}
+                      >
+                        Remove
+                      </Button>
                     </li>
                   ))}
                 </ul>
+                {removeError && (
+                  <div className="text-xs text-red-700" role="alert">
+                    {removeError}
+                  </div>
+                )}
               </div>
             )}
           </div>

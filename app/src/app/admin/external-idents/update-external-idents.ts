@@ -15,18 +15,18 @@ const base = z.object({
   enabled: zfd.checkbox(),
 });
 
-const schema = zfd.formData(z.discriminatedUnion("shape", [
-  base.extend({
-    shape: z.literal("regular"),
-    labels: z.string().optional(),
-  }),
-  base.extend({
-    shape: z.literal("hierarchical"),
-    labels: z.string().min(1, "Label is required for hierarchical idents"),
-  }),
-]));
-
-
+const schema = zfd.formData(
+  z.discriminatedUnion("shape", [
+    base.extend({
+      shape: z.literal("regular"),
+      labels: z.string().optional(),
+    }),
+    base.extend({
+      shape: z.literal("hierarchical"),
+      labels: z.string().min(1, "Label is required for hierarchical idents"),
+    }),
+  ])
+);
 
 export async function createExternalIdentType(
   _prevState: unknown,
@@ -53,6 +53,20 @@ export async function createExternalIdentType(
   };
 }
 
+/** The rule as edited in the dialog (value-rule-editor), sent beside the type's fields. */
+const ruleSchema = zfd.formData({
+  rule_changed: z.enum(["true", "false"]).optional(),
+  value_expression: z.string().optional(),
+  rule_message: z.string().optional(),
+  check_function: z.string().optional(),
+  confirmed_count: z.coerce.number().int().optional(),
+});
+
+/**
+ * Save of the identifier type dialog, its one commit point: public.external_ident_type_save
+ * writes the fields and, when the rule changed, sets it and exempts the stored values the admin
+ * was shown (confirmed_count), in one transaction.
+ */
 export async function updateExternalIdentType(
   id: number,
   _prevState: unknown,
@@ -64,11 +78,24 @@ export async function updateExternalIdentType(
   if (!validatedFields.success) {
     return describeInvalidForm(validatedFields.error);
   }
+  const rule = ruleSchema.parse(formData);
+  const fields = validatedFields.data;
 
-  const { error } = await client
-    .from("external_ident_type")
-    .update(validatedFields.data)
-    .eq("id", id);
+  const { error } = await client.rpc("external_ident_type_save", {
+    type_id: id,
+    name: fields.name,
+    code: fields.code,
+    description: fields.description ?? "",
+    shape: fields.shape,
+    labels: fields.shape === "hierarchical" ? (fields.labels ?? "") : "",
+    priority: fields.priority,
+    enabled: fields.enabled,
+    rule_changed: rule.rule_changed === "true",
+    value_expression: rule.value_expression ?? "",
+    rule_message: rule.rule_message ?? "",
+    check_function: rule.check_function ?? "",
+    confirmed_count: rule.confirmed_count ?? 0,
+  });
 
   if (error) {
     return { status: "error", message: error.message };
@@ -78,4 +105,3 @@ export async function updateExternalIdentType(
     message: "External ident type successfully updated",
   };
 }
-

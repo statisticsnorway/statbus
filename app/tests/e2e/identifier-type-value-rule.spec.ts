@@ -4,7 +4,7 @@ import { test, expect, rest } from "./fixtures";
 /**
  * mfsh20: an identifier type's value rule is written through simple forms or as a custom
  * expression, and the page's tester shows the database's own decision for each sample
- * (public.external_ident_type_rule_test, the function import analysis uses). It runs on a regular
+ * (public.ident_check_test, the rule definition import analysis uses). It runs on a regular
  * identifier type with code e2e_rule_ident and no stored values, made here through ./sb psql in the
  * checkout the app runs from when the instance lacks it, and removed afterwards; the test leaves it
  * without a rule.
@@ -31,13 +31,11 @@ test.afterAll(() => {
 test("the value rule is written as a simple form, recognised again, and tested by the database", async ({
   signedIn: page,
 }) => {
+  const typeQuery =
+    "external_ident_type?code=eq.e2e_rule_ident&select=id,value_expression";
   const [identType] = await rest<
     { id: number; value_expression: string | null }[]
-  >(
-    page,
-    "external_ident_type?code=eq.e2e_rule_ident&select=id,value_expression"
-  );
-  expect(identType, "a regular identifier type e2e_rule_ident").toBeDefined();
+  >(page, typeQuery);
 
   const setRule = (expression: string) =>
     page.request.post("/rest/rpc/external_ident_type_rule_apply", {
@@ -92,6 +90,7 @@ test("the value rule is written as a simple form, recognised again, and tested b
       samples,
       checkFunction
     )) {
+      // The message is short; its explanation is behind an (i) (07z9tt).
       await expect(editor.locator(`[data-sample="${sample}"]`)).toHaveText(
         error === null ? `${sample} passes` : `${sample} fails: ${error}`
       );
@@ -146,13 +145,15 @@ test("the value rule is written as a simple form, recognised again, and tested b
     await expect(editor.getByTestId("rule-preview")).toHaveText(
       "Every stored value passes this rule."
     );
-    await editor.getByRole("button", { name: "Apply rule" }).click();
-    await expect(editor.getByRole("status")).toHaveText("Rule applied.");
-
-    await page.keyboard.press("Escape");
+    // Save is the one commit point (07z9tt): with every stored value passing, it saves at once.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Save changes" })
+      .click();
+    await expect(page.getByRole("dialog")).toBeHidden();
     await expect(
       page.getByRole("row", { name: /e2e_rule_ident/ })
-    ).toContainText("^[0-9]{5,9}$");
+    ).toContainText("Digits, 5 to 9");
     editor = await openEditor();
     await expect(editor.getByTestId("rule-summary")).toHaveText(
       "Digits, 5 to 9"
