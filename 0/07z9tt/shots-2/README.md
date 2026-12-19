@@ -7,6 +7,7 @@
 05 Unit page: "exempt" mark; hover shows reason, who, when, and a link to the type's exemptions.
 06 Unit edit refused: toast with the short message and (i).
 07 Same toast, (i) opened: explanation opens to the left, above the toast.
-08 Exemption Remove refused while legal unit 1 still stores 45901, naming the unit.
-09 After the value was corrected, Remove succeeds; 45902 remains.
-10 Import data: refused cells carry the short message; the (i) shows the explanation.
+08 Remove is refused at once, beside the value, while legal unit 1 still stores 45901, naming the unit; nothing is marked or written.
+09 After the value was corrected, Remove marks 45901 "will be removed" with Undo; Save reads "Save and remove 1 exemption". Nothing is written before Save.
+10 After Save, reopened: 45901 is gone, 45902 remains.
+11 Import data: refused cells carry the short message; the (i) shows the explanation.
