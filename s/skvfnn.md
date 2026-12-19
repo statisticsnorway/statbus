@@ -79,6 +79,7 @@ clover 2026-12-19: checks 4, 6, 7, 8 observed live on slot d (tmp/skvfnn/journal
 check 9: 8fefd4890: each migration's psql session holds hashtext('migrate_sql') for its life; worker.process_tasks (migration 20261219005600) and worker.cr wait on it. test/migrate-killed-worker-waits-test.sh SIGKILLs sb mid-migration: red, worker started 00:55:13.33 while the session ran to 00:55:28.30; green, task started 00:57:12.27 when the session ended 00:57:12.34 (sampling 0.2 s). SQL 424.5 red (task completed, yielded false) then green (pending, yielded true). Fast suite 148/148. Logs: statbus_d/tmp/skvfnn/check9-*.log, 424-*.log. Unchanged, reported: db.migration's row is written by a separate psql after the migration commits, so a kill between them leaves a committed, unrecorded migration.
 check 10: 8fefd4890: --now sets client_min_messages=error and counts only pg_terminate_backend true results. now_terminate_test.go reads pg_stat_activity in a tx, lets the 'worker' session end, then runs the SQL: red reported 1 ended with 'PID 147606 is not a PostgreSQL backend process'; green 0 ended, no messages. Logs: tmp/skvfnn/check10-*.log
 landed 8fefd48 on master 2026-12-18: migrate: a killed ./sb migrate up holds the worker until its migration's session…
+landed 97fcae7 on master 2026-12-18: migrate: runPsqlFile's stdin type is inferred (ST1023, skvfnn)
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
