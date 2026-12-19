@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"strings"
 	"testing"
-	"unicode/utf8"
 )
 
 // askScripted drives the installer questions with stdin lines, as an
@@ -76,20 +75,36 @@ func TestCountryPromptQuestionMarkListsEveryCountry(t *testing.T) {
 	if !strings.Contains(screen, "The 249 countries StatBus knows") && !strings.Contains(screen, "countries StatBus knows (code and name):") {
 		t.Errorf("no list header:\n%s", screen)
 	}
-	list := CountryList("")
+	checkColumns(t, CountryList(""), 80)
+}
+
+// checkColumns asserts a '?' list: far fewer lines than countries, each line
+// within the terminal width, every column starting at the same place on every
+// line, and every listed entry either whole or cut with … at its end.
+func checkColumns(t *testing.T, list string, width int) {
+	t.Helper()
 	lines := strings.Split(list, "\n")[1:]
-	// Columns: far fewer lines than countries, each line within an 80-column
-	// terminal, and every column starting at the same place on every line.
 	if len(lines) == 0 || len(lines) > len(countryTable)/2 {
 		t.Errorf("list has %d lines for %d countries; want columns", len(lines), len(countryTable))
+	}
+	// Column starts from the first line: a two-letter code after spaces.
+	first := []rune(lines[0])
+	var starts []int
+	for i := 4; i < len(first); i++ {
+		if first[i-1] == ' ' && first[i] != ' ' && (i == 4 || first[i-2] == ' ' || first[i-2] == '…') && i+2 < len(first) && first[i+2] == ' ' {
+			starts = append(starts, i)
+		}
+	}
+	if len(starts) != 3 {
+		t.Fatalf("want 3 columns on the first line, found starts %v: %q", starts, lines[0])
 	}
 	cells := 0
 	for _, line := range lines {
 		r := []rune(line)
-		if len(r) > 80 {
-			t.Errorf("line wider than 80 columns (%d): %q", len(r), line)
+		if len(r) > width {
+			t.Errorf("line wider than %d columns (%d): %q", width, len(r), line)
 		}
-		for _, start := range []int{4, 4 + countryColumnWidth, 4 + 2*countryColumnWidth} {
+		for _, start := range starts {
 			if start < len(r) {
 				if r[start-1] != ' ' || r[start] == ' ' {
 					t.Errorf("a column does not start at %d: %q", start, line)
@@ -101,16 +116,43 @@ func TestCountryPromptQuestionMarkListsEveryCountry(t *testing.T) {
 	if cells != len(countryTable) {
 		t.Errorf("list shows %d countries, want %d", cells, len(countryTable))
 	}
-	// Every code is listed; a name longer than its column ends in ….
+}
+
+// The list uses the terminal's width: a wide terminal shows every name whole,
+// a narrow one cuts only as much as it must.
+func TestCountryListUsesTerminalWidth(t *testing.T) {
+	old := ListWidth
+	t.Cleanup(func() { ListWidth = old })
+	ListWidth = func() int { return 200 }
+	wide := CountryList("")
+	if strings.Contains(wide, "…") {
+		t.Errorf("a 200-column terminal needs no cut names:\n%s", wide)
+	}
 	for _, row := range countryTable {
-		code, name := strings.ToLower(row[1]), displayName(row[0])
-		entry := code + " " + name
-		if utf8.RuneCountInString(entry) > countryColumnWidth-1 {
-			entry = string([]rune(entry)[:countryColumnWidth-2]) + "…"
+		if entry := strings.ToLower(row[1]) + " " + displayName(row[0]); !strings.Contains(wide, entry) {
+			t.Errorf("wide list misses %q", entry)
 		}
-		if !strings.Contains(list, entry) {
-			t.Errorf("list misses %q", entry)
-		}
+	}
+	checkColumns(t, wide, 200)
+	ListWidth = func() int { return 80 }
+	checkColumns(t, CountryList(""), 80)
+}
+
+// The list reads in the order of the names it shows, accents aside:
+// Republic of North Macedonia under R, Åland Islands under A.
+func TestCountryListSortedByShownName(t *testing.T) {
+	old := ListWidth
+	t.Cleanup(func() { ListWidth = old })
+	ListWidth = func() int { return 200 }
+	// ?north is short, so one country per line in reading order.
+	list := CountryList("north")
+	mp, mk, kk := strings.Index(list, "mp Northern Mariana Islands"), strings.Index(list, "mk Republic of North Macedonia"), strings.Index(list, "kk Turkish Republic")
+	if !(mp >= 0 && mp < mk && mk < kk) {
+		t.Errorf("want Northern Mariana Islands, Republic of North Macedonia, Turkish Republic... in that order:\n%s", list)
+	}
+	full := CountryList("")
+	if !(strings.Index(full, "ax Åland Islands") < strings.Index(full, "al Albania")) {
+		t.Errorf("Åland Islands must sort as Aland, before Albania:\n%s", full)
 	}
 }
 

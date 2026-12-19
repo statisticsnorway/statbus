@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
+
+	"golang.org/x/term"
 )
 
 // CountryPrompt is the one country question of a standalone or private
@@ -87,10 +89,17 @@ func askCountry(prompt func(label, fallback string) string, domain, previousName
 	return "", ""
 }
 
-// countryColumnWidth is the width of one column of the '?' list, its one
-// space of gap included: three columns and the indent fit an 80-column
-// terminal.
-const countryColumnWidth = 25
+// ListWidth is the terminal width the '?' list fits into: the operator's
+// terminal, or 80 columns when the output is not a terminal (a pipe, a log).
+var ListWidth = func() int {
+	if w, _, err := term.GetSize(int(os.Stdout.Fd())); err == nil && w >= 40 {
+		return w
+	}
+	return 80
+}
+
+// countryColumns is how many columns the '?' list uses.
+const countryColumns = 3
 
 // countryListFullNames is the longest filtered list printed one country per
 // line with its whole name; a longer list uses columns.
@@ -102,13 +111,21 @@ const countryListFullNames = 10
 // Plain lines, so it works on any terminal and in a log.
 func CountryList(filter string) string {
 	filter = strings.ToLower(filter)
-	var entries []string
+	type listed struct{ entry, key string }
+	var found []listed
 	for _, row := range countryTable {
 		name := displayName(row[0])
 		if filter != "" && !countryMatches(filter, name, row[1]) {
 			continue
 		}
-		entries = append(entries, strings.ToLower(row[1])+" "+name)
+		found = append(found, listed{strings.ToLower(row[1]) + " " + name, sortKey(name)})
+	}
+	// The order of the names shown, so a reader finds Republic of North
+	// Macedonia under R and Åland Islands under A.
+	sort.SliceStable(found, func(i, j int) bool { return found[i].key < found[j].key })
+	entries := make([]string, len(found))
+	for i, f := range found {
+		entries[i] = f.entry
 	}
 	if len(entries) == 0 {
 		return "  No country matches " + filter + ". Type ? for the whole list."
@@ -125,25 +142,45 @@ func CountryList(filter string) string {
 		}
 		return strings.TrimRight(b.String(), "\n")
 	}
-	const width, columns = countryColumnWidth, 3
+	const indent, gap = 4, 2
 	// Column-major order reads down each column, like a printed index.
-	rows := (len(entries) + columns - 1) / columns
+	rows := (len(entries) + countryColumns - 1) / countryColumns
+	// Each column is as wide as its longest entry. When the three do not fit
+	// the terminal, entries longer than a common limit are cut with …, the
+	// limit as high as the width allows, so the columns stay straight; the
+	// full name is played back when chosen.
+	natural := make([]int, countryColumns)
+	for i, e := range entries {
+		natural[i/rows] = max(natural[i/rows], utf8.RuneCountInString(e))
+	}
+	limit := 0
+	for _, n := range natural {
+		limit = max(limit, n)
+	}
+	total := func(limit int) int {
+		sum := indent + gap*(countryColumns-1)
+		for _, n := range natural {
+			sum += min(n, limit)
+		}
+		return sum
+	}
+	for limit > 8 && total(limit) > ListWidth() {
+		limit--
+	}
 	for r := 0; r < rows; r++ {
-		line := "    "
-		for col := 0; col < columns; col++ {
+		line := strings.Repeat(" ", indent)
+		for col := 0; col < countryColumns; col++ {
 			i := col*rows + r
 			if i >= len(entries) {
 				break
 			}
 			cell := entries[i]
-			// A name longer than its column is cut with …, so the columns
-			// stay straight; the full name is played back when chosen.
-			if utf8.RuneCountInString(cell) > width-1 {
-				cell = string([]rune(cell)[:width-2]) + "…"
+			if utf8.RuneCountInString(cell) > limit {
+				cell = string([]rune(cell)[:limit-1]) + "…"
 			}
-			if col < columns-1 && i+rows < len(entries) {
+			if col < countryColumns-1 && i+rows < len(entries) {
 				// Pad by letters, not bytes: Åland Islands lines up too.
-				cell += strings.Repeat(" ", width-utf8.RuneCountInString(cell))
+				cell += strings.Repeat(" ", min(natural[col], limit)+gap-utf8.RuneCountInString(cell))
 			}
 			line += cell
 		}
@@ -151,6 +188,20 @@ func CountryList(filter string) string {
 	}
 	return strings.TrimRight(b.String(), "\n")
 }
+
+// sortKey orders the '?' list by the name shown, letters with accents
+// counted as their plain letter (Åland as Aland, Côte as Cote).
+func sortKey(name string) string {
+	return accentFold.Replace(strings.ToLower(name))
+}
+
+var accentFold = strings.NewReplacer(
+	"å", "a", "ä", "a", "á", "a", "à", "a", "â", "a", "ã", "a",
+	"ç", "c", "é", "e", "è", "e", "ê", "e", "ë", "e",
+	"í", "i", "ì", "i", "î", "i", "ï", "i", "ı", "i",
+	"ñ", "n", "ó", "o", "ò", "o", "ô", "o", "ö", "o", "õ", "o", "ø", "o",
+	"ú", "u", "ù", "u", "û", "u", "ü", "u", "ş", "s",
+)
 
 // countryMatches is the '?' filter: the two-letter code, or a word of the
 // name, starts with the letters typed. Only what the list shows is matched,
