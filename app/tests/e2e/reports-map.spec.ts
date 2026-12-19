@@ -18,12 +18,13 @@ type Facet = { stats: { count: number; stats_summary: Record<string, { sum?: num
  */
 let placedPath = "";
 test.beforeAll(() => {
+  // psql prints the returned path, then the command tag; only a path is kept.
   placedPath = psql(`WITH busiest AS (
   SELECT physical_region_path AS path FROM public.statistical_unit
   WHERE unit_type = 'enterprise' AND nlevel(physical_region_path) = 2
   GROUP BY 1 ORDER BY count(*) DESC, 1::text LIMIT 1)
 UPDATE public.region SET latitude = 60.0, longitude = 10.0
-WHERE path = (SELECT path FROM busiest) AND latitude IS NULL RETURNING path::text;`);
+WHERE path = (SELECT path FROM busiest) AND latitude IS NULL RETURNING path::text;`).split("\n").find((line) => /^[0-9.]+$/.test(line)) ?? "";
 });
 test.afterAll(() => {
   if (placedPath) psql(`UPDATE public.region SET latitude = NULL, longitude = NULL WHERE path = '${placedPath}';`);
@@ -88,7 +89,11 @@ test("a region with no regions below lists Top Units' units, and its one circle 
 test("Statistical Units opens Search with the Map's filters, and Back returns to the Map", async ({ signedIn: page }) => {
   const mapUrl = "/reports/map?unit_type=enterprise&physical_region_path=46&variable=employees&order=asc";
   await page.goto(mapUrl);
-  await page.locator("[data-reports-map-search]").click();
+  // The link is written from the page's state, which reads the address once the page has hydrated;
+  // press it once it carries the order (run 50439105668 pressed it before and opened Search without).
+  const link = page.locator("[data-reports-map-search]");
+  await expect(link).toHaveAttribute("href", /order=employees\.asc/);
+  await link.click();
   await page.waitForURL(/\/search\?/);
   const search = new URL(page.url()).searchParams;
   expect({ unit_type: search.get("unit_type"), region: search.get("physical_region_path"), order: search.get("order") }).toEqual({
