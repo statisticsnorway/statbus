@@ -1,7 +1,7 @@
 ---
 id: 8mpx7a
 title: "The test server is secured by setup.sh itself, not a copy"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["maple"]
@@ -9,14 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzq"
 created: 2026-12-19
 updated: 2026-12-19
-doing_since: "2026-12-19T15:57"
-stage: "review"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-8mpx7a","maple"]
-review_by: "hibiscus"
-review_since: "2026-12-19T17:01"
+done_at: "2026-12-19T17:02"
 ---
 
 ## Goal
@@ -50,7 +47,9 @@ check 2: marker /root/fleet-secured-<image>-<sha256 of setup-ubuntu-lts.sh>; tri
 check 3: trial server statbus-lxd-trial-8mpx7a: see note; server deleted
 check 4: master addf96fd7: Browser Specs run 50540271819 success; LXD fleet run 50541473915 success (dispatched from=v2026.12.1 to=addf96fd7, re-secured CI's server via setup.sh)
 Follow-up 23900e611 (hibiscus): a deferred security setup prints one plain line, ::warning:: only under GITHUB_ACTIONS=true. test/lxd-fleet-up-defer-test.sh red (two lines, ::warning:: outside Actions) then green.
+Reflection (open, 2026-12-19, maple): The commit trailer instruction ('Model: <model>') left out that hug's hook needs a model listed in hug.toml plus an effort (claude-opus-5-5/low). The first two commits were refused until I read the hook's message.
 ## History
 - 2026-12-19T15:57 todo -> doing/active (take)
 - 2026-12-19T17:01 doing/active -> doing/review (review: maple ticked the last own check)
 - 2026-12-19T17:01 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-19T17:02 doing/review -> done (done); was doing_since: 2026-12-19T15:57; review_by: hibiscus; review_since: 2026-12-19T17:01
