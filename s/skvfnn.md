@@ -43,7 +43,7 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 - [x] migrate up --now stops the worker, terminates its database sessions, migrates and starts it; the interrupted task reruns and completes (observed on a slot)
 - [x] On a slot with the worker running, migrating across a migration that requests a recalculation runs one full pass, not two (observed)
 - [x] Killing migrate up (SIGKILL to sb) leaves no migration running: the psql child running a migration ends with sb, or the worker does not resume while a statbus-migrate-sql backend is active; a test kills sb mid-migration and shows the worker waits until that migration's backend is gone, and no migration is committed without its db.migration row (red, then green)
-- [ ] migrate up --now terminates only backends that exist: no 'is not a PostgreSQL backend process' warning when the task's recorded worker backend has already ended
+- [x] migrate up --now terminates only backends that exist: no 'is not a PostgreSQL backend process' warning when the task's recorded worker backend has already ended
 
 ## Requests
 - 2026-12-18T18:56 request 1 by jhf:
@@ -77,6 +77,7 @@ check 7: Observed on slot d (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run
 check 8: Observed on slot d (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run5): worker running, migrate up across two migrations that each call enqueue_derive_statistical_unit_all (second after 15 s): one collect_changes (1004) created 00:49:43.646, started 00:49:58.811 after migrate ended 00:49:58.763; new tasks: 1 collect_changes, 1 derive_units_phase, 1 derive_statistical_unit, 1 derive_reports_phase: one pass.
 clover 2026-12-19: checks 4, 6, 7, 8 observed live on slot d (tmp/skvfnn/journal.md in statbus_d). Defect found (checks 9, 10): SIGKILL to sb frees the migrate_up lock (its own connection) but orphans the psql child (ppid 1) whose backend keeps running the migration; the worker resumes beside an open migration transaction (run3b, run3c). A kill during the final END could commit a migration db.migration never records. --now warns 'PID is not a PostgreSQL backend process' for an already-ended worker backend.
 check 9: 8fefd4890: each migration's psql session holds hashtext('migrate_sql') for its life; worker.process_tasks (migration 20261219005600) and worker.cr wait on it. test/migrate-killed-worker-waits-test.sh SIGKILLs sb mid-migration: red, worker started 00:55:13.33 while the session ran to 00:55:28.30; green, task started 00:57:12.27 when the session ended 00:57:12.34 (sampling 0.2 s). SQL 424.5 red (task completed, yielded false) then green (pending, yielded true). Fast suite 148/148. Logs: statbus_d/tmp/skvfnn/check9-*.log, 424-*.log. Unchanged, reported: db.migration's row is written by a separate psql after the migration commits, so a kill between them leaves a committed, unrecorded migration.
+check 10: 8fefd4890: --now sets client_min_messages=error and counts only pg_terminate_backend true results. now_terminate_test.go reads pg_stat_activity in a tx, lets the 'worker' session end, then runs the SQL: red reported 1 ended with 'PID 147606 is not a PostgreSQL backend process'; green 0 ended, no messages. Logs: tmp/skvfnn/check10-*.log
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
