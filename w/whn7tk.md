@@ -26,7 +26,7 @@ Likely the regeneration a variable change triggers is too slow on Norway's size 
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Reproduces on Norway or allows a read-only check of its logs; the error and its cause are recorded here
+- [ ] ~~[Owner] Reproduces on Norway or allows a read-only check of its logs; the error and its cause are recorded here~~ (not relevant: Owner 2026-12-19: the save most likely did take, slowly, with no sign it was running; admin dialogs show Saving… and the server's error since 5fe1d9118 (2026-11-11, in v2026.11.4), so no separate reproduction is needed, hibiscus, 2026-12-19)
 - [ ] After the fix, disabling turnover on Norway takes effect and the dialog shows it; the result is recorded here
 
 ## Requests
@@ -40,3 +40,4 @@ Likely the regeneration a variable change triggers is too slow on Norway's size 
 - 2026-12-19T14:01 request 1 by jhf
 - 2026-12-19T14:01 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:02 request 1 acknowledged by hibiscus
+- 2026-12-19T14:02 request 1 in progress by hibiscus: hug task strike whn7tk 1
