@@ -108,6 +108,24 @@ jobs:
         with:
           node-version-file: app/.nvmrc
 
+      - name: ./sb psql reaches the guest's database
+        # Specs that read or arrange database state run `cd .. && ./sb psql ...` (the
+        # checkout the app runs from). Here the app runs in the guest, so ./sb in this
+        # checkout forwards psql, its arguments and stdin to the guest's own ./sb.
+        run: |
+          set -euo pipefail
+          source "$E2E_ENV"
+          cat > sb <<SHIM
+          #!/usr/bin/env bash
+          set -euo pipefail
+          [ "\${1:-}" = psql ] || { echo "sb shim (browser-specs.yaml) forwards only psql, got: \$*" >&2; exit 2; }
+          q=\$(printf '%q ' "\$@")
+          exec ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR $LXD_HOST \\
+            "lxc exec $E2E_GUEST -- sudo -i -u statbus bash -c 'cd ~/statbus && ./sb \$q'"
+          SHIM
+          chmod +x sb
+          echo 'SELECT 1' | ./sb psql -At
+
       - name: Playwright
         working-directory: app
         run: |
