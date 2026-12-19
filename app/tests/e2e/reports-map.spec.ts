@@ -171,7 +171,11 @@ test("the view toggle carries every filter between Drilldown, Map and Top Units,
   const toggle = page.locator("[data-reports-view]");
   await expect(toggle.locator("[data-reports-view-option]")).toHaveText(["Drilldown", "Map", "Top Units"]);
 
-  await toggle.locator('[data-reports-view-option="map"]').click();
+  // The toggle's links are written from the page's state once it has read the address; press Map
+  // once its link carries the measure (run 50448463700 pressed it before and the Map drew count).
+  const toMap = toggle.locator('[data-reports-view-option="map"]');
+  await expect(toMap).toHaveAttribute("href", /variable=employees/);
+  await toMap.click();
   await page.waitForURL(/\/reports\/map\?/);
   expect(filtersOf(page.url())).toEqual(FILTERS);
   // What the Drilldown's bars measured is what the Map draws.
