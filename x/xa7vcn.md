@@ -70,6 +70,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
   Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?
 - 2026-12-19T08:51 question 2 by hibiscus to jhf (show shots-2/02-icon-clicked-message.png):
   The clicked icon on a missing-region cell says only 'missing' (shot 02). It opens on the Physical Region cell, so I think that is clear. Keep it, or say 'Physical region: missing'?
+  answered 2026-12-19T14:21 by jhf:
+    keep it, approved
 - 2026-12-19T14:18 question 3 by hibiscus to jhf (show shots/02-warning-expanded.png):
   Approve? This shot is the warning itself: the row's Warnings cell expanded names the column, 'physical_region_code', over 'missing'. The cell's own icon (shots-2/02-icon-clicked-message.png, master) opens 'missing' alone, as it sits on Physical Region. Ticking checks 5-7 closes the task.
   answered 2026-12-19T14:20 by jhf:
@@ -142,3 +144,6 @@ check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'phy
 - 2026-12-19T14:20 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:20 answer 1 acknowledged by hibiscus
 - 2026-12-19T14:20 hibiscus read the answer: hug task check xa7vcn 5 "jhf approved 2026-12-19 (answer to hibiscus's question): dev rc.05 job 29 from dev-missing-region-check.csv, shots/01-0…"
+- 2026-12-19T14:21 answered asked (question 2), by jhf, for hibiscus (doing/asked -> doing/asked):
+  > The clicked icon on a missing-region cell says only 'missing' (shot 02). It opens on the Physical Region cell, so I think that is clear. Keep it, or say 'Physical region: missing'?
+  keep it, approved
