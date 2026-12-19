@@ -214,7 +214,7 @@ func TestUsersCase4InteractiveAdminIsCreatedSavedAndReused(t *testing.T) {
 	home, dir, accounts := provisioningFixture(t, true)
 	answers := map[string]string{"  Email": "first-admin@example.org", "  Name": `First O'Admin "Q"`}
 	oldPrompt := administratorPrompt
-	administratorPrompt = func(label, _ string) string { fmt.Printf("%s []: ", label); return answers[label] }
+	administratorPrompt = func(label, _ string) string { fmt.Print(installinput.PromptLine(label, "")); return answers[label] }
 	t.Cleanup(func() { administratorPrompt = oldPrompt })
 	password := `pa"ss'w\rd`
 	oldAsk := askAdministratorPasswordFn

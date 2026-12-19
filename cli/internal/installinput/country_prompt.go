@@ -22,9 +22,10 @@ const CountryPrompt = "Country"
 var Tell io.Writer = os.Stdout
 
 // CountryConfirmPrompt ends the play-back line, so the operator sees what the
-// answer resolved to before it is kept: "uga is Uganda (ug). Press Enter to
-// confirm [ug]:".
-const CountryConfirmPrompt = "Press Enter to confirm"
+// answer resolved to before it is kept, and that another answer is still
+// open: "uga is Uganda (ug). Press Enter to keep it, or type another country
+// [ug]:".
+const CountryConfirmPrompt = "Press Enter to keep it, or type another country"
 
 // countryAttempts bounds the country question so a closed stdin cannot loop
 // forever. Listing ('?') and refused answers each use one attempt.
@@ -86,16 +87,25 @@ func askCountry(prompt func(label, fallback string) string, domain, previousName
 	return "", ""
 }
 
+// countryColumnWidth is the width of one column of the '?' list, its one
+// space of gap included: three columns and the indent fit an 80-column
+// terminal.
+const countryColumnWidth = 25
+
+// countryListFullNames is the longest filtered list printed one country per
+// line with its whole name; a longer list uses columns.
+const countryListFullNames = 10
+
 // CountryList is what '?' prints: every country as "code Name" in columns,
-// or, with letters after the '?', only the countries whose name or codes
-// contain them. Plain lines, so it works on any terminal and in a log.
+// or, with letters after the '?', only the countries whose code, or a word of
+// whose name, starts with them (?n: Norway, New Zealand, North Macedonia).
+// Plain lines, so it works on any terminal and in a log.
 func CountryList(filter string) string {
 	filter = strings.ToLower(filter)
 	var entries []string
 	for _, row := range countryTable {
 		name := displayName(row[0])
-		if filter != "" && !strings.Contains(strings.ToLower(name), filter) &&
-			!strings.Contains(strings.ToLower(row[1]), filter) && !strings.Contains(strings.ToLower(row[2]), filter) {
+		if filter != "" && !countryMatches(filter, name, row[1]) {
 			continue
 		}
 		entries = append(entries, strings.ToLower(row[1])+" "+name)
@@ -103,32 +113,60 @@ func CountryList(filter string) string {
 	if len(entries) == 0 {
 		return "  No country matches " + filter + ". Type ? for the whole list."
 	}
-	const width, columns = 26, 3
 	var b strings.Builder
 	if filter == "" {
 		fmt.Fprintf(&b, "  The %d countries StatBus knows (code and name):\n", len(entries))
 	} else {
 		fmt.Fprintf(&b, "  Countries matching %s:\n", filter)
 	}
+	if filter != "" && len(entries) <= countryListFullNames {
+		for _, e := range entries {
+			b.WriteString("    " + e + "\n")
+		}
+		return strings.TrimRight(b.String(), "\n")
+	}
+	const width, columns = countryColumnWidth, 3
 	// Column-major order reads down each column, like a printed index.
 	rows := (len(entries) + columns - 1) / columns
 	for r := 0; r < rows; r++ {
-		line := "   "
+		line := "    "
 		for col := 0; col < columns; col++ {
 			i := col*rows + r
 			if i >= len(entries) {
 				break
 			}
 			cell := entries[i]
+			// A name longer than its column is cut with …, so the columns
+			// stay straight; the full name is played back when chosen.
+			if utf8.RuneCountInString(cell) > width-1 {
+				cell = string([]rune(cell)[:width-2]) + "…"
+			}
 			if col < columns-1 && i+rows < len(entries) {
 				// Pad by letters, not bytes: Åland Islands lines up too.
-				cell += strings.Repeat(" ", max(1, width-utf8.RuneCountInString(cell)))
+				cell += strings.Repeat(" ", width-utf8.RuneCountInString(cell))
 			}
-			line += " " + cell
+			line += cell
 		}
 		b.WriteString(strings.TrimRight(line, " ") + "\n")
 	}
 	return strings.TrimRight(b.String(), "\n")
+}
+
+// countryMatches is the '?' filter: the two-letter code, or a word of the
+// name, starts with the letters typed. Only what the list shows is matched,
+// so every country listed visibly answers the filter.
+func countryMatches(filter, name, alpha2 string) bool {
+	if strings.HasPrefix(strings.ToLower(alpha2), filter) {
+		return true
+	}
+	for _, w := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return r == ' ' || r == '-' || r == ',' || r == '(' || r == ')' || r == '/' || r == '[' || r == ']'
+	}) {
+		if strings.HasPrefix(w, filter) {
+			return true
+		}
+	}
+	return false
 }
 
 // CountryRefusal names why an answer is not a country and the nearest ones
@@ -252,13 +290,13 @@ func CountryCodeRefusal(mode, code string) string {
 	return msg + " A test installation without a country uses un (United Nations); an invented code needs CADDY_DEPLOYMENT_MODE=development."
 }
 
-// LinePrompt asks on out and reads one line from in, the same "label
-// [default]: " shape as the installer's terminal prompt. One shared reader
-// keeps scripted input (a pipe) line by line.
+// LinePrompt asks on out and reads one line from in, the same shape as the
+// installer's terminal prompt (PromptLine). One shared reader keeps scripted
+// input (a pipe) line by line.
 func LinePrompt(in io.Reader, out io.Writer) func(label, fallback string) string {
 	r := bufio.NewReader(in)
 	return func(label, fallback string) string {
-		fmt.Fprintf(out, "%s [%s]: ", label, fallback)
+		fmt.Fprint(out, PromptLine(label, fallback))
 		line, _ := r.ReadString('\n')
 		line = strings.TrimSpace(line)
 		if line == "" {
@@ -266,4 +304,14 @@ func LinePrompt(in io.Reader, out io.Writer) func(label, fallback string) string
 		}
 		return line
 	}
+}
+
+// PromptLine is how an installer question ends: "label [default]: ", or
+// "label: " when the question has no default, so Enter's effect is shown
+// only when there is one.
+func PromptLine(label, fallback string) string {
+	if fallback == "" {
+		return label + ": "
+	}
+	return label + " [" + fallback + "]: "
 }

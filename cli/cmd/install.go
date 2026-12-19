@@ -4597,8 +4597,9 @@ func checkPrerequisites() error {
 }
 
 func prompt(label, defaultVal string) string {
-	fmt.Printf("%s [%s]: ", label, defaultVal)
-	installTTYPromptAnswer("%s [%s]: ", label, defaultVal)
+	shown := installinput.PromptLine(label, defaultVal)
+	fmt.Print(shown)
+	installTTYPromptAnswer("%s", shown)
 	reader := bufio.NewReader(os.Stdin)
 	line, _ := reader.ReadString('\n')
 	line = strings.TrimSpace(line)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // askScripted drives the installer questions with stdin lines, as an
@@ -38,10 +39,10 @@ func wantCountry(t *testing.T, content, screen, name, code string) {
 func TestCountryPromptAcceptsTwoLetterCode(t *testing.T) {
 	content, screen := askScripted(t, standaloneOn("statbus.example.org", "UG", ""))
 	wantCountry(t, content, screen, "Uganda", "ug")
-	if !strings.Contains(screen, "UG is Uganda (ug). Press Enter to confirm [ug]: ") {
+	if !strings.Contains(screen, "UG is Uganda (ug). Press Enter to keep it, or type another country [ug]: ") {
 		t.Errorf("no play-back:\n%s", screen)
 	}
-	if strings.Count(screen, "\n  "+CountryPrompt+" [") != 1 {
+	if strings.Count(screen, "\n  "+CountryPrompt+": ") != 1 {
 		t.Errorf("the country must be asked once:\n%s", screen)
 	}
 }
@@ -49,7 +50,7 @@ func TestCountryPromptAcceptsTwoLetterCode(t *testing.T) {
 func TestCountryPromptAcceptsThreeLetterCode(t *testing.T) {
 	content, screen := askScripted(t, standaloneOn("statbus.example.org", "uga", ""))
 	wantCountry(t, content, screen, "Uganda", "ug")
-	if !strings.Contains(screen, "uga is Uganda (ug). Press Enter to confirm [ug]: ") {
+	if !strings.Contains(screen, "uga is Uganda (ug). Press Enter to keep it, or type another country [ug]: ") {
 		t.Errorf("no play-back:\n%s", screen)
 	}
 }
@@ -75,21 +76,82 @@ func TestCountryPromptQuestionMarkListsEveryCountry(t *testing.T) {
 	if !strings.Contains(screen, "The 249 countries StatBus knows") && !strings.Contains(screen, "countries StatBus knows (code and name):") {
 		t.Errorf("no list header:\n%s", screen)
 	}
+	list := CountryList("")
+	lines := strings.Split(list, "\n")[1:]
+	// Columns: far fewer lines than countries, each line within an 80-column
+	// terminal, and every column starting at the same place on every line.
+	if len(lines) == 0 || len(lines) > len(countryTable)/2 {
+		t.Errorf("list has %d lines for %d countries; want columns", len(lines), len(countryTable))
+	}
+	cells := 0
+	for _, line := range lines {
+		r := []rune(line)
+		if len(r) > 80 {
+			t.Errorf("line wider than 80 columns (%d): %q", len(r), line)
+		}
+		for _, start := range []int{4, 4 + countryColumnWidth, 4 + 2*countryColumnWidth} {
+			if start < len(r) {
+				if r[start-1] != ' ' || r[start] == ' ' {
+					t.Errorf("a column does not start at %d: %q", start, line)
+				}
+				cells++
+			}
+		}
+	}
+	if cells != len(countryTable) {
+		t.Errorf("list shows %d countries, want %d", cells, len(countryTable))
+	}
+	// Every code is listed; a name longer than its column ends in ….
 	for _, row := range countryTable {
-		entry := strings.ToLower(row[1]) + " " + displayName(row[0])
-		if !strings.Contains(screen, entry) {
+		code, name := strings.ToLower(row[1]), displayName(row[0])
+		entry := code + " " + name
+		if utf8.RuneCountInString(entry) > countryColumnWidth-1 {
+			entry = string([]rune(entry)[:countryColumnWidth-2]) + "…"
+		}
+		if !strings.Contains(list, entry) {
 			t.Errorf("list misses %q", entry)
 		}
 	}
-	// Columns: far fewer lines than countries.
-	listLines := 0
-	for _, line := range strings.Split(screen, "\n") {
-		if strings.HasPrefix(line, "    ") {
-			listLines++
+}
+
+// A ? filter matches the start of a code or of a word in the name, so one
+// letter narrows the list instead of matching almost every name.
+func TestCountryListFilterMatchesWordStarts(t *testing.T) {
+	for filter, want := range map[string][]string{
+		"n":  {"no Norway", "na Namibia", "mk Republic of North", "nz New Zealand"},
+		"fr": {"fr France", "pf French Polynesia", "mf Saint Martin (French part)"},
+	} {
+		list := CountryList(filter)
+		for _, w := range want {
+			if !strings.Contains(list, w) {
+				t.Errorf("?%s misses %q:\n%s", filter, w, list)
+			}
+		}
+		got := strings.Count(list, "\n")
+		if filter == "n" && got > 40 {
+			t.Errorf("?n lists %d countries; it should list only names with a word starting with n:\n%s", got, list)
+		}
+		// Only what the list shows is matched: South Africa has fr inside a
+		// word, Faroe Islands only in its three-letter code FRO.
+		if filter == "fr" && (strings.Contains(list, "South Africa") || strings.Contains(list, "Faroe")) {
+			t.Errorf("?fr lists a country that shows no word or code starting with fr:\n%s", list)
 		}
 	}
-	if listLines == 0 || listLines > len(countryTable)/2 {
-		t.Errorf("list has %d lines for %d countries; want columns", listLines, len(countryTable))
+}
+
+// A short filtered list prints one country per line with its full name.
+func TestCountryListShortFilterShowsFullNames(t *testing.T) {
+	list := CountryList("king")
+	if !strings.Contains(list, "\n    gb United Kingdom of Great Britain and Northern Ireland") {
+		t.Errorf("want the full name on its own line:\n%s", list)
+	}
+}
+
+// A question without a default shows no empty brackets.
+func TestCountryPromptWithoutDefaultShowsNoBrackets(t *testing.T) {
+	_, screen := askScripted(t, standaloneOn("statbus.example.org", "ug", ""))
+	if strings.Contains(screen, "[]") {
+		t.Errorf("empty brackets on screen:\n%s", screen)
 	}
 }
 
