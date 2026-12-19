@@ -73,3 +73,4 @@ file:dev-missing-region-check.csv (241 bytes, sha256:aa44f3fe) Check file for de
 - 2026-12-18T19:00 resolved request 1 by hibiscus
 - 2026-12-18T19:08 request 2 by jhf
 - 2026-12-18T19:08 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-18T19:08 request 2 acknowledged by hibiscus
