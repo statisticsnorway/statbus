@@ -10,10 +10,15 @@ rank: "zzzzzzzzzzzz"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:21"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+asked_show: "02-failed-job-message-opened.png"
+asked_what: "Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI."
+asked_for: "jhf"
+asked_since: "2026-12-18T19:34"
+asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -56,6 +61,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
   Single pass needs one ownership move. birth_date and death_date belong to the legal_unit and establishment steps (priority 20), but two earlier steps need the parsed dates: date_consistency (12) and the establishment-to-legal-unit link (19), so each parses the text again. Proposal: the date_consistency step (12) owns birth_date and death_date. It reads each cell once, stores the date or a row error, then checks consistency; later steps read only the parsed dates. valid_from and valid_to stay with valid_time (10). A migration moves the two columns to that step, so new jobs' definition snapshots change; jobs already in analysis when an upgrade lands restart their analysis. Go?
   answered 2026-12-18T15:05 by jhf:
     Agreed
+- 2026-12-18T19:34 question 4 by hibiscus to jhf (show 02-failed-job-message-opened.png):
+  Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI.
 
 ## Requests
 - 2026-12-18T13:17 request 1 by jhf:
@@ -171,3 +178,4 @@ Master test fixes found by tvmtk4: a4adc013a on master (402 reset stopped_work +
 - 2026-12-18T15:07 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T15:07 answer 3 acknowledged by hibiscus
 - 2026-12-18T17:22 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once checks 8-11 have landed, with an up-to-da…"
+- 2026-12-18T19:34 doing/active -> doing/asked (ask)
