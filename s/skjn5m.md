@@ -4,7 +4,7 @@ title: "k8s: the upgrader pod's checkout is the one home of a site's settings"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode"]
+assignee: ["seedling"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-19
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode"]
+held_by: ["jcode","seedling"]
 ---
 
 ## Goal
