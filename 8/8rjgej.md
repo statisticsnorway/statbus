@@ -1,14 +1,19 @@
 ---
 id: 8rjgej
 title: "Mark an in-use region code missing: one explicit step, then upload"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["sunflower"]
 labels: []
 rank: "zzzzzzzzzzzt"
 created: 2026-12-17
 updated: 2026-12-17
+doing_since: "2026-12-18T21:56"
+stage: "active"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 - [ ] The owner reviews screenshots of the warning and the result
 
 ## Notes
+
+
+## History
+- 2026-12-18T21:56 todo -> doing/active (take)
