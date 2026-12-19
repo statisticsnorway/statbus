@@ -94,11 +94,11 @@ SELECT slug, state, error, error_count FROM public.import_job WHERE slug = 'impo
 (1 row)
 
 SELECT row_id, birth_date_raw, state, errors FROM public.import_470_bad_data ORDER BY row_id;
- row_id | birth_date_raw |   state   |                                errors                                 
---------+----------------+-----------+-----------------------------------------------------------------------
-      1 | 2010-08-17     | analysing | {}
-      2 | 17/08/2010     | error     | {"birth_date_raw": "17/08/2010 is not a date in the form YYYY-MM-DD"}
-      3 | 2011-01-01     | analysing | {}
+ row_id | birth_date_raw |  state   |                                errors                                 
+--------+----------------+----------+-----------------------------------------------------------------------
+      1 | 2010-08-17     | analysed | {}
+      2 | 17/08/2010     | error    | {"birth_date_raw": "17/08/2010 is not a date in the form YYYY-MM-DD"}
+      3 | 2011-01-01     | analysed | {}
 (3 rows)
 
 SELECT * FROM pg_temp.birth_dates('4700001');
