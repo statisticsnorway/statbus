@@ -1,14 +1,19 @@
 ---
 id: 1dyrs9
 title: "Rename the Fast Tests suite to PG Tests"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["blossom"]
 labels: []
 rank: "zzzzzzzzzzyx"
 created: 2026-12-04
 updated: 2026-12-04
+doing_since: "2026-12-19T01:17"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
@@ -31,3 +36,7 @@ Names today: ./dev.sh test fast, .github/workflows/fast-tests.yaml ('Fast Tests 
 - [ ] AGENTS.md tells agents to run touched SQL tests locally and the full PG suite on GitHub, with app/TS and Go checks local
 
 ## Notes
+
+
+## History
+- 2026-12-19T01:17 todo -> doing/active (take)
