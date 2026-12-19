@@ -236,12 +236,16 @@ if ! ssh "${opts[@]}" "root@$ip" "test -e $secured_marker"; then
         ssh "${opts[@]}" "root@$ip" "touch $secured_marker"
     else
         secure_rc=$?
-        cat "$secure_out" >&2
         if grep -qF "$REFUSE_BUSY" "$secure_out" \
             && ssh "${opts[@]}" "root@$ip" "ls /root/fleet-secured-$image_id-* /root/fleet-hardened-$image_id-* 2>/dev/null | grep -q ."; then
-            echo "::warning::The test server's security setup changed, but a test guest is running, so the update waits for the next start with none running. The earlier setup stays in force." >&2
+            # The expected case, said in one line; GitHub Actions also marks
+            # the run with it as a warning.
+            warn=""
+            [ "${GITHUB_ACTIONS:-}" = true ] && warn="::warning::"
+            echo "${warn}The test server's security setup changed, but a test guest is running, so the update waits for the next start with none running. The earlier setup stays in force." >&2
             rm -f "$secure_out"
         else
+            cat "$secure_out" >&2
             rm -f "$secure_out"
             exit "$secure_rc"
         fi
