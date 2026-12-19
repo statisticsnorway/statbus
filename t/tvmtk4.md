@@ -84,6 +84,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Agreed and dropped with request 3: no in-flight rule, so no corner-case test.
 - 2026-12-19T08:38 request 5 by jhf:
   Look at my three latest screenshots I think you overdid the precautions, when analysis is Ok it is truly ok, since analysis and processing are different steps. Now processing seeps into analysis and overdoes it - ok is ok - for analysis, but processing still clearly shows it's status.
+  resolved 2026-12-19T08:39 by hibiscus:
+    New check 12: Analysis says only what analysis found. In a failed job, a row that passed analysis counts as 'N ok' in green in the jobs list and on the data page, not 'not imported'; Processed alone shows what was imported (the red 0). Also in your shot: rows 3-4 still read state 'analysing' after analysis finished; they should read analysed, and check 12 covers that too. clover makes the change on the branch; I ask you again with new shots.
 
 ## Notes
 
@@ -190,3 +192,4 @@ file:paste-0832.png (41379 bytes, sha256:5cb9d498) pasted from the clipboard in 
 - 2026-12-19T08:38 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T08:38 request 5 acknowledged by hibiscus
 - 2026-12-19T08:39 request 5 in progress by hibiscus: hug task set tvmtk4
+- 2026-12-19T08:39 resolved request 5 by hibiscus
