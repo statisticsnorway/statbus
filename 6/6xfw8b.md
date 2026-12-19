@@ -59,6 +59,8 @@ Related: 88xdxv, dyq6td (identifier conflict messages).
 - 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1):
   resolved 2026-12-17T20:59 by hibiscus:
     Lint fixed by hibiscus: Goal one sentence, Purpose and Principle added where missing, 5g93bt's long title shortened (old title and goal moved to Details), 6xfw8b's old goal moved to Details; board upgrade removed the empty group: line from 859 tasks after qdmf0f's two later 'Acceptance criteria' headings were named so hug can read it.
+- 2026-12-18T19:04 request 2 by jhf:
+  This work is in a branch I presume - I'm not happy with it yet - i.e. the flow got convoluted, and I need to interactively talk to someone about this design and how to land this branch.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -89,3 +91,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1)
 - 2026-12-17T20:58 handed to hibiscus: piglet's session went silent (last seen 2026-12-09 18:54)
 - 2026-12-17T20:59 resolved request 1 by hibiscus
+- 2026-12-18T19:04 request 2 by jhf
