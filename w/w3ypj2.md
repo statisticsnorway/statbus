@@ -13,7 +13,7 @@ doing_since: "2026-11-28T22:24"
 stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
-worktree: "/Users/jhf/ssb/statbus"
+worktree: "/Users/jhf/ssb/statbus_test"
 ---
 
 ## Goal
