@@ -63,6 +63,7 @@ Where it stands: landed; left is observing the warning list on dev, queued for t
 where it stands: landed; waits to be observed on dev (queue item 10 with vcbb8d).
 cactus 2026-12-18: the e2e import-data-shows-every-warning fails on slot a only, because slot a's database has the 07z9tt tax_ident rule (digits exactly 9 + mod11) applied for screenshots, and the spec's tax_idents break it. On a fresh database (CI) the rule is not set. Make the spec use valid check-digit numbers so it does not depend on a slot's rules.
 file:dev-missing-region-check.csv (241 bytes, sha256:aa44f3fe) Check file for dev: 2 establishments under legal unit 2200019, one without a region
+Request 2 (owner, 2026-12-18): do the dev check and attach screenshots plus a live link. maple imports dev-missing-region-check.csv on dev as e2e.admin@statbus.org (account created on dev by hibiscus for agent checks, password kept outside the repo), shoots the data page and the download at 1440x1000, attaches them and notes the job's URL. Request 2 is resolved when those are on this ticket.
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
@@ -74,3 +75,4 @@ file:dev-missing-region-check.csv (241 bytes, sha256:aa44f3fe) Check file for de
 - 2026-12-18T19:08 request 2 by jhf
 - 2026-12-18T19:08 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T19:08 request 2 acknowledged by hibiscus
+- 2026-12-18T19:09 request 2 in progress by hibiscus: hug task note xa7vcn "Request 2 (owner, 2026-12-18): do the dev check and attach screenshots plus a live link. maple imports dev-missing-regi…"
