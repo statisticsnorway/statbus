@@ -63,6 +63,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 ## Questions
 - 2026-12-19T08:46 question 1 by hibiscus to jhf:
   Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?
+- 2026-12-19T08:51 question 2 by hibiscus to jhf (show shots-2/02-icon-clicked-message.png):
+  The clicked icon on a missing-region cell says only 'missing' (shot 02). It opens on the Physical Region cell, so I think that is clear. Keep it, or say 'Physical region: missing'?
 
 ## Notes
 
@@ -115,3 +117,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T08:46 request 4 acknowledged by hibiscus
 - 2026-12-19T08:46 resolved request 4 by hibiscus
 - 2026-12-19T08:46 doing/waiting -> doing/asked (ask); was waiting_asked_by: hibiscus; waiting_on: observing on dev after the next RC (queue item 10); waiting_since: 2026-12-17T16:36
+- 2026-12-19T08:51 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
