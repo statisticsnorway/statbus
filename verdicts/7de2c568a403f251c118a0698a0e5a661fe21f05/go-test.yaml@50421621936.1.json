@@ -1,0 +1,10 @@
+{
+  "sha": "7de2c568a403f251c118a0698a0e5a661fe21f05",
+  "workflow": "go-test.yaml",
+  "name": "Go Test",
+  "run_id": 50421621936,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50421621936",
+  "finished_at": "2026-12-19T00:59:19Z"
+}
