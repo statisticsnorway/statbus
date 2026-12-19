@@ -36,10 +36,14 @@ async function checkDataView(page: Page, e2eMarker: string) {
   }).toPass({ timeout: 200_000, intervals: [2000] });
 
   await page.goto(`/import/jobs/${job.slug}/data`);
-  const notRun = page.locator("[data-import-steps-not-run]");
-  await expect(notRun).toHaveText(
-    "Not run: postal location, primary activity, secondary activity, contact info, statistical variables, tags (the file has none of their columns)"
-  );
+  // The steps not run sit behind the header's (i) beside 'Steps: N run, M not run' (tvmtk4 check 6).
+  await page.getByRole("button", { name: "Which steps did not run" }).click();
+  await expect(
+    page.getByText(
+      "Not run: postal location, primary activity, secondary activity, contact info, statistical variables, tags (the file has none of their columns)",
+      { exact: true }
+    )
+  ).toBeVisible();
   const headers = page.locator("thead th");
   await expect(headers.filter({ hasText: /^Latitude$/ })).toHaveCount(1);
   const shown = (await headers.allInnerTexts()).map((h) => h.trim());
