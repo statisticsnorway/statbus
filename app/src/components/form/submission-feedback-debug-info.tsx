@@ -20,6 +20,7 @@ export function SubmissionFeedbackDebugInfo({
           <MessageWithDetails
             message={state.message}
             details={state.status === "error" ? state.details : null}
+            side="left"
           />
         ),
         className: `${

@@ -14,12 +14,15 @@ import {
 export function MessageWithDetails({
   message,
   details,
+  side,
 }: {
   readonly message: string;
   readonly details?: string | null;
+  /** Where the explanation opens; a toast at the screen's edge opens it to the left. */
+  readonly side?: "top" | "right" | "bottom" | "left";
 }) {
   return (
-    <span className="inline-flex items-start gap-1">
+    <span>
       <span>{message}</span>
       {details ? (
         <Popover>
@@ -27,12 +30,13 @@ export function MessageWithDetails({
             type="button"
             aria-label="Explanation"
             data-testid="message-details-trigger"
-            className="mt-0.5 shrink-0 text-current opacity-70 hover:opacity-100"
+            className="ml-1 inline-block align-[-2px] text-current opacity-70 hover:opacity-100"
           >
             <Info className="h-3.5 w-3.5" />
           </PopoverTrigger>
           <PopoverContent
-            className="w-96 text-xs whitespace-pre-wrap"
+            side={side}
+            className="z-[200] w-96 text-xs whitespace-pre-wrap"
             data-testid="message-details"
           >
             {details}
