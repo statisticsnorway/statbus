@@ -1,7 +1,7 @@
 ---
 id: w3ypj2
 title: "The app has a Playwright setup that tasks' browser checks run on"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,11 +9,10 @@ labels: []
 rank: "zzzzzzzzzzte"
 created: 2026-11-28
 updated: 2026-11-28
-doing_since: "2026-11-28T22:24"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-19T01:16"
 ---
 
 ## Goal
@@ -78,3 +77,4 @@ Closing findings (blossom, 2026-12-19): 3 specs skip on a fresh instance by thei
 - 2026-12-18T18:45 answer 1 acknowledged by hibiscus
 - 2026-12-18T18:46 answer 1 in progress by hibiscus: hug task note w3ypj2 "Owner 2026-12-18 (answer 1): the browser specs run integrated with the LXD tests, each run on its own suitable instance…"
 - 2026-12-18T19:36 handed to hibiscus: blossom's session went silent (last seen 2026-12-04 14:51)
+- 2026-12-19T01:16 doing/active -> done (done); was doing_since: 2026-11-28T22:24
