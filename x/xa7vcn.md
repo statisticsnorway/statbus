@@ -38,7 +38,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [ ] ~~In that test the Physical Region column header and the warned row's region cell carry the warning colour~~ (not relevant: Owner 14:15: the header keeps its meaning (job-level column warning); only the warned row's cell is marked, hibiscus, 2026-12-02)
 - [ ] ~~On dev job 16, rows 142, 143 and 149 show both their birth-date and their region warning, as in the Excel download~~ (not relevant: Restated as post-fix verification, hibiscus, 2026-12-02)
 - [x] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
-- [ ] After the fix is deployed to dev, job 16 rows 142, 143 and 149 show both their birth-date and their region warning, as the Excel download does
+- [ ] [Owner] jhf imports dev-missing-region-check.csv as Establishments on dev (rc.05 has the fix) and sees on the job's data page the 'Without Region check' row's Warnings cell read physical region 'missing' and its Physical Region cell marked, the other row unmarked, as the Excel download shows; recorded as his tick here
 
 ## Requests
 - 2026-12-18T18:58 request 1 by jhf:
