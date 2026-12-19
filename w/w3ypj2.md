@@ -35,7 +35,7 @@ Shape to follow: ~/ssb/statbus_test/tmp/ppvxg2-reports-map-selftest.mjs (Hibiscu
 - [x] A CI job runs the e2e specs on push and its status is visible on the commit
 - [x] The e2e specs run on an LXD instance installed from the commit's own image, with the e2e admin account seeded there (no secret in the repo), as a job that runs concurrently with the other LXD tests and Fast Tests.
 - [x] That job runs on every push to master and on dispatch for any branch; its SHA-attributed status shows on the commit, and a failing spec keeps its Playwright trace and screenshots as an artifact.
-- [ ] The release-candidate gate requires the job green for the candidate SHA; a deliberately failing spec blocks the candidate (run IDs red and green recorded).
+- [x] The release-candidate gate requires the job green for the candidate SHA; a deliberately failing spec blocks the candidate (run IDs red and green recorded).
 
 ## Questions
 - 2026-11-29T01:20 question 1 by rabbit to jhf:
@@ -63,6 +63,7 @@ blossom: Browser Specs on LXD. Commits 67d48186e (workflow, run-e2e.sh, gate), 6
 check 2: browser-specs.yaml runs on every master push after Images (workflow_run); run 50451132651 green at 1656fec9d, run-name carries exercised-sha so the verdict is filed under the tested commit
 check 3: test/install-recovery/lxd/run-e2e.sh: guest installed from the commit's per-commit images on the shared LXD fleet host, own e2e-base prefix, one admission slot, fleet-busy does not wait on it (concurrent with fleet jobs and Fast Tests); e2e admin seeded with a password generated in the job (never committed). Green 50451132651
 check 4: per push + workflow_dispatch any branch; red 50448541334 on throwaway branch 04325ff39 kept trace+screenshots as artifact browser-specs-50448541334-1; green 50451132651 @1656fec9d
+check 5: ./sb release stable: checkStableWorkflowGate(WorkflowBrowserSpecs) at the RC commit; TestStableRequiresBrowserSpecsGreen_w3ypj2 (655b5f515) shows only green passes, failed/missing/pending refuse, red without the gate line (tmp/w3ypj2-gate-red.log). Runs: red 50448541334, green 50451132651
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
