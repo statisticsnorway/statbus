@@ -10,12 +10,15 @@ rank: "zzzzzzzzzzzt"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-18T21:56"
-stage: "review"
+stage: "asked"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_since: "2026-12-18T22:07"
-review_by: "hibiscus"
+asked_what: "Approve to merge? Branch feat/8rjgej-release-region at c88d57996, 4 shots with README. Upload Regions sees that 2 units use 99 Uoppgitt, says marking it missing moves them to no region, and the button reads 'Move 2 units to no region and upload' (01); each unit keeps Norway, its History records the move with who and when (02, 03); 99 is then Missing (04). A script without the step is refused, naming the step and the unit count. The move is its own admin-only operation, public.region_release_units, so nothing moves behind anyone's back. One edge: if the upload fails after the move, the units stay moved and 99 stays regular; uploading again finishes it. On yes: rebase, regenerate types, tests, merge, CI."
+asked_for: "jhf"
+asked_since: "2026-12-18T22:08"
+asked_by: "hibiscus"
+asked_show: "shots/01-upload-warns-units-use-99-and-names-the-move.png"
 ---
 
 ## Goal
@@ -38,6 +41,10 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 - [x] Upload Regions preview warns with the unit count and, on confirmation, releases then uploads; e2e red before, green after
 - [ ] The owner reviews screenshots of the warning and the result
 
+## Questions
+- 2026-12-18T22:08 question 1 by hibiscus to jhf (show shots/01-upload-warns-units-use-99-and-names-the-move.png):
+  Approve to merge? Branch feat/8rjgej-release-region at c88d57996, 4 shots with README. Upload Regions sees that 2 units use 99 Uoppgitt, says marking it missing moves them to no region, and the button reads 'Move 2 units to no region and upload' (01); each unit keeps Norway, its History records the move with who and when (02, 03); 99 is then Missing (04). A script without the step is refused, naming the step and the unit count. The move is its own admin-only operation, public.region_release_units, so nothing moves behind anyone's back. One edge: if the upload fails after the move, the units stay moved and 99 stays regular; uploading again finishes it. On yes: rebase, regenerate types, tests, merge, CI.
+
 ## Notes
 
 
@@ -53,3 +60,4 @@ check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI
 - 2026-12-18T21:56 todo -> doing/active (take)
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
 - 2026-12-18T22:07 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-18T22:08 doing/review -> doing/asked (ask); was review_by: hibiscus; review_since: 2026-12-18T22:07
