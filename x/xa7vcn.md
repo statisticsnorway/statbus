@@ -41,6 +41,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [x] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
 - [ ] [Owner] jhf imports dev-missing-region-check.csv as Establishments on dev (rc.05 has the fix) and sees on the job's data page the 'Without Region check' row's Warnings cell read physical region 'missing' and its Physical Region cell marked, the other row unmarked, as the Excel download shows; recorded as his tick here
 - [ ] [Owner] jhf sees the missing-region cell's clickable amber icon (from gwn5mm, on master since 11ff58779) open its message: first in shots from a slot running master, then on dev once the next RC is deployed; recorded as his tick here
+- [ ] The row's Warnings cell, expanded, names the column with its message ('physical_region_code' over 'missing'); the cell's own icon message reads only 'missing', since it opens on that column (shots/02 on dev, shots-2/02 on master)
 
 ## Requests
 - 2026-12-18T18:58 request 1 by jhf:
@@ -123,3 +124,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T14:17 request 5 by jhf
 - 2026-12-19T14:17 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:17 request 5 acknowledged by hibiscus
+- 2026-12-19T14:18 request 5 in progress by hibiscus: hug task set xa7vcn
