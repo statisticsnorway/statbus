@@ -56,6 +56,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
     The clickable icon came with gwn5mm, which is on master since 11ff58779 (not yet on dev, which runs rc.05). New check 6: shots of the same two-row import on a slot running master, showing the icon on the missing-region cell and its message opened, attached here; then you see it live on dev after the next RC.
 - 2026-12-19T08:46 request 4 by jhf:
   dev takes master, we don't need another RC for that - surely.
+  resolved 2026-12-19T08:46 by hibiscus:
+    Checked: dev takes release candidates, not master. Rung 6 of doc/release-ladder.md: the release orchestrator dispatches deploy-to-dev for an rc tag; dev runs v2026.12.2-rc.05 (f09c1d9e, 2026-12-03) and its last deploy was that day. AGENTS.md also says to deploy named release candidates, never master's untagged tip. deploy-to-dev can take any commit by dispatch (input sha), so it is possible; asked you whether to do it. Meanwhile the slot-a shots (check 6) show master's icon.
 
 ## Notes
 
@@ -106,3 +108,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T08:46 request 4 by jhf
 - 2026-12-19T08:46 request 4 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T08:46 request 4 acknowledged by hibiscus
+- 2026-12-19T08:46 resolved request 4 by hibiscus
