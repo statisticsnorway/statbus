@@ -12,6 +12,11 @@ export const test = base.extend<{ signedIn: Page; e2eMarker: string }>({
     await provide(`e2e ${testInfo.testId} ${Date.now()}`);
   },
   signedIn: async ({ page, e2eMarker }, provide) => {
+    // Opts this browser into the app's test hooks (window.__statbusMap in unit-map.tsx), so specs
+    // drive the shipped production build as they drive a development slot.
+    await page.addInitScript(() =>
+      window.localStorage.setItem("statbus.testHooks", "1")
+    );
     const email = process.env.E2E_EMAIL ?? "e2e.admin@statbus.org";
     const passwordFile = process.env.E2E_PASSWORD_FILE ?? "../tmp/e2e-admin.pw";
     const password = readFileSync(passwordFile, "utf8").trim();
@@ -108,4 +113,28 @@ export async function startImportJob(
   const jobs = await rest<{ id: number; slug: string }[]>(page, named);
   expect(jobs).toHaveLength(1);
   return jobs[0];
+}
+
+/**
+ * The smallest region (a path with a level below the top, such as "46.29") holding at least `min`
+ * units of the type, read from the instance's own data, so a spec runs on whatever dataset the
+ * instance holds. Ties go to the lowest path, so a run picks the same region every time.
+ */
+export async function regionWithUnits(
+  page: Page,
+  unitType: "legal_unit" | "enterprise",
+  min = 3
+): Promise<string> {
+  const rows = await rest<{ physical_region_path: string }[]>(
+    page,
+    `statistical_unit?unit_type=eq.${unitType}&physical_region_path=not.is.null&select=physical_region_path`
+  );
+  const counts = new Map<string, number>();
+  for (const { physical_region_path: path } of rows)
+    if (path.includes(".")) counts.set(path, (counts.get(path) ?? 0) + 1);
+  const [region] = [...counts]
+    .filter(([, n]) => n >= min)
+    .sort(([a, n], [b, m]) => n - m || a.localeCompare(b));
+  expect(region, `a region with at least ${min} ${unitType} units`).toBeDefined();
+  return region[0];
 }

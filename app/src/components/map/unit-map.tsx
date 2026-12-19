@@ -151,8 +151,15 @@ export function UnitMap({
               for (const id of BASEMAP_BORDER_LAYERS)
                 if (map.getLayer(id))
                   map.setLayoutProperty(id, "visibility", "none");
-              // Development only: driven browser checks reach the map to project and move it.
-              if (process.env.NODE_ENV === "development")
+              // The browser specs (app/tests/e2e) reach the map to project and move it. They run
+              // against development slots and against the shipped production image (w3ypj2), so the
+              // hook is set in development or when localStorage "statbus.testHooks" is "1", which only
+              // the specs' fixture sets. It exposes this page's own map object, nothing the page
+              // does not already hold; ordinary users never set the key.
+              if (
+                process.env.NODE_ENV === "development" ||
+                window.localStorage.getItem("statbus.testHooks") === "1"
+              )
                 (
                   window as unknown as { __statbusMap?: MapLibreMap }
                 ).__statbusMap = map;

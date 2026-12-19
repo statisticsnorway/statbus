@@ -1,11 +1,22 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "./fixtures";
+import { test, expect, rest, regionWithUnits } from "./fixtures";
 
 // afs5jm: on /search the Download menu's first line states the rows and which columns the file has
-// ("114 rows · All columns"), and opens the choice of them: All columns (the default), the five
+// ("3 rows · All columns"), and opens the choice of them: All columns (the default), the five
 // presets, Customize columns…. Choosing sets the columns; CSV or Excel below downloads them. The
 // choice is kept in this browser. Customize returns to the menu when it closes.
-const SEARCH = "/search?unit_type=legal_unit&physical_region_path=46.29";
+/** The legal units of the instance's smallest region holding some keep the files small. */
+const search = async (page: Page) =>
+  `/search?unit_type=legal_unit&physical_region_path=${await regionWithUnits(page, "legal_unit")}`;
+
+/** How many legal units that search lists, read from the database as the same user. */
+async function legalUnitsIn(page: Page, region: string) {
+  const rows = await rest<unknown[]>(
+    page,
+    `statistical_unit?unit_type=eq.legal_unit&physical_region_path=cd.${region}&select=unit_id`
+  );
+  return rows.length;
+}
 
 // Chromium asks where to save first (showSaveFilePicker), which waits for a person; without it the
 // export writes in the browser and saves at the end, as in Firefox.
@@ -34,12 +45,14 @@ async function downloadCsv(page: Page): Promise<string | null> {
 }
 
 test("the first line chooses the columns, CSV downloads them, and the choice is kept", async ({ signedIn: page }) => {
-  await page.goto(SEARCH);
+  const region = await regionWithUnits(page, "legal_unit");
+  const count = await legalUnitsIn(page, region);
+  await page.goto(`/search?unit_type=legal_unit&physical_region_path=${region}`);
   const menu = page.getByRole("button", { name: "Download" });
   const line = page.locator("[data-export-columns-choice]");
 
   await menu.click();
-  await expect(line).toHaveText(/^114 rows · All columns/);
+  await expect(line).toHaveText(new RegExp(`^${count} rows · All columns`));
   expect(await downloadCsv(page)).toBeNull();
 
   await expect(menu).toBeVisible({ timeout: 30_000 });
@@ -59,7 +72,7 @@ test("the first line chooses the columns, CSV downloads them, and the choice is 
 });
 
 test("Customize sets custom columns, starts from the last choice, and returns to the menu", async ({ signedIn: page }) => {
-  await page.goto(SEARCH);
+  await page.goto(await search(page));
   const menu = page.getByRole("button", { name: "Download" });
   const line = page.locator("[data-export-columns-choice]");
   const dialog = page.locator("[data-export-columns-dialog]");
