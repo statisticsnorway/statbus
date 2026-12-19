@@ -33,12 +33,13 @@ ssh-keygen -R at ops/k8s-box.sh lines 138 and 567 rewrite ~/.ssh/known_hosts; te
 
 ## Acceptance
 - [x] argo up and flux up run concurrently, then ssh to both boxes works with BatchMode
-- [ ] ~/.ssh/known_hosts is unchanged by up, rebuild and down
+- [x] ~/.ssh/known_hosts is unchanged by up, rebuild and down
 - [ ] k8s gates pass on both boxes started together
 
 ## Notes
 
 
 check 1: 1323ddc5c: argo rebuild and flux rebuild ran concurrently (15:48), both rc=0; ssh with BatchMode via each box's tmp/<name>/known_hosts works (tmp/k8s-gate/mqfpss-ssh-after-rebuild.log). Red: 14:16 the old script's concurrent up lost the argo key, gates stopped 'Host key verification failed'.
+check 2: The ~/.ssh/known_hosts lines for both box IPs are identical before and after the concurrent rebuild (tmp/mqfpss-known-hosts-lines-*.txt); k8s-box.sh no longer runs ssh-keygen -R; down removes the box's own file.
 ## History
 - 2026-12-19T10:46 todo -> doing/active (take)
