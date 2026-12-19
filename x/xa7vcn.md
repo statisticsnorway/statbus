@@ -1,7 +1,7 @@
 ---
 id: xa7vcn
 title: "Import data page shows every warning, also those with no value"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,11 +9,10 @@ labels: []
 rank: "zzzzzzzzzzvl"
 created: 2026-12-02
 updated: 2026-12-02
-doing_since: "2026-12-02T14:16"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+done_at: "2026-12-19T14:21"
 ---
 
 ## Goal
@@ -155,3 +154,4 @@ Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release cand
 - 2026-12-19T14:21 answer 3 acknowledged by hibiscus
 - 2026-12-19T14:21 hibiscus read the answer: hug task note xa7vcn "Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release candidates only. The icon reaches dev with …"
 - 2026-12-19T14:21 answer 2 in progress by hibiscus: hug task note xa7vcn "Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release candidates only. The icon reaches dev with …"
+- 2026-12-19T14:21 doing/active -> done (done); was doing_since: 2026-12-02T14:16
