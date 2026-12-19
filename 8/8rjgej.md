@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["hibiscus"]
 labels: []
-rank: "zzzzzzzzzzzt"
+rank: "zzzzzzzzzzzs"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-18T21:56"

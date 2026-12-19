@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["sunflower"]
 labels: []
-rank: "zzzzzzzzzzzy"
+rank: "zzzzzzzzzzzx"
 created: 2026-12-17
 updated: 2026-12-17
 model: "claude-opus-4"
