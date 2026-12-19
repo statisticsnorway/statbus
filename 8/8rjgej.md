@@ -39,5 +39,10 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 ## Notes
 
 
+file:shots/01-upload-warns-units-use-99-and-names-the-move.png (167298 bytes, sha256:06865bb8)
+file:shots/02-unit-history-records-the-move.png (82823 bytes, sha256:0c2cbe79)
+file:shots/03-unit-has-no-region-in-the-domestic-country.png (123617 bytes, sha256:478dac9f)
+file:shots/04-regions-99-is-missing.png (104486 bytes, sha256:8b93ee35)
+file:shots/README.md (881 bytes, sha256:28f97dd7)
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
