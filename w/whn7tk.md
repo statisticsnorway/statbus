@@ -32,6 +32,8 @@ Likely the regeneration a variable change triggers is too slow on Norway's size 
 ## Requests
 - 2026-12-19T14:01 request 1 by jhf:
   I'm guessing the problem here was that we didn't have the spinner and thus, someone believed it didn't save, but it was actually saving and suddenly updated. So I think the spinner we have done. We have implemented has resolved this issue.
+  resolved 2026-12-19T14:02 by hibiscus:
+    Agreed. Admin dialogs show Saving… and the server's error since 5fe1d9118 (2026-11-11, in v2026.11.4), the day of Erik's report. Check 1 (reproduce on Norway) is struck with that reason; the save's slowness itself stays with yq9mws. Left is check 2, yours: disable turnover on Norway, see Saving…, then the change; ticking it closes the task.
 
 ## Notes
 
@@ -42,3 +44,4 @@ Owner 2026-12-19 (request 1): the cause was a slow save with no visible progress
 - 2026-12-19T14:01 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:02 request 1 acknowledged by hibiscus
 - 2026-12-19T14:02 request 1 in progress by hibiscus: hug task strike whn7tk 1
+- 2026-12-19T14:02 resolved request 1 by hibiscus
