@@ -57,7 +57,7 @@ endstate() {
 # airgap: why the site is not at level 1 ("" when it is).
 airgap() {
   local why="" reg=${STATBUS_REGISTRY%%/*} off
-  [ "$(ssh -o BatchMode=yes root@"$K8S_BOX_IP" 'iptables -S OUTPUT' 2>/dev/null | grep -c 'dports 80,443.*REJECT')" -ge 1 ] || why=" node firewall off;"
+  [ "$(ssh -o BatchMode=yes -o UserKnownHostsFile="$K8S_BOX_KNOWN_HOSTS" root@"$K8S_BOX_IP" 'iptables -S OUTPUT' 2>/dev/null | grep -c 'dports 80,443.*REJECT')" -ge 1 ] || why=" node firewall off;"
   off=$(kubectl -n statbus get pods -o jsonpath='{range .items[*]}{.metadata.name}={.status.containerStatuses[0].imageID}{"\n"}{end}' | grep -v "=$reg/" | tr '\n' ' ')
   [ -n "$off" ] && why="$why images not from the mirror $reg: $off;"
   echo "$why"

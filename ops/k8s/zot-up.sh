@@ -17,7 +17,8 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 box=$root/tmp/statbus-k8s-$flavour
 # shellcheck disable=SC1091
 set -a; . "$box/env"; set +a
-ssh_box() { ssh -o StrictHostKeyChecking=accept-new "root@$K8S_BOX_IP" "$@"; }
+# The box's own known_hosts (ops/k8s-box.sh records the key at up).
+ssh_box() { ssh -o UserKnownHostsFile="$K8S_BOX_KNOWN_HOSTS" -o StrictHostKeyChecking=accept-new "root@$K8S_BOX_IP" "$@"; }
 
 if [ "${2:-}" = firewall ]; then
     rule=(OUTPUT -p tcp -m multiport --dports 80,443 ! -d "$K8S_BOX_IP" -m addrtype ! --dst-type LOCAL -j REJECT)
@@ -54,7 +55,7 @@ kubectl -n registry rollout status deploy/zot --timeout=300s >/dev/null
 # their Harbor. The node's own images come from docker.io too: k3s's load
 # balancer (rancher/klipper-lb) starts with the site's proxy Service, and
 # under the firewall only the mirror can serve it.
-scp -q "$ca_dir/ca.crt" "root@$K8S_BOX_IP:/etc/rancher/k3s/statbus-test-ca.crt"
+scp -q -o UserKnownHostsFile="$K8S_BOX_KNOWN_HOSTS" -o StrictHostKeyChecking=accept-new "$ca_dir/ca.crt" "root@$K8S_BOX_IP:/etc/rancher/k3s/statbus-test-ca.crt"
 ssh_box "umask 077; cat > /etc/rancher/k3s/registries.yaml <<EOT
 mirrors:
   docker.io:

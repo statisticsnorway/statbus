@@ -54,7 +54,7 @@
 # Secrets: tmp/<name>/age.key (kept across rebuild and down, reused by up),
 # tmp/<name>/argocd-admin-password and tmp/<name>/kubeconfig, all mode 600
 # and gitignored. For scripts, tmp/<name>/env holds every value as KEY=value
-# (K8S_BOX_IP, K8S_BOX_SSH, KUBECONFIG, SOPS_AGE_KEY_FILE,
+# (K8S_BOX_IP, K8S_BOX_SSH, K8S_BOX_KNOWN_HOSTS, KUBECONFIG, SOPS_AGE_KEY_FILE,
 # SOPS_AGE_RECIPIENTS, ARGOCD_SERVER, ARGOCD_ADMIN_PASSWORD, tunnel names).
 #
 # Versions: K8S_BOX_K3S_VERSION, K8S_BOX_ARGOCD_VERSION, K8S_BOX_FLUX_VERSION
@@ -99,6 +99,12 @@ secrets_dir="$ROOT/tmp/$name"
 age_key_file="$secrets_dir/age.key"
 env_file="$secrets_dir/env"
 git_dir="$secrets_dir/git"
+# The box's host key, in a file of its own: up records it on first contact
+# (after deleting a rebuilt box's old one) and every ssh to the box reads it.
+# The operator's ~/.ssh/known_hosts is never touched, so boxes brought up
+# side by side cannot drop each other's key from a shared file.
+known_hosts="$secrets_dir/known_hosts"
+box_ssh() { ssh -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new "$@"; }
 # The laptop reaches the box only through one ssh tunnel, kept alive in a
 # detached tmux session with a fixed name, so scripts and people find it the
 # same way: tmux attach -t statbus-k8s-argo-tunnel. Fixed local ports per
@@ -123,7 +129,7 @@ require_ours() {
 # The box's last-use stamp, read by reap. Every way a person or script starts
 # using the box (env, ssh, hold, release) refreshes it.
 touch_activity() {
-    ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$1" 'date +%s > /root/last-k8s-activity' >/dev/null
+    box_ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$1" 'date +%s > /root/last-k8s-activity' >/dev/null
 }
 
 require_server() {
@@ -135,9 +141,10 @@ require_server() {
 
 wait_for_ssh() {
     local ip=$1 i
-    ssh-keygen -R "$ip" >/dev/null 2>&1 || true
+    mkdir -p "$secrets_dir" && chmod 700 "$secrets_dir"
+    rm -f "$known_hosts"
     for ((i = 0; i < 90; i++)); do
-        ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5 "root@$ip" true 2>/dev/null && return 0
+        box_ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$ip" true 2>/dev/null && return 0
         sleep 2
     done
     echo "SSH did not answer on $ip within 3 minutes" >&2
@@ -148,7 +155,7 @@ wait_for_ssh() {
 # box keeps the same identity across rebuilds.
 push_age_key() {
     [ -f "$age_key_file" ] || return 0
-    ssh -o BatchMode=yes "root@$1" 'umask 077; cat > /root/age.key' < "$age_key_file"
+    box_ssh -o BatchMode=yes "root@$1" 'umask 077; cat > /root/age.key' < "$age_key_file"
 }
 
 # After provisioning: keep the box's secrets on the laptop (mode 600).
@@ -157,10 +164,10 @@ save_secrets() {
     mkdir -p "$secrets_dir"
     chmod 700 "$secrets_dir"
     if [ ! -f "$age_key_file" ]; then
-        (umask 077; ssh -o BatchMode=yes "root@$ip" cat /root/age.key > "$age_key_file")
+        (umask 077; box_ssh -o BatchMode=yes "root@$ip" cat /root/age.key > "$age_key_file")
     fi
     if [ "$stack" = argo ]; then
-        (umask 077; ssh -o BatchMode=yes "root@$ip" \
+        (umask 077; box_ssh -o BatchMode=yes "root@$ip" \
             "KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d" \
             > "$secrets_dir/argocd-admin-password")
     fi
@@ -185,6 +192,7 @@ write_env() {
         printf 'K8S_BOX_FLAVOUR=%q\nK8S_BOX_STACK=%q\n' "$flavour" "$stack"
         printf 'K8S_BOX_IP=%q\n' "$ip"
         printf 'K8S_BOX_SSH=%q\n' "root@$ip"
+        printf 'K8S_BOX_KNOWN_HOSTS=%q\n' "$known_hosts"
         printf 'KUBECONFIG=%q\n' "$secrets_dir/kubeconfig"
         printf 'K8S_BOX_TUNNEL_SESSION=%q\n' "$tunnel_session"
         printf 'K8S_BOX_API_PORT=%q\n' "$api_port"
@@ -199,12 +207,12 @@ write_env() {
             printf 'export STATBUS_SITE_REPO_URL STATBUS_SITE_PUSH_URL STATBUS_SITE_DEPLOY_KEY STATBUS_SITE_KNOWN_HOSTS\n'
         fi
         [ "$stack" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
-        printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
+        printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH K8S_BOX_KNOWN_HOSTS KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
             "$([ "$stack" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
         [ -z "$kept" ] || printf '%s\n' "$kept"
     } > "$env_file.new") && mv "$env_file.new" "$env_file"
     # The kubeconfig the env points at: the API through this box's tunnel port.
-    (umask 077; ssh -o BatchMode=yes "root@$ip" cat /etc/rancher/k3s/k3s.yaml \
+    (umask 077; box_ssh -o BatchMode=yes "root@$ip" cat /etc/rancher/k3s/k3s.yaml \
         | sed "s#https://127.0.0.1:6443#https://127.0.0.1:$api_port#" > "$secrets_dir/kubeconfig")
 }
 
@@ -293,7 +301,8 @@ tunnel_up() {
         echo "# Written by ops/k8s-box.sh: the $name tunnel, reconnecting forever."
         printf 'while true; do\n'
         # shellcheck disable=SC2086 # $forwards is split into -L options on purpose
-        printf '    ssh'; printf ' %q' -o ControlMaster=no -o ControlPath=none -o BatchMode=yes \
+        printf '    ssh'; printf ' %q' -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new \
+            -o ControlMaster=no -o ControlPath=none -o BatchMode=yes \
             -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
             $forwards "root@$ip" "$remote"; printf '\n'
         printf '    echo "tunnel dropped (exit $?) at $(date -u +%%FT%%TZ), reconnecting in 3s; Ctrl-C twice to stop"\n'
@@ -330,7 +339,7 @@ tunnel_status() {
 # Runs on the box as root. Idempotent: each step checks before it installs.
 provision() {
     push_age_key "$1"
-    ssh -o BatchMode=yes "root@$1" \
+    box_ssh -o BatchMode=yes "root@$1" \
         "FLAVOUR='$stack' K3S_VERSION='${K8S_BOX_K3S_VERSION:-}' ARGOCD_VERSION='${K8S_BOX_ARGOCD_VERSION:-}' FLUX_VERSION='${K8S_BOX_FLUX_VERSION:-}' bash -s" <<'REMOTE'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -481,7 +490,7 @@ git)
 ssh)
     require_server
     touch_activity "$ip"
-    exec ssh -t "root@$ip"
+    exec ssh -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new -t "root@$ip"
     ;;
 ui)
     [ "$stack" = argo ] || { echo "Flux has no web UI." >&2; exit 2; }
@@ -521,9 +530,9 @@ hold|release)
     [[ "$job" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Job id may hold only letters, digits, . _ -" >&2; exit 2; }
     require_server
     if [ "$cmd" = hold ]; then
-        ssh -o BatchMode=yes "root@$ip" "mkdir -p /root/k8s-active && touch /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
+        box_ssh -o BatchMode=yes "root@$ip" "mkdir -p /root/k8s-active && touch /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
     else
-        ssh -o BatchMode=yes "root@$ip" "rm -f /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
+        box_ssh -o BatchMode=yes "root@$ip" "rm -f /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
     fi
     ;;
 reap)
@@ -532,7 +541,7 @@ reap)
     require_ours "$server"
     ip=$(ip_of "$server")
     idle=${K8S_BOX_IDLE_S:-3600}
-    ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$ip" "IDLE=$idle bash -s" <<'REMOTE'
+    box_ssh -o BatchMode=yes -o ConnectTimeout=10 "root@$ip" "IDLE=$idle bash -s" <<'REMOTE'
 set -euo pipefail
 find /root/k8s-active -type f -mmin +480 -print -delete 2>/dev/null | sed 's/^/swept stale hold: /' >&2 || true
 active=$(ls -A /root/k8s-active 2>/dev/null || true)
@@ -564,8 +573,7 @@ down)
     ip=$(ip_of "$server")
     tunnel_down
     hcloud server delete "$name" >/dev/null
-    ssh-keygen -R "$ip" >/dev/null 2>&1 || true
-    rm -f "$secrets_dir/argocd-admin-password" "$env_file" "$secrets_dir/kubeconfig"
+    rm -f "$secrets_dir/argocd-admin-password" "$env_file" "$secrets_dir/kubeconfig" "$known_hosts"
     echo "Deleted $name ($ip). Billing has stopped."
     echo "Kept $age_key_file: the next up reuses it. Delete it to start with a new key."
     ;;
@@ -574,7 +582,7 @@ status|info)
     [ -n "$server" ] || { echo "No server '$name'."; exit 0; }
     require_ours "$server"
     show "$server"
-    ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$(ip_of "$server")" \
+    box_ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$(ip_of "$server")" \
         'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml; echo; k3s --version | head -1; helm version --short; command -v argocd >/dev/null && argocd version --client --short; command -v flux >/dev/null && flux version --client; kubectl get pods -A' || true
     ;;
 *)
