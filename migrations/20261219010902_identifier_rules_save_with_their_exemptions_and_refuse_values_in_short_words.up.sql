@@ -215,18 +215,18 @@ COMMENT ON FUNCTION public.ident_check_test(text, text, text, text, text[]) IS
 GRANT EXECUTE ON FUNCTION public.ident_check_test(text, text, text, text, text[]) TO authenticated, regular_user, admin_user;
 
 -- 07z9tt: an exemption is removable once no unit stores a value that would then fail.
-CREATE FUNCTION admin.external_ident_exemption_remove_guard()
-RETURNS trigger
+CREATE FUNCTION public.removal_refusal(exemption public.external_ident_exemption)
+RETURNS text
 LANGUAGE plpgsql
-AS $external_ident_exemption_remove_guard$
+STABLE
+AS $removal_refusal$
 DECLARE
     v_type public.external_ident_type;
     v_holder record;
 BEGIN
-    SELECT t.* INTO v_type FROM public.external_ident_type AS t WHERE t.id = OLD.type_id;
-    -- The type itself is being deleted (the exemption goes by ON DELETE CASCADE): nothing to keep.
-    IF v_type.id IS NULL OR public.external_ident_value_error(v_type, OLD.ident) IS NULL THEN
-        RETURN OLD;
+    SELECT t.* INTO v_type FROM public.external_ident_type AS t WHERE t.id = exemption.type_id;
+    IF v_type.id IS NULL OR public.external_ident_value_error(v_type, exemption.ident) IS NULL THEN
+        RETURN NULL;
     END IF;
     SELECT CASE WHEN ei.legal_unit_id IS NOT NULL THEN 'legal unit'
                 WHEN ei.establishment_id IS NOT NULL THEN 'establishment'
@@ -240,20 +240,36 @@ BEGIN
                       ORDER BY es.valid_from DESC LIMIT 1)) AS unit_name
       INTO v_holder
       FROM public.external_ident AS ei
-     WHERE ei.type_id = OLD.type_id AND ei.ident = OLD.ident
+     WHERE ei.type_id = exemption.type_id AND ei.ident = exemption.ident
      ORDER BY ei.id
      LIMIT 1;
-    IF FOUND THEN
-        RAISE EXCEPTION '% % is still stored on %: correct the value there first',
-            v_type.name, OLD.ident,
-            v_holder.unit_kind || ' ' || v_holder.unit_id || COALESCE(' (' || v_holder.unit_name || ')', '')
-            USING ERRCODE = 'restrict_violation';
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+    RETURN format('%s %s is still stored on %s: correct the value there first',
+        v_type.name, exemption.ident,
+        v_holder.unit_kind || ' ' || v_holder.unit_id || COALESCE(' (' || v_holder.unit_name || ')', ''));
+END;
+$removal_refusal$;
+COMMENT ON FUNCTION public.removal_refusal(public.external_ident_exemption) IS
+'Why this exemption cannot be removed now, naming the unit that stores the value, or NULL when it can: removal is refused while a unit stores the value and the value fails its type''s rule, since every stored identifier passes its rule or is exempt. A computed field (removal_refusal) so the dialog shows the refusal when Remove is pressed, before Save; admin.external_ident_exemption_remove_guard raises the same text when the row is deleted.';
+GRANT EXECUTE ON FUNCTION public.removal_refusal(public.external_ident_exemption) TO authenticated, regular_user, admin_user;
+
+CREATE FUNCTION admin.external_ident_exemption_remove_guard()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $external_ident_exemption_remove_guard$
+DECLARE
+    v_refusal text := public.removal_refusal(OLD);
+BEGIN
+    IF v_refusal IS NOT NULL THEN
+        RAISE EXCEPTION '%', v_refusal USING ERRCODE = 'restrict_violation';
     END IF;
     RETURN OLD;
 END;
 $external_ident_exemption_remove_guard$;
 COMMENT ON FUNCTION admin.external_ident_exemption_remove_guard() IS
-'Refuses removing an exemption while a unit still stores the value and the value fails its type''s rule, naming that unit: every stored identifier passes its rule or is exempt (admin.external_ident_value_guard keeps that on writes). Once the unit''s value is corrected, or the rule changes so the value passes, the exemption is removable. public.reset empties the table by TRUNCATE, which this row trigger does not see.';
+'Refuses removing an exemption for the reason public.removal_refusal gives (a unit still stores the value and it fails the rule), so every stored identifier passes its rule or is exempt (admin.external_ident_value_guard keeps that on writes). A type being deleted takes its exemptions by ON DELETE CASCADE unrefused, as removal_refusal finds no type. public.reset empties the table by TRUNCATE, which this row trigger does not see.';
 CREATE TRIGGER external_ident_exemption_remove_guard
     BEFORE DELETE ON public.external_ident_exemption
     FOR EACH ROW EXECUTE FUNCTION admin.external_ident_exemption_remove_guard();
@@ -263,7 +279,7 @@ CREATE FUNCTION public.external_ident_type_save(
     type_id integer, name text, code text, description text, shape public.external_ident_shape,
     labels text, priority integer, enabled boolean,
     rule_changed boolean, value_expression text, rule_message text, check_function text,
-    confirmed_count integer)
+    confirmed_count integer, remove_exemption_ids integer[] DEFAULT '{}')
 RETURNS integer
 LANGUAGE plpgsql
 AS $external_ident_type_save$
@@ -283,6 +299,10 @@ BEGIN
             check_function => external_ident_type_save.check_function,
             confirmed_count => COALESCE(external_ident_type_save.confirmed_count, 0));
     END IF;
+    -- After the rule: a removal is judged against the rule being saved.
+    DELETE FROM public.external_ident_exemption AS ex
+     WHERE ex.type_id = external_ident_type_save.type_id
+       AND ex.id = ANY(COALESCE(external_ident_type_save.remove_exemption_ids, '{}'));
     UPDATE public.external_ident_type AS t
        SET name = external_ident_type_save.name,
            code = external_ident_type_save.code,
@@ -295,8 +315,8 @@ BEGIN
     RETURN v_exempted;
 END;
 $external_ident_type_save$;
-COMMENT ON FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer) IS
-'Save of the identifier type dialog, its one commit point: when the rule changed, sets it and exempts the stored values that fail it (public.external_ident_type_rule_apply, confirmed_count being the values the admin saw), then writes the other fields, all in one transaction: a failing field write leaves neither rule nor exemptions. Returns the number of values exempted.';
-GRANT EXECUTE ON FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer) TO admin_user;
+COMMENT ON FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer, integer[]) IS
+'Save of the identifier type dialog, its one commit point: when the rule changed, sets it and exempts the stored values that fail it (public.external_ident_type_rule_apply, confirmed_count being the values the admin saw), then removes the exemptions the admin marked (remove_exemption_ids; admin.external_ident_exemption_remove_guard refuses one a unit still needs, judged by the saved rule), then writes the other fields, all in one transaction: a refusal or failing field write leaves none of rule, exemptions and removals. Returns the number of values exempted.';
+GRANT EXECUTE ON FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer, integer[]) TO admin_user;
 
 END;

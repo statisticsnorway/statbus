@@ -60,12 +60,13 @@ const ruleSchema = zfd.formData({
   rule_message: z.string().optional(),
   check_function: z.string().optional(),
   confirmed_count: z.coerce.number().int().optional(),
+  remove_exemption_ids: z.string().optional(),
 });
 
 /**
  * Save of the identifier type dialog, its one commit point: public.external_ident_type_save
  * writes the fields and, when the rule changed, sets it and exempts the stored values the admin
- * was shown (confirmed_count), in one transaction.
+ * was shown (confirmed_count), and removes the exemptions marked by Remove, in one transaction.
  */
 export async function updateExternalIdentType(
   id: number,
@@ -95,6 +96,10 @@ export async function updateExternalIdentType(
     rule_message: rule.rule_message ?? "",
     check_function: rule.check_function ?? "",
     confirmed_count: rule.confirmed_count ?? 0,
+    remove_exemption_ids: (rule.remove_exemption_ids ?? "")
+      .split(",")
+      .filter((id) => id !== "")
+      .map(Number),
   });
 
   if (error) {

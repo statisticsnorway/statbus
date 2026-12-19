@@ -156,9 +156,10 @@ BEGIN
 END;
 $function$;
 
-DROP FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer);
+DROP FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer, integer[]);
 DROP TRIGGER external_ident_exemption_remove_guard ON public.external_ident_exemption;
 DROP FUNCTION admin.external_ident_exemption_remove_guard();
+DROP FUNCTION public.removal_refusal(public.external_ident_exemption);
 DROP FUNCTION public.rule_explanation(public.external_ident_type);
 DROP FUNCTION public.ident_check_test(text, text, text, text, text[]);
 DROP FUNCTION admin.external_ident_rule_explanation(public.external_ident_type);

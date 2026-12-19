@@ -13236,6 +13236,7 @@ export type Database = {
           rule_message?: string
           check_function?: string
           confirmed_count?: number
+          remove_exemption_ids?: number[]
         }
         Returns: number
       },
@@ -16525,6 +16526,12 @@ export type Database = {
           valid_on?: string
         }
         Returns: Database["public"]["Tables"]["statistical_unit"]["Row"][]
+      },
+      removal_refusal: {
+        Args: {
+          exemption?: Database["public"]["Tables"]["external_ident_exemption"]["Row"]
+        }
+        Returns: string
       },
       remove_ephemeral_data_from_hierarchy: {
         Args: {

@@ -48,6 +48,8 @@ export type RuleState = {
   ruleMessage: string;
   checkFunction: string;
   failingCount: number | null;
+  /** The exemptions marked by Remove, removed by Save with the rest; Cancel keeps them. */
+  removeExemptionIds: number[];
   /** Lists the stored values that fail the rule as edited; resolves to their count. */
   preview: () => Promise<number | null>;
 };
@@ -60,7 +62,8 @@ const SHOWN_FAILING_VALUES = 50;
  * simple forms or as a custom expression, tested on sample values by the database. "Check stored
  * values" only previews (public.external_ident_type_rule_preview); the dialog's Save sets the rule
  * and exempts the values shown (public.external_ident_type_save). The type's exemptions are listed
- * with who recorded them and when, each removable once no unit stores a value that would fail.
+ * with who recorded them and when. Remove marks one for the dialog's Save to remove; one a unit
+ * still needs (public.removal_refusal) is refused at once, beside it, and stays unmarked.
  */
 export function ValueRuleEditor({
   externalIdentType,
@@ -89,9 +92,9 @@ export function ValueRuleEditor({
     null
   );
   const [exemptions, setExemptions] = useState<Exemption[]>([]);
-  const [exemptionsVersion, setExemptionsVersion] = useState(0);
   const [userNames, setUserNames] = useState<Record<number, string>>({});
-  const [removeError, setRemoveError] = useState<string | null>(null);
+  const [removeIds, setRemoveIds] = useState<number[]>([]);
+  const [refusals, setRefusals] = useState<Record<number, string>>({});
 
   const storedExpression = externalIdentType.value_expression ?? "";
   const storedCheckFunction = externalIdentType.check_function ?? "";
@@ -183,7 +186,7 @@ export function ValueRuleEditor({
         cancelled = true;
       };
     },
-    [externalIdentType.id, exemptionsVersion],
+    [externalIdentType.id],
     "ValueRuleEditor:loadExemptions"
   );
 
@@ -241,19 +244,28 @@ export function ValueRuleEditor({
     return new Set(values.map((value) => value.ident)).size;
   };
 
-  const removeExemption = async (exemption: Exemption) => {
-    setRemoveError(null);
+  // Remove only marks; the database is asked at once whether a unit still needs the value, so a
+  // refusal shows beside it now rather than at Save.
+  const markForRemoval = async (exemption: Exemption) => {
     const client = await getBrowserRestClient();
-    const { error } = await client
+    const { data, error } = await client
       .from("external_ident_exemption")
-      .delete()
-      .eq("id", exemption.id);
-    if (error) {
-      setRemoveError(error.message);
+      .select("removal_refusal")
+      .eq("id", exemption.id)
+      .single();
+    // removal_refusal is a computed field (public.removal_refusal), absent from the generated types.
+    const refusal = error
+      ? error.message
+      : (data as unknown as { removal_refusal: string | null }).removal_refusal;
+    if (refusal) {
+      setRefusals((current) => ({ ...current, [exemption.id]: refusal }));
       return;
     }
-    setExemptionsVersion((version) => version + 1);
+    setRefusals(({ [exemption.id]: _, ...rest }) => rest);
+    setRemoveIds((ids) => [...ids, exemption.id]);
   };
+  const undoRemoval = (exemption: Exemption) =>
+    setRemoveIds((ids) => ids.filter((id) => id !== exemption.id));
 
   const explanation =
     form.kind === "custom" && expression !== ""
@@ -266,6 +278,7 @@ export function ValueRuleEditor({
   // The dialog reads the rule as edited when Save is pressed: reported whenever its primitives
   // change. preview closes over exactly those primitives, so the reported one is current.
   const failingCount = failingValues === null ? null : distinctFailing;
+  const removeKey = removeIds.join(",");
   useGuardedEffect(
     () => {
       onRuleState({
@@ -274,6 +287,8 @@ export function ValueRuleEditor({
         ruleMessage,
         checkFunction,
         failingCount,
+        removeExemptionIds:
+          removeKey === "" ? [] : removeKey.split(",").map(Number),
         preview,
       });
     },
@@ -283,6 +298,7 @@ export function ValueRuleEditor({
       ruleMessage,
       checkFunction,
       failingCount,
+      removeKey,
       onRuleState,
     ],
     "ValueRuleEditor:reportRuleState"
@@ -582,40 +598,66 @@ export function ValueRuleEditor({
               <div className="grid gap-1" data-testid="rule-exemptions">
                 <Label className="text-xs">Exempted values</Label>
                 <ul className="text-xs max-h-40 overflow-auto grid gap-1">
-                  {exemptions.map((exemption) => (
-                    <li
-                      key={exemption.id}
-                      data-exemption={exemption.ident}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <span>
-                        <code className="font-mono">{exemption.ident}</code>:{" "}
-                        {exemption.reason}
-                        <span className="text-gray-500">
-                          {" "}
-                          (
-                          {userNames[exemption.edit_by_user_id] ??
-                            `user ${exemption.edit_by_user_id}`}
-                          , {exemption.edit_at.slice(0, 10)})
-                        </span>
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-6 px-2 text-xs"
-                        onClick={() => removeExemption(exemption)}
+                  {exemptions.map((exemption) => {
+                    const marked = removeIds.includes(exemption.id);
+                    return (
+                      <li
+                        key={exemption.id}
+                        data-exemption={exemption.ident}
+                        className="grid gap-0.5"
                       >
-                        Remove
-                      </Button>
-                    </li>
-                  ))}
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={
+                              marked ? "line-through text-gray-500" : ""
+                            }
+                          >
+                            <code className="font-mono">{exemption.ident}</code>
+                            : {exemption.reason}
+                            <span className="text-gray-500">
+                              {" "}
+                              (
+                              {userNames[exemption.edit_by_user_id] ??
+                                `user ${exemption.edit_by_user_id}`}
+                              , {exemption.edit_at.slice(0, 10)})
+                            </span>
+                          </span>
+                          {marked ? (
+                            <span className="flex items-center gap-2 shrink-0">
+                              <span className="text-amber-700">
+                                will be removed
+                              </span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-6 px-2 text-xs"
+                                onClick={() => undoRemoval(exemption)}
+                              >
+                                Undo
+                              </Button>
+                            </span>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-6 px-2 text-xs shrink-0"
+                              onClick={() => markForRemoval(exemption)}
+                            >
+                              Remove
+                            </Button>
+                          )}
+                        </div>
+                        {refusals[exemption.id] && (
+                          <div className="text-red-700" role="alert">
+                            {refusals[exemption.id]}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
-                {removeError && (
-                  <div className="text-xs text-red-700" role="alert">
-                    {removeError}
-                  </div>
-                )}
               </div>
             )}
           </div>

@@ -1,5 +1,5 @@
 ```sql
-CREATE OR REPLACE FUNCTION public.external_ident_type_save(type_id integer, name text, code text, description text, shape external_ident_shape, labels text, priority integer, enabled boolean, rule_changed boolean, value_expression text, rule_message text, check_function text, confirmed_count integer)
+CREATE OR REPLACE FUNCTION public.external_ident_type_save(type_id integer, name text, code text, description text, shape external_ident_shape, labels text, priority integer, enabled boolean, rule_changed boolean, value_expression text, rule_message text, check_function text, confirmed_count integer, remove_exemption_ids integer[] DEFAULT '{}'::integer[])
  RETURNS integer
  LANGUAGE plpgsql
 AS $function$
@@ -19,6 +19,10 @@ BEGIN
             check_function => external_ident_type_save.check_function,
             confirmed_count => COALESCE(external_ident_type_save.confirmed_count, 0));
     END IF;
+    -- After the rule: a removal is judged against the rule being saved.
+    DELETE FROM public.external_ident_exemption AS ex
+     WHERE ex.type_id = external_ident_type_save.type_id
+       AND ex.id = ANY(COALESCE(external_ident_type_save.remove_exemption_ids, '{}'));
     UPDATE public.external_ident_type AS t
        SET name = external_ident_type_save.name,
            code = external_ident_type_save.code,

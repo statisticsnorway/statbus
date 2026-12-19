@@ -51,6 +51,10 @@ export function ExternalIdentTypeForm({
   const formRef = useRef<HTMLFormElement>(null);
   const ruleChanged = shape === "regular" && (ruleState?.changed ?? false);
   const failingCount = ruleChanged ? (ruleState?.failingCount ?? null) : null;
+  const removeIds =
+    shape === "regular" ? (ruleState?.removeExemptionIds ?? []) : [];
+  const removals =
+    removeIds.length === 1 ? "1 exemption" : `${removeIds.length} exemptions`;
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     const current = ruleStateRef.current;
     if (
@@ -243,6 +247,11 @@ export function ExternalIdentTypeForm({
               />
               <input
                 type="hidden"
+                name="remove_exemption_ids"
+                value={removeIds.join(",")}
+              />
+              <input
+                type="hidden"
                 name="confirmed_count"
                 value={failingCount ?? ""}
               />
@@ -252,9 +261,13 @@ export function ExternalIdentTypeForm({
             submitLabel={
               !isEdit
                 ? "Create"
-                : failingCount
-                  ? `Save rule and exempt ${failingCount} values`
-                  : "Save changes"
+                : failingCount && removeIds.length > 0
+                  ? `Save rule, exempt ${failingCount} values and remove ${removals}`
+                  : failingCount
+                    ? `Save rule and exempt ${failingCount} values`
+                    : removeIds.length > 0
+                      ? `Save and remove ${removals}`
+                      : "Save changes"
             }
             pending={pending}
             state={state}
