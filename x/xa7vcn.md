@@ -39,6 +39,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [ ] ~~On dev job 16, rows 142, 143 and 149 show both their birth-date and their region warning, as in the Excel download~~ (not relevant: Restated as post-fix verification, hibiscus, 2026-12-02)
 - [x] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
 - [ ] [Owner] jhf imports dev-missing-region-check.csv as Establishments on dev (rc.05 has the fix) and sees on the job's data page the 'Without Region check' row's Warnings cell read physical region 'missing' and its Physical Region cell marked, the other row unmarked, as the Excel download shows; recorded as his tick here
+- [ ] [Owner] jhf sees the missing-region cell's clickable amber icon (from gwn5mm, on master since 11ff58779) open its message: first in shots from a slot running master, then on dev once the next RC is deployed; recorded as his tick here
 
 ## Requests
 - 2026-12-18T18:58 request 1 by jhf:
@@ -91,3 +92,4 @@ file:paste-0844.png (12684 bytes, sha256:d1229cf9) pasted from the clipboard in 
 - 2026-12-19T08:45 request 3 by jhf
 - 2026-12-19T08:45 request 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T08:45 request 3 acknowledged by hibiscus
+- 2026-12-19T08:45 request 3 in progress by hibiscus: hug task set xa7vcn
