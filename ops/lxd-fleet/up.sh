@@ -10,17 +10,22 @@ source "${STATBUS_CREDENTIALS_FILE:-$ROOT/.env.credentials}"
 : "${HCLOUD_TOKEN:?HCLOUD_TOKEN is required}"
 export HCLOUD_TOKEN
 name=statbus-lxd-fleet
+type=ccx33
 image=ubuntu-26.04
+# The image follows the server type: Hetzner publishes each image once per
+# CPU architecture, so the lookup asks for the type's own architecture and a
+# change of type (an ARM cax, say) brings its matching image along.
+arch=$(hcloud server-type describe "$type" -o json | jq -er '.architecture')
 # Resolve the canonical image ID before touching an existing box. Refuse an
 # unavailable target rather than deleting a working host and discovering the
 # missing image afterward.
-image_id=$(hcloud image describe "$image" --architecture x86 -o json | jq -er '.id')
+image_id=$(hcloud image describe "$image" --architecture "$arch" -o json | jq -er '.id')
 opts=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5)
 server=$(hcloud server describe "$name" -o json 2>/dev/null || true)
 # A same-name machine is not automatically ours.
 if [ -n "$server" ]; then
     [ "$(jq -r '.labels["statbus-purpose"] // empty' <<<"$server")" = lxd-fleet ] || { echo 'REFUSE: foreign or unlabeled fleet box' >&2; exit 1; }
-    [ "$(jq -r '.server_type.name // empty' <<<"$server")" = ccx33 ] || { echo 'REFUSE: unexpected server type' >&2; exit 1; }
+    [ "$(jq -r '.server_type.name // empty' <<<"$server")" = "$type" ] || { echo 'REFUSE: unexpected server type' >&2; exit 1; }
     current_image=$(jq -r '.image.id // empty' <<<"$server")
     if [ "$current_image" != "$image_id" ]; then
         old_ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
@@ -51,11 +56,11 @@ if [ -z "$server" ]; then
     # is the LXD_FLEET_SSH_KEY secret. Without the CI key a freshly created box
     # is unreachable from the workflow (the prototype only worked because the
     # key had been appended by hand).
-    hcloud server create --name "$name" --type ccx33 --image "$image" --location hel1 --ssh-key 'jorgen@veridit.no' --ssh-key statbus-lxd-fleet-ci --label statbus-purpose=lxd-fleet >/dev/null
+    hcloud server create --name "$name" --type "$type" --image "$image" --location hel1 --ssh-key 'jorgen@veridit.no' --ssh-key statbus-lxd-fleet-ci --label statbus-purpose=lxd-fleet >/dev/null
     server=$(hcloud server describe "$name" -o json)
 fi
 [ "$(jq -r '.labels["statbus-purpose"] // empty' <<<"$server")" = lxd-fleet ] || { echo 'REFUSE: foreign or unlabeled fleet box' >&2; exit 1; }
-[ "$(jq -r '.server_type.name // empty' <<<"$server")" = ccx33 ] || { echo 'REFUSE: unexpected server type' >&2; exit 1; }
+[ "$(jq -r '.server_type.name // empty' <<<"$server")" = "$type" ] || { echo 'REFUSE: unexpected server type' >&2; exit 1; }
 [ "$(jq -er '.image.id' <<<"$server")" = "$image_id" ] || { echo "REFUSE: box did not boot $image" >&2; exit 1; }
 ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
 # Trust follows the machine, not its address. Hetzner often gives a recreated
