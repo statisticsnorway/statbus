@@ -10,15 +10,10 @@ rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:21"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_show: "02-failed-job-message-opened.png"
-asked_what: "Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI."
-asked_for: "jhf"
-asked_since: "2026-12-18T19:34"
-asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -64,6 +59,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
     Agreed
 - 2026-12-18T19:34 question 4 by hibiscus to jhf (show 02-failed-job-message-opened.png):
   Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI.
+  answered 2026-12-19T14:46 by hibiscus:
+    Superseded: jhf said on 2026-12-19 (answer to question 5) that approving shots-3 makes this shots-2 question obsolete.
 - 2026-12-19T09:09 question 5 by hibiscus to jhf (show shots-3/02-failed-job-data-page-ok-chip-and-row-states.png):
   Approve to merge? Your request 5 is in (check 12, shots-3): a failed job's Analysis says what analysis found, '1 ok 1 warn 2 err' with ok in green, on the jobs list (01) and the data page (02); Processed alone shows what was imported, the red 0. Rows that passed now read 'analysed': analysis ends like any job's, then the job fails. Branch head 7ca56198b on today's master; the rebase also restored master's founding-row warning that an older branch migration had dropped (test 369). PG tests 148/148, jest 810, import e2e pass. Failed jobs from before this change still show a grey 0% Analysis bar (jobs 26, 27). On yes: full suite, e2e, merge, CI.
   answered 2026-12-19T14:46 by jhf:
@@ -208,3 +205,7 @@ check 12: Branch feat/tvmtk4-failed-job-plain rebased on origin/master, head 7ca
   Yes, this green shots round three looks good. I think that makes the other question also barring shots number two obsolete.
 - 2026-12-19T14:46 answer 4 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:46 answer 4 acknowledged by hibiscus
+- 2026-12-19T14:46 answered asked (question 4), by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI.
+  Superseded: jhf said on 2026-12-19 (answer to question 5) that approving shots-3 makes this shots-2 question obsolete.
+- 2026-12-19T14:46 answer 4 in progress by hibiscus: hug task answer tvmtk4 4 "Superseded: jhf said on 2026-12-19 (answer to question 5) that approving shots-3 makes this shots-2 question obsolete."
