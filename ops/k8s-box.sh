@@ -6,41 +6,48 @@
 #
 #   ops/k8s-box.sh argo up       create statbus-k8s-argo and install Argo CD
 #   ops/k8s-box.sh flux up       create statbus-k8s-flux and install Flux
-#   ops/k8s-box.sh partner up    create statbus-k8s-partner, the argo stack again (rehearsals)
+#   ops/k8s-box.sh manual up     create statbus-k8s-manual, a box to try StatBus on
+#                                Kubernetes by hand (install.sh --k8s from the
+#                                laptop, the Argo CD UI, the site), apart from
+#                                the test boxes. Its stack is chosen at up and
+#                                rebuild with K8S_BOX_STACK: argo (default: k3s,
+#                                Traefik, Argo CD, as a partner runs it) or flux
+#                                (k3s, Flux, Caddy as the LoadBalancer)
 #
 # Every command takes the flavour first:
-#   ops/k8s-box.sh <argo|flux> up       create the server and provision it
+#   ops/k8s-box.sh <flavour>   up       create the server and provision it
 #                                       (or show it if it exists; re-running
 #                                       provisions again, which is idempotent)
-#   ops/k8s-box.sh <argo|flux> ssh      log in as root
-#   ops/k8s-box.sh <argo|flux> env      print the env file for scripts and make
+#   ops/k8s-box.sh <flavour>   ssh      log in as root
+#   ops/k8s-box.sh <flavour>   env      print the env file for scripts and make
 #                                       sure the tunnel it names is running:
 #                                       eval "$(ops/k8s-box.sh argo env)"
 #                                       then kubectl, helm, sops, argocd work
-#   ops/k8s-box.sh <argo|flux> tunnel [up|down|status|attach]
+#   ops/k8s-box.sh <flavour>   tunnel [up|down|status|attach]
 #                                       the laptop-to-box ssh tunnel, kept in
 #                                       tmux session statbus-k8s-<flavour>-tunnel
 #                                       (reconnects by itself; attach to watch
 #                                       or stop it). up, env, ui and kubeconfig
 #                                       start it; down and rebuild replace it.
 #                                       Local ports: argo API 16443, UI 18080;
-#                                       flux API 26443
-#   ops/k8s-box.sh <argo|flux> ui       argo only: open https://localhost:18080
+#                                       flux API 26443; manual API 36443,
+#                                       UI 38080 (argo stack)
+#   ops/k8s-box.sh <flavour>   ui       argo only: open https://localhost:18080
 #                                       (password in the env file)
-#   ops/k8s-box.sh <argo|flux> kubeconfig
+#   ops/k8s-box.sh <flavour>   kubeconfig
 #                                       print the kubeconfig path (tunnel up)
-#   ops/k8s-box.sh <argo|flux> rebuild  wipe back to blank Ubuntu and provision
-#   ops/k8s-box.sh <argo|flux> git      test prerequisite, part of up: Soft
+#   ops/k8s-box.sh <flavour>   rebuild  wipe back to blank Ubuntu and provision
+#   ops/k8s-box.sh <flavour>   git      test prerequisite, part of up: Soft
 #                                       Serve stands in for the partner's Git
 #                                       host (repository site, deploy key with
 #                                       write access); writes STATBUS_SITE_*
 #                                       to the env file for ops/k8s/site-up.sh
-#   ops/k8s-box.sh <argo|flux> down     delete it (billing stops)
-#   ops/k8s-box.sh <argo|flux> hold ID | release ID
+#   ops/k8s-box.sh <flavour>   down     delete it (billing stops)
+#   ops/k8s-box.sh <flavour>   hold ID | release ID
 #                                       mark a job active on the box (a file
 #                                       under /root/k8s-active), so reap
 #                                       leaves it alone; release on exit
-#   ops/k8s-box.sh <argo|flux> reap     delete the box only when it is idle:
+#   ops/k8s-box.sh <flavour>   reap     delete the box only when it is idle:
 #                                       no held job and no use for
 #                                       K8S_BOX_IDLE_S (default 1 hour:
 #                                       Hetzner bills by the hour). Use is the
@@ -49,7 +56,7 @@
 #                                       Holds older than 8 hours count as
 #                                       left by a killed job and are swept.
 #                                       Exit 42 means 'not idle yet'.
-#   ops/k8s-box.sh <argo|flux> status   address, versions, cluster state
+#   ops/k8s-box.sh <flavour>   status   address, versions, cluster state
 #
 # Secrets: tmp/<name>/age.key (kept across rebuild and down, reused by up),
 # tmp/<name>/argocd-admin-password and tmp/<name>/kubeconfig, all mode 600
@@ -80,10 +87,7 @@ usage() {
 }
 
 flavour=${1:-}
-case "$flavour" in argo|flux|partner) ;; *) usage ;; esac
-# partner: a third box on the argo stack (k3s, Traefik, Argo CD) for the
-# partner-shaped install rehearsal; its own name, ports and secrets.
-stack=$flavour; [ "$flavour" = partner ] && stack=argo
+case "$flavour" in argo|flux|manual) ;; *) usage ;; esac
 cmd=${2:-}
 
 name=statbus-k8s-$flavour
@@ -105,6 +109,20 @@ git_dir="$secrets_dir/git"
 # side by side cannot drop each other's key from a shared file.
 known_hosts="$secrets_dir/known_hosts"
 box_ssh() { ssh -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new "$@"; }
+# The stack: argo and flux are their own; manual's is chosen at up and
+# rebuild (K8S_BOX_STACK, default argo) and recorded in its secrets folder,
+# so every later command, and a rebuild without K8S_BOX_STACK, follows it.
+case "$flavour" in
+    manual)
+        stack_file="$secrets_dir/stack"
+        stack=${K8S_BOX_STACK:-$(cat "$stack_file" 2>/dev/null || echo argo)}
+        case "$stack" in argo|flux) ;; *) echo "K8S_BOX_STACK is argo or flux, not '$stack'" >&2; exit 2 ;; esac
+        if [ "$cmd" = up ] || [ "$cmd" = rebuild ]; then
+            mkdir -p "$secrets_dir" && chmod 700 "$secrets_dir" && echo "$stack" > "$stack_file"
+        fi
+        ;;
+    *) stack=$flavour ;;
+esac
 # The laptop reaches the box only through one ssh tunnel, kept alive in a
 # detached tmux session with a fixed name, so scripts and people find it the
 # same way: tmux attach -t statbus-k8s-argo-tunnel. Fixed local ports per
@@ -113,7 +131,7 @@ tunnel_session=$name-tunnel
 case "$flavour" in
     argo) api_port=16443 ui_port=18080 git_port=23231 ;;
     flux) api_port=26443 ui_port= git_port=33231 ;;
-    partner) api_port=36443 ui_port=38080 git_port=43231 ;;
+    manual) api_port=36443 git_port=43231; ui_port=; [ "$stack" = argo ] && ui_port=38080 ;;
 esac
 export LANG=C.UTF-8 LC_ALL=C.UTF-8
 unset LANGUAGE
@@ -349,9 +367,9 @@ step "Base packages"
 apt-get update -qq
 apt-get install -y -qq curl jq git age >/dev/null
 
-# The argo flavour stands for the partner stack: k3s with its Traefik
+# The argo stack stands for the partner's: k3s with its Traefik
 # ingress, which passes TLS through to the StatBus Caddy (design 9i). The
-# flux flavour is the minimal stack: no Traefik, the Caddy LoadBalancer owns
+# flux stack is the minimal one: no Traefik, the Caddy LoadBalancer owns
 # 80/443/5432 through ServiceLB (design L10).
 if [ "$FLAVOUR" = argo ]; then
     step "k3s (single node, with Traefik: partner stack; local-path storage included)"
@@ -453,7 +471,7 @@ show() {
     cat <<EOF
 
 Box:        $name, $ip ($(jq -r .server_type.name <<<"$1"), $image, $(jq -r .location.name <<<"$1")), created $(jq -r .created <<<"$1")
-GitOps:     $flavour
+GitOps:     $([ "$stack" = argo ] && echo 'Argo CD, with Traefik passing TLS through to Caddy (the partner stack)' || echo 'Flux, with Caddy as the LoadBalancer (the minimal stack)')
 Log in:     ops/k8s-box.sh $flavour ssh      (root; KUBECONFIG is set)
 Scripts:    eval "\$(ops/k8s-box.sh $flavour env)"   (starts the tunnel; then kubectl, helm, sops just work)
 EOF

@@ -29,7 +29,7 @@
 # a shifted line ("secretRef:: command not found", exit 127).
 {
 set -euo pipefail
-flavour=${1:?usage: site-up.sh <argo|flux|partner> <site-dir> <version>}
+flavour=${1:?usage: site-up.sh <argo|flux|manual> <site-dir> <version>}
 site=$(cd "${2:?site-dir}" && pwd)
 version=${3:?version}
 # The chart and ./sb come from <site-dir>: a checkout at another commit would
