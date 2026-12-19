@@ -100,6 +100,7 @@ landed 4b6933d on master 2026-12-17: app: regions Excel columns are as wide as t
 470670e35 /regions Advanced switch (Kind, kinds explanation, coordinates only when on; starts on with a centre or non-regular kind) and 'Place on map' in words. Owner approved screenshots round 3 (shots-3) 2026-12-17. CI master 470670e35: app build & lint, Images, Go Test success; Fast Tests success through 4b6933d6a.
 landed 470670e on master 2026-12-17: app: /regions is simple until Advanced shows the kind and coordinates; Place on…
 Reflection (open, 2026-12-17, hibiscus): nothing: the owner's screenshot reviews drove the changes; one gap was mine, screenshots taken mid-animation, fixed by waiting for the switch to settle and using a fresh folder per round
+Browser Specs 50548044281 (abf7064aa) failed regions-download-columns: CSV item 'outside of the viewport' 224 times while the open menu locked scrolling; the page was at its top with Download below the fold. Spec now waits for network idle and the results line before opening the menu (5f3577202). Open question for a real user: a menu opened during a layout change can end up off screen with scrolling locked.
 ## History
 - 2026-11-27T14:47 todo -> todo/design (ask)
 - 2026-11-27T15:37 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
