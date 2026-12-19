@@ -148,3 +148,4 @@ check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'phy
   > The clicked icon on a missing-region cell says only 'missing' (shot 02). It opens on the Physical Region cell, so I think that is clear. Keep it, or say 'Physical region: missing'?
   keep it, approved
 - 2026-12-19T14:21 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-19T14:21 answer 2 acknowledged by hibiscus
