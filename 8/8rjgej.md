@@ -52,3 +52,4 @@ check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
+- 2026-12-18T22:07 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
