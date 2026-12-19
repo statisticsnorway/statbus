@@ -4,7 +4,7 @@ title: "The app has a Playwright setup that tasks' browser checks run on"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["blossom"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzte"
 created: 2026-11-28
@@ -63,3 +63,4 @@ Owner 2026-12-18 (answer 1): the browser specs run integrated with the LXD tests
 - 2026-12-18T18:45 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:45 answer 1 acknowledged by hibiscus
 - 2026-12-18T18:46 answer 1 in progress by hibiscus: hug task note w3ypj2 "Owner 2026-12-18 (answer 1): the browser specs run integrated with the LXD tests, each run on its own suitable instance…"
+- 2026-12-18T19:36 handed to hibiscus: blossom's session went silent (last seen 2026-12-04 14:51)
