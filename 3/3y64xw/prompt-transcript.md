@@ -1,6 +1,6 @@
 # 3y64xw: the installer country prompt (option C), real terminal
 
-Recorded with expect on a pty, driving the installer questions (installinput.Ask with the terminal line prompt) built from this branch. Host time zone America/Cancun, so with no domain signal the suggestion is Mexico.
+Recorded with expect on a pty, driving the installer questions (installinput.Ask with the terminal line prompt) built from branch feat/3y64xw-country-prompt. Host time zone America/Cancun, so with no domain signal the suggestion is Mexico.
 
 ## 1. A wrong code is refused with the nearest match, ?king filters, then a three-letter code
 
@@ -16,7 +16,7 @@ Recorded with expect on a pty, driving the installer questions (installinput.Ask
   Which country does this installation serve? Type its two-letter code, its three-letter code or its name, or ? for the list.
   Suggested from this computer's time zone America/Cancun (Mexico); press Enter to accept it.
   Country [mx]: uk
-  uk is not a country StatBus knows. Did you mean gb (United Kingdom of Great Britain and Northern Ireland), ua (Ukraine), ck (Cook Islands)? Type the code or name, or ? for the list.
+  uk is not a country StatBus knows. Did you mean gb (United Kingdom of Great Britain and Northern Ireland)? Type the code or name, or ? for the list.
   Country [mx]: ?king
   Countries matching king:
     gb United Kingdom of Great Britain and Northern Ireland
@@ -28,7 +28,7 @@ DEPLOYMENT_SLOT_NAME=United Kingdom of Great Britain and Northern Ireland
 DEPLOYMENT_SLOT_CODE=gb
 ```
 
-## 2. The domain suggestion, accepted with Enter
+## 2. The domain suggestion, accepted with one Enter
 
 ```
 
@@ -42,7 +42,7 @@ DEPLOYMENT_SLOT_CODE=gb
   Which country does this installation serve? Type its two-letter code, its three-letter code or its name, or ? for the list.
   Suggested from the domain no.statbus.org (Norway); press Enter to accept it.
   Country [no]: 
-  no is Norway (no). Press Enter to confirm [no]: 
+  Norway (no)
 CADDY_DEPLOYMENT_MODE=standalone
 SITE_DOMAIN=no.statbus.org
 DEPLOYMENT_SLOT_NAME=Norway
