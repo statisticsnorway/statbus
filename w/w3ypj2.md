@@ -54,6 +54,8 @@ shipped in v2026.12.0 (295c3e5)
 Owner 2026-12-18 (answer 1): the browser specs run integrated with the LXD tests, each run on its own suitable instance, concurrently with other tests. Owner asked: release gate only, or CI too? hibiscus: both. On each push to master the specs run as their own job once the per-commit image exists, on an LXD instance installed from that image; Fast Tests does not wait for it, so per-push feedback stays fast, and an import or UI regression shows on the commit that caused it, not first at the candidate. The RC gate requires that job green for the candidate SHA. Branches can dispatch it before merge.
 landed 67d4818 on master 2026-12-18: ci: browser specs run on an LXD guest installed from each master commit…
 landed 68ae5c0 on master 2026-12-18: ci: browser specs reach the guest's database through ./sb psql (w3ypj2)
+landed 07c1eca on master 2026-12-18: ci: Browser Specs runs on dispatch only until green on a fresh instance (w3ypj2)
+landed cb90078 on master 2026-12-18: ci: the browser specs' guest holds Norway's BRREG selection, as a slot does…
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
