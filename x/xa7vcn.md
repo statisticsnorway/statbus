@@ -122,3 +122,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T08:51 asked question 2 of jhf, 2 open (doing/asked -> doing/asked)
 - 2026-12-19T14:17 request 5 by jhf
 - 2026-12-19T14:17 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-19T14:17 request 5 acknowledged by hibiscus
