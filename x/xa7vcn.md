@@ -150,3 +150,4 @@ check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'phy
 - 2026-12-19T14:21 answered asked (question 1), by jhf, for hibiscus (doing/asked -> doing/active):
   > Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?
   Wait for the next RC
+- 2026-12-19T14:21 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
