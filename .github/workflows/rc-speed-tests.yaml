@@ -8,7 +8,7 @@ name: RC Speed Tests
 # per-push verdict was noise. Here they run once per RC tag on one fixed runner
 # type (ubuntu-24.04, the type their floors were measured on), and
 # `./sb release stable` requires this workflow green at the RC's commit
-# (release.WorkflowRCSpeedTests, checkStableWorkflowGate). Fast Tests excludes
+# (release.WorkflowRCSpeedTests, checkStableWorkflowGate). PG Tests excludes
 # them (all 4xx/5xx, see dev.sh `fast`).
 #
 # Runner: the repo's only self-hosted runner is niue, the production cloud

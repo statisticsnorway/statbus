@@ -51,7 +51,7 @@ Route each task to the **lowest tier that can plausibly do it**, and escalate to
 
 Collisions disappear when only one named role owns each command. On this project:
 
-- Tests (`./dev.sh test fast`, `./dev.sh test <name>`, `./dev.sh test <names…>`) → **tester**
+- Tests (`./dev.sh test pg`, `./dev.sh test <name>`, `./dev.sh test <names…>`) → **tester**
 - Migrations, types generation, doc generation, builds → **engineer** (delegated to operator when output is long or mechanical)
 - Release commands (`./sb release prerelease`) → **foreman**
 

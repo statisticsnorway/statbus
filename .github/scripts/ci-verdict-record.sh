@@ -6,7 +6,7 @@
 # verdicts/<sha>/<workflow>@<run_id>.<attempt>.json, so writers finishing at the same moment add
 # different files and a retried push never meets a conflict.
 #
-# <sha> is the commit the run EXERCISED: Fast Tests is triggered by workflow_run and is filed
+# <sha> is the commit the run EXERCISED: PG Tests is triggered by workflow_run and is filed
 # under the default branch's tip at trigger time, so its run name carries
 # "exercised-sha=<40 hex>" (STATBUS-285) and that is used when present; otherwise the run's
 # head_sha, which for a push is the commit pushed.

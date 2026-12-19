@@ -141,7 +141,7 @@ func Setup(packageName string) (cleanup func(), err error) {
 		return fail("generate fixture config: %v: %s", cmdErr, out)
 	}
 	if out, cmdErr := run(projectDir, filepath.Join(projectDir, "sb"), "psql", "-d", "postgres", "-c", "CREATE DATABASE "+fixtureDB+" TEMPLATE statbus_seed"); cmdErr != nil {
-		return fail("clone migrated statbus_seed for live-database tests (run ./dev.sh migrate-and-test fast first): %v: %s", cmdErr, out)
+		return fail("clone migrated statbus_seed for live-database tests (run ./dev.sh migrate-and-test pg first): %v: %s", cmdErr, out)
 	}
 	createdDB = true
 	if out, cmdErr := run(projectDir, filepath.Join(projectDir, "sb"), "dotenv", "-f", ".env", "set", "POSTGRES_APP_DB", fixtureDB); cmdErr != nil {

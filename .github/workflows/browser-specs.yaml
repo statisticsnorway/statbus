@@ -4,17 +4,17 @@ name: Browser Specs
 # w3ypj2: the Playwright specs (app/tests/e2e) against a StatBus installed from
 # the commit's own per-commit images, on its own guest on the shared LXD fleet
 # host (test/install-recovery/lxd/run-e2e.sh), with the Norway BRREG selection loaded and an
-# e2e admin whose password this job generates. It runs beside Fast Tests and the
-# LXD fleet jobs: Fast Tests does not wait for it, and its guest holds one host
+# e2e admin whose password this job generates. It runs beside PG Tests and the
+# LXD fleet jobs: PG Tests does not wait for it, and its guest holds one host
 # admission slot that fault and smoke runs do not wait behind.
 #
 # Every master push, once Images has published that commit's images
-# (workflow_run, like Fast Tests); any branch by workflow_dispatch (its images
+# (workflow_run, like PG Tests); any branch by workflow_dispatch (its images
 # must exist: dispatch images.yaml on the branch first). `./sb release stable`
 # requires this workflow green at the RC commit (release.WorkflowBrowserSpecs).
 #
 # run-name carries the exercised commit: a workflow_run run is filed under the
-# default branch's tip, not the commit it tested (see fast-tests.yaml,
+# default branch's tip, not the commit it tested (see pg-tests.yaml,
 # STATBUS-285), so the release gate reads this marker.
 run-name: >-
   Browser Specs @ exercised-sha=${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}

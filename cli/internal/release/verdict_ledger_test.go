@@ -79,8 +79,8 @@ func TestVerdictLedgerRoundTrip_wn4xaa(t *testing.T) {
 	)
 	recordVerdict(t, origin, WorkflowImages, "Images", pushed, "101", "success")
 	recordVerdict(t, origin, WorkflowGoTest, "Go Test", pushed, "102", "failure")
-	// Fast Tests runs by workflow_run, filed under the tip; its name says what it tested.
-	recordVerdict(t, origin, WorkflowFastTests, "Fast Tests @ exercised-sha="+exercised, tip, "103", "success")
+	// PG Tests runs by workflow_run, filed under the tip; its name says what it tested.
+	recordVerdict(t, origin, WorkflowPGTests, "PG Tests @ exercised-sha="+exercised, tip, "103", "success")
 
 	reader := t.TempDir()
 	ledgerGit(t, "", "clone", "--quiet", origin, reader)
@@ -90,12 +90,12 @@ func TestVerdictLedgerRoundTrip_wn4xaa(t *testing.T) {
 	if !ok || r.Status != WorkflowCheckGreen || r.RunID != 101 || r.RunURL != "https://github.com/o/r/actions/runs/101" {
 		t.Errorf("Images at the pushed commit = %+v, %v; want green run 101 from the ledger", r, ok)
 	}
-	if r, ok := ledger.green(WorkflowFastTests, exercised); !ok || r.RunID != 103 {
-		t.Errorf("Fast Tests at the exercised commit = %+v, %v; want green run 103", r, ok)
+	if r, ok := ledger.green(WorkflowPGTests, exercised); !ok || r.RunID != 103 {
+		t.Errorf("PG Tests at the exercised commit = %+v, %v; want green run 103", r, ok)
 	}
 	for _, c := range []struct{ workflow, sha, why string }{
 		{WorkflowGoTest, pushed, "a failed run is not settled by the ledger; REST decides"},
-		{WorkflowFastTests, tip, "a workflow_run run is not evidence for the tip it is filed under"},
+		{WorkflowPGTests, tip, "a workflow_run run is not evidence for the tip it is filed under"},
 		{WorkflowHarnessSelftest, pushed, "no run recorded"},
 	} {
 		if r, ok := ledger.green(c.workflow, c.sha); ok {
@@ -105,7 +105,7 @@ func TestVerdictLedgerRoundTrip_wn4xaa(t *testing.T) {
 
 	files := strings.Fields(ledgerGit(t, reader, "ls-tree", "-r", "--name-only", "origin/ci-verdicts"))
 	want := []string{
-		"verdicts/" + exercised + "/fast-tests.yaml@103.1.json",
+		"verdicts/" + exercised + "/pg-tests.yaml@103.1.json",
 		"verdicts/" + pushed + "/go-test.yaml@102.1.json",
 		"verdicts/" + pushed + "/images.yaml@101.1.json",
 	}
@@ -182,7 +182,7 @@ func TestCheckWorkflowAtCommitReadsLedgerFirst_wn4xaa(t *testing.T) {
 // The CI Verdicts workflow listens to exactly the workflows release gates read, by name.
 func TestVerdictLedgerRecordsEveryGatedWorkflow_wn4xaa(t *testing.T) {
 	root := repoRootForRelease(t)
-	gated := []string{WorkflowImages, WorkflowFastTests, WorkflowGoTest, WorkflowHarnessSelftest,
+	gated := []string{WorkflowImages, WorkflowPGTests, WorkflowGoTest, WorkflowHarnessSelftest,
 		WorkflowAppBuildLint, WorkflowTestHardening, WorkflowTestSmoke, WorkflowRCSpeedTests, WorkflowBrowserSpecs, WorkflowLXDFleet,
 		WorkflowUpgradeArcHarness, WorkflowFleetOrchestrator}
 	var want []string

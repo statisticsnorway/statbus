@@ -57,7 +57,7 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 	}
 
 	// 3. Migration immutability — STRUCTURAL gate, surfaced BEFORE any
-	// slow checks (origin fetch, GHA images, fast tests, types regen,
+	// slow checks (origin fetch, GHA images, PG tests, types regen,
 	// doc-db regen, seed pin). Operators previously burned 60-90s of
 	// preflight only to hit this violation at the very end; hoisting it
 	// to the top makes the failure mode actionable in seconds. Uses
@@ -138,7 +138,7 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 		fmt.Println("  ✓ Go CLI builds")
 	}
 
-	// 7. Fast tests cover latest migrations
+	// 7. PG tests cover latest migrations
 	//
 	// H1 two-line stamp format (task #123):
 	//   line 1: HEAD SHA at test-pass time
@@ -146,7 +146,7 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 	// Both checked below. Legacy single-line stamps FAIL with re-run guidance.
 	//
 	// CI fallback (task #129): when no local stamp exists, query GitHub
-	// Actions for the Fast Tests runner workflow at HEAD via the standard
+	// Actions for the PG Tests runner workflow at HEAD via the standard
 	// WorkflowCheck pattern (same shape as images / test-hardening /
 	// test-install gates — Green/Pending/Failed/Missing/Unknown each
 	// with URL + run-id + actionable next-step). On Green a fresh local
@@ -154,13 +154,13 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 	// the local-stamp fast path.
 	//
 	// No SKIP_PG_REGRESS env var exists by design: the local-stamp
-	// fast-path IS the operator's escape valve (`./dev.sh test fast`
-	// or `./dev.sh migrate-and-test fast` writes the stamp and the
+	// fast-path IS the operator's escape valve (`./dev.sh test pg`
+	// or `./dev.sh migrate-and-test pg` writes the stamp and the
 	// CI-fallback branch is skipped entirely). Adding SKIP would allow
 	// release-stable with neither local stamp nor CI green — structurally
 	// more dangerous than the other SKIP_* env vars which lack a
 	// local-escape.
-	stampPath := fastTestStampPath(projDir)
+	stampPath := pgTestStampPath(projDir)
 	// Set only by the ride case below, read only by the CI escape at the
 	// drift-refusal sites: it carries the ride's do-not-persist property
 	// across to the one place that would otherwise write a stamp.
@@ -173,20 +173,20 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 		if len(headShort) > 12 {
 			headShort = headShort[:12]
 		}
-		pgRegressResult := checkWorkflowAtCommit(release.WorkflowFastTests, headFull)
+		pgRegressResult := checkWorkflowAtCommit(release.WorkflowPGTests, headFull)
 
-		// STATBUS-219: the fast suite is a verdict about content, so it may ride an
+		// STATBUS-219: the PG suite is a verdict about content, so it may ride an
 		// exempt-only ancestor's green (same reasoning as
 		// checkPrereleaseWorkflowGate; Unknown excluded there and here).
 		var pgRide *exemptRide
 		var pgBlocker *ancestorVerdict
 		pgRideNote := ""
 		if pgRegressResult.Status != release.WorkflowCheckGreen && pgRegressResult.Status != release.WorkflowCheckUnknown {
-			pgRide, pgRideNote, pgBlocker = findExemptRide(projDir, release.WorkflowFastTests, headFull)
+			pgRide, pgRideNote, pgBlocker = findExemptRide(projDir, release.WorkflowPGTests, headFull)
 		}
 		switch {
 		case pgRide != nil:
-			printExemptRide("Fast Tests", pgRide)
+			printExemptRide("PG Tests", pgRide)
 			// Feed the stamp-driven checks below with the RIDE TARGET's SHA, not
 			// HEAD's: the truthful claim is "the suite passed at that commit", and
 			// the migration/test-expected drift checks then verify ACROSS the ride
@@ -214,9 +214,9 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 			// drift checks below run against this tree exactly as prerelease's do.
 			latestMig, _ := migrate.LatestOnDiskMigrationVersion(projDir)
 			if checkOnly {
-				fmt.Printf("  ✓ Fast tests passed in CI for %s (not written: release check)\n", headShort)
+				fmt.Printf("  ✓ PG tests passed in CI for %s (not written: release check)\n", headShort)
 			} else {
-				fmt.Printf("  ✓ Fast tests passed in CI for %s (writing local stamp, source version %s)\n", headShort, latestMig)
+				fmt.Printf("  ✓ PG tests passed in CI for %s (writing local stamp, source version %s)\n", headShort, latestMig)
 			}
 			fmt.Printf("    Run: %s\n", pgRegressResult.RunURL)
 			stampContent := headFull + "\n" + latestMig + "\n"
@@ -227,24 +227,24 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 			stampBytes = []byte(stampContent)
 		case pgRegressResult.Status == release.WorkflowCheckPending,
 			pgRegressResult.Status == release.WorkflowCheckFailed:
-			printFastSuiteWorkflowFailure(projDir, pgRegressResult, headShort, headFull)
+			printPGSuiteWorkflowFailure(projDir, pgRegressResult, headShort, headFull)
 			allPassed = false
 		case pgRegressResult.Status == release.WorkflowCheckMissing && pgBlocker != nil:
 			// STATBUS-256: an ancestor carrying this exact code has already
 			// returned a verdict — red, or still running. Reporting the tip's
 			// absence instead sends the operator to dispatch a run that either
 			// already failed or is already going.
-			printAncestorVerdict("Fast Tests", headShort, pgBlocker)
+			printAncestorVerdict("PG Tests", headShort, pgBlocker)
 			if pgRideNote != "" {
 				fmt.Printf("    Why no ride: %s\n", pgRideNote)
 			}
-			fmt.Println("    Or:  ./dev.sh migrate-and-test fast   (write local stamp from your machine)")
+			fmt.Println("    Or:  ./dev.sh migrate-and-test pg   (write local stamp from your machine)")
 			allPassed = false
 		case pgRegressResult.Status == release.WorkflowCheckMissing:
-			printFastSuiteWorkflowFailure(projDir, pgRegressResult, headShort, headFull)
+			printPGSuiteWorkflowFailure(projDir, pgRegressResult, headShort, headFull)
 			allPassed = false
 		case pgRegressResult.Status == release.WorkflowCheckUnknown:
-			printFastSuiteWorkflowFailure(projDir, pgRegressResult, headShort, headFull)
+			printPGSuiteWorkflowFailure(projDir, pgRegressResult, headShort, headFull)
 			allPassed = false
 		}
 		if pgRide == nil && pgRideNote != "" {
@@ -254,8 +254,8 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 	if stampBytes != nil {
 		stampSHA, stampVersion := cmd.ParseTwoLineStamp(stampBytes)
 		if stampVersion == "" {
-			fmt.Println("  ✗ Fast tests cover latest migrations (tmp/fast-test-passed-sha is legacy single-line; missing source-DB version)")
-			fmt.Println("    Fix: ./dev.sh migrate-and-test fast   (re-run to upgrade stamp to two-line format)")
+			fmt.Println("  ✗ PG tests cover latest migrations (tmp/pg-test-passed-sha is legacy single-line; missing source-DB version)")
+			fmt.Println("    Fix: ./dev.sh migrate-and-test pg   (re-run to upgrade stamp to two-line format)")
 			allPassed = false
 			stampBytes = nil
 		}
@@ -277,7 +277,7 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 
 		if lastMigration == "" {
 			// No migrations at all — tests are fine
-			fmt.Println("  ✓ Fast tests cover latest migrations (no migrations found)")
+			fmt.Println("  ✓ PG tests cover latest migrations (no migrations found)")
 		} else if stampVersion != latestOnDisk {
 			// Stale template: the stamp's line-2 version is behind HEAD's
 			// on-disk max. Ask CI once, here; a green answer covers the
@@ -285,30 +285,30 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 			// so this branch is terminal either way. Without the guard the
 			// escape was consulted on every run and, when green, the sibling
 			// branch printed a second ✓ for the same run (seen at rc.01).
-			if covered, ciResult := staleTemplateCoveredByFastTestsGreen(projDir, "latest migrations",
+			if covered, ciResult := staleTemplateCoveredByPGTestsGreen(projDir, "latest migrations",
 				fmt.Sprintf("stamp's source-DB version %s is behind HEAD's on-disk max %s", stampVersion, latestOnDisk),
 				stampFromRide, checkOnly); !covered {
 				// STATBUS-288: the third drift-refusal site. Wired to the same
 				// MECHANISM as its siblings at :338 and :356 but deliberately to a
-				// DIFFERENT WORKFLOW — the fast-tests workflow. A staleness
+				// DIFFERENT WORKFLOW — the pg-tests workflow. A staleness
 				// check cannot be satisfied by a run that rode an ancestor's stamp
-				// without executing; see staleTemplateCoveredByFastTestsGreen.
+				// without executing; see staleTemplateCoveredByPGTestsGreen.
 				//
 				// This branch fires when the stamp's SOURCE-DB version is behind
 				// HEAD's on-disk max — the local suite ran against a stale
 				// template. That is a real gap in the LOCAL evidence, and it was
-				// refusing on that basis alone. But a green fast suite at HEAD
+				// refusing on that basis alone. But a green PG suite at HEAD
 				// answers the stronger question: CI built its database from this
 				// committed tree, so its template cannot be stale by construction.
 				// Refusing while holding that answer asks the operator to
 				// reproduce locally what CI already proved.
 				//
 				// Refusal text below is unchanged, preceded by the either/or line.
-				fmt.Println("  ✗ Fast tests do not cover latest migrations")
+				fmt.Println("  ✗ PG tests do not cover latest migrations")
 				printDriftEitherOrRefusal(ciResult)
 				fmt.Printf("    Stamp's source-DB version %s != HEAD's on-disk max %s.\n", stampVersion, latestOnDisk)
 				fmt.Printf("    The tests ran against a stale template even though the SHA is current.\n")
-				fmt.Println("    Fix: ./dev.sh migrate-and-test fast")
+				fmt.Println("    Fix: ./dev.sh migrate-and-test pg")
 				allPassed = false
 			}
 		} else {
@@ -334,15 +334,15 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 					if len(shortMig) > 12 {
 						shortMig = shortMig[:12]
 					}
-					fmt.Printf("  ✓ Fast tests cover latest migrations (stamp: %s, source version: %s, last migration: %s)\n", shortStamp, stampVersion, shortMig)
+					fmt.Printf("  ✓ PG tests cover latest migrations (stamp: %s, source version: %s, last migration: %s)\n", shortStamp, stampVersion, shortMig)
 				} else if covered, ciResult := driftCoveredByCIGreen(projDir, "test expected file drift", testExpectedDrift, stampFromRide, checkOnly); !covered {
-					// Not covered by a green fast suite at HEAD — see
+					// Not covered by a green PG suite at HEAD — see
 					// driftCoveredByCIGreen for the argument it makes when it
 					// IS green. Refusal below is unchanged except for the
 					// STATBUS-277 either/or line printed first.
 					// Test expected files have drifted (explain plans, performance baselines)
 					expectedFiles := strings.Split(testExpectedDrift, "\n")
-					fmt.Println("  ✗ Fast tests do not cover test expected file drift")
+					fmt.Println("  ✗ PG tests do not cover test expected file drift")
 					printDriftEitherOrRefusal(ciResult)
 					fmt.Printf("    %d changed expected file(s):\n", len(expectedFiles))
 					for _, f := range expectedFiles {
@@ -350,17 +350,17 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 							fmt.Printf("      %s\n", f)
 						}
 					}
-					fmt.Println("    Fix: ./dev.sh migrate-and-test fast")
+					fmt.Println("    Fix: ./dev.sh migrate-and-test pg")
 					allPassed = false
 				}
 			} else if covered, ciResult := driftCoveredByCIGreen(projDir, "latest migrations", newMigrations, stampFromRide, checkOnly); !covered {
-				// Not covered by a green fast suite at HEAD — see
+				// Not covered by a green PG suite at HEAD — see
 				// driftCoveredByCIGreen for the argument it makes when it IS
 				// green. Refusal below is unchanged except for the STATBUS-277
 				// either/or line printed first.
 				// New migrations exist that weren't tested
 				migrationFiles := strings.Split(newMigrations, "\n")
-				fmt.Println("  ✗ Fast tests do not cover latest migrations")
+				fmt.Println("  ✗ PG tests do not cover latest migrations")
 				printDriftEitherOrRefusal(ciResult)
 				fmt.Printf("    %d untested migration(s):\n", len(migrationFiles))
 				for _, f := range migrationFiles {
@@ -368,7 +368,7 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 						fmt.Printf("      %s\n", filepath.Base(f))
 					}
 				}
-				fmt.Println("    Fix: ./dev.sh migrate-and-test fast")
+				fmt.Println("    Fix: ./dev.sh migrate-and-test pg")
 				allPassed = false
 			}
 		}
@@ -518,7 +518,7 @@ func preflightChecks(projDir string, checkOnly bool) bool {
 	//     markdown makes an image materialise at a SHA nothing ever published
 	//     to, and the consequence is already written down one file over: the
 	//     SKIP_IMAGES bypass text warns "Deployments may FAIL on stale ghcr.io
-	//     manifest" (workflow_check.go:104-107). fast-tests proves the coupling
+	//     manifest" (workflow_check.go:104-107). pg-tests proves the coupling
 	//     empirically — on the chained path it PULLS the commit_short-tagged
 	//     images rather than building them. Riding here would cut a release
 	//     whose deployment has no images. Do NOT call findExemptRide below.
@@ -664,36 +664,36 @@ func runGoCLIBuild(projDir string) (string, error) {
 	return string(out), err
 }
 
-func printFastSuiteWorkflowFailure(projDir string, result release.WorkflowCheckResult, headShort, headFull string) {
+func printPGSuiteWorkflowFailure(projDir string, result release.WorkflowCheckResult, headShort, headFull string) {
 	switch result.Status {
 	case release.WorkflowCheckPending:
-		fmt.Printf("  ✗ Fast Tests is still pending at %s (no local stamp)\n", headShort)
+		fmt.Printf("  ✗ PG Tests is still pending at %s (no local stamp)\n", headShort)
 		fmt.Printf("    Watch: gh run watch %d\n", result.RunID)
 		fmt.Printf("    URL:   %s\n", result.RunURL)
-		fmt.Println("    Fix: wait for the Fast Tests runner job to complete, then re-run prerelease")
+		fmt.Println("    Fix: wait for the PG Tests runner job to complete, then re-run prerelease")
 	case release.WorkflowCheckFailed:
-		fmt.Printf("  ✗ Fast Tests failed at %s (conclusion: %s; no local stamp)\n", headShort, result.Detail)
+		fmt.Printf("  ✗ PG Tests failed at %s (conclusion: %s; no local stamp)\n", headShort, result.Detail)
 		fmt.Printf("    See: gh run view %d --log-failed\n", result.RunID)
 		fmt.Printf("    URL: %s\n", result.RunURL)
 		fmt.Println("    Fix:")
-		fmt.Printf("      Retry the failed Fast Tests jobs (if transient): gh run rerun --failed %d\n", result.RunID)
+		fmt.Printf("      Retry the failed PG Tests jobs (if transient): gh run rerun --failed %d\n", result.RunID)
 		fmt.Println("      Or push a fix to master, then re-run prerelease")
 	case release.WorkflowCheckMissing:
-		fmt.Printf("  ✗ Fast Tests has not run for %s (no local stamp)\n", headShort)
+		fmt.Printf("  ✗ PG Tests has not run for %s (no local stamp)\n", headShort)
 		if ref, ok := dispatchRefForMasterTip(projDir, headFull); ok {
-			fmt.Printf("    Trigger: %s\n", release.WorkflowTriggerCommand(release.WorkflowFastTests, ref))
-			fmt.Printf("    Watch:   %s\n", release.WorkflowURL(release.WorkflowFastTests))
-			fmt.Println("    Fix: run the trigger command above, wait for Fast Tests green, re-run prerelease")
+			fmt.Printf("    Trigger: %s\n", release.WorkflowTriggerCommand(release.WorkflowPGTests, ref))
+			fmt.Printf("    Watch:   %s\n", release.WorkflowURL(release.WorkflowPGTests))
+			fmt.Println("    Fix: run the trigger command above, wait for PG Tests green, re-run prerelease")
 		} else {
 			fmt.Printf("    %s is not origin/master's tip — workflow_dispatch builds a branch/tag tip, not a bare SHA.\n", headShort)
-			fmt.Println("    Fix: push this commit to master (Fast Tests runs after its Images build), then re-run prerelease")
+			fmt.Println("    Fix: push this commit to master (PG Tests runs after its Images build), then re-run prerelease")
 		}
 	case release.WorkflowCheckUnknown:
-		fmt.Println("  ✗ Fast Tests status check failed (GitHub API error; no local stamp)")
+		fmt.Println("  ✗ PG Tests status check failed (GitHub API error; no local stamp)")
 		fmt.Printf("    Detail: %s\n", result.Detail)
 		fmt.Printf("    Fix: %s\n", githubAPIErrorFix(result.Detail))
 	}
-	fmt.Println("    Or:  ./dev.sh migrate-and-test fast   (write local stamp from your machine)")
+	fmt.Println("    Or:  ./dev.sh migrate-and-test pg   (write local stamp from your machine)")
 }
 
 // checkPrereleaseWorkflowGate runs one of the HEAD-targeted commit-scope
@@ -1177,7 +1177,7 @@ var releasePrereleaseCmd = &cobra.Command{
 Includes the commit-scope workflow oracles (STATBUS-199 D1: "gate obvious
 things as early as possible" — these need only the commit, not a cut RC
 tag, so they belong here rather than at stable promotion):
-  - fast suite: local stamp, else the Fast Tests runner job at HEAD
+  - PG suite: local stamp, else the PG Tests runner job at HEAD
   - images (Docker artifacts build)
   - go-test (go vet + go test ./...)
   - app-build-lint (app/ build + lint)
@@ -1195,7 +1195,7 @@ Operator bypasses (use sparingly — each one is an admission that a gate's
 invariant has NOT been verified for the SHA):
   SKIP_GO_TEST=1
   SKIP_APP_BUILD_LINT=1
-(No SKIP for the fast suite or images by design — see their own checks' comments.)
+(No SKIP for the PG suite or images by design — see their own checks' comments.)
 
 release stable then RIDES this gating rather than re-checking it — see
 ` + "`./sb release stable --help`" + ` for what stable still gates on its own
@@ -1320,7 +1320,7 @@ unstamped tests, missing seed/types/db-docs stamps, even being on a
 feature branch — none of it matters. The RC was validated; stable just
 promotes it.
 
-Commit-level checks (images, fast-tests, go-test, app-build-lint) are
+Commit-level checks (images, pg-tests, go-test, app-build-lint) are
 gated EARLIER, at the RC cut (prerelease preflight) — a red master
 workflow blocks at the cut, the earliest possible signal, not here.
 Stable RIDES that gating rather than re-checking it (STATBUS-199 D1).
@@ -1424,7 +1424,7 @@ SKIP_APP_BUILD_LINT) apply at the prerelease cut — see
 		fmt.Printf("  ✓ Latest RC %s (target %s) exists\n", latestRC, rcShort)
 		fmt.Printf("  ✓ Stable patch %d is next-in-sequence for %s\n", nextPatch, prefix)
 
-		// 3. Commit-level checks (images, fast-tests, go-test, app-build-
+		// 3. Commit-level checks (images, pg-tests, go-test, app-build-
 		//    lint) are gated EARLIER, at the RC cut (prerelease preflight)
 		//    — STATBUS-199 D1. Stable no longer re-checks them; it rides
 		//    that gating. Only checks that genuinely need the RC TAG to
@@ -1432,7 +1432,7 @@ SKIP_APP_BUILD_LINT) apply at the prerelease cut — see
 		//    test-install — their only automatic trigger IS the RC tag
 		//    push, STATBUS-205), VM smoke and upgrade arcs, the LXD fault
 		//    fleet, and canary convergence (below).
-		fmt.Println("  ✓ Commit-level checks (images, Fast Tests, Go Test, app build & lint) passed when the RC was cut.")
+		fmt.Println("  ✓ Commit-level checks (images, PG Tests, Go Test, app build & lint) passed when the RC was cut.")
 		var verdicts []gateVerdict
 		// test-hardening + test-install (STATBUS-205): both fire only on
 		// the v*-rc.* tag push (+ manual dispatch), so no run can exist

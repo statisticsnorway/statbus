@@ -58,7 +58,7 @@ echo '\dt pattern*' | ./sb psql
 echo '\dv viewname' | ./sb psql
 
 set -o pipefail
-./dev.sh test fast 2>&1 | tee tmp/test-fast.log
+./dev.sh test pg 2>&1 | tee tmp/test-fast.log
 ./dev.sh test 015_my_test 2>&1 | tee tmp/test-015_my_test.log
 ./dev.sh diff-fail-all pipe
 ./dev.sh test all 2>&1 | tee tmp/test-all.log  # Slow full suite

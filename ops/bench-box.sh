@@ -175,7 +175,7 @@ EOF
 set -euo pipefail
 [ -d ~/statbus/.git ] || git clone -q $repo ~/statbus
 mkdir -p ~/statbus/tmp
-# A development slot, as CI's fast-tests job writes it: every port on loopback,
+# A development slot, as CI's pg-tests job writes it: every port on loopback,
 # no public name. Without it, config generate takes the box for a standalone
 # installation and asks for its domain.
 [ -f ~/statbus/.env.config ] && grep -q '^CADDY_DEPLOYMENT_MODE=' ~/statbus/.env.config || cat > ~/statbus/.env.config <<CFG

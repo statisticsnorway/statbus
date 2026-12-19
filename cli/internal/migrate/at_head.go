@@ -151,7 +151,7 @@ func AssertDBAtHead(projDir, dbName, caller string) (string, error) {
 		for _, v := range behind {
 			fmt.Fprintf(&msg, "  + %s\n", v)
 		}
-		fmt.Fprintf(&msg, "Fix:     ./dev.sh migrate-and-test fast    (rebuilds seed + template)\n")
+		fmt.Fprintf(&msg, "Fix:     ./dev.sh migrate-and-test pg    (rebuilds seed + template)\n")
 	}
 	if len(ahead) > 0 {
 		fmt.Fprintf(&msg, "Reason:  source DB %q is AHEAD of HEAD by %d migration(s):\n", dbName, len(ahead))
@@ -166,7 +166,7 @@ func AssertDBAtHead(projDir, dbName, caller string) (string, error) {
 // LatestOnDiskMigrationVersion returns the max 14-digit version timestamp
 // across migrations/*.up.{sql,psql}. Used by stamp writers that don't
 // have an open DB connection (e.g., CI-fallback path in
-// cli/cmd/release.go's fast-test stamp reader, which writes a fresh
+// cli/cmd/release.go's pg-test stamp reader, which writes a fresh
 // stamp when CI passed but no local stamp exists).
 //
 // Returns "" if no migrations exist on disk.

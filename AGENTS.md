@@ -70,8 +70,9 @@ Never edit .hug/tasks/ files by hand while another agent may be writing; use the
 - Edit `.env.config`, then run `./sb config generate`. Do not edit generated `.env`. Keep `.env.credentials` secure.
 - Inspect the database with `./sb psql < file.sql` or `echo "SELECT ..." | ./sb psql`.
 - For offline database definitions, search `doc/db/` before chronological migrations.
-- Run SQL tests with `./dev.sh test fast` or `./dev.sh test <prefix>`. Save output with `2>&1 | tee tmp/test-<name>.log` and preserve the test exit status with `set -o pipefail`.
-- Frontend checks run from `app/`: `pnpm run lint`, `pnpm run format`, `pnpm run tsc`, `pnpm run test`, and `pnpm run build`.
+- Run the SQL tests you touch locally with `./dev.sh test <prefix>`. Save output with `2>&1 | tee tmp/test-<name>.log` and preserve the test exit status with `set -o pipefail`.
+- Run the full PG suite on GitHub (PG Tests, `pg-tests.yaml`), not locally: it loads the machine every agent shares. `./dev.sh test pg` is the same suite.
+- App/TS and Go checks stay local. Frontend checks run from `app/`: `pnpm run lint`, `pnpm run format`, `pnpm run tsc`, `pnpm run test`, and `pnpm run build`.
 - Node is selected with fnm from `app/.nvmrc`, and pnpm comes from Corepack at the version in `app/package.json`. An agent's non-interactive shell does not load the developer's zsh, so start app commands with `eval "$(fnm env)" && cd app && fnm use` rather than another version manager or the system Node.
 - Database deletion/recreation commands are local-development only, never production. Confirm the target and authorization before destructive operations.
 - Additional commands and connection examples: [development reference](doc/development-reference.md).

@@ -198,7 +198,7 @@ fi
 
 # ---- Tier-1 stamp guard ----
 #
-# Used by `./dev.sh test fast`, `./dev.sh generate-doc-db`, and
+# Used by `./dev.sh test pg`, `./dev.sh generate-doc-db`, and
 # (via a parallel Go implementation in cli/cmd/types.go) `./sb types generate`.
 # Three outcomes, each printed verbatim to stdout with reason + evidence +
 # override hint:
@@ -833,7 +833,7 @@ check_no_straggler_pg_regress() {
     # script's `set -e`, a bare `_out=$(cmd); _rc=$?` DIES on the
     # assignment when cmd exits non-zero — pgrep's exit 1 (the NORMAL
     # clean-container case) would silently abort the whole run before
-    # _rc is ever read. Proven in CI at 4fdea9a2b: fast tests exited 1
+    # _rc is ever read. Proven in CI at 4fdea9a2b: PG tests exited 1
     # with no output the moment this guard first ran on a clean runner.
     local _out _rc=0
     _out=$(docker compose exec -T db pgrep -af 'pg_regress|HIDE_TABLEAM' 2>&1) || _rc=$?
@@ -1303,9 +1303,9 @@ EOS
         TEST_OUTPUT=$(mktemp)
         # Use the auto-fix composition for CI: bootstraps seed +
         # test template if a fresh runner needs them. Human-facing
-        # `./dev.sh test fast` is check-don't-fix; this path is the
+        # `./dev.sh test pg` is check-don't-fix; this path is the
         # CI-friendly equivalent. Plan section R commit 4.
-        ./dev.sh migrate-and-test fast 2>&1 | tee "$TEST_OUTPUT" || true
+        ./dev.sh migrate-and-test pg 2>&1 | tee "$TEST_OUTPUT" || true
 
         if grep -q "not ok" "$TEST_OUTPUT" || grep -q "of .* tests failed" "$TEST_OUTPUT"; then
             echo "One or more tests failed."
@@ -1358,25 +1358,31 @@ EOS
             done
         fi
 
+        # 1dyrs9: the suite is called the PG suite; `fast` named it until 2026-12-19.
+        if [ "${TEST_ARGS[0]:-}" = "fast" ]; then
+            echo "Error: the 'fast' selector is now 'pg': ./dev.sh test pg (run only the SQL tests you touch locally; the full PG suite runs on GitHub as PG Tests)." >&2
+            exit 2
+        fi
+
         if [ ${#TEST_ARGS[@]} -eq 0 ]; then
             echo "Available tests:"
             echo "all"
-            echo "fast"
+            echo "pg"
             echo "benchmarks"
             echo "failed"
             basename -s .sql "$PG_REGRESS_DIR/sql"/*.sql
             exit 0
         fi
 
-        # STATBUS-157: ONE shared predicate for "is this the full fast suite" —
+        # STATBUS-157: ONE shared predicate for "is this the full PG suite" —
         # used by BOTH the dirty-tree withhold guard and the stamp-write gate
         # below, so they cannot diverge again. Previously each site re-checked
-        # `${TEST_ARGS[0]} = "fast"` independently; the withhold guard did, but
+        # `${TEST_ARGS[0]} = "pg"` independently; the withhold guard did, but
         # the stamp-write site instead only ever checked $OVERALL_EXIT_CODE — so
         # ANY successful `./dev.sh test <target>` (a single targeted test, not
-        # just `fast`) wrote the freshness stamp, even on a dirty tree.
-        IS_FAST_SUITE_RUN=false
-        [ "${TEST_ARGS[0]}" = "fast" ] && IS_FAST_SUITE_RUN=true
+        # just `pg`) wrote the freshness stamp, even on a dirty tree.
+        IS_PG_SUITE_RUN=false
+        [ "${TEST_ARGS[0]}" = "pg" ] && IS_PG_SUITE_RUN=true
 
         if [ "${TEST_ARGS[0]}" = "all" ]; then
             ALL_TESTS=$(basename -s .sql "$PG_REGRESS_DIR/sql"/*.sql)
@@ -1393,7 +1399,7 @@ EOS
                     TEST_BASENAMES="$TEST_BASENAMES $test"
                 fi
             done
-        elif [ "${TEST_ARGS[0]}" = "fast" ]; then
+        elif [ "${TEST_ARGS[0]}" = "pg" ]; then
             ALL_TESTS=$(basename -s .sql "$PG_REGRESS_DIR/sql"/*.sql)
             TEST_BASENAMES=""
             for test in $ALL_TESTS; do
@@ -1469,7 +1475,7 @@ EOS
             echo ""
             echo "Available tests:"
             echo "  all    - Run all tests"
-            echo "  fast       - Run all tests except 4xx/5xx (large imports)"
+            echo "  pg         - The PG suite: all tests except 4xx/5xx (large imports)"
             echo "  benchmarks - Run only 4xx tests (performance benchmarks)"
             echo "  failed - Re-run previously failed tests"
             echo ""
@@ -1478,22 +1484,22 @@ EOS
             exit 1
         fi
 
-        # Tier-1 stamp guard — only on the `fast` selector, which writes
-        # tmp/fast-test-passed-sha on success. Refuse dirty migrations (stamp
+        # Tier-1 stamp guard — only on the `pg` selector, which writes
+        # tmp/pg-test-passed-sha on success. Refuse dirty migrations (stamp
         # would lie), skip when the stamp still represents HEAD's migrations +
         # test content.
-        if [ "$IS_FAST_SUITE_RUN" = "true" ]; then
+        if [ "$IS_PG_SUITE_RUN" = "true" ]; then
             set +e
-            check_stamp_guard "./dev.sh test fast" "fast-test-passed-sha" "migrations" "test"
+            check_stamp_guard "./dev.sh test pg" "pg-test-passed-sha" "migrations" "test"
             guard_rc=$?
             set -e
             case $guard_rc in
-                0) FAST_STAMP_WITHHELD=0 ;;
+                0) PG_STAMP_WITHHELD=0 ;;
                 1) exit 0 ;;
-                3) FAST_STAMP_WITHHELD=1 ;;  # RUN_NO_STAMP: run tests, withhold the stamp (dirty tree)
+                3) PG_STAMP_WITHHELD=1 ;;  # RUN_NO_STAMP: run tests, withhold the stamp (dirty tree)
                 # STATBUS-079: fail-fast on any rc outside the guard's 0/1/3 contract.
                 # Without this, a future unhandled rc falls through silently →
-                # FAST_STAMP_WITHHELD stays unset → :-0 writes a stamp on a dirty
+                # PG_STAMP_WITHHELD stays unset → :-0 writes a stamp on a dirty
                 # tree (the exact silent-dirty-stamp class the gate fix prevents).
                 *) echo "check_stamp_guard: unexpected rc $guard_rc" >&2; exit 1 ;;
             esac
@@ -1510,14 +1516,14 @@ EOS
         # untouched.
         #
         # WHY. The filename carried two unrelated facts welded together: 4xx/5xx
-        # meant BOTH "large import, skip in fast" AND "give this its own
+        # meant BOTH "large import, skip in the PG suite" AND "give this its own
         # database". They coincide for large imports; they are not the same
         # question. A test that is CHEAP but must not share a database had
         # nowhere to live — and nothing said so, so you found out by having
         # corrupted your neighbours. Test 094 is exactly that shape: it flips
         # the whole database read-only to prove the upgrade guard, which would
         # wreck everything sharing that database with it, yet runs in
-        # milliseconds and belongs in the fast tier. It shipped as an ordinary
+        # milliseconds and belongs in the PG suite. It shipped as an ordinary
         # shared test whose hand-written cleanup was, until now, load-bearing
         # for the entire suite.
         #
@@ -1607,7 +1613,7 @@ EOS
         # downstream (test_template, transient test DBs) is too by
         # construction. The test_template's freshness relative to the
         # seed is policed separately by the tmp/test-template-migrations-sha
-        # stamp check that migrate-and-test fast enforces.
+        # stamp check that migrate-and-test pg enforces.
         #
         # SOURCE_VERSION captured for the H1 two-line stamp write below.
         SEED_NAME_PRECHECK="${POSTGRES_SEED_DB:-statbus_seed}"
@@ -1622,7 +1628,7 @@ EOS
         # a second, near-identical remediation. With the binary-staleness noise
         # gone (A1/A2), this legitimate seed-drift refuse stands alone as one
         # actionable block.
-        if ! SOURCE_VERSION=$(./sb assert-db-at-head "$SEED_NAME_PRECHECK" "./dev.sh test fast"); then
+        if ! SOURCE_VERSION=$(./sb assert-db-at-head "$SEED_NAME_PRECHECK" "./dev.sh test pg"); then
             exit 1
         fi
 
@@ -1770,14 +1776,14 @@ EOF
             done
         fi
 
-        # Write the stamp unconditionally on success of the FULL fast suite —
+        # Write the stamp unconditionally on success of the FULL PG suite —
         # the upfront REFUSE guard already verified migrations/ and test/
         # (minus non-strict baselines) were clean at RUN time, AND
         # ./sb assert-db-at-head above confirmed the seed matches HEAD's
         # on-disk migrations, so HEAD + SOURCE_VERSION is an honest pair. No
-        # silent skip: if we got here on a fast-suite run, we stamp.
+        # silent skip: if we got here on a PG-suite run, we stamp.
         #
-        # STATBUS-157: gated on the SAME $IS_FAST_SUITE_RUN predicate as the
+        # STATBUS-157: gated on the SAME $IS_PG_SUITE_RUN predicate as the
         # withhold guard above — a targeted single-test run never reaches
         # this block at all, so it can neither write a stamp nor touch an
         # existing one, dirty tree or not.
@@ -1785,19 +1791,19 @@ EOF
         # H1 two-line stamp:
         #   line 1: HEAD SHA at test-pass time
         #   line 2: source DB (test template) migration_version at test-pass time
-        if [ "$IS_FAST_SUITE_RUN" = "true" ] && [ $OVERALL_EXIT_CODE -eq 0 ]; then
-            if [ "${FAST_STAMP_WITHHELD:-0}" = "1" ]; then
+        if [ "$IS_PG_SUITE_RUN" = "true" ] && [ $OVERALL_EXIT_CODE -eq 0 ]; then
+            if [ "${PG_STAMP_WITHHELD:-0}" = "1" ]; then
                 # RUN_NO_STAMP: tree was dirty at guard time — withhold the stamp.
-                echo "Fast tests passed, but the freshness stamp was WITHHELD — migrations/ or test/"
-                echo "had uncommitted changes at guard time. Commit, then re-run './dev.sh test fast'"
+                echo "PG tests passed, but the freshness stamp was WITHHELD — migrations/ or test/"
+                echo "had uncommitted changes at guard time. Commit, then re-run './dev.sh test pg'"
                 echo "on a clean tree to write the release stamp (preflight requires it)."
             else
                 mkdir -p "$WORKSPACE/tmp"
                 {
                     git rev-parse HEAD
                     echo "$SOURCE_VERSION"
-                } > "$WORKSPACE/tmp/fast-test-passed-sha"
-                echo "Fast test stamp recorded: $(head -1 "$WORKSPACE/tmp/fast-test-passed-sha") (source version: $SOURCE_VERSION)"
+                } > "$WORKSPACE/tmp/pg-test-passed-sha"
+                echo "PG test stamp recorded: $(head -1 "$WORKSPACE/tmp/pg-test-passed-sha") (source version: $SOURCE_VERSION)"
             fi
         fi
 
@@ -1878,7 +1884,7 @@ EOF
 
       if [[ "$test_line" =~ ^Binary\ file.*matches$ ]]; then
           echo "Error: Cannot parse test results. The regression.out file may be corrupted."
-          echo "Try running tests again: ./dev.sh test fast"
+          echo "Try running tests again: ./dev.sh test pg"
           exit 1
       fi
 
@@ -1936,7 +1942,7 @@ EOF
       first_line=$(grep -a -m1 -E '^not ok' "$WORKSPACE/test/regression.out") || { lookup_status=$?; [ "$lookup_status" -eq 1 ] || exit "$lookup_status"; }
       if [[ "$first_line" =~ ^Binary\ file.*matches$ ]]; then
           echo "Error: Cannot parse test results. The regression.out file may be corrupted."
-          echo "Try running tests again: ./dev.sh test fast"
+          echo "Try running tests again: ./dev.sh test pg"
           exit 1
       fi
 
@@ -1990,7 +1996,7 @@ EOF
     'make-all-failed-test-results-expected' )
         if [ ! -f "$WORKSPACE/test/regression.out" ]; then
             echo "Error: No regression.out file found."
-            echo "Run tests first: ./dev.sh test fast"
+            echo "Run tests first: ./dev.sh test pg"
             exit 1
         fi
 
@@ -2173,7 +2179,7 @@ EOF
         # Global action parsing has already consumed `detached`.
         if [ $# -eq 0 ]; then
             echo "Usage: ./dev.sh detached <dev.sh args...>" >&2
-            echo "  e.g. ./dev.sh detached test fast" >&2
+            echo "  e.g. ./dev.sh detached test pg" >&2
             exit 1
         fi
         if ! command -v tmux >/dev/null 2>&1; then
@@ -2274,14 +2280,14 @@ EOF
         #
         # Pre-condition: seed must exist and be at HEAD. Operator
         # bootstraps via `./dev.sh recreate-seed` (or composite
-        # `./dev.sh migrate-and-test fast`).
+        # `./dev.sh migrate-and-test pg`).
 
         SEED_EXISTS=$(./sb psql -d postgres -t -A -c \
             "SELECT 1 FROM pg_database WHERE datname = '$SEED_NAME';" 2>/dev/null || echo "0")
         if [ "$SEED_EXISTS" != "1" ]; then
             echo "Error: seed database '$SEED_NAME' does not exist."
             echo "  Build it: ./dev.sh recreate-seed"
-            echo "  Or run end-to-end: ./dev.sh migrate-and-test fast"
+            echo "  Or run end-to-end: ./dev.sh migrate-and-test pg"
             exit 1
         fi
 
@@ -2749,7 +2755,7 @@ EOF
             exit 1
         fi
 
-        if [ "$TEST_NAME" = "all" ] || [ "$TEST_NAME" = "fast" ] || [ "$TEST_NAME" = "failed" ]; then
+        if [ "$TEST_NAME" = "all" ] || [ "$TEST_NAME" = "pg" ] || [ "$TEST_NAME" = "failed" ]; then
             echo "Error: '$TEST_NAME' is a test group, not an individual test."
             echo "Use './dev.sh test $TEST_NAME' to run test groups."
             exit 1
@@ -2950,7 +2956,7 @@ EOF
         # clones go fast; querying it directly silently returned empty
         # stdout in the original wiring, producing a false "BEHIND HEAD"
         # diagnostic. The template's freshness relative to the seed is
-        # policed by migrate-and-test fast via the
+        # policed by migrate-and-test pg via the
         # tmp/test-template-migrations-sha stamp check.
         #
         # Without this gate a stale seed would produce doc/db/*.md
@@ -3702,7 +3708,7 @@ EOS
                 _tsg_fail=$((_tsg_fail+1))
             fi
         }
-        _s079_assert_gated "fast-test write" "$WORKSPACE/dev.sh"           '> "$WORKSPACE/tmp/fast-test-passed-sha"' 'FAST_STAMP_WITHHELD'
+        _s079_assert_gated "pg-test write" "$WORKSPACE/dev.sh"           '> "$WORKSPACE/tmp/pg-test-passed-sha"' 'PG_STAMP_WITHHELD'
         _s079_assert_gated "db-docs write"   "$WORKSPACE/dev.sh"           '> "$WORKSPACE/tmp/db-docs-passed-sha"'   'DOCDB_STAMP_WITHHELD'
         _s079_assert_gated "types write"     "$WORKSPACE/cli/cmd/types.go" 'os.WriteFile(stampPath'                  'stampGuardRunNoStamp'
 
@@ -3981,10 +3987,10 @@ EOS
       echo "  reset-db-structure                 Roll back + re-apply all migrations"
       echo ""
       echo "Testing:"
-      echo "  test <all|fast|benchmarks|name>    Run pg_regress tests (check-don't-fix preconditions)"
+      echo "  test <all|pg|benchmarks|name>    Run pg_regress tests (check-don't-fix preconditions)"
       echo "  migrate-and-test <args...>         CI-friendly: bootstrap seed + test template, then test"
       echo "  test-isolated <name>               Run single test in isolated database"
-      echo "  continous-integration-test [branch] [commit]  Local equivalent of GitHub Fast Tests run"
+      echo "  continous-integration-test [branch] [commit]  Local equivalent of GitHub PG Tests run"
       echo "  diff-fail-first [gui|vim|pipe]     Show diff for first failed test"
       echo "  diff-fail-all [gui|vim|pipe]       Show diffs for all failed tests"
       echo "  make-all-failed-test-results-expected  Accept all test failures"

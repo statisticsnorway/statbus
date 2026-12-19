@@ -16,7 +16,7 @@ import (
 // The CI verdict ledger (wn4xaa): every finished run of a gated workflow is written by
 // .github/workflows/ci-verdicts.yaml to the orphan branch ci-verdicts, one file per run at
 // verdicts/<sha>/<workflow file>@<run_id>.<attempt>.json. <sha> is the commit the run exercised
-// (the exercised-sha marker for Fast Tests, head_sha otherwise), the same commit the REST lookups
+// (the exercised-sha marker for PG Tests, head_sha otherwise), the same commit the REST lookups
 // in workflow_check.go attribute a run to.
 //
 // It exists so release gates need no GitHub REST call for a result already known: `git fetch`

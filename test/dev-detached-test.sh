@@ -67,7 +67,7 @@ run_case() {
     # server between cases so each is independent even in the same second.
     "$TMUX_BINARY" -S "$DETACHED_TEST_SOCKET" kill-server 2>/dev/null || true
 }
-run_case advertised-fast 0 test fast
+run_case advertised-fast 0 test pg
 mv "$WORK" "$WORK's"
 WORK="$WORK's"
 run_case quoted-failure 23 test 'space argument' "single'quote" 'double"quote' '' '$HOME; touch forbidden' $'line\nbreak'
