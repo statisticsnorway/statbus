@@ -1,12 +1,16 @@
 import * as XLSX from "xlsx";
-import { test, expect, rest } from "./fixtures";
+import { test, expect, rest, regionWithUnits } from "./fixtures";
 import { EXPORT_PRESETS, columnsParam } from "@/app/search/export/export-columns";
 import { createCsvToXlsxConverter, exportFieldTypes } from "@/app/search/export/xlsx-stream";
 
 // afs5jm: a download of only some columns (a preset, or Customize columns) carries exactly those
 // columns, in the export's order, and the same rows as the full download of the same filter, in CSV
-// and in Excel. The legal units of one region keep the files small.
-const FILTER = "unit_type=in.(legal_unit)&physical_region_path=cd.46.29&order=name.asc";
+// and in Excel. The legal units of one region keep the files small: the instance's smallest region
+// holding some (regionWithUnits), set by the first test that runs.
+let FILTER = "";
+test.beforeEach(async ({ signedIn: page }) => {
+  FILTER ||= `unit_type=in.(legal_unit)&physical_region_path=cd.${await regionWithUnits(page, "legal_unit")}&order=name.asc`;
+});
 
 async function codes(page: import("@playwright/test").Page) {
   const idents = await rest<{ code: string }[]>(page, "external_ident_type_enabled?select=code&order=priority,code");

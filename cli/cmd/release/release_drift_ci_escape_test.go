@@ -66,8 +66,8 @@ func stubWorkflowCheck(t *testing.T, status release.WorkflowCheckStatus) {
 	t.Helper()
 	old := checkWorkflowAtCommit
 	checkWorkflowAtCommit = func(workflow, commit string) release.WorkflowCheckResult {
-		if workflow != release.WorkflowFastTests {
-			t.Errorf("escape consulted the wrong workflow: got %q, want %q", workflow, release.WorkflowFastTests)
+		if workflow != release.WorkflowPGTests {
+			t.Errorf("escape consulted the wrong workflow: got %q, want %q", workflow, release.WorkflowPGTests)
 		}
 		if commit == "" {
 			t.Error("escape consulted CI with an empty commit — it must ask about a real HEAD")
@@ -98,22 +98,22 @@ func TestDriftEscapeFiresOnlyOnGreen(t *testing.T) {
 
 			got, ciResult := driftCoveredByCIGreen(dir, "test expected file drift", "test/expected/a.out", false, false)
 			if got != tc.want {
-				t.Fatalf("Fast Tests %s: escape returned %v, want %v", tc.status, got, tc.want)
+				t.Fatalf("PG Tests %s: escape returned %v, want %v", tc.status, got, tc.want)
 			}
 			// STATBUS-277: the caller prints ciResult on refusal, so the
 			// escape must hand back the actual status it saw rather than a
 			// zero value — a refusal with an empty Status would read as
 			// "CI was never consulted" when it plainly was.
 			if ciResult.Status != tc.status {
-				t.Fatalf("Fast Tests %s: returned result status = %q, want %q", tc.status, ciResult.Status, tc.status)
+				t.Fatalf("PG Tests %s: returned result status = %q, want %q", tc.status, ciResult.Status, tc.status)
 			}
 
 			// A refusal must also leave no stamp behind: writing one would
 			// convert "CI is red" into a local record that the suite passed.
-			_, err := os.Stat(fastTestStampPath(dir))
+			_, err := os.Stat(pgTestStampPath(dir))
 			stampExists := err == nil
 			if stampExists != tc.want {
-				t.Fatalf("Fast Tests %s: stamp exists = %v, want %v", tc.status, stampExists, tc.want)
+				t.Fatalf("PG Tests %s: stamp exists = %v, want %v", tc.status, stampExists, tc.want)
 			}
 		})
 	}
@@ -132,7 +132,7 @@ func TestDriftEscapeRefreshesStampOnEscapePath(t *testing.T) {
 		t.Fatal("escape did not fire on green")
 	}
 
-	got, err := os.ReadFile(fastTestStampPath(dir))
+	got, err := os.ReadFile(pgTestStampPath(dir))
 	if err != nil {
 		t.Fatalf("escape path did not refresh the stamp: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestDriftEscapeNeverWritesStampOnRidePath(t *testing.T) {
 		t.Fatal("escape must still pass on green when the stamp came from a ride")
 	}
 
-	if _, err := os.Stat(fastTestStampPath(dir)); err == nil {
+	if _, err := os.Stat(pgTestStampPath(dir)); err == nil {
 		t.Fatal("ride path wrote a local stamp — an inference must never become on-disk evidence")
 	} else if !os.IsNotExist(err) {
 		t.Fatalf("unexpected error stating the stamp: %v", err)
@@ -204,7 +204,7 @@ func TestPrintDriftEitherOrRefusal(t *testing.T) {
 			})
 		})
 		for _, want := range []string{
-			"Fast Tests is not green at HEAD",
+			"PG Tests is not green at HEAD",
 			"status: pending",
 			"run: https://example.invalid/run/9",
 			"either a green CI run at this commit or the local run below satisfies this check",
@@ -245,7 +245,7 @@ func TestPrintDriftEitherOrRefusal(t *testing.T) {
 
 // stubWorkflowCheckPerWorkflow answers differently per workflow, which is the
 // only way to pin STATBUS-288's actual requirement: that the stale-template
-// escape reads fast-tests and was NOT satisfied by the retired remote pg_regress workflow alone.
+// escape reads pg-tests and was NOT satisfied by the retired remote pg_regress workflow alone.
 func stubWorkflowCheckPerWorkflow(t *testing.T, answers map[string]release.WorkflowCheckStatus) {
 	t.Helper()
 	old := checkWorkflowAtCommit
@@ -260,7 +260,7 @@ func stubWorkflowCheckPerWorkflow(t *testing.T, answers map[string]release.Workf
 	t.Cleanup(func() { checkWorkflowAtCommit = old })
 }
 
-// TestStaleTemplateBranchConsultsFastTests covers STATBUS-288.
+// TestStaleTemplateBranchConsultsPGTests covers STATBUS-288.
 //
 // The stale-template refusal fires because the LOCAL suite ran against a
 // template built from older migrations. Closing that gap needs evidence a suite
@@ -268,7 +268,7 @@ func stubWorkflowCheckPerWorkflow(t *testing.T, answers map[string]release.Workf
 // green workflow run does not always mean that, because a run can ride an
 // ancestor's stamp and still conclude "success".
 //
-// Observed on 2026-08-27 at a3988e163: fast-tests.yaml really ran (89/89), while
+// Observed on 2026-08-27 at a3988e163: pg-tests.yaml really ran (89/89), while
 // the retired remote pg_regress workflow at the SAME commit was a stamp-ride from b319ae4be with zero
 // tests executed. Both were green; only one was evidence. Gating a staleness
 // check on the ride would defeat the check, since a ride proves a suite passed
@@ -277,42 +277,42 @@ func stubWorkflowCheckPerWorkflow(t *testing.T, answers map[string]release.Workf
 // The branch itself lives inside preflightChecks and is not unit-testable; this
 // pins the verdict it switches on, for its exact call shape. Call-site polarity
 // stays review-carried, as for every gate in that function.
-func TestStaleTemplateBranchConsultsFastTests(t *testing.T) {
+func TestStaleTemplateBranchConsultsPGTests(t *testing.T) {
 	const what = "latest migrations"
 	drifted := "stamp's source-DB version 20260714100527 is behind HEAD's on-disk max 20260827163000"
 
-	t.Run("fast-tests green covers the stale template", func(t *testing.T) {
+	t.Run("pg-tests green covers the stale template", func(t *testing.T) {
 		dir := newDriftRepo(t)
 		stubWorkflowCheckPerWorkflow(t, map[string]release.WorkflowCheckStatus{
-			release.WorkflowFastTests: release.WorkflowCheckGreen,
+			release.WorkflowPGTests: release.WorkflowCheckGreen,
 		})
 
-		covered, ciResult := staleTemplateCoveredByFastTestsGreen(dir, what, drifted, false, false)
+		covered, ciResult := staleTemplateCoveredByPGTestsGreen(dir, what, drifted, false, false)
 		if !covered {
-			t.Fatal("a green fast-tests run at HEAD must cover a stale local template")
+			t.Fatal("a green pg-tests run at HEAD must cover a stale local template")
 		}
 		if ciResult.Status != release.WorkflowCheckGreen {
 			t.Fatalf("returned status = %q, want green", ciResult.Status)
 		}
-		if _, err := os.Stat(fastTestStampPath(dir)); err != nil {
+		if _, err := os.Stat(pgTestStampPath(dir)); err != nil {
 			t.Fatalf("escape path did not refresh the stamp: %v", err)
 		}
 	})
 
-	// THE LOAD-BEARING ARM: an unrelated workflow is green, fast-tests is not.
+	// THE LOAD-BEARING ARM: an unrelated workflow is green, pg-tests is not.
 	// The escape must refuse rather than accepting another green verdict.
 	t.Run("unrelated green alone does NOT satisfy it", func(t *testing.T) {
 		dir := newDriftRepo(t)
 		stubWorkflowCheckPerWorkflow(t, map[string]release.WorkflowCheckStatus{
-			release.WorkflowFastTests: release.WorkflowCheckMissing,
+			release.WorkflowPGTests:   release.WorkflowCheckMissing,
 			"unrelated-workflow.yaml": release.WorkflowCheckGreen,
 		})
 
-		covered, _ := staleTemplateCoveredByFastTestsGreen(dir, what, drifted, false, false)
+		covered, _ := staleTemplateCoveredByPGTestsGreen(dir, what, drifted, false, false)
 		if covered {
 			t.Fatal("an unrelated workflow's green must NOT satisfy the stale-template check")
 		}
-		if _, err := os.Stat(fastTestStampPath(dir)); err == nil {
+		if _, err := os.Stat(pgTestStampPath(dir)); err == nil {
 			t.Fatal("refusal wrote a local stamp")
 		}
 	})
@@ -325,15 +325,15 @@ func TestStaleTemplateBranchConsultsFastTests(t *testing.T) {
 		release.WorkflowCheckMissing,
 		release.WorkflowCheckUnknown,
 	} {
-		t.Run("fast-tests "+string(status)+" leaves the refusal standing", func(t *testing.T) {
+		t.Run("pg-tests "+string(status)+" leaves the refusal standing", func(t *testing.T) {
 			dir := newDriftRepo(t)
 			stubWorkflowCheckPerWorkflow(t, map[string]release.WorkflowCheckStatus{
-				release.WorkflowFastTests: status,
+				release.WorkflowPGTests: status,
 			})
 
-			covered, ciResult := staleTemplateCoveredByFastTestsGreen(dir, what, drifted, false, false)
+			covered, ciResult := staleTemplateCoveredByPGTestsGreen(dir, what, drifted, false, false)
 			if covered {
-				t.Fatalf("fast-tests %s must NOT cover a stale local template", status)
+				t.Fatalf("pg-tests %s must NOT cover a stale local template", status)
 			}
 			// The caller prints ciResult, so a refusal must carry the status it
 			// actually saw — otherwise the either/or message would read as
@@ -341,36 +341,36 @@ func TestStaleTemplateBranchConsultsFastTests(t *testing.T) {
 			if ciResult.Status != status {
 				t.Fatalf("returned status = %q, want %q", ciResult.Status, status)
 			}
-			if _, err := os.Stat(fastTestStampPath(dir)); err == nil {
+			if _, err := os.Stat(pgTestStampPath(dir)); err == nil {
 				t.Fatal("refusal wrote a local stamp")
 			}
 		})
 	}
 
-	// Every fast-suite drift escape must ask the same per-commit runner oracle.
-	t.Run("the file-drift siblings also ask fast-tests", func(t *testing.T) {
+	// Every PG-suite drift escape must ask the same per-commit runner oracle.
+	t.Run("the file-drift siblings also ask pg-tests", func(t *testing.T) {
 		dir := newDriftRepo(t)
 		stubWorkflowCheckPerWorkflow(t, map[string]release.WorkflowCheckStatus{
-			release.WorkflowFastTests: release.WorkflowCheckGreen,
+			release.WorkflowPGTests: release.WorkflowCheckGreen,
 		})
 
 		covered, _ := driftCoveredByCIGreen(dir, "test expected file drift", "test/expected/a.out", false, false)
 		if !covered {
-			t.Fatal("the file-drift escape must be satisfied by a Fast Tests green")
+			t.Fatal("the file-drift escape must be satisfied by a PG Tests green")
 		}
 	})
 
 	t.Run("ride path still never persists", func(t *testing.T) {
 		dir := newDriftRepo(t)
 		stubWorkflowCheckPerWorkflow(t, map[string]release.WorkflowCheckStatus{
-			release.WorkflowFastTests: release.WorkflowCheckGreen,
+			release.WorkflowPGTests: release.WorkflowCheckGreen,
 		})
 
-		covered, _ := staleTemplateCoveredByFastTestsGreen(dir, what, drifted, true, false)
+		covered, _ := staleTemplateCoveredByPGTestsGreen(dir, what, drifted, true, false)
 		if !covered {
 			t.Fatal("green must still cover when the stamp came from a ride")
 		}
-		if _, err := os.Stat(fastTestStampPath(dir)); err == nil {
+		if _, err := os.Stat(pgTestStampPath(dir)); err == nil {
 			t.Fatal("ride path wrote a local stamp — an inference must never become evidence")
 		}
 	})

@@ -85,6 +85,11 @@ touch "$FLEET_ACTIVE_DIR/manual.manual-box"
 export LXC_LIST_CMD="printf 'manual-box,RUNNING\n'"
 bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null || fail "manual guest blocked a candidate"
 rm "$FLEET_ACTIVE_DIR/manual.manual-box"; export LXC_LIST_CMD="printf ''"
+# A browser-spec run (run-e2e.sh) likewise holds a slot and runs beside every candidate.
+touch "$FLEET_ACTIVE_DIR/e2e.123-c0ffee00-77"
+export LXC_LIST_CMD="printf 'e2e-c0ffee00-123,RUNNING\ne2e-base-c0ffee00-installed-c0ffee00-standalone-demo,RUNNING\n'"
+bash "$ROOT/ops/lxd-fleet/fleet-busy.sh" v2026-09-3-rc-17 >/dev/null || fail "e2e guest blocked a candidate"
+rm "$FLEET_ACTIVE_DIR/e2e.123-c0ffee00-77"; export LXC_LIST_CMD="printf ''"
 echo 'PASS: fleet-busy waits only for foreign candidates/hardening, not siblings or stale markers'
 
 # fleet-sweep selector: only old s2-* forks, never bases
@@ -97,7 +102,10 @@ other 1000
 s2-v2026-09-3-rc-17-noepoch
 mr-c0ffee00-0-no-egress 1000
 mr-base-c0ffee00-hardened-nothing-installed 1000
+e2e-c0ffee00-123 1000
+e2e-base-c0ffee00-installed-c0ffee00-standalone 1000
+e2e-c0ffee00-456 99500
 IN
 )
-[ "$sel" = $'s2-v2026-09-3-rc-17-old\nmr-c0ffee00-0-no-egress' ] || fail "sweep selected: $sel"
+[ "$sel" = $'s2-v2026-09-3-rc-17-old\nmr-c0ffee00-0-no-egress\ne2e-c0ffee00-123\ne2e-base-c0ffee00-installed-c0ffee00-standalone' ] || fail "sweep selected: $sel"
 echo 'PASS: orphan sweep selects only aged job forks'

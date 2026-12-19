@@ -1,4 +1,8 @@
+import { execSync } from "node:child_process";
 import { test, expect, rest } from "./fixtures";
+
+const psql = (sql: string) =>
+  execSync("cd .. && ./sb psql -At -v ON_ERROR_STOP=1", { input: sql, encoding: "utf8" }).trim();
 
 // ppvxg2 (Reports → Map, landed 2026-11-29) and 59va8w (Reports on a phone). Each test asserts what
 // the page is defined to show, against the figures the database gives for the same filters.
@@ -6,6 +10,37 @@ import { test, expect, rest } from "./fixtures";
 type Facet = { stats: { count: number; stats_summary: Record<string, { sum?: number }> } };
 
 /** The Map's own source for a region's figures, read as the same user. */
+/**
+ * The level-2 region (such as "32.01") holding the most enterprises, with its name, read from the
+ * instance's own data so the spec runs on any dataset; ties go to the lowest path. A region's circle
+ * stands at its point (region.latitude, longitude); a dataset whose regions carry none (the Norway
+ * sample's do not) gets one for that region here, removed again after the tests.
+ */
+let placedPath = "";
+test.beforeAll(() => {
+  // psql prints the returned path, then the command tag; only a path is kept.
+  placedPath = psql(`WITH busiest AS (
+  SELECT physical_region_path AS path FROM public.statistical_unit
+  WHERE unit_type = 'enterprise' AND nlevel(physical_region_path) = 2
+  GROUP BY 1 ORDER BY count(*) DESC, 1::text LIMIT 1)
+UPDATE public.region SET latitude = 60.0, longitude = 10.0
+WHERE path = (SELECT path FROM busiest) AND latitude IS NULL RETURNING path::text;`).split("\n").find((line) => /^[0-9.]+$/.test(line)) ?? "";
+});
+test.afterAll(() => {
+  if (placedPath) psql(`UPDATE public.region SET latitude = NULL, longitude = NULL WHERE path = '${placedPath}';`);
+});
+async function busiestLeafRegion(page: Parameters<typeof rest>[0]) {
+  const rows = await rest<{ physical_region_path: string }[]>(
+    page,
+    "statistical_unit?unit_type=eq.enterprise&physical_region_path=not.is.null&select=physical_region_path"
+  );
+  const counts = new Map<string, number>();
+  for (const { physical_region_path: p } of rows) if (p.includes(".")) counts.set(p, (counts.get(p) ?? 0) + 1);
+  const [[path]] = [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b));
+  const [{ name }] = await rest<{ name: string }[]>(page, `region?path=eq.${path}&select=name`);
+  return { path, parent: path.split(".")[0], name };
+}
+
 async function drilldownFigures(page: Parameters<typeof rest>[0], query: string): Promise<Facet["stats"]> {
   const answer = await rest<Facet>(page, `rpc/statistical_unit_facet_drilldown?${query}`);
   return answer.stats;
@@ -26,25 +61,27 @@ test("the selected region's row shows the drilldown's figures for the same filte
 });
 
 test("with several measures shown each region's circle has a leg per measure", async ({ signedIn: page }) => {
-  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=32&variable=count&shown=count,employees,turnover");
-  const baerum = page.locator('[data-region-spider="32.01"] [data-region-spider-node]');
-  await expect(baerum).toHaveCount(3);
-  const row = page.locator('[data-drilldown-map-row="32.01"] td');
+  const region = await busiestLeafRegion(page);
+  await page.goto(`/reports/map?unit_type=enterprise&physical_region_path=${region.parent}&variable=count&shown=count,employees,turnover`);
+  const legs = page.locator(`[data-region-spider="${region.path}"] [data-region-spider-node]`);
+  await expect(legs).toHaveCount(3);
+  const row = page.locator(`[data-drilldown-map-row="${region.path}"] td`);
   const [count, employees] = (await row.allInnerTexts()).slice(1, 3);
-  await expect(baerum.nth(0)).toHaveAttribute("aria-label", `Bærum: ${count} units`);
-  await expect(baerum.nth(1)).toHaveAttribute("aria-label", `Bærum: ${employees} employees`);
+  await expect(legs.nth(0)).toHaveAttribute("aria-label", `${region.name}: ${count} units`);
+  await expect(legs.nth(1)).toHaveAttribute("aria-label", `${region.name}: ${employees} employees`);
 });
 
 test("a region with no regions below lists Top Units' units, and its one circle has the legs", async ({ signedIn: page }) => {
-  await page.goto("/reports/map?unit_type=enterprise&physical_region_path=34.01&variable=count&shown=count,employees,turnover");
-  await expect(page.locator('[data-region-spider="34.01"] [data-region-spider-node]')).toHaveCount(3);
+  const region = await busiestLeafRegion(page);
+  await page.goto(`/reports/map?unit_type=enterprise&physical_region_path=${region.path}&variable=count&shown=count,employees,turnover`);
+  await expect(page.locator(`[data-region-spider="${region.path}"] [data-region-spider-node]`)).toHaveCount(3);
   const mapRows = page.locator("[data-reports-map-region-unit]");
   await expect(mapRows.first()).toBeVisible();
   const mapIds = await mapRows.evaluateAll((rows) => rows.map((r) => Number(r.getAttribute("data-reports-map-region-unit"))));
 
   // Top Units for the same filters and variable: its bars are the units of its own request.
   const topUnits = page.waitForResponse((r) => r.url().includes("/rest/statistical_unit?") && r.url().includes("limit=15"));
-  await page.goto("/reports/top-units?unit_type=enterprise&physical_region_path=34.01&variable=employees");
+  await page.goto(`/reports/top-units?unit_type=enterprise&physical_region_path=${region.path}&variable=employees`);
   const bars = (await (await topUnits).json()) as { unit_id: number }[];
   expect(mapIds).toEqual(bars.map((u) => u.unit_id));
 });
@@ -52,7 +89,11 @@ test("a region with no regions below lists Top Units' units, and its one circle 
 test("Statistical Units opens Search with the Map's filters, and Back returns to the Map", async ({ signedIn: page }) => {
   const mapUrl = "/reports/map?unit_type=enterprise&physical_region_path=46&variable=employees&order=asc";
   await page.goto(mapUrl);
-  await page.locator("[data-reports-map-search]").click();
+  // The link is written from the page's state, which reads the address once the page has hydrated;
+  // press it once it carries the order (run 50439105668 pressed it before and opened Search without).
+  const link = page.locator("[data-reports-map-search]");
+  await expect(link).toHaveAttribute("href", /order=employees\.asc/);
+  await link.click();
   await page.waitForURL(/\/search\?/);
   const search = new URL(page.url()).searchParams;
   expect({ unit_type: search.get("unit_type"), region: search.get("physical_region_path"), order: search.get("order") }).toEqual({
@@ -130,7 +171,11 @@ test("the view toggle carries every filter between Drilldown, Map and Top Units,
   const toggle = page.locator("[data-reports-view]");
   await expect(toggle.locator("[data-reports-view-option]")).toHaveText(["Drilldown", "Map", "Top Units"]);
 
-  await toggle.locator('[data-reports-view-option="map"]').click();
+  // The toggle's links are written from the page's state once it has read the address; press Map
+  // once its link carries the measure (run 50448463700 pressed it before and the Map drew count).
+  const toMap = toggle.locator('[data-reports-view-option="map"]');
+  await expect(toMap).toHaveAttribute("href", /variable=employees/);
+  await toMap.click();
   await page.waitForURL(/\/reports\/map\?/);
   expect(filtersOf(page.url())).toEqual(FILTERS);
   // What the Drilldown's bars measured is what the Map draws.

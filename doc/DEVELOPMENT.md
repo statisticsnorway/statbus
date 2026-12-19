@@ -367,7 +367,7 @@ StatBus uses several PostgreSQL schemas:
 
 ### Testing Database Changes
 
-**Run pg_regress tests** (or `./dev.sh continous-integration-test` for the local equivalent of GitHub Fast Tests):
+**Run pg_regress tests** (or `./dev.sh continous-integration-test` for the local equivalent of GitHub PG Tests):
 ```bash
 # Run all tests
 ./dev.sh test all
@@ -634,7 +634,7 @@ Tests runs this tier on every commit after the daemon-floor oracle.
 
 ```bash
 # Keep Compose running and migrate statbus_seed first (for example,
-# ./dev.sh migrate-and-test fast). No app database is modified.
+# ./dev.sh migrate-and-test pg). No app database is modified.
 ./dev.sh test-livedb
 
 # The stable-release gates need a real RC, credentials, and canary access, so

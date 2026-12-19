@@ -72,7 +72,7 @@ var daemonFloorQueries = []struct {
 // referenced only unqualified in a migration).
 //
 // STANDING HOME (STATBUS-182): CI runs this oracle on every master push from the
-// fast-tests "Daemon floor oracle" step, which provisions a DB at EXACTLY
+// pg-tests "Daemon floor oracle" step, which provisions a DB at EXACTLY
 // DaemonSchemaFloor (the floor value is grepped from daemon_floor.go, never
 // hardcoded) and points STATBUS_FLOOR_TEST_DSN at it. That the step exists and is
 // wired to this test is itself a tested invariant (TestFloorOracleWiredInCI).
@@ -91,13 +91,13 @@ func TestDaemonFloorSchemaSufficient(t *testing.T) {
 	if dsn == "" {
 		// STATBUS-182: was a fail-loud the instant the floor lagged the tree. That
 		// tripwire has served its purpose — the floor now lags by design, and the
-		// oracle has a STANDING CI HOME (the fast-tests "Daemon floor oracle" step).
+		// oracle has a STANDING CI HOME (the pg-tests "Daemon floor oracle" step).
 		// So DSN-unset SKIPS here; the teeth moved, not vanished: TestFloorOracleWiredInCI
-		// (pure lane) FAILS if fast-tests stops running this oracle, so a deleted CI
+		// (pure lane) FAILS if pg-tests stops running this oracle, so a deleted CI
 		// step reddens master by construction. Local `go test ./...` without a cluster
 		// skips with the recipe rather than failing on every laptop forever — the
 		// duty-holder for the empirical verdict is CI.
-		t.Skipf("STATBUS_FLOOR_TEST_DSN unset — the empirical floor oracle runs standing in CI (the fast-tests 'Daemon floor oracle' step). To run it locally, provision a DB at EXACTLY the floor (%d — NOT HEAD, which the non-vacuity guard rejects):\n"+
+		t.Skipf("STATBUS_FLOOR_TEST_DSN unset — the empirical floor oracle runs standing in CI (the pg-tests 'Daemon floor oracle' step). To run it locally, provision a DB at EXACTLY the floor (%d — NOT HEAD, which the non-vacuity guard rejects):\n"+
 			"  ./dev.sh create-db\n"+
 			"  ./sb migrate up --to %d\n"+
 			"  STATBUS_FLOOR_TEST_DSN='postgres://…/<db>' go test ./cli/internal/migrate/ -run TestDaemonFloorSchemaSufficient",
@@ -120,7 +120,7 @@ func TestDaemonFloorSchemaSufficient(t *testing.T) {
 		t.Fatalf("read MAX(db.migration.version) from the floor DB: %v", err)
 	}
 	if provisionedMax != DaemonSchemaFloor {
-		t.Fatalf("VACUITY GUARD: STATBUS_FLOOR_TEST_DSN points at a DB migrated to %d, not EXACTLY the daemon floor %d — the empirical oracle only means something at exactly-floor (a HEAD DB passes vacuously). Provision a floor DB per the fast-tests floor-oracle step.", provisionedMax, DaemonSchemaFloor)
+		t.Fatalf("VACUITY GUARD: STATBUS_FLOOR_TEST_DSN points at a DB migrated to %d, not EXACTLY the daemon floor %d — the empirical oracle only means something at exactly-floor (a HEAD DB passes vacuously). Provision a floor DB per the pg-tests floor-oracle step.", provisionedMax, DaemonSchemaFloor)
 	}
 
 	for _, q := range daemonFloorQueries {

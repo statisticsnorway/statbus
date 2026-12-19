@@ -489,14 +489,14 @@ func TestExercisedSHAOf_StrictParsing_STATBUS285(t *testing.T) {
 		want  string
 		ok    bool
 	}{
-		{"plain", "Fast Tests @ exercised-sha=" + good, good, true},
+		{"plain", "PG Tests @ exercised-sha=" + good, good, true},
 		{"trailing space is a boundary", "pg_regress @ exercised-sha=" + good + " ", good, true},
 		{"trailing non-hex word", "x @ exercised-sha=" + good + " (rerun)", good, true},
 
 		// Every one of these must be REFUSED. At a release gate an
 		// almost-right identifier is worse than none: it silently credits
 		// evidence to the wrong commit.
-		{"no marker at all (legacy run)", "Fast Tests", "", false},
+		{"no marker at all (legacy run)", "PG Tests", "", false},
 		{"short sha", "x @ exercised-sha=abc123", "", false},
 		{"39 hex", "x @ exercised-sha=" + good[:39], "", false},
 		{"41 hex — must not match the first 40", "x @ exercised-sha=" + good + "a", "", false},
@@ -581,7 +581,7 @@ func TestCheckWorkflowByMarker_STATBUS285(t *testing.T) {
 			}))
 			defer server.Close()
 
-			got := checkWorkflowByMarkerAt(server.URL, WorkflowFastTests, target)
+			got := checkWorkflowByMarkerAt(server.URL, WorkflowPGTests, target)
 			if got.Status != c.want {
 				t.Errorf("status = %q, want %q (detail=%q)", got.Status, c.want, got.Detail)
 			}
@@ -595,7 +595,7 @@ func TestCheckWorkflowByMarker_STATBUS285(t *testing.T) {
 // would go instantly Missing and the release gate would refuse every cut — a
 // gate broken by its own rollout. This is the guard on that.
 func TestOnlyMarkerCarryingWorkflowsUseMarkerLookup_STATBUS285(t *testing.T) {
-	marked := []string{WorkflowFastTests}
+	marked := []string{WorkflowPGTests}
 	unmarked := []string{WorkflowImages, WorkflowGoTest, WorkflowTestHardening,
 		WorkflowTestSmoke, WorkflowTestInstallLegacy, WorkflowTestUpgradeLegacy,
 		WorkflowInstallRecoveryHarness, WorkflowAppBuildLint, WorkflowUpgradeArcHarness}
@@ -618,7 +618,7 @@ func TestOnlyMarkerCarryingWorkflowsUseMarkerLookup_STATBUS285(t *testing.T) {
 //
 // workflowCarriesExercisedMarker is a hand-kept set, and a hand-kept set rots:
 // the day someone adds `exercised-sha=` to another workflow's run-name, or
-// removes it from Fast Tests, the Go side would keep answering from
+// removes it from PG Tests, the Go side would keep answering from
 // memory. Both directions of that drift are silent and bad — a workflow that
 // gained the marker keeps being read by the head_sha lie, and one that lost it
 // goes permanently Missing and refuses every cut.
@@ -672,7 +672,7 @@ func TestMarkerScopeMatchesTheWorkflowFiles_STATBUS285(t *testing.T) {
 				"STATBUS-285 lie this ticket removes", name)
 		}
 	}
-	for _, name := range []string{WorkflowFastTests} {
+	for _, name := range []string{WorkflowPGTests} {
 		if workflowCarriesExercisedMarker(name) && !emitsMarker[name] {
 			t.Errorf("%s is read via the marker lookup but its workflow file no longer emits "+
 				"exercised-sha — every commit will now read Missing and the release gate will refuse "+
@@ -699,7 +699,7 @@ func TestRoutingReachesTheMarkerLookup_STATBUS285(t *testing.T) {
 		workflow       string
 		wantHeadSHAArg bool
 	}{
-		{WorkflowFastTests, false},
+		{WorkflowPGTests, false},
 		{WorkflowImages, true}, // unmarked → legacy path → head_sha filter
 		{WorkflowGoTest, true},
 	} {

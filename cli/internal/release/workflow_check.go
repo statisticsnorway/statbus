@@ -13,15 +13,23 @@ import (
 // exactly. See doc/release-workflow-gates.md for the chain (filename →
 // constant → SKIP_* env var) and rationale.
 const (
-	WorkflowImages          = "images.yaml"
-	WorkflowFastTests       = "fast-tests.yaml"
-	WorkflowHarnessSelftest = "harness-selftest.yaml"
-	WorkflowGoTest          = "go-test.yaml"
-	WorkflowTestHardening   = "test-hardening.yaml"
-	WorkflowTestSmoke       = "test-smoke.yaml"
+	WorkflowImages  = "images.yaml"
+	WorkflowPGTests = "pg-tests.yaml"
+	// WorkflowPGTestsBefore1dyrs9 is the PG suite's workflow file until 2026-12-19 (1dyrs9 renamed
+	// fast-tests.yaml, "Fast Tests", to pg-tests.yaml, "PG Tests"). GitHub files runs and the
+	// verdict ledger files verdicts under the workflow file, so a commit tested before the rename has
+	// its run only under this name; CheckWorkflowAtCommit reads it when the new name has none.
+	WorkflowPGTestsBefore1dyrs9 = "fast-tests.yaml"
+	WorkflowHarnessSelftest     = "harness-selftest.yaml"
+	WorkflowGoTest              = "go-test.yaml"
+	WorkflowTestHardening       = "test-hardening.yaml"
+	WorkflowTestSmoke           = "test-smoke.yaml"
 	// WorkflowRCSpeedTests (10wcf9): import speed tests 400 and 401, fired by the
 	// RC tag on one fixed runner type; required green at the RC commit by stable.
 	WorkflowRCSpeedTests = "rc-speed-tests.yaml"
+	// WorkflowBrowserSpecs (w3ypj2): the Playwright specs on an LXD guest installed
+	// from the commit; per master push after Images, required green at the RC commit.
+	WorkflowBrowserSpecs = "browser-specs.yaml"
 	// Archived VM workflow identities remain queryable in GitHub Actions and
 	// hold historical happy-path scenario evidence. None satisfies the LXD gate.
 	WorkflowTestInstallLegacy      = "test-install.yaml"
@@ -122,7 +130,12 @@ func CheckWorkflowAtCommit(workflow, commitSHA string) WorkflowCheckResult {
 	if r, ok := verdictLedger(workflow, commitSHA); ok {
 		return r
 	}
-	return checkWorkflowRoutedAt(githubAPIBase, workflow, commitSHA)
+	r := checkWorkflowRoutedAt(githubAPIBase, workflow, commitSHA)
+	// A commit tested before 1dyrs9 has its PG suite run under the old workflow file only.
+	if workflow == WorkflowPGTests && r.Status == WorkflowCheckMissing {
+		return CheckWorkflowAtCommit(WorkflowPGTestsBefore1dyrs9, commitSHA)
+	}
+	return r
 }
 
 // githubAPIBase is the REST API root CheckWorkflowAtCommit asks; a var so a test can count calls.
@@ -165,7 +178,7 @@ const exercisedSHAMarker = "exercised-sha="
 
 func workflowCarriesExercisedMarker(workflow string) bool {
 	switch workflow {
-	case WorkflowFastTests:
+	case WorkflowPGTests, WorkflowPGTestsBefore1dyrs9, WorkflowBrowserSpecs:
 		return true
 	}
 	return false

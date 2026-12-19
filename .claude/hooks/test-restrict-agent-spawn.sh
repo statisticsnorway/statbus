@@ -271,8 +271,8 @@ echo "── STATBUS-168: Tier 1 (ordinary) vs Tier 2 (release) for unknown-chil
 # The two-tier policy's own contrast case: the SAME unidentified caller is
 # permissive on an ordinary op but denied on the authority-gated release op.
 
-assert_allow_or_no_op "argv-named non-roster agent runs ./dev.sh test fast → allow (Tier 1, not gated at all — flock serializes)" run_hook_argv_nonroster \
-  "$(bash_payload "ffff-unknown" "/tmp/definitely-not-a-file-12345.jsonl" "./dev.sh test fast")"
+assert_allow_or_no_op "argv-named non-roster agent runs ./dev.sh test pg → allow (Tier 1, not gated at all — flock serializes)" run_hook_argv_nonroster \
+  "$(bash_payload "ffff-unknown" "/tmp/definitely-not-a-file-12345.jsonl" "./dev.sh test pg")"
 
 assert_deny "argv-named non-roster agent runs ./sb release prerelease → DENY (Tier 2, fail-closed)" run_hook_argv_nonroster \
   "$(bash_payload "ffff-unknown" "/tmp/definitely-not-a-file-12345.jsonl" "./sb release prerelease")"
@@ -308,11 +308,11 @@ echo "── Test path is NO LONGER gated (old Rule 4 retired) ─────�
 # ./dev.sh test — including a freshly started/unidentifiable agent. This is
 # STATBUS-133 acceptance criterion #2 (no identity bootstrap on the test path).
 
-assert_allow_or_no_op "root(foreman) runs ./dev.sh test fast → allow (flock serializes, not the hook)" run_hook_root \
-  "$(bash_payload "root-x" "/tmp/not-needed.jsonl" "./dev.sh test fast 2>&1 | tee tmp/out.log")"
+assert_allow_or_no_op "root(foreman) runs ./dev.sh test pg → allow (flock serializes, not the hook)" run_hook_root \
+  "$(bash_payload "root-x" "/tmp/not-needed.jsonl" "./dev.sh test pg 2>&1 | tee tmp/out.log")"
 
-assert_allow_or_no_op "argv tester runs ./dev.sh test fast → allow" run_hook_as_tester \
-  "$(bash_payload "synthetic-tester" "/tmp/not-needed.jsonl" "./dev.sh test fast")"
+assert_allow_or_no_op "argv tester runs ./dev.sh test pg → allow" run_hook_as_tester \
+  "$(bash_payload "synthetic-tester" "/tmp/not-needed.jsonl" "./dev.sh test pg")"
 
 assert_allow_or_no_op "argv engineer runs ./dev.sh test all → allow" run_hook_as_engineer \
   "$(bash_payload "synthetic-engineer" "/tmp/not-needed.jsonl" "./dev.sh test all")"
@@ -480,7 +480,7 @@ assert_allow_or_no_op "operator authors file; heredoc body has './sb release pre
 #     the body is stripped).
 assert_allow_or_no_op "engineer authors launcher; heredoc body has './dev.sh test' → allow" run_hook_as_engineer \
   "$(bash_payload "synthetic-engineer" "/tmp/not-needed.jsonl" \
-     $'cat > tmp/launch.sh <<\'EOF\'\n#!/bin/bash\n./dev.sh test fast\nEOF')"
+     $'cat > tmp/launch.sh <<\'EOF\'\n#!/bin/bash\n./dev.sh test pg\nEOF')"
 
 # (d) <<-EOF (tab-indented terminator) body is also stripped.
 assert_allow_or_no_op "operator authors file; <<-EOF tabbed body has 'git push' → allow" run_hook_as_operator \

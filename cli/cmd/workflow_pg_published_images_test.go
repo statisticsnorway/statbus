@@ -12,8 +12,8 @@ import (
 
 // Execute the whole service step with literal event substitution, not an
 // Actions expression evaluator. External Docker calls are refusing doubles.
-func TestFastPublishedImagesServices(t *testing.T) {
-	script := stepScriptByName(t, ".github/workflows/fast-tests.yaml", "fast-tests", "Start services")
+func TestPGPublishedImagesServices(t *testing.T) {
+	script := stepScriptByName(t, ".github/workflows/pg-tests.yaml", "pg-tests", "Start services")
 	for _, tc := range []struct {
 		name, event, pullExit, calls string
 		exit                         int
@@ -69,17 +69,17 @@ esac
 
 // Declarative pins only: hosted Actions evaluates these expressions. The push
 // selector is appropriate because the existing push trigger is RC tags only.
-func TestFastPublishedImagesSelectors(t *testing.T) {
-	const path = ".github/workflows/fast-tests.yaml"
+func TestPGPublishedImagesSelectors(t *testing.T) {
+	const path = ".github/workflows/pg-tests.yaml"
 	foundLogin, foundSeed := false, false
-	for _, step := range jobSteps(t, path, "fast-tests") {
+	for _, step := range jobSteps(t, path, "pg-tests") {
 		switch step["name"] {
 		case "Log in to GHCR":
 			foundLogin = true
 			if step["if"] != "github.event_name == 'workflow_run' || github.event_name == 'push'" {
 				t.Errorf("login selector=%v", step["if"])
 			}
-		case "Run fast test suite":
+		case "Run PG test suite":
 			foundSeed = true
 			env, ok := step["env"].(map[string]interface{})
 			if !ok {

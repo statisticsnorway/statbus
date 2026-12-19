@@ -16478,6 +16478,18 @@ export type Database = {
         }
         Returns: Json
       },
+      region_release_units: {
+        Args: {
+          path?: string
+        }
+        Returns: number
+      },
+      region_unit_count: {
+        Args: {
+          region?: Database["public"]["Tables"]["region"]["Row"]
+        }
+        Returns: number
+      },
       region_used_derive: {
         Args: Record<string, never>
         Returns: unknown

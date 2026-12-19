@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { test, expect } from "./fixtures";
+import { test, expect, regionWithUnits } from "./fixtures";
 
 // dc5693: a search download the browser leaves while the export is still opening (a reload just after
 // Download) releases its database connection, as a completed, cut or closed-page download does.
@@ -19,7 +19,7 @@ test("a download left while it opens releases its database connection", async ({
   await page.addInitScript(() => {
     delete (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker;
   });
-  await page.goto("/search?unit_type=legal_unit&physical_region_path=46.29");
+  await page.goto(`/search?unit_type=legal_unit&physical_region_path=${await regionWithUnits(page, "legal_unit")}`);
   expect(openExports()).toBe(0);
 
   await page.getByRole("button", { name: "Download" }).click();

@@ -1565,6 +1565,10 @@ module Statbus
       DB.connect(@config.connection_string("worker")) do |db|
         db.exec "SELECT pg_advisory_lock_shared(hashtext('migrate_up'))"
         db.exec "SELECT pg_advisory_unlock_shared(hashtext('migrate_up'))"
+        # A migration's psql session holds hashtext('migrate_sql') until it ends, also when the
+        # ./sb that started it was killed (cli/internal/migrate runPsqlFile).
+        db.exec "SELECT pg_advisory_lock_shared(hashtext('migrate_sql'))"
+        db.exec "SELECT pg_advisory_unlock_shared(hashtext('migrate_sql'))"
       end
       @log.info { "Queue #{queue} resumes: ./sb migrate up has finished" }
     rescue ex

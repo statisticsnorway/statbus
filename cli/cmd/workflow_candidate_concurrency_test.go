@@ -148,14 +148,14 @@ func topLevelOperator(s, operator string) int {
 	return -1
 }
 
-func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
-	fast := loadConcurrencyWorkflow(t, "fast-tests.yaml")
+func TestPGTestsCandidateConcurrency_STATBUS415(t *testing.T) {
+	fast := loadConcurrencyWorkflow(t, "pg-tests.yaml")
 	if fast.Concurrency.Group != "" {
 		t.Fatal("workflow-level concurrency cancels before candidate classification")
 	}
-	job := fast.Jobs["fast-tests"]
+	job := fast.Jobs["pg-tests"]
 	if job.Needs != "classify" || !job.Concurrency.Cancel {
-		t.Fatal("Fast Tests must classify before applying cancellable job concurrency")
+		t.Fatal("PG Tests must classify before applying cancellable job concurrency")
 	}
 	const candidateA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	const masterB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
@@ -164,23 +164,23 @@ func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
 	cases := []struct {
 		name, event, ref, sha, candidate, headSHA, headBranch, refName, want string
 	}{
-		{"master A", "workflow_run", "refs/heads/master", candidateA, "false", candidateA, "master", "", "fast-tests-master"},
-		{"master B", "workflow_run", "refs/heads/master", masterB, "false", masterB, "master", "", "fast-tests-master"},
-		{"tagged A", "push", "refs/tags/v1.0-rc.1", candidateA, "true", "", "", "v1.0-rc.1", "fast-tests-rc-" + candidateA},
-		{"later master B", "workflow_run", "refs/heads/master", masterB, "false", masterB, "master", "", "fast-tests-master"},
-		{"PR 1", "pull_request", "refs/pull/1/merge", candidateA, "false", "", "", "", "fast-tests-refs/pull/1/merge"},
-		{"PR 2", "pull_request", "refs/pull/2/merge", masterB, "false", "", "", "", "fast-tests-refs/pull/2/merge"},
+		{"master A", "workflow_run", "refs/heads/master", candidateA, "false", candidateA, "master", "", "pg-tests-master"},
+		{"master B", "workflow_run", "refs/heads/master", masterB, "false", masterB, "master", "", "pg-tests-master"},
+		{"tagged A", "push", "refs/tags/v1.0-rc.1", candidateA, "true", "", "", "v1.0-rc.1", "pg-tests-rc-" + candidateA},
+		{"later master B", "workflow_run", "refs/heads/master", masterB, "false", masterB, "master", "", "pg-tests-master"},
+		{"PR 1", "pull_request", "refs/pull/1/merge", candidateA, "false", "", "", "", "pg-tests-refs/pull/1/merge"},
+		{"PR 2", "pull_request", "refs/pull/2/merge", masterB, "false", "", "", "", "pg-tests-refs/pull/2/merge"},
 		// STATBUS-433: a fixture-branch workflow_run (upgrade-arc harness's Images
 		// dispatch on a throwaway test/upgrade-arc-* branch) must never share
 		// master's group.
-		{"fixture workflow_run", "workflow_run", "refs/heads/master", fixtureSHA, "false", fixtureSHA, "test/upgrade-arc-x", "", "fast-tests-test/upgrade-arc-x"},
-		// A manual `gh workflow run fast-tests.yaml --ref feature` dispatch on a
+		{"fixture workflow_run", "workflow_run", "refs/heads/master", fixtureSHA, "false", fixtureSHA, "test/upgrade-arc-x", "", "pg-tests-test/upgrade-arc-x"},
+		// A manual `gh workflow run pg-tests.yaml --ref feature` dispatch on a
 		// non-master branch must also get its own group, not master's.
-		{"dispatch other branch", "workflow_dispatch", "refs/heads/feature", dispatchSHA, "false", "", "", "feature", "fast-tests-feature"},
+		{"dispatch other branch", "workflow_dispatch", "refs/heads/feature", dispatchSHA, "false", "", "", "feature", "pg-tests-feature"},
 		// ey4h3k: Images for an older commit A finishes after tip B's run started.
 		// Classify marks it stale (exercised sha != branch tip); it takes a group
-		// of its own sha, so B's run in fast-tests-master finishes.
-		{"stale master A", "workflow_run", "refs/heads/master", candidateA, "false", candidateA, "master", "", "fast-tests-stale-" + candidateA},
+		// of its own sha, so B's run in pg-tests-master finishes.
+		{"stale master A", "workflow_run", "refs/heads/master", candidateA, "false", candidateA, "master", "", "pg-tests-stale-" + candidateA},
 	}
 	stale := map[string]bool{"stale master A": true}
 	keys := make(map[string]string)
@@ -226,16 +226,16 @@ func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
 	}
 }
 
-// TestFastTestsExcludesFixtureBranch_STATBUS433 asserts fast-tests.yaml's
+// TestPGTestsExcludesFixtureBranch_STATBUS433 asserts pg-tests.yaml's
 // workflow_run trigger carries a `branches: [master]` filter.
 //
 // Without it, every Images completion on ANY branch — including the
 // throwaway test/upgrade-arc-* fixture branches the upgrade-arc harness
 // dispatches images.yaml against (`gh workflow run images.yaml --ref
 // <fixture-branch>`, test/install-recovery/lib/upgrade-target.sh) — started a
-// Fast Tests run. That run classified candidate=false (no RC tag on a
-// fixture branch, see TestFastTestsCandidateConcurrency_STATBUS415 above)
-// and so landed in the exact same 'fast-tests-master' concurrency group as
+// PG Tests run. That run classified candidate=false (no RC tag on a
+// fixture branch, see TestPGTestsCandidateConcurrency_STATBUS415 above)
+// and so landed in the exact same 'pg-tests-master' concurrency group as
 // master's own runs, with cancel-in-progress: true silently cancelling
 // master's in-flight verdict. The fixture runs also fail by design
 // (deliberately-broken migrations), adding unrelated red noise.
@@ -245,13 +245,13 @@ func TestFastTestsCandidateConcurrency_STATBUS415(t *testing.T) {
 // not touch the push/pull_request triggers, and ordinary master-push Images
 // runs (images.yaml's own push trigger is already branches: [master]) are
 // unaffected.
-func TestFastTestsExcludesFixtureBranch_STATBUS433(t *testing.T) {
-	fast := loadConcurrencyWorkflow(t, "fast-tests.yaml")
+func TestPGTestsExcludesFixtureBranch_STATBUS433(t *testing.T) {
+	fast := loadConcurrencyWorkflow(t, "pg-tests.yaml")
 	wr := fast.On.WorkflowRun
 	if len(wr.Workflows) != 1 || wr.Workflows[0] != "Images" {
 		t.Fatalf("workflow_run.workflows = %v, want [Images]", wr.Workflows)
 	}
 	if len(wr.Branches) != 1 || wr.Branches[0] != "master" {
-		t.Fatalf("workflow_run.branches = %v, want [master] — without this, fixture-branch Images runs (upgrade-arc-harness) start Fast Tests runs that share master's cancellable concurrency group (STATBUS-433)", wr.Branches)
+		t.Fatalf("workflow_run.branches = %v, want [master] — without this, fixture-branch Images runs (upgrade-arc-harness) start PG Tests runs that share master's cancellable concurrency group (STATBUS-433)", wr.Branches)
 	}
 }

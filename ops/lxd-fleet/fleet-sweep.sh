@@ -2,6 +2,7 @@
 # Runs ON the fleet host under /root/fleet-run.lock (reap.sh). Removes what a
 # killed job left behind, so the reaper is not blind forever to it:
 #   * markers older than STALE_S (their EXIT trap never ran)
+#   * e2e-* guests and e2e-base-* bases (run-e2e.sh) older than STALE_S
 #   * s2-<tag>-<scenario> forks (and mr-*, a manual test-install-recovery
 #     run's) older than STALE_S (never s2-base-*/mr-base-*/fleet-base-*,
 #     which are catalog checkpoints, not job forks)
@@ -12,11 +13,16 @@ now=${FLEET_NOW:-$(date +%s)}
 orphan_forks() {
     local name created
     while read -r name created; do
-        [[ "$name" =~ ^(s2|mr)- ]] || continue
+        # e2e-* and e2e-base-* (run-e2e.sh) are one job's own guest and bases,
+        # never a shared catalog, so all of them are swept once stale.
+        [[ "$name" =~ ^(s2|mr|e2e)- ]] || continue
         [[ "$name" =~ ^(s2|mr)-base- ]] && continue
         [[ "$created" =~ ^[0-9]+$ ]] || continue
-        [ $((now - created)) -ge "$stale" ] && printf '%s\n' "$name"
+        [ $((now - created)) -lt "$stale" ] || printf '%s\n' "$name"
     done
+    # A young last instance must not become the selector's exit status: under
+    # pipefail it would abort the sweep after selecting nothing.
+    return 0
 }
 if [ "${1:-}" = --select ]; then orphan_forks; exit 0; fi
 act=${FLEET_ACTIVE_DIR:-/root/fleet-active}

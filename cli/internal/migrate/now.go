@@ -13,10 +13,18 @@ const workerApplicationName = "worker"
 // terminateWorkerSessionsSQL ends the worker's database sessions. A stopped worker's backend keeps
 // running its SQL until it ends, still holding the shared migrate_up lock of its running task;
 // ending it rolls the task back and the worker's startup reruns it (reset_abandoned_processing_tasks).
-const terminateWorkerSessionsSQL = `SELECT count(pg_terminate_backend(pid))
-  FROM pg_stat_activity
- WHERE application_name = '` + workerApplicationName + `' AND datname = current_database()
-   AND pid <> pg_backend_pid()`
+// It counts the sessions it ended. A session listed in pg_stat_activity may have ended on its own as
+// the worker container stopped (the listing is a snapshot); pg_terminate_backend returns false for
+// it, which is the state sought, so its "is not a PostgreSQL backend process" warning is below
+// quietWorkerTerminationSQL's message level and it is not counted.
+const terminateWorkerSessionsSQL = `SELECT count(*) FILTER (WHERE ended)
+  FROM (SELECT pg_terminate_backend(pid) AS ended
+          FROM pg_stat_activity
+         WHERE application_name = '` + workerApplicationName + `' AND datname = current_database()
+           AND pid <> pg_backend_pid()) AS terminated`
+
+// quietWorkerTerminationSQL precedes terminateWorkerSessionsSQL in its session (see there).
+const quietWorkerTerminationSQL = `SET client_min_messages = error`
 
 // StopWorkerForMigrate serves ./sb migrate up --now: it stops the worker container as the upgrade
 // does and ends its remaining database sessions, so migrate up takes its lock without waiting for
@@ -27,7 +35,7 @@ func StopWorkerForMigrate(projDir string) ([]string, error) {
 	if err != nil {
 		return stopped, fmt.Errorf("stop the worker: %w", err)
 	}
-	out, err := runPsql(projDir, terminateWorkerSessionsSQL, "-t", "-A")
+	out, err := runPsql(projDir, quietWorkerTerminationSQL+";\n"+terminateWorkerSessionsSQL+";\n", "-q", "-t", "-A")
 	if err != nil {
 		return stopped, fmt.Errorf("end the worker's database sessions: %w", err)
 	}

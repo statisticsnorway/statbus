@@ -516,7 +516,7 @@ elif [[ "$tool" == "Bash" ]]; then
   # newlines, so a rule never matches a command that merely APPEARS inside
   # content the caller is AUTHORING rather than EXECUTING — e.g.
   #     cat > launcher.sh <<'EOF'
-  #     ./dev.sh test fast      # documented in the script, not run here
+  #     ./dev.sh test pg      # documented in the script, not run here
   #     git push origin main    # ditto
   #     EOF
   # Only commands OUTSIDE heredoc bodies are real invocations to gate. Handles

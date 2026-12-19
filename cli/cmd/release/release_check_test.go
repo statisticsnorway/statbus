@@ -16,7 +16,7 @@ import (
 )
 
 // stubAllWorkflowsGreen points the seam at green for every workflow. The drift
-// escape's own stub (stubWorkflowCheck) asserts the workflow is FastTests; the
+// escape's own stub (stubWorkflowCheck) asserts the workflow is PGTests; the
 // full preflight consults several workflows, so this stub answers green for all
 // of them without asserting a specific one.
 func stubAllWorkflowsGreen(t *testing.T) {
@@ -48,7 +48,7 @@ func skipNonLocalGates(t *testing.T) {
 }
 
 // TestCheckOnly_SkipsCIGreenStampWrite pins the CI-green branch of check 7:
-// prerelease (checkOnly=false) refreshes tmp/fast-test-passed-sha and writes
+// prerelease (checkOnly=false) refreshes tmp/pg-test-passed-sha and writes
 // tmp/last-preflight-result; check (checkOnly=true) writes neither, and says so
 // on the line that would otherwise say "writing local stamp".
 func TestCheckOnly_SkipsCIGreenStampWrite(t *testing.T) {
@@ -61,8 +61,8 @@ func TestCheckOnly_SkipsCIGreenStampWrite(t *testing.T) {
 			_ = preflightChecks(dir, true)
 		})
 
-		if _, err := os.Stat(fastTestStampPath(dir)); err == nil {
-			t.Fatal("check wrote tmp/fast-test-passed-sha — check must leave no file under tmp/")
+		if _, err := os.Stat(pgTestStampPath(dir)); err == nil {
+			t.Fatal("check wrote tmp/pg-test-passed-sha — check must leave no file under tmp/")
 		} else if !os.IsNotExist(err) {
 			t.Fatalf("stating the stamp: %v", err)
 		}
@@ -86,7 +86,7 @@ func TestCheckOnly_SkipsCIGreenStampWrite(t *testing.T) {
 
 		_ = preflightChecks(dir, false)
 
-		if _, err := os.Stat(fastTestStampPath(dir)); err != nil {
+		if _, err := os.Stat(pgTestStampPath(dir)); err != nil {
 			t.Fatalf("prerelease did not refresh the CI-green stamp: %v", err)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "tmp", "last-preflight-result")); err != nil {
@@ -107,7 +107,7 @@ func TestCheckOnly_DriftEscapeSkipsStampWrite(t *testing.T) {
 	if !covered {
 		t.Fatalf("the escape must still pass under check; output:\n%s", out)
 	}
-	if _, err := os.Stat(fastTestStampPath(dir)); err == nil {
+	if _, err := os.Stat(pgTestStampPath(dir)); err == nil {
 		t.Fatal("check wrote a stamp on the drift-escape path")
 	} else if !os.IsNotExist(err) {
 		t.Fatalf("stating the stamp: %v", err)

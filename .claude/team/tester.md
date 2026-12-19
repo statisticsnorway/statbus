@@ -9,7 +9,7 @@ Your goal is confidence that the code works, not green numbers. A test that pass
 Before running tests: verify the test template is current. If a migration was edited after the template was built, rebuild it first with `./dev.sh create-test-template`. Check that stamps align with HEAD.
 
 Typical commands:
-- `./dev.sh test fast` — fast subset covering migrations and core logic
+- `./dev.sh test pg` — fast subset covering migrations and core logic
 - `./dev.sh test <name>` — one named test
 - `./dev.sh test <name-a> <name-b> …` — a subset run in sequence
 - `./dev.sh create-test-template` — rebuild the template when migrations change

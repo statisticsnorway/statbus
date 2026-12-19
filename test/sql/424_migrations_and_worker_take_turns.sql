@@ -92,5 +92,23 @@ SELECT * FROM dblink('worker', $$CALL worker.process_tasks(p_queue => 'test_turn
 SELECT * FROM dblink('worker', $$SELECT current_setting('worker.yielded_to_migrate')$$) AS t(worker_yielded_to_migrate text);
 SELECT state, count(*) AS tasks FROM worker.tasks WHERE command = 'test_turns_sleep' GROUP BY state ORDER BY state;
 
+\echo "424.5 a migration's own session holds the worker off without migrate_up, as when the ./sb that started it was killed"
+-- "migrate" plays the migration's psql session (cli/internal/migrate runPsqlFile); its ./sb is gone,
+-- so nobody holds migrate_up.
+SELECT * FROM dblink('migrate', $$SELECT pg_advisory_lock(hashtext('migrate_sql'))$$) AS t(locked text);
+INSERT INTO worker.tasks (command, payload) VALUES ('test_turns_sleep', '{"command": "test_turns_sleep", "seconds": 0}');
+SELECT * FROM dblink('worker', $$CALL worker.process_tasks(p_queue => 'test_turns', p_batch_size => 10)$$) AS t(result text);
+SELECT * FROM dblink('worker', $$SELECT current_setting('worker.yielded_to_migrate')$$) AS t(worker_yielded_to_migrate text);
+SELECT state, count(*) AS tasks FROM worker.tasks WHERE command = 'test_turns_sleep' GROUP BY state ORDER BY state;
+-- The yielding worker holds neither lock, so migrate up can take migrate_up while the session runs.
+SELECT count(*) AS locks_held_by_worker
+  FROM pg_locks AS l JOIN pg_stat_activity AS a USING (pid)
+ WHERE l.locktype = 'advisory' AND l.objid IN (hashtext('migrate_up')::oid, hashtext('migrate_sql')::oid)
+   AND a.pid = (SELECT pid FROM dblink('worker', 'SELECT pg_backend_pid()') AS t(pid int));
+-- The migration's session ends.
+SELECT * FROM dblink('migrate', $$SELECT pg_advisory_unlock(hashtext('migrate_sql'))$$) AS t(unlocked boolean);
+SELECT * FROM dblink('worker', $$CALL worker.process_tasks(p_queue => 'test_turns', p_batch_size => 10)$$) AS t(result text);
+SELECT state, count(*) AS tasks FROM worker.tasks WHERE command = 'test_turns_sleep' GROUP BY state ORDER BY state;
+
 SELECT dblink_disconnect('worker');
 SELECT dblink_disconnect('migrate');

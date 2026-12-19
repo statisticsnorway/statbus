@@ -143,7 +143,7 @@ func TestCIExemptPathsFile_IsNotItselfExempt(t *testing.T) {
 	// Neither may the workflows or the release code that implement the gates.
 	for _, mustNot := range []string{
 		"cli/cmd/release/release.go",
-		".github/workflows/fast-tests.yaml",
+		".github/workflows/pg-tests.yaml",
 		"migrations/20260101000000_x.up.sql",
 		"app/src/app/page.tsx",
 		"test/expected/foo.out",
@@ -204,7 +204,7 @@ func TestFindExemptRide_BoardOnlyCommitsRideTheAncestor(t *testing.T) {
 	dir, tip, code := rideFixture(t, 3)
 	stubWorkflowSeams(t, greenAt(code), trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride == nil {
 		t.Fatalf("expected a ride onto the last code commit; refused with: %s", whyNot)
 	}
@@ -248,7 +248,7 @@ func TestFindExemptRide_EmDashedBoardFilenamesStillRide(t *testing.T) {
 
 	stubWorkflowSeams(t, greenAt(code), trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride == nil {
 		t.Fatalf("board commits with em-dashed filenames must ride — they are the whole point of the mechanism. Refused with: %s\n"+
 			"(if this is the only failing ride test, the diff is being read WITHOUT -z and git is quoting the paths)", whyNot)
@@ -281,7 +281,7 @@ func TestFindExemptRide_NonExemptChangeRefuses(t *testing.T) {
 
 	stubWorkflowSeams(t, greenAt(code), trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatalf("RODE a tip containing a non-exempt change (target %s) — untested code would enter a release", ride.Commit)
 	}
@@ -321,7 +321,7 @@ func TestFindExemptRide_AddThenRevertRidesTheOlderAncestor(t *testing.T) {
 
 	stubWorkflowSeams(t, greenAt(code), trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride == nil {
 		t.Fatalf("an add-then-revert pair leaves the trees identical apart from board text — that ride is sound and must be found; refused with: %s", whyNot)
 	}
@@ -339,7 +339,7 @@ func TestFindExemptRide_NoGreenAncestorRefuses(t *testing.T) {
 			return release.WorkflowCheckResult{Status: release.WorkflowCheckPending, RunID: 9}
 		}, trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatalf("rode %s though no ancestor was green", ride.Commit)
 	}
@@ -361,7 +361,7 @@ func TestFindExemptRide_MissingExemptListRefuses(t *testing.T) {
 
 	stubWorkflowSeams(t, greenAt(code), trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatal("a missing exempt list must refuse the ride (fail closed), not ride everything")
 	}
@@ -387,7 +387,7 @@ func TestFindExemptRide_WalkIsBounded(t *testing.T) {
 			return release.WorkflowCheckResult{Status: release.WorkflowCheckMissing}
 		}, trivialComplete)
 
-	ride, _, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, _, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatal("no ancestor was green — expected no ride")
 	}
@@ -407,7 +407,7 @@ func TestPrereleaseGate_RidesAndRefusesLoudly(t *testing.T) {
 
 		var passed bool
 		out := captureStdout(t, func() {
-			passed = checkPrereleaseWorkflowGate(dir, release.WorkflowFastTests, "fast-tests", "SKIP_FAST_TESTS")
+			passed = checkPrereleaseWorkflowGate(dir, release.WorkflowPGTests, "pg-tests", "SKIP_PG_TESTS")
 		})
 		if !passed {
 			t.Fatalf("the gate refused a tip whose only diff is board text, with the ancestor green; output:\n%s", out)
@@ -430,7 +430,7 @@ func TestPrereleaseGate_RidesAndRefusesLoudly(t *testing.T) {
 
 		var passed bool
 		out := captureStdout(t, func() {
-			passed = checkPrereleaseWorkflowGate(dir, release.WorkflowFastTests, "fast-tests", "SKIP_FAST_TESTS")
+			passed = checkPrereleaseWorkflowGate(dir, release.WorkflowPGTests, "pg-tests", "SKIP_PG_TESTS")
 		})
 		if passed {
 			t.Fatalf("the gate PASSED a tip carrying an untested code change; output:\n%s", out)
@@ -454,7 +454,7 @@ func TestPrereleaseGate_RidesAndRefusesLoudly(t *testing.T) {
 
 		var passed bool
 		out := captureStdout(t, func() {
-			passed = checkPrereleaseWorkflowGate(dir, release.WorkflowFastTests, "fast-tests", "SKIP_FAST_TESTS")
+			passed = checkPrereleaseWorkflowGate(dir, release.WorkflowPGTests, "pg-tests", "SKIP_PG_TESTS")
 		})
 		if passed {
 			t.Fatalf("an API error must refuse; output:\n%s", out)
@@ -535,7 +535,7 @@ func TestFindExemptRide_ReportsRedAncestorRatherThanSilence(t *testing.T) {
 	dir, tip, code := rideFixture(t, 2)
 	stubWorkflowSeams(t, verdictAt(code, release.WorkflowCheckFailed, "failure"), trivialComplete)
 
-	ride, whyNot, blocker := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, blocker := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatal("a RED ancestor must not produce a ride — that would pass the gate on a failing verdict")
 	}
@@ -567,7 +567,7 @@ func TestFindExemptRide_ReportsRunningAncestorRatherThanSilence(t *testing.T) {
 	dir, tip, code := rideFixture(t, 1)
 	stubWorkflowSeams(t, verdictAt(code, release.WorkflowCheckPending, ""), trivialComplete)
 
-	ride, whyNot, blocker := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, blocker := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatal("a run still in progress is not a green — it must not produce a ride")
 	}
@@ -592,7 +592,7 @@ func TestFindExemptRide_NoAncestorVerdictWhenNothingRan(t *testing.T) {
 		return release.WorkflowCheckResult{Status: release.WorkflowCheckMissing}
 	}, trivialComplete)
 
-	ride, _, blocker := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, _, blocker := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride != nil {
 		t.Fatal("nothing is green, so nothing may ride")
 	}
@@ -611,7 +611,7 @@ func TestFindExemptRide_GreenStillWinsOverAnEarlierRed(t *testing.T) {
 	dir, tip, code := rideFixture(t, 2)
 	stubWorkflowSeams(t, greenAt(code), trivialComplete)
 
-	ride, whyNot, _ := findExemptRide(dir, release.WorkflowFastTests, tip)
+	ride, whyNot, _ := findExemptRide(dir, release.WorkflowPGTests, tip)
 	if ride == nil {
 		t.Fatalf("a green exempt-clean ancestor must still ride; refused with: %s", whyNot)
 	}

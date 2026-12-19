@@ -374,7 +374,7 @@ operation     | update
 legal_unit_id | 14
 parent_tax_id | 3300598
 parent_same   | t
-errors        | {"physical_region_code_raw": "An error on a related new entity row caused this row to be skipped. Source error row(s): {74}"}
+errors        | {"founding_row_id": "Error propagated from row 74"}
 merge_status  | {}
 -[ RECORD 13 ]+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 row_id        | 76
@@ -384,7 +384,7 @@ operation     | update
 legal_unit_id | 14
 parent_tax_id | 3300598
 parent_same   | t
-errors        | {"physical_region_code_raw": "An error on a related new entity row caused this row to be skipped. Source error row(s): {74}"}
+errors        | {"founding_row_id": "Error propagated from row 74"}
 merge_status  | {}
 
 \x

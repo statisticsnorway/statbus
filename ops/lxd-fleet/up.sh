@@ -58,6 +58,21 @@ fi
 [ "$(jq -r '.server_type.name // empty' <<<"$server")" = ccx33 ] || { echo 'REFUSE: unexpected server type' >&2; exit 1; }
 [ "$(jq -er '.image.id' <<<"$server")" = "$image_id" ] || { echo "REFUSE: box did not boot $image" >&2; exit 1; }
 ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
+# Trust follows the machine, not its address. Hetzner often gives a recreated
+# box (by this operator, another one or CI) the deleted box's address, so a
+# host key this operator kept for $ip may belong to a machine that is gone.
+# accept-new rejects the new key, every readiness probe below then fails at
+# key exchange, and CrowdSec on the box bans this operator's address for four
+# hours as an SSH brute force (seen 2026-12-19). The server ID last trusted
+# here is recorded beside known_hosts; a different ID means a new machine,
+# whose key is then learned afresh on first contact.
+server_id=$(jq -er '.id' <<<"$server")
+trusted_id_file=$HOME/.ssh/statbus-lxd-fleet.server-id
+if [ "$(cat "$trusted_id_file" 2>/dev/null || true)" != "$server_id" ]; then
+    ssh-keygen -R "$ip" >/dev/null 2>&1 || true
+    mkdir -p "$HOME/.ssh"
+    printf '%s\n' "$server_id" > "$trusted_id_file"
+fi
 for ((i=0;i<90;i++)); do
     if ssh "${opts[@]}" "root@$ip" true 2>/dev/null; then break; fi
     if ((i == 89)); then echo 'SSH never became ready' >&2; exit 1; fi

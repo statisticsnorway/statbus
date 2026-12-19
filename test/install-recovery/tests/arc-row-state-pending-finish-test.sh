@@ -16,7 +16,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 ARC="$ROOT/test/install-recovery/arcs/postswap-rollback-restore-watchdog-arc.sh"
 cd "$ROOT"
 if ! echo 'SELECT 1;' | ./sb psql -t -A >/dev/null 2>&1; then
-    # Fast Tests sets ARC_ROW_STATE_REQUIRE_DB=1, where a skip would be a pass
+    # PG Tests sets ARC_ROW_STATE_REQUIRE_DB=1, where a skip would be a pass
     # that tested nothing.
     [ "${ARC_ROW_STATE_REQUIRE_DB:-0}" = 1 ] && { echo "FAIL: no database reachable via ./sb psql" >&2; exit 1; }
     echo "SKIP: no local database (./sb psql)"; exit 0

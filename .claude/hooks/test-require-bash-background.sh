@@ -47,8 +47,8 @@ payload_timeout() { jq -nc --arg cmd "$1" --argjson t "$2" '{"tool_name":"Bash",
 
 # ── DENY: statbus-specific long patterns, foreground ──
 
-assert_deny "./dev.sh test fast foreground" \
-  "$(payload_fg './dev.sh test fast 2>&1 | tee tmp/out.log')"
+assert_deny "./dev.sh test pg foreground" \
+  "$(payload_fg './dev.sh test pg 2>&1 | tee tmp/out.log')"
 
 assert_deny "./dev.sh test single foreground" \
   "$(payload_fg './dev.sh test 346_migration_rebuilds_derived_tables')"
@@ -119,7 +119,7 @@ assert_deny "watch command foreground" \
   "$(payload_fg 'watch -n 2 docker compose ps')"
 
 assert_deny "nice prefix foreground" \
-  "$(payload_fg 'nice -n 10 ./dev.sh test fast')"
+  "$(payload_fg 'nice -n 10 ./dev.sh test pg')"
 
 # ── DENY: explicit timeout > 30s, foreground ──
 
@@ -131,8 +131,8 @@ assert_deny "timeout 31000ms foreground (just over threshold)" \
 
 # ── PASS: same commands with run_in_background: true ──
 
-assert_no_op "./dev.sh test fast backgrounded" \
-  "$(payload_bg './dev.sh test fast 2>&1 | tee tmp/out.log')"
+assert_no_op "./dev.sh test pg backgrounded" \
+  "$(payload_bg './dev.sh test pg 2>&1 | tee tmp/out.log')"
 
 assert_no_op "./sb install backgrounded" \
   "$(payload_bg './sb install')"
@@ -179,7 +179,7 @@ assert_no_op "Agent tool" \
 # command string documented inside a commit message must NOT block the commit.
 
 assert_no_op "git commit -m with ./dev.sh test in body → no-op (body stripped)" \
-  "$(payload_fg 'git commit -m "fix: example of running ./dev.sh test fast as documentation"')"
+  "$(payload_fg 'git commit -m "fix: example of running ./dev.sh test pg as documentation"')"
 
 # Heredoc form: $(cat <<'EOF'\n...\nEOF\n) — after tr normalization the body
 # is a single line; the "double-quote" sed strip removes the entire -m "...".
@@ -187,8 +187,8 @@ assert_no_op "git commit with heredoc body containing ./sb install → no-op (bo
   "$(payload_fg $'git commit -m "$(cat <<\'EOF\'\nMulti-line commit body with embedded\n./sb install reference\nEOF\n)"')"
 
 # Bare long-running command (not inside a commit) — unchanged existing behaviour.
-assert_deny "bare ./dev.sh test fast (no commit wrapper) → still DENY" \
-  "$(payload_fg './dev.sh test fast')"
+assert_deny "bare ./dev.sh test pg (no commit wrapper) → still DENY" \
+  "$(payload_fg './dev.sh test pg')"
 
 # -F flag: the external file path is stripped, leaving only 'git commit'.
 assert_no_op "git commit -F file → no-op (-F path stripped)" \

@@ -1,11 +1,33 @@
+import { execSync } from "node:child_process";
 import { test, expect, rest } from "./fixtures";
 
 /**
  * mfsh20: an identifier type's value rule is written through simple forms or as a custom
  * expression, and the page's tester shows the database's own decision for each sample
- * (public.external_ident_type_rule_test, the function import analysis uses). Needs a regular
- * identifier type with code e2e_rule_ident and no stored values; the test leaves it without a rule.
+ * (public.external_ident_type_rule_test, the function import analysis uses). It runs on a regular
+ * identifier type with code e2e_rule_ident and no stored values, made here through ./sb psql in the
+ * checkout the app runs from when the instance lacks it, and removed afterwards; the test leaves it
+ * without a rule.
  */
+const psql = (sql: string) =>
+  execSync("cd .. && ./sb psql -At -v ON_ERROR_STOP=1", {
+    input: sql,
+    encoding: "utf8",
+  }).trim();
+let madeType = false;
+test.beforeAll(() => {
+  madeType =
+    psql(
+      "INSERT INTO public.external_ident_type (code, name) VALUES ('e2e_rule_ident', 'E2E rule ident') ON CONFLICT (code) DO NOTHING RETURNING id;"
+    ) !== "";
+});
+test.afterAll(() => {
+  if (madeType)
+    psql(
+      "DELETE FROM public.external_ident_type WHERE code = 'e2e_rule_ident';"
+    );
+});
+
 test("the value rule is written as a simple form, recognised again, and tested by the database", async ({
   signedIn: page,
 }) => {

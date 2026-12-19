@@ -11,12 +11,12 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
-// fastTestStampPath is the on-disk record that the fast suite RAN at a SHA.
+// pgTestStampPath is the on-disk record that the PG suite RAN at a SHA.
 // Built in one place because two code paths now read and write it — the
 // stamp branch in checkPrerelease and the CI escape below — and two
 // hand-built paths that drift apart would fail open, silently.
-func fastTestStampPath(projDir string) string {
-	return filepath.Join(projDir, "tmp", "fast-test-passed-sha")
+func pgTestStampPath(projDir string) string {
+	return filepath.Join(projDir, "tmp", "pg-test-passed-sha")
 }
 
 // driftCoveredByCIGreen decides whether a drift the LOCAL stamp cannot cover
@@ -26,9 +26,9 @@ func fastTestStampPath(projDir string) string {
 //
 // THE ARGUMENT, STATED AS A DECISION RATHER THAN LEFT TO BE RE-DERIVED.
 //
-// The local stamp answers "did the fast suite run at this SHA, on this
+// The local stamp answers "did the PG suite run at this SHA, on this
 // machine". When it is stale, the drift checks correctly say the operator's
-// last local run does not cover what changed since. But a green Fast Tests
+// last local run does not cover what changed since. But a green PG Tests
 // run at HEAD answers a strictly stronger question: CI checked out THIS
 // COMMITTED TREE and ran the suite against it. Whatever drifted between the
 // stamp's SHA and HEAD was therefore already exercised — not by inference,
@@ -42,8 +42,8 @@ func fastTestStampPath(projDir string) string {
 //
 // WHAT THIS DOES NOT DO. It does not lift, weaken, or stand in for any test
 // gate. It applies only where a gate has ALREADY been satisfied — a green
-// Fast Tests run — and only to the question of whether a stale local stamp
-// still forces a re-run. A red or missing Fast Tests run is untouched by this
+// PG Tests run — and only to the question of whether a stale local stamp
+// still forces a re-run. A red or missing PG Tests run is untouched by this
 // path: it refuses here exactly as it refuses everywhere else. Nothing here
 // lets a failing test through.
 //
@@ -95,7 +95,7 @@ func driftCoveredByWorkflowGreen(projDir, workflow, what, drifted string, stampF
 		return false, result
 	}
 
-	fmt.Printf("  ✓ Fast tests cover %s (Fast Tests green in CI at %s)\n", what, headShort)
+	fmt.Printf("  ✓ PG tests cover %s (PG Tests green in CI at %s)\n", what, headShort)
 	for _, f := range strings.Split(drifted, "\n") {
 		if f != "" {
 			fmt.Printf("      %s\n", f)
@@ -122,7 +122,7 @@ func driftCoveredByWorkflowGreen(projDir, workflow, what, drifted string, stampF
 	if checkOnly {
 		fmt.Println("    Local stamp not written (release check)")
 	} else {
-		stampPath := fastTestStampPath(projDir)
+		stampPath := pgTestStampPath(projDir)
 		_ = os.MkdirAll(filepath.Dir(stampPath), 0755)
 		_ = os.WriteFile(stampPath, []byte(headFull+"\n"+latestMig+"\n"), 0644)
 		fmt.Printf("    Local stamp refreshed to %s (source version %s)\n", headShort, latestMig)
@@ -134,7 +134,7 @@ func driftCoveredByWorkflowGreen(projDir, workflow, what, drifted string, stampF
 // before the site's own unchanged refusal, when driftCoveredByCIGreen has
 // just declined (STATBUS-277). Without it, the refusal below reads as if the
 // local stamp were the ONLY acceptable proof, when the gate is actually
-// either/or: a green Fast Tests run at HEAD satisfies it exactly as well as
+// either/or: a green PG Tests run at HEAD satisfies it exactly as well as
 // a fresh local run. This says which half is missing and, when CI was
 // actually consulted, exactly what it saw there — status, and a run URL or
 // API-error detail — so the operator does not have to guess whether waiting
@@ -144,7 +144,7 @@ func printDriftEitherOrRefusal(ciResult release.WorkflowCheckResult) {
 		// CI was never consulted — driftCoveredByCIGreen could not resolve a
 		// HEAD to ask about (see its own doc comment). Say so plainly rather
 		// than implying an answer that was never sought.
-		fmt.Println("    Local stamp is stale, and Fast Tests could not be consulted (no resolvable HEAD).")
+		fmt.Println("    Local stamp is stale, and PG Tests could not be consulted (no resolvable HEAD).")
 		fmt.Println("    Either a green CI run at this commit or the local run below satisfies this check.")
 		return
 	}
@@ -155,18 +155,18 @@ func printDriftEitherOrRefusal(ciResult release.WorkflowCheckResult) {
 	case ciResult.Detail != "":
 		detail += ", detail: " + ciResult.Detail
 	}
-	fmt.Printf("    Local stamp is stale AND Fast Tests is not green at HEAD (status: %s);\n", detail)
+	fmt.Printf("    Local stamp is stale AND PG Tests is not green at HEAD (status: %s);\n", detail)
 	fmt.Println("    either a green CI run at this commit or the local run below satisfies this check.")
 }
 
 // driftCoveredByCIGreen is the entry point for the two file-drift refusals:
 // new-migrations and test-expected drift. Their question is "was this tree's
-// suite exercised", and the Fast Tests runner workflow answers it.
+// suite exercised", and the PG Tests runner workflow answers it.
 func driftCoveredByCIGreen(projDir, what, drifted string, stampFromRide, checkOnly bool) (bool, release.WorkflowCheckResult) {
-	return driftCoveredByWorkflowGreen(projDir, release.WorkflowFastTests, what, drifted, stampFromRide, checkOnly)
+	return driftCoveredByWorkflowGreen(projDir, release.WorkflowPGTests, what, drifted, stampFromRide, checkOnly)
 }
 
-// staleTemplateCoveredByFastTestsGreen is the entry point for the STALE-TEMPLATE
+// staleTemplateCoveredByPGTestsGreen is the entry point for the STALE-TEMPLATE
 // refusal, and it deliberately asks a DIFFERENT workflow.
 //
 // WHY THE WORKFLOW CHOICE IS THE WHOLE POINT HERE. That branch fires because the
@@ -177,7 +177,7 @@ func driftCoveredByCIGreen(projDir, what, drifted string, stampFromRide, checkOn
 // "success".
 //
 // The two workflows can be green at one commit and mean different things.
-// Observed on 2026-08-27 at a3988e163: fast-tests.yaml had really run (89/89,
+// Observed on 2026-08-27 at a3988e163: pg-tests.yaml had really run (89/89,
 // and its log recorded the very stamp content this check wants), while
 // the retired remote pg_regress workflow at that same SHA concluded "success" as a stamp-ride
 // inherited from b319ae4be, with zero tests executed in the run itself.
@@ -194,8 +194,8 @@ func driftCoveredByCIGreen(projDir, what, drifted string, stampFromRide, checkOn
 // ride's green attests that a suite passed SOMEWHERE EARLIER, which is exactly
 // the claim staleness disputes.
 //
-// So this asks fast-tests.yaml, whose green at HEAD is direct execution evidence
+// So this asks pg-tests.yaml, whose green at HEAD is direct execution evidence
 // of the property the branch guards.
-func staleTemplateCoveredByFastTestsGreen(projDir, what, drifted string, stampFromRide, checkOnly bool) (bool, release.WorkflowCheckResult) {
-	return driftCoveredByWorkflowGreen(projDir, release.WorkflowFastTests, what, drifted, stampFromRide, checkOnly)
+func staleTemplateCoveredByPGTestsGreen(projDir, what, drifted string, stampFromRide, checkOnly bool) (bool, release.WorkflowCheckResult) {
+	return driftCoveredByWorkflowGreen(projDir, release.WorkflowPGTests, what, drifted, stampFromRide, checkOnly)
 }

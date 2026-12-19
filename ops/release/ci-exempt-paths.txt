@@ -1,6 +1,6 @@
 # STATBUS-219: paths whose changes CANNOT affect any test outcome, build
 # artifact, or runtime behaviour. When a prerelease VERDICT gate (go-test,
-# app-build-lint, fast-tests) is not green at the tip, the preflight
+# app-build-lint, pg-tests) is not green at the tip, the preflight
 # (cli/cmd/release.go) may accept a green run at the nearest first-parent
 # ancestor whose DIRECT diff to the tip changes only paths listed here — the
 # ride is printed loudly, naming the ride target and the run it verified,

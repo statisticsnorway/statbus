@@ -1,4 +1,13 @@
 #!/bin/bash
+#
+# skvfnn (2026-12-19): V's db.migration row now commits in V's own transaction
+# (cli/internal/migrate runMigrationFile), so at this stall V is committed AND recorded:
+# the committed-but-unrecorded state described below no longer exists, and the stall
+# check asserts the new state. B carries a second migration (V_VERSION_2) that is still
+# pending at the kill, so recovery finds the box behind the target and restores the
+# snapshot: the row still ends rolled_back, now because V_VERSION_2 is pending, not because
+# a re-applied V conflicts. Observed: arc run 50437041416. The text below describes the
+# window as it was before skvfnn.
 # Arc: postswap-after-commit-kill  (STATBUS-071 §9(5) / doc-017 §3 — 5d CAT-C)
 #
 # The "after-commit-before-recorded" cell of the migrate commit↔record boundary,
@@ -141,18 +150,18 @@ echo "  baseline NRestarts (post-claim): $NRESTARTS_BASELINE"
 
 # ── CUSTOM readiness: detect the committed-but-unrecorded stall STATE directly ──
 echo ""
-echo "── waiting for the after-commit stall (fixture table committed AND db.migration unbumped = V unrecorded) ──"
+echo "── waiting for the after-commit stall (fixture table and V's db.migration row committed together) ──"
 elapsed=0; STALL_OK=0
 while [ "$elapsed" -lt "$STALL_WAIT_S" ]; do
     TBL=$(table_exists); MX=$(migration_max); ST=$(row_state)
-    if [ "$TBL" = "t" ] && [ "$MX" = "$BASELINE_MAX_VERSION" ] && [ "$ST" = "in_progress" ]; then
-        echo "  ✓ after-commit stall engaged at t+${elapsed}s: $FIXTURE_TABLE committed, db.migration still=$MX (V unrecorded), row in_progress"
+    if [ "$TBL" = "t" ] && [ "$MX" = "$V_VERSION" ] && [ "$ST" = "in_progress" ]; then
+        echo "  ✓ after-commit stall engaged at t+${elapsed}s: $FIXTURE_TABLE committed with its db.migration row (max=$MX), row in_progress"
         STALL_OK=1; break
     fi
-    [ $((elapsed % 20)) -eq 0 ] && echo "    [t+${elapsed}s] table=$TBL db.migration=$MX (baseline=$BASELINE_MAX_VERSION) row=$ST"
+    [ $((elapsed % 20)) -eq 0 ] && echo "    [t+${elapsed}s] table=$TBL db.migration=$MX (V=$V_VERSION) row=$ST"
     sleep 5; elapsed=$((elapsed + 5))
 done
-[ "$STALL_OK" = "1" ] || { echo "✗ after-commit stall never engaged within ${STALL_WAIT_S}s (table=$TBL db.migration=$MX baseline=$BASELINE_MAX_VERSION row=$ST) — V did not commit-then-park (dropin/restart/inject-site failed)" >&2; exit 1; }
+[ "$STALL_OK" = "1" ] || { echo "✗ after-commit stall never engaged within ${STALL_WAIT_S}s (table=$TBL db.migration=$MX V=$V_VERSION row=$ST) — V did not commit with its db.migration row and park (dropin/restart/inject-site failed, or the row did not commit with V)" >&2; exit 1; }
 
 # ── SIGKILL the daemon during the stall → V left COMMITTED-but-UNRECORDED ──
 echo ""

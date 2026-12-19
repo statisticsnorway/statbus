@@ -207,6 +207,65 @@ SELECT state, count(*) AS tasks FROM worker.tasks WHERE command = 'test_turns_sl
  completed |     4
 (1 row)
 
+\echo "424.5 a migration's own session holds the worker off without migrate_up, as when the ./sb that started it was killed"
+"424.5 a migration's own session holds the worker off without migrate_up, as when the ./sb that started it was killed"
+-- "migrate" plays the migration's psql session (cli/internal/migrate runPsqlFile); its ./sb is gone,
+-- so nobody holds migrate_up.
+SELECT * FROM dblink('migrate', $$SELECT pg_advisory_lock(hashtext('migrate_sql'))$$) AS t(locked text);
+ locked 
+--------
+ 
+(1 row)
+
+INSERT INTO worker.tasks (command, payload) VALUES ('test_turns_sleep', '{"command": "test_turns_sleep", "seconds": 0}');
+SELECT * FROM dblink('worker', $$CALL worker.process_tasks(p_queue => 'test_turns', p_batch_size => 10)$$) AS t(result text);
+ result 
+--------
+ CALL
+(1 row)
+
+SELECT * FROM dblink('worker', $$SELECT current_setting('worker.yielded_to_migrate')$$) AS t(worker_yielded_to_migrate text);
+ worker_yielded_to_migrate 
+---------------------------
+ true
+(1 row)
+
+SELECT state, count(*) AS tasks FROM worker.tasks WHERE command = 'test_turns_sleep' GROUP BY state ORDER BY state;
+   state   | tasks 
+-----------+-------
+ pending   |     1
+ completed |     4
+(2 rows)
+
+-- The yielding worker holds neither lock, so migrate up can take migrate_up while the session runs.
+SELECT count(*) AS locks_held_by_worker
+  FROM pg_locks AS l JOIN pg_stat_activity AS a USING (pid)
+ WHERE l.locktype = 'advisory' AND l.objid IN (hashtext('migrate_up')::oid, hashtext('migrate_sql')::oid)
+   AND a.pid = (SELECT pid FROM dblink('worker', 'SELECT pg_backend_pid()') AS t(pid int));
+ locks_held_by_worker 
+----------------------
+                    0
+(1 row)
+
+-- The migration's session ends.
+SELECT * FROM dblink('migrate', $$SELECT pg_advisory_unlock(hashtext('migrate_sql'))$$) AS t(unlocked boolean);
+ unlocked 
+----------
+ t
+(1 row)
+
+SELECT * FROM dblink('worker', $$CALL worker.process_tasks(p_queue => 'test_turns', p_batch_size => 10)$$) AS t(result text);
+ result 
+--------
+ CALL
+(1 row)
+
+SELECT state, count(*) AS tasks FROM worker.tasks WHERE command = 'test_turns_sleep' GROUP BY state ORDER BY state;
+   state   | tasks 
+-----------+-------
+ completed |     5
+(1 row)
+
 SELECT dblink_disconnect('worker');
  dblink_disconnect 
 -------------------

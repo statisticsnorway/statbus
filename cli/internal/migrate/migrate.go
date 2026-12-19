@@ -628,7 +628,20 @@ func PsqlWriteArgs(psqlPath string, args, env []string, appName string) ([]strin
 	return injectReadOnlyExempt(psqlPath, args, env)
 }
 
+// migrateSQLLockStatement opens every migration file's psql session. hashtext('migrate_sql') marks a
+// session running migration SQL; it is held until that session ends.
+const migrateSQLLockStatement = "SELECT pg_advisory_lock(hashtext('migrate_sql')) AS migrate_sql_locked \\gset\n"
+
+// runPsqlFile runs a file that is not a migration (post_restore.sql): no ledger statement.
 func runPsqlFile(projDir string, filePath string) (string, error) {
+	return runMigrationFile(projDir, filePath, "")
+}
+
+// runMigrationFile runs a migration file in its own psql session. A non-empty ledgerSQL (the
+// db.migration INSERT on up, DELETE on down) is placed in the transaction that commits the file's
+// work (migrationScriptWithLedger), so a kill at any point leaves the change and its ledger row
+// both committed or neither.
+func runMigrationFile(projDir string, filePath string, ledgerSQL string) (string, error) {
 	// Harness-only stall site: simulates a migration that runs longer
 	// than the upgrader's WatchdogSec budget. When activated via
 	// STATBUS_INJECT_AT=migration-slower-than-systemd-unit-timeout,
@@ -674,11 +687,23 @@ func runPsqlFile(projDir string, filePath string) (string, error) {
 		return "", err
 	}
 
-	file, err := os.Open(filePath)
+	content, err := os.ReadFile(filePath)
 	if err != nil {
 		return "", fmt.Errorf("open migration file: %w", err)
 	}
-	defer func() { _ = file.Close() }()
+	script := string(content)
+	if ledgerSQL != "" {
+		withLedger, atomic, planErr := migrationScriptWithLedger(script, ledgerSQL)
+		if planErr != nil {
+			return "", fmt.Errorf("migration %s: its db.migration row cannot commit with it: %w", filepath.Base(filePath), planErr)
+		}
+		if !atomic {
+			if v, parseErr := parseMigrationFile(filePath); parseErr == nil && v.Version > lastLedgerSeparateVersion {
+				return "", fmt.Errorf("migration %s commits SQL outside the transaction that records it: hold all its SQL in one BEGIN ... END (or none, and migrate wraps it), so the change and its db.migration row commit together", filepath.Base(filePath))
+			}
+		}
+		script = withLedger
+	}
 
 	args := append(prefix, "-v", "ON_ERROR_STOP=on", "-v", "VERBOSITY=verbose")
 
@@ -721,9 +746,14 @@ func runPsqlFile(projDir string, filePath string) (string, error) {
 	// ON_ERROR_STOP does not trip), and its END commits the single outer tx.
 	// Env unset → MidTxPauseSQL returns "" → stdin is the unmodified file
 	// (production no-op, byte-identical). See inject.MidTxPauseSQL.
-	var stdin io.Reader = file
+	// The session holds hashtext('migrate_sql') exclusively until it ends, so a worker task waits
+	// for this migration's SQL even when the ./sb that started it is killed: the Go connection's
+	// migrate_up lock goes with ./sb, but this backend runs on until its statements end
+	// (worker.process_tasks takes both locks shared; cli/src/worker.cr wait_for_migrate_turn).
+	// A session lock, not a transaction lock, so it spans every transaction in the file.
+	stdin := io.MultiReader(strings.NewReader(migrateSQLLockStatement+migrationStartedStatement), strings.NewReader(script))
 	if pause := inject.MidTxPauseSQL("killed-by-system-during-migration-tx-before-commit"); pause != "" {
-		stdin = io.MultiReader(strings.NewReader("BEGIN;\n"+pause+"\n"), file)
+		stdin = io.MultiReader(strings.NewReader(migrateSQLLockStatement+migrationStartedStatement+"BEGIN;\n"+pause+"\n"), strings.NewReader(script))
 	}
 	cmd.Stdin = stdin
 
@@ -1228,8 +1258,15 @@ func runUp(projDir string, migrateTo int64, all bool, verbose bool) (int, error)
 			fmt.Printf("Migration %d (%s)\n", m.Version, m.Description)
 		}
 
+		// The db.migration row commits in the migration's own transaction (runMigrationFile). The
+		// content_hash is of the bytes that run; the INSERT probes the column inside that
+		// transaction, so pre-column migrations are recorded without it.
+		hash, hashErr := sha256File(m.Path)
+		if hashErr != nil {
+			return 0, fmt.Errorf("hash migration %d (%s): %w", m.Version, filepath.Base(m.Path), hashErr)
+		}
 		start := time.Now()
-		out, err := runPsqlFile(projDir, m.Path)
+		out, err := runMigrationFile(projDir, m.Path, ledgerInsertSQL(m.Version, filepath.Base(m.Path), m.Description, hash))
 		durationMs := time.Since(start).Milliseconds()
 		elapsed := time.Since(start).Round(time.Millisecond)
 
@@ -1242,13 +1279,11 @@ func runUp(projDir string, migrateTo int64, all bool, verbose bool) (int, error)
 			return 0, fmt.Errorf("migration %d (%s) failed: %w\n%s", m.Version, filepath.Base(m.Path), err, out)
 		}
 
-		// Canonical Layer 2 injection site. The migration's outer
-		// transaction has just committed (runPsqlFile above returned
-		// nil) but the db.migration INSERT below has not yet run —
-		// the ~ms window where SIGKILL leaves a committed-but-unrecorded
-		// migration. Forward-recovery on this state fails deterministically
-		// ("relation already exists" on re-run); only rsync-restore
-		// can complete recovery coherently.
+		// Canonical Layer 2 injection site, just after the migration's transaction committed.
+		// Until skvfnn the db.migration row was written after this point by a second psql run, so
+		// a kill here left a committed but unrecorded migration that the next run applied again
+		// ("relation already exists"). The row now commits with the migration, so a kill here
+		// leaves both; the class names keep their historical wording for the harness.
 		//
 		// Modeled as two stall classes — the harness picks the target
 		// PID (subprocess for Layer 0 in-process recovery, parent for
@@ -1278,41 +1313,6 @@ func runUp(projDir string, migrateTo int64, all bool, verbose bool) (int, error)
 					return 0, fmt.Errorf("re-stamp backfilled content hashes: %w", err)
 				}
 			}
-		}
-
-		// Record success. Two INSERT shapes:
-		//  - Pre-content_hash-column: legacy fields only. Used while
-		//    applying migrations 1..N-1 of the column-add migration on
-		//    a fresh DB. The column-add migration (20260426220000)
-		//    backfills these rows in the same transaction.
-		//  - Post-content_hash-column: include the hash. NOT NULL
-		//    constraint requires it. Hash is computed from the file
-		//    bytes that just ran.
-		var insertErr error
-		if hasContentHash {
-			hash, hashErr := sha256File(m.Path)
-			if hashErr != nil {
-				return 0, fmt.Errorf("hash migration %d (%s): %w", m.Version, filepath.Base(m.Path), hashErr)
-			}
-			recordSQL := `INSERT INTO db.migration (version, filename, description, duration_ms, content_hash) VALUES (:version, :'filename', :'description', :duration_ms, :'content_hash')`
-			_, insertErr = runPsql(projDir, recordSQL,
-				"-v", fmt.Sprintf("version=%d", m.Version),
-				"-v", "filename="+filepath.Base(m.Path),
-				"-v", "description="+m.Description,
-				"-v", fmt.Sprintf("duration_ms=%d", durationMs),
-				"-v", "content_hash="+hash,
-			)
-		} else {
-			recordSQL := `INSERT INTO db.migration (version, filename, description, duration_ms) VALUES (:version, :'filename', :'description', :duration_ms)`
-			_, insertErr = runPsql(projDir, recordSQL,
-				"-v", fmt.Sprintf("version=%d", m.Version),
-				"-v", "filename="+filepath.Base(m.Path),
-				"-v", "description="+m.Description,
-				"-v", fmt.Sprintf("duration_ms=%d", durationMs),
-			)
-		}
-		if insertErr != nil {
-			return 0, fmt.Errorf("record migration %d: %w", m.Version, insertErr)
 		}
 
 		// Harness-only kill site (C7): simulates the OS / orchestrator
@@ -1544,8 +1544,10 @@ func Down(projDir string, migrateTo int64, all bool, verbose bool) error {
 			fmt.Printf("Rolling back migration %s ...\n", filepath.Base(downPath))
 		}
 
+		// The ledger DELETE commits in the down file's own transaction (runMigrationFile), so a
+		// kill leaves the rollback and the row's removal both committed or neither.
 		start := time.Now()
-		out, err := runPsqlFile(projDir, downPath)
+		out, err := runMigrationFile(projDir, downPath, ledgerDeleteSQL(version))
 		durationMs := time.Since(start).Milliseconds()
 
 		if err != nil {
@@ -1554,20 +1556,6 @@ func Down(projDir string, migrateTo int64, all bool, verbose bool) error {
 				fmt.Println(out)
 			}
 			return fmt.Errorf("rollback %d (%s) failed: %w\n%s", version, filepath.Base(downPath), err, out)
-		}
-
-		// Remove migration record. STATBUS-187 #8/#9 (architect ruling,
-		// ticket comment #9): HARD-FAIL. Same ledger-ground-truth reasoning
-		// as the empty-file branch above — a silently-failed DELETE here
-		// leaves db.migration showing this version as still applied even
-		// though runPsqlFile above just rolled it back: schema reverted
-		// but the migration ledger still records it as applied, so the
-		// ledger now lies to migrate up and to observed-state. Return
-		// immediately; continuing would compound the divergence across
-		// further versions.
-		deleteSQL := fmt.Sprintf("DELETE FROM db.migration WHERE version = %d", version)
-		if _, err := runPsqlFn(projDir, deleteSQL); err != nil {
-			return fmt.Errorf("rollback %d (%s): schema reverted but the ledger DELETE failed: %w — the migration ledger still records it as applied; the ledger now lies to migrate up and to observed-state", version, filepath.Base(downPath), err)
 		}
 
 		if verbose {
@@ -2324,65 +2312,19 @@ func Redo(projDir string, version int64, target string, confirm bool, targetExpl
 		fmt.Printf("./sb migrate redo: target=%s db=%s version=%d\n", target, dbName, version)
 		fmt.Printf("Running down: %s\n", filepath.Base(downPath))
 	}
-	if out, err := runPsqlFile(projDir, downPath); err != nil {
+	if out, err := runMigrationFile(projDir, downPath, ledgerDeleteSQL(version)); err != nil {
 		return fmt.Errorf("redo %d: down failed: %w\n%s", version, err, out)
-	}
-
-	if _, err := runPsql(projDir, fmt.Sprintf("DELETE FROM db.migration WHERE version = %d", version)); err != nil {
-		return fmt.Errorf("redo %d: delete tracking row: %w", version, err)
 	}
 
 	if verbose {
 		fmt.Printf("Running up:   %s\n", filepath.Base(upPath))
 	}
-	start := time.Now()
-	if out, err := runPsqlFile(projDir, upPath); err != nil {
-		return fmt.Errorf("redo %d: up failed: %w\n%s", version, err, out)
-	}
-	durationMs := time.Since(start).Milliseconds()
-
-	// Re-INSERT tracking row WITH the freshly-computed content_hash.
-	// NOT NULL constraint requires it. The Redo command always runs
-	// against a target where the column exists (Redo is gated on the
-	// content_hash migration having already applied — by the time
-	// Redo can be invoked at all, the column must already exist
-	// because Redo's `--target seed` requires POSTGRES_SEED_DB which
-	// arrives with commit 3, and `--target dev --confirm` against a
-	// pre-content_hash-column DB would no-op the content_hash column
-	// existence check, but the INSERT shape still works because we
-	// branch on column existence below).
 	hash, hashErr := sha256File(upPath)
 	if hashErr != nil {
 		return fmt.Errorf("redo %d: hash up file: %w", version, hashErr)
 	}
-
-	hasContentHash, err := contentHashColumnExists(projDir)
-	if err != nil {
-		return fmt.Errorf("redo %d: probe content_hash column: %w", version, err)
-	}
-	if hasContentHash {
-		recordSQL := `INSERT INTO db.migration (version, filename, description, duration_ms, content_hash) VALUES (:version, :'filename', :'description', :duration_ms, :'content_hash')`
-		if _, err := runPsql(projDir, recordSQL,
-			"-v", fmt.Sprintf("version=%d", version),
-			"-v", "filename="+filepath.Base(upPath),
-			"-v", "description="+mf.Description,
-			"-v", fmt.Sprintf("duration_ms=%d", durationMs),
-			"-v", "content_hash="+hash,
-		); err != nil {
-			return fmt.Errorf("redo %d: re-record tracking row: %w", version, err)
-		}
-	} else {
-		// Pre-content_hash-column DB. Redo can still run for legacy
-		// recovery use-cases; INSERT without the column.
-		recordSQL := `INSERT INTO db.migration (version, filename, description, duration_ms) VALUES (:version, :'filename', :'description', :duration_ms)`
-		if _, err := runPsql(projDir, recordSQL,
-			"-v", fmt.Sprintf("version=%d", version),
-			"-v", "filename="+filepath.Base(upPath),
-			"-v", "description="+mf.Description,
-			"-v", fmt.Sprintf("duration_ms=%d", durationMs),
-		); err != nil {
-			return fmt.Errorf("redo %d: re-record tracking row: %w", version, err)
-		}
+	if out, err := runMigrationFile(projDir, upPath, ledgerInsertSQL(version, filepath.Base(upPath), mf.Description, hash)); err != nil {
+		return fmt.Errorf("redo %d: up failed: %w\n%s", version, err, out)
 	}
 
 	fmt.Printf("Migration %d redone against %s\n", version, dbName)

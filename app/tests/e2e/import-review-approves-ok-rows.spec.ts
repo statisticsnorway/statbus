@@ -47,18 +47,18 @@ test("review approves OK rows only and holds back the warning row", async ({
     has: page.getByRole("cell", { name: String(job.id), exact: true }),
   });
   // A press before the page has hydrated opens nothing; it is repeated until the menu shows.
+  // The list refreshes as jobs change, which can close an open menu; the menu is opened and read in
+  // one attempt (run 50439105668 saw it open, then gone before its text was read).
   await expect(async () => {
     await listRow.getByRole("button", { name: "Open menu" }).click();
-    await expect(page.locator('[data-approve-rows="ok"]')).toBeVisible({
-      timeout: 2000,
-    });
+    await expect(page.locator('[data-approve-rows="ok"]')).toHaveText(
+      "Approve OK rows (1)",
+      { timeout: 2000 }
+    );
+    await expect(
+      page.locator('[data-approve-rows="ok_and_warning"]')
+    ).toHaveText("Approve OK and warning rows (2)", { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
-  await expect(page.locator('[data-approve-rows="ok"]')).toHaveText(
-    "Approve OK rows (1)"
-  );
-  await expect(page.locator('[data-approve-rows="ok_and_warning"]')).toHaveText(
-    "Approve OK and warning rows (2)"
-  );
   await page.keyboard.press("Escape");
 
   // The data page offers the same, beside Reject; approve the OK rows there.

@@ -25,7 +25,7 @@ printf '#!/bin/sh\nexit 0\n' > "$TMP/bin/sleep"
 chmod +x "$TMP/bin/docker" "$TMP/bin/sleep"
 
 steps=0
-for wf in images release fast-tests upgrade-arc-harness; do
+for wf in images release pg-tests upgrade-arc-harness; do
     file="$ROOT/.github/workflows/$wf.yaml"
     count=$(yq '[.jobs[].steps[] | select(.run != null and (.run | test("docker login")))] | length' "$file")
     for i in $(seq 0 $((count - 1))); do

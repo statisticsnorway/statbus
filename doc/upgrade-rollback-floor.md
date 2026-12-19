@@ -580,7 +580,7 @@ golangci-lint run ./...
 ./dev.sh test-livedb
 ```
 
-Then run the relevant pg_regress tests and `./dev.sh migrate-and-test fast 2>&1 | tee tmp/s3-fast.log`. Preserve all logs under `tmp/`. Regenerate types, data-model docs, `doc/db`, and Mermaid output after the migration is restored. Confirm the full-from-scratch replay and migration down/up cycle agree.
+Then run the relevant pg_regress tests and `./dev.sh migrate-and-test pg 2>&1 | tee tmp/s3-fast.log`. Preserve all logs under `tmp/`. Regenerate types, data-model docs, `doc/db`, and Mermaid output after the migration is restored. Confirm the full-from-scratch replay and migration down/up cycle agree.
 
 ## Phase 7: two mandatory VM arcs
 

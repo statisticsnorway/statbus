@@ -14,6 +14,7 @@ import { ExampleDownloads } from "@/app/getting-started/example-downloads";
 import { regionsExcelBlob } from "@/app/regions/regions-excel";
 import { parseCsvRecords } from "@/app/getting-started/upload-csv-check";
 import Link from "next/link";
+import type { Database } from "@/lib/database.types";
 import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -37,6 +38,59 @@ async function fetchStoredRegions(): Promise<StoredRegion[]> {
     throw new Error(`Reading the regions failed (${response.status})`);
   return (await response.json()) as StoredRegion[];
 }
+
+/** A region the file marks missing that units use now (public.region_unit_count). */
+interface RegionInUse {
+  path: string;
+  name: string;
+  units: number;
+}
+
+/**
+ * The regions among `paths` in the current region list that units use: marking one missing is
+ * refused until they are moved to no region (admin.region_missing_is_unused).
+ */
+async function fetchRegionsInUse(paths: string[]): Promise<RegionInUse[]> {
+  if (paths.length === 0) return [];
+  const client = await getBrowserRestClient();
+  const { data: settings, error: settingsError } = await client
+    .from("settings")
+    .select("region_version_id")
+    .maybeSingle();
+  if (settingsError) throw settingsError;
+  let query = client
+    .from("region")
+    // region_unit_count is a computed field (public.region_unit_count): the generated types list
+    // it under Functions, not in the region row, so the select names it and overrideTypes types
+    // it from that generated function.
+    .select("path, name, region_unit_count" as "path, name")
+    .in("path", paths);
+  if (settings?.region_version_id)
+    query = query.eq("version_id", settings.region_version_id);
+  const { data, error } = await query.overrideTypes<
+    {
+      region_unit_count: Database["public"]["Functions"]["region_unit_count"]["Returns"];
+    }[]
+  >();
+  if (error) throw error;
+  return data
+    .filter((r) => r.region_unit_count > 0)
+    .map((r) => ({ path: r.path, name: r.name, units: r.region_unit_count }));
+}
+
+/** Moves the units on each region to no region (public.region_release_units). */
+async function releaseRegions(regions: RegionInUse[]): Promise<void> {
+  const client = await getBrowserRestClient();
+  for (const region of regions) {
+    const { error } = await client.rpc("region_release_units", {
+      path: region.path,
+    });
+    if (error) throw new Error(error.message);
+  }
+}
+
+const units = (n: number) =>
+  `${n.toLocaleString()} ${n === 1 ? "unit" : "units"}`;
 
 /** One group of the check's summary: its count, and its first rows by name. */
 function ChangeList({
@@ -86,6 +140,18 @@ const checkRegionFile: UploadPreview = async (csv) => {
     preview.coordinatesMoved.length +
     preview.kindChanged.length;
   const canUpload = preview.errors.length === 0 && changes > 0;
+  // 8rjgej: a region the file marks missing while units use it. The database refuses it until the
+  // units are moved to no region (public.region_release_units); Upload does that first, on the
+  // person's word, as its label says.
+  const inUse = canUpload
+    ? await fetchRegionsInUse(
+        preview.kindChanged
+          .filter((r) => r.kind === "missing")
+          .filter((r) => !preview.added.some((a) => a.path === r.path))
+          .map((r) => r.path)
+      )
+    : [];
+  const unitsInUse = inUse.reduce((sum, r) => sum + r.units, 0);
   const summary = (
     <div className="space-y-2" data-region-upload-check="">
       <ul className="space-y-1">
@@ -137,6 +203,26 @@ const checkRegionFile: UploadPreview = async (csv) => {
           </li>
         )}
       </ul>
+      {inUse.length > 0 && (
+        <div
+          className="rounded border border-amber-300 bg-amber-50 p-2 text-amber-900"
+          data-region-upload-in-use=""
+        >
+          <ul className="space-y-1">
+            {inUse.map((r) => (
+              <li key={r.path} data-region-in-use={r.path}>
+                {units(r.units)} use {r.path} {r.name}; marking it missing moves
+                them to no region.
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1">
+            Upload first moves {unitsInUse === 1 ? "it" : "them"}: each keeps
+            its country, and its history records the move. Then the file is
+            stored.
+          </p>
+        </div>
+      )}
       {preview.errors.length > 0 && (
         <div
           className="rounded border border-red-200 bg-red-50 p-2 text-red-800"
@@ -168,7 +254,17 @@ const checkRegionFile: UploadPreview = async (csv) => {
       )}
     </div>
   );
-  return { summary, canUpload };
+  return {
+    summary,
+    canUpload,
+    first:
+      inUse.length > 0
+        ? {
+            label: `Move ${units(unitsInUse)} to no region and upload`,
+            run: () => releaseRegions(inUse),
+          }
+        : undefined,
+  };
 };
 
 const RegionsCountDisplay = () => {

@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-name: Fast Tests
+name: PG Tests
 
 # run-name — MACHINE-READ (STATBUS-285). NOT cosmetic, unlike the label on
 # the LXD fault fleet (lxd-fleet.yaml).
@@ -30,9 +30,9 @@ name: Fast Tests
 # a marker carried only by a step output would make every red run unattributable
 # and therefore Missing, re-opening STATBUS-256's do-not-just-re-run defect.
 run-name: >-
-  Fast Tests @ exercised-sha=${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+  PG Tests @ exercised-sha=${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
-# Fast Tests — pg_regress fast suite, gated to run AFTER the Images build.
+# PG Tests — pg_regress PG suite, gated to run AFTER the Images build.
 #
 # Trigger model:
 #   - workflow_run on "Images" completion (fires for master pushes once Images
@@ -51,16 +51,16 @@ run-name: >-
 # the pull hit, removing the rebuild.
 #
 # Self-contained on the GHA runner: checkout → build sb → docker compose up →
-# migrate-and-test fast. No external servers / SSH.
+# migrate-and-test pg. No external servers / SSH.
 #
 # Release gate wiring (see doc/release-workflow-gates.md): the stable-release
 # pre-flight (`./sb release stable`) gates on this workflow being green at the
-# RC's commit, via release.WorkflowFastTests in cli/internal/release/
-# workflow_check.go. SKIP_FAST_TESTS=1 is the surgical operator bypass. A run
+# RC's commit, via release.WorkflowPGTests in cli/internal/release/
+# workflow_check.go. SKIP_PG_TESTS=1 is the surgical operator bypass. A run
 # still exists per master commit — workflow_run fires once Images completes for
 # that commit (the RC tags a master commit).
 #
-# Locally, ./dev.sh continous-integration-test runs the same fast SQL suite.
+# Locally, ./dev.sh continous-integration-test runs the same PG SQL suite.
 
 on:
   # If the master run was classified before the RC tag existed, its master
@@ -76,20 +76,20 @@ on:
     # <fixture-branch>` dispatches Images on throwaway test/upgrade-arc-*
     # branches (upgrade-target.sh). Without this filter every such Images
     # completion — success or the harness's deliberately-failing migrations —
-    # also started a Fast Tests run here, classified candidate=false (no RC
-    # tag on a fixture branch) and so landed in the SAME 'fast-tests-master'
+    # also started a PG Tests run here, classified candidate=false (no RC
+    # tag on a fixture branch) and so landed in the SAME 'pg-tests-master'
     # concurrency group as master's own runs (cancel-in-progress: true).
     # 4 master runs were cancelled by fixture runs this way since 2026-09-27
     # (918e682a9, 4daee93fa, 34ca4a5b2, f22016803 run 36575920976); none of
-    # those SHAs has a green Fast Tests run. The fixture runs also fail by
+    # those SHAs has a green PG Tests run. The fixture runs also fail by
     # design, adding red noise unrelated to master's health.
     #
     # `branches` on workflow_run filters on the TRIGGERING RUN's head_branch
     # (github.event.workflow_run.head_branch), per GitHub's
     # on.workflow_run.<branches|branches-ignore> docs. Images' own `push`
     # trigger is already `branches: [master]`, so ordinary master-push Images
-    # runs keep triggering Fast Tests unchanged. RC tags don't go through
-    # this path (Fast Tests' `push: tags: ['v*-rc.*']` fires directly —
+    # runs keep triggering PG Tests unchanged. RC tags don't go through
+    # this path (PG Tests' `push: tags: ['v*-rc.*']` fires directly —
     # STATBUS-415). PRs use the separate `pull_request` trigger, untouched.
     # A manual `workflow_dispatch` of Images against master is unaffected; a
     # dispatch against any other branch is correctly excluded — the fixture
@@ -109,12 +109,12 @@ on:
 #
 # STATBUS-433: the non-candidate, non-PR fallback group is keyed on the
 # branch actually exercised (workflow_run.head_branch, or github.ref_name for
-# push/workflow_dispatch), not a fixed 'fast-tests-master' literal. Otherwise
-# a `gh workflow run fast-tests.yaml --ref <any-branch>` dispatch, or any
+# push/workflow_dispatch), not a fixed 'pg-tests-master' literal. Otherwise
+# a `gh workflow run pg-tests.yaml --ref <any-branch>` dispatch, or any
 # other non-master run that reaches this fallback, would share master's group
 # and could cancel its in-flight verdict — the same defect the trigger filter
 # above closes, reached through a different door. Master runs still all key
-# to 'fast-tests-master' and supersede each other (STATBUS-364 preserved).
+# to 'pg-tests-master' and supersede each other (STATBUS-364 preserved).
 
 permissions:
   contents: read
@@ -157,18 +157,18 @@ jobs:
           fi
           echo "stale=$stale" >> "$GITHUB_OUTPUT"
 
-  # 10wcf9: Fast Tests runs every test except 4xx/5xx (dev.sh `fast`). The import
+  # 10wcf9: PG Tests runs every test except 4xx/5xx (dev.sh `fast`). The import
   # speed tests 400_import_benchmark and 401_import_jobs_for_brreg_selection no
   # longer run here per push: their absolute rows/s floors sit inside the spread
   # between shared runners. They gate each release candidate instead, in
   # .github/workflows/rc-speed-tests.yaml (RC Speed Tests), required by `./sb release stable`.
 
-  fast-tests:
+  pg-tests:
     needs: classify
     concurrency:
-      group: ${{ needs.classify.outputs.candidate == 'true' && format('fast-tests-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || needs.classify.outputs.stale == 'true' && format('fast-tests-stale-{0}', github.event.workflow_run.head_sha) || (github.event_name == 'pull_request' && format('fast-tests-{0}', github.ref) || format('fast-tests-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
+      group: ${{ needs.classify.outputs.candidate == 'true' && format('pg-tests-rc-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha) || needs.classify.outputs.stale == 'true' && format('pg-tests-stale-{0}', github.event.workflow_run.head_sha) || (github.event_name == 'pull_request' && format('pg-tests-{0}', github.ref) || format('pg-tests-{0}', github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name)) }}
       cancel-in-progress: true
-    name: pg_regress fast suite
+    name: pg_regress PG suite
     runs-on: ubuntu-24.04
     # Published images (push, workflow_run) start services in seconds and fit
     # 30 minutes. Build-local events (workflow_dispatch, pull_request) spend
@@ -291,7 +291,7 @@ jobs:
           exit 1
 
       - name: Verify regression diagnostic collection
-        run: bash test/fast-ci-regression-diagnostics-test.sh .github/workflows/fast-tests.yaml tmp/fast-ci-diagnostics-selftest
+        run: bash test/pg-ci-regression-diagnostics-test.sh .github/workflows/pg-tests.yaml tmp/fast-ci-diagnostics-selftest
 
       - name: Enable nested slow-query plans
         # STATBUS-596: diagnostic instrumentation adds overhead. These timings
@@ -342,7 +342,7 @@ jobs:
             exit 1
           fi
 
-      - name: Run fast test suite
+      - name: Run PG test suite
         id: sql_tests
         # workflow_run / RC-tag push: request the published seed image
         # (statbus-seed:<commit_short>), exercising the seed-consume path.
@@ -350,14 +350,14 @@ jobs:
         # PR / dispatch: no published seed for this commit, so FULL_REPLAY from
         # on-disk migrations (STATBUS_DB_SEED_NO_FETCH=1, ~3 min).
         #
-        # migrate-and-test fast: bootstraps statbus_seed, creates
+        # migrate-and-test pg: bootstraps statbus_seed, creates
         # statbus_test_template (fast clone), runs pg_regress on all tests except
         # 4xx/5xx (large imports). Exits non-zero on any failure — no `|| true`.
         env:
           STATBUS_DB_SEED_NO_FETCH: ${{ (github.event_name == 'workflow_run' || github.event_name == 'push') && '0' || '1' }}
         run: |
           set -euxo pipefail
-          ./dev.sh migrate-and-test fast
+          ./dev.sh migrate-and-test pg
 
       - name: Daemon floor oracle
         # STATBUS-182: the empirical daemon-floor oracle's STANDING HOME. Provisions a
@@ -409,17 +409,17 @@ jobs:
         if: always() && (steps.sql_tests.outcome == 'success' || steps.sql_tests.outcome == 'failure')
         run: |
           set -euo pipefail
-          mkdir -p tmp/fast-ci-regression
+          mkdir -p tmp/pg-ci-regression
           # Bound-parameter suppression does not hide SQL literals. Redact known
           # CI configuration secrets and JWTs in memory before retaining logs.
           log_status=0
-          : > tmp/fast-ci-regression/postgres.log.stderr
-          python3 - <<'PY' 2> tmp/fast-ci-regression/postgres.collector.stderr || log_status=$?
+          : > tmp/pg-ci-regression/postgres.log.stderr
+          python3 - <<'PY' 2> tmp/pg-ci-regression/postgres.collector.stderr || log_status=$?
           from pathlib import Path
           import re
           import subprocess
           import sys
-          target = Path('tmp/fast-ci-regression')
+          target = Path('tmp/pg-ci-regression')
           secrets = set()
           config_keys = set()
           for source in ('.env', '.env.credentials'):
@@ -445,60 +445,60 @@ jobs:
               (target / name).write_bytes(data)
           sys.exit(logs.returncode)
           PY
-          printf '%s\n' "$log_status" > tmp/fast-ci-regression/postgres.log.status
-          cat tmp/fast-ci-regression/postgres.log.stderr tmp/fast-ci-regression/postgres.collector.stderr >&2
+          printf '%s\n' "$log_status" > tmp/pg-ci-regression/postgres.log.status
+          cat tmp/pg-ci-regression/postgres.log.stderr tmp/pg-ci-regression/postgres.collector.stderr >&2
           exit "$log_status"
 
       - name: Show regression diffs on failure
         if: always() && steps.sql_tests.outcome == 'failure'
         run: |
           set -euo pipefail
-          mkdir -p tmp/fast-ci-regression
+          mkdir -p tmp/pg-ci-regression
           status=0
           # A passing isolated pg_regress child can remove both summaries.
           # The host summary can also be unreadable to the runner.
           if [ -f test/regression.out ] && [ -r test/regression.out ]; then
-            cp test/regression.out tmp/fast-ci-regression/host-regression.out
-            cat tmp/fast-ci-regression/host-regression.out
+            cp test/regression.out tmp/pg-ci-regression/host-regression.out
+            cat tmp/pg-ci-regression/host-regression.out
           else
             echo "Host pg_regress summary unreadable or absent; collecting container results."
           fi
           for file in regression.out regression.diffs; do
             echo "=== db:/statbus/test/$file ==="
             docker compose exec -T --workdir /statbus db cat "/statbus/test/$file" \
-              2> "tmp/fast-ci-regression/$file.stderr" \
-              | tee "tmp/fast-ci-regression/$file" || status=$?
-            cat "tmp/fast-ci-regression/$file.stderr" >&2
+              2> "tmp/pg-ci-regression/$file.stderr" \
+              | tee "tmp/pg-ci-regression/$file" || status=$?
+            cat "tmp/pg-ci-regression/$file.stderr" >&2
           done
           # Per-test outputs survive different-name isolated children even when
           # regression.out/diffs are removed. Extract as the runner, not the
           # container's owner, so mode-600 outputs remain readable.
           docker compose exec -T --workdir /statbus db \
             tar -cf - -C /statbus/test results \
-            > tmp/fast-ci-regression/results.tar \
-            2> tmp/fast-ci-regression/results.tar.stderr || status=$?
-          cat tmp/fast-ci-regression/results.tar.stderr >&2
-          if [ -s tmp/fast-ci-regression/results.tar ]; then
-            tar --no-same-owner -xf tmp/fast-ci-regression/results.tar \
-              -C tmp/fast-ci-regression \
-              2> tmp/fast-ci-regression/results.extract.stderr || status=$?
-            cat tmp/fast-ci-regression/results.extract.stderr >&2
+            > tmp/pg-ci-regression/results.tar \
+            2> tmp/pg-ci-regression/results.tar.stderr || status=$?
+          cat tmp/pg-ci-regression/results.tar.stderr >&2
+          if [ -s tmp/pg-ci-regression/results.tar ]; then
+            tar --no-same-owner -xf tmp/pg-ci-regression/results.tar \
+              -C tmp/pg-ci-regression \
+              2> tmp/pg-ci-regression/results.extract.stderr || status=$?
+            cat tmp/pg-ci-regression/results.extract.stderr >&2
           fi
-          mkdir -p tmp/fast-ci-regression/diffs
+          mkdir -p tmp/pg-ci-regression/diffs
           shopt -s nullglob
           found_result=false
-          for result in tmp/fast-ci-regression/results/*.out; do
+          for result in tmp/pg-ci-regression/results/*.out; do
             found_result=true
             name=${result##*/}
             diff_status=0
             diff -u --label "test/expected/$name" --label "db:/statbus/test/results/$name" \
               "test/expected/$name" "$result" \
-              > "tmp/fast-ci-regression/diffs/$name.diff" \
-              2> "tmp/fast-ci-regression/diffs/$name.stderr" || diff_status=$?
+              > "tmp/pg-ci-regression/diffs/$name.diff" \
+              2> "tmp/pg-ci-regression/diffs/$name.stderr" || diff_status=$?
             if [ "$diff_status" -ne 0 ]; then
               echo "=== per-test diff: $name ==="
-              cat "tmp/fast-ci-regression/diffs/$name.diff"
-              cat "tmp/fast-ci-regression/diffs/$name.stderr" >&2
+              cat "tmp/pg-ci-regression/diffs/$name.diff"
+              cat "tmp/pg-ci-regression/diffs/$name.stderr" >&2
               # diff=1 is the expected SQL mismatch, not a collection error.
               if [ "$diff_status" -gt 1 ]; then status=$diff_status; fi
             fi
@@ -513,8 +513,8 @@ jobs:
         if: always() && (steps.sql_tests.outcome == 'success' || steps.sql_tests.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
-          name: fast-ci-regression-${{ github.run_id }}-${{ github.run_attempt }}
-          path: tmp/fast-ci-regression/
+          name: pg-ci-regression-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tmp/pg-ci-regression/
           if-no-files-found: error
           retention-days: 14
 

@@ -13,7 +13,7 @@ name: Go Test
 #
 # Why a dedicated lane (not bolted onto an existing one): `go test ./...` is
 # pure Go — no Docker, no DB, no external server — and finishes in well under a
-# minute. fast-tests.yaml is gated behind Images on master (workflow_run) and
+# minute. pg-tests.yaml is gated behind Images on master (workflow_run) and
 # skipped entirely if Images fails; test-hardening.yaml only runs at RC-tag
 # time. Both would make the Go gate depend on Docker and/or run too rarely.
 # This lane runs in parallel with Images on master and on every non-ops PR.
@@ -27,7 +27,7 @@ name: Go Test
 # STATBUS-219 Stage 2 (doc-030, architect comment #11): this workflow is an
 # INDEPENDENT trigger — nothing chains off it — so a board-only push that
 # matches paths-ignore below produces NO run at all, with no conclusion for
-# anything downstream to misread (unlike fast-tests, which is
+# anything downstream to misread (unlike pg-tests, which is
 # workflow_run-chained off Images and therefore MUST keep running
 # unconditionally). The resulting Missing at the tip is
 # exactly what STATBUS-219 Stage 1's ancestor-ride in the release preflight

@@ -3,8 +3,8 @@
 # Real local tar/diff recover a prior shared failure after a passing child.
 # No daemon, database, network, or dev.sh bootstrap is invoked.
 set -euo pipefail
-workflow=${1:-.github/workflows/fast-tests.yaml}
-evidence=${2:?usage: bash test/fast-ci-regression-diagnostics-test.sh workflow retained-evidence-dir}
+workflow=${1:-.github/workflows/pg-tests.yaml}
+evidence=${2:?usage: bash test/pg-ci-regression-diagnostics-test.sh workflow retained-evidence-dir}
 workflow=$(cd "$(dirname "$workflow")" && pwd)/$(basename "$workflow")
 mkdir -p "$evidence"
 evidence=$(cd "$evidence" && pwd)
@@ -141,7 +141,7 @@ expected_diff="$evidence/expected-shared.diff"
   printf '%s\n' '@@ -1 +1 @@' '-expected shared output' '+actual earlier shared mismatch'
 } > "$expected_diff"
 assert_results() {
-  local name=$1 dir="$evidence/$1/tmp/fast-ci-regression"
+  local name=$1 dir="$evidence/$1/tmp/pg-ci-regression"
   diff -r "$CONTAINER/results" "$dir/results"
   cmp "$CONTAINER/results.tar" "$dir/results.tar"
   cmp "$expected_diff" "$dir/diffs/$shared.diff"
@@ -155,23 +155,23 @@ assert_results() {
 # both container summaries, yet every prior result byte and shared diff survive.
 run_case recovery 1
 assert_results recovery
-cmp /dev/null "$evidence/recovery/tmp/fast-ci-regression/regression.out"
-cmp "$CONTAINER/postgres.log" "$evidence/recovery/tmp/fast-ci-regression/postgres.log"
-printf '0\n' | cmp - "$evidence/recovery/tmp/fast-ci-regression/postgres.log.status"
-printf 'fixture: summary missing after passing isolated child\n' | cmp - "$evidence/recovery/tmp/fast-ci-regression/regression.out.stderr"
-printf 'fixture: diff missing after passing isolated child\n' | cmp - "$evidence/recovery/tmp/fast-ci-regression/regression.diffs.stderr"
+cmp /dev/null "$evidence/recovery/tmp/pg-ci-regression/regression.out"
+cmp "$CONTAINER/postgres.log" "$evidence/recovery/tmp/pg-ci-regression/postgres.log"
+printf '0\n' | cmp - "$evidence/recovery/tmp/pg-ci-regression/postgres.log.status"
+printf 'fixture: summary missing after passing isolated child\n' | cmp - "$evidence/recovery/tmp/pg-ci-regression/regression.out.stderr"
+printf 'fixture: diff missing after passing isolated child\n' | cmp - "$evidence/recovery/tmp/pg-ci-regression/regression.diffs.stderr"
 echo 'PASS: earlier shared SQL374 exact named mismatch recovered after passing isolated child removed both summaries'
 run_case normal 0
 assert_results normal
 for file in regression.out regression.diffs; do
-  cmp "$CONTAINER/$file" "$evidence/normal/tmp/fast-ci-regression/$file"
+  cmp "$CONTAINER/$file" "$evidence/normal/tmp/pg-ci-regression/$file"
 done
 printf 'compose logs --no-color db\ncat /statbus/test/regression.out\ncat /statbus/test/regression.diffs\ntar -cf - -C /statbus/test results\n' > "$evidence/expected-calls"
 cmp "$evidence/expected-calls" "$evidence/normal/calls"
 echo 'PASS: diff exit1 is expected mismatch, all archived/extracted result bytes retained as readable runner-owned files'
 run_case cumulative 0
 assert_results cumulative
-cmp "$evidence/cumulative/test/regression.out" "$evidence/cumulative/tmp/fast-ci-regression/host-regression.out"
+cmp "$evidence/cumulative/test/regression.out" "$evidence/cumulative/tmp/pg-ci-regression/host-regression.out"
 run_case unreadable-host 0
 assert_results unreadable-host
 # Actual permission refusal is only observable when this test is not root.
@@ -186,46 +186,46 @@ assert_results missing-diff
 run_case unavailable 42
 run_case partial 43
 assert_results partial
-printf 'partial diff bytes\n' | cmp - "$evidence/partial/tmp/fast-ci-regression/regression.diffs"
+printf 'partial diff bytes\n' | cmp - "$evidence/partial/tmp/pg-ci-regression/regression.diffs"
 run_case archive-error 44
 run_case archive-partial 45
 assert_results archive-partial
 run_case corrupt-archive nonzero
 run_case empty-results 1
-cmp "$evidence/empty/results/incomplete.txt" "$evidence/empty-results/tmp/fast-ci-regression/results/incomplete.txt"
+cmp "$evidence/empty/results/incomplete.txt" "$evidence/empty-results/tmp/pg-ci-regression/results/incomplete.txt"
 run_case missing-expected 2
-cmp "$CONTAINER/results/$shared" "$evidence/missing-expected/tmp/fast-ci-regression/results/$shared"
-test -s "$evidence/missing-expected/tmp/fast-ci-regression/diffs/$shared.stderr"
+cmp "$CONTAINER/results/$shared" "$evidence/missing-expected/tmp/pg-ci-regression/results/$shared"
+test -s "$evidence/missing-expected/tmp/pg-ci-regression/diffs/$shared.stderr"
 for name in recovery cumulative unreadable-host missing-summary missing-diff unavailable partial archive-error archive-partial corrupt-archive empty-results missing-expected; do
   cmp "$evidence/expected-calls" "$evidence/$name/calls"
 done
 echo 'PASS: collection/archive/extraction errors fail with retained bytes; missing expected file preserves unexpected diff exit2'
 run_case log-failure 71
 assert_results log-failure
-cmp "$CONTAINER/postgres.log" "$evidence/log-failure/tmp/fast-ci-regression/postgres.log"
-printf 'fixture: log transport failed\n' | cmp - "$evidence/log-failure/tmp/fast-ci-regression/postgres.log.stderr"
-printf '71\n' | cmp - "$evidence/log-failure/tmp/fast-ci-regression/postgres.log.status"
+cmp "$CONTAINER/postgres.log" "$evidence/log-failure/tmp/pg-ci-regression/postgres.log"
+printf 'fixture: log transport failed\n' | cmp - "$evidence/log-failure/tmp/pg-ci-regression/postgres.log.stderr"
+printf '71\n' | cmp - "$evidence/log-failure/tmp/pg-ci-regression/postgres.log.status"
 cmp "$evidence/expected-calls" "$evidence/log-failure/calls"
 run_case privacy 0
 assert_results privacy
-printf '%s\n' 'db | SQL literal: [REDACTED] [REDACTED] [REDACTED JWT]' | cmp - "$evidence/privacy/tmp/fast-ci-regression/postgres.log"
-printf 'fixture stderr: [REDACTED]\n' | cmp - "$evidence/privacy/tmp/fast-ci-regression/postgres.log.stderr"
+printf '%s\n' 'db | SQL literal: [REDACTED] [REDACTED] [REDACTED JWT]' | cmp - "$evidence/privacy/tmp/pg-ci-regression/postgres.log"
+printf 'fixture stderr: [REDACTED]\n' | cmp - "$evidence/privacy/tmp/pg-ci-regression/postgres.log.stderr"
 run_case config-error 49
 assert_results config-error
-printf 'Cannot read CI configuration for log redaction.\n' | cmp - "$evidence/config-error/tmp/fast-ci-regression/postgres.log.stderr"
-printf '49\n' | cmp - "$evidence/config-error/tmp/fast-ci-regression/postgres.log.status"
+printf 'Cannot read CI configuration for log redaction.\n' | cmp - "$evidence/config-error/tmp/pg-ci-regression/postgres.log.stderr"
+printf '49\n' | cmp - "$evidence/config-error/tmp/pg-ci-regression/postgres.log.status"
 run_case config-incomplete 1
 assert_results config-incomplete
-printf 'Cannot read CI configuration for log redaction.\n' | cmp - "$evidence/config-incomplete/tmp/fast-ci-regression/postgres.log.stderr"
+printf 'Cannot read CI configuration for log redaction.\n' | cmp - "$evidence/config-incomplete/tmp/pg-ci-regression/postgres.log.stderr"
 echo 'PASS: exact server plan bytes retained; transport stderr/status preserved while results recover; literal config secrets/JWTs redacted and unsafe config reads fail closed'
 run_case success 0 success
-cmp "$CONTAINER/postgres.log" "$evidence/success/tmp/fast-ci-regression/postgres.log"
-printf '0\n' | cmp - "$evidence/success/tmp/fast-ci-regression/postgres.log.status"
+cmp "$CONTAINER/postgres.log" "$evidence/success/tmp/pg-ci-regression/postgres.log"
+printf '0\n' | cmp - "$evidence/success/tmp/pg-ci-regression/postgres.log.status"
 printf 'compose logs --no-color db\n' | cmp - "$evidence/success/calls"
 run_case success-log-failure 71 success
-cmp "$CONTAINER/postgres.log" "$evidence/success-log-failure/tmp/fast-ci-regression/postgres.log"
-printf 'fixture: log transport failed\n' | cmp - "$evidence/success-log-failure/tmp/fast-ci-regression/postgres.log.stderr"
-printf '71\n' | cmp - "$evidence/success-log-failure/tmp/fast-ci-regression/postgres.log.status"
+cmp "$CONTAINER/postgres.log" "$evidence/success-log-failure/tmp/pg-ci-regression/postgres.log"
+printf 'fixture: log transport failed\n' | cmp - "$evidence/success-log-failure/tmp/pg-ci-regression/postgres.log.stderr"
+printf '71\n' | cmp - "$evidence/success-log-failure/tmp/pg-ci-regression/postgres.log.status"
 printf 'compose logs --no-color db\n' | cmp - "$evidence/success-log-failure/calls"
 echo 'PASS: passing SQL retains exact plan bytes; log transport failure retains partial bytes/stderr/status independently of SQL outcome'
 real_tee=$(command -v tee)
@@ -241,7 +241,7 @@ assert_results sink-error
 echo 'PASS: sink errors stay failures without preventing per-test evidence recovery'
 # Declarative scheduling proof, not a claim of real GitHub artifact upload.
 ruby -ryaml -e '
-  steps = YAML.load_file(ARGV[0]).fetch("jobs").fetch("fast-tests").fetch("steps")
+  steps = YAML.load_file(ARGV[0]).fetch("jobs").fetch("pg-tests").fetch("steps")
   capture = steps.index { |s| s["name"] == "Show regression diffs on failure" }
   upload = steps.index { |s| s["name"] == "Upload regression diagnostics" }
   cleanup = steps.index { |s| s["name"] == "Cleanup" }
@@ -254,7 +254,7 @@ ruby -ryaml -e '
   s = steps[upload]
   raise "upload after success/failure and collection failure" unless s["if"] == both
   raise "artifact action" unless s["uses"] == "actions/upload-artifact@v4"
-  raise "artifact includes results archive/extraction/diffs" unless s.fetch("with")["path"] == "tmp/fast-ci-regression/"
+  raise "artifact includes results archive/extraction/diffs" unless s.fetch("with")["path"] == "tmp/pg-ci-regression/"
   raise "missing artifact must fail" unless s.fetch("with")["if-no-files-found"] == "error"
 ' "$workflow"
 echo 'PASS: archive, all extracted results and per-test diffs fall under always-upload root before cleanup'
@@ -303,7 +303,7 @@ if sys.argv[1:] == base:
     assert sql.startswith("LOAD 'auto_explain';\n"), 'LOAD must register real GUCs first'
     # Read each value as PostgreSQL does: a list of quoted elements, shown joined
     # by ", ". One quoted string holding a comma is ONE library name, which the
-    # server then fails to load (Fast Tests run 42862488936).
+    # server then fails to load (PG Tests run 42862488936).
     settings = {}
     for name, rhs in re.findall(r"ALTER SYSTEM SET ([\w.]+) = ([^;]+);", sql):
         assert re.fullmatch(r"'[^']*'(, '[^']*')*", rhs), f'{name}: every value element is quoted'
@@ -348,10 +348,10 @@ for case in normal reload-delay mismatch configure-failure verify-failure; do
   [[ $(cat "$evidence/profile-$case/calls") -eq $expected_calls ]]
 done
 ruby -ryaml -e '
-  steps = YAML.load_file(ARGV[0]).fetch("jobs").fetch("fast-tests").fetch("steps")
+  steps = YAML.load_file(ARGV[0]).fetch("jobs").fetch("pg-tests").fetch("steps")
   profile = steps.index { |s| s["name"] == "Enable nested slow-query plans" }
   sql = steps.index { |s| s["id"] == "sql_tests" }
   raise "profile must precede SQL suite" unless profile < sql
-  raise "SQL outcome remains strict" unless steps[sql]["run"] == "set -euxo pipefail\n./dev.sh migrate-and-test fast\n"
+  raise "SQL outcome remains strict" unless steps[sql]["run"] == "set -euxo pipefail\n./dev.sh migrate-and-test pg\n"
 ' "$workflow"
 echo 'PASS: profiling LOAD/ALTER SYSTEM/reload and fresh-connection settings verified; transport errors fail and reload visibility retry is bounded'

@@ -139,18 +139,10 @@ BEGIN
     EXCEPTION WHEN OTHERS THEN
         GET STACKED DIAGNOSTICS error_message = MESSAGE_TEXT;
         RAISE WARNING '[Job %] process_tags: Error during batch operation: %. SQLSTATE: %', p_job_id, error_message, SQLSTATE;
-        v_sql := format($$UPDATE public.%1$I dt SET state = 'error', errors = errors || jsonb_build_object('batch_error_process_tags', %2$L) WHERE dt.batch_seq = $1$$,
-                        v_data_table_name, /* %1$I */
-                        error_message      /* %2$L */
-        );
-        RAISE DEBUG '[Job %] process_tags: Marking rows as error in exception handler with SQL: %', p_job_id, v_sql;
-        EXECUTE v_sql USING p_batch_seq;
-        -- Mark the job as failed
-        UPDATE public.import_job
-        SET error = jsonb_build_object('process_tags_error', error_message)::TEXT,
-            state = 'failed'
-        WHERE id = p_job_id;
-        -- Don't re-raise - job is marked as failed
+        -- The batch is one subtransaction (admin.import_job_process_batch): re-raised, the error
+        -- rolls back every write of the batch and is stored once on the job, with its SQLSTATE and
+        -- context, as import_job.error.processing_failed (gwn5mm). Rows get no copy of it.
+        RAISE;
     END;
 
     RAISE DEBUG '[Job %] process_tags (Batch): Finished for step %. Total Processed: %',

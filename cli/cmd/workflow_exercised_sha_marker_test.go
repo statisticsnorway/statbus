@@ -37,7 +37,7 @@ const exercisedSHAMarker = "exercised-sha="
 // marker: the trigger type that makes them useful is the trigger type that
 // breaks their attribution.
 var workflowRunTriggeredOracles = []string{
-	"fast-tests.yaml",
+	"pg-tests.yaml",
 }
 
 func readWorkflowFile(t *testing.T, name string) string {

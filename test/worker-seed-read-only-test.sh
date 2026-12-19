@@ -14,7 +14,7 @@
 #
 # Usage: test/worker-seed-read-only-test.sh   (local dev stack must be up)
 #   WORKER_IN_CONTAINER=1 runs the worker binary inside the compose worker
-#   container (the published image for this commit), as Fast Tests does.
+#   container (the published image for this commit), as PG Tests does.
 set -euo pipefail
 
 WORKSPACE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
