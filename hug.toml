@@ -1,3 +1,4 @@
+format = 1
 layout = 3
 forbid_cite = [".jcode/scratch/"]
 
