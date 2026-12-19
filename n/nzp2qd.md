@@ -36,6 +36,7 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 - [x] Owner approved screenshots in tmp/yr61ks/shots-2/
 - [x] SQL test: a rejected job reaches finished (red first)
 - [x] e2e import-review-approves-ok-rows asserts the yzga6e hold behaviour and passes
+- [ ] Deleting a job that holds others (waiting_for_review, or any state that blocks the queue) releases the jobs queued behind it, as every other end does; SQL test red then green (sunflower's repro: job A in review, job B blocked, A deleted, B stays in upload_completed)
 
 ## Notes
 
