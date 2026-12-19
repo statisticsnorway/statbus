@@ -33,7 +33,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 ## Acceptance
 - [x] SQL test red then green: 2010-02-31 in a YYYY-MM-DD job gives a row error and job message saying it is not a real day, with no advice to change format
 - [x] e2e or test red then green: a failed job's list row and data page say nothing was imported, no 'N ok' counted as imported
-- [ ] Owner approved screenshots in a new numbered folder
+- [x] Owner approved screenshots in a new numbered folder
 - [x] Error downloads (CSV and Excel) write each error as plain text under the file's own column name (via the job's mapping), e.g. 'birth_date: 01.02.1999 is not a date in the form YYYY-MM-DD', and empty cells when there is nothing to report; test red then green
 - [x] Upload page: Simple shows the date format as a plain line with the definition's default; Advanced shows the list of four; it starts in Advanced when the job's format differs from the default; the failure message says to switch to Advanced and choose the format; e2e red then green
 - [x] Job data page: the 'Not run: ...' steps line moves behind an (i) in the header ('Steps: N run, M not run'), and the header shows the job's date format (e.g. 'Dates day.month.year (17.08.2010)'); e2e red then green
@@ -144,6 +144,7 @@ file:shots-3/01-jobs-list-failed-job-analysis-ok.png (205482 bytes, sha256:000bd
 file:shots-3/02-failed-job-data-page-ok-chip-and-row-states.png (134506 bytes, sha256:6b54187e)
 file:shots-3/README.md (788 bytes, sha256:dd3ba611)
 check 12: Branch feat/tvmtk4-failed-job-plain rebased on origin/master, head 7ca56198b (f7d06489e, dc5c1b752, 7ca56198b, plus e2e fix). Counts: a failed job's Analysis and data page chip read 'N ok' in green like any job's; only Processed shows what was imported (red 0). jest failed-job.test.ts rowCounts red statbus_d/tmp/tvmtk4/jest-12-red.log, then green; e2e import-failed-job-shows-full-analysis expects '1 ok 2 err' (green, e2e-12-green.log). Row state cause: the date-failure branch of admin.import_job_process failed the job before the analysing->analysed row update, so clean rows stayed 'analysing'. Migration 20261219134127 marks them analysed first, then fails the job. SQL 474.1 and 474.6 red (tmp/tvmtk4/test-474-12-red.diff), then green. Other failure paths: an analysis step exception stops analysis mid-step (rows stay analysing, honestly unfinished); processing failures keep 'processing' by design (gwn5mm). Also found and fixed: the branch's 20261218200714 had dropped master's founding-row warning propagation from import_job_process (test 369 red); 7ca56198b restores it. Full ./dev.sh test pg: 148/148 passed. lint 0 errors, tsc ok, jest 810 passed, import e2e 5 passed. Shots: shots-3 (attached), job 45: '1 ok 1 warn 2 err', rows 3 and 4 analysed.
+check 3: jhf approved 2026-12-19 (answer to question 5): shots-3 (check 12), on top of shots/ and shots-2
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
