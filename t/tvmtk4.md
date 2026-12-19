@@ -47,6 +47,7 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
 - [x] Processed uses the regular display for a failed job: the bar and count of imported rows (0 when nothing was imported, the earlier batches' rows after a processing failure), not a special 'Nothing imported' text; test red then green
 - [x] The date failure message leads with the issue, then the consequence, then the two remedies: '2 dates in birth_date are not in the form YYYY-MM-DD, for example row 1: 01.02.1999. When one date is in another form, the others may be read wrong too, so nothing was imported. Write the dates in your file as YYYY-MM-DD, or choose your file's date format under Advanced on the upload page, and import again.' A day that does not exist: '1 date in birth_date is not a real day: row 1 has 2010-02-31. Nothing was imported. Correct it in your file and import again.' SQL test red then green
 - [x] The date failure message is three lines (issue, consequence, remedies), separated by newlines stored in the job error's jsonb string (\n), and the message box and the job list's error dialog show those line breaks (white-space: pre-line); test red then green
+- [ ] Analysis reports analysis only: a failed job's rows that passed analysis count as 'N ok' (green) in the jobs list's Analysis bar and the data page's counts, never 'not imported'; what was imported shows only in Processed (the red 0); rows that passed analysis have state analysed, not analysing; test red then green
 
 ## Questions
 - 2026-12-18T07:38 question 1 by hibiscus to jhf (show README.md):
@@ -188,3 +189,4 @@ file:paste-0832.png (41379 bytes, sha256:5cb9d498) pasted from the clipboard in 
 - 2026-12-19T08:38 request 5 not delivered to jcode-d: no jcode session named jcode-d on this machine
 - 2026-12-19T08:38 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T08:38 request 5 acknowledged by hibiscus
+- 2026-12-19T08:39 request 5 in progress by hibiscus: hug task set tvmtk4
