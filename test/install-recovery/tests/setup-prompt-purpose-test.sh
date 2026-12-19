@@ -6,9 +6,10 @@
 # service account), so an operator knows the service account is covered. A blank
 # email answer must let the configuration step complete and save an empty value.
 #
-# Stages StatBus always needs default to yes ([Y/n]); optional or
-# environment-dependent stages default to no ([y/N]). Pressing Enter therefore
-# runs a required stage and skips an optional one.
+# Stages StatBus always needs default to yes ([Y/n]); optional stages default
+# to no ([y/N]). Pressing Enter therefore runs a required stage and skips an
+# optional one. A stage whose right answer depends on the server's network,
+# the firewall, has no default ([y/n]): the operator must type the answer.
 #
 # Point STATBUS_SETUP_SCRIPT at an older copy to see this test fail.
 set -uo pipefail
@@ -52,12 +53,13 @@ fi
 # Stage prompts: required stages default to yes, optional stages to no.
 # ---------------------------------------------------------------------------
 
-# required=yes, optional=no. Stage 0 has no prompt (it probes and decides).
+# required=y, optional=n, depends on the network=none. Stage 0 has no prompt
+# (it probes and decides).
 declare -A stage_default=(
     [stage_base_system]=y
     [stage_ssh_hardening]=y
     [stage_auto_updates]=y
-    [stage_security_tools]=n
+    [stage_security_tools]=none
     [stage_core_tools]=y
     [stage_user_setup]=n
     [stage_service_account]=y
@@ -70,13 +72,13 @@ for fn in "${!stage_default[@]}"; do
     if [[ -z "$prompt" ]]; then
         echo "FAIL $fn has no stage prompt"; fail=1; continue
     fi
-    if [[ "$prompt" == *'?" y'* ]]; then
-        got=y
-    else
-        got=n
-    fi
+    case "$prompt" in
+        *'?" y'*) got=y ;;
+        *'?" none'*) got=none ;;
+        *) got=n ;;
+    esac
     if [[ "$got" == "${stage_default[$fn]}" ]]; then
-        echo "PASS $fn prompts with default $([[ $got == y ]] && echo '[Y/n]' || echo '[y/N]')"
+        echo "PASS $fn prompts with $(case $got in y) echo '[Y/n]' ;; n) echo '[y/N]' ;; none) echo '[y/n], no default' ;; esac)"
     else
         echo "FAIL $fn default is '$got', expected '${stage_default[$fn]}': $prompt"; fail=1
     fi

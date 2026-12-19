@@ -1638,7 +1638,10 @@ stage_security_tools() {
     echo -e "${YELLOW}      with its own firewall/security infrastructure.${NC}"
     echo ""
     
-    if ! ask_yes_no "Run this stage?"; then
+    # No default: whether this server needs its own firewall depends on its
+    # network, which only the operator knows, so Enter re-asks instead of
+    # silently skipping the firewall (owner ruling 2026-12-19).
+    if ! ask_yes_no "Run this stage?" none; then
         record_stage security-tools skipped
         log "Skipping security-tools"
         return 0
