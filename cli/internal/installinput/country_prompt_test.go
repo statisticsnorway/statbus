@@ -147,11 +147,11 @@ func TestCountryListSortedByShownName(t *testing.T) {
 	// ?north is short, so one country per line in reading order.
 	list := CountryList("north")
 	mp, mk, kk := strings.Index(list, "mp Northern Mariana Islands"), strings.Index(list, "mk Republic of North Macedonia"), strings.Index(list, "kk Turkish Republic")
-	if !(mp >= 0 && mp < mk && mk < kk) {
+	if mp < 0 || mp >= mk || mk >= kk {
 		t.Errorf("want Northern Mariana Islands, Republic of North Macedonia, Turkish Republic... in that order:\n%s", list)
 	}
 	full := CountryList("")
-	if !(strings.Index(full, "ax Åland Islands") < strings.Index(full, "al Albania")) {
+	if strings.Index(full, "ax Åland Islands") >= strings.Index(full, "al Albania") {
 		t.Errorf("Åland Islands must sort as Aland, before Albania:\n%s", full)
 	}
 }
