@@ -39,7 +39,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [ ] ~~In that test the Physical Region column header and the warned row's region cell carry the warning colour~~ (not relevant: Owner 14:15: the header keeps its meaning (job-level column warning); only the warned row's cell is marked, hibiscus, 2026-12-02)
 - [ ] ~~On dev job 16, rows 142, 143 and 149 show both their birth-date and their region warning, as in the Excel download~~ (not relevant: Restated as post-fix verification, hibiscus, 2026-12-02)
 - [x] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
-- [ ] [Owner] jhf imports dev-missing-region-check.csv as Establishments on dev (rc.05 has the fix) and sees on the job's data page the 'Without Region check' row's Warnings cell read physical region 'missing' and its Physical Region cell marked, the other row unmarked, as the Excel download shows; recorded as his tick here
+- [x] [Owner] jhf imports dev-missing-region-check.csv as Establishments on dev (rc.05 has the fix) and sees on the job's data page the 'Without Region check' row's Warnings cell read physical region 'missing' and its Physical Region cell marked, the other row unmarked, as the Excel download shows; recorded as his tick here
 - [ ] [Owner] jhf sees the missing-region cell's clickable amber icon (from gwn5mm, on master since 11ff58779) open its message: first in shots from a slot running master, then on dev once the next RC is deployed; recorded as his tick here
 - [ ] The row's Warnings cell, expanded, names the column with its message ('physical_region_code' over 'missing'); the cell's own icon message reads only 'missing', since it opens on that column (shots/02 on dev, shots-2/02 on master)
 
@@ -103,6 +103,7 @@ file:shots-2/02-icon-clicked-message.png (111816 bytes, sha256:9f77eb5e) Clickab
 file:shots-2/03-other-row-no-icon.png (111461 bytes, sha256:a18fe6d7) Clickable warning icon on master (slot a)
 file:shots-2/README.md (1293 bytes, sha256:8ffad726) Clickable warning icon on master (slot a)
 file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable warning icon on master (slot a)
+check 5: jhf approved 2026-12-19 (answer to hibiscus's question): dev rc.05 job 29 from dev-missing-region-check.csv, shots/01-03; Warnings 'missing', Physical Region cell marked, other row unmarked, Excel download agrees
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
@@ -138,3 +139,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
   approved
 - 2026-12-19T14:20 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:20 answer 1 acknowledged by hibiscus
+- 2026-12-19T14:20 hibiscus read the answer: hug task check xa7vcn 5 "jhf approved 2026-12-19 (answer to hibiscus's question): dev rc.05 job 29 from dev-missing-region-check.csv, shots/01-0…"
