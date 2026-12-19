@@ -81,6 +81,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
   That requires more testing for a corner case
   resolved 2026-12-18T15:06 by hibiscus:
     Agreed and dropped with request 3: no in-flight rule, so no corner-case test.
+- 2026-12-19T08:38 request 5 by jhf:
+  Look at my three latest screenshots I think you overdid the precautions, when analysis is Ok it is truly ok, since analysis and processing are different steps. Now processing seeps into analysis and overdoes it - ok is ok - for analysis, but processing still clearly shows it's status.
 
 ## Notes
 
@@ -182,3 +184,4 @@ file:paste-0832.png (41379 bytes, sha256:5cb9d498) pasted from the clipboard in 
 - 2026-12-18T15:07 answer 3 acknowledged by hibiscus
 - 2026-12-18T17:22 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once checks 8-11 have landed, with an up-to-da…"
 - 2026-12-18T19:34 doing/active -> doing/asked (ask)
+- 2026-12-19T08:38 request 5 by jhf
