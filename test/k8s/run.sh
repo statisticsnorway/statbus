@@ -5,7 +5,7 @@
 # broken at one point, and asserts the state the site must reach: the
 # version it runs, its data, and that it serves.
 #
-#   test/k8s/run.sh <argo|flux|partner> <site-dir> <scenario> <from> <to>
+#   test/k8s/run.sh <argo|flux|manual> <site-dir> <scenario> <from> <to>
 #
 # Scenarios:
 #   happy-upgrade        <from> -> <to> succeeds; data kept; maintenance only
