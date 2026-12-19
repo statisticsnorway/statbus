@@ -246,7 +246,7 @@ ERROR:  Failed to insert/update region: {
         "latitude": null,
         "longitude": null
     },
-    "error": "Region 2399 is named by 1 location(s), so it can't become missing (no region). Keep its kind, or first import those units with another region code"
+    "error": "Region 2399 is used by 1 unit(s), so it can't become missing (no region). Run public.region_release_units('23.99') first to move them to no region, or keep its kind"
 }
 CONTEXT:  PL/pgSQL function admin.region_upload_upsert() line 121 at RAISE
 COPY region_upload, line 1: "23.99,missing"
