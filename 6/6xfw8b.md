@@ -45,6 +45,8 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
 - [x] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
 - [x] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
 - [x] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
+- [ ] [Owner] jhf and hibiscus settle the design interactively: which of A-F land, in what order, and how conflicts are handled; the decision is recorded here
+- [ ] The branch lands as agreed: rebased onto master, the parts kept split into reviewable commits or branches, full SQL suite and e2e green, owner approves from fresh screenshots
 
 ## Requests
 - 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1):
