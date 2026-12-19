@@ -7,6 +7,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/statisticsnorway/statbus/cli/internal/installcmd"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 )
 
 func TestSharedThresholdAcrossCallers(t *testing.T) {
@@ -114,6 +117,20 @@ func TestRerunWithoutSavedCommandKeepsTheLocalProgram(t *testing.T) {
 	}
 	if strings.Contains(got, "curl") || strings.Contains(got, "install.sh") {
 		t.Fatalf("fallback rerun must not be the public installer: %q", got)
+	}
+}
+
+// `./sb install --server` (or --k8s) chose its platform by the flag, so the
+// same command again carries it: in the upgrader pod, `./sb install` alone
+// would detect Kubernetes and run the other path (box 2026-12-18).
+func TestRerunOfAForcedInstallCarriesItsFlag(t *testing.T) {
+	t.Setenv("STATBUS_INSTALL_RERUN_COMMAND", "")
+	t.Cleanup(func() { platform.Force("") })
+	for _, p := range []platform.Platform{platform.Server, platform.Kubernetes} {
+		platform.Force(p)
+		if got, want := RerunCommand(), installcmd.ForRunningBinary()+" "+platform.Flag(p); got != want {
+			t.Errorf("forced %s: rerun = %q, want %q", p, got, want)
+		}
 	}
 }
 

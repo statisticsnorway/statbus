@@ -172,6 +172,18 @@ func Force(p Platform) {
 	forced, chosen, err = p, nil, nil
 }
 
+// ForcedFlag is the flag that forced the process's platform ("--server",
+// "--k8s"), empty when detection decides. A command repeated for the
+// operator carries it, so it runs the same platform's path again.
+func ForcedFlag() string {
+	mu.Lock()
+	defer mu.Unlock()
+	if forced == "" {
+		return ""
+	}
+	return Flag(forced)
+}
+
 // Current is the process's choice: the forced platform, else what Detect
 // finds in the process's environment, decided once.
 func Current() (Choice, error) {

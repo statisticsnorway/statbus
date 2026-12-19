@@ -18,6 +18,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/compose"
 	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
 	"github.com/statisticsnorway/statbus/cli/internal/installcmd"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 )
 
 const MinimumGB uint64 = 20
@@ -73,11 +74,15 @@ func (p Policy) Evaluate(m Measurement) (string, bool) {
 // it is the saved invocation (STATBUS_INSTALL_RERUN_COMMAND), which keeps the
 // operator's channel, version and answers-file options. A direct `./sb
 // install` has no saved invocation, so the rerun is the same local program on
-// the same checkout: `cd <checkout> && ./sb install`. It is never the public
-// curl installer, which would replace ./sb and change the checked-out release.
+// the same checkout: `cd <checkout> && ./sb install`, with the --server or
+// --k8s flag that forced its platform. It is never the public curl installer,
+// which would replace ./sb and change the checked-out release.
 func RerunCommand() string {
 	if command := os.Getenv("STATBUS_INSTALL_RERUN_COMMAND"); command != "" {
 		return command
+	}
+	if flag := platform.ForcedFlag(); flag != "" {
+		return installcmd.ForRunningBinary() + " " + flag
 	}
 	return installcmd.ForRunningBinary()
 }
