@@ -66,6 +66,8 @@ Found by pawprint in ~/ssb/statbus_d/tmp/vtz970/shots/ 07a, 07b, 09. Wording: a 
   Approve to merge? Branch head 6d79d24ca on master a4adc013a, every check but this one ticked. Dates are read once, by the date step; a bad date is a row error, analysis finishes, and the job fails before review with the full Analysis counts (shots-2 01, 04). The message is three lines: issue, consequence, remedy (02, 03). Processed shows the usual bar and count in red (01). Simple shows only the date line; Advanced the formats. A custom definition without the date step is refused (test 474.7). Note: failed jobs from before this change show a grey 0% Analysis bar (01, jobs 22, 26, 27). On yes: full suite, e2e, merge, CI.
 - 2026-12-19T09:09 question 5 by hibiscus to jhf (show shots-3/02-failed-job-data-page-ok-chip-and-row-states.png):
   Approve to merge? Your request 5 is in (check 12, shots-3): a failed job's Analysis says what analysis found, '1 ok 1 warn 2 err' with ok in green, on the jobs list (01) and the data page (02); Processed alone shows what was imported, the red 0. Rows that passed now read 'analysed': analysis ends like any job's, then the job fails. Branch head 7ca56198b on today's master; the rebase also restored master's founding-row warning that an older branch migration had dropped (test 369). PG tests 148/148, jest 810, import e2e pass. Failed jobs from before this change still show a grey 0% Analysis bar (jobs 26, 27). On yes: full suite, e2e, merge, CI.
+  answered 2026-12-19T14:46 by jhf:
+    Yes, this green shots round three looks good. I think that makes the other question also barring shots number two obsolete.
 
 ## Requests
 - 2026-12-18T13:17 request 1 by jhf:
@@ -201,3 +203,6 @@ check 12: Branch feat/tvmtk4-failed-job-plain rebased on origin/master, head 7ca
 - 2026-12-19T08:39 resolved request 5 by hibiscus
 - 2026-12-19T09:09 asked question 5 of jhf, 2 open (doing/asked -> doing/asked)
 - 2026-12-19T09:09 handed to hibiscus: seedling's session went silent (last seen 2026-12-02 12:47)
+- 2026-12-19T14:46 answered asked (question 5), by jhf, for hibiscus (doing/asked -> doing/asked):
+  > Approve to merge? Your request 5 is in (check 12, shots-3): a failed job's Analysis says what analysis found, '1 ok 1 warn 2 err' with ok in green, on the jobs list (01) and the data page (02); Processed alone shows what was imported, the red 0. Rows that passed now read 'analysed': analysis ends like any job's, then the job fails. Branch head 7ca56198b on today's master; the rebase also restored master's founding-row warning that an older branch migration had dropped (test 369). PG tests 148/148, jest 810, import e2e pass. Failed jobs from before this change still show a grey 0% Analysis bar (jobs 26, 27). On yes: full suite, e2e, merge, CI.
+  Yes, this green shots round three looks good. I think that makes the other question also barring shots number two obsolete.
