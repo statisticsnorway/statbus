@@ -20,9 +20,10 @@ run-name: >-
   Browser Specs @ exercised-sha=${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
 on:
-  # Dispatch only while the specs are brought up green on a fresh instance (w3ypj2);
-  # the per-push trigger returns once a master run is green:
-  #   workflow_run: {workflows: ["Images"], types: [completed], branches: [master]}
+  workflow_run:
+    workflows: ["Images"]
+    types: [completed]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
