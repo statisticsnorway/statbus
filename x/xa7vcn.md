@@ -72,6 +72,7 @@ file:shots/02-warning-expanded.png (116560 bytes, sha256:87d50061) dev rc.05: mi
 file:shots/03-excel-download-warnings.png (153384 bytes, sha256:6bfaf5ee) dev rc.05: missing-region warning shown
 file:shots/README.md (1078 bytes, sha256:45b62818) dev rc.05: missing-region warning shown
 dev rc.05 check (maple): job 29, https://dev.statbus.org/import/jobs/import_job_29/data (left awaiting review). File imported unchanged as Establishments for LU (Job Provided Time), Live frame 2026. Seen: 'Without Region check' Warnings cell reads 'missing', expanded names physical_region_code; its Physical Region cell is marked amber; 'With Region check' row has no warning and no mark. Excel download of warnings has the same row with {"physical_region_code_raw": null}. Matches the expected result. Shots attached (shots).
+file:paste-0844.png (12684 bytes, sha256:d1229cf9) pasted from the clipboard in hug tui
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
