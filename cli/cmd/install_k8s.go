@@ -261,23 +261,7 @@ func runK8sWorkstationInstall() error {
 		return err
 	}
 
-	if err := makeK8sSettings(projDir); err != nil {
-		return err
-	}
-	version, err := k8s.EnvCommitShort(projDir)
-	if err != nil {
-		return err
-	}
-	head, err := gitOut(projDir, "rev-parse", "HEAD")
-	if err != nil || !strings.HasPrefix(head, version) {
-		return fmt.Errorf("the checkout %s is at %.9s, not its version %s: the chart and ./sb it seals must be that version's", projDir, head, version)
-	}
-	siteURL, err := envValue(projDir, "STATBUS_URL")
-	if err != nil {
-		return err
-	}
-
-	k8sStep("Site repository %s: sb k8s seal, version %s", s.RepoDir, version)
+	k8sStep("Site repository %s", s.RepoDir)
 	git := func(args ...string) error { return siteGit(s.RepoDir, gitSSHCommand(s), args...) }
 	if _, err := os.Stat(filepath.Join(s.RepoDir, ".git")); os.IsNotExist(err) {
 		if err := siteGit("", gitSSHCommand(s), "init", "-q", "-b", "main", s.RepoDir); err != nil {
@@ -299,23 +283,55 @@ func runK8sWorkstationInstall() error {
 	}
 	_, remoteErr := gitOut(s.RepoDir, "rev-parse", "-q", "--verify", "origin/main")
 	hasRemote := remoteErr == nil
-	if _, err := gitOut(s.RepoDir, "rev-parse", "-q", "--verify", "HEAD"); err != nil && hasRemote {
+	// The local copy follows the site repository: what the upgrader
+	// committed since the last install is the site's state.
+	if hasRemote {
 		if err := git("checkout", "-q", "-B", "main", "origin/main"); err != nil {
 			return err
 		}
 	}
-	// The site repository says which version a live site runs; the
-	// upgrader moves it on. Installing this checkout's version over a
-	// live site that runs another would be a downgrade or an upgrade
-	// outside the upgrader: the install installs the live site's own
-	// version. A site removed from the cluster (no statbus-upgrader in its
-	// namespace) is installed afresh at this checkout's version.
-	if _, err := kubectlOut("-n", s.Namespace, "get", "deployment", "statbus-upgrader"); err == nil && hasRemote {
+	// A live site (its statbus-upgrader in the namespace) runs the version
+	// its site repository names; the upgrader moves it on. Installing this
+	// checkout's version over it would be a downgrade or an upgrade outside
+	// the upgrader: the install installs the live site's own version. A
+	// site removed from the cluster is installed afresh at this checkout's
+	// version, from this workstation's settings.
+	_, upgraderErr := kubectlOut("-n", s.Namespace, "get", "deployment", "statbus-upgrader")
+	if live := upgraderErr == nil && hasRemote; live {
 		running, _ := gitOut(s.RepoDir, "show", "origin/main:"+k8s.ValuesFile)
-		if v := commitShortOf(running); v != "" && v != version {
-			return fmt.Errorf("the site runs %s (commitShort in its site repository), and this checkout is %s: install the site's version (install.sh --k8s --version or --commit naming %s); upgrades go through the upgrader (sb upgrade)", v, version, v)
+		head, _ := gitOut(projDir, "rev-parse", "HEAD")
+		if v := commitShortOf(running); v != "" && !strings.HasPrefix(head, v) {
+			return fmt.Errorf("the site runs %s (commitShort in its site repository), and this checkout is %.8s: install the site's version (install.sh --k8s --version or --commit naming %s); upgrades go through the upgrader (sb upgrade)", v, head, v)
+		}
+		// A live site's settings live in the upgrader pod's checkout,
+		// the site's one home of them, sealed into the site repository at
+		// each change (skjn5m): the install takes them from there, never
+		// from this workstation's older copies.
+		took, err := k8s.TakeSiteFiles(s.RepoDir, projDir)
+		if err != nil {
+			return fmt.Errorf("take the site's files from the site repository %s: %w", s.RepoDir, err)
+		}
+		if took {
+			fmt.Println("The site's settings: taken from the site repository (the upgrader pod's checkout).")
 		}
 	}
+
+	if err := makeK8sSettings(projDir); err != nil {
+		return err
+	}
+	version, err := k8s.EnvCommitShort(projDir)
+	if err != nil {
+		return err
+	}
+	head, err := gitOut(projDir, "rev-parse", "HEAD")
+	if err != nil || !strings.HasPrefix(head, version) {
+		return fmt.Errorf("the checkout %s is at %.9s, not its version %s: the chart and ./sb it seals must be that version's", projDir, head, version)
+	}
+	siteURL, err := envValue(projDir, "STATBUS_URL")
+	if err != nil {
+		return err
+	}
+	k8sStep("sb k8s seal, version %s", version)
 	if err := sealSite(projDir, s.RepoDir, s.Age, version, s.Namespace); err != nil {
 		return err
 	}

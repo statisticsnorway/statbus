@@ -3,6 +3,7 @@ package k8s
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -469,10 +470,12 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 			what += " at " + version
 			// As Docker Compose recreates a container with the environment
 			// .env gives it now, each started service's Secret takes the
-			// checkout's settings first; the commit records the Secret's
-			// version, so a pod whose settings changed is replaced even at
-			// the same image.
-			settings, err := g.writeSettings(ctx, d.Start)
+			// checkout's settings first, and so do the site's own files
+			// (SiteFiles): the checkout is the site's one home of its
+			// settings (skjn5m). The commit records the Secret's version, so
+			// a pod whose settings changed is replaced even at the same
+			// image, and seals every object that changed.
+			settings, changed, err := g.writeSettings(ctx, d.Start)
 			if err != nil {
 				return upgrade.ApplyFailed(upgrade.ApplyStageStart, err, "")
 			}
@@ -482,6 +485,9 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 				}
 				if err := VendorChart(g.ProjDir, g.RepoDir); err != nil {
 					return err
+				}
+				if err := Reseal(g.RepoDir, changed); err != nil {
+					return fmt.Errorf("seal the changed settings into the site repository: %w", err)
 				}
 				for _, svc := range d.Start {
 					if err := SetValue(g.RepoDir, settingsKey(svc), settings[svc]); err != nil {
@@ -506,28 +512,74 @@ func (g *GitRuntime) Apply(ctx context.Context, d upgrade.Desired) error {
 // (statbus.settingsAnnotation), so new settings replace them.
 func settingsKey(svc string) string { return svc + "Settings" }
 
-// writeSettings replaces each service's Secret statbus-env-<svc> with the
-// environment the checkout's .env gives it (ServiceSecrets), and returns
-// each Secret's resourceVersion, unchanged when the settings are.
-func (g *GitRuntime) writeSettings(ctx context.Context, services []string) (map[string]string, error) {
-	objs, err := ServiceSecrets(ctx, g.ProjDir, g.Namespace, services)
+// writeSettings writes each started service's Secret statbus-env-<svc>
+// with the environment the checkout's .env gives it (ServiceSecrets), and
+// the site's own files (SiteFiles), and returns each service's settings
+// version and the objects whose content changed. A service's settings
+// version is its Secret's resourceVersion, unchanged when the settings
+// are; the proxy's also carries those of the Caddy config and the custom
+// certificates it mounts, so a new Caddyfile replaces its pod as Compose
+// recreates the proxy with it.
+func (g *GitRuntime) writeSettings(ctx context.Context, services []string) (map[string]string, []Object, error) {
+	envs, err := ServiceSecrets(ctx, g.ProjDir, g.Namespace, services)
 	if err != nil {
-		return nil, fmt.Errorf("render the services' settings from %s: %w", g.ProjDir, err)
+		return nil, nil, fmt.Errorf("render the services' settings from %s: %w", g.ProjDir, err)
+	}
+	site, err := SiteFiles(g.ProjDir, g.Namespace)
+	if err != nil {
+		return nil, nil, fmt.Errorf("read the site's files from %s: %w", g.ProjDir, err)
 	}
 	versions := map[string]string{}
-	for i, o := range objs {
-		name := "statbus-env-" + services[i]
-		var out struct {
-			Metadata struct {
-				ResourceVersion string `json:"resourceVersion"`
-			} `json:"metadata"`
+	var changed []Object
+	for _, o := range append(envs, site...) {
+		rv, moved, err := g.writeObject(o)
+		if err != nil {
+			return nil, nil, err
 		}
-		if err := g.Kube.Do("PUT", fmt.Sprintf("/api/v1/namespaces/%s/secrets/%s", g.Namespace, name), "application/json", o.Manifest, &out); err != nil {
-			return nil, fmt.Errorf("write the settings of %s (Secret %s): %w", services[i], name, err)
+		if moved {
+			changed = append(changed, o)
 		}
-		versions[services[i]] = out.Metadata.ResourceVersion
+		versions[objectName(o)] = rv
 	}
-	return versions, nil
+	out := map[string]string{}
+	for _, svc := range services {
+		out[svc] = versions["statbus-env-"+svc]
+	}
+	if _, ok := out["proxy"]; ok {
+		out["proxy"] += "." + versions["statbus-caddy-config"] + "." + versions["statbus-custom-certs"]
+	}
+	return out, changed, nil
+}
+
+func objectName(o Object) string {
+	return o.Manifest["metadata"].(map[string]any)["name"].(string)
+}
+
+// writeObject replaces the Secret or ConfigMap o in the cluster and
+// returns its resourceVersion and whether its content changed (the API
+// server keeps the resourceVersion of an update that changes nothing).
+func (g *GitRuntime) writeObject(o Object) (string, bool, error) {
+	kind := "configmaps"
+	if o.Secret {
+		kind = "secrets"
+	}
+	name := objectName(o)
+	path := fmt.Sprintf("/api/v1/namespaces/%s/%s/%s", g.Namespace, kind, name)
+	var before, after struct {
+		Metadata struct {
+			ResourceVersion string `json:"resourceVersion"`
+		} `json:"metadata"`
+	}
+	if err := g.Kube.Get(path, &before); err != nil {
+		var apiErr *APIError
+		if !errors.As(err, &apiErr) || apiErr.Status != http.StatusNotFound {
+			return "", false, fmt.Errorf("read %s %s: %w", kind, name, err)
+		}
+	}
+	if err := g.Kube.Do("PUT", path, "application/json", o.Manifest, &after); err != nil {
+		return "", false, fmt.Errorf("write %s %s from the checkout: %w", kind, name, err)
+	}
+	return after.Metadata.ResourceVersion, after.Metadata.ResourceVersion != before.Metadata.ResourceVersion, nil
 }
 
 // await waits until every service's workload is on (ready at the

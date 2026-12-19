@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/supervisor"
 	"github.com/statisticsnorway/statbus/cli/internal/testgit"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
@@ -51,6 +52,9 @@ type fakeCluster struct {
 	// resourceVersion, which changes only when the data does.
 	secrets map[string]fakeSecret
 	rv      int
+	// ageKeyFile is the age private key of the site repository's
+	// recipient: the operator's, never given to the upgrader.
+	ageKeyFile string
 }
 
 type fakeSecret struct {
@@ -181,7 +185,17 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 				})
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{map[string]any{"endpoints": endpoints}}})
-		case r.Method == http.MethodPut && strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/secrets/"):
+		case r.Method == http.MethodGet && (strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/secrets/") || strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/configmaps/")):
+			name := p[strings.LastIndex(p, "/")+1:]
+			s, ok := f.secrets[name]
+			if !ok {
+				http.Error(w, `{"reason":"NotFound"}`, http.StatusNotFound)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"metadata": map[string]any{"name": name, "resourceVersion": s.ResourceVersion}, "data": s.Data})
+		case r.Method == http.MethodPut && (strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/secrets/") || strings.HasPrefix(p, "/api/v1/namespaces/"+f.ns+"/configmaps/")):
+			// ConfigMaps are kept beside the Secrets by name; their data
+			// is plain text where a Secret's is base64.
 			name := p[strings.LastIndex(p, "/")+1:]
 			var s struct {
 				Metadata struct {
@@ -228,6 +242,12 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 			t.Fatal(err)
 		}
 	}
+	// The site repository names its age recipient, as the install's Seal
+	// leaves it; the private key stays with the test, as with the operator.
+	ageKeyFile, recipient := ageKey(t, dir)
+	if err := Seal(person, recipient, nil); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(person, "chart"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +258,7 @@ func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 	gitIn(t, person, "commit", "-q", "-m", "install")
 	gitIn(t, person, "push", "-q", "origin", "master")
 
-	f := &fakeCluster{bare: bare, ns: "statbus", versions: map[string]string{}, settings: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}, refusing: map[string]bool{}}
+	f := &fakeCluster{ageKeyFile: ageKeyFile, bare: bare, ns: "statbus", versions: map[string]string{}, settings: map[string]string{}, running: map[string]bool{}, unrouted: map[string]bool{}, refusing: map[string]bool{}}
 	f.apply(t)
 	srv := f.server(t)
 	t.Cleanup(srv.Close)
@@ -284,6 +304,40 @@ func checkoutAt(t *testing.T, projDir, version string) {
 		t.Fatal(err)
 	}
 	writeCompose(t, projDir, "")
+	// The site's own files, which config generate and the install leave
+	// beside .env (SiteFiles).
+	files := map[string]string{".env.config": "STATBUS_URL=https://site.example\n", ".env.credentials": "POSTGRES_ADMIN_PASSWORD=s3cret-value\n"}
+	for _, name := range config.CaddyConfigFiles {
+		files[filepath.Join("caddy", "config", name)] = "# " + name + " at " + version + "\n"
+	}
+	for rel, content := range files {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(projDir, rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(projDir, rel), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// ageKey makes an age key pair in dir: the private key file (the
+// operator's) and its public recipient (the site repository's .sops.yaml).
+func ageKey(t *testing.T, dir string) (keyFile, recipient string) {
+	t.Helper()
+	for _, bin := range []string{"sops", "age-keygen"} {
+		if _, err := exec.LookPath(bin); err != nil {
+			t.Skip(bin + " not installed")
+		}
+	}
+	keyFile = filepath.Join(dir, "age.key")
+	if out, err := exec.Command("age-keygen", "-o", keyFile).CombinedOutput(); err != nil {
+		t.Fatalf("age-keygen: %v %s", err, out)
+	}
+	pub, err := exec.Command("age-keygen", "-y", keyFile).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return keyFile, strings.TrimSpace(string(pub))
 }
 
 // writeCompose writes the checkout's docker-compose.yml with the chart's
@@ -634,6 +688,99 @@ func TestGitRuntimeRecreateWritesTheCheckoutsSettings(t *testing.T) {
 	}
 }
 
+// A recreating start writes the checkout's settings to every copy derived
+// from it, as the pod's checkout is the site's one home of its settings
+// (skjn5m): the services' Secrets, statbus-project-files,
+// statbus-caddy-config, and their sealed copies in the site repository,
+// sealed with the public key alone, in the commit that records them. A new
+// Caddyfile replaces the proxy pod, as Compose recreates the proxy from it.
+func TestGitRuntimeRecreateWritesAndSealsTheSitesFiles(t *testing.T) {
+	g, f, person := newGitRuntime(t)
+	ctx := context.Background()
+	t.Setenv("SOPS_AGE_KEY_FILE", filepath.Join(t.TempDir(), "none")) // the pod holds no private key
+	checkoutAt(t, g.ProjDir, "bbbb2222")
+	writeCompose(t, g.ProjDir, "      NEW_SETTING: ${NEW_SETTING}\n")
+	if err := os.WriteFile(filepath.Join(g.ProjDir, ".env"), []byte("COMMIT_SHORT=bbbb2222\nNEW_SETTING=on\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: Services, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	f.mu.Lock()
+	projectFiles := f.secrets["statbus-project-files"].Data
+	caddy := f.secrets["statbus-caddy-config"].Data
+	f.mu.Unlock()
+	if env, _ := base64.StdEncoding.DecodeString(projectFiles[".env"]); !strings.Contains(string(env), "NEW_SETTING=on") {
+		t.Fatalf("Secret statbus-project-files .env = %q, want the checkout's NEW_SETTING=on", env)
+	}
+	if caddy["Caddyfile"] != "# Caddyfile at bbbb2222\n" {
+		t.Fatalf("ConfigMap statbus-caddy-config Caddyfile = %q, want the checkout's", caddy["Caddyfile"])
+	}
+
+	// The repository's sealed copies are the cluster's, in the same commit
+	// as the version and settings, and the operator's key opens them.
+	gitIn(t, person, "pull", "-q")
+	files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD")
+	for _, want := range []string{"objects/project-files.sops.json", "objects/caddy-config.json", "objects/env-app.sops.json", "values-site.yaml"} {
+		if !strings.Contains(files, want) {
+			t.Fatalf("the recreating commit changed %q, want %s among them", files, want)
+		}
+	}
+	t.Setenv("SOPS_AGE_KEY_FILE", f.ageKeyFile)
+	objs, err := Unseal(person)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed := map[string]map[string]string{}
+	for _, o := range objs {
+		var m struct {
+			Metadata struct{ Name string } `json:"metadata"`
+			Data     map[string]string    `json:"data"`
+		}
+		if err := json.Unmarshal(o, &m); err != nil {
+			t.Fatal(err)
+		}
+		sealed[m.Metadata.Name] = m.Data
+	}
+	if !reflect.DeepEqual(sealed["statbus-project-files"], projectFiles) || !reflect.DeepEqual(sealed["statbus-caddy-config"], caddy) {
+		t.Fatalf("the sealed project files and Caddy config differ from the cluster's")
+	}
+	f.mu.Lock()
+	appEnv := f.secrets["statbus-env-app"].Data
+	f.mu.Unlock()
+	if !reflect.DeepEqual(sealed["statbus-env-app"], appEnv) {
+		t.Fatalf("sealed statbus-env-app = %v, want the cluster's %v", sealed["statbus-env-app"], appEnv)
+	}
+
+	// Unchanged settings: no sealed object changes.
+	t.Setenv("SOPS_AGE_KEY_FILE", filepath.Join(t.TempDir(), "none"))
+	proxyBefore, _ := ServiceSettings(person, "proxy")
+	before := gitIn(t, person, "rev-parse", "HEAD")
+	if err := g.Apply(ctx, upgrade.Desired{Start: Services, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if out := gitIn(t, person, "diff", "--name-only", before, "HEAD", "--", ObjectsDir); out != "" {
+		t.Fatalf("a recreate with the same settings changed sealed objects: %s", out)
+	}
+
+	// A new Caddyfile alone: the proxy's settings move, so its pod is
+	// replaced and serves it.
+	if err := os.WriteFile(filepath.Join(g.ProjDir, "caddy", "config", "Caddyfile"), []byte("# a new Caddyfile\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: []string{"proxy"}, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	if after, _ := ServiceSettings(person, "proxy"); after == proxyBefore {
+		t.Fatalf("proxySettings stayed %q with a new Caddyfile", after)
+	}
+	if files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD"); !strings.Contains(files, "objects/caddy-config.json") {
+		t.Fatalf("the new Caddyfile's commit changed %q, want objects/caddy-config.json", files)
+	}
+}
+
 // A recreate at the version the workload already runs changes only its
 // settings: the start waits until the workload carries them, since until
 // then its ready pods are the ones the new settings replace (flux box
@@ -681,8 +828,8 @@ func TestGitRuntimeRecreateFollowsTheCheckout(t *testing.T) {
 	if chart, _ := os.ReadFile(filepath.Join(person, "chart", "Chart.yaml")); string(chart) != "version: bbbb2222\n" {
 		t.Fatalf("chart %q, want the checkout's", chart)
 	}
-	if files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD"); files != "chart/Chart.yaml\nvalues-site.yaml" {
-		t.Fatalf("one commit carries version, chart and switches; it changed %q", files)
+	if files := gitIn(t, person, "show", "--name-only", "--format=", "HEAD"); files != "chart/Chart.yaml\nobjects/caddy-config.json\nobjects/custom-certs.sops.json\nobjects/env-app.sops.json\nobjects/env-rest.sops.json\nobjects/env-worker.sops.json\nobjects/project-files.sops.json\nvalues-site.yaml" {
+		t.Fatalf("one commit carries version, chart, switches and the settings it wrote; it changed %q", files)
 	}
 	if !f.running["app"] || f.versions["app"] != "bbbb2222" {
 		t.Fatalf("app not up at bbbb2222: %v %v", f.running, f.versions)

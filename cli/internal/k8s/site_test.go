@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -89,5 +90,58 @@ func TestSetCommitShortKeepsSiteLines(t *testing.T) {
 	}
 	if v, err := CommitShort(repo); err != nil || v != "bbbb2222" {
 		t.Fatalf("%q %v", v, err)
+	}
+}
+
+// A workstation's install on an existing site takes the site's files from
+// the site repository, the sealed copy of the upgrader pod's checkout (the
+// site's one home of its settings, skjn5m), not the workstation's older
+// copies: afterwards the workstation renders exactly the pod's objects.
+func TestTakeSiteFilesFromTheSiteRepository(t *testing.T) {
+	dir := t.TempDir()
+	keyFile, recipient := ageKey(t, dir)
+	pod, ws, repo := filepath.Join(dir, "pod"), filepath.Join(dir, "ws"), filepath.Join(dir, "repo")
+	checkoutAt(t, pod, "bbbb2222")
+	checkoutAt(t, ws, "bbbb2222")
+	for rel, content := range map[string]string{
+		".env":                          "COMMIT_SHORT=bbbb2222\nNEW_SETTING=set-by-the-upgrade\n",
+		".users.yml":                    "- email: a@example.org\n",
+		"caddy/config/Caddyfile":        "# the upgrade's Caddyfile\n",
+		"caddy/data/custom-certs/a.pem": "CERT\n",
+		"caddy/data/custom-certs/a.key": "KEY\n",
+		".env.credentials":              "POSTGRES_ADMIN_PASSWORD=changed-in-the-pod\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(pod, rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(pod, rel), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := SiteFiles(pod, "statbus")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// A new site: nothing sealed yet, the workstation's files stay.
+	t.Setenv("SOPS_AGE_KEY_FILE", keyFile)
+	if took, err := TakeSiteFiles(repo, ws); err != nil || took {
+		t.Fatalf("TakeSiteFiles on a new site repository = %v, %v; want false, nil", took, err)
+	}
+	if err := Seal(repo, recipient, want); err != nil {
+		t.Fatal(err)
+	}
+	if took, err := TakeSiteFiles(repo, ws); err != nil || !took {
+		t.Fatalf("TakeSiteFiles = %v, %v; want true, nil", took, err)
+	}
+	got, err := SiteFiles(ws, "statbus")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("the workstation's files after TakeSiteFiles render\n%v\nwant the site repository's\n%v", got, want)
+	}
+	if fi, err := os.Stat(filepath.Join(ws, ".env.credentials")); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf(".env.credentials mode %v %v, want 0600", fi.Mode().Perm(), err)
 	}
 }

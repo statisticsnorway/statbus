@@ -53,22 +53,43 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 	}
 	objs := serviceSecrets(envs, ns, Services)
 
+	site, err := SiteFiles(projDir, ns)
+	if err != nil {
+		return nil, err
+	}
+	objs = append(objs, site...)
+
+	// PostgreSQL's server files (start-postgres.sh, init-db.sh,
+	// postgresql.conf, pg_hba.conf) are the checkout's, read by the db pod
+	// from the upgrader's home volume: they change with the version, so
+	// they are not sealed here.
+
+	maint, err := dirFiles(filepath.Join(projDir, "ops", "maintenance"), []string{"maintenance.html", "contact.js"})
+	if err != nil {
+		return nil, err
+	}
+	objs = append(objs, Object{Name: "maintenance-page.json", Manifest: configMap(ns, "statbus-maintenance-page", maint)})
+	return objs, nil
+}
+
+// SiteFiles are the objects holding the site's own files from the checkout
+// at projDir, for namespace ns: Secret statbus-project-files, ConfigMap
+// statbus-caddy-config and Secret statbus-custom-certs. The install seals
+// them from the workstation's first settings; afterwards the upgrader
+// writes them from its checkout, the site's one home of its settings
+// (GitRuntime writeSettings).
+func SiteFiles(projDir, ns string) ([]Object, error) {
 	files, err := projectFiles(projDir)
 	if err != nil {
 		return nil, err
 	}
-	objs = append(objs, Object{Name: "project-files.json", Manifest: secret(ns, "statbus-project-files", files), Secret: true})
+	objs := []Object{{Name: "project-files.json", Manifest: secret(ns, "statbus-project-files", files), Secret: true}}
 
 	caddy, err := dirFiles(filepath.Join(projDir, "caddy", "config"), config.CaddyConfigFiles)
 	if err != nil {
 		return nil, err
 	}
 	objs = append(objs, Object{Name: "caddy-config.json", Manifest: configMap(ns, "statbus-caddy-config", caddy)})
-
-	// PostgreSQL's server files (start-postgres.sh, init-db.sh,
-	// postgresql.conf, pg_hba.conf) are the checkout's, read by the db pod
-	// from the upgrader's home volume: they change with the version, so
-	// they are not sealed here.
 
 	// A provided certificate (sb cert install puts it in
 	// caddy/data/custom-certs/, Caddy reads /data/custom-certs/) travels as
@@ -87,12 +108,6 @@ func Render(ctx context.Context, projDir, ns string) ([]Object, error) {
 		}
 	}
 	objs = append(objs, Object{Name: "custom-certs.json", Manifest: secret(ns, "statbus-custom-certs", certs), Secret: true})
-
-	maint, err := dirFiles(filepath.Join(projDir, "ops", "maintenance"), []string{"maintenance.html", "contact.js"})
-	if err != nil {
-		return nil, err
-	}
-	objs = append(objs, Object{Name: "maintenance-page.json", Manifest: configMap(ns, "statbus-maintenance-page", maint)})
 	return objs, nil
 }
 

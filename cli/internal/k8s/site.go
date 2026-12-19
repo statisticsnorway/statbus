@@ -2,6 +2,7 @@ package k8s
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -32,12 +33,34 @@ const (
 // ageRecipient with the sops binary. Objects already present with the same
 // plaintext keep their ciphertext, so an unchanged Secret is no Git change.
 func Seal(repo, ageRecipient string, objs []Object) error {
-	dir := filepath.Join(repo, ObjectsDir)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := os.MkdirAll(repo, 0755); err != nil {
 		return err
 	}
 	sopsCfg := fmt.Sprintf("creation_rules:\n  - path_regex: \\.sops\\.json$\n    encrypted_regex: ^(data|stringData)$\n    age: %s\n", ageRecipient)
 	if err := os.WriteFile(filepath.Join(repo, ".sops.yaml"), []byte(sopsCfg), 0644); err != nil {
+		return err
+	}
+	return seal(repo, ageRecipient, objs, true)
+}
+
+// Reseal writes objs, which the caller knows changed, into the site
+// repository at repo, encrypting Secrets for the recipient its .sops.yaml
+// names: the public key alone, so the upgrader pod seals what it writes
+// to the cluster without the private key ever entering it (L2).
+func Reseal(repo string, objs []Object) error {
+	recipient, err := SiteRecipient(repo)
+	if err != nil {
+		return err
+	}
+	return seal(repo, recipient, objs, false)
+}
+
+// seal writes objs into repo's objects/, Secrets encrypted for
+// ageRecipient. With compare, a Secret whose sealed copy decrypts to the
+// same plaintext keeps its ciphertext.
+func seal(repo, ageRecipient string, objs []Object, compare bool) error {
+	dir := filepath.Join(repo, ObjectsDir)
+	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
 	for _, o := range objs {
@@ -53,7 +76,7 @@ func Seal(repo, ageRecipient string, objs []Object) error {
 			continue
 		}
 		path := filepath.Join(dir, base+".sops.json")
-		if _, statErr := os.Stat(path); statErr == nil {
+		if _, statErr := os.Stat(path); statErr == nil && compare {
 			old, err := decryptFile(path)
 			if err == nil && sameJSON(old, plain) {
 				continue
@@ -463,4 +486,100 @@ func EgressProxyEnabled(repo string) bool {
 		in = false
 	}
 	return false
+}
+
+// TakeSiteFiles writes the site's files sealed in the site repository at
+// repo (SiteFiles: .env.config, .env, .env.credentials, .users.yml, the
+// Caddy config and a provided certificate) into the checkout at projDir,
+// decrypting with the operator's age key (SOPS_AGE_KEY_FILE). The sealed
+// copy is the upgrader pod's checkout, the site's one home of its
+// settings (skjn5m), so a workstation's install on an existing site works
+// from the site's settings, not its own older ones. It reports false, and
+// writes nothing, for a new site repository (nothing sealed yet).
+func TakeSiteFiles(repo, projDir string) (bool, error) {
+	sealed := filepath.Join(repo, ObjectsDir, "project-files.sops.json")
+	if _, err := os.Stat(sealed); os.IsNotExist(err) {
+		return false, nil
+	}
+	type object struct {
+		Data map[string]string `json:"data"`
+	}
+	read := func(name string, secret bool) (map[string]string, error) {
+		path := filepath.Join(repo, ObjectsDir, name)
+		var raw []byte
+		var err error
+		if secret {
+			raw, err = decryptFile(path)
+		} else {
+			raw, err = os.ReadFile(path)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		var o object
+		if err := json.Unmarshal(raw, &o); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		if !secret {
+			return o.Data, nil
+		}
+		plain := map[string]string{}
+		for k, v := range o.Data {
+			b, err := base64.StdEncoding.DecodeString(v)
+			if err != nil {
+				return nil, fmt.Errorf("%s %s: %w", name, k, err)
+			}
+			plain[k] = string(b)
+		}
+		return plain, nil
+	}
+	files, err := read("project-files.sops.json", true)
+	if err != nil {
+		return false, err
+	}
+	caddy, err := read("caddy-config.json", false)
+	if err != nil {
+		return false, err
+	}
+	certs, err := read("custom-certs.sops.json", true)
+	if err != nil {
+		return false, err
+	}
+	write := func(dir string, data map[string]string, mode os.FileMode) error {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		for name, content := range data {
+			if name != filepath.Base(name) {
+				return fmt.Errorf("sealed file name %q is not a plain name", name)
+			}
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(content), mode); err != nil {
+				return err
+			}
+			if err := os.Chmod(filepath.Join(dir, name), mode); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	// The project files hold credentials and the certificate its key:
+	// readable by the owner only. A users file the site has none of is
+	// not the site's.
+	if err := write(projDir, files, 0o600); err != nil {
+		return false, err
+	}
+	if _, ok := files[".users.yml"]; !ok {
+		if err := os.Remove(filepath.Join(projDir, ".users.yml")); err != nil && !os.IsNotExist(err) {
+			return false, err
+		}
+	}
+	if err := write(filepath.Join(projDir, "caddy", "config"), caddy, 0o644); err != nil {
+		return false, err
+	}
+	if len(certs) > 0 {
+		if err := write(filepath.Join(projDir, "caddy", "data", "custom-certs"), certs, 0o600); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
 }

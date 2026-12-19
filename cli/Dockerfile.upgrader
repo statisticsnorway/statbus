@@ -47,6 +47,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get update && apt-get install -y --no-install-recommends postgresql-client-${postgresql_major} \
     && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/log/alternatives.log /var/cache/ldconfig/aux-cache
 
+# sops seals the settings the upgrader writes into the site repository,
+# for the age recipient (public key) its .sops.yaml names; the private key
+# never enters the cluster (cli/internal/k8s Reseal, L2). Pinned by digest.
+ARG TARGETARCH
+ARG sops_version=3.13.2
+RUN case "$TARGETARCH" in \
+      amd64) sum=154dfe4cd70554bdd82b98e4cd4acf191d43d01ead6f00a73477aa44c4ac42ef ;; \
+      arm64) sum=78abf2e15c86250a1553ae6f53aba96be6b2a8126f160b1534959add3467ad76 ;; \
+      *) echo "no sops for $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && curl -fsSL --retry 3 -o /usr/local/bin/sops https://github.com/getsops/sops/releases/download/v${sops_version}/sops-v${sops_version}.linux.${TARGETARCH} \
+    && echo "$sum  /usr/local/bin/sops" | sha256sum -c - \
+    && chmod 0755 /usr/local/bin/sops
+
 # rsync copies pgdata/ (postgres, uid 999) to the snapshot volume and back
 # as statbus with --super (cli/internal/k8s runtime.go SnapshotData): these
 # file capabilities stand in for the server's root helper container, and

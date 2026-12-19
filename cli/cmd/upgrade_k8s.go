@@ -110,7 +110,7 @@ func runK8sInstall() error {
 	}()
 	instance := serviceInstance(projDir)
 	if !checkSignersDone(projDir) {
-		return fmt.Errorf("the checkout's HEAD does not verify against a trusted signer in .env.config (UPGRADE_TRUSTED_SIGNER_*); add the release signer on the workstation (./sb upgrade trust-key add <github-user>), then ./sb k8s seal and apply")
+		return fmt.Errorf("the checkout's HEAD does not verify against a trusted signer in .env.config (UPGRADE_TRUSTED_SIGNER_*); add the release signer here in the pod's checkout, the site's one home of its settings (./sb upgrade trust-key add <github-user>), then ./sb install again")
 	}
 
 	ctx := context.Background()

@@ -96,6 +96,15 @@ jobs:
         working-directory: cli
         run: go vet ./...
 
+      # sops and age: the k8s package seals the site repository with them
+      # (cli/internal/k8s Seal, Reseal), as the upgrader image does.
+      - name: sops and age
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y --no-install-recommends age
+          curl -fsSL --retry 3 -o /tmp/sops https://github.com/getsops/sops/releases/download/v3.13.2/sops-v3.13.2.linux.amd64
+          echo "154dfe4cd70554bdd82b98e4cd4acf191d43d01ead6f00a73477aa44c4ac42ef  /tmp/sops" | sha256sum -c -
+          sudo install -m 0755 /tmp/sops /usr/local/bin/sops
+
       - name: go test
         working-directory: cli
         # STATBUS-234: -count=1 disables Go's test cache. Several of our
