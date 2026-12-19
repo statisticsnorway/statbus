@@ -72,6 +72,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
   The clicked icon on a missing-region cell says only 'missing' (shot 02). It opens on the Physical Region cell, so I think that is clear. Keep it, or say 'Physical region: missing'?
 - 2026-12-19T14:18 question 3 by hibiscus to jhf (show shots/02-warning-expanded.png):
   Approve? This shot is the warning itself: the row's Warnings cell expanded names the column, 'physical_region_code', over 'missing'. The cell's own icon (shots-2/02-icon-clicked-message.png, master) opens 'missing' alone, as it sits on Physical Region. Ticking checks 5-7 closes the task.
+  answered 2026-12-19T14:20 by jhf:
+    approved
 
 ## Notes
 
@@ -131,3 +133,6 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T14:18 request 5 in progress by hibiscus: hug task set xa7vcn
 - 2026-12-19T14:18 resolved request 5 by hibiscus
 - 2026-12-19T14:18 asked question 3 of jhf, 3 open (doing/asked -> doing/asked)
+- 2026-12-19T14:20 answered asked (question 3), by jhf, for hibiscus (doing/asked -> doing/asked):
+  > Approve? This shot is the warning itself: the row's Warnings cell expanded names the column, 'physical_region_code', over 'missing'. The cell's own icon (shots-2/02-icon-clicked-message.png, master) opens 'missing' alone, as it sits on Physical Region. Ticking checks 5-7 closes the task.
+  approved
