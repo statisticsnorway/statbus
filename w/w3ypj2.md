@@ -56,6 +56,9 @@ landed 67d4818 on master 2026-12-18: ci: browser specs run on an LXD guest insta
 landed 68ae5c0 on master 2026-12-18: ci: browser specs reach the guest's database through ./sb psql (w3ypj2)
 landed 07c1eca on master 2026-12-18: ci: Browser Specs runs on dispatch only until green on a fresh instance (w3ypj2)
 landed cb90078 on master 2026-12-18: ci: the browser specs' guest holds Norway's BRREG selection, as a slot does…
+landed b6f3513 on master 2026-12-18: test(e2e): the identifier value-rule spec makes its e2e_rule_ident type when…
+landed c6b068f on master 2026-12-18: test(e2e): specs run on the shipped image and any dataset (w3ypj2)
+landed 95ee6be on master 2026-12-18: test(e2e): map legs get their region a point, Customize expects the instance's…
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
