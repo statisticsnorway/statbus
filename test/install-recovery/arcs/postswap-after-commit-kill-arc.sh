@@ -1,11 +1,13 @@
 #!/bin/bash
 #
 # skvfnn (2026-12-19): V's db.migration row now commits in V's own transaction
-# (cli/internal/migrate runMigrationFile), so this stall point sees V committed AND
-# recorded; the committed-but-unrecorded state described below no longer exists. The
-# kill now leaves the box at the new version, and recovery resumes forward to
-# 'completed' with the fixture table and V's ledger row in place. The description of
-# the old window below is kept as history of what this cell guarded.
+# (cli/internal/migrate runMigrationFile), so at this stall V is committed AND recorded:
+# the committed-but-unrecorded state described below no longer exists, and the stall
+# check asserts the new state. B carries a second migration (V_VERSION_2) that is still
+# pending at the kill, so recovery finds the box behind the target and restores the
+# snapshot: the row still ends rolled_back, now because V_VERSION_2 is pending, not because
+# a re-applied V conflicts. Observed: arc run 50437041416. The text below describes the
+# window as it was before skvfnn.
 # Arc: postswap-after-commit-kill  (STATBUS-071 §9(5) / doc-017 §3 — 5d CAT-C)
 #
 # The "after-commit-before-recorded" cell of the migrate commit↔record boundary,
@@ -44,7 +46,7 @@ set -euo pipefail
 VM_NAME="${1:-statbus-arc-postswap-after-commit-kill}"
 TICK_WAIT_S="${TICK_WAIT_S:-120}"
 STALL_WAIT_S="${STALL_WAIT_S:-300}"            # budget to reach the after-commit stall
-RECOVER_BUDGET_S="${RECOVER_BUDGET_S:-600}"    # budget for autonomous recovery → completed
+RECOVER_BUDGET_S="${RECOVER_BUDGET_S:-600}"    # budget for autonomous recovery → rolled_back
 INPROGRESS_BUDGET_S="${INPROGRESS_BUDGET_S:-300}"
 INJECT_CLASS="upgrade-service-parent-killed-after-commit-before-recorded"
 RELEASE_FILE="/tmp/arc-after-commit-release"
@@ -100,7 +102,7 @@ _dump_postswap_after_commit_kill_failure_diagnostics() {
 trap 'rc=$?; if [ "$rc" -ne 0 ]; then _dump_postswap_after_commit_kill_failure_diagnostics; fi; _arc_cleanup; cleanup_vm "$VM_NAME"; exit $rc' EXIT
 
 echo "════════════════════════════════════════════════════════════════"
-echo "  Arc: postswap-after-commit-kill  (doc-017 §3 — V committed with its row → completed)"
+echo "  Arc: postswap-after-commit-kill  (doc-017 §3 — committed-but-unrecorded → rolled_back)"
 echo "  A=${BASE_SHA:0:8}  B=${B_FULL:0:8}  V=${V_VERSION}  inject=${INJECT_CLASS}"
 echo "════════════════════════════════════════════════════════════════"
 
@@ -115,6 +117,17 @@ echo "  pre-trigger data snapshot: $DATA_SNAPSHOT"
 BASELINE_MAX_VERSION=$(migration_max)
 echo "  baseline db.migration max_version: $BASELINE_MAX_VERSION"
 
+# Baseline clean-slate fingerprint (post-A + demo data) — STATBUS-071 comment
+# #651 (architect, 2026-07-27; folds the 2026-07-07 residual): this is the
+# STRONGEST fingerprint case of all the arcs — a committed-but-unrecorded
+# migration's writes are physically present in the DB, and only byte-perfect
+# volume restoration removes them; row/ledger asserts (orphan-gone,
+# migration-max-at-baseline, below) are blind to that distinction. Mirrors
+# failing-arc.sh's exact pattern: capture AFTER populate (arc_prepare_box
+# already ran it), assert equality after the rollback converges.
+echo "── capturing baseline clean-slate fingerprint (post-A) ──"
+BASELINE_FP=$(capture_db_fingerprint baseline)
+echo "  baseline fingerprint: $BASELINE_FP"
 
 echo ""
 echo "── register B (daemon up) ──"
@@ -148,7 +161,7 @@ while [ "$elapsed" -lt "$STALL_WAIT_S" ]; do
     [ $((elapsed % 20)) -eq 0 ] && echo "    [t+${elapsed}s] table=$TBL db.migration=$MX (V=$V_VERSION) row=$ST"
     sleep 5; elapsed=$((elapsed + 5))
 done
-[ "$STALL_OK" = "1" ] || { echo "✗ after-commit stall never engaged within ${STALL_WAIT_S}s (table=$TBL db.migration=$MX V=$V_VERSION row=$ST) — V did not commit with its row and park (dropin/restart/inject-site failed, or the row did not commit with V)" >&2; exit 1; }
+[ "$STALL_OK" = "1" ] || { echo "✗ after-commit stall never engaged within ${STALL_WAIT_S}s (table=$TBL db.migration=$MX V=$V_VERSION row=$ST) — V did not commit with its db.migration row and park (dropin/restart/inject-site failed, or the row did not commit with V)" >&2; exit 1; }
 
 # ── SIGKILL the daemon during the stall → V left COMMITTED-but-UNRECORDED ──
 echo ""
@@ -167,17 +180,25 @@ VM_EXEC bash -c "rm -f $RELEASE_FILE; rm -f ~/.config/systemd/user/$(upgrade_uni
 
 # ── autonomous recovery: systemd restart → recoverFromFlag → re-apply → conflict → rollback → rolled_back ──
 echo ""
-echo "── waiting for autonomous recovery → completed (V recorded, nothing to re-apply; recovery resumes forward) ──"
-arc_wait_row_state "$B_FULL" "completed" "$RECOVER_BUDGET_S"
+echo "── waiting for autonomous recovery → rolled_back (re-apply conflicts → rollback → restore) ──"
+arc_wait_row_state "$B_FULL" "rolled_back" "$RECOVER_BUDGET_S"
 
 echo ""
-echo "── convergence checks (forward completion: V and its row committed together) ──"
-FIXTURE=$(table_exists)
-[ "$FIXTURE" = "t" ] || { echo "✗ $FIXTURE_TABLE absent after completion (fixture=$FIXTURE) — V's change was lost" >&2; exit 1; }
-echo "  ✓ $FIXTURE_TABLE present — V's change kept"
+echo "── convergence checks (deterministic rolled_back — the rune shape) ──"
+# CONTRACT: the rollback restored the pre-upgrade snapshot — the orphan fixture
+# table (committed by V after the backup) must be GONE (faithful restore, not hollow).
+ORPHAN=$(table_exists)
+[ "$ORPHAN" = "f" ] || { echo "✗ faithful-restore: $FIXTURE_TABLE still present after rollback (orphan=$ORPHAN) — DB not actually restored (hollow rolled_back)" >&2; exit 1; }
+echo "  ✓ orphan $FIXTURE_TABLE gone — the pre-upgrade snapshot was actually restored"
+
+# CONTRACT: V was NOT recorded (rolled back, not forward-completed).
 POST_MAX=$(migration_max)
-[ "$POST_MAX" = "$V_VERSION" ] || { echo "✗ db.migration max is $POST_MAX, want V=$V_VERSION — V's row is missing or another version was recorded" >&2; exit 1; }
-echo "  ✓ db.migration max = V ($POST_MAX) — V recorded once, not re-applied"
+[ "$POST_MAX" = "$BASELINE_MAX_VERSION" ] || { echo "✗ db.migration max changed ($BASELINE_MAX_VERSION → $POST_MAX) — V was recorded; expected rolled-back-to-baseline" >&2; exit 1; }
+echo "  ✓ db.migration max back at baseline ($POST_MAX) — V unrecorded (rolled back, not forward-completed)"
+
+# CONTRACT (clean-slate, the centerpiece — STATBUS-071 #651): byte-perfect
+# volume restoration, not just ledger/row bookkeeping matching up.
+assert_fingerprint_matches "post-rollback == post-A" "$BASELINE_FP" baseline
 
 assert_demo_data_present "$VM_NAME"
 assert_demo_data_counts_match_snapshot "$VM_NAME" "$DATA_SNAPSHOT"
@@ -186,4 +207,4 @@ assert_systemd_restart_counter_bounded "$VM_NAME" "$(upgrade_unit_name)" "$((NRE
 assert_health_passes "$VM_NAME"
 
 echo ""
-echo "PASS: postswap-after-commit-kill (V committed with its db.migration row → SIGKILL upgrader → recovery resumes forward → completed; V kept and recorded once; data intact; healthy)"
+echo "PASS: postswap-after-commit-kill (V committed-but-unrecorded → SIGKILL → autonomous re-apply CONFLICTS → rollback → rolled_back; orphan restored away; data intact; healthy)"
