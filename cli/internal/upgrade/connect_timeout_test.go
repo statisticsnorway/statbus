@@ -2,6 +2,8 @@ package upgrade
 
 import (
 	"context"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,8 +17,12 @@ import (
 // legitimately silent step) — cannot block forever. Before this guard, connStr
 // had no connect_timeout and callers passed the service-lifetime ctx (no
 // deadline), so a wedged pgx.Connect would ping the watchdog forever (the
-// blind-unbounded hole). This drives connect() at an unroutable address
-// (192.0.2.1, RFC 5737 TEST-NET-1 — packets are dropped, so the dial blocks)
+// blind-unbounded hole). This drives connect() at a local listener that
+// accepts the TCP connection and never answers, so pgx waits for the server's
+// reply until the bound fires. The same hang on every network: an unroutable
+// address such as 192.0.2.1 hangs on some networks and fails at once with
+// "network is unreachable" on others (observed 2026-12-19), which proves
+// nothing about the bound.
 // with a SHORT connectTimeout and asserts it returns a deadline/timeout error
 // promptly instead of hanging. (The handshake-phase bound — a connect that
 // dials OK but stalls in the startup/auth exchange — rests on pgconn's
@@ -25,12 +31,33 @@ import (
 // hermetic unit test.)
 func TestConnectBoundedByConnectTimeout(t *testing.T) {
 	dir := t.TempDir()
-	// Minimal .env with the keys connect() requires, pointing at a blackhole.
-	// 192.0.2.0/24 is reserved for documentation/tests and is not routable, so
-	// the TCP SYN gets no response and the dial blocks until the ctx deadline.
+	// A server that accepts and stays silent: the connection hangs in the
+	// startup exchange until connectTimeout closes it.
+	silent, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer func() { _ = silent.Close() }()
+	go func() {
+		var held []net.Conn
+		defer func() {
+			for _, c := range held {
+				_ = c.Close()
+			}
+		}()
+		for {
+			c, err := silent.Accept()
+			if err != nil {
+				return
+			}
+			held = append(held, c)
+		}
+	}()
+	port := silent.Addr().(*net.TCPAddr).Port
+	// Minimal .env with the keys connect() requires, pointing at the silent server.
 	env := strings.Join([]string{
-		"CADDY_DB_BIND_ADDRESS=192.0.2.1",
-		"CADDY_DB_PORT=5432",
+		"CADDY_DB_BIND_ADDRESS=127.0.0.1",
+		fmt.Sprintf("CADDY_DB_PORT=%d", port),
 		"POSTGRES_APP_DB=statbus_test",
 		"POSTGRES_ADMIN_USER=postgres",
 		"POSTGRES_ADMIN_PASSWORD=irrelevant",
