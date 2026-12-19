@@ -32,6 +32,8 @@ import { setSettings } from "../getting-started-server-actions";
 interface CountryFormProps {
   readonly countries: Tables<"country">[] | null;
   readonly settings: Tables<"settings">[] | null;
+  /** The installed country, preselected while settings has none (see page.tsx). */
+  readonly installedCountryId?: number;
 }
 
 const FormSchema = z.object({
@@ -40,13 +42,17 @@ const FormSchema = z.object({
   }),
 });
 
-export default function CountryForm({ countries, settings }: CountryFormProps) {
+export default function CountryForm({
+  countries,
+  settings,
+  installedCountryId,
+}: CountryFormProps) {
   const [open, setOpen] = useState(false);
   const setSelectedCountry = useSetAtom(gettingStartedSelectedCountryAtom);
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      country_id: settings?.[0]?.country_id,
+      country_id: settings?.[0]?.country_id ?? installedCountryId,
     },
   });
   const router = useRouter();
