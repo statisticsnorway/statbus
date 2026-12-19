@@ -28,23 +28,14 @@ Owner workflow 2026-12-03: units loaded one year with wrong identifiers make nex
 Principled blocks, not machinery: the correction job is its own import type and is not linked to the failed job; the person reruns the failed job with clone settings and upload. Every identifier given must match as strictly as in a normal upload. History of a change lives in the unit's notes (added, never replacing); old identifiers are not kept as disabled rows. Unresolved rows are errors, so the person iterates: download errors, fix, upload again. Normal update jobs keep never removing identifiers.
 
 ## Details
-A failed import job whose rows clash on identifiers lets a person download the clashes, decide the right identifier for each unit with a note why, upload them as an identifier correction job, and then rerun the failed job so those rows import.
-
-Agreed flow (jhf, 2026-12-03):
-
-1. Clash: an unstable identifier (the stored value differs from the file's for the same unit) or identifiers pointing at different units. A duplicate within the file is not a clash.
-2. Failed job's data page: one Download button opens a menu. Headings, each with CSV and Excel, shown when its count > 0: Errors without identifier clashes, Identifier clashes, Warnings, Held back, OK rows, All rows. A row with a clash goes only to Identifier clashes. File name: <slug>-identifier-clashes.csv|xlsx.
-3. Clash file columns: row_id, unit_type, name, the plain (non-clashing) identifiers, then per clashing identifier type only: <code>_existing (stored), <code>_upload (from the file, for reading), <code> (empty, to fill), and notes (empty, to fill).
-   Example: row_id,unit_type,name,stat_ident,tax_ident_existing,tax_ident_upload,tax_ident,notes
-4. Command palette: 'Download job <slug>...' opens a sub-page with the same headings (also found by typing at top level). 'Create job to correct identifiers' is available everywhere and opens the upload page of a new correction job.
-5. Correction job: new import mode and one definition 'identifier_correction' for all unit types (external_ident is one table). Update only, no time frame, regular identifiers only in this version (a hierarchical column is an error). Steps: identifier_correction analysis, edit_info, metadata. Header check: at least one <code>_existing/<code> pair; row_id, name and <code>_upload are ignored.
-6. Analysis per row: the unit is found from every <code>_existing and plain identifier, all must point at the same unit; unit_type must match that unit; the new value passes its type's rule and is not held by a unit outside the job (swaps inside the job are allowed); notes are required.
-7. Empty values follow the same Simple | Advanced setting: Empty keeps (default) makes an empty new value a row error; Advanced Empty clears removes that identifier, but the unit must keep at least one identifier.
-8. Processing: the whole job in one batch so swaps work: delete the changed old identifiers, insert the new ones, add 'code old -> new: note' to the unit's notes.
-9. Example files identifier_correction_demo.csv and .xlsx with the other demo files, on demo legal units: a change, a swap and a removal (removal only under Empty clears).
-10. Then the person reruns the failed job with clone settings and upload.
-
-Related: 88xdxv, dyq6td (identifier conflict messages).
+Branch fix-invalid-identifiers (pushed, 0f2d1487a, 13 commits, 82 files, about 7800 lines; last work 2026-12-05; 60 commits behind master; worktree ~/ssb/statbus_j). The owner is not happy with the flow (request 2, 2026-12-18): it grew convoluted through the 12-03..12-05 iterations and needs an interactive design talk before it lands. The branch as it stands:
+A. Downloads of a failed job, named as the errors lead: Identifier mismatch (the row finds one unit, one value differs from the stored), Identifier conflict (the row finds two units), Other errors, OK rows, All rows. Data page Download menu and palette sub-page.
+B. The mismatch file: one line per failed row and unit, with <code>_existing, <code>_upload and an empty right value <code>, plus notes. The right value decides: equal to the stored value means the file was wrong; another value changes the stored identifier with a note on the unit.
+C. An identifier_correction import job (own mode and definition, update only, no time frame, one batch so swaps work) applies the changes and writes 'code old -> new: note' to the unit's notes.
+D. Apply corrections to job X: makes a new job derived from the failed one (derived_from_job_id) holding only its identifier-failed rows with the right values written in; the failed job is never changed. Apply / Not now panel, Derived from in job details and list, palette items Apply corrections and Clone identifier error rows.
+E. Unit page: editing an identifier goes through public.external_ident_correct, with an optional note to the unit's notes; What now? help in error cells links to the unit for a few rows.
+F. Smaller fixes: messages name units by identifiers, a unit named in an error opens in a new tab, Firefox dev fix.
+Conflicts (two units) have no correction design yet. The first agreed flow (2026-12-03) is in this file's git history.
 
 ## Depends on
 
@@ -94,3 +85,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-18T19:04 request 2 by jhf
 - 2026-12-18T19:04 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T19:04 request 2 acknowledged by hibiscus
+- 2026-12-18T19:04 request 2 in progress by hibiscus: hug task set 6xfw8b
