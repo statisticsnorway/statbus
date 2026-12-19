@@ -11,10 +11,12 @@ created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
 doing_since: "2026-12-19T10:46"
-stage: "active"
+stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
+review_since: "2026-12-19T11:08"
+review_by: "hibiscus"
 ---
 
 ## Goal
@@ -34,12 +36,14 @@ ssh-keygen -R at ops/k8s-box.sh lines 138 and 567 rewrite ~/.ssh/known_hosts; te
 ## Acceptance
 - [x] argo up and flux up run concurrently, then ssh to both boxes works with BatchMode
 - [x] ~/.ssh/known_hosts is unchanged by up, rebuild and down
-- [ ] k8s gates pass on both boxes started together
+- [x] k8s gates pass on both boxes started together
 
 ## Notes
 
 
 check 1: 1323ddc5c: argo rebuild and flux rebuild ran concurrently (15:48), both rc=0; ssh with BatchMode via each box's tmp/<name>/known_hosts works (tmp/k8s-gate/mqfpss-ssh-after-rebuild.log). Red: 14:16 the old script's concurrent up lost the argo key, gates stopped 'Host key verification failed'.
 check 2: The ~/.ssh/known_hosts lines for both box IPs are identical before and after the concurrent rebuild (tmp/mqfpss-known-hosts-lines-*.txt); k8s-box.sh no longer runs ssh-keygen -R; down removes the box's own file.
+check 3: After the concurrent rebuild, gates.sh (1323ddc5c copy) started on argo and flux together: happy-upgrade x2 PASS on each (16:00/16:07 argo, 15:58/16:05 flux), summary-argo.txt/summary-flux.txt.
 ## History
 - 2026-12-19T10:46 todo -> doing/active (take)
+- 2026-12-19T11:08 doing/active -> doing/review (review: snail ticked the last own check)
