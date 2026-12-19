@@ -4,7 +4,7 @@ title: "Mark an in-use region code missing: one explicit step, then upload"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["sunflower"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzt"
 created: 2026-12-17
@@ -61,3 +61,4 @@ check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
 - 2026-12-18T22:07 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-18T22:08 doing/review -> doing/asked (ask); was review_by: hibiscus; review_since: 2026-12-18T22:07
+- 2026-12-18T22:08 handed to hibiscus: sunflower's session went silent (last seen 2026-12-08 22:28)
