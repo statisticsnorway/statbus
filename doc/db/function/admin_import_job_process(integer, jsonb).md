@@ -35,9 +35,6 @@ BEGIN
 
     RAISE DEBUG '[Job %] Processing job in state: %', job_id, job.state;
 
-    -- A job in review holds every later job, by design: jobs can depend on each other (a later file
-    -- may update the units an earlier one adds) and nothing analyses the dependencies between jobs,
-    -- so processing waits until the review is resolved by approving or rejecting that job.
     IF job.state NOT IN ('waiting_for_review', 'approved', 'rejected') THEN
         PERFORM id FROM public.import_job
         WHERE state = 'waiting_for_review'
@@ -131,26 +128,6 @@ BEGIN
                     job := admin.import_job_set_state(job, 'finished');
                     should_reschedule := FALSE;
                 ELSIF NOT should_reschedule THEN
-                    -- A row whose founding row (its unit's first row in the file) has a warning depends
-                    -- on it: approved for its OK rows, the founding row is held back, and the unit's later
-                    -- rows cannot be imported without it (gwn5mm). The row says so with a warning of its
-                    -- own, so "Approve OK rows" holds it back with its founding row and counts it out.
-                    -- A dependent row carries its founding row's warning (as it carries its error, see
-                    -- import.propagate_fatal_error_to_entity_batch), keyed by founding_row_id, so approving
-                    -- OK rows never processes a row without its founding row.
-                    EXECUTE format($$
-                      UPDATE public.%1$I AS dt
-                         SET warnings = COALESCE(dt.warnings, '{}'::jsonb) || jsonb_build_object(
-                               'founding_row_id',
-                               format('Warning propagated from founding row %%s', f.row_id))
-                        FROM public.%1$I AS f
-                       WHERE f.row_id = dt.founding_row_id
-                         AND f.row_id <> dt.row_id
-                         AND f.action = 'use'
-                         AND f.warnings IS NOT NULL AND f.warnings <> '{}'::jsonb
-                         AND dt.action = 'use'
-                    $$, job.data_table_name /* %1$I */);
-
                     EXECUTE format($$
                       SELECT
                         COUNT(*) FILTER (WHERE state = 'error'),
@@ -171,6 +148,9 @@ BEGIN
                     -- (import.job_date_failure_message).
                     v_date_failure := import.job_date_failure_message(job);
                     IF v_date_failure IS NOT NULL THEN
+                        -- Analysis has ended, as for any job: its rows without errors are analysed.
+                        -- Only then does the job fail, so no row reads as still being analysed.
+                        EXECUTE format($$UPDATE public.%I SET state = %L WHERE state = %L AND action = 'use'$$, job.data_table_name, 'analysed'::public.import_data_state, 'analysing'::public.import_data_state);
                         UPDATE public.import_job
                         -- A job's error is JSON; its "error" is the message shown (JobErrorDisplay).
                         SET error = jsonb_build_object('error', v_date_failure)::text, state = 'failed'
@@ -187,8 +167,6 @@ BEGIN
                         RAISE DEBUG '[Job %] Analysis complete, waiting for review.', job_id;
                     ELSE
                         RAISE DEBUG '[Job %] Assigning batch_seq and transitioning rows to processing in table %', job_id, job.data_table_name;
-                        -- Every 'use' row becomes 'processing' with its batch_seq now; a row whose batch fails
-                        -- or never runs keeps them on purpose (see admin.import_job_processing_phase).
                         PERFORM admin.import_job_assign_batch_seq(job.data_table_name, job.processing_batch_size, TRUE, 'processing'::public.import_data_state, TRUE);
 
                         RAISE DEBUG '[Job %] Running ANALYZE on data table %', job_id, job.data_table_name;

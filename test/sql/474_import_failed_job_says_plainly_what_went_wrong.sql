@@ -68,7 +68,7 @@ INSERT INTO public.import_474_form_upload (tax_ident, name, birth_date, death_da
 CALL worker.process_tasks(p_queue => 'import');
 SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.import_job WHERE slug = 'import_474_form';
 
-\echo "474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always"
+\echo "474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always. Analysis ends like any job's: the row without problems is analysed, not left analysing"
 -- Each state the job takes is noted, so the test sees the states it passed through.
 RESET ROLE;
 CREATE TABLE pg_temp.test_474_state_seen (slug text, state public.import_job_state, seq serial);

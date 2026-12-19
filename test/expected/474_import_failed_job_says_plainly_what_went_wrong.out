@@ -43,10 +43,10 @@ SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.i
 (1 row)
 
 SELECT row_id, birth_date_raw, state, errors FROM public.import_474_nonday_data ORDER BY row_id;
- row_id | birth_date_raw |   state   |                       errors                       
---------+----------------+-----------+----------------------------------------------------
-      1 | 2010-02-31     | error     | {"birth_date_raw": "2010-02-31 is not a real day"}
-      2 | 2010-03-01     | analysing | {}
+ row_id | birth_date_raw |  state   |                       errors                       
+--------+----------------+----------+----------------------------------------------------
+      1 | 2010-02-31     | error    | {"birth_date_raw": "2010-02-31 is not a real day"}
+      2 | 2010-03-01     | analysed | {}
 (2 rows)
 
 \echo "474.2 a file with both a date in another form and a day that does not exist: each is named, and the advice is to choose the format in Advanced"
@@ -128,8 +128,8 @@ SELECT slug, state, error::jsonb->>'error' AS message, error_count FROM public.i
                  |        | Write the dates in your file as YYYY-MM-DD, or choose your file's date format under Advanced on the upload page, and import again. | 
 (1 row)
 
-\echo "474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always"
-"474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always"
+\echo "474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always. Analysis ends like any job's: the row without problems is analysed, not left analysing"
+"474.6 a date failure lets analysis finish: the bad birth_date is its row's error (not a warning), a missing name in another row is still found, and the job fails after analysis without reaching review, though its review is always. Analysis ends like any job's: the row without problems is analysed, not left analysing"
 -- Each state the job takes is noted, so the test sees the states it passed through.
 RESET ROLE;
 CREATE TABLE pg_temp.test_474_state_seen (slug text, state public.import_job_state, seq serial);
@@ -173,11 +173,11 @@ SELECT string_agg(state::text, ' -> ' ORDER BY seq) AS states_seen FROM pg_temp.
 (1 row)
 
 SELECT row_id, state, action, birth_date_raw, birth_date, errors, warnings FROM public.import_474_full_data ORDER BY row_id;
- row_id |   state   | action | birth_date_raw | birth_date |                                errors                                 | warnings 
---------+-----------+--------+----------------+------------+-----------------------------------------------------------------------+----------
-      1 | error     | skip   | 01.02.1999     |            | {"birth_date_raw": "01.02.1999 is not a date in the form YYYY-MM-DD"} | {}
-      2 | error     | skip   | 2001-02-03     | 2001-02-03 | {"name_raw": "Missing required name for legal unit."}                 | {}
-      3 | analysing | use    | 2002-03-04     | 2002-03-04 | {}                                                                    | {}
+ row_id |  state   | action | birth_date_raw | birth_date |                                errors                                 | warnings 
+--------+----------+--------+----------------+------------+-----------------------------------------------------------------------+----------
+      1 | error    | skip   | 01.02.1999     |            | {"birth_date_raw": "01.02.1999 is not a date in the form YYYY-MM-DD"} | {}
+      2 | error    | skip   | 2001-02-03     | 2001-02-03 | {"name_raw": "Missing required name for legal unit."}                 | {}
+      3 | analysed | use    | 2002-03-04     | 2002-03-04 | {}                                                                    | {}
 (3 rows)
 
 SELECT COUNT(*) AS legal_units_imported FROM public.legal_unit WHERE name IN ('Day first', 'Fine');
