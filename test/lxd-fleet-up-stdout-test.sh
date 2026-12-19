@@ -17,13 +17,14 @@ echo 'HCLOUD_TOKEN=test' > "$work/credentials"
 cat > "$work/bin/hcloud" <<'EOF'
 #!/usr/bin/env bash
 case "$1 $2" in
+  "server-type describe") echo '{"architecture": "x86"}' ;;
   "image describe") echo '{"id": 42}' ;;
-  "server describe") echo '{"labels":{"statbus-purpose":"lxd-fleet"},"server_type":{"name":"ccx33"},"image":{"id":42},"public_net":{"ipv4":{"ip":"192.0.2.7"}}}' ;;
+  "server describe") echo '{"id":7,"labels":{"statbus-purpose":"lxd-fleet"},"server_type":{"name":"ccx33"},"image":{"id":42},"public_net":{"ipv4":{"ip":"192.0.2.7"}}}' ;;
   *) echo "hcloud stub: unexpected $*" >&2; exit 1 ;;
 esac
 EOF
 # ssh: the remote setup speaks on stdout as LXD does on a first ramp; the
-# hardening marker exists, so harden-host.sh is not run.
+# security marker exists, so the security setup is not run.
 cat > "$work/bin/ssh" <<'EOF'
 #!/usr/bin/env bash
 cat >/dev/null 2>&1 || true
@@ -32,7 +33,9 @@ echo "Network lxdbr0 created"
 EOF
 chmod +x "$work/bin/hcloud" "$work/bin/ssh"
 
-out=$(PATH="$work/bin:$PATH" STATBUS_CREDENTIALS_FILE="$work/credentials" \
+# HOME: up.sh records the server it trusts under ~/.ssh; keep that in the
+# scratch directory, not the operator's own.
+out=$(HOME="$work" PATH="$work/bin:$PATH" STATBUS_CREDENTIALS_FILE="$work/credentials" \
     "$REPO_ROOT/ops/lxd-fleet/up.sh" 2>"$work/stderr")
 printf 'stdout of up.sh:\n%s\n' "$out"
 test "$out" = "192.0.2.7"

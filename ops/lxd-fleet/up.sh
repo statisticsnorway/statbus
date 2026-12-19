@@ -9,7 +9,10 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 source "${STATBUS_CREDENTIALS_FILE:-$ROOT/.env.credentials}"
 : "${HCLOUD_TOKEN:?HCLOUD_TOKEN is required}"
 export HCLOUD_TOKEN
-name=statbus-lxd-fleet
+# LXD_FLEET_SERVER names the Hetzner server to bring up. CI shares the one
+# server statbus-lxd-fleet; a trial of a change to this script names its own
+# (e.g. statbus-lxd-trial) so CI's server is untouched until the change merges.
+name=${LXD_FLEET_SERVER:-statbus-lxd-fleet}
 type=ccx33
 image=ubuntu-26.04
 # The image follows the server type: Hetzner publishes each image once per
@@ -72,7 +75,7 @@ ip=$(jq -er '.public_net.ipv4.ip' <<<"$server")
 # here is recorded beside known_hosts; a different ID means a new machine,
 # whose key is then learned afresh on first contact.
 server_id=$(jq -er '.id' <<<"$server")
-trusted_id_file=$HOME/.ssh/statbus-lxd-fleet.server-id
+trusted_id_file=$HOME/.ssh/$name.server-id
 if [ "$(cat "$trusted_id_file" 2>/dev/null || true)" != "$server_id" ]; then
     ssh-keygen -R "$ip" >/dev/null 2>&1 || true
     mkdir -p "$HOME/.ssh"
@@ -154,37 +157,93 @@ fi
 [ "$(lxc profile device get default root pool)" = statbus-test ] || { echo 'REFUSE: default profile uses another pool' >&2; exit 1; }
 [ "$(lxc profile device get default eth0 network)" = lxdbr0 ] || { echo 'REFUSE: default profile uses another bridge' >&2; exit 1; }
 REMOTE
-# Security setup of the test server: firewall, SSH by key only, CrowdSec
-# blocking repeated failed logins, and automatic security updates. It is part
-# of bringing the server up, not an optional follow-up.
+# Security setup of the test server: the ssh-hardening, auto-updates and
+# security-tools stages of ops/setup-ubuntu-lts.sh, the script operators run,
+# with its options for a server that runs no StatBus (each documented at its
+# definition there): root's key is the login, sshd accepts more logins in
+# progress for the many CI jobs polling at once, updates never reboot the
+# server under running jobs, the firewall opens SSH only, and LXD guests reach
+# the internet through lxdbr0. It is part of bringing the server up, not an
+# optional follow-up.
 #
-# It runs once per server image and version of harden-host.sh, and a file on
-# the server records that it ran. Later calls skip it: harden-host.sh refuses
-# to change SSH or the firewall while a test guest is running, and several
-# test runs share this server, so running it every time would fail them.
-# A changed harden-host.sh runs again at the next call.
-harden_hash=$(sha256sum "$ROOT/ops/lxd-fleet/harden-host.sh" | cut -d' ' -f1)
-harden_marker="/root/fleet-hardened-$image_id-$harden_hash"
-if ! ssh "${opts[@]}" "root@$ip" "test -e $harden_marker"; then
-    # A changed harden-host.sh may find a test guest running. When the
+# It runs once per server image and version of setup-ubuntu-lts.sh, and a
+# file on the server records that it ran. Later calls skip it: changing SSH or
+# the firewall while a test guest runs could cut that test off, and several
+# test runs share this server, so running it every time would fail them. A
+# changed setup-ubuntu-lts.sh runs again at the next call with no guest running.
+setup_hash=$(sha256sum "$ROOT/ops/setup-ubuntu-lts.sh" | cut -d' ' -f1)
+secured_marker="/root/fleet-secured-$image_id-$setup_hash"
+# The refusal secure_host prints when a test run, running guest or reaper is
+# active; the caller tells it apart from a failure by this exact text.
+REFUSE_BUSY='REFUSE: a test run, running guest or reaper is active; the security setup waits'
+# secure_host runs the security setup under the host lock and proves it from
+# outside: a fresh key login afterwards, and a disposable guest reaching the
+# internet.
+secure_host() {
+    local key_opts=("${opts[@]}" -o PreferredAuthentications=publickey -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no)
+    # Password login is turned off only on a server root's key already opens.
+    ssh "${key_opts[@]}" "root@$ip" 'test -s /root/.ssh/authorized_keys && id -u | grep -qx 0' </dev/null || {
+        echo 'REFUSE: root key login or /root/.ssh/authorized_keys not proven' >&2; return 1; }
+    # The host-side lock covers the whole setup. "Active" is a non-empty
+    # /root/fleet-active/ (one marker file per running job, marker.sh).
+    ssh "${key_opts[@]}" "root@$ip" 'flock -n /root/fleet-run.lock bash -c '\''active=$(ls -A /root/fleet-active 2>/dev/null || true); test -z "$active" && test ! -e /root/fleet-reaping && test ! -e /root/fleet-hardening.active && guests=$(lxc list --format csv) && ! grep -q RUNNING <<< "$guests" && touch /root/fleet-hardening.active'\''' </dev/null || {
+        echo "$REFUSE_BUSY" >&2; return 1; }
+    local rc=0
+    scp "${key_opts[@]}" -q "$ROOT/ops/setup-ubuntu-lts.sh" "root@$ip:/root/setup-ubuntu-lts.sh" || rc=$?
+    # auto-updates reads ADMIN_EMAIL from setup's configuration file, and this
+    # server mails nobody. The drop-in removed here was written by the retired
+    # harden-host.sh; setup's own hardening.conf now carries those settings.
+    ((rc)) || ssh "${key_opts[@]}" "root@$ip" 'test -e /root/.setup-ubuntu.env || echo "ADMIN_EMAIL=" > /root/.setup-ubuntu.env; rm -f /etc/ssh/sshd_config.d/00-statbus-lxd-fleet.conf' </dev/null || rc=$?
+    ((rc)) || ssh "${key_opts[@]}" "root@$ip" 'bash /root/setup-ubuntu-lts.sh --non-interactive --only-stages "ssh-hardening auto-updates security-tools" --ssh-login-account root --ssh-max-startups 30:30:100 --no-automatic-reboot --no-statbus-ports --lxd-bridge lxdbr0' </dev/null || rc=$?
+    # A new key-only login proves SSH still works with the firewall on.
+    ((rc)) || ssh "${key_opts[@]}" "root@$ip" 'ufw status | grep -q "^Status: active"' </dev/null || rc=$?
+    # The firewall can look right while it blocks the guests' NAT, so a
+    # disposable guest proves DNS and an outbound connection, and is removed.
+    ((rc)) || ssh "${key_opts[@]}" "root@$ip" 'bash -s' <<'REMOTE' || rc=$?
+set -euo pipefail
+guest=fleet-security-egress-check
+if lxc info "$guest" >/dev/null 2>&1; then
+    echo "REFUSE: the guest name $guest is reserved for this check and already exists" >&2
+    exit 1
+fi
+trap 'lxc delete "$guest" --force >/dev/null 2>&1 || true' EXIT
+lxc launch ubuntu:26.04 "$guest" </dev/null >/dev/null
+for attempt in $(seq 1 30); do
+    # </dev/null: lxc exec forwards stdin, which is the rest of this script.
+    if lxc exec "$guest" -- getent ahostsv4 archive.ubuntu.com </dev/null >/dev/null 2>&1 &&
+       lxc exec "$guest" -- timeout 8 bash -c 'echo >/dev/tcp/1.1.1.1/80' </dev/null >/dev/null 2>&1; then
+        echo 'An LXD guest resolves names and reaches the internet through the firewall'
+        exit 0
+    fi
+    sleep 2
+done
+echo 'An LXD guest could not resolve names or reach the internet with the firewall on' >&2
+exit 1
+REMOTE
+    ssh "${opts[@]}" "root@$ip" 'rm -f /root/fleet-hardening.active' </dev/null || true
+    return "$rc"
+}
+if ! ssh "${opts[@]}" "root@$ip" "test -e $secured_marker"; then
+    # A changed setup-ubuntu-lts.sh may find a test guest running. When the
     # server already had its security setup from an earlier version, the
     # update waits for the next call with no guest running, and this call
     # goes on. A server that never had it, or any other failure, stops here.
-    harden_out=$(mktemp)
-    if "$ROOT/ops/lxd-fleet/harden-host.sh" "root@$ip" >"$harden_out" 2>&1; then
-        cat "$harden_out" >&2
-        rm -f "$harden_out"
-        ssh "${opts[@]}" "root@$ip" "touch $harden_marker"
+    # fleet-hardened-* markers are from the retired harden-host.sh.
+    secure_out=$(mktemp)
+    if secure_host >"$secure_out" 2>&1; then
+        cat "$secure_out" >&2
+        rm -f "$secure_out"
+        ssh "${opts[@]}" "root@$ip" "touch $secured_marker"
     else
-        harden_rc=$?
-        cat "$harden_out" >&2
-        if grep -q 'REFUSE: active fleet, running guest, or reaper; defer host hardening' "$harden_out" \
-            && ssh "${opts[@]}" "root@$ip" "ls /root/fleet-hardened-$image_id-* >/dev/null 2>&1"; then
+        secure_rc=$?
+        cat "$secure_out" >&2
+        if grep -qF "$REFUSE_BUSY" "$secure_out" \
+            && ssh "${opts[@]}" "root@$ip" "ls /root/fleet-secured-$image_id-* /root/fleet-hardened-$image_id-* 2>/dev/null | grep -q ."; then
             echo "::warning::The test server's security setup changed, but a test guest is running, so the update waits for the next start with none running. The earlier setup stays in force." >&2
-            rm -f "$harden_out"
+            rm -f "$secure_out"
         else
-            rm -f "$harden_out"
-            exit "$harden_rc"
+            rm -f "$secure_out"
+            exit "$secure_rc"
         fi
     fi
 fi

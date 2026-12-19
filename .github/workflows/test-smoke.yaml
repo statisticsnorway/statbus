@@ -133,7 +133,7 @@ jobs:
         run: bash .github/scripts/install-hcloud.sh
 
       - name: Ramp warm box once for both smoke matrix jobs
-        # A single ramp job, not one per matrix job: up.sh/harden-host.sh
+        # A single ramp job, not one per matrix job: up.sh
         # refuse a second concurrent ramp against the same host (STATBUS-425
         # M2', review §1a — the prior per-job up.sh call forced
         # max-parallel:1 just to avoid racing itself).
