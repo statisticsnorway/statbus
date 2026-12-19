@@ -36,7 +36,7 @@ Follow-up to yr61ks (merged aa41c25ff). Page says Rejected by X with Clone. Bran
 - [x] Owner approved screenshots in tmp/yr61ks/shots-2/
 - [x] SQL test: a rejected job reaches finished (red first)
 - [x] e2e import-review-approves-ok-rows asserts the yzga6e hold behaviour and passes
-- [ ] Deleting a job that holds others (waiting_for_review, or any state that blocks the queue) releases the jobs queued behind it, as every other end does; SQL test red then green (sunflower's repro: job A in review, job B blocked, A deleted, B stays in upload_completed)
+- [x] Deleting a job that holds others (waiting_for_review, or any state that blocks the queue) releases the jobs queued behind it, as every other end does; SQL test red then green (sunflower's repro: job A in review, job B blocked, A deleted, B stays in upload_completed)
 
 ## Notes
 
@@ -53,6 +53,7 @@ landed c71d022 on master 2026-12-17: import: a rejected job is enqueued so it re
 landed e98ac75 on master 2026-12-17: e2e: approve OK rows holds back the warning row as analysed/hold (yzga6e…
 Reopened 2026-12-19: sunflower found that admin.import_job_state_change_after re-enqueues held jobs only on an UPDATE out of review, so a job DELETEd while waiting_for_review strands the queue (e2e timeouts on slot a; logs statbus_a tmp/gwn5mm/e2e-review-delete-{red,green}.log). e2e teardown fixed on master 7de2c568a (reject, then delete); the database fix is check 7.
 landed 5c79728 on master 2026-12-18: import: deleting a job in review releases the jobs queued behind it (nzp2qd)
+check 7: master 5c79728cf: admin.import_job_release_queued is the one release, called by import_job_state_change_after and a new AFTER DELETE trigger (job deleted in review). Test 477 red before (B stays upload_completed, statbus_a tmp/nzp2qd/test-477-red.log), green after (B finished, 5 imported). Fast suite 148 passed plus 461/471/472/473/477. Fast Tests 50423563126 success, Images/Push/Harness success; Go Test and app build were cancelled, superseded by later master pushes.
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
