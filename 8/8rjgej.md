@@ -10,10 +10,12 @@ rank: "zzzzzzzzzzzt"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-18T21:56"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+review_since: "2026-12-18T22:07"
+review_by: "hibiscus"
 ---
 
 ## Goal
@@ -33,7 +35,7 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 ## Acceptance
 - [x] SQL: uploading kind=missing for an in-use code is refused with a message naming the release operation and the unit count
 - [x] SQL: the release operation moves those units to no region in the domestic country, visible in their history, and then the upload succeeds
-- [ ] Upload Regions preview warns with the unit count and, on confirmation, releases then uploads; e2e red before, green after
+- [x] Upload Regions preview warns with the unit count and, on confirmation, releases then uploads; e2e red before, green after
 - [ ] The owner reviews screenshots of the warning and the result
 
 ## Notes
@@ -46,5 +48,7 @@ file:shots/04-regions-99-is-missing.png (104486 bytes, sha256:8b93ee35)
 file:shots/README.md (881 bytes, sha256:28f97dd7)
 check 1: c88d57996: test/sql/479.1 refusal reads 'Region 99 is used by 2 unit(s) ... Run public.region_release_units('99') first ...'; red on master's guard (old location-count message, no step), green after; 469.10 updated
 check 2: c88d57996: 479.2-479.4: region_release_units('99') returns 2, both units' locations get no region with country NO kept and edit_comment 'Region 99 Uoppgitt released to no region'; statistical_unit last_edit_comment shows it (history) and missing_region holds; then 99,missing uploads
+check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI (no warning element), green after, with upload-regions-button and -advanced (3 passed); tsc 0, lint 0 errors, jest 791
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
+- 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
