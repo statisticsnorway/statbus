@@ -49,6 +49,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
   Can you do this in dev and add screenshots here? Or a live link I can check.
   resolved 2026-12-18T19:36 by hibiscus:
     Done on dev (rc.05): job 29, https://dev.statbus.org/import/jobs/import_job_29/data, imported from dev-missing-region-check.csv unchanged. The 'Without Region check' row's Warnings cell reads 'missing' and, expanded, names physical_region_code; its Physical Region cell is marked amber; the 'With Region check' row is unmarked; the Excel warnings download holds the same warning. Shots 01, 01b, 02, 03 with README attached as 'shots'. On rc.05 the marked cell has no clickable triangle yet: that comes with gwn5mm (merging now). Job 29 waits for review, which holds later imports on dev until it is rejected or approved.
+- 2026-12-19T08:45 request 3 by jhf:
+  It looks good, but I need to see the icon you can click as well, after it lands on master through other tasks.
 
 ## Notes
 
@@ -86,3 +88,4 @@ file:paste-0844.png (12684 bytes, sha256:d1229cf9) pasted from the clipboard in 
 - 2026-12-18T19:08 request 2 acknowledged by hibiscus
 - 2026-12-18T19:09 request 2 in progress by hibiscus: hug task note xa7vcn "Request 2 (owner, 2026-12-18): do the dev check and attach screenshots plus a live link. maple imports dev-missing-regi…"
 - 2026-12-18T19:36 resolved request 2 by hibiscus
+- 2026-12-19T08:45 request 3 by jhf
