@@ -139,6 +139,9 @@ Master test fixes found by tvmtk4: a4adc013a on master (402 reset stopped_work +
 file:paste-0831.png (180842 bytes, sha256:1405ca33) pasted from the clipboard in hug tui
 file:paste-0831-2.png (50314 bytes, sha256:5325abda) pasted from the clipboard in hug tui
 file:paste-0832.png (41379 bytes, sha256:5cb9d498) pasted from the clipboard in hug tui
+file:shots-3/01-jobs-list-failed-job-analysis-ok.png (205482 bytes, sha256:000bd638)
+file:shots-3/02-failed-job-data-page-ok-chip-and-row-states.png (134506 bytes, sha256:6b54187e)
+file:shots-3/README.md (788 bytes, sha256:dd3ba611)
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
