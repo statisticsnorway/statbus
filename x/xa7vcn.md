@@ -41,7 +41,7 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 - [x] In that test the warned row's Physical Region cell carries the warning colour, and a row without that warning does not
 - [x] [Owner] jhf imports dev-missing-region-check.csv as Establishments on dev (rc.05 has the fix) and sees on the job's data page the 'Without Region check' row's Warnings cell read physical region 'missing' and its Physical Region cell marked, the other row unmarked, as the Excel download shows; recorded as his tick here
 - [x] [Owner] jhf sees the missing-region cell's clickable amber icon (from gwn5mm, on master since 11ff58779) open its message: first in shots from a slot running master, then on dev once the next RC is deployed; recorded as his tick here
-- [ ] The row's Warnings cell, expanded, names the column with its message ('physical_region_code' over 'missing'); the cell's own icon message reads only 'missing', since it opens on that column (shots/02 on dev, shots-2/02 on master)
+- [x] The row's Warnings cell, expanded, names the column with its message ('physical_region_code' over 'missing'); the cell's own icon message reads only 'missing', since it opens on that column (shots/02 on dev, shots-2/02 on master)
 
 ## Requests
 - 2026-12-18T18:58 request 1 by jhf:
@@ -105,6 +105,7 @@ file:shots-2/README.md (1293 bytes, sha256:8ffad726) Clickable warning icon on m
 file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable warning icon on master (slot a)
 check 5: jhf approved 2026-12-19 (answer to hibiscus's question): dev rc.05 job 29 from dev-missing-region-check.csv, shots/01-03; Warnings 'missing', Physical Region cell marked, other row unmarked, Excel download agrees
 check 6: jhf approved 2026-12-19 from shots-2 on master (slot a, afd2491e6): the amber icon on the missing-region cell opens 'missing'; the other row has none. Live on dev follows the next deploy
+check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'physical_region_code' over 'missing'; shots-2/02 shows the cell icon's 'missing' alone
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
