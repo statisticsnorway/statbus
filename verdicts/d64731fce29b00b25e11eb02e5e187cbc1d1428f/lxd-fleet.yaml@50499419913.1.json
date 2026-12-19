@@ -1,0 +1,10 @@
+{
+  "sha": "d64731fce29b00b25e11eb02e5e187cbc1d1428f",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet feat/k8s-prototype: all scenarios",
+  "run_id": 50499419913,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50499419913",
+  "finished_at": "2026-12-19T15:56:37Z"
+}
