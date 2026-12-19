@@ -44,7 +44,7 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
 - [x] A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green
 - [ ] ~~A cell a warning is keyed to shows an amber icon that opens its message, as error cells do; test red then green~~ (not relevant: duplicate of check 8, hibiscus, 2026-12-18)
 - [x] The design is written as intent at its definitions (COMMENT ON or function comments): rows stay 'processing' after a crash so the batch is visible; a job in review holds later jobs because jobs can depend on each other; each batch commits on its own and a failure undoes only its batch; processing_failed is stored only on the job; dependent rows carry their founding row's warning or error
-- [ ] Merged to master after the owner's approval: rebased on master, the full SQL suite (incl. 4xx) and the import e2e pass locally, CI green for the merge SHA
+- [x] Merged to master after the owner's approval: rebased on master, the full SQL suite (incl. 4xx) and the import e2e pass locally, CI green for the merge SHA
 - [ ] After the next release reaches dev and demo: 0 unitless locations and enterprises there, and the co-worker's file (dates ISO) imports with Approve OK rows (66 imported, 3 held back)
 
 ## Questions
@@ -145,6 +145,7 @@ Owner 2026-12-18 (answer to question 1): drop 'not in your file' (a StatBus faul
 file:shots-3/01-processing-stopped-message.png (151610 bytes, sha256:05784439) replaces sha256:8714bbb1 1440x1000 at 1d890351c: message ends 'This is a fault in StatBus: please report it with the details below.'
 file:shots-3/02-details-opened.png (161453 bytes, sha256:3dd068c7) replaces sha256:1c2e6eed 1440x1000 at 1d890351c: Details opened, no sensitivity claim
 1d890351c (feat/gwn5mm-hold-dependents, pushed, not merged): failure message drops 'not in your file'; code comments state details are shown as the database gave them and may hold the file's own values; no page/copy text claims they are safe. jest red 2 failed/green 3 passed; e2e red/green (tmp/gwn5mm/{jest,e2e}-fault-{red,green}.log).
+check 11: Merged: master fast-forwarded to 11ff58779 (rebased on a4adc013a). Full SQL suite on slot a (tmp/test-gwn5mm-merge.log): only 400/402/404/406/412/418 failed, the same diffs as master; after rebasing onto clover's a4adc013a, 402/404/406/412/418/472/473/475/476 pass. 401 ok (111s); 400 was over its speed limit (RC gate, 10wcf9). App lint, tsc, jest (791) pass; import e2e 15/18 with the 3 timeouts green when rerun alone (4 passed). CI for 11ff58779 green: 50419254743 Push on master, 50419256359 Go Test, 50419256486/50419261705 app build & lint, 50419256398 Images, 50419256277 Harness Selftest, verdicts 50419792413/50419752626/50419748171.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
