@@ -14,6 +14,7 @@ import { ExampleDownloads } from "@/app/getting-started/example-downloads";
 import { regionsExcelBlob } from "@/app/regions/regions-excel";
 import { parseCsvRecords } from "@/app/getting-started/upload-csv-check";
 import Link from "next/link";
+import type { Database } from "@/lib/database.types";
 import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -59,20 +60,20 @@ async function fetchRegionsInUse(paths: string[]): Promise<RegionInUse[]> {
   if (settingsError) throw settingsError;
   let query = client
     .from("region")
-    // region_unit_count is a computed field (public.region_unit_count), absent from the types.
+    // region_unit_count is a computed field (public.region_unit_count): the generated types list
+    // it under Functions, not in the region row, so the select names it and overrideTypes types
+    // it from that generated function.
     .select("path, name, region_unit_count" as "path, name")
     .in("path", paths);
   if (settings?.region_version_id)
     query = query.eq("version_id", settings.region_version_id);
-  const { data, error } = await query;
-  if (error) throw error;
-  return (
-    data as unknown as {
-      path: string;
-      name: string;
-      region_unit_count: number;
+  const { data, error } = await query.overrideTypes<
+    {
+      region_unit_count: Database["public"]["Functions"]["region_unit_count"]["Returns"];
     }[]
-  )
+  >();
+  if (error) throw error;
+  return data
     .filter((r) => r.region_unit_count > 0)
     .map((r) => ({ path: r.path, name: r.name, units: r.region_unit_count }));
 }
@@ -81,10 +82,9 @@ async function fetchRegionsInUse(paths: string[]): Promise<RegionInUse[]> {
 async function releaseRegions(regions: RegionInUse[]): Promise<void> {
   const client = await getBrowserRestClient();
   for (const region of regions) {
-    const { error } = await client.rpc(
-      "region_release_units" as never,
-      { path: region.path } as never
-    );
+    const { error } = await client.rpc("region_release_units", {
+      path: region.path,
+    });
     if (error) throw new Error(error.message);
   }
 }
