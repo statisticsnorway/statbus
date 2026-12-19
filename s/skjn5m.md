@@ -33,7 +33,7 @@ Today: Render (cli/internal/k8s/render.go) makes statbus-env-<svc> x5, statbus-p
 ## Depends on
 
 ## Acceptance
-- [ ] When settings change in the pod (an upgrade, or ./sb install in the pod), the services' Secrets, statbus-caddy-config and statbus-project-files are written, and the site repository's sealed objects are re-sealed in the same commit with the public key; unit tests show each, red before the fix
+- [x] When settings change in the pod (an upgrade, or ./sb install in the pod), the services' Secrets, statbus-caddy-config and statbus-project-files are written, and the site repository's sealed objects are re-sealed in the same commit with the public key; unit tests show each, red before the fix
 - [ ] install.sh --k8s on an existing site takes the site's files from the site repository (decrypted with the operator's key), not the workstation's copies; a unit test shows it, red before
 - [ ] Gate: an upgrade whose target adds a generated setting, then install.sh --k8s from the workstation: the site keeps the setting (argo and flux)
 - [ ] Gate: a setting changed with ./sb install in the pod is still in effect after the next upgrade (argo and flux)
@@ -43,5 +43,6 @@ Today: Render (cli/internal/k8s/render.go) makes statbus-env-<svc> x5, statbus-p
 ## Notes
 
 
+check 1: 093ab55ee: GitRuntime.writeSettings writes env Secrets, statbus-project-files, statbus-caddy-config, statbus-custom-certs; Reseal (public key from .sops.yaml) in the same commit; TestGitRuntimeRecreateWritesAndSealsTheSitesFiles red tmp/skjn5m-pod-red.log, green tmp/skjn5m-pod-green.log
 ## History
 - 2026-12-19T16:08 todo -> doing/active (take)
