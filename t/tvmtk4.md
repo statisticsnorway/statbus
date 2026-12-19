@@ -4,7 +4,7 @@ title: "Import job pages say plainly what was chosen and what went wrong"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["seedling"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-17
@@ -200,3 +200,4 @@ check 12: Branch feat/tvmtk4-failed-job-plain rebased on origin/master, head 7ca
 - 2026-12-19T08:39 request 5 in progress by hibiscus: hug task set tvmtk4
 - 2026-12-19T08:39 resolved request 5 by hibiscus
 - 2026-12-19T09:09 asked question 5 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-12-19T09:09 handed to hibiscus: seedling's session went silent (last seen 2026-12-02 12:47)
