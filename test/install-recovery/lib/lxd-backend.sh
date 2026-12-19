@@ -26,14 +26,14 @@ LXD_STAGE_ID=${LXD_STAGE_ID//[^a-zA-Z0-9-]/-}
 # makes MANY calls to the fleet host over its lifetime (VM_EXEC alone can be
 # dozens of calls per arc), each previously a fresh TCP+auth handshake -
 # ControlMaster reuses ONE authenticated connection for all of them, cutting
-# both wall time and the handshake load MaxStartups (harden-host.sh) was
+# both wall time and the handshake load MaxStartups (set by up.sh through setup-ubuntu-lts.sh) was
 # widened to absorb. This is deliberately scoped to ONE PROCESS's lifetime,
 # not shared across jobs: ControlPath is keyed on LXD_STAGE_ID (unique per
 # job/PID/sourcing, computed above) inside a private, mktemp'd directory, and
 # ControlPersist is short (60s) so an already-exited job's multiplexed
 # connection cannot outlive it by more than a few seconds. This does NOT
-# contradict harden-host.sh's "per-call SSH is deliberately stateless"
-# comment: that describes the FORK-facing executable ssh shim further below
+# contradict the "per-call SSH is deliberately stateless" design
+# note: that describes the FORK-facing executable ssh shim further below
 # (guest connections routed through lxc exec, no real network hop to make
 # stateful) and harness_real_ssh's explicit `-F none` (which must ignore
 # every ambient default, including this one, to prove the genuine transport
@@ -226,7 +226,7 @@ active=$(ls -A /root/fleet-active 2>/dev/null || true)
 # live before this fix: this exact three-clause line with $active empty
 # printed nothing and returned 0, continuing to `names=$(lxc list ...)`.
 # The `|| { ...; exit 1; }` form used everywhere else in this codebase
-# (up.sh, harden-host.sh) is the one shape that is actually a guard.
+# (up.sh, reap.sh) is the one shape that is actually a guard.
 [ -n "$active" ] && [ ! -e /root/fleet-reaping ] && [ ! -e /root/fleet-hardening.active ] || {
     echo "REFUSE: no active occupancy marker, or reaper/hardening active; refusing to prune" >&2
     exit 1

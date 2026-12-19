@@ -292,6 +292,7 @@ summary_for() { # sshd ports -> the security-tools summary line after a verified
         set -u
         source "$1"
         ufw_allow_ssh_ports > /dev/null
+        ufw_allow_service_ports > /dev/null
         record_stage security-tools ok
         stage_done_line security-tools
     ' _ "$SCRIPT" 2>&1

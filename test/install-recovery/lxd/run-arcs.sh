@@ -74,8 +74,8 @@ fi
 # "developer machine, not only CI" constraint). `mkdir` is atomic
 # test-and-set on every POSIX filesystem this worktree could live on (no
 # extra binary dependency), which is the same portability reasoning the
-# rest of this codebase already uses for lock-like guards (e.g. harden-
-# host.sh's own fleet-hardening.active marker is a plain file existence
+# rest of this codebase already uses for lock-like guards (e.g. up.sh
+# security setup's fleet-hardening.active marker is a plain file existence
 # check under `set -C`-style exclusivity, not flock). A waiting invocation
 # polls rather than blocking on an fd, bounded by the same 1800s budget.
 # The lock directory lives ALONGSIDE PINNED_ROOT, never inside it: found

@@ -9,8 +9,8 @@
 # first job to finish would delete the file while a sibling job is still
 # running, and the reaper or a drift-recreate could then act on a box that is
 # not actually idle. Use a directory of per-job marker files instead;
-# "active" means the directory is non-empty. reap.sh, up.sh and
-# harden-host.sh already gate on the SAME directory (see their own guards);
+# "active" means the directory is non-empty. reap.sh and up.sh
+# (including its security setup) already gate on the SAME directory (see their own guards);
 # this file is the one place that creates/removes entries in it, so the
 # meaning of "active" cannot drift between callers.
 #
@@ -48,7 +48,7 @@ lxd_marker_acquire() {
     # slot in the exact window between reap.sh touching /root/fleet-reaping
     # and it actually deleting the server (reap.sh:34 deletes OUTSIDE its own
     # flock, after releasing it), losing its box out from under it, or
-    # between harden-host.sh's refuse-on-active-guest check and its own
+    # between up.sh security setup's refuse-on-active-guest check and its own
     # sshd/UFW edits. Acquire the marker under the SAME host flock every
     # other catalog mutation (prune, rerun-safe replace, reap, harden) already
     # serializes with, so the check-then-set is atomic with respect to every

@@ -14,7 +14,9 @@ fail=0
 
 # The stage ends at a line that is exactly "}"; a bare /^}/ would stop early at
 # the config block's own "};" lines and hide the settings from these assertions.
-stage="$(awk '/^stage_auto_updates\(\)/,/^}$/' "$SCRIPT")"
+# The configuration is written by unattended_upgrades_config, which the stage
+# calls; its default (AUTOMATIC_REBOOT=true) is what these assertions read.
+stage="$(awk '/^unattended_upgrades_config\(\)/,/^}$/; /^stage_auto_updates\(\)/,/^}$/' "$SCRIPT")"
 if [[ -z "$stage" ]]; then
     echo "FAIL stage_auto_updates is not defined in $SCRIPT"
     exit 1

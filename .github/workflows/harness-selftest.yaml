@@ -157,6 +157,8 @@ jobs:
         run: bash test/install-recovery/tests/lxd-hardened-base-once-test.sh
       - name: Prove the setup script enables automatic reboots and announces the configured hour (STATBUS-496)
         run: bash test/install-recovery/tests/setup-auto-reboot-test.sh
+      - name: Prove the setup script's options for a server without StatBus secure the LXD test server (8mpx7a)
+        run: bash test/install-recovery/tests/setup-host-options-test.sh
       - name: Prove the security stage installs CrowdSec before the bouncer and requires a working key (STATBUS-498)
         run: bash test/install-recovery/tests/setup-crowdsec-bouncer-order-test.sh
       - name: Prove the security stage re-registers a bouncer whose key CrowdSec refuses (STATBUS-539)

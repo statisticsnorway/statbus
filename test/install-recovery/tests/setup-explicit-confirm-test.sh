@@ -9,8 +9,12 @@
 #
 # This drives the real ask_yes_no from ops/setup-ubuntu-lts.sh through a
 # pseudo-terminal, because bash only writes a `read -p` prompt when stdin is a
-# terminal; the prompt text is therefore observed, not assumed. Every other
-# question keeps its y/n default.
+# terminal; the prompt text is therefore observed, not assumed.
+#
+# Owner ruling 2026-12-19: a stage whose right answer depends on the server's
+# network has no default either. The firewall stage (security-tools) showed
+# [y/N], so Enter skipped the firewall; it now needs a typed yes or no. Every
+# other question keeps its y/n default.
 #
 # Point STATBUS_SETUP_SCRIPT at an older copy to see the red half.
 set -uo pipefail
@@ -119,11 +123,19 @@ else
     nope "other questions: expected the y default to answer yes (rc=$rc), got: $out"
 fi
 
-# 5. Only the SSH access confirmation uses the explicit form.
-if [ "$(grep -cE '^[[:space:]]*(if ! )?ask_yes_no .*[[:space:]]none(;|$)' "$SCRIPT")" -eq 1 ] && grep -q 'ask_yes_no "Did that connect?" none' "$SCRIPT"; then
-    pass "only 'Did that connect?' has no default"
+# 5. The firewall stage's question has no default: Enter re-asks, and no
+# skips the stage. Driven through the real stage function.
+cat > "$work/firewall.sh" <<'EOS'
+source "$1"
+stage_security_tools
+echo "stage returned $?"
+EOS
+out=$(printf '\nn\n' | script -q -e -c "bash $(printf '%q' "$work/firewall.sh") $(printf '%q' "$SCRIPT")" /dev/null 2>&1)
+out=$(printf '%s\n' "$out" | tr -d '\r')
+if [ "$(occurrences 'Run this stage? [y/n]:')" -eq 2 ] && [ "$(occurrences "$reask")" -eq 1 ] && grep -q 'Skipping security-tools' <<<"$out"; then
+    pass "firewall stage: [y/n] with no default; Enter re-asks once, then no skips the stage"
 else
-    nope "expected exactly one ask_yes_no call with default none, and it is 'Did that connect?'"
+    nope "firewall stage: expected [y/n] twice, one re-ask, then the skip, got: $out"
 fi
 
 exit $fail

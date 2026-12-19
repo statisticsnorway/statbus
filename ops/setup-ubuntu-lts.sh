@@ -47,6 +47,35 @@ SKIP_STAGES="${SKIP_STAGES-}"
 # STATBUS-491: cloud intent. Only a cloud installation is asked for CI
 # deploy-key sources. Set by --cloud or CLOUD=true.
 CLOUD="${CLOUD:-false}"
+# Options for a server that runs no StatBus itself but is secured by the same
+# stages, such as the LXD test server (ops/lxd-fleet/up.sh). Each default
+# leaves an ordinary StatBus server exactly as a run without the option would.
+#
+# SSH_LOGIN_ACCOUNT (--ssh-login-account NAME): the account whose key login
+# ssh-hardening proves before it turns passwords off. Empty means the StatBus
+# service account (SERVICE_USER), which service-account creates, so
+# ssh-hardening then requires that stage. Naming an existing account with keys,
+# such as root on a server reached only by root's key, lifts that requirement.
+SSH_LOGIN_ACCOUNT="${SSH_LOGIN_ACCOUNT:-}"
+# SSH_MAX_STARTUPS (--ssh-max-startups SPEC): sshd's MaxStartups, the number
+# of logins in progress before sshd starts refusing new connections. Empty
+# keeps sshd's own default (10:30:100). A server polled by many parallel jobs,
+# each a fresh connection, needs more (the test server uses 30:30:100).
+SSH_MAX_STARTUPS="${SSH_MAX_STARTUPS:-}"
+# AUTOMATIC_REBOOT (--no-automatic-reboot sets false): whether unattended
+# upgrades reboot the server at night when an update needs it. Security
+# updates install either way. A server whose jobs must not lose it mid-run
+# turns this off and is replaced, not rebooted.
+AUTOMATIC_REBOOT="${AUTOMATIC_REBOOT:-true}"
+# FIREWALL_STATBUS_PORTS (--no-statbus-ports sets false): whether the firewall
+# opens HTTP, HTTPS and PostgreSQL, the ports StatBus serves. A server that
+# runs no StatBus keeps them closed, so only SSH is open.
+FIREWALL_STATBUS_PORTS="${FIREWALL_STATBUS_PORTS:-true}"
+# FIREWALL_LXD_BRIDGE (--lxd-bridge NAME): an LXD bridge whose guests the
+# firewall lets reach the host for DHCP and DNS and the internet through the
+# host's default-route interface. Empty adds no bridge rules. No guest port is
+# opened to the outside.
+FIREWALL_LXD_BRIDGE="${FIREWALL_LXD_BRIDGE:-}"
 # Planned public name for this server, asked for when `hostname --fqdn` is a
 # bare label. Persisted in the setup config so the installer can offer it.
 SERVER_FQDN="${SERVER_FQDN:-}"
@@ -327,6 +356,8 @@ select_stages() {
     for slug in "${STAGE_SELECTED[@]}"; do
         for required in ${STAGE_REQUIRES[$slug]}; do
             stage_selected "$required" && continue
+            # A named login account already exists; see SSH_LOGIN_ACCOUNT.
+            [[ $slug == ssh-hardening && $required == service-account && -n $SSH_LOGIN_ACCOUNT ]] && continue
             refuse_selection "$slug requires $required, which this selection leaves out: add $required (stages are safe to rerun)."
         done
     done
@@ -850,8 +881,38 @@ ufw_allow_ssh_ports() {
         ufw allow "$port/tcp" comment 'Custom SSH'
         FIREWALL_PORTS_OPENED+=", $port/tcp (SSH)"
     done
-    # The service ports the stage opens next; the summary names them all.
+}
+
+# Open the ports StatBus serves (HTTP, HTTPS, PostgreSQL), unless
+# FIREWALL_STATBUS_PORTS is false. The summary names what was opened.
+ufw_allow_service_ports() {
+    [[ "$FIREWALL_STATBUS_PORTS" == "true" ]] || return 0
+    ufw allow 80/tcp comment 'HTTP'
+    ufw allow 443/tcp comment 'HTTPS'
+    ufw allow 5432/tcp comment 'PostgreSQL'
     FIREWALL_PORTS_OPENED+=", 80/tcp, 443/tcp, 5432/tcp"
+}
+
+# Let the guests on FIREWALL_LXD_BRIDGE use the host for DHCP and DNS, and
+# route their traffic out through the host's default-route interface, where
+# LXD's NAT sends it on. Nothing reaches a guest from outside. Without a bridge
+# this does nothing.
+ufw_allow_lxd_bridge() {
+    local bridge="$FIREWALL_LXD_BRIDGE" egress
+    [[ -n "$bridge" ]] || return 0
+    if ! ip link show "$bridge" >/dev/null 2>&1; then
+        log_error "The LXD bridge $bridge does not exist, so its guests cannot be let through the firewall."
+        return 1
+    fi
+    egress="$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i <= NF; i++) if ($i == "dev") {print $(i + 1); exit}}')"
+    if [[ -z "$egress" ]]; then
+        log_error "Could not tell which interface reaches the internet, so $bridge's guests cannot be routed out."
+        return 1
+    fi
+    log "Letting LXD guests on $bridge use DHCP and DNS here, and reach the internet through $egress."
+    ufw allow in on "$bridge" comment 'LXD guest DHCP DNS'
+    ufw route allow in on "$bridge" out on "$egress" comment 'LXD guest outbound NAT'
+    FIREWALL_PORTS_OPENED+=", LXD bridge $bridge"
 }
 
 # The SSH ports the firewall will allow, for the stage description: OpenSSH (22)
@@ -1410,6 +1471,24 @@ EOF
 # ssh-hardening: SSH Hardening
 # =============================================================================
 
+# The sshd drop-in ssh-hardening writes: key-only login, plus SSH_MAX_STARTUPS
+# when set.
+sshd_hardening_config() {
+    cat <<'EOF'
+# SSH Hardening Configuration
+# Generated by setup-ubuntu-lts.sh
+
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+AcceptEnv LANG LC_* GIT_*
+EOF
+    if [[ -n "$SSH_MAX_STARTUPS" ]]; then
+        echo "MaxStartups $SSH_MAX_STARTUPS"
+    fi
+}
+
 stage_ssh_hardening() {
     stage_header ssh-hardening
 
@@ -1429,23 +1508,15 @@ stage_ssh_hardening() {
         return 0
     fi
 
-    if ! ensure_remote_access "${SERVICE_USER:-statbus}"; then
+    local login_account="${SSH_LOGIN_ACCOUNT:-${SERVICE_USER:-statbus}}"
+    if ! ensure_remote_access "$login_account"; then
         verify "Remote access confirmed before hardening" "false"
         pause
         return 0
     fi
 
     log "Configuring SSH..."
-    cat > /etc/ssh/sshd_config.d/hardening.conf <<'EOF'
-# SSH Hardening Configuration
-# Generated by setup-ubuntu-lts.sh
-
-PermitRootLogin prohibit-password
-PasswordAuthentication no
-PermitEmptyPasswords no
-KbdInteractiveAuthentication no
-AcceptEnv LANG LC_* GIT_*
-EOF
+    sshd_hardening_config > /etc/ssh/sshd_config.d/hardening.conf
     
     log "Testing SSH configuration..."
     if sshd -t; then
@@ -1469,9 +1540,16 @@ EOF
     verify "SSH service running" "systemctl is-active ssh || systemctl is-active sshd"
     verify "Root password login disabled" "grep -q 'PermitRootLogin prohibit-password' /etc/ssh/sshd_config.d/hardening.conf"
     verify "Password auth disabled" "grep -q 'PasswordAuthentication no' /etc/ssh/sshd_config.d/hardening.conf"
+    # What sshd really uses, which an earlier drop-in could override.
+    local effective
+    effective="$(sshd -T -C user=root,host=localhost,addr=127.0.0.1 2>/dev/null)"
+    verify "sshd uses key-only authentication" "grep -qx 'passwordauthentication no' <<<\"\$effective\" && grep -qx 'kbdinteractiveauthentication no' <<<\"\$effective\""
+    if [[ -n "$SSH_MAX_STARTUPS" ]]; then
+        verify "sshd uses MaxStartups $SSH_MAX_STARTUPS" "grep -qx 'maxstartups $SSH_MAX_STARTUPS' <<<\"\$effective\""
+    fi
     local login_home
-    login_home="$(eval echo "~${SERVICE_USER:-statbus}")"
-    verify "At least one authorized key exists for ${SERVICE_USER:-statbus}" "test -s '$login_home/.ssh/authorized_keys'"
+    login_home="$(eval echo "~$login_account")"
+    verify "At least one authorized key exists for $login_account" "test -s '$login_home/.ssh/authorized_keys'"
     
     pause
 }
@@ -1480,42 +1558,17 @@ EOF
 # auto-updates: Automatic Updates
 # =============================================================================
 
-stage_auto_updates() {
-    stage_header auto-updates
-
-    echo "This stage will:"
-    echo "  - Install unattended-upgrades"
-    echo "  - Configure automatic security updates"
-    echo "  - Update Docker at night too, so its containers restart while nobody works"
-    echo "  - Set up nightly update schedule (01:00 + random delay)"
-    echo "  - Reboot at 03:15 when an update requires it (automatic reboots enabled)"
-    echo "  - Set notification email: ${ADMIN_EMAIL:-<not configured>}"
-    echo ""
-    
-    if ! ask_yes_no "Run this stage?" y; then
-        record_stage auto-updates skipped
-        log "Skipping auto-updates"
-        return 0
-    fi
-    
-    log "Installing unattended-upgrades..."
-    apt_install "unattended-upgrades" unattended-upgrades
-    
-    log "Configuring apt-daily timers..."
-    cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Unattended-Upgrade "1";
-EOF
-    
-    # Use configured email or leave empty
-    local email_config=""
-    if [[ -n "$ADMIN_EMAIL" ]]; then
+# The unattended-upgrades configuration auto-updates writes: security and
+# regular updates nightly, mail to ADMIN_EMAIL when set, and a reboot at 03:15
+# when an update needs one, unless AUTOMATIC_REBOOT is false.
+unattended_upgrades_config() {
+    local email_config
+    if [[ -n "${ADMIN_EMAIL:-}" ]]; then
         email_config="Unattended-Upgrade::Mail \"$ADMIN_EMAIL\";"
     else
         email_config="// Unattended-Upgrade::Mail \"root\";"
     fi
-    
-    cat > /etc/apt/apt.conf.d/50unattended-upgrades <<EOF
+    cat <<EOF
 // Unattended-Upgrade configuration
 // Generated by setup-ubuntu-lts.sh
 
@@ -1537,6 +1590,9 @@ Unattended-Upgrade::Package-Blacklist {
 Unattended-Upgrade::DevRelease "auto";
 $email_config
 Unattended-Upgrade::Remove-Unused-Dependencies "true";
+EOF
+    if [[ "$AUTOMATIC_REBOOT" == "true" ]]; then
+        cat <<'EOF'
 
 # STATBUS-496: reboot when an update requires it, at a fixed hour. The TIME alone
 # does nothing without this switch -- unattended-upgrades defaults Automatic-Reboot
@@ -1546,6 +1602,44 @@ Unattended-Upgrade::Remove-Unused-Dependencies "true";
 Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "03:15";
 EOF
+    else
+        # AUTOMATIC_REBOOT=false: updates still install; nothing reboots the server.
+        echo 'Unattended-Upgrade::Automatic-Reboot "false";'
+    fi
+}
+
+stage_auto_updates() {
+    stage_header auto-updates
+
+    echo "This stage will:"
+    echo "  - Install unattended-upgrades"
+    echo "  - Configure automatic security updates"
+    echo "  - Update Docker at night too, so its containers restart while nobody works"
+    echo "  - Set up nightly update schedule (01:00 + random delay)"
+    if [[ "$AUTOMATIC_REBOOT" == "true" ]]; then
+        echo "  - Reboot at 03:15 when an update requires it (automatic reboots enabled)"
+    else
+        echo "  - Never reboot automatically (--no-automatic-reboot); updates still install"
+    fi
+    echo "  - Set notification email: ${ADMIN_EMAIL:-<not configured>}"
+    echo ""
+    
+    if ! ask_yes_no "Run this stage?" y; then
+        record_stage auto-updates skipped
+        log "Skipping auto-updates"
+        return 0
+    fi
+    
+    log "Installing unattended-upgrades..."
+    apt_install "unattended-upgrades" unattended-upgrades
+    
+    log "Configuring apt-daily timers..."
+    cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+    
+    unattended_upgrades_config > /etc/apt/apt.conf.d/50unattended-upgrades
     
     log "Configuring update schedule..."
     mkdir -p /etc/systemd/system/apt-daily.timer.d
@@ -1632,13 +1726,21 @@ stage_security_tools() {
     echo "  - Install CrowdSec firewall bouncer (nftables)"
     echo "  - Install SSH log parsers"
     echo "  - Configure UFW firewall"
-    echo "  - Allow SSH on $(describe_ssh_ports), plus HTTP, HTTPS and PostgreSQL"
+    local ports_text="plus HTTP, HTTPS and PostgreSQL"
+    [[ "$FIREWALL_STATBUS_PORTS" == "true" ]] || ports_text="and no StatBus ports (--no-statbus-ports)"
+    echo "  - Allow SSH on $(describe_ssh_ports), $ports_text"
+    if [[ -n "$FIREWALL_LXD_BRIDGE" ]]; then
+        echo "  - Let LXD guests on $FIREWALL_LXD_BRIDGE use DHCP and DNS here and reach the internet"
+    fi
     echo ""
     echo -e "${YELLOW}NOTE: Skip this stage if your server is on a private network${NC}"
     echo -e "${YELLOW}      with its own firewall/security infrastructure.${NC}"
     echo ""
     
-    if ! ask_yes_no "Run this stage?"; then
+    # No default: whether this server needs its own firewall depends on its
+    # network, which only the operator knows, so Enter re-asks instead of
+    # silently skipping the firewall (owner ruling 2026-12-19).
+    if ! ask_yes_no "Run this stage?" none; then
         record_stage security-tools skipped
         log "Skipping security-tools"
         return 0
@@ -1706,9 +1808,11 @@ stage_security_tools() {
         log_error "The firewall was NOT enabled, so remote access is unchanged."
         return 1
     fi
-    ufw allow 80/tcp comment 'HTTP'
-    ufw allow 443/tcp comment 'HTTPS'
-    ufw allow 5432/tcp comment 'PostgreSQL'
+    ufw_allow_service_ports
+    if ! ufw_allow_lxd_bridge; then
+        log_error "The firewall was NOT enabled, so remote access is unchanged."
+        return 1
+    fi
     
     # Enable UFW non-interactively
     echo "y" | ufw enable
@@ -1738,9 +1842,16 @@ stage_security_tools() {
         [[ "$ssh_port" = "22" ]] && continue
         verify "SSH port $ssh_port allowed in UFW" "ufw status | grep -E '^$ssh_port/tcp[[:space:]]+ALLOW'"
     done
-    verify "HTTP allowed in UFW" "ufw status | grep '80/tcp'"
-    verify "HTTPS allowed in UFW" "ufw status | grep '443/tcp'"
-    verify "PostgreSQL allowed in UFW" "ufw status | grep '5432/tcp'"
+    if [[ "$FIREWALL_STATBUS_PORTS" == "true" ]]; then
+        verify "HTTP allowed in UFW" "ufw status | grep '80/tcp'"
+        verify "HTTPS allowed in UFW" "ufw status | grep '443/tcp'"
+        verify "PostgreSQL allowed in UFW" "ufw status | grep '5432/tcp'"
+    else
+        verify "HTTP, HTTPS and PostgreSQL closed in UFW" "! ufw status | grep -Eq '^(80|443|5432)/tcp'"
+    fi
+    if [[ -n "$FIREWALL_LXD_BRIDGE" ]]; then
+        verify "LXD guests on $FIREWALL_LXD_BRIDGE allowed in UFW" "ufw status | grep -q 'on $FIREWALL_LXD_BRIDGE'"
+    fi
     
     pause
 }
@@ -2528,6 +2639,30 @@ main() {
                 CLOUD=true
                 shift
                 ;;
+            --ssh-login-account|--ssh-max-startups|--lxd-bridge)
+                if [[ $# -lt 2 || -z "$2" ]]; then
+                    log_error "$1 needs a value."
+                    exit 1
+                fi
+                case "$1" in
+                    --ssh-login-account) SSH_LOGIN_ACCOUNT="$2" ;;
+                    --ssh-max-startups)  SSH_MAX_STARTUPS="$2" ;;
+                    --lxd-bridge)        FIREWALL_LXD_BRIDGE="$2" ;;
+                esac
+                if [[ -n "$SSH_MAX_STARTUPS" && ! "$SSH_MAX_STARTUPS" =~ ^[0-9]+(:[0-9]+:[0-9]+)?$ ]]; then
+                    log_error "--ssh-max-startups takes sshd's form start:rate:full (e.g. 30:30:100) or a single number, not '$SSH_MAX_STARTUPS'."
+                    exit 1
+                fi
+                shift 2
+                ;;
+            --no-automatic-reboot)
+                AUTOMATIC_REBOOT=false
+                shift
+                ;;
+            --no-statbus-ports)
+                FIREWALL_STATBUS_PORTS=false
+                shift
+                ;;
             --help|-h)
                 show_banner
                 echo "Usage: $0 [OPTIONS]"
@@ -2541,6 +2676,19 @@ main() {
                 echo "                              stages must stay selected."
                 echo "  --cloud                    Cloud installation: also ask for CI deploy-key"
                 echo "                              sources (GITHUB_DEPLOY_KEYS). Also CLOUD=true."
+                echo ""
+                echo "  For a server that runs no StatBus, such as the LXD test server:"
+                echo "  --ssh-login-account NAME   ssh-hardening proves key login for NAME instead of"
+                echo "                              the StatBus service account, and so no longer"
+                echo "                              needs service-account (also SSH_LOGIN_ACCOUNT)."
+                echo "  --ssh-max-startups SPEC    sshd MaxStartups, logins in progress before sshd"
+                echo "                              refuses more, e.g. 30:30:100 (also SSH_MAX_STARTUPS)."
+                echo "  --no-automatic-reboot      Install updates but never reboot for them"
+                echo "                              (also AUTOMATIC_REBOOT=false)."
+                echo "  --no-statbus-ports         Keep HTTP, HTTPS and PostgreSQL closed, so only SSH"
+                echo "                              is open (also FIREWALL_STATBUS_PORTS=false)."
+                echo "  --lxd-bridge NAME          Let LXD guests on bridge NAME use DHCP and DNS here"
+                echo "                              and reach the internet (also FIREWALL_LXD_BRIDGE)."
                 echo "  --help, -h                 Show this help message"
                 echo ""
                 echo "Stages, in run order:"

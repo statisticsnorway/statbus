@@ -9,8 +9,8 @@ remote() { ssh "${opts[@]}" "$host" "$@"; }
 name="fleet-base-${tag//[^a-zA-Z0-9-]/-}"
 start=$(date +%s)
 # review H3: this script previously took/released the retired single file
-# /root/fleet-run.active. That marker stopped being what the reaper, up.sh
-# and harden-host.sh check the moment M2' introduced the per-job directory
+# /root/fleet-run.active. That marker stopped being what the reaper and up.sh
+# (with its security setup) check the moment M2' introduced the per-job directory
 # (/root/fleet-active/<id>, one entry per concurrently-active job) - a
 # running base build here was therefore invisible to their guards, exposed
 # to the reaper deleting the box mid-build and to a concurrent ramp
