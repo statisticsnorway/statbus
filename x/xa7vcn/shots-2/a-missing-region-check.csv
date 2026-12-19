@@ -1,0 +1,3 @@
+tax_ident,legal_unit_tax_ident,name,physical_address_part1,physical_postcode,physical_country_iso_2,physical_region_code
+xa7dev01,140000001,Without Region check,Main street 1,0155,NO,
+xa7dev02,140000001,With Region check,Main street 2,0155,NO,0301
