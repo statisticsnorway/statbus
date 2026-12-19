@@ -1,7 +1,7 @@
 ---
 id: nzp2qd
 title: "Cancel import only while a job runs; Reject records who"
-state: "todo"
+state: "doing"
 type: feature
 priority: ""
 assignee: ["sunflower"]
@@ -9,10 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
 updated: 2026-12-17
-model: "claude-opus-4-5"
+model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-stage: "ready"
+stage: "active"
+doing_since: "2026-12-18T20:53"
 ---
 
 ## Goal
@@ -60,3 +61,4 @@ check 7: master 5c79728cf: admin.import_job_release_queued is the one release, c
 - 2026-12-17T18:09 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
 - 2026-12-17T18:15 doing/review -> done (done); was doing_since: 2026-12-17T17:48; review_by: rabbit; review_since: 2026-12-17T18:09
 - 2026-12-18T19:56 done -> todo/ready (reopen); was done_at: 2026-12-17T18:15
+- 2026-12-18T20:53 todo/ready -> doing/active (take)
