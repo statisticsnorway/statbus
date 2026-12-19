@@ -730,7 +730,7 @@ func runPsqlFile(projDir string, filePath string) (string, error) {
 	// migrate_up lock goes with ./sb, but this backend runs on until its statements end
 	// (worker.process_tasks takes both locks shared; cli/src/worker.cr wait_for_migrate_turn).
 	// A session lock, not a transaction lock, so it spans every transaction in the file.
-	var stdin io.Reader = io.MultiReader(strings.NewReader(migrateSQLLockStatement), file)
+	stdin := io.MultiReader(strings.NewReader(migrateSQLLockStatement), file)
 	if pause := inject.MidTxPauseSQL("killed-by-system-during-migration-tx-before-commit"); pause != "" {
 		stdin = io.MultiReader(strings.NewReader(migrateSQLLockStatement+"BEGIN;\n"+pause+"\n"), file)
 	}
