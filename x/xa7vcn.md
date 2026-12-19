@@ -54,6 +54,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
   It looks good, but I need to see the icon you can click as well, after it lands on master through other tasks.
   resolved 2026-12-19T08:45 by hibiscus:
     The clickable icon came with gwn5mm, which is on master since 11ff58779 (not yet on dev, which runs rc.05). New check 6: shots of the same two-row import on a slot running master, showing the icon on the missing-region cell and its message opened, attached here; then you see it live on dev after the next RC.
+- 2026-12-19T08:46 request 4 by jhf:
+  dev takes master, we don't need another RC for that - surely.
 
 ## Notes
 
@@ -96,3 +98,4 @@ file:paste-0844.png (12684 bytes, sha256:d1229cf9) pasted from the clipboard in 
 - 2026-12-19T08:45 request 3 acknowledged by hibiscus
 - 2026-12-19T08:45 request 3 in progress by hibiscus: hug task set xa7vcn
 - 2026-12-19T08:45 resolved request 3 by hibiscus
+- 2026-12-19T08:46 request 4 by jhf
