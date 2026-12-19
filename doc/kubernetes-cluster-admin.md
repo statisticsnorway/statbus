@@ -27,6 +27,20 @@ other steps:
   repository, which the StatBus administrator provides);
 - on Argo CD, the Git host's key line in `argocd-ssh-known-hosts-cm`.
 
+**Argo CD sync timeout**, once per Argo CD: without one, a sync that waits
+on a resource that never becomes healthy runs until StatBus's upgrader ends
+it, which needs the upgrader grant (section 3). Set
+`controller.sync.timeout.seconds` in ConfigMap `argocd-cmd-params-cm` to more
+than the longest migration, then restart the controller so it reads it:
+
+```sh
+kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'
+kubectl -n argocd rollout restart statefulset argocd-application-controller
+```
+
+`install.sh --k8s` reads it and prints `Argo CD sync timeout: 3600 s`, or
+these commands when it is unset.
+
 ## 3. Grants
 
 - **Upgrader grant:** lets StatBus's upgrader refresh and watch the one
@@ -86,6 +100,7 @@ keep `RuntimeDefault`.
 |------|-------|
 | kubeconfig for the StatBus administrator | file |
 | Argo CD Application, credentials, host key applied | yes |
+| Argo CD sync timeout set | seconds |
 | `sb k8s grants` output applied | yes |
 | Traefik `postgres` entrypoint (if needed) | yes or not needed |
 | Kube API addresses and port | `…` |

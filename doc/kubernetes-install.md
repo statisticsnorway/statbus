@@ -162,11 +162,10 @@ controller reads it as `ARGOCD_APPLICATION_CONTROLLER_SYNC_TIMEOUT`;
 unset or `0` means none). It is not `timeout.reconciliation` in
 `argocd-cm`, which is the repository poll interval. Without it, a sync
 that waits on a resource that never becomes healthy runs until the
-upgrader ends it, which needs the grant. The install (step 5) reads it
-and, when unset, prints the setting to add, e.g.
-`kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'`
-followed by `kubectl -n argocd rollout restart statefulset argocd-application-controller`.
-It must exceed the longest migration.
+upgrader ends it, which needs the grant. The cluster team sets it
+([what we need from the cluster team](kubernetes-cluster-admin.md#2-gitops-tool-objects-argo-cd-or-flux));
+the install (step 5) reads it and prints its value, or, when it is unset,
+the commands that set it. It must exceed the longest migration.
 
 ## Namespace-only access
 
@@ -268,7 +267,7 @@ upgrader checks the target's images there before an upgrade.
 
 Nodes without internet also pull the cluster's own components (Argo CD,
 Flux, Traefik) through the mirror: Argo CD's images are `imagePullPolicy:
-Always`, so a restart (as after the sync timeout change in Install step 5)
+Always`, so a restart (as after setting the Argo CD sync timeout)
 fails with ImagePullBackOff unless quay.io is mirrored too. That is the
 cluster administrator's mirror configuration, outside StatBus.
 
