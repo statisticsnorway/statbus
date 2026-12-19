@@ -4,7 +4,7 @@ title: "Import job pages say plainly what was chosen and what went wrong"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode-d"]
+assignee: ["seedling"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-17
