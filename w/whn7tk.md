@@ -29,4 +29,12 @@ Likely the regeneration a variable change triggers is too slow on Norway's size 
 - [ ] [Owner] Reproduces on Norway or allows a read-only check of its logs; the error and its cause are recorded here
 - [ ] After the fix, disabling turnover on Norway takes effect and the dialog shows it; the result is recorded here
 
+## Requests
+- 2026-12-19T14:01 request 1 by jhf:
+  I'm guessing the problem here was that we didn't have the spinner and thus, someone believed it didn't save, but it was actually saving and suddenly updated. So I think the spinner we have done. We have implemented has resolved this issue.
+
 ## Notes
+
+
+## History
+- 2026-12-19T14:01 request 1 by jhf
