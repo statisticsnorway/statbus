@@ -1,0 +1,10 @@
+{
+  "sha": "02bb39f1b61f46777c83940f89f486d956ade2c5",
+  "workflow": "harness-selftest.yaml",
+  "name": "Harness Selftest",
+  "run_id": 50443478159,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50443478159",
+  "finished_at": "2026-12-19T04:35:07Z"
+}
