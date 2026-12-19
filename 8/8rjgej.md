@@ -10,15 +10,10 @@ rank: "zzzzzzzzzzzs"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-18T21:56"
-stage: "asked"
+stage: "active"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_what: "Approve to merge? Branch feat/8rjgej-release-region at c88d57996, 4 shots with README. Upload Regions sees that 2 units use 99 Uoppgitt, says marking it missing moves them to no region, and the button reads 'Move 2 units to no region and upload' (01); each unit keeps Norway, its History records the move with who and when (02, 03); 99 is then Missing (04). A script without the step is refused, naming the step and the unit count. The move is its own admin-only operation, public.region_release_units, so nothing moves behind anyone's back. One edge: if the upload fails after the move, the units stay moved and 99 stays regular; uploading again finishes it. On yes: rebase, regenerate types, tests, merge, CI."
-asked_for: "jhf"
-asked_since: "2026-12-18T22:08"
-asked_by: "hibiscus"
-asked_show: "shots/01-upload-warns-units-use-99-and-names-the-move.png"
 ---
 
 ## Goal
@@ -44,6 +39,8 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 ## Questions
 - 2026-12-18T22:08 question 1 by hibiscus to jhf (show shots/01-upload-warns-units-use-99-and-names-the-move.png):
   Approve to merge? Branch feat/8rjgej-release-region at c88d57996, 4 shots with README. Upload Regions sees that 2 units use 99 Uoppgitt, says marking it missing moves them to no region, and the button reads 'Move 2 units to no region and upload' (01); each unit keeps Norway, its History records the move with who and when (02, 03); 99 is then Missing (04). A script without the step is refused, naming the step and the unit count. The move is its own admin-only operation, public.region_release_units, so nothing moves behind anyone's back. One edge: if the upload fails after the move, the units stay moved and 99 stays regular; uploading again finishes it. On yes: rebase, regenerate types, tests, merge, CI.
+  answered 2026-12-19T14:26 by jhf:
+    This is according to the design. Your caveat is, of course. The thing, if you are preparing data, then the data preparation happens. If you then fail to upload the data that you prepared for, that is on you. Through the web UI, we're going to do it, and the advice is going to be consistent, right? So I think that there is no shared upload and move function, which is the Lego principles. We can't have both, as far as I can tell. We could using SQL and a transaction, but we're not gonna advise towards doing that, but any agent who wanted to could, of course.
 
 ## Notes
 
@@ -62,3 +59,6 @@ check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI
 - 2026-12-18T22:07 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-18T22:08 doing/review -> doing/asked (ask); was review_by: hibiscus; review_since: 2026-12-18T22:07
 - 2026-12-18T22:08 handed to hibiscus: sunflower's session went silent (last seen 2026-12-08 22:28)
+- 2026-12-19T14:26 answered asked, by jhf, for hibiscus (doing/asked -> doing/active):
+  > Approve to merge? Branch feat/8rjgej-release-region at c88d57996, 4 shots with README. Upload Regions sees that 2 units use 99 Uoppgitt, says marking it missing moves them to no region, and the button reads 'Move 2 units to no region and upload' (01); each unit keeps Norway, its History records the move with who and when (02, 03); 99 is then Missing (04). A script without the step is refused, naming the step and the unit count. The move is its own admin-only operation, public.region_release_units, so nothing moves behind anyone's back. One edge: if the upload fails after the move, the units stay moved and 99 stays regular; uploading again finishes it. On yes: rebase, regenerate types, tests, merge, CI.
+  This is according to the design. Your caveat is, of course. The thing, if you are preparing data, then the data preparation happens. If you then fail to upload the data that you prepared for, that is on you. Through the web UI, we're going to do it, and the advice is going to be consistent, right? So I think that there is no shared upload and move function, which is the Lego principles. We can't have both, as far as I can tell. We could using SQL and a transaction, but we're not gonna advise towards doing that, but any agent who wanted to could, of course.
