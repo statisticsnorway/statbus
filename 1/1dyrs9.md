@@ -40,6 +40,7 @@ Names today: ./dev.sh test fast, .github/workflows/fast-tests.yaml ('Fast Tests 
 check 1: aee15c75f: dev.sh selector pg (fast errors pointing to pg); pg-tests.yaml run 50454858029 'PG Tests @ exercised-sha=aee15c75' completed/success, CI Verdicts PG Tests 50456229028 success
 check 2: workflow_check_pg_rename_test.go: CheckWorkflowAtCommit falls back to fast-tests.yaml for pre-rename RC commits; red without fallback (tmp/1dyrs9-gate-red.log), green; full go test ./... green; Go Test 50454467309 success at aee15c75f
 check 3: AGENTS.md at aee15c75f: touched SQL tests locally, full PG suite on GitHub, app/TS and Go local
+landed aee15c7 on master 2026-12-19: ci: rename Fast Tests suite to PG Tests (1dyrs9)
 ## History
 - 2026-12-19T01:17 todo -> doing/active (take)
 - 2026-12-19T01:47 doing/active -> doing/review (review: blossom ticked the last own check)
