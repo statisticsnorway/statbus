@@ -62,6 +62,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
     Checked: dev takes release candidates, not master. Rung 6 of doc/release-ladder.md: the release orchestrator dispatches deploy-to-dev for an rc tag; dev runs v2026.12.2-rc.05 (f09c1d9e, 2026-12-03) and its last deploy was that day. AGENTS.md also says to deploy named release candidates, never master's untagged tip. deploy-to-dev can take any commit by dispatch (input sha), so it is possible; asked you whether to do it. Meanwhile the slot-a shots (check 6) show master's icon.
 - 2026-12-19T14:17 request 5 by jhf:
   I think this job is done, except I need to know that the warning reads with the column name, while the column message reads without its own column name. I didn't see the screenshot of the warning itself. That's all I'm missing to approve this task, I think.
+  resolved 2026-12-19T14:18 by hibiscus:
+    Both are on the ticket and behave as you describe. shots/02-warning-expanded.png (dev rc.05): the row's Warnings cell expanded reads 'physical_region_code' over 'missing'. shots-2/02-icon-clicked-message.png (master, slot a): the Physical Region cell's icon opens 'missing' alone. Added as check 7; asked you to approve with shots/02 shown.
 
 ## Questions
 - 2026-12-19T08:46 question 1 by hibiscus to jhf:
@@ -125,3 +127,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T14:17 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:17 request 5 acknowledged by hibiscus
 - 2026-12-19T14:18 request 5 in progress by hibiscus: hug task set xa7vcn
+- 2026-12-19T14:18 resolved request 5 by hibiscus
