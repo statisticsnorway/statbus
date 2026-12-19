@@ -80,6 +80,7 @@ check 9: 8fefd4890: each migration's psql session holds hashtext('migrate_sql') 
 check 10: 8fefd4890: --now sets client_min_messages=error and counts only pg_terminate_backend true results. now_terminate_test.go reads pg_stat_activity in a tx, lets the 'worker' session end, then runs the SQL: red reported 1 ended with 'PID 147606 is not a PostgreSQL backend process'; green 0 ended, no messages. Logs: tmp/skvfnn/check10-*.log
 landed 8fefd48 on master 2026-12-18: migrate: a killed ./sb migrate up holds the worker until its migration's session…
 landed 97fcae7 on master 2026-12-18: migrate: runPsqlFile's stdin type is inferred (ST1023, skvfnn)
+check 10: 8fefd4890+97fcae7a5: --now sets client_min_messages=error and counts only pg_terminate_backend true. now_terminate_test.go: red reported 1 ended with 'PID 147606 is not a PostgreSQL backend process'; green 0 ended, no messages (statbus_d/tmp/skvfnn/check10-*.log). CI on 97fcae7a5: Go Test, Images, Fast Tests success; Browser Specs fail with the same specs as on parent 67d48186e (pre-existing, w3ypj2's new job).
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
