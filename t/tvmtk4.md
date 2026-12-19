@@ -161,6 +161,7 @@ landed f08ed0b on master 2026-12-19: test(e2e): the data view spec reads the ste
 landed 3b554cf on master 2026-12-19: import: restore master's founding-row warning and design comments in…
 landed ad68d13 on master 2026-12-19: migrations: re-time tvmtk4's migrations after master's 20261219025807 (tvmtk4)
 landed 8b89f79 on master 2026-12-19: test: 470 expects a date-failed job's clean rows analysed, like any job's…
+Landed on master at 8b89f79ff. CI for 8b89f79ff: Browser Specs 50546988737 success, Images 50546456801 success, app build 50546456818 success. Go Test 50546456874 failed on 3y64xw's lint, red since d88bd968c and fixed by abf7064aa. PG Tests 50546988744 was cancelled (superseded). CI for abf7064aa, which contains tvmtk4: PG Tests 50548044343 success. Its Browser Specs 50548044281 failed only on regions-download-columns, a 2-min timeout. The app code is identical to 8b89f79ff, where that spec passed, so this is not tvmtk4. Reported to hibiscus.
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
