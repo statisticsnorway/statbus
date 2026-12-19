@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["slot-d-worker"]
 labels: []
-rank: "zzzzzzzzzzz5"
+rank: "zzzzzzzzzzwa"
 created: 2026-12-05
 updated: 2026-12-05
 model: "claude-opus-5-5"

@@ -10,7 +10,7 @@ labels:
   - auth
   - worker
   - security
-rank: "zzzzzzzzzzq3"
+rank: "zzzzzzzzzzh5"
 dependencies: []
 documentation:
   - doc/design/smtp2go-email.md

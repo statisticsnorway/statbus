@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["kestrel"]
 labels: []
-rank: "zzzzzzzzzzxe"
+rank: "zzzzzzzzzzs3"
 created: 2026-12-03
 updated: 2026-12-03
 doing_with: "ey4h3k"

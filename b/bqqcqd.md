@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["ident-editor"]
 labels: []
-rank: "zzzzzzzzzzxl"
+rank: "zzzzzzzzzzsl"
 created: 2026-12-03
 updated: 2026-12-03
 model: "claude-opus-5-5"

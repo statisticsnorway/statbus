@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["mizaru"]
 labels: []
-rank: "zzzzzzzzzzxn"
+rank: "zzzzzzzzzzss"
 created: 2026-12-03
 updated: 2026-12-03
 model: "claude-opus-5-5"

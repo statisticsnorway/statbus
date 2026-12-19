@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: []
-rank: "zzzzzzzzzzwh"
+rank: "zzzzzzzzzzqh"
 created: 2026-12-02
 updated: 2026-12-02
 stage: "ready"

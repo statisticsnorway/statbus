@@ -9,7 +9,7 @@ labels:
   - install
   - certificate
   - ubuntu
-rank: "zzzzzzzzzzqa"
+rank: "zzzzzzzzzzhc"
 dependencies:
   - STATBUS-389
 priority: high

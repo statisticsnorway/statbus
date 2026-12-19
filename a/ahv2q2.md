@@ -6,7 +6,7 @@ type: bug
 priority: ""
 assignee: ["hibiscus"]
 labels: []
-rank: "zzzzzzzzzzun"
+rank: "zzzzzzzzzznc"
 created: 2026-12-01
 updated: 2026-12-01
 model: "claude-opus-5-5"

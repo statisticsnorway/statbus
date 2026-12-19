@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["snail"]
 labels: []
-rank: "zzzzzzzzzzyq"
+rank: "zzzzzzzzzzvl"
 created: 2026-12-04
 updated: 2026-12-04
 model: "claude-opus-5-5"

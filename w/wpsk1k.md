@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: []
-rank: "zzzzzzzzzzzo"
+rank: "zzzzzzzzzzxv"
 created: 2026-12-17
 updated: 2026-12-17
 dropped_reason: "Replaced by vtz970: the owner's design is one strict format per job and a hard job failure, not better per-row warnings."

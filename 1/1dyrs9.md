@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["blossom"]
 labels: []
-rank: "zzzzzzzzzzyx"
+rank: "zzzzzzzzzzvv"
 created: 2026-12-04
 updated: 2026-12-04
 model: "claude-opus-5-5"
