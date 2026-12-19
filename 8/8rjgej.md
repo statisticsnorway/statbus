@@ -57,6 +57,7 @@ Owner 2026-12-19 (answer 1): approved; as designed. The move and the upload stay
 check 4: jhf approved 2026-12-19 (answer 1) from shots/01-04
 landed 80f5f06 on master 2026-12-19: regions: an in-use code becomes missing after an explicit release of its units…
 landed 14d6a2c on master 2026-12-19: app: upload-regions reads region_unit_count and calls region_release_units…
+Merged 14d6a2c99 (rebased 80f5f06e2 + generated types commit). Local: tsc 0, lint 0 errors, jest 791; branch test files 406 416 422 424 459 460 469 479 ok; ./dev.sh test pg 147/148 with 016 failing only because statbus-a-db mounts ~/ssb/statbus_a (07z9tt types); e2e advanced+button pass, release spec needs 8rjgej UI (3047 serves 07z9tt). CI all green: PG Tests 50531511777, Browser Specs 50531511710, Go Test 50531062970, app build 50531062992, Images 50531063017. Slot a DB rollback: ~/ssb/statbus_a-8rjgej/tmp/8rjgej/journal.md
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
