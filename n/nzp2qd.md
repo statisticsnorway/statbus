@@ -51,6 +51,7 @@ check 6: e2e import-review-approves-ok-rows passes on slot a (1 passed, tmp/yr61
 landed 14e7ba7 on master 2026-12-17: import: Cancel import only while a job runs; Reject records who; any end of a…
 landed c71d022 on master 2026-12-17: import: a rejected job is enqueued so it reaches finished (nzp2qd)
 landed e98ac75 on master 2026-12-17: e2e: approve OK rows holds back the warning row as analysed/hold (yzga6e…
+Reopened 2026-12-19: sunflower found that admin.import_job_state_change_after re-enqueues held jobs only on an UPDATE out of review, so a job DELETEd while waiting_for_review strands the queue (e2e timeouts on slot a; logs statbus_a tmp/gwn5mm/e2e-review-delete-{red,green}.log). e2e teardown fixed on master 7de2c568a (reject, then delete); the database fix is check 7.
 ## History
 - 2026-12-17T17:48 todo -> doing/active (take)
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
