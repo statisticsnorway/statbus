@@ -5,7 +5,7 @@ import { test as base, expect, type Page } from "@playwright/test";
  * A page signed in as the e2e admin. The account is created once per slot with
  * public.user_create (see tests/e2e/README.md); its password is read from E2E_PASSWORD_FILE so no
  * secret lives in the repository. Import jobs whose comment carries this test's marker (e2eMarker)
- * are deleted after the test, passed or failed.
+ * are ended after the test, passed or failed (endImportJobs).
  */
 export const test = base.extend<{ signedIn: Page; e2eMarker: string }>({
   e2eMarker: async ({}, provide, testInfo) => {
@@ -21,11 +21,27 @@ export const test = base.extend<{ signedIn: Page; e2eMarker: string }>({
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL((url) => !url.pathname.startsWith("/login"));
     await provide(page);
-    await page.request.delete(
-      `/rest/import_job?edit_comment=like.*${encodeURIComponent(e2eMarker)}*`
-    );
+    await endImportJobs(page, e2eMarker);
   },
 });
+
+/**
+ * Ends the import jobs whose comment carries the marker: a job still under review is rejected
+ * first, then every one is deleted. A job in review holds every later job, by design
+ * (admin.import_job_process), and only the end of a review re-enqueues the jobs it held
+ * (admin.import_job_state_change_after): deleted while in review, it would leave the next test's
+ * job waiting.
+ */
+export async function endImportJobs(page: Page, marker: string) {
+  const named = `edit_comment=like.*${encodeURIComponent(marker)}*`;
+  const rejected = await page.request.patch(
+    `/rest/import_job?${named}&state=eq.waiting_for_review`,
+    { data: { state: "rejected" } }
+  );
+  expect(rejected.ok(), await rejected.text()).toBeTruthy();
+  const deleted = await page.request.delete(`/rest/import_job?${named}`);
+  expect(deleted.ok(), await deleted.text()).toBeTruthy();
+}
 
 export { expect };
 
