@@ -74,7 +74,7 @@ func askCountry(prompt func(label, fallback string) string, domain, previousName
 		if suggestion != "" && strings.EqualFold(answer, suggestion) {
 			// The suggestion was already named on screen; Enter accepted it,
 			// so play it back on one line instead of asking a second time.
-			fmt.Fprintf(Tell, "  %s (%s)\n", c.name, c.alpha2)
+			_, _ = fmt.Fprintf(Tell, "  %s (%s)\n", c.name, c.alpha2)
 			return c.name, c.alpha2
 		}
 		question := fmt.Sprintf("  %s is %s (%s). %s", answer, c.name, c.alpha2, CountryConfirmPrompt)
@@ -352,7 +352,7 @@ func CountryCodeRefusal(mode, code string) string {
 func LinePrompt(in io.Reader, out io.Writer) func(label, fallback string) string {
 	r := bufio.NewReader(in)
 	return func(label, fallback string) string {
-		fmt.Fprint(out, PromptLine(label, fallback))
+		_, _ = fmt.Fprint(out, PromptLine(label, fallback))
 		line, _ := r.ReadString('\n')
 		line = strings.TrimSpace(line)
 		if line == "" {
