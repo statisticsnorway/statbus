@@ -21,13 +21,20 @@ import { useRouter } from "next/navigation";
 import { fileAsCsvText, isExcelFile } from "./upload-excel";
 import { Loader2 } from "lucide-react";
 
-/** Uploads the checked file; disabled, with a spinner, while it is being uploaded. */
-const UploadButton = () => {
+/** Uploads the checked file, saying what it does; disabled, with a spinner, while it works. */
+const UploadButton = ({
+  label = "Upload",
+  working,
+}: {
+  label?: string;
+  working: boolean;
+}) => {
   const { pending } = useFormStatus();
+  const busy = pending || working;
   return (
-    <Button disabled={pending} type="submit" data-upload-submit="">
-      {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-      {pending ? "Uploading…" : "Upload"}
+    <Button disabled={busy} type="submit" data-upload-submit="">
+      {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      {busy ? "Uploading…" : label}
     </Button>
   );
 };
@@ -96,13 +103,27 @@ const storeFile = async (
 };
 
 /**
+ * A step the person confirms with Upload, run before the file is stored: `label` names both, as
+ * the Upload button reads (8rjgej: the Regions upload moves the units on a code the file marks
+ * missing to no region, public.region_release_units, then stores the file). A failed step stops
+ * the upload; its message is shown.
+ */
+export interface UploadFirst {
+  label: string;
+  run: () => Promise<void>;
+}
+
+/**
  * A check of a chosen file before it is stored: given the file as CSV text, it shows what the
  * upload would do and whether there is anything to upload (5yxn4w, the Regions upload). `canUpload`
- * is false for a file with errors and for one that changes nothing.
+ * is false for a file with errors and for one that changes nothing. `first` is a step Upload runs
+ * before storing the file.
  */
-export type UploadPreview = (
-  csv: string
-) => Promise<{ summary: React.ReactNode; canUpload: boolean }>;
+export type UploadPreview = (csv: string) => Promise<{
+  summary: React.ReactNode;
+  canUpload: boolean;
+  first?: UploadFirst;
+}>;
 
 /**
  * The getting-started upload of a CSV or Excel file (owner 2026-11-26: everybody uses Excel). An
@@ -138,9 +159,12 @@ export const UploadCSVForm = ({
     csv: string;
     summary: React.ReactNode;
     canUpload: boolean;
+    first?: UploadFirst;
   } | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
+  const [firstError, setFirstError] = useState<string | null>(null);
+  const [runningFirst, setRunningFirst] = useState(false);
 
   useGuardedEffect(
     () => {
@@ -162,6 +186,18 @@ export const UploadCSVForm = ({
   const submit = async (formData: FormData) => {
     setReadError(null);
     if (checked) {
+      if (checked.first) {
+        setFirstError(null);
+        setRunningFirst(true);
+        try {
+          await checked.first.run();
+        } catch (e) {
+          setFirstError(e instanceof Error ? e.message : String(e));
+          return;
+        } finally {
+          setRunningFirst(false);
+        }
+      }
       const data = new FormData();
       data.set(filename, asCsvFile(checked.name, checked.csv));
       formAction(data);
@@ -199,8 +235,8 @@ export const UploadCSVForm = ({
     setReading(true);
     try {
       const csv = await fileAsCsvText(file);
-      const { summary, canUpload } = await preview(csv);
-      setChecked({ name: file.name, csv, summary, canUpload });
+      const { summary, canUpload, first } = await preview(csv);
+      setChecked({ name: file.name, csv, summary, canUpload, first });
     } catch (e) {
       setReadError(
         `${file.name} could not be read: ${e instanceof Error ? e.message : String(e)}`
@@ -214,6 +250,7 @@ export const UploadCSVForm = ({
   const cancel = () => {
     setChecked(null);
     setReadError(null);
+    setFirstError(null);
     if (fileInput.current) fileInput.current.value = "";
   };
   const picked = checked !== null || readError !== null;
@@ -270,8 +307,21 @@ export const UploadCSVForm = ({
               </span>
             </ErrorBox>
           )}
+          {firstError && (
+            <ErrorBox>
+              <span className="text-sm">
+                {checked?.first?.label} failed, so nothing was uploaded:{" "}
+                {firstError}
+              </span>
+            </ErrorBox>
+          )}
           <div className="space-x-3">
-            {checked?.canUpload && <UploadButton />}
+            {checked?.canUpload && (
+              <UploadButton
+                label={checked.first?.label}
+                working={runningFirst}
+              />
+            )}
             {picked ? (
               <Button
                 type="button"
