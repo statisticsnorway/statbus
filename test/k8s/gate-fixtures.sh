@@ -27,7 +27,13 @@ base=$(git rev-parse "$1")
 # A fixed older version falls below the source's daemon floor once master
 # moves past it, and the rollback's floor replay then applies it too
 # (2026-12-17 flux walk: ROLLBACK_SCHEMA_FLOOR_FAILED).
-mig=migrations/$(date -u +%Y%m%d%H%M%S)_k8s_rollback_test_fails_on_purpose
+# Two migrations, each one transaction with its db.migration row (skvfnn):
+# the first changes data and commits, the second fails, as a release whose
+# later migration fails. Only the rollback's snapshot restore undoes the first.
+# Both versions are valid timestamps in the same minute (seconds 00 and 01).
+stamp=$(date -u +%Y%m%d%H%M)
+mig_change=migrations/${stamp}00_k8s_rollback_test_changes_data
+mig=migrations/${stamp}01_k8s_rollback_test_fails_on_purpose
 # add_setting: the target adds .env key K8S_GATE_SETTING, as a release adds
 # a setting: its config generate writes it, and Compose gives it to app and
 # db. happy-upgrade sees it reach the app pod; failed-migration sees the
@@ -52,9 +58,9 @@ fixture() { # message [plain|pad] [git commit flags] [setting|frame]
         { cat <<'EOF'
 -- THROWAWAY gate fixture (c1b7dx), on a test/c1b7dx-* ref deleted after the
 -- run. On a gate site (public.k8s_gate_probe exists, created by
--- test/k8s/run.sh) it changes data and commits, then fails, so only the
--- rollback's snapshot restore brings the data back. Without the probe (the
--- image's seed build) it does nothing, so the images build.
+-- test/k8s/run.sh) it changes data and commits; the next migration fails,
+-- so only the rollback's snapshot restore brings the data back. Without the
+-- probe (the image's seed build) it does nothing, so the images build.
 BEGIN;
 DO $$ BEGIN
   IF to_regclass('public.k8s_gate_probe') IS NOT NULL THEN
@@ -71,15 +77,23 @@ EOF
           cat <<'EOF'
 END $$;
 COMMIT;
+EOF
+        } > $mig_change.up.sql
+        cat > $mig.up.sql <<'EOF'
+-- THROWAWAY gate fixture (c1b7dx): fails on a gate site, after the
+-- migration before it changed data. Without the probe it does nothing.
+BEGIN;
 DO $$ BEGIN
   IF to_regclass('public.k8s_gate_probe') IS NOT NULL THEN
     RAISE EXCEPTION 'k8s rollback gate: fails on purpose';
   END IF;
 END $$;
+COMMIT;
 EOF
-        } > $mig.up.sql
-        printf -- '-- THROWAWAY (c1b7dx), see the up migration.\nSELECT 1;\n' > $mig.down.sql
-        git add $mig.up.sql $mig.down.sql
+        for m in $mig_change $mig; do
+            printf -- '-- THROWAWAY (c1b7dx), see the up migration.\nSELECT 1;\n' > $m.down.sql
+        done
+        git add $mig_change.up.sql $mig_change.down.sql $mig.up.sql $mig.down.sql
         git commit -q -m "$1"
     else
         git ${3:-} commit -q --allow-empty -m "$1"

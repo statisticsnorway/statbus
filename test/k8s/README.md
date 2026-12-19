@@ -75,7 +75,7 @@ for the scripts and the `sb` they run.
 | `unsigned-target` | no trusted signer signed `<to>` | refused for its signature; still `<from>`, maintenance never on, data unchanged |
 | `killed-after-commit` | the upgrader pod is deleted right after the upgrader put `<to>`'s `./sb` in the checkout (fault point `pod-deleted-after-binary-swap`), a server's commit point | the next upgrader pod finishes that upgrade: runs `<to>`, data kept, maintenance off |
 | `killed-during-binary-swap` | the upgrade service is killed once after it put `<to>`'s `./sb` in the checkout, before its commit point (one-shot fault point `killed-by-system-during-binary-swap`); the supervisor restarts it in the same pod, as systemd does on a server | rolled back: runs `<from>`, checkout HEAD, `./sb --version` and db.migration as before the upgrade, data unchanged, maintenance off, serving (2rex64) |
-| `failed-migration` | `<to>` carries a migration that changes data, then fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving; no app or worker pod runs from the rollback's start until it has restored the data and the checkout; the rollback's db stop takes at most 30 s and the db's next start is clean (1qdkwf) |
+| `failed-migration` | `<to>` carries a migration that changes data, then one that fails | rolled back: runs `<from>`, data as before the upgrade, maintenance off, serving; no app or worker pod runs from the rollback's start until it has restored the data and the checkout; the rollback's db stop takes at most 30 s and the db's next start is clean (1qdkwf) |
 | `killed-during-rollback` | as failed-migration, and the upgrader pod is deleted while the rollback restores the snapshot (fault point `pod-deleted-during-rollback-restore`) | the next upgrader pod continues the rollback from its durable marker and restores again: runs `<from>`, data as before, maintenance off, serving; db stop and start as failed-migration |
 | `drifted-role-password` | the database holds another password for `authenticator` than `.env` (no upgrade; `gates.sh` passes `<from>` as `<to>`) | `./sb install` in the upgrader pod reports the repair, `authenticator` logs in with the `.env` password again, still `<from>`, data unchanged, serving (6jckre) |
 | `install-repairs-rollback` | as failed-migration, and while the upgrader is parked in the rollback's restore the operator runs `./sb install` in the upgrader pod | install stops the upgrader, reports "Repairing upgrade" and finishes the rollback (exit 0, or 75 for a rollback it finished): runs `<from>`, checkout and `./sb` at `<from>`, data as before, maintenance off, serving, upgrader active again (c1b7dx check 7) |
@@ -85,9 +85,9 @@ active (`./sb upgrader status` in the pod). A scenario reads the upgrader
 pods' logs from its own start only (`--since-time` from the pod's clock):
 an earlier scenario's lines in the same pod never trigger a kill.
 
-`failed-migration` needs a `<to>` built with a failing migration (a
-throwaway commit, reverted after the run; see the branch history of task
-3rpv14 for the fixture).
+`failed-migration` needs a `<to>` built with a failing migration
+(`test/k8s/gate-fixtures.sh`: one migration changes data and commits with its
+`db.migration` row, the next fails, since each migration is one transaction).
 
 ## Results
 
