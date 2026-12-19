@@ -1,4 +1,8 @@
+import { execSync } from "node:child_process";
 import { test, expect, rest } from "./fixtures";
+
+const psql = (sql: string) =>
+  execSync("cd .. && ./sb psql -At -v ON_ERROR_STOP=1", { input: sql, encoding: "utf8" }).trim();
 
 // ppvxg2 (Reports → Map, landed 2026-11-29) and 59va8w (Reports on a phone). Each test asserts what
 // the page is defined to show, against the figures the database gives for the same filters.
@@ -8,8 +12,22 @@ type Facet = { stats: { count: number; stats_summary: Record<string, { sum?: num
 /** The Map's own source for a region's figures, read as the same user. */
 /**
  * The level-2 region (such as "32.01") holding the most enterprises, with its name, read from the
- * instance's own data so the spec runs on any dataset; ties go to the lowest path.
+ * instance's own data so the spec runs on any dataset; ties go to the lowest path. A region's circle
+ * stands at its point (region.latitude, longitude); a dataset whose regions carry none (the Norway
+ * sample's do not) gets one for that region here, removed again after the tests.
  */
+let placedPath = "";
+test.beforeAll(() => {
+  placedPath = psql(`WITH busiest AS (
+  SELECT physical_region_path AS path FROM public.statistical_unit
+  WHERE unit_type = 'enterprise' AND nlevel(physical_region_path) = 2
+  GROUP BY 1 ORDER BY count(*) DESC, 1::text LIMIT 1)
+UPDATE public.region SET latitude = 60.0, longitude = 10.0
+WHERE path = (SELECT path FROM busiest) AND latitude IS NULL RETURNING path::text;`);
+});
+test.afterAll(() => {
+  if (placedPath) psql(`UPDATE public.region SET latitude = NULL, longitude = NULL WHERE path = '${placedPath}';`);
+});
 async function busiestLeafRegion(page: Parameters<typeof rest>[0]) {
   const rows = await rest<{ physical_region_path: string }[]>(
     page,

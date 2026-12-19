@@ -88,8 +88,10 @@ test("Customize sets custom columns, starts from the last choice, and returns to
 
   // Back in the menu, which names the custom choice; CSV downloads those columns.
   await expect(line).toHaveText(/· Custom columns/);
+  // The identifiers group is the instance's enabled identifier types, in their order.
+  const idents = await rest<{ code: string }[]>(page, "external_ident_type_enabled?select=code&order=priority,code");
   expect(await downloadCsv(page)).toBe(
-    "tax_ident,web_address,email_address,phone_number,landline,mobile_number,fax_number"
+    [...idents.map((r) => r.code), "web_address,email_address,phone_number,landline,mobile_number,fax_number"].join(",")
   );
 
   await page.reload();
