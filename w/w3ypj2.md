@@ -4,7 +4,7 @@ title: "The app has a Playwright setup that tasks' browser checks run on"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["hibiscus"]
+assignee: ["blossom"]
 labels: []
 rank: "zzzzzzzzzzte"
 created: 2026-11-28
