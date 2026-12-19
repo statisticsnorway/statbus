@@ -31,12 +31,13 @@ Names today: ./dev.sh test fast, .github/workflows/fast-tests.yaml ('Fast Tests 
 ## Depends on
 
 ## Acceptance
-- [ ] ./dev.sh test pg runs the suite and the CI workflow is named PG Tests
+- [x] ./dev.sh test pg runs the suite and the CI workflow is named PG Tests
 - [ ] ./sb release stable still finds the PG suite's run at an RC commit (Go test)
 - [ ] AGENTS.md tells agents to run touched SQL tests locally and the full PG suite on GitHub, with app/TS and Go checks local
 
 ## Notes
 
 
+check 1: aee15c75f: dev.sh selector pg (fast errors pointing to pg); pg-tests.yaml run 50454858029 'PG Tests @ exercised-sha=aee15c75' completed/success, CI Verdicts PG Tests 50456229028 success
 ## History
 - 2026-12-19T01:17 todo -> doing/active (take)
