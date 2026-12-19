@@ -5,6 +5,10 @@ role in one namespace. The items below need cluster rights, so the cluster
 team does them once per site. Afterwards, send the StatBus administrator the
 values marked **Send back**. Background: [install guide](kubernetes-install.md).
 
+StatBus on Kubernetes is deployed by a GitOps tool, Argo CD or Flux, from a
+site repository; it is not installed with `helm install` or `kubectl apply`
+by hand, because its upgrades are commits the tool applies.
+
 ## 1. Namespace and access
 
 Create the namespace and a kubeconfig that holds only `admin` in it:
@@ -49,10 +53,6 @@ these commands when it is unset.
 - **Database port:** if StatBus must expose PostgreSQL, add the Traefik
   `postgres` entrypoint:
   [`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml).
-- **Traefik routes:** needed only when the StatBus administrator applies the
-  chart without a GitOps tool. In that case apply
-  [`ops/k8s/namespace-site-grants.yaml`](../ops/k8s/namespace-site-grants.yaml).
-  Argo CD and Flux create the routes themselves.
 
 ## 4. Kube API address
 

@@ -5,6 +5,12 @@ GitOps tool (Argo CD or Flux) from a **site repository**. Docker Compose stays
 the standalone runtime; both run the same images and the same generated
 configuration (design: [doc/design/kubernetes-helm-argo.md](design/kubernetes-helm-argo.md)).
 
+**Scope: a GitOps setup, Argo CD or Flux.** Every change an upgrade makes to
+what runs is a commit to the site repository, which the GitOps tool applies
+and reports applied, and the upgrader waits for that report. Installing the
+chart by hand (`helm install`, `kubectl apply`) is therefore not supported:
+such a site could start, but never upgrade or roll back.
+
 Supported stacks: k3s with Flux, and k3s 1.37 with Argo CD 3.3 and Traefik.
 Others on request.
 
@@ -177,11 +183,9 @@ kubeconfig; [`ops/k8s/namespace-admin-kubeconfig.sh`](../ops/k8s/namespace-admin
 makes one). The cluster administrator does, once: the GitOps tool's objects
 for the site (Install step 4), the node prerequisites (registry trust,
 AppArmor check), the Kube API address for `egressProxy.upgraderEgress`,
-and grants up to three things (the Traefik routes Role only when the site
-administrator applies the chart directly; under Argo CD or Flux the tool's
-controller creates the routes, as the rehearsal showed): Traefik route objects in the namespace
-([`ops/k8s/namespace-site-grants.yaml`](../ops/k8s/namespace-site-grants.yaml)),
-the Traefik `postgres` entrypoint
+and grants two things (the GitOps tool's controller creates the chart's
+objects, Traefik routes included, so the site administrator needs no rights
+beyond `admin` in the namespace): the Traefik `postgres` entrypoint
 ([`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml)),
 and the upgrader's grant on the one GitOps object
 (`sb k8s grants` writes it; source
