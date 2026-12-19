@@ -39,7 +39,7 @@ There is no `.env` on any host. A site keeps these, and only these:
 | `.env.credentials` (generated passwords, `JWT_SECRET`) | same | yes |
 | `.users.yml` (first users) | same | yes |
 | TLS certificate and key, when not using Let's Encrypt | `TLS_CERT_FILE`/`TLS_KEY_FILE` in `.env.config` | key yes |
-| age key pair | public key in the site repository's `.sops.yaml`; private key with the operator (and in the cluster for Flux) | private yes |
+| age key pair | public key in the site repository's `.sops.yaml`; private key with the operator, never in the cluster | private yes |
 
 `sb config generate` turns them into `.env` and `caddy/config/`; `sb k8s
 seal` turns those into the site repository. Secrets in the site repository

@@ -411,9 +411,6 @@ else
     flux check --pre
     flux install >/dev/null
     flux check
-    step "Flux SOPS decryption key (secret sops-age in flux-system)"
-    kubectl -n flux-system get secret sops-age >/dev/null 2>&1 \
-        || kubectl -n flux-system create secret generic sops-age --from-file=age.agekey=/root/age.key
 fi
 
 step "Ready"
