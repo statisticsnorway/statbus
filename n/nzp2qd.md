@@ -4,7 +4,7 @@ title: "Cancel import only while a job runs; Reject records who"
 state: "todo"
 type: feature
 priority: ""
-assignee: ["bonehound"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-17
