@@ -54,6 +54,8 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
     Lint fixed by hibiscus: Goal one sentence, Purpose and Principle added where missing, 5g93bt's long title shortened (old title and goal moved to Details), 6xfw8b's old goal moved to Details; board upgrade removed the empty group: line from 859 tasks after qdmf0f's two later 'Acceptance criteria' headings were named so hug can read it.
 - 2026-12-18T19:04 request 2 by jhf:
   This work is in a branch I presume - I'm not happy with it yet - i.e. the flow got convoluted, and I need to interactively talk to someone about this design and how to land this branch.
+  resolved 2026-12-18T19:05 by hibiscus:
+    Yes, it is on branch fix-invalid-identifiers (pushed, 0f2d1487a, not merged, 60 commits behind master). Details now describe the branch as it stands, in six parts A-F (downloads by error kind, mismatch file with a right value, correction job, apply to a derived copy of the failed job, unit-page edit with a note, small fixes). New check 6: you and hibiscus settle the design interactively (which parts land, in what order, conflicts); check 7: landing as agreed. hibiscus is available for that talk now, in the jcode console.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -88,3 +90,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-18T19:04 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T19:04 request 2 acknowledged by hibiscus
 - 2026-12-18T19:04 request 2 in progress by hibiscus: hug task set 6xfw8b
+- 2026-12-18T19:05 resolved request 2 by hibiscus
