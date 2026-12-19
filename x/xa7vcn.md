@@ -136,3 +136,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T14:20 answered asked (question 3), by jhf, for hibiscus (doing/asked -> doing/asked):
   > Approve? This shot is the warning itself: the row's Warnings cell expanded names the column, 'physical_region_code', over 'missing'. The cell's own icon (shots-2/02-icon-clicked-message.png, master) opens 'missing' alone, as it sits on Physical Region. Ticking checks 5-7 closes the task.
   approved
+- 2026-12-19T14:20 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
