@@ -36,6 +36,7 @@ Likely the regeneration a variable change triggers is too slow on Norway's size 
 ## Notes
 
 
+Owner 2026-12-19 (request 1): the cause was a slow save with no visible progress, which looked like it did not take. Fixed by 5fe1d9118 (admin dialogs show Saving… while a save runs, and the server's error when it fails), released in v2026.11.4. The slowness itself (8.6-13.3 s per save on Norway) is yq9mws. Left: check 2, the owner disabling turnover on Norway and seeing it take.
 ## History
 - 2026-12-19T14:01 request 1 by jhf
 - 2026-12-19T14:01 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
