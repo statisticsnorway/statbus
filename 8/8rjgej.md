@@ -55,6 +55,8 @@ check 2: c88d57996: 479.2-479.4: region_release_units('99') returns 2, both unit
 check 3: c88d57996: e2e upload-regions-release-in-use-missing red on master's UI (no warning element), green after, with upload-regions-button and -advanced (3 passed); tsc 0, lint 0 errors, jest 791
 Owner 2026-12-19 (answer 1): approved; as designed. The move and the upload stay separate pieces (lego): preparing the data is one step, uploading it another, and a failed upload after the move is the uploader's to finish by uploading again. The web UI composes them with consistent advice. No combined move-and-upload function; an agent could wrap both in one SQL transaction, but we do not advise it.
 check 4: jhf approved 2026-12-19 (answer 1) from shots/01-04
+landed 80f5f06 on master 2026-12-19: regions: an in-use code becomes missing after an explicit release of its units…
+landed 14d6a2c on master 2026-12-19: app: upload-regions reads region_unit_count and calls region_release_units…
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
 - 2026-12-18T22:07 doing/active -> doing/review (review: sunflower ticked the last own check)
