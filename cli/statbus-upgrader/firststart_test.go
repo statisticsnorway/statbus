@@ -100,7 +100,10 @@ func TestFirstStartInstallsOnce(t *testing.T) {
 	if len(fetched) != 1 || fetched[0] != "registry.example.org/statbus/statbus-sb:"+short+" amd64" {
 		t.Fatalf("fetched %v", fetched)
 	}
-	if len(ran) != 1 || ran[0] != checkout+" ./sb install" {
+	// The generated files (caddy/config/ and .env) are made in the checkout
+	// before the install, as a server's install makes them (skjn5m: the
+	// upgrader writes statbus-caddy-config from caddy/config/).
+	if len(ran) != 2 || ran[0] != checkout+" ./sb config generate" || ran[1] != checkout+" ./sb install" {
 		t.Fatalf("ran %v", ran)
 	}
 
@@ -117,7 +120,7 @@ func TestFirstStartInstallsOnce(t *testing.T) {
 	if err := f.Do(); err != nil {
 		t.Fatal(err)
 	}
-	if len(ran) != 1 || len(fetched) != 1 {
+	if len(ran) != 2 || len(fetched) != 1 {
 		t.Fatalf("an installed pod ran the install again: ran %v fetched %v", ran, fetched)
 	}
 	if data, _ := os.ReadFile(filepath.Join(checkout, ".env")); string(data) != "COMMIT_SHORT=newer\n" {
@@ -137,11 +140,14 @@ func TestFirstStartResumes(t *testing.T) {
 	f := firstStart{
 		home: home, repo: repo, registry: "r", projectFiles: sealed, arch: "arm64", user: "statbus",
 		run: func(ident, dir string, argv ...string) error {
-			if argv[0] == "./sb" {
+			if argv[0] == "./sb" && argv[1] == "install" {
 				installs++
 				if installs == 1 {
 					return errors.New("./sb install: exit status 1")
 				}
+				return nil
+			}
+			if argv[0] == "./sb" {
 				return nil
 			}
 			if argv[0] == "git" && argv[1] == "clone" && installs > 0 {

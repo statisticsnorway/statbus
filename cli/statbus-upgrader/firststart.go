@@ -109,6 +109,13 @@ func (f firstStart) Do() error {
 			return fmt.Errorf("fetch sb from %s: %w", ref, err)
 		}
 	}
+	// The generated files (.env, caddy/config/), as a server's install
+	// makes them before it starts anything: the checkout is the site's one
+	// home of its settings, and the upgrader writes statbus-caddy-config
+	// from its caddy/config/ (skjn5m).
+	if err := f.run("first-start", dir, "./sb", "config", "generate"); err != nil {
+		return err
+	}
 	return f.run("first-start", dir, "./sb", "install")
 }
 
