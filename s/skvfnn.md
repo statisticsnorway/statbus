@@ -81,6 +81,7 @@ Not fixed, separate window: db.migration's row is INSERTed by a separate psql ru
 Jørgen H. Fjeld set state todo here at 2026-12-18T21:17:52-05:00 (commit 452009a08db3 "hug task set skvfnn"); the board had done; kept done
 Jørgen H. Fjeld set stage ready here at 2026-12-18T21:17:52-05:00 (commit 452009a08db3 "hug task set skvfnn"); the board had (nothing); kept (nothing)
 Reopened by hibiscus 2026-12-19: check 9 also requires 'no migration is committed without its db.migration row', which clover found does not hold. The row is written by a separate psql run after the migration commits, so a kill between the two leaves a committed but unrecorded migration that the next migrate up would run again. That part of check 9 is still open.
+landed 7109d0e on master 2026-12-18: migrate: a migration's db.migration row commits in the migration's own…
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
