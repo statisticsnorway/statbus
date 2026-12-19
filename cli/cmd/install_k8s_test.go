@@ -1,8 +1,11 @@
 package cmd
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -157,5 +160,38 @@ func TestCommitShortOf(t *testing.T) {
 	}
 	if v := commitShortOf("upgrader:\n  repo: x\n"); v != "" {
 		t.Fatalf("commitShortOf without one = %q", v)
+	}
+}
+
+// Argo CD's repository Secret is applied as the cluster stores it: the
+// values in data, base64-encoded, so applying it again to a site that
+// holds it reports "unchanged" and kubectl's last-applied record matches
+// the object.
+func TestArgoRepositorySecretIsTheStoredObject(t *testing.T) {
+	got, err := argoRepositorySecret("ssh://git@git.example:22/site", []byte("KEY\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(got, &obj); err != nil {
+		t.Fatal(err)
+	}
+	b64 := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+	want := map[string]any{
+		"apiVersion": "v1",
+		"kind":       "Secret",
+		"metadata": map[string]any{
+			"name":      "repo-statbus-site",
+			"namespace": "argocd",
+			"labels":    map[string]any{"argocd.argoproj.io/secret-type": "repository"},
+		},
+		"data": map[string]any{
+			"type":          b64("git"),
+			"url":           b64("ssh://git@git.example:22/site"),
+			"sshPrivateKey": b64("KEY\n"),
+		},
+	}
+	if !reflect.DeepEqual(obj, want) {
+		t.Errorf("repository Secret:\n got %v\nwant %v", obj, want)
 	}
 }

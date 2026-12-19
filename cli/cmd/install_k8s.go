@@ -533,7 +533,9 @@ func k8sInstallGitOps(s k8sSite) error {
 
 // argoRepositorySecret is Argo CD's credentials for the site repository:
 // a Secret in namespace argocd labelled as a repository, holding its URL
-// and the deploy key.
+// and the deploy key. The values are in data (JSON encodes []byte as
+// base64), the form the cluster stores, so applying it again is
+// "unchanged".
 func argoRepositorySecret(url string, deployKey []byte) ([]byte, error) {
 	return json.Marshal(map[string]any{
 		"apiVersion": "v1",
@@ -543,7 +545,7 @@ func argoRepositorySecret(url string, deployKey []byte) ([]byte, error) {
 			"namespace": "argocd",
 			"labels":    map[string]string{"argocd.argoproj.io/secret-type": "repository"},
 		},
-		"stringData": map[string]string{"type": "git", "url": url, "sshPrivateKey": string(deployKey)},
+		"data": map[string][]byte{"type": []byte("git"), "url": []byte(url), "sshPrivateKey": deployKey},
 	})
 }
 
