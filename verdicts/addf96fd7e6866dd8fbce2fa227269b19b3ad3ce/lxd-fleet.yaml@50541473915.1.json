@@ -1,0 +1,10 @@
+{
+  "sha": "addf96fd7e6866dd8fbce2fa227269b19b3ad3ce",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet master: all scenarios",
+  "run_id": 50541473915,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50541473915",
+  "finished_at": "2026-12-19T22:00:36Z"
+}
