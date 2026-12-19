@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The browser specs' instance (w3ypj2): one LXD guest on the shared fleet host,
-# installed from a commit's own per-commit images with the demo dataset loaded,
+# installed from a commit's own per-commit images with Norway's BRREG selection loaded,
 # with an e2e admin whose password the caller made (never committed).
 #
 #   run-e2e.sh up <commit> <password-file> <env-out>
-#       builds e2e-base-<label>-hardened-nothing-installed, -installed-<label>-standalone
-#       and its -demo layer (lxd-backend.sh catalog functions, own e2e-base prefix),
+#       builds e2e-base-<label>-hardened-nothing-installed and -installed-<label>-standalone
+#       (lxd-backend.sh catalog functions, own e2e-base prefix), loads the BRREG selection,
 #       forks e2e-<label>-<run>, creates e2e.admin@statbus.org there and writes
 #       E2E_GUEST, E2E_GUEST_IP and E2E_MARKER to <env-out>.
 #   run-e2e.sh down <env-out>
@@ -62,12 +62,17 @@ export LXD_MARKER_ID=$marker
 lxd_slot_acquire "$LXD_HOST" "$marker" "${E2E_SLOT_WAIT_S:-2700}"
 printf 'E2E_SLOT=%q\n' "$LXD_SLOT" >> "$env_out"
 
-demo=installed-$label-standalone-demo
-lxd_base_for_candidate "$label" "$demo"
-base=$(_lxd_checkpoint_base "$label" "$demo")
+installed=installed-$label-standalone
+lxd_base_for_candidate "$label" "$installed"
+base=$(_lxd_checkpoint_base "$label" "$installed")
 printf 'E2E_GUEST=%q\n' "$guest" >> "$env_out"
-_lxd_fork_from_base "$base" "$guest" "$demo"
-wait_for_worker_quiesce "$guest" 300
+_lxd_fork_from_base "$base" "$guest" "$installed"
+# The data a development slot holds and the specs read: Norway's settings, regions,
+# classifications and data sources (samples/norway/getting-started.sql) and the BRREG
+# selection imported through the import jobs, as samples/norway/brreg/brreg-import-selection.sh
+# loads a slot. The specs name Norway's regions, sources and units.
+VM_EXEC bash -c 'cd ~/statbus && USER_EMAIL=test@statbus.org bash samples/norway/brreg/brreg-import-selection.sh'
+wait_for_worker_quiesce "$guest" "${E2E_IMPORT_WAIT_S:-1800}"
 
 # The e2e admin, with the caller's password (app/tests/e2e/README.md).
 pw=$(tr -d '\n' < "$pwfile")

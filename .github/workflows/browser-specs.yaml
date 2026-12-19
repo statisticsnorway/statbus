@@ -3,7 +3,7 @@ name: Browser Specs
 
 # w3ypj2: the Playwright specs (app/tests/e2e) against a StatBus installed from
 # the commit's own per-commit images, on its own guest on the shared LXD fleet
-# host (test/install-recovery/lxd/run-e2e.sh), with the demo dataset loaded and an
+# host (test/install-recovery/lxd/run-e2e.sh), with the Norway BRREG selection loaded and an
 # e2e admin whose password this job generates. It runs beside Fast Tests and the
 # LXD fleet jobs: Fast Tests does not wait for it, and its guest holds one host
 # admission slot that fault and smoke runs do not wait behind.
