@@ -1,7 +1,7 @@
 ---
 id: 1dyrs9
 title: "Rename the Fast Tests suite to PG Tests"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["blossom"]
@@ -9,13 +9,10 @@ labels: []
 rank: "zzzzzzzzzzyx"
 created: 2026-12-04
 updated: 2026-12-04
-doing_since: "2026-12-19T01:17"
-stage: "review"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-review_by: "hibiscus"
-review_since: "2026-12-19T01:47"
+done_at: "2026-12-19T01:47"
 ---
 
 ## Goal
@@ -47,3 +44,4 @@ check 3: AGENTS.md at aee15c75f: touched SQL tests locally, full PG suite on Git
 - 2026-12-19T01:17 todo -> doing/active (take)
 - 2026-12-19T01:47 doing/active -> doing/review (review: blossom ticked the last own check)
 - 2026-12-19T01:47 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_test; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-19T01:47 doing/review -> done (done); was doing_since: 2026-12-19T01:17; review_by: hibiscus; review_since: 2026-12-19T01:47
