@@ -177,9 +177,19 @@ BEGIN
     -- selected row stays pending and its row lock ends with the call's transaction.
     -- A call inside a transaction (a migration's inline CALL worker.process_tasks()) runs under
     -- migrate's own exclusive lock and commits nothing, so it takes no turn.
-    IF NOT v_inside_transaction AND NOT pg_try_advisory_lock_shared(hashtext('migrate_up')) THEN
-      PERFORM set_config('worker.yielded_to_migrate', 'true', false);
-      EXIT;
+    -- A migration's own psql session holds hashtext('migrate_sql') exclusively while it runs
+    -- (cli/internal/migrate runPsqlFile), so a migration whose ./sb was killed still holds the
+    -- worker off until its session ends; the task takes both turns or neither.
+    IF NOT v_inside_transaction THEN
+      IF NOT pg_try_advisory_lock_shared(hashtext('migrate_up')) THEN
+        PERFORM set_config('worker.yielded_to_migrate', 'true', false);
+        EXIT;
+      END IF;
+      IF NOT pg_try_advisory_lock_shared(hashtext('migrate_sql')) THEN
+        PERFORM pg_advisory_unlock_shared(hashtext('migrate_up'));
+        PERFORM set_config('worker.yielded_to_migrate', 'true', false);
+        EXIT;
+      END IF;
     END IF;
 
     start_time := clock_timestamp();
@@ -366,6 +376,7 @@ BEGIN
     -- The task has committed: its turn ends. An error escaping the procedure leaves the shared lock
     -- to the session, which the worker closes after each call (cli/src/worker.cr process_tasks).
     IF NOT v_inside_transaction THEN
+      PERFORM pg_advisory_unlock_shared(hashtext('migrate_sql'));
       PERFORM pg_advisory_unlock_shared(hashtext('migrate_up'));
     END IF;
 

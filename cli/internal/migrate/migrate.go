@@ -628,6 +628,10 @@ func PsqlWriteArgs(psqlPath string, args, env []string, appName string) ([]strin
 	return injectReadOnlyExempt(psqlPath, args, env)
 }
 
+// migrateSQLLockStatement opens every migration file's psql session. hashtext('migrate_sql') marks a
+// session running migration SQL; it is held until that session ends.
+const migrateSQLLockStatement = "SELECT pg_advisory_lock(hashtext('migrate_sql')) AS migrate_sql_locked \\gset\n"
+
 func runPsqlFile(projDir string, filePath string) (string, error) {
 	// Harness-only stall site: simulates a migration that runs longer
 	// than the upgrader's WatchdogSec budget. When activated via
@@ -721,9 +725,14 @@ func runPsqlFile(projDir string, filePath string) (string, error) {
 	// ON_ERROR_STOP does not trip), and its END commits the single outer tx.
 	// Env unset → MidTxPauseSQL returns "" → stdin is the unmodified file
 	// (production no-op, byte-identical). See inject.MidTxPauseSQL.
-	var stdin io.Reader = file
+	// The session holds hashtext('migrate_sql') exclusively until it ends, so a worker task waits
+	// for this migration's SQL even when the ./sb that started it is killed: the Go connection's
+	// migrate_up lock goes with ./sb, but this backend runs on until its statements end
+	// (worker.process_tasks takes both locks shared; cli/src/worker.cr wait_for_migrate_turn).
+	// A session lock, not a transaction lock, so it spans every transaction in the file.
+	var stdin io.Reader = io.MultiReader(strings.NewReader(migrateSQLLockStatement), file)
 	if pause := inject.MidTxPauseSQL("killed-by-system-during-migration-tx-before-commit"); pause != "" {
-		stdin = io.MultiReader(strings.NewReader("BEGIN;\n"+pause+"\n"), file)
+		stdin = io.MultiReader(strings.NewReader(migrateSQLLockStatement+"BEGIN;\n"+pause+"\n"), file)
 	}
 	cmd.Stdin = stdin
 
