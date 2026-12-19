@@ -10,14 +10,10 @@ rank: "zzzzzzzzzzvl"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T14:16"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_what: "Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?"
-asked_for: "jhf"
-asked_since: "2026-12-19T08:46"
-asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -68,6 +64,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
 ## Questions
 - 2026-12-19T08:46 question 1 by hibiscus to jhf:
   Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?
+  answered 2026-12-19T14:21 by jhf:
+    Wait for the next RC
 - 2026-12-19T08:51 question 2 by hibiscus to jhf (show shots-2/02-icon-clicked-message.png):
   The clicked icon on a missing-region cell says only 'missing' (shot 02). It opens on the Physical Region cell, so I think that is clear. Keep it, or say 'Physical region: missing'?
   answered 2026-12-19T14:21 by jhf:
@@ -149,3 +147,6 @@ check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'phy
   keep it, approved
 - 2026-12-19T14:21 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:21 answer 2 acknowledged by hibiscus
+- 2026-12-19T14:21 answered asked (question 1), by jhf, for hibiscus (doing/asked -> doing/active):
+  > Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?
+  Wait for the next RC
