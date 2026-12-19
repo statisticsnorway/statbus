@@ -488,33 +488,45 @@ func EgressProxyEnabled(repo string) bool {
 	return false
 }
 
-// TakeSiteFiles writes the site's files sealed in the site repository at
-// repo (SiteFiles: .env.config, .env, .env.credentials, .users.yml, the
-// Caddy config and a provided certificate) into the checkout at projDir,
-// decrypting with the operator's age key (SOPS_AGE_KEY_FILE). The sealed
-// copy is the upgrader pod's checkout, the site's one home of its
-// settings (skjn5m), so a workstation's install on an existing site works
-// from the site's settings, not its own older ones. It reports false, and
-// writes nothing, for a new site repository (nothing sealed yet).
-func TakeSiteFiles(repo, projDir string) (bool, error) {
-	sealed := filepath.Join(repo, ObjectsDir, "project-files.sops.json")
-	if _, err := os.Stat(sealed); os.IsNotExist(err) {
+// TakeSiteFiles writes the site's files sealed in the site repository's
+// local copy repo at ref (its fetched main branch: the working tree may
+// hold the operator's uncommitted edits, which stay) (SiteFiles:
+// .env.config, .env, .env.credentials, .users.yml, the Caddy config and a
+// provided certificate) into the checkout at projDir, decrypting with the
+// operator's age key (SOPS_AGE_KEY_FILE). The sealed copy is the upgrader
+// pod's checkout, the site's one home of its settings (skjn5m), so a
+// workstation's install on an existing site works from the site's
+// settings, not its own older ones. It reports false, and writes nothing,
+// for a new site repository (nothing sealed yet).
+func TakeSiteFiles(repo, ref, projDir string) (bool, error) {
+	show := func(name string) ([]byte, error) {
+		return exec.Command("git", "-C", repo, "show", ref+":"+ObjectsDir+"/"+name).Output()
+	}
+	if exec.Command("git", "-C", repo, "cat-file", "-e", ref+":"+ObjectsDir+"/project-files.sops.json").Run() != nil {
 		return false, nil
 	}
+	sealedDir, err := os.MkdirTemp("", "statbus-sealed-")
+	if err != nil {
+		return false, err
+	}
+	defer os.RemoveAll(sealedDir)
 	type object struct {
 		Data map[string]string `json:"data"`
 	}
 	read := func(name string, secret bool) (map[string]string, error) {
-		path := filepath.Join(repo, ObjectsDir, name)
-		var raw []byte
-		var err error
-		if secret {
-			raw, err = decryptFile(path)
-		} else {
-			raw, err = os.ReadFile(path)
-		}
+		raw, err := show(name)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+			return nil, fmt.Errorf("%s at %s: %w", name, ref, err)
+		}
+		if secret {
+			// sops reads a file; the ciphertext is no secret.
+			path := filepath.Join(sealedDir, name)
+			if err := os.WriteFile(path, raw, 0o600); err != nil {
+				return nil, err
+			}
+			if raw, err = decryptFile(path); err != nil {
+				return nil, fmt.Errorf("%s: %w", name, err)
+			}
 		}
 		var o object
 		if err := json.Unmarshal(raw, &o); err != nil {

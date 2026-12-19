@@ -123,16 +123,43 @@ func TestTakeSiteFilesFromTheSiteRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A new site: nothing sealed yet, the workstation's files stay.
-	t.Setenv("SOPS_AGE_KEY_FILE", keyFile)
-	if took, err := TakeSiteFiles(repo, ws); err != nil || took {
-		t.Fatalf("TakeSiteFiles on a new site repository = %v, %v; want false, nil", took, err)
-	}
-	if err := Seal(repo, recipient, want); err != nil {
+	// The site repository and the operator's local copy of it, which holds
+	// an edit to values-site.yaml not yet committed (ops/k8s/site-up.sh
+	// writes such lines before the install).
+	bare := filepath.Join(dir, "site.git")
+	gitIn(t, dir, "init", "-q", "--bare", "-b", "main", bare)
+	gitIn(t, dir, "clone", "-q", bare, repo)
+	if err := os.WriteFile(filepath.Join(repo, ValuesFile), []byte("commitShort: \"bbbb2222\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if took, err := TakeSiteFiles(repo, ws); err != nil || !took {
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-q", "-m", "install")
+	gitIn(t, repo, "push", "-q", "origin", "main")
+	if err := os.WriteFile(filepath.Join(repo, ValuesFile), []byte("commitShort: \"bbbb2222\"\nappArmorProfiles: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// A new site: nothing sealed yet, the workstation's files stay.
+	t.Setenv("SOPS_AGE_KEY_FILE", keyFile)
+	if took, err := TakeSiteFiles(repo, "origin/main", ws); err != nil || took {
+		t.Fatalf("TakeSiteFiles on a new site repository = %v, %v; want false, nil", took, err)
+	}
+	// The upgrader seals the pod's files and pushes; the local copy only
+	// fetches.
+	podRepo := filepath.Join(dir, "pod-repo")
+	gitIn(t, dir, "clone", "-q", bare, podRepo)
+	if err := Seal(podRepo, recipient, want); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, podRepo, "add", "-A")
+	gitIn(t, podRepo, "commit", "-q", "-m", "upgrade")
+	gitIn(t, podRepo, "push", "-q", "origin", "main")
+	gitIn(t, repo, "fetch", "-q", "origin")
+	if took, err := TakeSiteFiles(repo, "origin/main", ws); err != nil || !took {
 		t.Fatalf("TakeSiteFiles = %v, %v; want true, nil", took, err)
+	}
+	if data, _ := os.ReadFile(filepath.Join(repo, ValuesFile)); !strings.Contains(string(data), "appArmorProfiles") {
+		t.Fatalf("the local copy's uncommitted values-site.yaml edit is gone: %q", data)
 	}
 	got, err := SiteFiles(ws, "statbus")
 	if err != nil {

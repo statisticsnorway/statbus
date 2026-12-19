@@ -283,10 +283,14 @@ func runK8sWorkstationInstall() error {
 	}
 	_, remoteErr := gitOut(s.RepoDir, "rev-parse", "-q", "--verify", "origin/main")
 	hasRemote := remoteErr == nil
-	// The local copy follows the site repository: what the upgrader
-	// committed since the last install is the site's state.
-	if hasRemote {
+	if _, err := gitOut(s.RepoDir, "rev-parse", "-q", "--verify", "HEAD"); err != nil && hasRemote {
 		if err := git("checkout", "-q", "-B", "main", "origin/main"); err != nil {
+			return err
+		}
+	} else if hasRemote {
+		// The local copy builds on what the upgrader pushed since (its
+		// sealed settings among it), keeping this machine's own edits.
+		if err := git("-c", "user.name=StatBus installer", "-c", "user.email=install@statbus", "rebase", "-q", "--autostash", "origin/main"); err != nil {
 			return err
 		}
 	}
@@ -306,8 +310,10 @@ func runK8sWorkstationInstall() error {
 		// A live site's settings live in the upgrader pod's checkout,
 		// the site's one home of them, sealed into the site repository at
 		// each change (skjn5m): the install takes them from there, never
-		// from this workstation's older copies.
-		took, err := k8s.TakeSiteFiles(s.RepoDir, projDir)
+		// from this workstation's older copies. They are read from the
+		// fetched origin/main, what the upgrader last pushed; the local
+		// copy's own edits stay and are rebased onto it below.
+		took, err := k8s.TakeSiteFiles(s.RepoDir, "origin/main", projDir)
 		if err != nil {
 			return fmt.Errorf("take the site's files from the site repository %s: %w", s.RepoDir, err)
 		}
