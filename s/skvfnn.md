@@ -1,7 +1,7 @@
 ---
 id: skvfnn
 title: "Migrations and the worker take turns, so a migration triggers one recalculation"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,14 +9,10 @@ labels: []
 rank: "zzzzzzzzzzt7"
 created: 2026-11-28
 updated: 2026-11-28
-doing_since: "2026-11-28T16:12"
-stage: "waiting"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_a"
-waiting_asked_by: "rabbit"
-waiting_on: "checks 7, 8: observed on a slot with a live worker"
-waiting_since: "2026-11-28T19:53"
+done_at: "2026-12-18T21:17"
 ---
 
 ## Goal
@@ -91,3 +87,4 @@ Not fixed, separate window: db.migration's row is INSERTed by a separate psql ru
 - 2026-12-18T18:56 request 1 acknowledged by hibiscus
 - 2026-12-18T18:57 request 1 in progress by hibiscus: hug task note skvfnn "Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped in v2026.12.0 (7418512a2, 2cdea5a). Ch…"
 - 2026-12-18T18:57 resolved request 1 by hibiscus
+- 2026-12-18T21:17 doing/waiting -> done (done); was doing_since: 2026-11-28T16:12; waiting_asked_by: rabbit; waiting_on: checks 7, 8: observed on a slot with a live worker; waiting_since: 2026-11-28T19:53
