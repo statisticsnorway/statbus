@@ -1,15 +1,21 @@
 ---
 id: skjn5m
 title: "k8s: the upgrader pod's checkout is the one home of a site's settings"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
+doing_since: "2026-12-19T16:08"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["jcode"]
 ---
 
 ## Goal
@@ -35,3 +41,7 @@ Today: Render (cli/internal/k8s/render.go) makes statbus-env-<svc> x5, statbus-p
 - [ ] The full k8s gate set passes on argo and flux at the tip; doc/kubernetes-install.md says where to change a setting, and the L2 row is updated
 
 ## Notes
+
+
+## History
+- 2026-12-19T16:08 todo -> doing/active (take)
