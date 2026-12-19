@@ -14,7 +14,7 @@ image=ubuntu-26.04
 # Resolve the canonical image ID before touching an existing box. Refuse an
 # unavailable target rather than deleting a working host and discovering the
 # missing image afterward.
-image_id=$(hcloud image describe "$image" -o json | jq -er '.id')
+image_id=$(hcloud image describe "$image" --architecture x86 -o json | jq -er '.id')
 opts=(-o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=5)
 server=$(hcloud server describe "$name" -o json 2>/dev/null || true)
 # A same-name machine is not automatically ours.
