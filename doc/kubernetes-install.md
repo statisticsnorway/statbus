@@ -35,7 +35,7 @@ There is no `.env` on any host. A site keeps these, and only these:
 
 | What | Where | Secret |
 |---|---|---|
-| `.env.config` (domain, slot code, mode, memory) | operator's checkout, input to `sb config generate` | no |
+| `.env.config` (domain, slot code, mode, memory) | the upgrader pod's checkout `~/statbus`; at the first install, the operator's checkout | no |
 | `.env.credentials` (generated passwords, `JWT_SECRET`) | same | yes |
 | `.users.yml` (first users) | same | yes |
 | TLS certificate and key, when not using Let's Encrypt | `TLS_CERT_FILE`/`TLS_KEY_FILE` in `.env.config` | key yes |
@@ -46,11 +46,37 @@ seal` turns those into the site repository. Secrets in the site repository
 are SOPS-encrypted; only the age private key opens them.
 
 The sealed Secrets are what the cluster starts with. From then on the
-upgrader pod's checkout holds the site's `.env`, as a server does: whenever
-the upgrader recreates a service (an upgrade, a rollback, `./sb install` in
-the pod) it first writes that service's Secret `statbus-env-<service>` from
-the checkout's `.env`, as Compose recreates a container from `.env`, so a
-setting a new version adds reaches its pods in the same upgrade.
+upgrader pod's checkout `~/statbus` is the one home of the site's settings,
+as `~/statbus` is on a server: whenever the upgrader recreates a service (an
+upgrade, a rollback, `./sb install` in the pod) it first writes, from the
+checkout, that service's Secret `statbus-env-<service>` (as Compose
+recreates a container from `.env`), Secret `statbus-project-files`,
+ConfigMap `statbus-caddy-config` and Secret `statbus-custom-certs`, and
+seals each one that changed into the site repository in the same commit,
+encrypted for the public key in `.sops.yaml` (the private key never enters
+the cluster). So a setting a new version adds reaches its pods in the same
+upgrade, a new Caddyfile replaces the proxy, and the site repository always
+holds the site's current settings.
+
+### Changing a setting
+
+Change it where a server's operator does, in the checkout, here the
+upgrader pod's: edit `.env.config` there (the pod has no editor: `sed -i`,
+or `kubectl cp` it out and back), or run `./sb upgrade trust-key add
+<github-user>` or `./sb cert install` there, then `./sb config generate` and
+`./sb install`. For example:
+
+```sh
+kubectl -n statbus exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus &&
+  sed -i "s/^PUBLIC_DEBUG=.*/PUBLIC_DEBUG=true/" .env.config &&
+  ./sb config generate && ./sb install'
+```
+
+`./sb install` recreates the services with the new settings and seals them
+into the site repository; the next upgrade keeps them. A change made only in
+a workstation's copy reaches nothing: `install.sh --k8s` run again on a live
+site takes the site's files from the site repository (decrypting them with
+`SOPS_AGE_KEY_FILE`), not from the workstation.
 
 ## Site repository
 
@@ -160,7 +186,10 @@ there does the rest, each step safe to run again:
 
 Run on a live site, the install installs the version the site runs (its
 site repository's `commitShort`) and refuses another: upgrades go through
-the upgrader (Upgrade below).
+the upgrader (Upgrade below). It takes the site's settings from the site
+repository, the sealed copy of the upgrader pod's checkout, and writes them
+into the workstation's checkout before step 1, so step 1 finds them done
+(Changing a setting above).
 
 Argo CD global sync timeout: `controller.sync.timeout.seconds` in
 ConfigMap `argocd-cmd-params-cm` (namespace argocd; the application

@@ -99,6 +99,11 @@ gate happy-upgrade "$HAPPY"
 # FRAME's statbus-upgrader differs from FROM's: the upgrader pod moves to it
 # (HAPPY's is FROM's, built the same day: the pod stays).
 gate happy-upgrade "$FRAME"
+# The site's settings have one home, the upgrader pod's checkout (skjn5m):
+# the workstation's install run again keeps what an upgrade set, and a
+# setting changed in the pod survives the next upgrade.
+gate workstation-rerun "$HAPPY"
+gate pod-setting-survives-upgrade "$HAPPY"
 gate killed-after-commit "$HAPPY"
 gate killed-during-binary-swap "$HAPPY"
 gate failed-migration "$FAILING"

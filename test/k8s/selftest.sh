@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation pod-setting-survives-upgrade+sealed-stale}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -56,6 +56,18 @@ step() {
     [ -e "$S/pods/$(pod).deleted" ] || return 0
     next_pod
     return 1
+}
+# seal: the upgrader seals the pod checkout's .env and .env.config
+# ($S/pod-env, $S/pod-env-config) into the site repository's
+# objects/project-files.sops.json, as Reseal does (skjn5m); the fake sops
+# keeps it plain. FAKE_FAULT=sealed-stale: it never does (the pod before).
+seal() {
+    [ "${FAKE_FAULT:-}" != sealed-stale ] || return 0
+    w=$S/site-work
+    [ -d "$w/.git" ] || git clone -q "$S/site.git" "$w"
+    mkdir -p "$w/objects"
+    printf '{"data":{".env":"%s",".env.config":"%s"}}\n' "$(base64 < "$S/pod-env" | tr -d '\n')" "$(base64 < "$S/pod-env-config" | tr -d '\n')" > "$w/objects/project-files.sops.json"
+    git -C "$w" add -A && git -C "$w" -c user.name=u -c user.email=u@x -c commit.gpgsign=false commit -q -m seal && git -C "$w" push -q origin HEAD:main
 }
 # park CLASS: the fault point CLASS (inject.StallHere): when armed with
 # its release file present, the upgrader says so and waits there; its pod
@@ -142,6 +154,11 @@ sim() {
         sed -i.bak "s/^app PUBLIC_STATBUS_COMMIT_SHORT=.*/app PUBLIC_STATBUS_COMMIT_SHORT=$v/" "$S/settings"
         echo "app K8S_GATE_SETTING=set-by-the-target" >> "$S/settings"
     fi
+    # The target's settings in the pod's checkout, sealed; its Caddyfile
+    # served (FAKE_FAULT=caddy-stale: the proxy keeps the source's).
+    echo "K8S_GATE_SETTING=set-by-the-target" >> "$S/pod-env"
+    seal
+    [ "${FAKE_FAULT:-}" = caddy-stale ] || touch "$S/caddy-target"
     touch "$S/serving" "$S/dumps"
     log "Scheduled backup written"
     rm -f "$S/maint" "$S/marker"; row "$v" completed
@@ -176,6 +193,9 @@ case "$a" in
 "get statefulset db "*) echo "ghcr.io/statbus/db:$(cat "$S/version")" ;;
 # The Secret's data (here plain), one "svc key=value" line per key, as
 # run.sh's go-template prints it.
+"get secret statbus-env-"*"{{index .data "*)
+    s=${a#get secret statbus-env-}; s=${s%% *}; k=${a##*index .data \"}; k=${k%%\"*}
+    sed -n "s/^$s $k=//p" "$S/settings" | tr -d '\n' | base64 ;;
 "get secret statbus-env-"*) s=${a#get secret statbus-env-}; s=${s%% *}; grep "^$s " "$S/settings" | sort; true ;;
 # The app pod's environment is its Secret's.
 "exec deploy/app -- printenv "*) sed -n "s/^app ${!#}=//p" "$S/settings" | grep . ;;
@@ -256,6 +276,14 @@ logs*)
     echo 3 > "$S/activating"
     echo 'Installed: the site runs this version and the upgrader is starting.' ;;
 "exec deploy/statbus-upgrader -- date "*) stamp ;;
+# A setting changed in the pod's checkout and ./sb install: the app takes
+# it, and the upgrader seals it into the site repository.
+'exec deploy/statbus-upgrader -- sh -c cd ~/statbus && sed -i "s/^PUBLIC_DEBUG=.*/PUBLIC_DEBUG=true/" .env.config && ./sb config generate && ./sb install')
+    sed -i.bak 's/^PUBLIC_DEBUG=.*/PUBLIC_DEBUG=true/' "$S/pod-env-config"
+    sed -i.bak 's/^app PUBLIC_DEBUG=.*/app PUBLIC_DEBUG=true/' "$S/settings"
+    seal
+    echo 3 > "$S/activating"
+    echo 'Installed: the site runs this version and the upgrader is starting.' ;;
 # sb support gather: the bundle's db section holds db-0's log lines
 # (FAKE_FAULT=bundle-no-logs: the API refused them, the Role before pods/log)
 # and its journal section the upgrader's last lines (FAKE_FAULT=
@@ -313,7 +341,32 @@ esac
 FAKE
 cat > "$base/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
+# -D -: the response's headers, X-K8s-Gate when the proxy serves the
+# target's Caddyfile.
+case " $* " in *" -D - "*)
+    printf 'HTTP/2 200\r\n'
+    [ ! -e "$FAKE_STATE/caddy-target" ] || printf 'x-k8s-gate: set-by-the-target\r\n'
+    exit 0 ;;
+esac
 if [ -e "$FAKE_STATE/serving" ] && [ ! -e "$FAKE_STATE/maint" ]; then printf 200; else printf 503; fi
+FAKE
+# The fake sops: the fake upgrader seals in plain text.
+cat > "$base/bin/sops" <<'FAKE'
+#!/usr/bin/env bash
+cat
+FAKE
+# The workstation's install run again (run.sh workstation-rerun): it takes
+# the site's files from the site repository and applies them
+# (FAKE_FAULT=rerun-from-workstation: it seals and applies the
+# workstation's older files, which lack the upgrade's setting).
+cat > "$base/bin/workstation-install" <<'FAKE'
+#!/usr/bin/env bash
+S=$FAKE_STATE
+if [ "${FAKE_FAULT:-}" = rerun-from-workstation ]; then
+    sed -i.bak '/K8S_GATE_SETTING/d' "$S/settings"
+    exit 0
+fi
+echo "The site's settings: taken from the site repository (the upgrader pod's checkout)."
 FAKE
 # The fake docker: buildx imagetools inspect <registry>/statbus-upgrader:<v>
 # prints the manifest of version v's frame, frame-of/<v>.
@@ -323,7 +376,7 @@ ref=$4; v=${ref##*:}
 [ "$1 $2 $3" = "buildx imagetools inspect" ] && [ -e "$FAKE_STATE/frame-of/$v" ] || { echo "fake docker: unknown: $*" >&2; exit 1; }
 echo "{\"mediaType\":\"application/vnd.oci.image.index.v1+json\",\"digest\":\"$(cat "$FAKE_STATE/frame-of/$v")\"}"
 FAKE
-chmod +x "$base/bin/kubectl" "$base/bin/curl" "$base/bin/docker"
+chmod +x "$base/bin/kubectl" "$base/bin/curl" "$base/bin/docker" "$base/bin/sops" "$base/bin/workstation-install"
 mkdir -p "$base/site"
 printf 'SITE_DOMAIN=selftest.statbus.test\nPOSTGRES_APP_DB=statbus_selftest\nPOSTGRES_AUTHENTICATOR_PASSWORD=selftest-auth\n' > "$base/site/.env"
 
@@ -353,6 +406,9 @@ want_failure() {
     frame-same) echo "" ;;
     settings-kept) echo "the services' settings after the rollback differ from before the upgrade in: db K8S_GATE_SETTING" ;;
     api-drops|follow-stops) echo "" ;;
+    caddy-stale) echo "the site does not serve the Caddyfile" ;;
+    sealed-stale) echo "the site repository's sealed" ;;
+    rerun-from-workstation) echo "the workstation's install did not take the site's settings from the site repository" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
 }
@@ -372,7 +428,22 @@ for case_ in $scenarios; do
     echo idle > "$FAKE_STATE/step"
     touch "$FAKE_STATE/serving"
     : > "$FAKE_STATE/probe"
-    printf 'app PUBLIC_STATBUS_COMMIT_SHORT=%s\ndb POSTGRES_ADMIN_USER=postgres\n' "$from" > "$FAKE_STATE/settings"
+    printf 'app PUBLIC_STATBUS_COMMIT_SHORT=%s\napp PUBLIC_DEBUG=false\ndb POSTGRES_ADMIN_USER=postgres\n' "$from" > "$FAKE_STATE/settings"
+    # The pod's checkout and the site repository holding it sealed (plain,
+    # for the fake sops), as the install left them; run.sh reads its own
+    # local copy.
+    printf 'COMMIT_SHORT=%s\n' "$from" > "$FAKE_STATE/pod-env"
+    printf 'PUBLIC_DEBUG=false\n' > "$FAKE_STATE/pod-env-config"
+    git init -q --bare -b main "$FAKE_STATE/site.git"
+    git clone -q "$FAKE_STATE/site.git" "$FAKE_STATE/site-work" 2>/dev/null
+    mkdir -p "$FAKE_STATE/site-work/objects"
+    printf '{"data":{".env":"%s",".env.config":"%s"}}\n' "$(base64 < "$FAKE_STATE/pod-env" | tr -d '\n')" "$(base64 < "$FAKE_STATE/pod-env-config" | tr -d '\n')" > "$FAKE_STATE/site-work/objects/project-files.sops.json"
+    git -C "$FAKE_STATE/site-work" add -A
+    git -C "$FAKE_STATE/site-work" -c user.name=u -c user.email=u@x -c commit.gpgsign=false commit -q -m install
+    git -C "$FAKE_STATE/site-work" push -q origin HEAD:main
+    git clone -q "$FAKE_STATE/site.git" "$FAKE_STATE/site-local"
+    export STATBUS_K8S_SITE_REPO=$FAKE_STATE/site-local K8S_GATE_WORKSTATION_INSTALL=$base/bin/workstation-install
+    unset STATBUS_SITE_DEPLOY_KEY
     echo selftest-auth > "$FAKE_STATE/authpw"
     # The frames: <to>'s differs from <from>'s, except under frame-same and
     # frame-restart.

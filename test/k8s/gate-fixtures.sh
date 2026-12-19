@@ -37,15 +37,19 @@ mig=migrations/${stamp}01_k8s_rollback_test_fails_on_purpose
 # add_setting: the target adds .env key K8S_GATE_SETTING, as a release adds
 # a setting: its config generate writes it, and Compose gives it to app and
 # db. happy-upgrade sees it reach the app pod; failed-migration sees the
-# rollback take it from the db's settings again (9ffe6m).
+# rollback take it from the db's settings again (9ffe6m). It also changes
+# the generated Caddyfile, as a release may: the standalone site answers
+# with header X-K8s-Gate, which happy-upgrade sees served (skjn5m).
 add_setting() {
     perl -0pi -e 's/(\tfmt\.Fprintf\(&b, "PUBLIC_BROWSER_REST_URL=%s\\n", cfg\.BrowserAPIURL\)\n)/$1\tfmt.Fprintf(&b, "K8S_GATE_SETTING=set-by-the-target\\n")\n\tclasses.declare("K8S_GATE_SETTING", RestartApp, RestartDB)\n/' cli/internal/config/config.go
     perl -0pi -e 's/(\n      PUBLIC_DEBUG: [^\n]*\n)/$1      K8S_GATE_SETTING: \${K8S_GATE_SETTING:?K8S_GATE_SETTING must be set in the generated .env}\n/' docker-compose.app.yml
     perl -0pi -e 's/(\n    environment:\n)/$1      K8S_GATE_SETTING: \${K8S_GATE_SETTING:?K8S_GATE_SETTING must be set in the generated .env}\n/' postgres/docker-compose.yml
+    perl -0pi -e 's/(\n\{\{\.Domain\}\} \{\n)/$1    header X-K8s-Gate "set-by-the-target"\n/' caddy/templates/standalone.caddyfile.tmpl
     for f in cli/internal/config/config.go docker-compose.app.yml postgres/docker-compose.yml; do
         grep -q K8S_GATE_SETTING $f || { echo "gate-fixtures: no place for K8S_GATE_SETTING in $f" >&2; exit 1; }
     done
-    git add cli/internal/config/config.go docker-compose.app.yml postgres/docker-compose.yml
+    grep -q X-K8s-Gate caddy/templates/standalone.caddyfile.tmpl || { echo "gate-fixtures: no place for X-K8s-Gate in caddy/templates/standalone.caddyfile.tmpl" >&2; exit 1; }
+    git add cli/internal/config/config.go docker-compose.app.yml postgres/docker-compose.yml caddy/templates/standalone.caddyfile.tmpl
 }
 fixture() { # message [plain|pad] [git commit flags] [setting|frame]
     git checkout -q --detach $base

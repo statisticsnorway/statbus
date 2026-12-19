@@ -31,6 +31,16 @@
 #                        restores the snapshot the operator runs ./sb install
 #                        in the upgrader pod, which stops the upgrader and
 #                        finishes the rollback itself, as on a server
+#   workstation-rerun    <from> -> <to> (which adds a setting), then the
+#                        operator's install runs again from the workstation
+#                        at <to> (test/k8s/workstation-install.sh): the site
+#                        keeps the setting, taken from the site repository
+#                        that the upgrader sealed it into (skjn5m)
+#   pod-setting-survives-upgrade  a setting changed in the upgrader pod's
+#                        checkout (.env.config, ./sb config generate, ./sb
+#                        install), the site's one home of its settings, is
+#                        in effect and sealed into the site repository, and
+#                        still is after <from> -> <to> (skjn5m)
 #
 # The rollback scenarios also assert the db stops within 30 s (fast
 # shutdown) and starts clean.
@@ -67,6 +77,28 @@ db() { kubectl -n "$ns" exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_A
 # The site's certificate is from the box's test CA (ops/k8s/site-up.sh);
 # --resolve reaches the box by its address whatever the local resolver does.
 site_code() { curl -s ${K8S_BOX_IP:+--resolve "$domain:443:$K8S_BOX_IP"} --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -o /dev/null -w '%{http_code}' "https://$domain/rest/rpc/auth_status" || true; }
+# site_header: the value of header X-K8s-Gate the site answers with, which
+# the Caddyfile of a gate fixture's target adds (test/k8s/gate-fixtures.sh).
+site_header() { curl -s ${K8S_BOX_IP:+--resolve "$domain:443:$K8S_BOX_IP"} --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -o /dev/null -D - "https://$domain/rest/rpc/auth_status" | tr -d '\r' | sed -n 's/^[Xx]-[Kk]8[Ss]-[Gg][Aa][Tt][Ee]: *//p' || true; }
+# The local copy of the site repository (gate-site.sh's, site-up.sh's
+# STATBUS_K8S_SITE_REPO).
+site_repo=${STATBUS_K8S_SITE_REPO:-$site-repo-hostpod}
+# sealed_project_file NAME: file NAME of Secret statbus-project-files as the
+# site repository holds it sealed (its main branch, fetched now), decrypted
+# with the operator's age key (SOPS_AGE_KEY_FILE).
+sealed_project_file() {
+    local ssh=""
+    [ -z "${STATBUS_SITE_DEPLOY_KEY:-}" ] || ssh="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
+    GIT_SSH_COMMAND=${ssh:-ssh} git -C "$site_repo" fetch -q origin main || return 1
+    git -C "$site_repo" show origin/main:objects/project-files.sops.json \
+        | sops --decrypt --input-type json --output-type json /dev/stdin \
+        | jq -r --arg f "$1" '.data[$f] // empty' | base64 -d
+}
+# sealed_has NAME LINE: the sealed file NAME holds LINE.
+sealed_has() { sealed_project_file "$1" > "$log.sealed" 2>&1; grep -qxF -- "$2" "$log.sealed"; }
+# env_secret SVC KEY: KEY in Secret statbus-env-SVC, which a pod of SVC
+# takes when it starts.
+env_secret() { kubectl -n "$ns" get secret "statbus-env-$1" -o go-template="{{index .data \"$2\"}}" 2>/dev/null | base64 -d 2>/dev/null || true; }
 # The proxy shows maintenance while the key "active" exists, whatever its
 # value (an empty value still serves 503): print "active" when it does.
 maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}active{{end}}{{end}}' 2>/dev/null || true; }
@@ -389,6 +421,11 @@ happy-upgrade)
     # target's settings to the pods, as Compose recreates from .env.
     [ "$(app_env K8S_GATE_SETTING)" = set-by-the-target ] || fail "the app runs without the setting $to adds: K8S_GATE_SETTING='$(app_env K8S_GATE_SETTING)', want set-by-the-target"
     [ "$(app_env PUBLIC_STATBUS_COMMIT_SHORT)" = "${to:0:8}" ] || fail "the app's settings name commit '$(app_env PUBLIC_STATBUS_COMMIT_SHORT)', want ${to:0:8}"
+    # <to> also changes the generated Caddyfile: the proxy serves the new
+    # one, and the site repository holds the upgrade's settings, sealed by
+    # the upgrader (skjn5m).
+    [ "$(site_header)" = set-by-the-target ] || fail "the site does not serve the Caddyfile $to generates: X-K8s-Gate='$(site_header)', want set-by-the-target"
+    sealed_has .env K8S_GATE_SETTING=set-by-the-target || fail "the site repository's sealed .env lacks the setting $to adds: $(head -c 300 "$log.sealed")"
     gather_bundle || fail "./sb support gather wrote no bundle in the upgrader pod"
     bundle_has_db_log || fail "the support bundle in the upgrader pod lacks the db's log lines: $(head -2 "$log.bundle-db" 2>/dev/null | cut -c1-160)"
     bundle_has_journal || fail "the support bundle in the upgrader pod lacks the upgrader's journal: $(head -2 "$log.bundle-journal" 2>/dev/null | cut -c1-160)"
@@ -546,6 +583,50 @@ install-repairs-rollback)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "./sb install finished the interrupted rollback"
+    ;;
+workstation-rerun)
+    # The operator runs the install again from the workstation, whose files
+    # predate the upgrade: it takes the site's files from the site
+    # repository, so the site keeps what the upgrade set.
+    start_upgrade "$to"
+    [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
+    [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is $(upgrade_state "$to"), want completed: $(upgrade_error "$to")"
+    [ "$(app_env K8S_GATE_SETTING)" = set-by-the-target ] || fail "the app runs without the setting $to adds after the upgrade"
+    say "upgraded to $to; the workstation's install runs again at $to"
+    "${K8S_GATE_WORKSTATION_INSTALL:-$here/workstation-install.sh}" "$flavour" "$site" "$to" >> "$log" 2>&1 \
+        || fail "the workstation's install at $to failed: $(tail -3 "$log" | tr '\n' ' ')"
+    grep -qF "The site's settings: taken from the site repository" "$log" || fail "the workstation's install did not take the site's settings from the site repository"
+    [ "$(env_secret app K8S_GATE_SETTING)" = set-by-the-target ] || fail "after the workstation's install Secret statbus-env-app has K8S_GATE_SETTING='$(env_secret app K8S_GATE_SETTING)', want set-by-the-target"
+    [ "$(env_secret db K8S_GATE_SETTING)" = set-by-the-target ] || fail "after the workstation's install Secret statbus-env-db has K8S_GATE_SETTING='$(env_secret db K8S_GATE_SETTING)', want set-by-the-target"
+    sealed_has .env K8S_GATE_SETTING=set-by-the-target || fail "after the workstation's install the site repository's sealed .env lacks K8S_GATE_SETTING"
+    [ "$(site_header)" = set-by-the-target ] || fail "after the workstation's install the site serves X-K8s-Gate='$(site_header)', want set-by-the-target"
+    [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
+    probe_kept || fail "data lost"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "the workstation's install at $to kept the settings the upgrade set"
+    ;;
+pod-setting-survives-upgrade)
+    # As on a server: the operator changes a setting in the checkout and
+    # runs ./sb install there; the next upgrade keeps it.
+    [ "$(app_env PUBLIC_DEBUG)" != true ] || fail "PUBLIC_DEBUG is already true before the scenario"
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'cd ~/statbus && sed -i "s/^PUBLIC_DEBUG=.*/PUBLIC_DEBUG=true/" .env.config && ./sb config generate && ./sb install' >> "$log" 2>&1 \
+        || fail "changing PUBLIC_DEBUG with ./sb install in the upgrader pod failed: $(tail -3 "$log" | tr '\n' ' ')"
+    wait_upgrader_active || fail "the upgrader did not become active after ./sb install: $(upgrader_status | head -2 | tr '\n' ' ')"
+    [ "$(app_env PUBLIC_DEBUG)" = true ] || fail "after ./sb install in the pod the app has PUBLIC_DEBUG='$(app_env PUBLIC_DEBUG)', want true"
+    sealed_has .env.config PUBLIC_DEBUG=true || fail "after ./sb install in the pod the site repository's sealed .env.config lacks PUBLIC_DEBUG=true: $(head -c 300 "$log.sealed")"
+    say "PUBLIC_DEBUG=true set in the pod's checkout and sealed; upgrading to $to"
+    start_upgrade "$to"
+    [ "$(wait_settled)" = settled ] || fail "upgrade did not settle"
+    [ "$(upgrade_state "$to")" = completed ] || fail "upgrade row is $(upgrade_state "$to"), want completed: $(upgrade_error "$to")"
+    [ "$(running_version)" = "$to" ] || fail "runs $(running_version), want $to"
+    [ "$(app_env PUBLIC_DEBUG)" = true ] || fail "after the upgrade the app has PUBLIC_DEBUG='$(app_env PUBLIC_DEBUG)', want true (set in the pod before it)"
+    [ "$(app_env K8S_GATE_SETTING)" = set-by-the-target ] || fail "the app runs without the setting $to adds"
+    sealed_has .env.config PUBLIC_DEBUG=true || fail "after the upgrade the site repository's sealed .env.config lacks PUBLIC_DEBUG=true"
+    probe_kept || fail "data lost"
+    [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "the setting changed in the pod's checkout is in effect and sealed, before and after the upgrade to $to"
     ;;
 unsigned-target)
     # <to> is a commit no trusted signer signed: the upgrader refuses it as a
