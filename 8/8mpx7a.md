@@ -1,14 +1,20 @@
 ---
 id: 8mpx7a
 title: "The test server is secured by setup.sh itself, not a copy"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-8mpx7a"]
 labels: []
 rank: "zzzzzzzzzzzq"
 created: 2026-12-19
 updated: 2026-12-19
+doing_since: "2026-12-19T15:57"
+stage: "active"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["jcode-8mpx7a"]
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ Today: up.sh runs harden-host.sh once per image and harden-host.sh hash (marker 
 - [ ] Browser Specs and an LXD fleet run pass on master after the change, run IDs recorded
 
 ## Notes
+
+
+## History
+- 2026-12-19T15:57 todo -> doing/active (take)
