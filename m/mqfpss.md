@@ -1,15 +1,20 @@
 ---
 id: mqfpss
 title: "k8s-box: each box keeps its own known_hosts"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
+doing_since: "2026-12-19T10:46"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
 ---
 
 ## Goal
@@ -32,3 +37,7 @@ ssh-keygen -R at ops/k8s-box.sh lines 138 and 567 rewrite ~/.ssh/known_hosts; te
 - [ ] k8s gates pass on both boxes started together
 
 ## Notes
+
+
+## History
+- 2026-12-19T10:46 todo -> doing/active (take)
