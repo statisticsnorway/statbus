@@ -23,11 +23,14 @@ const CountryPrompt = "Country"
 // point it at their screen buffer.
 var Tell io.Writer = os.Stdout
 
-// CountryConfirmPrompt ends the play-back line, so the operator sees what the
-// answer resolved to before it is kept, and that another answer is still
-// open: "uga is Uganda (ug). Press Enter to keep it, or type another country
-// [ug]:".
-const CountryConfirmPrompt = "Press Enter to keep it, or type another country"
+// CountryConfirmPrompt ends the play-back line, a plain yes/no question
+// whose Enter means yes: "nor is Norway (no). Use it? [Y/n]:". No asks the
+// country again. Owner 2026-12-19: simple and straightforward for humans.
+const CountryConfirmPrompt = "Use it?"
+
+// yesDefault is the fallback of a [Y/n] question: the prompt shows it in
+// brackets, and returns it on Enter, which therefore means yes.
+const yesDefault = "Y/n"
 
 // countryAttempts bounds the country question so a closed stdin cannot loop
 // forever. Listing ('?') and refused answers each use one attempt.
@@ -53,13 +56,8 @@ func askCountry(prompt func(label, fallback string) string, domain, previousName
 		}
 	}
 	label := intro + "\n  " + CountryPrompt
-	pending := ""
 	for attempt := 0; attempt < countryAttempts; attempt++ {
-		answer := pending
-		pending = ""
-		if answer == "" {
-			answer = strings.TrimSpace(prompt(label, suggestion))
-		}
+		answer := strings.TrimSpace(prompt(label, suggestion))
 		switch {
 		case answer == "":
 			label = "  Please type the country's code or name, for example no or Norway, or ? for the list.\n  " + CountryPrompt
@@ -79,12 +77,19 @@ func askCountry(prompt func(label, fallback string) string, domain, previousName
 			fmt.Fprintf(Tell, "  %s (%s)\n", c.name, c.alpha2)
 			return c.name, c.alpha2
 		}
-		confirm := strings.TrimSpace(prompt(fmt.Sprintf("  %s is %s (%s). %s", answer, c.name, c.alpha2, CountryConfirmPrompt), c.alpha2))
-		if confirm == "" || strings.EqualFold(confirm, c.alpha2) || strings.EqualFold(confirm, answer) {
-			return c.name, c.alpha2
+		question := fmt.Sprintf("  %s is %s (%s). %s", answer, c.name, c.alpha2, CountryConfirmPrompt)
+		for ; attempt < countryAttempts; attempt++ {
+			switch strings.ToLower(strings.TrimSpace(prompt(question, yesDefault))) {
+			case "", strings.ToLower(yesDefault), "y", "yes":
+				return c.name, c.alpha2
+			case "n", "no":
+				label = "  Type another country's code or name, or ? for the list.\n  " + CountryPrompt
+			default:
+				question = fmt.Sprintf("  Please answer y or n. %s is %s (%s). %s", answer, c.name, c.alpha2, CountryConfirmPrompt)
+				continue
+			}
+			break
 		}
-		// Anything else is a new answer to the same question.
-		pending = confirm
 	}
 	return "", ""
 }

@@ -38,7 +38,7 @@ func wantCountry(t *testing.T, content, screen, name, code string) {
 func TestCountryPromptAcceptsTwoLetterCode(t *testing.T) {
 	content, screen := askScripted(t, standaloneOn("statbus.example.org", "UG", ""))
 	wantCountry(t, content, screen, "Uganda", "ug")
-	if !strings.Contains(screen, "UG is Uganda (ug). Press Enter to keep it, or type another country [ug]: ") {
+	if !strings.Contains(screen, "UG is Uganda (ug). Use it? [Y/n]: ") {
 		t.Errorf("no play-back:\n%s", screen)
 	}
 	if strings.Count(screen, "\n  "+CountryPrompt+": ") != 1 {
@@ -49,7 +49,7 @@ func TestCountryPromptAcceptsTwoLetterCode(t *testing.T) {
 func TestCountryPromptAcceptsThreeLetterCode(t *testing.T) {
 	content, screen := askScripted(t, standaloneOn("statbus.example.org", "uga", ""))
 	wantCountry(t, content, screen, "Uganda", "ug")
-	if !strings.Contains(screen, "uga is Uganda (ug). Press Enter to keep it, or type another country [ug]: ") {
+	if !strings.Contains(screen, "uga is Uganda (ug). Use it? [Y/n]: ") {
 		t.Errorf("no play-back:\n%s", screen)
 	}
 }
@@ -235,9 +235,21 @@ func TestNearestCountriesAreClose(t *testing.T) {
 	}
 }
 
-func TestCountryPromptConfirmTypingAnotherCountry(t *testing.T) {
-	content, screen := askScripted(t, standaloneOn("statbus.example.org", "se", "no", ""))
-	wantCountry(t, content, screen, "Norway", "no")
+// The play-back is a yes/no question. No (n or no, never Norway's code
+// there) asks the country again; anything else asks for y or n.
+func TestCountryPromptConfirmNoAsksAgain(t *testing.T) {
+	content, screen := askScripted(t, standaloneOn("statbus.example.org", "nor", "no", "se", "y"))
+	wantCountry(t, content, screen, "Sweden", "se")
+	if !strings.Contains(screen, "nor is Norway (no). Use it? [Y/n]: ") ||
+		!strings.Contains(screen, "Type another country's code or name, or ? for the list.\n  Country: ") ||
+		!strings.Contains(screen, "se is Sweden (se). Use it? [Y/n]: ") {
+		t.Errorf("want Norway refused with no, then Sweden asked and confirmed:\n%s", screen)
+	}
+	content, screen = askScripted(t, standaloneOn("statbus.example.org", "nor", "maybe", "n", "fin", ""))
+	wantCountry(t, content, screen, "Finland", "fi")
+	if !strings.Contains(screen, "Please answer y or n. nor is Norway (no). Use it? [Y/n]: ") {
+		t.Errorf("an answer other than y or n must ask again for y or n:\n%s", screen)
+	}
 }
 
 func TestUnattendedRefusesCodeNotInTable(t *testing.T) {

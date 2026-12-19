@@ -139,8 +139,8 @@ func TestStandaloneCountryAnswers(t *testing.T) {
 	if get(t, content, "DEPLOYMENT_SLOT_NAME") != "Ethiopia" || get(t, content, "DEPLOYMENT_SLOT_CODE") != "et" {
 		t.Fatalf("answers not kept:\n%s", content)
 	}
-	if got := s.fallbacks[CountryConfirmPrompt][0]; got != "et" {
-		t.Errorf("confirm default after naming Ethiopia = %q, want et", got)
+	if got := s.fallbacks[CountryConfirmPrompt][0]; got != "Y/n" {
+		t.Errorf("the play-back after naming Ethiopia is a [Y/n] question, got default %q", got)
 	}
 }
 
