@@ -1,0 +1,10 @@
+{
+  "sha": "ffc8a1e819324f30bfad1d593e79ab1763e29c26",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet feat/3y64xw-country-prompt: scenarios 5-install-interrupted-before-services 5-install-interrupted-first-run",
+  "run_id": 50418778903,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50418778903",
+  "finished_at": "2026-12-19T00:49:23Z"
+}
