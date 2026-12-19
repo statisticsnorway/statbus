@@ -13,6 +13,9 @@ func askScripted(t *testing.T, stdin string) (content, screen string) {
 	t.Helper()
 	noHostZone(t)
 	var out bytes.Buffer
+	old := Tell
+	Tell = &out
+	t.Cleanup(func() { Tell = old })
 	content = Ask(LinePrompt(strings.NewReader(stdin), &out))
 	return content, out.String()
 }
@@ -59,10 +62,10 @@ func TestCountryPromptAcceptsName(t *testing.T) {
 }
 
 func TestCountryPromptDomainSuggestionAcceptedWithEnter(t *testing.T) {
-	content, screen := askScripted(t, standaloneOn("no.statbus.org", "", ""))
+	content, screen := askScripted(t, standaloneOn("no.statbus.org", ""))
 	wantCountry(t, content, screen, "Norway", "no")
-	if !strings.Contains(screen, "Suggested from the domain no.statbus.org (Norway); press Enter to accept it.\n  Country [no]: ") {
-		t.Errorf("suggestion not offered:\n%s", screen)
+	if !strings.HasSuffix(screen, "Suggested from the domain no.statbus.org (Norway); press Enter to accept it.\n  Country [no]:   Norway (no)\n") {
+		t.Errorf("one Enter must accept the suggestion and play it back on one line:\n%s", screen)
 	}
 }
 
@@ -111,6 +114,20 @@ func TestCountryPromptRefusesUnknownWithSuggestion(t *testing.T) {
 	content, _ = askScripted(t, standaloneOn("statbus.example.org", strings.Repeat("test\n", countryAttempts)))
 	if _, err := Validate(content); err == nil || !strings.Contains(err.Error(), "DEPLOYMENT_SLOT_NAME") {
 		t.Fatalf("want refusal, got %v\n%s", err, content)
+	}
+}
+
+// Only close countries are suggested: uk names gb (its initials) and no
+// country that merely shares a letter, such as ck Cook Islands.
+func TestNearestCountriesAreClose(t *testing.T) {
+	for in, want := range map[string]string{"uk": "gb", "norw": "no", "ugand": "ug"} {
+		var got []string
+		for _, c := range nearestCountries(in, 3) {
+			got = append(got, c.alpha2)
+		}
+		if strings.Join(got, ",") != want {
+			t.Errorf("nearest %s = %v, want %s only", in, got, want)
+		}
 	}
 }
 

@@ -232,7 +232,7 @@ func TestSetupChoiceExplanationsAndDefaults(t *testing.T) {
 		}
 		return fallback
 	})
-	if modeDefault != "standalone" || domainDefault != "" || nameDefault != "fi" || codeDefault != "fi" {
+	if modeDefault != "standalone" || domainDefault != "" || nameDefault != "fi" || codeDefault != "" {
 		t.Fatalf("defaults: mode %q domain %q name %q code %q", modeDefault, domainDefault, nameDefault, codeDefault)
 	}
 	if _, err := Validate(content); err != nil {
@@ -244,7 +244,6 @@ func TestSetupChoiceExplanationsAndDefaults(t *testing.T) {
 		"The web address people will use",
 		"Which country does this installation serve? Type its two-letter code, its three-letter code or its name, or ? for the list.",
 		"Suggested from the domain statbus.stat.fi (Finland); press Enter to accept it.",
-		"fi is Finland (fi). Press Enter to confirm",
 	} {
 		if !strings.Contains(all, explained) {
 			t.Errorf("missing explanation %q in:\n%s", explained, all)

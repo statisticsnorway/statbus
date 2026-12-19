@@ -42,9 +42,9 @@ func TestInteractiveReviewCorrectsATypoBeforeWriting(t *testing.T) {
 		{installinput.CountryConfirmPrompt, ""},
 		{modeQuestion, ""},
 		{"Domain name", "statbus.example.org"},
-		{"\n  " + installinput.CountryPrompt, ""},
-		{installinput.CountryConfirmPrompt, ""},
+		{"\n  " + installinput.CountryPrompt, ""}, // Enter accepts the kept country without a second confirm
 	}
+	const firstPass = 4
 	secondPass := map[string]string{}
 	index := 0
 	questionnairePrompt = func(label, fallback string) string {
@@ -56,14 +56,14 @@ func TestInteractiveReviewCorrectsATypoBeforeWriting(t *testing.T) {
 		if !strings.HasSuffix(label, step.suffix) {
 			t.Fatalf("question %d is %q, want one ending in %q", index+1, label, step.suffix)
 		}
-		if index == len(steps)/2 {
+		if index == firstPass {
 			// The review was rejected: answering again must not have written
 			// anything yet.
 			if _, err := os.Stat(filepath.Join(dir, ".env.config")); !os.IsNotExist(err) {
 				t.Fatalf(".env.config exists before the answers were accepted: %v", err)
 			}
 		}
-		if index >= len(steps)/2 {
+		if index >= firstPass {
 			secondPass[step.suffix] = fallback
 		}
 		index++
@@ -105,7 +105,6 @@ func TestInteractiveReviewCorrectsATypoBeforeWriting(t *testing.T) {
 		modeQuestion:                        "standalone",
 		"Domain name":                       "statbus.exmaple.org",
 		"\n  " + installinput.CountryPrompt: "no",
-		installinput.CountryConfirmPrompt:   "no",
 	} {
 		if got := secondPass[suffix]; got != want {
 			t.Errorf("second pass offered %q as the default for %q, want %q", got, suffix, want)

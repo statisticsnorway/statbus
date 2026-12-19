@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"os"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -14,6 +15,11 @@ import (
 // three-letter code or the name; the installer plays it back as name plus
 // two-letter code, and that code becomes DEPLOYMENT_SLOT_CODE.
 const CountryPrompt = "Country"
+
+// Tell is where the country question plays back an accepted suggestion
+// ("  Norway (no)"), which needs no answer. The terminal by default; tests
+// point it at their screen buffer.
+var Tell io.Writer = os.Stdout
 
 // CountryConfirmPrompt ends the play-back line, so the operator sees what the
 // answer resolved to before it is kept: "uga is Uganda (ug). Press Enter to
@@ -63,6 +69,12 @@ func askCountry(prompt func(label, fallback string) string, domain, previousName
 		if !ok {
 			label = "  " + CountryRefusal(answer) + "\n  " + CountryPrompt
 			continue
+		}
+		if suggestion != "" && strings.EqualFold(answer, suggestion) {
+			// The suggestion was already named on screen; Enter accepted it,
+			// so play it back on one line instead of asking a second time.
+			fmt.Fprintf(Tell, "  %s (%s)\n", c.name, c.alpha2)
+			return c.name, c.alpha2
 		}
 		confirm := strings.TrimSpace(prompt(fmt.Sprintf("  %s is %s (%s). %s", answer, c.name, c.alpha2, CountryConfirmPrompt), c.alpha2))
 		if confirm == "" || strings.EqualFold(confirm, c.alpha2) || strings.EqualFold(confirm, answer) {
@@ -135,7 +147,8 @@ func CountryRefusal(answer string) string {
 
 // nearestCountries ranks the table against an unknown answer: initials of
 // the name (uk -> United Kingdom), then a name or code beginning with it,
-// then a name containing it, then a code one letter away.
+// then a name containing it, then a code one letter away. Only the best
+// kind found is returned.
 func nearestCountries(answer string, limit int) []country {
 	a := strings.ToLower(strings.TrimSpace(answer))
 	if a == "" {
@@ -169,7 +182,9 @@ func nearestCountries(answer string, limit int) []country {
 	sort.SliceStable(found, func(i, j int) bool { return found[i].score < found[j].score })
 	var out []country
 	for _, f := range found {
-		if len(out) == limit {
+		// Only the closest kind of match is shown: uk names gb by its
+		// initials, not every code that shares a letter with it.
+		if len(out) == limit || f.score != found[0].score {
 			break
 		}
 		out = append(out, f.c)

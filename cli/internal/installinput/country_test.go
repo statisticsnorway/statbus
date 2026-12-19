@@ -2,6 +2,7 @@ package installinput
 
 import (
 	"encoding/csv"
+	"io"
 	"os"
 	"strings"
 	"testing"
@@ -16,6 +17,9 @@ func noHostZone(t *testing.T) {
 	HostTimeZone = func() (string, string) { return "", "" }
 	t.Cleanup(func() { HostTimeZone = old })
 	noHostFQDN(t)
+	oldTell := Tell
+	Tell = io.Discard
+	t.Cleanup(func() { Tell = oldTell })
 }
 
 // noHostFQDN removes the test machine's own full name from the domain
