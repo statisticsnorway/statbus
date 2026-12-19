@@ -733,7 +733,7 @@ export default function ImportJobsPage() {
             <div className="space-y-1">
               {isAnalysisComplete &&
                 (() => {
-                  const { ok, notImported, warn, err } = rowCounts(row.original);
+                  const { ok, warn, err } = rowCounts(row.original);
                   const content = (
                     <div className="space-y-0.5">
                       <StackedProgress
@@ -741,11 +741,6 @@ export default function ImportJobsPage() {
                           {
                             value: total_rows > 0 ? (ok / total_rows) * 100 : 0,
                             className: "bg-green-800",
-                          },
-                          {
-                            value:
-                              total_rows > 0 ? (notImported / total_rows) * 100 : 0,
-                            className: "bg-zinc-400",
                           },
                           {
                             value:
@@ -761,15 +756,9 @@ export default function ImportJobsPage() {
                         className="h-1.5"
                       />
                       <div className="text-xs font-mono whitespace-nowrap" data-analysis-counts="">
-                        {notImported > 0 ? (
-                          <span className="text-zinc-600">
-                            {formatNumber(notImported)} not imported
-                          </span>
-                        ) : (
-                          <span className="text-green-900">
-                            {formatNumber(ok)} ok
-                          </span>
-                        )}
+                        <span className="text-green-900">
+                          {formatNumber(ok)} ok
+                        </span>
                         {warn > 0 && (
                           <span className="text-yellow-600">
                             {" "}

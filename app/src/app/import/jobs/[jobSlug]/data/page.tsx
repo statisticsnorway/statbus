@@ -77,7 +77,6 @@ import {
 } from "@/hooks/use-swr-with-auth-refresh";
 import { statbusConfig } from "@/lib/statbus-config";
 import { ImportJobDetails } from "@/app/import/components/import-job-details";
-import { okRowsLabel } from "@/app/import/jobs/failed-job";
 import {
   jobColumnPlanFetcher,
   hiddenDataColumns,
@@ -1355,7 +1354,7 @@ export default function ImportJobDataPage() {
                   onClick={toggleOkFilter}
                 >
                   <span className="font-mono">{formatNumber(okCount)}</span>
-                  &nbsp;{okRowsLabel(job?.state)}
+                  &nbsp;ok
                 </Button>
               ) : null;
             })()}

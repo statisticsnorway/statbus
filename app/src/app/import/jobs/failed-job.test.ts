@@ -1,4 +1,4 @@
-import { processedText, processedBar, okRowsLabel, rowCounts } from "./failed-job";
+import { processedText, processedBar, rowCounts } from "./failed-job";
 
 describe("processedText", () => {
   it("counts 0 for a failed job that imported nothing", () => {
@@ -15,25 +15,12 @@ describe("processedText", () => {
   });
 });
 
-describe("okRowsLabel", () => {
-  it("names the rows without errors of a failed job as not imported", () => {
-    expect(okRowsLabel("failed")).toBe("not imported");
-  });
-  it("names them ok in any other job", () => {
-    expect(okRowsLabel("finished")).toBe("ok");
-    expect(okRowsLabel("waiting_for_review")).toBe("ok");
-  });
-});
-
 describe("rowCounts", () => {
-  it("a failed job counts every row as not imported, none as ok", () => {
-    expect(rowCounts({ state: "failed", total_rows: 3, error_count: 0, warning_count: 0 })).toEqual({ ok: 0, notImported: 3, warn: 0, err: 0 });
+  it("a failed job's analysis counts its rows without errors or warnings as ok, like any job", () => {
+    expect(rowCounts({ state: "failed", total_rows: 3, error_count: 2, warning_count: 0 })).toEqual({ ok: 1, warn: 0, err: 2 });
   });
-  it("a failed job keeps its error and warning counts beside the rows not imported", () => {
-    expect(rowCounts({ state: "failed", total_rows: 5, error_count: 2, warning_count: 1 })).toEqual({ ok: 0, notImported: 2, warn: 1, err: 2 });
-  });
-  it("any other job counts rows without errors or warnings as ok", () => {
-    expect(rowCounts({ state: "finished", total_rows: 5, error_count: 2, warning_count: 1 })).toEqual({ ok: 2, notImported: 0, warn: 1, err: 2 });
+  it("a finished job counts the same way", () => {
+    expect(rowCounts({ state: "finished", total_rows: 5, error_count: 2, warning_count: 1 })).toEqual({ ok: 2, warn: 1, err: 2 });
   });
 });
 

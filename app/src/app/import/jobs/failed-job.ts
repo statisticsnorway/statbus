@@ -25,14 +25,6 @@ export function processedText(job: ProcessedJob): string {
     : `${formatNumber(job.imported_rows)}/${formatNumber(processableRows)}`;
 }
 
-/**
- * What the data page calls the rows without errors or warnings: ok, but in a failed job they were
- * not imported either, since a failed job imports nothing (tvmtk4).
- */
-export function okRowsLabel(state: Enums<"import_job_state"> | null | undefined): string {
-  return state === "failed" ? "not imported" : "ok";
-}
-
 /** The fields of a job its row-count chip reads. */
 export interface RowCountJob {
   state: Enums<"import_job_state">;
@@ -42,14 +34,14 @@ export interface RowCountJob {
 }
 
 /**
- * The jobs list's row-count chip: rows ok, warned and in error. A failed job imports nothing, so
- * none of its rows is ok: those without an error or warning count as not imported (tvmtk4).
+ * The jobs list's row-count chip: the analysis result, rows ok, warned and in error. Analysis and
+ * processing are separate steps, so a failed job's analysis reads like any other's; what was
+ * imported is the Processed column's alone (tvmtk4).
  */
-export function rowCounts(job: RowCountJob): { ok: number; notImported: number; warn: number; err: number } {
+export function rowCounts(job: RowCountJob): { ok: number; warn: number; err: number } {
   const err = job.error_count ?? 0;
   const warn = job.warning_count ?? 0;
-  const clean = Math.max(0, (job.total_rows ?? 0) - err - warn);
-  return job.state === "failed" ? { ok: 0, notImported: clean, warn, err } : { ok: clean, notImported: 0, warn, err };
+  return { ok: Math.max(0, (job.total_rows ?? 0) - err - warn), warn, err };
 }
 
 /**

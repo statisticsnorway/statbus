@@ -31,7 +31,7 @@ test("a job a date failed shows its full analysis and 0 imported in the jobs lis
 
   await page.goto("/import/jobs");
   const row = page.locator("tr", { has: page.locator(`a[href="/import/jobs/${job.slug}/data"]`) }).first();
-  await expect(row.locator("[data-analysis-counts]")).toHaveText("1 not imported 2 err");
+  await expect(row.locator("[data-analysis-counts]")).toHaveText("1 ok 2 err");
   await expect(row.locator('[data-processed-bar="failed"]')).toBeVisible();
   await expect(row.locator("[data-processed-count]")).toHaveText("0");
 
