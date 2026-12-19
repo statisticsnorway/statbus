@@ -37,7 +37,7 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 - [x] A test: while a task holds the shared lock, an exclusive request waits, no other task is claimed, and the exclusive lock is granted when that task commits
 - [x] A test: two migrations that each request a full recalculation leave exactly one pending collect_changes, and the worker runs one full pass after migrate up ends
 - [x] A migration's inline CALL worker.process_tasks() still processes its tasks
-- [ ] A paused worker resumes within a second of migrate up releasing its lock, and after migrate up is killed, with no timer
+- [x] A paused worker resumes within a second of migrate up releasing its lock, and after migrate up is killed, with no timer
 - [x] migrate up with no pending migrations takes no exclusive lock, so the upgrader's boot migrate on a running box does not wait for a task (test)
 - [ ] While it waits, migrate up prints every 30 s the running task and its elapsed time; Ctrl-C applies nothing and the worker continues
 - [ ] migrate up --now stops the worker, terminates its database sessions, migrates and starts it; the interrupted task reruns and completes (observed on a slot)
@@ -69,6 +69,7 @@ landed 7418512 on master 2026-11-28: worker: migrations and the worker take turn
 landed 2cdea5a on master 2026-11-28: migrate: the lock-wait progress lines ignore a failed terminal write explicitly…
 shipped in v2026.12.0 (7418512)
 Status 2026-12-18 (owner request 1): not waiting for a release. The code shipped in v2026.12.0 (7418512a2, 2cdea5a). Checks 4, 6, 7 and 8 are live observations on a slot with a running worker (resume within a second after migrate up ends or is killed, the 30 s wait line and Ctrl-C, migrate up --now, one full pass instead of two). Nobody did them after worker-skvfnn's session ended on 2026-11-28. Next: a worker runs them on slot d once tvmtk4 is merged there, against current master.
+check 4: Observed on slot d 2026-12-19 (/Users/jhf/ssb/statbus_d/tmp/skvfnn/journal.md, run1, run3). Normal: migrate ExclusiveLock granted 00:38:54.068 after task 989 committed 00:38:53.915; migrate 'ok (1 applied)' 00:38:55.024; worker 'Queue maintenance resumes' 00:38:55.058, task 990 started 00:38:55.068. Killed: SIGKILL to sb 00:43:52.099, worker resumes 00:43:52.106, next task 00:43:52.116. Blocking pg_advisory_lock_shared, no timer. Finding reported: the killed migrate's orphaned psql backend keeps running its migration after the lock is released.
 ## History
 - 2026-11-28T16:12 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
