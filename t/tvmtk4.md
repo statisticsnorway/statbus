@@ -131,6 +131,7 @@ check 9: 07c3945e6 (head acd3253ee): failed job Processed = regular bar and impo
 check 10: ee09e3536 (head acd3253ee): issue, consequence, remedies; per-column counts. SQL 474 red /Users/jhf/ssb/statbus_d/tmp/tvmtk4/test-474-10-red.log then green /Users/jhf/ssb/statbus_d/tmp/tvmtk4/test-474-10-green.log (474.1, 474.2, 474.5). shots-2/02, 03.
 check 11: ee09e3536 (head acd3253ee): three lines with \n in the job error; 474 shows them (psql +|). JobErrorDisplay whitespace-pre-line: jest ErrorDisplay.test.tsx red /Users/jhf/ssb/statbus_d/tmp/tvmtk4/jest-9-11-red.log then green. shots-2/02, 03, 04.
 Master test fixes found by tvmtk4: a4adc013a on master (402 reset stopped_work + analysed CHECK, 404 pinned analysis day 2026-06-15, 406 regular region, 412 external_ident_type columns, 418 42ffhx wording), run at master schema against slot d. tvmtk4 rebased onto it: head 6d79d24ca (402 keeps both master's and the column-move hunks). 400 left to 10wcf9.
+file:paste-0831.png (180842 bytes, sha256:1405ca33) pasted from the clipboard in hug tui
 ## History
 - 2026-12-17T18:21 todo -> doing/active (take)
 - 2026-12-18T07:38 doing/active -> doing/asked (ask)
