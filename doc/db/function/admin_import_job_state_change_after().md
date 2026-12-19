@@ -3,8 +3,6 @@ CREATE OR REPLACE FUNCTION admin.import_job_state_change_after()
  RETURNS trigger
  LANGUAGE plpgsql
 AS $function$
-DECLARE
-    v_blocked_job RECORD;
 BEGIN
     -- Enqueue the job itself when transitioning from user action states. A rejected job is enqueued
     -- too, so the worker moves it on to finished (admin.import_job_process), its final state (nzp2qd).
@@ -14,17 +12,9 @@ BEGIN
     END IF;
 
     -- When a review ends, by approval, rejection or cancellation (public.import_job_stop, from the
-    -- app or a script), re-enqueue all blocked jobs (nzp2qd). These jobs returned without
-    -- rescheduling because they saw a waiting_for_review job.
+    -- app or a script), the jobs held behind it are released (admin.import_job_release_queued).
     IF OLD.state = 'waiting_for_review' AND NEW.state IS DISTINCT FROM 'waiting_for_review' THEN
-        FOR v_blocked_job IN
-            SELECT id FROM public.import_job
-            WHERE id <> NEW.id
-              AND state IN ('upload_completed', 'preparing_data', 'analysing_data', 'processing_data')
-            ORDER BY priority, id
-        LOOP
-            PERFORM admin.enqueue_import_job_process(v_blocked_job.id);
-        END LOOP;
+        PERFORM admin.import_job_release_queued(NEW.id);
     END IF;
 
     RETURN NEW;
