@@ -154,56 +154,22 @@ fi
 [ "$(lxc profile device get default root pool)" = statbus-test ] || { echo 'REFUSE: default profile uses another pool' >&2; exit 1; }
 [ "$(lxc profile device get default eth0 network)" = lxdbr0 ] || { echo 'REFUSE: default profile uses another bridge' >&2; exit 1; }
 REMOTE
-# Host security is part of the ramp, not an optional follow-up. In particular,
-# never change sshd/UFW while a fleet is executing on this host. The new SSH
-# connection in harden-host.sh verifies the key before and after each change.
+# Security setup of the test server: firewall, SSH by key only, CrowdSec
+# blocking repeated failed logins, and automatic security updates. It is part
+# of bringing the server up, not an optional follow-up.
 #
-# review B4: harden-host.sh REFUSES while any guest is RUNNING or any starter
-# holds the marker directory (by design - it must never touch sshd/UFW mid-
-# fleet). Calling it unconditionally on every up.sh invocation therefore made
-# EVERY concurrent consumer after the first fail: rc.N+1's smoke ramping
-# while rc.N's fault fleet or arcs are still running on the SAME box hit this
-# refusal, a genuine regression against the single-tenant Hetzner smoke this
-# replaces. Harden only when this box is genuinely new to this image - a
-# fresh create or a just-completed image-drift recreate, both of which leave
-# NO prior /root/fleet-hardened-<marker_id> marker because the box (or its
-# prior marker set) did not exist a moment ago. An existing, already-hardened
-# box for the SAME image AND the SAME harden-host.sh content is a pure IP
-# resolution for every later consumer.
-#
-# review M-B4: keying the marker on image_id ALONE made a harden-host.sh edit
-# (this series' own MaxStartups 30:30:100 addition) invisible to an existing
-# warm box until an unrelated image drift or reap recreated it - the marker
-# would keep matching even though the box's actual sshd config had drifted
-# from what the CURRENT harden-host.sh would produce. Fold the script's own
-# content hash into the marker identity so a content change forces one more
-# hardening pass on the next ramp, exactly like an image change already does.
+# It runs once per server image and version of harden-host.sh, and a file on
+# the server records that it ran. Later calls skip it: harden-host.sh refuses
+# to change SSH or the firewall while a test guest is running, and several
+# test runs share this server, so running it every time would fail them.
+# A changed harden-host.sh runs again at the next call.
 harden_hash=$(sha256sum "$ROOT/ops/lxd-fleet/harden-host.sh" | cut -d' ' -f1)
 harden_marker="/root/fleet-hardened-$image_id-$harden_hash"
-if ssh "${opts[@]}" "root@$ip" "test -e $harden_marker"; then
-    echo "Fleet host already hardened for image $image_id at harden-host.sh $harden_hash; skipping (review B4/M-B4)" >&2
-else
-    # review round-3 C1: harden-host.sh's OWN marker-acquire step refuses
-    # whenever any guest is RUNNING or a starter holds /root/fleet-active
-    # (by design: it must never touch sshd/UFW mid-fleet). Content-keying the
-    # marker (M-B4) means EVERY edit to harden-host.sh forces one more
-    # hardening pass on the box's NEXT ramp - and once two or more consumers
-    # share this host (smoke, the fault driver, arcs), that next ramp can
-    # easily land while a PRIOR candidate's fleet is still draining. Before
-    # this fix, that activity refusal failed the whole ramp outright: a
-    # content edit anywhere would have blocked every concurrent consumer
-    # until the box happened to be caught fully idle. Distinguish the exact
-    # activity-refusal shape (harden-host.sh's own marker-acquire message,
-    # emitted before any sshd/UFW change is attempted) from every other
-    # failure mode (a real error partway through hardening, which must still
-    # fail loud): if THIS box already carries a hardened marker for THIS
-    # image under ANY prior content hash, the box's sshd/UFW baseline is
-    # already sound from an earlier ramp - defer the content-drift re-harden
-    # with a warning and let this ramp's caller proceed, rather than blocking
-    # every consumer on hardening's own busy-refusal loop. Only fail outright
-    # when this image has NEVER been hardened on this box at all (no prior
-    # marker to fall back on) or when the failure is anything other than the
-    # activity refusal.
+if ! ssh "${opts[@]}" "root@$ip" "test -e $harden_marker"; then
+    # A changed harden-host.sh may find a test guest running. When the
+    # server already had its security setup from an earlier version, the
+    # update waits for the next call with no guest running, and this call
+    # goes on. A server that never had it, or any other failure, stops here.
     harden_out=$(mktemp)
     if "$ROOT/ops/lxd-fleet/harden-host.sh" "root@$ip" >"$harden_out" 2>&1; then
         cat "$harden_out" >&2
@@ -214,7 +180,7 @@ else
         cat "$harden_out" >&2
         if grep -q 'REFUSE: active fleet, running guest, or reaper; defer host hardening' "$harden_out" \
             && ssh "${opts[@]}" "root@$ip" "ls /root/fleet-hardened-$image_id-* >/dev/null 2>&1"; then
-            echo "::warning::Fleet host harden-host.sh deferred re-harden for image $image_id (content drift, hash $harden_hash): a guest or fleet job is active. A prior marker for this image exists, so this ramp proceeds without the pending content update; the next idle ramp will harden." >&2
+            echo "::warning::The test server's security setup changed, but a test guest is running, so the update waits for the next start with none running. The earlier setup stays in force." >&2
             rm -f "$harden_out"
         else
             rm -f "$harden_out"
