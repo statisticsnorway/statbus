@@ -42,6 +42,8 @@ Worker: worker.process_tasks claims and runs one task at a time, each with its o
 - [x] While it waits, migrate up prints every 30 s the running task and its elapsed time; Ctrl-C applies nothing and the worker continues
 - [x] migrate up --now stops the worker, terminates its database sessions, migrates and starts it; the interrupted task reruns and completes (observed on a slot)
 - [x] On a slot with the worker running, migrating across a migration that requests a recalculation runs one full pass, not two (observed)
+- [ ] Killing migrate up (SIGKILL to sb) leaves no migration running: the psql child running a migration ends with sb, or the worker does not resume while a statbus-migrate-sql backend is active; a test kills sb mid-migration and shows the worker waits until that migration's backend is gone, and no migration is committed without its db.migration row (red, then green)
+- [ ] migrate up --now terminates only backends that exist: no 'is not a PostgreSQL backend process' warning when the task's recorded worker backend has already ended
 
 ## Requests
 - 2026-12-18T18:56 request 1 by jhf:
