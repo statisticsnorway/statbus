@@ -52,6 +52,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
     Done on dev (rc.05): job 29, https://dev.statbus.org/import/jobs/import_job_29/data, imported from dev-missing-region-check.csv unchanged. The 'Without Region check' row's Warnings cell reads 'missing' and, expanded, names physical_region_code; its Physical Region cell is marked amber; the 'With Region check' row is unmarked; the Excel warnings download holds the same warning. Shots 01, 01b, 02, 03 with README attached as 'shots'. On rc.05 the marked cell has no clickable triangle yet: that comes with gwn5mm (merging now). Job 29 waits for review, which holds later imports on dev until it is rejected or approved.
 - 2026-12-19T08:45 request 3 by jhf:
   It looks good, but I need to see the icon you can click as well, after it lands on master through other tasks.
+  resolved 2026-12-19T08:45 by hibiscus:
+    The clickable icon came with gwn5mm, which is on master since 11ff58779 (not yet on dev, which runs rc.05). New check 6: shots of the same two-row import on a slot running master, showing the icon on the missing-region cell and its message opened, attached here; then you see it live on dev after the next RC.
 
 ## Notes
 
@@ -93,3 +95,4 @@ file:paste-0844.png (12684 bytes, sha256:d1229cf9) pasted from the clipboard in 
 - 2026-12-19T08:45 request 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T08:45 request 3 acknowledged by hibiscus
 - 2026-12-19T08:45 request 3 in progress by hibiscus: hug task set xa7vcn
+- 2026-12-19T08:45 resolved request 3 by hibiscus
