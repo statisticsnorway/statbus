@@ -64,6 +64,7 @@ check 2: browser-specs.yaml runs on every master push after Images (workflow_run
 check 3: test/install-recovery/lxd/run-e2e.sh: guest installed from the commit's per-commit images on the shared LXD fleet host, own e2e-base prefix, one admission slot, fleet-busy does not wait on it (concurrent with fleet jobs and Fast Tests); e2e admin seeded with a password generated in the job (never committed). Green 50451132651
 check 4: per push + workflow_dispatch any branch; red 50448541334 on throwaway branch 04325ff39 kept trace+screenshots as artifact browser-specs-50448541334-1; green 50451132651 @1656fec9d
 check 5: ./sb release stable: checkStableWorkflowGate(WorkflowBrowserSpecs) at the RC commit; TestStableRequiresBrowserSpecsGreen_w3ypj2 (655b5f515) shows only green passes, failed/missing/pending refuse, red without the gate line (tmp/w3ypj2-gate-red.log). Runs: red 50448541334, green 50451132651
+Done by blossom: green per-push 50451132651 @1656fec9d (63 passed, 3 skipped by stated data conditions). Fork apt fallback ac74b2f21.
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
