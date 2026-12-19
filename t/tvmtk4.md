@@ -185,3 +185,5 @@ file:paste-0832.png (41379 bytes, sha256:5cb9d498) pasted from the clipboard in 
 - 2026-12-18T17:22 hibiscus read the answer: hug task note tvmtk4 "Owner 2026-12-18 answer 3: the merge question was out of date. Ask again once checks 8-11 have landed, with an up-to-da…"
 - 2026-12-18T19:34 doing/active -> doing/asked (ask)
 - 2026-12-19T08:38 request 5 by jhf
+- 2026-12-19T08:38 request 5 not delivered to jcode-d: no jcode session named jcode-d on this machine
+- 2026-12-19T08:38 request 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
