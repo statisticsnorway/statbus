@@ -65,6 +65,7 @@ check 3: test/install-recovery/lxd/run-e2e.sh: guest installed from the commit's
 check 4: per push + workflow_dispatch any branch; red 50448541334 on throwaway branch 04325ff39 kept trace+screenshots as artifact browser-specs-50448541334-1; green 50451132651 @1656fec9d
 check 5: ./sb release stable: checkStableWorkflowGate(WorkflowBrowserSpecs) at the RC commit; TestStableRequiresBrowserSpecsGreen_w3ypj2 (655b5f515) shows only green passes, failed/missing/pending refuse, red without the gate line (tmp/w3ypj2-gate-red.log). Runs: red 50448541334, green 50451132651
 Done by blossom: green per-push 50451132651 @1656fec9d (63 passed, 3 skipped by stated data conditions). Fork apt fallback ac74b2f21.
+Closing findings (blossom, 2026-12-19): 3 specs skip on a fresh instance by their own data conditions (a legal unit with own and summed turnover, a tagged upgrade, a completed scheduled upgrade), so CI does not exercise them; the Norway sample regions have no latitude/longitude; a per-push run takes 25-30 min and keeps the Hetzner fleet box awake (reaper waits 3 h idle).
 ## History
 - 2026-11-28T22:24 todo -> doing/active (take)
 - 2026-11-29T01:20 doing/active -> doing/asked (ask)
