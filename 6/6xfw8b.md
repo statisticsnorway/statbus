@@ -10,12 +10,14 @@ rank: "zzzzzzzzzzyh"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"
-stage: "review"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-review_since: "2026-12-03T15:47"
-review_by: "rabbit"
+asked_for: "jhf"
+asked_since: "2026-12-19T08:51"
+asked_by: "hibiscus"
+asked_what: "How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live."
 ---
 
 ## Goal
@@ -57,6 +59,10 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   resolved 2026-12-18T19:05 by hibiscus:
     Yes, it is on branch fix-invalid-identifiers (pushed, 0f2d1487a, not merged, 60 commits behind master). Details now describe the branch as it stands, in six parts A-F (downloads by error kind, mismatch file with a right value, correction job, apply to a derived copy of the failed job, unit-page edit with a note, small fixes). New check 6: you and hibiscus settle the design interactively (which parts land, in what order, conflicts); check 7: landing as agreed. hibiscus is available for that talk now, in the jcode console.
 
+## Questions
+- 2026-12-19T08:51 question 1 by hibiscus to jhf:
+  How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live.
+
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
 
@@ -91,3 +97,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-18T19:04 request 2 acknowledged by hibiscus
 - 2026-12-18T19:04 request 2 in progress by hibiscus: hug task set 6xfw8b
 - 2026-12-18T19:05 resolved request 2 by hibiscus
+- 2026-12-19T08:51 doing/review -> doing/asked (ask); was review_by: rabbit; review_since: 2026-12-03T15:47
