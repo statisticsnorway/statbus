@@ -47,6 +47,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
     Yes, it can be checked: dev runs v2026.12.2-rc.05, which contains the fix (b17a010da, in every RC since rc.02). Job 16 no longer exists on dev (dev was reset on 2026-12-08), and none of today's dev jobs has a row warned for a missing region, so check 5 now uses a 2-row file attached here, dev-missing-region-check.csv: two establishments under dev's legal unit 2200019, one with no region. Import it as Establishments on dev; the 'Without Region check' row should show physical region 'missing' with its Physical Region cell marked.
 - 2026-12-18T19:08 request 2 by jhf:
   Can you do this in dev and add screenshots here? Or a live link I can check.
+  resolved 2026-12-18T19:36 by hibiscus:
+    Done on dev (rc.05): job 29, https://dev.statbus.org/import/jobs/import_job_29/data, imported from dev-missing-region-check.csv unchanged. The 'Without Region check' row's Warnings cell reads 'missing' and, expanded, names physical_region_code; its Physical Region cell is marked amber; the 'With Region check' row is unmarked; the Excel warnings download holds the same warning. Shots 01, 01b, 02, 03 with README attached as 'shots'. On rc.05 the marked cell has no clickable triangle yet: that comes with gwn5mm (merging now). Job 29 waits for review, which holds later imports on dev until it is rejected or approved.
 
 ## Notes
 
@@ -82,3 +84,4 @@ dev rc.05 check (maple): job 29, https://dev.statbus.org/import/jobs/import_job_
 - 2026-12-18T19:08 request 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T19:08 request 2 acknowledged by hibiscus
 - 2026-12-18T19:09 request 2 in progress by hibiscus: hug task note xa7vcn "Request 2 (owner, 2026-12-18): do the dev check and attach screenshots plus a live link. maple imports dev-missing-regi…"
+- 2026-12-18T19:36 resolved request 2 by hibiscus
