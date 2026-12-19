@@ -10,11 +10,13 @@ rank: "zzzzzzzzzzzq"
 created: 2026-12-19
 updated: 2026-12-19
 doing_since: "2026-12-19T15:57"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-8mpx7a","maple"]
+review_by: "hibiscus"
+review_since: "2026-12-19T17:01"
 ---
 
 ## Goal
@@ -35,7 +37,7 @@ Today: up.sh runs harden-host.sh once per image and harden-host.sh hash (marker 
 - [x] up.sh secures a new test server by running setup.sh --non-interactive --only-stages for the security stages, and harden-host.sh no longer exists
 - [x] The marker that skips repeat runs is keyed on setup.sh's hash, so a change to setup.sh re-secures the test server at its next idle start
 - [x] A fresh trial server (not CI's) comes up with key-only root SSH, MaxStartups 30:30:100, no automatic reboot, CrowdSec active, ufw allowing only SSH plus the LXD bridge, and a guest reaching the internet; the commands and outputs are recorded here
-- [ ] Browser Specs and an LXD fleet run pass on master after the change, run IDs recorded
+- [x] Browser Specs and an LXD fleet run pass on master after the change, run IDs recorded
 
 ## Notes
 
@@ -46,5 +48,7 @@ Trial on own server statbus-lxd-trial-8mpx7a (5.222.53.248), CI's server untouch
 check 1: up.sh secure_host runs setup-ubuntu-lts.sh --non-interactive --only-stages 'ssh-hardening auto-updates security-tools'; harden-host.sh deleted; trial exit 0
 check 2: marker /root/fleet-secured-<image>-<sha256 of setup-ubuntu-lts.sh>; trial: changed setup.sh re-ran and wrote a new marker, unchanged run skipped
 check 3: trial server statbus-lxd-trial-8mpx7a: see note; server deleted
+check 4: master addf96fd7: Browser Specs run 50540271819 success; LXD fleet run 50541473915 success (dispatched from=v2026.12.1 to=addf96fd7, re-secured CI's server via setup.sh)
 ## History
 - 2026-12-19T15:57 todo -> doing/active (take)
+- 2026-12-19T17:01 doing/active -> doing/review (review: maple ticked the last own check)
