@@ -31,7 +31,7 @@ Today: admin.region_missing_is_unused (5necw2, migration 20261217164611) raises 
 ## Depends on
 
 ## Acceptance
-- [ ] SQL: uploading kind=missing for an in-use code is refused with a message naming the release operation and the unit count
+- [x] SQL: uploading kind=missing for an in-use code is refused with a message naming the release operation and the unit count
 - [ ] SQL: the release operation moves those units to no region in the domestic country, visible in their history, and then the upload succeeds
 - [ ] Upload Regions preview warns with the unit count and, on confirmation, releases then uploads; e2e red before, green after
 - [ ] The owner reviews screenshots of the warning and the result
@@ -44,5 +44,6 @@ file:shots/02-unit-history-records-the-move.png (82823 bytes, sha256:0c2cbe79)
 file:shots/03-unit-has-no-region-in-the-domestic-country.png (123617 bytes, sha256:478dac9f)
 file:shots/04-regions-99-is-missing.png (104486 bytes, sha256:8b93ee35)
 file:shots/README.md (881 bytes, sha256:28f97dd7)
+check 1: c88d57996: test/sql/479.1 refusal reads 'Region 99 is used by 2 unit(s) ... Run public.region_release_units('99') first ...'; red on master's guard (old location-count message, no step), green after; 469.10 updated
 ## History
 - 2026-12-18T21:56 todo -> doing/active (take)
