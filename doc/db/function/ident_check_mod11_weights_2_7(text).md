@@ -23,7 +23,7 @@ AS $function$
                  + 4 * COALESCE(NULLIF(substr(value, length(value) - 15, 1), '')::int, 0)
                  + 5 * COALESCE(NULLIF(substr(value, length(value) - 16, 1), '')::int, 0)
                  + 6 * COALESCE(NULLIF(substr(value, length(value) - 17, 1), '')::int, 0)) % 11 = 10
-            THEN 'no valid check digit exists for the digits before it'
+            THEN 'no check digit fits the digits before it'
         WHEN (11 - (2 * COALESCE(NULLIF(substr(value, length(value) - 1, 1), '')::int, 0)
                  + 3 * COALESCE(NULLIF(substr(value, length(value) - 2, 1), '')::int, 0)
                  + 4 * COALESCE(NULLIF(substr(value, length(value) - 3, 1), '')::int, 0)
@@ -41,7 +41,7 @@ AS $function$
                  + 4 * COALESCE(NULLIF(substr(value, length(value) - 15, 1), '')::int, 0)
                  + 5 * COALESCE(NULLIF(substr(value, length(value) - 16, 1), '')::int, 0)
                  + 6 * COALESCE(NULLIF(substr(value, length(value) - 17, 1), '')::int, 0)) % 11) % 11 <> right(value, 1)::int
-            THEN 'last digit is not a valid check digit'
+            THEN 'the check digit is wrong'
     END
 $function$
 ```

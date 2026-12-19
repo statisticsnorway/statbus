@@ -26,7 +26,8 @@ BEGIN
             INTO v_failing_ident, v_failing_message USING v_type.id;
         IF v_failing_message IS NOT NULL THEN
             RAISE EXCEPTION '%', v_failing_message
-                USING ERRCODE = 'check_violation', DETAIL = format('Value: %s', v_failing_ident);
+                USING ERRCODE = 'check_violation', DETAIL = format('Value: %s', v_failing_ident),
+                      HINT = admin.external_ident_rule_explanation(v_type);
         END IF;
     END LOOP;
     RETURN NULL;

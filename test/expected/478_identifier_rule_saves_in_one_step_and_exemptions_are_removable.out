@@ -1,0 +1,120 @@
+NOTICE:  identifier "pg_regress/478_identifier_rule_saves_in_one_step_and_exemptions_are_removable" will be truncated to "pg_regress/478_identifier_rule_saves_in_one_step_and_exemptions"
+BEGIN;
+\i test/setup.sql
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
+-- 07z9tt: Save is the one commit point of the identifier type dialog
+-- (public.external_ident_type_save): the rule, the exemptions of the stored values that fail it,
+-- and the type's other fields are written in one transaction. An exemption is removable once no
+-- unit stores a value that would then fail its rule (admin.external_ident_exemption_remove_guard):
+-- every stored identifier passes its rule or is exempt.
+CALL test.set_user_from_email('test.admin@statbus.org');
+\o /dev/null
+\set ECHO none
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+SELECT id, 'import_478_units', 'Test 478', 'Test 478 (07z9tt)', 'never'
+FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
+INSERT INTO public.import_478_units_upload (valid_from, valid_to, tax_ident, stat_ident, name)
+VALUES ('2025-01-01', 'infinity', '478000001', '45901', 'Old register number'),
+       ('2025-01-01', 'infinity', '478000002', 'NO100001', 'New register number');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT slug, state, imported_rows FROM public.import_job WHERE slug = 'import_478_units';
+       slug       |  state   | imported_rows 
+------------------+----------+---------------
+ import_478_units | finished |             2
+(1 row)
+
+CREATE TEMP VIEW stat_ident_rule AS
+SELECT t.name, t.value_expression, t.rule_message,
+       (SELECT array_agg(ex.ident ORDER BY ex.ident) FROM public.external_ident_exemption AS ex WHERE ex.type_id = t.id) AS exempted
+  FROM public.external_ident_type AS t WHERE t.code = 'stat_ident';
+SET client_min_messages = warning;
+\echo "478.1 a Save whose other fields fail (a code already taken) writes neither the rule nor its exemptions"
+"478.1 a Save whose other fields fail (a code already taken) writes neither the rule nor its exemptions"
+SAVEPOINT failing_save;
+\set ON_ERROR_STOP off
+SELECT public.external_ident_type_save(
+    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
+    name => 'Statistical Identifier', code => 'tax_ident', description => NULL, shape => 'regular',
+    labels => NULL, priority => 2, enabled => true,
+    rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
+    confirmed_count => 1);
+ERROR:  duplicate key value violates unique constraint "external_ident_type_code_key"
+CONTEXT:  SQL statement "UPDATE public.external_ident_type AS t
+       SET name = external_ident_type_save.name,
+           code = external_ident_type_save.code,
+           description = external_ident_type_save.description,
+           shape = external_ident_type_save.shape,
+           labels = NULLIF(external_ident_type_save.labels, '')::public.ltree,
+           priority = external_ident_type_save.priority,
+           enabled = external_ident_type_save.enabled
+     WHERE t.id = external_ident_type_save.type_id"
+PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer) line 18 at SQL statement
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT failing_save;
+SELECT * FROM stat_ident_rule;
+          name          | value_expression | rule_message | exempted 
+------------------------+------------------+--------------+----------
+ Statistical Identifier |                  |              | 
+(1 row)
+
+\echo "478.2 Save sets the rule, exempts the value shown and writes the other fields at once"
+"478.2 Save sets the rule, exempts the value shown and writes the other fields at once"
+SELECT public.external_ident_type_save(
+    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
+    name => 'Statistical number', code => 'stat_ident', description => NULL, shape => 'regular',
+    labels => NULL, priority => 2, enabled => true,
+    rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
+    confirmed_count => 1) AS exempted;
+ exempted 
+----------
+        1
+(1 row)
+
+SELECT * FROM stat_ident_rule;
+        name        |  value_expression  | rule_message | exempted 
+--------------------+--------------------+--------------+----------
+ Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | {45901}
+(1 row)
+
+\echo "478.3 removing the exemption is refused while a unit stores the value, naming the unit"
+"478.3 removing the exemption is refused while a unit stores the value, naming the unit"
+SAVEPOINT held;
+\set ON_ERROR_STOP off
+DELETE FROM public.external_ident_exemption WHERE ident = '45901';
+ERROR:  Statistical number 45901 is still stored on legal unit 1 (Old register number): correct the value there first
+CONTEXT:  PL/pgSQL function admin.external_ident_exemption_remove_guard() line 27 at RAISE
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT held;
+SELECT * FROM stat_ident_rule;
+        name        |  value_expression  | rule_message | exempted 
+--------------------+--------------------+--------------+----------
+ Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | {45901}
+(1 row)
+
+\echo "478.4 once the unit's value is corrected, the exemption is removed"
+"478.4 once the unit's value is corrected, the exemption is removed"
+UPDATE public.external_ident SET ident = 'NO100002'
+ WHERE ident = '45901' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident');
+DELETE FROM public.external_ident_exemption WHERE ident = '45901';
+SELECT * FROM stat_ident_rule;
+        name        |  value_expression  | rule_message | exempted 
+--------------------+--------------------+--------------+----------
+ Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | 
+(1 row)
+
+\echo "478.5 a refused value gives a short message; the explanation is separate"
+"478.5 a refused value gives a short message; the explanation is separate"
+SELECT sample, error, detail FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7',
+    ARRAY['123456785', '123456789', '12345678']);
+  sample   |                        error                         |                                                                                                                                                                                                          detail                                                                                                                                                                                                          
+-----------+------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 123456785 |                                                      | 
+ 123456789 | Not a valid Tax Identifier: the check digit is wrong | A value must match the regular expression ^[0-9]{9}$. It is checked by ident_check.mod11_weights_2_7: Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).
+ 12345678  | Not a valid Tax Identifier                           | A value must match the regular expression ^[0-9]{9}$. It is checked by ident_check.mod11_weights_2_7: Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).
+(3 rows)
+
+ROLLBACK;

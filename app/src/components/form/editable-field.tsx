@@ -12,6 +12,7 @@ import { IdentTypeName } from "@/components/ident-type-name";
 import { useEditableFieldState } from "./use-editable-field-state";
 import { EditButton } from "./edit-button";
 import { FormCancelButton, FormSaveButton } from "./form-save-buttons";
+import { ExemptMark } from "./exempt-mark";
 
 interface EditableFieldProps {
   fieldId: string;
@@ -62,7 +63,6 @@ export const EditableField = ({
     "EditableField:focusOnEdit"
   );
 
-
   const triggerFormSubmit = () => {
     formRef.current?.requestSubmit();
     setShowDeleteDialog(false); // Ensure dialog is closed if submission was from it
@@ -77,8 +77,7 @@ export const EditableField = ({
   };
 
   const handleCancel = () => {
-
-    baseHandleCancel()
+    baseHandleCancel();
     setShowDeleteDialog(false);
   };
 
@@ -111,7 +110,9 @@ export const EditableField = ({
                 disabled={!hasUnsavedChanges}
                 type="button"
                 onClick={handleSave}
-                variant={!currentValue && hasUnsavedChanges ? "destructive" : "default"}
+                variant={
+                  !currentValue && hasUnsavedChanges ? "destructive" : "default"
+                }
               >
                 {!currentValue && hasUnsavedChanges ? "Delete" : "Save"}
               </FormSaveButton>
@@ -140,6 +141,9 @@ export const EditableField = ({
         maxLength={maxLength}
         autoComplete="off"
       />
+      {identCode && value && !isEditing && (
+        <ExemptMark identCode={identCode} value={value} />
+      )}
     </form>
   );
 };

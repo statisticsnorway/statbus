@@ -17,12 +17,12 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 "459.1 the tester gives, per sample, what the database decides under a proposed rule"
 SELECT sample, error FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', NULL, NULL,
     ARRAY['123456785', '12345', '12345678X', '1234567890']);
-   sample   |                error                 
-------------+--------------------------------------
+   sample   |           error            
+------------+----------------------------
  123456785  | 
- 12345      | tax_ident: does not match ^[0-9]{9}$
- 12345678X  | tax_ident: does not match ^[0-9]{9}$
- 1234567890 | tax_ident: does not match ^[0-9]{9}$
+ 12345      | Not a valid Tax Identifier
+ 12345678X  | Not a valid Tax Identifier
+ 1234567890 | Not a valid Tax Identifier
 (4 rows)
 
 SELECT sample, error FROM public.ident_check_test('stat_ident', '^[A-Z]{2}[0-9]{6}$',
@@ -64,10 +64,10 @@ SELECT slug, state, total_rows, imported_rows FROM public.import_job WHERE slug 
 \echo "459.4 the preview lists the stored values that fail 9 digits and changes nothing"
 "459.4 the preview lists the stored values that fail 9 digits and changes nothing"
 SELECT ident, unit_type, error FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$');
- ident | unit_type  |                error                 
--------+------------+--------------------------------------
- 45901 | legal_unit | tax_ident: does not match ^[0-9]{9}$
- 45902 | legal_unit | tax_ident: does not match ^[0-9]{9}$
+ ident | unit_type  |           error            
+-------+------------+----------------------------
+ 45901 | legal_unit | Not a valid Tax Identifier
+ 45902 | legal_unit | Not a valid Tax Identifier
 (2 rows)
 
 SELECT code, value_expression, rule_since IS NOT NULL AS has_rule_since FROM public.external_ident_type WHERE code = 'tax_ident';
@@ -189,9 +189,9 @@ ORDER BY dt.row_id, e.key;
 --------+----------------------------------+-----------+--------+----------------+--------------------------------------------------
       1 | Old number one, renamed          | processed | use    |                | 
       2 | New and valid                    | processed | use    |                | 
-      3 | New with 5 digits                | error     | skip   | tax_ident_raw  | tax_ident: does not match ^[0-9]{9}$
+      3 | New with 5 digits                | error     | skip   | tax_ident_raw  | Not a valid Tax Identifier
       4 | New with a lower-case stat_ident | error     | skip   | stat_ident_raw | stat_ident: two capital letters, then six digits
-      5 | New with a letter in tax_ident   | error     | skip   | tax_ident_raw  | tax_ident: does not match ^[0-9]{9}$
+      5 | New with a letter in tax_ident   | error     | skip   | tax_ident_raw  | Not a valid Tax Identifier
 (5 rows)
 
 \echo "459.9 the exempted unit kept its number and took the new name; the valid unit is new"
@@ -215,8 +215,9 @@ ORDER BY ei.ident, lu.valid_from;
 SAVEPOINT edit_refused;
 UPDATE public.external_ident SET ident = '45999'
  WHERE ident = '459000003' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'tax_ident');
-ERROR:  tax_ident: does not match ^[0-9]{9}$
+ERROR:  Not a valid Tax Identifier
 DETAIL:  Value: 45999
+HINT:  A value must match the regular expression ^[0-9]{9}$.
 CONTEXT:  PL/pgSQL function admin.external_ident_value_guard() line 24 at RAISE
 ROLLBACK TO SAVEPOINT edit_refused;
 UPDATE public.external_ident SET edit_comment = 'Kept as it was'

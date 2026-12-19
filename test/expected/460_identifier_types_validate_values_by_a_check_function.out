@@ -30,12 +30,12 @@ SELECT name, description FROM public.ident_check_function ORDER BY name;
 "460.2 Norwegian organisation number, ^[0-9]{9}$ with mod 11: a valid number passes, a mistyped one fails"
 SELECT sample, error FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', 'tax_ident: must be 9 digits', 'ident_check.mod11_weights_2_7',
     ARRAY['123456785', '123456789', '460000009', '460000002', '12345678']);
-  sample   |                                                                                                                                                                                 error                                                                                                                                                                                 
------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  sample   |                        error                         
+-----------+------------------------------------------------------
  123456785 | 
- 123456789 | tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).)
+ 123456789 | Not a valid Tax Identifier: the check digit is wrong
  460000009 | 
- 460000002 | tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).)
+ 460000002 | Not a valid Tax Identifier: the check digit is wrong
  12345678  | tax_ident: must be 9 digits
 (5 rows)
 
@@ -43,25 +43,25 @@ SELECT sample, error FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', 'ta
 "460.3 Luhn: a valid number passes, a mistyped one fails"
 SELECT sample, error FROM public.ident_check_test('stat_ident', NULL, NULL, 'ident_check.luhn',
     ARRAY['79927398713', '79927398710', '4539578763621486', '4539578763621487']);
-      sample      |                                                                                                                                              error                                                                                                                                              
-------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      sample      |                            error                             
+------------------+--------------------------------------------------------------
  79927398713      | 
- 79927398710      | stat_ident: last digit is not a valid Luhn check digit (Luhn (mod 10): 2 to 19 digits, the last a check digit; from the right every second digit is doubled (digits of the product summed) and the total is a multiple of 10. Used by payment card numbers and some national identity numbers.)
+ 79927398710      | Not a valid Statistical Identifier: the check digit is wrong
  4539578763621486 | 
- 4539578763621487 | stat_ident: last digit is not a valid Luhn check digit (Luhn (mod 10): 2 to 19 digits, the last a check digit; from the right every second digit is doubled (digits of the product summed) and the total is a multiple of 10. Used by payment card numbers and some national identity numbers.)
+ 4539578763621487 | Not a valid Statistical Identifier: the check digit is wrong
 (4 rows)
 
 \echo "460.3b Moroccan ICE, ^[0-9]{15}$ with mod 97 divisible: published numbers pass, a mistyped one fails"
 "460.3b Moroccan ICE, ^[0-9]{15}$ with mod 97 divisible: published numbers pass, a mistyped one fails"
 SELECT sample, error FROM public.ident_check_test('stat_ident', '^[0-9]{15}$', NULL, 'ident_check.mod97_divisible',
     ARRAY['003976749000084', '001534931000016', '003976749000085', '00397674900008', '000000000000000']);
-     sample      |                                                                                                                                                               error                                                                                                                                                                
------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+     sample      |                             error                              
+-----------------+----------------------------------------------------------------
  003976749000084 | 
  001534931000016 | 
- 003976749000085 | stat_ident: the last two digits are not a valid mod 97 key (Mod 97, divisible: the whole number is a multiple of 97 and its last two digits (the key, 97 minus the remainder of the rest times 100) are not 00. Used by the Moroccan ICE (with ^[0-9]{15}$: 9 digits for the legal unit, 4 for the establishment, 2 for the key).)
- 00397674900008  | stat_ident: does not match ^[0-9]{15}$
- 000000000000000 | stat_ident: the last two digits are not a valid mod 97 key (Mod 97, divisible: the whole number is a multiple of 97 and its last two digits (the key, 97 minus the remainder of the rest times 100) are not 00. Used by the Moroccan ICE (with ^[0-9]{15}$: 9 digits for the legal unit, 4 for the establishment, 2 for the key).)
+ 003976749000085 | Not a valid Statistical Identifier: the check digits are wrong
+ 00397674900008  | Not a valid Statistical Identifier
+ 000000000000000 | Not a valid Statistical Identifier: the check digits are wrong
 (5 rows)
 
 \echo "460.4 Norway: every organisation number in samples/norway passes ^[0-9]{9}$ with mod 11"
@@ -145,9 +145,9 @@ SELECT slug, state, total_rows, imported_rows FROM public.import_job WHERE slug 
 \echo "460.7 choosing a check function previews the stored values it fails, then exempts them"
 "460.7 choosing a check function previews the stored values it fails, then exempts them"
 SELECT ident, unit_type, error FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7');
-   ident   | unit_type  |                                                                                                                                                                                 error                                                                                                                                                                                 
------------+------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- 460000001 | legal_unit | tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).)
+   ident   | unit_type  |                        error                         
+-----------+------------+------------------------------------------------------
+ 460000001 | legal_unit | Not a valid Tax Identifier: the check digit is wrong
 (1 row)
 
 SELECT public.external_ident_type_rule_apply('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7', 1) AS exempted;
@@ -224,13 +224,13 @@ SELECT dt.row_id, dt.name_raw, dt.state, dt.action, e.key, e.value
 FROM public.import_4h2hht_after_data AS dt
 LEFT JOIN LATERAL jsonb_each_text(dt.errors) AS e(key, value) ON TRUE
 ORDER BY dt.row_id, e.key;
- row_id |           name_raw           |   state   | action |      key       |                                                                                                                                                                                 value                                                                                                                                                                                 
---------+------------------------------+-----------+--------+----------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ row_id |           name_raw           |   state   | action |      key       |                          value                           
+--------+------------------------------+-----------+--------+----------------+----------------------------------------------------------
       1 | Old mistyped number, renamed | processed | use    |                | 
       2 | New and valid                | processed | use    |                | 
-      3 | New mistyped number          | error     | skip   | tax_ident_raw  | tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).)
-      4 | New odd stat_ident           | error     | skip   | stat_ident_raw | stat_ident: the digit sum is odd (Test 460 installation check: digits whose sum is even.)
-      5 | New with 8 digits            | error     | skip   | tax_ident_raw  | tax_ident: does not match ^[0-9]{9}$
+      3 | New mistyped number          | error     | skip   | tax_ident_raw  | Not a valid Tax Identifier: the check digit is wrong
+      4 | New odd stat_ident           | error     | skip   | stat_ident_raw | Not a valid Statistical Identifier: the digit sum is odd
+      5 | New with 8 digits            | error     | skip   | tax_ident_raw  | Not a valid Tax Identifier
 (5 rows)
 
 \echo "460.9 the computed field value_error and the tester give import analysis's message for the same value"
@@ -265,16 +265,16 @@ JOIN public.external_ident_type AS eit ON eit.id = ei.type_id AND eit.code IN ('
 CROSS JOIN LATERAL public.ident_check_test(eit.code, eit.value_expression, eit.rule_message, eit.check_function, ARRAY[ei.ident::text]) AS tester
 WHERE ei.ident LIKE '4600%' OR ei.ident ~ '^[0-9]{4}$'
 ORDER BY eit.code, ei.ident;
-   ident   |                                                                                                                                                                              value_error                                                                                                                                                                              | tester_agrees 
------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+---------------
- 2000      |                                                                                                                                                                                                                                                                                                                                                                       | t
- 2002      |                                                                                                                                                                                                                                                                                                                                                                       | t
- 2004      |                                                                                                                                                                                                                                                                                                                                                                       | t
- 3000      | stat_ident: the digit sum is odd (Test 460 installation check: digits whose sum is even.)                                                                                                                                                                                                                                                                             | t
- 460000001 | tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).) | t
- 460000009 |                                                                                                                                                                                                                                                                                                                                                                       | t
- 460000017 |                                                                                                                                                                                                                                                                                                                                                                       | t
- 460000025 |                                                                                                                                                                                                                                                                                                                                                                       | t
+   ident   |                       value_error                        | tester_agrees 
+-----------+----------------------------------------------------------+---------------
+ 2000      |                                                          | t
+ 2002      |                                                          | t
+ 2004      |                                                          | t
+ 3000      | Not a valid Statistical Identifier: the digit sum is odd | t
+ 460000001 | Not a valid Tax Identifier: the check digit is wrong     | t
+ 460000009 |                                                          | t
+ 460000017 |                                                          | t
+ 460000025 |                                                          | t
 (8 rows)
 
 \echo "460.10 a person's edit to a value failing the check function is refused"
@@ -282,8 +282,9 @@ ORDER BY eit.code, ei.ident;
 SAVEPOINT edit_refused;
 UPDATE public.external_ident SET ident = '460000003'
  WHERE ident = '460000009' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'tax_ident');
-ERROR:  tax_ident: last digit is not a valid check digit (Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).)
+ERROR:  Not a valid Tax Identifier: the check digit is wrong
 DETAIL:  Value: 460000003
+HINT:  A value must match the regular expression ^[0-9]{9}$. It is checked by ident_check.mod11_weights_2_7: Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).
 CONTEXT:  PL/pgSQL function admin.external_ident_value_guard() line 24 at RAISE
 ROLLBACK TO SAVEPOINT edit_refused;
 \echo "460.11 a chosen function that is dropped gives an error naming it"
@@ -296,7 +297,7 @@ SELECT public.value_error(ei) FROM public.external_ident AS ei
  WHERE ei.ident = '2000' AND ei.type_id = (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident');
 ERROR:  Check function ident_check.even_digit_sum does not exist: a check function is (value text) RETURNS public.ident_check_result
 CONTEXT:  PL/pgSQL function admin.ident_check_function_resolve(text) line 7 at RAISE
-PL/pgSQL function admin.external_ident_rule_sql(external_ident_type,text) line 17 at assignment
+PL/pgSQL function admin.external_ident_rule_sql(external_ident_type,text) line 16 at assignment
 PL/pgSQL function external_ident_value_error(external_ident_type,text) line 3 during statement block local variable initialization
 SQL function "value_error" statement 1
 ROLLBACK TO SAVEPOINT dropped;

@@ -9,6 +9,9 @@ import { useExternalIdentTypes } from "./use-external-idents";
 import { useBaseData } from "@/atoms/base-data";
 import AdminPageLayout from "../page-layout";
 import BooleanBadge from "../boolean-badge";
+import { useRef, useState } from "react";
+import { useGuardedEffect } from "@/hooks/use-guarded-effect";
+import { ruleFormFromExpression, ruleSummary } from "./value-rule";
 
 const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
   { key: "name", header: "Name" },
@@ -29,8 +32,14 @@ const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
   {
     key: "value_expression",
     header: "Value rule",
+    // The rule's one-line summary, as the editor shows a saved rule.
     render: (record) => (
-      <code className="font-mono text-xs">{record.value_expression ?? ""}</code>
+      <span className="text-xs" data-testid="value-rule-summary">
+        {ruleSummary(
+          ruleFormFromExpression(record.value_expression),
+          record.check_function ?? ""
+        )}
+      </span>
     ),
   },
   { key: "priority", header: "Priority" },
@@ -60,6 +69,32 @@ export default function ExternalIdentTypesPage() {
     },
   });
 
+  // ?exemptions=<code>, the link from a unit's exempt mark: opens that type's rule with its
+  // exemption list, once.
+  const [exemptionsCode, setExemptionsCode] = useState<string | null>(null);
+  useGuardedEffect(
+    () => {
+      setExemptionsCode(
+        new URLSearchParams(window.location.search).get("exemptions")
+      );
+    },
+    [],
+    "ExternalIdentTypesPage:readExemptionsParam"
+  );
+  const openedFor = useRef<string | null>(null);
+  const exemptionsType = externalIdentTypes.find(
+    (type) => type.code === exemptionsCode
+  );
+  useGuardedEffect(
+    () => {
+      if (!exemptionsType || openedFor.current === exemptionsType.code) return;
+      openedFor.current = exemptionsType.code;
+      handleEdit(exemptionsType);
+    },
+    [exemptionsType, handleEdit],
+    "ExternalIdentTypesPage:openExemptions"
+  );
+
   return (
     <AdminPageLayout
       title="External Identifier Types"
@@ -76,7 +111,9 @@ export default function ExternalIdentTypesPage() {
           onOpenChange={handleOpenChange}
           externalIdentType={selectedRecord}
           onSuccess={handleSuccess}
-          onRuleApplied={() => refreshExternalIdentTypes()}
+          showExemptions={
+            !!exemptionsCode && selectedRecord?.code === exemptionsCode
+          }
         />
       </div>
       <div className="rounded-md border overflow-hidden">

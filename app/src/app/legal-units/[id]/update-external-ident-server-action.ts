@@ -180,9 +180,12 @@ export async function updateExternalIdent(
     }
     if (response?.error) {
       logger.error(response.error, `failed to update ${identType.code}`);
+      // The database's message names the identifier (admin.external_ident_rule_sql); its hint
+      // is the rule's full explanation (admin.external_ident_rule_explanation).
       return {
         status: "error",
-        message: `failed to update ${identType.code}: ${response.error.message}`,
+        message: response.error.message,
+        details: response.error.hint || null,
       };
     }
 

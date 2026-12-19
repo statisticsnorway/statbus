@@ -88,6 +88,7 @@ import {
   isTableNotLoadedYet,
 } from "@/app/import/jobs/[jobSlug]/data/data-readiness";
 import { Spinner } from "@/components/ui/spinner";
+import { MessageWithDetails } from "@/components/message/message-with-details";
 
 const formatNumber = (num: number | null | undefined): string => {
   if (num === null || num === undefined) return "0";
@@ -290,6 +291,40 @@ export default function ImportJobDataPage() {
   const processingFailure = React.useMemo(
     () => parseProcessingFailure(job?.error),
     [job?.error]
+  );
+  // An identifier's error in its own column (import_analyse_external_idents) is a short message;
+  // the rule's full explanation (external_ident_type.rule_explanation) is behind an (i).
+  const [ruleExplanations, setRuleExplanations] = React.useState<
+    Record<string, string>
+  >({});
+  useGuardedEffect(
+    () => {
+      let cancelled = false;
+      (async () => {
+        const client = await getBrowserRestClient();
+        // rule_explanation is a computed field (public.rule_explanation), not in the row type.
+        const columns: string = "code, rule_explanation";
+        const { data } = await client
+          .from("external_ident_type")
+          .select(columns)
+          .not("rule_explanation", "is", null);
+        if (cancelled || !data) return;
+        const types = data as unknown as {
+          code: string;
+          rule_explanation: string;
+        }[];
+        setRuleExplanations(
+          Object.fromEntries(
+            types.map((type) => [type.code, type.rule_explanation])
+          )
+        );
+      })();
+      return () => {
+        cancelled = true;
+      };
+    },
+    [],
+    "ImportJobDataPage:loadRuleExplanations"
   );
   const jobColumnWarnings = React.useMemo<Record<string, string>>(
     () => (job?.warning as Record<string, string> | null) ?? {},
@@ -799,7 +834,12 @@ export default function ImportJobDataPage() {
                 </PopoverTrigger>
                 <PopoverContent className="w-80 border-red-300 bg-red-50 text-sm text-red-800">
                   {errored.map((k) => (
-                    <p key={k}>{issueValueText(rowErrors![k])}</p>
+                    <p key={k}>
+                      <MessageWithDetails
+                        message={issueValueText(rowErrors![k])}
+                        details={ruleExplanations[k.replace(/_raw$/, "")]}
+                      />
+                    </p>
                   ))}
                 </PopoverContent>
               </Popover>
@@ -926,6 +966,7 @@ export default function ImportJobDataPage() {
     hiddenColumns,
     processingFailure,
     job?.total_rows,
+    ruleExplanations,
   ]);
 
   const table = useReactTable({
