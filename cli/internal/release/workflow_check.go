@@ -22,6 +22,9 @@ const (
 	// WorkflowRCSpeedTests (10wcf9): import speed tests 400 and 401, fired by the
 	// RC tag on one fixed runner type; required green at the RC commit by stable.
 	WorkflowRCSpeedTests = "rc-speed-tests.yaml"
+	// WorkflowBrowserSpecs (w3ypj2): the Playwright specs on an LXD guest installed
+	// from the commit; per master push after Images, required green at the RC commit.
+	WorkflowBrowserSpecs = "browser-specs.yaml"
 	// Archived VM workflow identities remain queryable in GitHub Actions and
 	// hold historical happy-path scenario evidence. None satisfies the LXD gate.
 	WorkflowTestInstallLegacy      = "test-install.yaml"
@@ -165,7 +168,7 @@ const exercisedSHAMarker = "exercised-sha="
 
 func workflowCarriesExercisedMarker(workflow string) bool {
 	switch workflow {
-	case WorkflowFastTests:
+	case WorkflowFastTests, WorkflowBrowserSpecs:
 		return true
 	}
 	return false

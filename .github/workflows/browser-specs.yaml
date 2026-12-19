@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: Browser Specs
+
+# w3ypj2: the Playwright specs (app/tests/e2e) against a StatBus installed from
+# the commit's own per-commit images, on its own guest on the shared LXD fleet
+# host (test/install-recovery/lxd/run-e2e.sh), with the demo dataset loaded and an
+# e2e admin whose password this job generates. It runs beside Fast Tests and the
+# LXD fleet jobs: Fast Tests does not wait for it, and its guest holds one host
+# admission slot that fault and smoke runs do not wait behind.
+#
+# Every master push, once Images has published that commit's images
+# (workflow_run, like Fast Tests); any branch by workflow_dispatch (its images
+# must exist: dispatch images.yaml on the branch first). `./sb release stable`
+# requires this workflow green at the RC commit (release.WorkflowBrowserSpecs).
+#
+# run-name carries the exercised commit: a workflow_run run is filed under the
+# default branch's tip, not the commit it tested (see fast-tests.yaml,
+# STATBUS-285), so the release gate reads this marker.
+run-name: >-
+  Browser Specs @ exercised-sha=${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+on:
+  workflow_run:
+    workflows: ["Images"]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: browser-specs-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  specs:
+    name: browser specs on an LXD guest
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      JCODE_SCRATCH_DIR: /home/runner/work/_temp/e2e
+      E2E_ENV: /home/runner/work/_temp/e2e/guest.env
+      E2E_PASSWORD_FILE: /home/runner/work/_temp/e2e/e2e-admin.pw
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Box key and Hetzner CLI
+        env:
+          BOX_KEY: ${{ secrets.LXD_FLEET_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$JCODE_SCRATCH_DIR"
+          bash .github/scripts/install-hcloud.sh
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$BOX_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+      - name: Fleet host
+        env:
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+          STATBUS_CREDENTIALS_FILE: ${{ runner.temp }}/lxd-credentials
+        run: |
+          set -euo pipefail
+          printf 'HCLOUD_TOKEN=%q\n' "$HCLOUD_TOKEN" > "$STATBUS_CREDENTIALS_FILE"
+          chmod 600 "$STATBUS_CREDENTIALS_FILE"
+          # up.sh refuses while another job ramps or hardens the same host; that job
+          # finishes in minutes, so retry rather than fail.
+          for attempt in $(seq 1 20); do
+            if ops/lxd-fleet/up.sh > "$RUNNER_TEMP/lxd-up.log" 2>&1; then break; fi
+            tail -5 "$RUNNER_TEMP/lxd-up.log"
+            [ "$attempt" -lt 20 ] || exit 1
+            sleep 30
+          done
+          ip=$(tail -n 1 "$RUNNER_TEMP/lxd-up.log")
+          [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "LXD_HOST=root@$ip" >> "$GITHUB_ENV"
+
+      - name: Guest installed from the commit, demo data, e2e admin
+        id: guest
+        run: |
+          set -euo pipefail
+          ( umask 077; printf '%s#A1' "$(openssl rand -hex 12)" > "$E2E_PASSWORD_FILE" )
+          bash test/install-recovery/lxd/run-e2e.sh up "$SHA" "$E2E_PASSWORD_FILE" "$E2E_ENV" 2>&1 | tee "$JCODE_SCRATCH_DIR/guest.log"
+
+      - name: Tunnel https://statbus-test.local to the guest
+        run: |
+          set -euo pipefail
+          source "$E2E_ENV"
+          echo '127.0.0.1 statbus-test.local' | sudo tee -a /etc/hosts
+          # Port 443 itself: the app builds absolute URLs from STATBUS_URL=https://statbus-test.local.
+          sudo ssh -i "$HOME/.ssh/id_ed25519" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+            -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -f -N -L "127.0.0.1:443:$E2E_GUEST_IP:443" "$LXD_HOST"
+          for i in $(seq 1 30); do
+            code=$(curl -ksS -o /dev/null -w '%{http_code}' https://statbus-test.local/rest/ || true)
+            [ "$code" = 200 ] && { echo "guest /rest/ 200 through the tunnel"; exit 0; }
+            sleep 2
+          done
+          echo "::error::guest not reachable through the tunnel (last code $code)"; exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/.nvmrc
+
+      - name: Playwright
+        working-directory: app
+        run: |
+          set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Run the browser specs
+        id: specs
+        working-directory: app
+        env:
+          E2E_BASE_URL: https://statbus-test.local
+        run: pnpm run test:e2e
+
+      - name: Upload Playwright traces and screenshots
+        if: always() && (steps.specs.outcome == 'failure' || steps.guest.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-specs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            app/test-results/
+            /home/runner/work/_temp/e2e/guest.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Remove the guest
+        if: always()
+        run: |
+          [ -f "$E2E_ENV" ] || exit 0
+          bash test/install-recovery/lxd/run-e2e.sh down "$E2E_ENV"

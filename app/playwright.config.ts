@@ -17,6 +17,7 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "https://local.statbus.org:3011",
     ignoreHTTPSErrors: true,
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   // E2E_FIREFOX=1 adds Firefox beside Chromium.
   projects: [

@@ -45,6 +45,7 @@ Every gate uses the same chain of names — workflow filename, Go constant, env-
 | `app_build_and_lint-workflow.yaml` | `WorkflowAppBuildLint` | `SKIP_APP_BUILD_LINT=1` | `release prerelease` pre-flight |
 | `test-hardening.yaml`    | `WorkflowTestHardening`    | `SKIP_TEST_HARDENING=1` | `release stable` pre-flight (tag-fired, STATBUS-205) |
 | `rc-speed-tests.yaml`    | `WorkflowRCSpeedTests`     | `SKIP_RC_SPEED_TESTS=1` | `release stable` pre-flight (tag-fired; import speed tests 400/401, 10wcf9) |
+| `browser-specs.yaml`     | `WorkflowBrowserSpecs`     | `SKIP_BROWSER_SPECS=1`  | `release stable` pre-flight (per master push after Images on an LXD guest; read at the RC commit, w3ypj2) |
 | `test-smoke.yaml`        | `WorkflowTestSmoke`        | `SKIP_TEST_INSTALL=1` (compatibility name) | `release stable` pre-flight, fixed two-scenario coverage domain |
 | `lxd-fleet.yaml` | `WorkflowLXDFleet` | `SKIP_INSTALL_RECOVERY=1` (compatibility name) | `release stable` pre-flight (full RC suite) |
 | `upgrade-arc-harness.yaml` | `WorkflowUpgradeArcHarness` | `SKIP_UPGRADE_ARCS=1` | `release stable` pre-flight (tag-fired; path-sensitive ride, STATBUS-199 D2) |

@@ -20,6 +20,7 @@ on:
       - "Test Hardening"
       - "Test Smoke"
       - "RC Speed Tests"
+      - "Browser Specs"
       - "LXD Fork Fleet"
       - "Upgrade Arc Harness"
       - "Release Fleet Orchestrator"
