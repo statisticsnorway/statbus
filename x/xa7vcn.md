@@ -106,6 +106,7 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 check 5: jhf approved 2026-12-19 (answer to hibiscus's question): dev rc.05 job 29 from dev-missing-region-check.csv, shots/01-03; Warnings 'missing', Physical Region cell marked, other row unmarked, Excel download agrees
 check 6: jhf approved 2026-12-19 from shots-2 on master (slot a, afd2491e6): the amber icon on the missing-region cell opens 'missing'; the other row has none. Live on dev follows the next deploy
 check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'physical_region_code' over 'missing'; shots-2/02 shows the cell icon's 'missing' alone
+Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release candidates only. The icon reaches dev with that RC.
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
@@ -152,3 +153,5 @@ check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'phy
   Wait for the next RC
 - 2026-12-19T14:21 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T14:21 answer 3 acknowledged by hibiscus
+- 2026-12-19T14:21 hibiscus read the answer: hug task note xa7vcn "Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release candidates only. The icon reaches dev with …"
+- 2026-12-19T14:21 answer 2 in progress by hibiscus: hug task note xa7vcn "Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release candidates only. The icon reaches dev with …"
