@@ -45,6 +45,8 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
   So is this deployed to dev and can be checked?
   resolved 2026-12-18T19:00 by hibiscus:
     Yes, it can be checked: dev runs v2026.12.2-rc.05, which contains the fix (b17a010da, in every RC since rc.02). Job 16 no longer exists on dev (dev was reset on 2026-12-08), and none of today's dev jobs has a row warned for a missing region, so check 5 now uses a 2-row file attached here, dev-missing-region-check.csv: two establishments under dev's legal unit 2200019, one with no region. Import it as Establishments on dev; the 'Without Region check' row should show physical region 'missing' with its Physical Region cell marked.
+- 2026-12-18T19:08 request 2 by jhf:
+  Can you do this in dev and add screenshots here? Or a live link I can check.
 
 ## Notes
 
@@ -69,3 +71,4 @@ file:dev-missing-region-check.csv (241 bytes, sha256:aa44f3fe) Check file for de
 - 2026-12-18T18:58 request 1 acknowledged by hibiscus
 - 2026-12-18T18:59 request 1 in progress by hibiscus: hug task attach xa7vcn /Users/jhf/ssb/statbus_b/tmp/xa7vcn/dev-missing-region-check.csv
 - 2026-12-18T19:00 resolved request 1 by hibiscus
+- 2026-12-18T19:08 request 2 by jhf
