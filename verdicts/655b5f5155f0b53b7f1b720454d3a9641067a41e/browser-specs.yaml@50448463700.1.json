@@ -1,0 +1,10 @@
+{
+  "sha": "655b5f5155f0b53b7f1b720454d3a9641067a41e",
+  "workflow": "browser-specs.yaml",
+  "name": "Browser Specs @ exercised-sha=655b5f5155f0b53b7f1b720454d3a9641067a41e",
+  "run_id": 50448463700,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50448463700",
+  "finished_at": "2026-12-19T05:46:16Z"
+}
