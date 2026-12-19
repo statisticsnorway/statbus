@@ -10,13 +10,14 @@ rank: "zzzzzzzzzzvl"
 created: 2026-12-02
 updated: 2026-12-02
 doing_since: "2026-12-02T14:16"
-stage: "waiting"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_since: "2026-12-17T16:36"
-waiting_asked_by: "hibiscus"
-waiting_on: "observing on dev after the next RC (queue item 10)"
+asked_what: "Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?"
+asked_for: "jhf"
+asked_since: "2026-12-19T08:46"
+asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -58,6 +59,10 @@ Cause: app/src/components/import/ErrorDisplay.tsx filters out entries whose valu
   dev takes master, we don't need another RC for that - surely.
   resolved 2026-12-19T08:46 by hibiscus:
     Checked: dev takes release candidates, not master. Rung 6 of doc/release-ladder.md: the release orchestrator dispatches deploy-to-dev for an rc tag; dev runs v2026.12.2-rc.05 (f09c1d9e, 2026-12-03) and its last deploy was that day. AGENTS.md also says to deploy named release candidates, never master's untagged tip. deploy-to-dev can take any commit by dispatch (input sha), so it is possible; asked you whether to do it. Meanwhile the slot-a shots (check 6) show master's icon.
+
+## Questions
+- 2026-12-19T08:46 question 1 by hibiscus to jhf:
+  Dev takes release candidates, not master: the orchestrator deploys an rc tag there (rung 6), dev runs rc.05 from 2026-12-03, and AGENTS.md says never to deploy master's untagged tip. deploy-to-dev can take a named commit by dispatch, so I can put master (with gwn5mm, the icon) on dev now. Do it, making dev a master canary from now on, or wait for the next RC?
 
 ## Notes
 
@@ -109,3 +114,4 @@ file:shots-2/a-missing-region-check.csv (248 bytes, sha256:161184e8) Clickable w
 - 2026-12-19T08:46 request 4 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-19T08:46 request 4 acknowledged by hibiscus
 - 2026-12-19T08:46 resolved request 4 by hibiscus
+- 2026-12-19T08:46 doing/waiting -> doing/asked (ask); was waiting_asked_by: hibiscus; waiting_on: observing on dev after the next RC (queue item 10); waiting_since: 2026-12-17T16:36
