@@ -1,7 +1,7 @@
 ---
 id: nzp2qd
 title: "Cancel import only while a job runs; Reject records who"
-state: "done"
+state: "todo"
 type: feature
 priority: ""
 assignee: ["bonehound"]
@@ -12,7 +12,7 @@ updated: 2026-12-17
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-done_at: "2026-12-17T18:15"
+stage: "ready"
 ---
 
 ## Goal
@@ -55,3 +55,4 @@ landed e98ac75 on master 2026-12-17: e2e: approve OK rows holds back the warning
 - 2026-12-17T18:09 doing/active -> doing/review (review: bonehound ticked the last own check)
 - 2026-12-17T18:09 review 1 not delivered to rabbit: no jcode session named rabbit works in /Users/jhf/ssb/statbus_test
 - 2026-12-17T18:15 doing/review -> done (done); was doing_since: 2026-12-17T17:48; review_by: rabbit; review_since: 2026-12-17T18:09
+- 2026-12-18T19:56 done -> todo/ready (reopen); was done_at: 2026-12-17T18:15
