@@ -4,7 +4,7 @@ title: "Migrations and the worker take turns, so a migration triggers one recalc
 state: "doing"
 type: feature
 priority: ""
-assignee: ["worker-skvfnn"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzt7"
 created: 2026-11-28
