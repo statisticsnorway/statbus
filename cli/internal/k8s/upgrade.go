@@ -32,7 +32,11 @@ type Upgrade struct {
 	ProjDir   string                        // the checkout ~/statbus: tmp/ (the marker), migrations
 	DataDir   string                        // the data volume: pgdata/
 	Home      string                        // $HOME: snapshots at upgrade.SnapshotRoot(Home)
-	Maint     Maintenance
+	// The site as visitors reach it (https://<SITE_DOMAIN>) and the proxy
+	// Service the upgrader asks it through: SetMaintenance waits until the
+	// site answers as the marker says.
+	SiteURL   string
+	ProxyAddr string // proxy:443
 	Timeout   time.Duration
 	Log       io.Writer
 	// Registry is where the site's nodes pull the StatBus images from (the

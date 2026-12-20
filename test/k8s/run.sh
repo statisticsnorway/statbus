@@ -125,9 +125,10 @@ sealed_has() { sealed_project_file "$1" > "$log.sealed" 2>&1; grep -qxF -- "$2" 
 # env_secret SVC KEY: KEY in Secret statbus-env-SVC, which a pod of SVC
 # takes when it starts.
 env_secret() { kubectl -n "$ns" get secret "statbus-env-$1" -o go-template="{{index .data \"$2\"}}" 2>/dev/null | base64 -d 2>/dev/null || true; }
-# The proxy shows maintenance while the key "active" exists, whatever its
-# value (an empty value still serves 503): print "active" when it does.
-maintenance_key() { kubectl -n "$ns" get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}active{{end}}{{end}}' 2>/dev/null || true; }
+# The proxy shows maintenance while the marker maintenance/active exists in
+# the maintenance volume the upgrader writes (cli/internal/maintenance):
+# print "active" when it does.
+maintenance_key() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'test -e ~/statbus/maintenance/active && echo active' 2>/dev/null || true; }
 
 # The upgrader runs in the upgrader pod (helm/statbus upgrader.yaml), as sb
 # runs on a server's host: the statbus-upgrader supervisor runs the

@@ -41,7 +41,8 @@ spec:
       # The upgrader unit's TimeoutStopSec (15 min): the supervisor stops it
       # as systemd does, so a step in progress ends before the pod does.
       terminationGracePeriodSeconds: 960
-      # Volume db-backups is mounted at the checkout's dbdumps/, as a server
+      # Volumes db-backups and maintenance are mounted at the checkout's
+      # dbdumps/ and maintenance/, as a server
       # keeps its dumps: the checkout ~/statbus is made first, as the image's
       # user statbus, so the container runtime does not make the mount
       # point's parent root's.
@@ -52,6 +53,19 @@ spec:
           command: [mkdir, -p, /home/statbus/statbus]
           volumeMounts:
             - {name: home, mountPath: /home/statbus}
+        # A volume mounted inside the checkout hides the checkout's tracked
+        # files there (dbdumps/.gitkeep, maintenance/.gitignore) when it is
+        # first mounted on a site that has a checkout: put them back on the
+        # volume, so the checkout stays clean. Nothing to do before the first
+        # start has made the checkout.
+        - name: checkout-files
+          image: {{ include "statbus.upgraderImage" $ }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" $ }}
+          command: [sh, -c, 'test -d /home/statbus/statbus/.git || exit 0; cd /home/statbus/statbus && git ls-files -z -- dbdumps maintenance | xargs -0 -r git checkout --']
+          volumeMounts:
+            - {name: home, mountPath: /home/statbus}
+            - {name: backups, mountPath: /home/statbus/statbus/dbdumps}
+            - {name: maintenance, mountPath: /home/statbus/statbus/maintenance}
       containers:
         - name: statbus-upgrader
           image: {{ include "statbus.upgraderImage" $ }}
@@ -96,6 +110,8 @@ spec:
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: snapshots, mountPath: /home/statbus/statbus-upgrade-snapshots}
             - {name: backups, mountPath: /home/statbus/statbus/dbdumps}
+            # The maintenance folder (volumes.yaml), as a server keeps it.
+            - {name: maintenance, mountPath: /home/statbus/statbus/maintenance}
             - {name: git, mountPath: /git, readOnly: true}
             - {name: project-files, mountPath: /project-files, readOnly: true}
             - {name: custom-certs, mountPath: /custom-certs, readOnly: true}
@@ -117,6 +133,8 @@ spec:
           persistentVolumeClaim: {claimName: db-snapshots}
         - name: backups
           persistentVolumeClaim: {claimName: db-backups}
+        - name: maintenance
+          persistentVolumeClaim: {claimName: maintenance}
         - name: git
           secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
         - name: project-files

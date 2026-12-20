@@ -45,7 +45,7 @@ endstate() {
   [ -n "$q" ] && why="$why row scheduled: $q;"
   [ -n "$(psqlc "select 1 from public.upgrade where state = 'in_progress'")" ] && why="$why row in_progress: $(psqlc "select id||' '||left(commit_sha,8) from public.upgrade where state = 'in_progress'");"
   [ -n "$(psqlc "select 1 from pg_db_role_setting s join pg_database d on d.oid=s.setdatabase where d.datname=current_database() and s.setrole=0 and 'default_transaction_read_only=on'=any(s.setconfig)")" ] && why="$why database read-only;"
-  kubectl -n statbus get cm statbus-maintenance -o go-template='{{range $k, $v := .data}}{{if eq $k "active"}}x{{end}}{{end}}' 2>/dev/null | grep -q x && why="$why maintenance on;"
+  kubectl -n statbus exec deploy/statbus-upgrader -- sh -c 'test -e ~/statbus/maintenance/active' 2>/dev/null && why="$why maintenance on;"
   for s in app worker rest; do [ "$(kubectl -n statbus get deploy $s -o jsonpath='{.status.readyReplicas}')" = 1 ] || why="$why $s not serving;"; done
   [ -n "${K8S_GATE_AIRGAP:-}" ] && why="$why$(airgap)"
   echo "$why"

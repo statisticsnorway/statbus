@@ -63,6 +63,7 @@ running: {db: true, rest: true, app: true, worker: true, proxy: true}
 # statbus-site-deploy-key (identity, known_hosts).
 upgrader:
   homeStorage: 5Gi              # the upgrader's home: the checkout and its sb
+  maintenanceStorage: 1Gi       # maintenance: the marker, live upgrade log, logs and health reading Caddy serves
   statbusRepository: https://github.com/statisticsnorway/statbus.git
   repo: ""                      # site repository URL the upgrader pushes to (ssh://...)
   gitops: argocd                # argocd or flux: which tool applies the site repository

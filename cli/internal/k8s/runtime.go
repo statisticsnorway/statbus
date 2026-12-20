@@ -3,6 +3,7 @@ package k8s
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"github.com/statisticsnorway/statbus/cli/internal/monitor"
 	"github.com/statisticsnorway/statbus/cli/internal/registry"
@@ -385,24 +387,61 @@ func (g *GitRuntime) ensureClone() error {
 	return g.clone()
 }
 
-// SetMaintenance switches the maintenance page through its ConfigMap and
-// waits until the site answers accordingly. The note stays on the page the
-// chart renders; the ConfigMap only switches it.
-func (g *GitRuntime) SetMaintenance(on bool, _ string) error {
+// SetMaintenance writes or removes the maintenance marker in the
+// maintenance folder (maintenance.MarkerPath, the maintenance volume the
+// proxy mounts read-only at /statbus-maintenance), as a server's upgrader
+// does, and waits until the site answers accordingly (5amxt1).
+func (g *GitRuntime) SetMaintenance(on bool, note string) error {
 	state := map[bool]string{true: "on", false: "off"}[on]
-	// The kubelet applies a changed ConfigMap to the proxy within about a
-	// minute; this line says what the wait is for.
-	g.logf("Waiting: maintenance %s: the site answers accordingly once the kubelet applies the ConfigMap (up to about a minute)", state)
 	start := time.Now()
-	set := g.Maint.Off
+	marker := maintenance.MarkerPath(g.ProjDir)
 	if on {
-		set = g.Maint.On
+		if note == "" {
+			note = "upgrade in progress\n"
+		}
+		if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(marker, []byte(note), 0o644); err != nil {
+			return fmt.Errorf("write the maintenance marker: %w", err)
+		}
+	} else if err := os.Remove(marker); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("remove the maintenance marker: %w", err)
 	}
-	if err := set(); err != nil {
+	if err := g.waitSite(on); err != nil {
 		return err
 	}
 	g.logf("Applied: maintenance %s (%s)", state, time.Since(start).Round(time.Second))
 	return nil
+}
+
+// waitSite waits until the site, asked through the proxy Service, answers
+// 503 (the maintenance page) when want503, and otherwise anything else.
+func (g *GitRuntime) waitSite(want503 bool) error {
+	if g.SiteURL == "" || g.ProxyAddr == "" {
+		return nil
+	}
+	host := strings.TrimPrefix(strings.TrimPrefix(g.SiteURL, "https://"), "http://")
+	client := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{ServerName: host, InsecureSkipVerify: true},
+		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, g.ProxyAddr)
+		},
+	}}
+	deadline := time.Now().Add(3 * time.Minute)
+	for {
+		resp, err := client.Get("https://" + host + "/")
+		if err == nil {
+			_ = resp.Body.Close()
+			if (resp.StatusCode == http.StatusServiceUnavailable) == want503 {
+				return nil
+			}
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("site did not switch maintenance=%v within 3m (last: %v %v)", want503, resp, err)
+		}
+		time.Sleep(3 * time.Second)
+	}
 }
 
 // StorageRoot is the db's data volume as mounted in this pod; images live
@@ -1004,5 +1043,6 @@ func (g *GitRuntime) Volumes() []monitor.Volume {
 		{Name: "db-data", Path: g.DataDir},
 		{Name: "db-snapshots", Path: g.snapshotRoot()},
 		{Name: "db-backups", Path: g.DumpsDir()},
+		{Name: "maintenance", Path: maintenance.Dir(g.ProjDir)},
 	}
 }

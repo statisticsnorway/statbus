@@ -49,6 +49,14 @@ spec:
       {{- include "statbus.settingsAnnotation" (dict "root" . "name" "proxy") | nindent 6 }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "proxy") | nindent 6 }}
+      # On the upgrader's node, as the db: the ReadWriteOnce maintenance
+      # volume the upgrader writes is mounted there.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 18 }}
+              topologyKey: kubernetes.io/hostname
       containers:
         - name: proxy
           image: {{ include "statbus.image" (dict "root" . "name" "proxy") }}
@@ -71,9 +79,10 @@ spec:
             # Let's Encrypt.
             - {name: custom-certs, mountPath: /data/custom-certs, readOnly: true}
             - {name: logs, mountPath: /var/log/caddy}
-            - {name: maintenance-flag, mountPath: /statbus-maintenance, readOnly: true}
+            # The maintenance folder the upgrader writes (volumes.yaml), read
+            # by the Caddyfile at /statbus-maintenance as on a server.
+            - {name: maintenance, mountPath: /statbus-maintenance, readOnly: true}
             - {name: maintenance-page, mountPath: /maintenance-page, readOnly: true}
-            - {name: statbus-tmp, mountPath: /statbus-tmp, readOnly: true}
       volumes:
         - name: caddy-config
           configMap: {name: statbus-caddy-config}
@@ -83,12 +92,7 @@ spec:
           secret: {secretName: statbus-custom-certs, optional: true}
         - name: logs
           emptyDir: {}
-        # The upgrader sets key "active" here to turn the maintenance page
-        # on (Caddyfile @maintenance matcher, /statbus-maintenance/active),
-        # the same marker the standalone upgrader writes as a file.
-        - name: maintenance-flag
-          configMap: {name: statbus-maintenance, optional: true}
-        - name: statbus-tmp
-          emptyDir: {}
+        - name: maintenance
+          persistentVolumeClaim: {claimName: maintenance}
         - name: maintenance-page
           configMap: {name: statbus-maintenance-page}

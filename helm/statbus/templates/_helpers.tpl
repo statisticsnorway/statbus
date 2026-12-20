@@ -91,6 +91,7 @@ in place (doc/design/k8s-host-pod.md, Names). */ -}}
 {{- define "statbus.upgrader" -}}
 {{- $u := default dict .Values.upgrader -}}
 homeStorage: {{ default "5Gi" $u.homeStorage }}
+maintenanceStorage: {{ default "1Gi" $u.maintenanceStorage }}
 statbusRepository: {{ default "https://github.com/statisticsnorway/statbus.git" $u.statbusRepository | quote }}
 repo: {{ required "upgrader.repo is required" $u.repo | quote }}
 gitops: {{ default "argocd" $u.gitops | quote }}

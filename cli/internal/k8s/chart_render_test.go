@@ -255,8 +255,10 @@ upgrader:
 	// the container runtime does not make it root's (gate site-up 2026-12-20:
 	// the first start could not write ~/statbus).
 	inits, _ := pod["initContainers"].([]any)
-	if len(inits) != 1 {
-		t.Fatalf("upgrader init containers %v, want the one that makes the checkout", inits)
+	// The first makes the checkout; the next (5amxt1) puts the checkout's
+	// tracked files back onto the volumes mounted inside it.
+	if len(inits) < 1 {
+		t.Fatalf("upgrader init containers %v, want the one that makes the checkout first", inits)
 	}
 	init := inits[0].(map[string]any)
 	if cmd := strings.Join(toStrings(init["command"]), " "); cmd != "mkdir -p /home/statbus/statbus" {

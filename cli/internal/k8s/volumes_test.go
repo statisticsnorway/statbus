@@ -16,7 +16,7 @@ func TestHealthReadingMeasuresEachMountedVolume(t *testing.T) {
 	for _, v := range g.Volumes() {
 		vols = append(vols, v.Name+"="+v.Path)
 	}
-	want := "upgrader-home=/home/statbus db-data=/var/lib/postgresql/data db-snapshots=/home/statbus/statbus-upgrade-snapshots db-backups=" + dbdump.DumpsDir("/home/statbus/statbus")
+	want := "upgrader-home=/home/statbus db-data=/var/lib/postgresql/data db-snapshots=/home/statbus/statbus-upgrade-snapshots db-backups=" + dbdump.DumpsDir("/home/statbus/statbus") + " maintenance=/home/statbus/statbus/maintenance"
 	if got := strings.Join(vols, " "); got != want {
 		t.Fatalf("Volumes = %s\nwant      %s", got, want)
 	}

@@ -226,7 +226,7 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 			return append(images, k8s.UpgraderImage(k8sUpgradeRegistry, version))
 		},
 		ProjDir: projDir, DataDir: k8sUpgradeDataDir, Home: os.Getenv("HOME"),
-		Maint:   k8s.Maintenance{Kube: kube, Namespace: k8sNamespace, SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443"},
+		SiteURL: k8sUpgradeSiteURL, ProxyAddr: "proxy:443",
 		Timeout: k8sUpgradeTimeout, Log: os.Stdout,
 		Registry: k8sUpgradeRegistry,
 		// The server's step 11: the same migrate.Up, whose psql sessions

@@ -204,7 +204,7 @@ case "$a" in
 # The app pod's environment is its Secret's.
 "exec deploy/app -- printenv "*) sed -n "s/^app ${!#}=//p" "$S/settings" | grep . ;;
 # A get that finds nothing prints nothing and exits 0, as kubectl's does.
-"get cm statbus-maintenance "*) [ ! -e "$S/maint" ] || echo active ;;
+*"test -e ~/statbus/maintenance/active && echo active"*) [ ! -e "$S/maint" ] || echo active ;;
 "get deploy "*readyReplicas*) [ ! -e "$S/serving" ] || echo 1 ;;
 "get pods -l app.kubernetes.io/component=upgrader -o jsonpath="*) [ -e "$S/pods/$(pod).deleted" ] || echo "$(pod)-uid ghcr.io/statisticsnorway/statbus-upgrader@$(cat "$S/frame") true" ;;
 "get pods -l app.kubernetes.io/component=upgrader "*) [ -e "$S/pods/$(pod).deleted" ] || echo "pod/$(pod)" ;;

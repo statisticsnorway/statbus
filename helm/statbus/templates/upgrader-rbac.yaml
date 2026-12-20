@@ -1,7 +1,7 @@
 # The in-cluster upgrader's permissions (design D5). It runs `sb k8s
 # upgrade` in the upgrader pod (see doc/kubernetes-install.md, "Upgrade").
 # Inside the site namespace it may read the pods and workloads it waits on
-# and set the maintenance marker. Patching the GitOps object lives
+# (the maintenance marker is a file in its maintenance volume). Patching the GitOps object lives
 # in that tool's namespace and is granted there by the cluster administrator
 # (sb k8s cluster-setup; cli/internal/k8s/grants/).
 apiVersion: v1
@@ -51,10 +51,6 @@ rules:
     resources: [statefulsets]
     resourceNames: [db]
     verbs: [watch]
-  - apiGroups: [""]
-    resources: [configmaps]
-    resourceNames: [statbus-maintenance]
-    verbs: [get, patch]
   # A recreating start writes each started service's settings from the
   # checkout's .env, as Compose recreates a container from .env, and the
   # site's own files from the checkout, the site's one home of its settings

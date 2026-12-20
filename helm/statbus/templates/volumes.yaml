@@ -13,6 +13,11 @@
 # db-backups: scheduled pg_dump backups, mounted by the upgrader where a
 #   server keeps them (the checkout's dbdumps/); its own size, so a full
 #   backup disk never stops an upgrade's snapshot.
+# maintenance: the server's maintenance folder, the checkout's maintenance/
+#   (cli/internal/maintenance): the marker, the live upgrade log, the
+#   upgrade logs and the health reading, written by the upgrader and read
+#   by Caddy (proxy.yaml, read-only at /statbus-maintenance); its own
+#   volume, so the logs never fill the upgrader's home (5amxt1).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -72,3 +77,18 @@ spec:
   storageClassName: {{ . }}
   {{- end }}
   resources: {requests: {storage: {{ (include "statbus.upgrader" . | fromYaml).homeStorage }}}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: maintenance
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with (include "statbus.db" . | fromYaml).storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: {requests: {storage: {{ (include "statbus.upgrader" . | fromYaml).maintenanceStorage }}}}
