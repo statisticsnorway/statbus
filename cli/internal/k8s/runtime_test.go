@@ -229,6 +229,9 @@ func (f *fakeCluster) server(t *testing.T) *httptest.Server {
 
 func newGitRuntime(t *testing.T) (*GitRuntime, *fakeCluster, string) {
 	t.Helper()
+	// The runtime's own git (clone, commit, push into site.git) runs with
+	// the test's isolation too, so nothing it starts outlives the test.
+	testgit.Isolate(t)
 	dir := t.TempDir()
 	bare := filepath.Join(dir, "site.git")
 	gitIn(t, dir, "init", "-q", "--bare", "-b", "master", bare)
@@ -611,7 +614,10 @@ func TestGitRuntimeStartWaitsHealthyWithinForASlowBoot(t *testing.T) {
 		f.readyAt = map[string]time.Time{"db": time.Now().Add(d)}
 	}
 
-	holdNotReady(time.Second)
+	// Not ready for far longer than the Timeout, however long the push and
+	// sync take on a loaded machine (a 1 s hold became ready before the
+	// wait began under 6 parallel runs, 2026-12-20).
+	holdNotReady(time.Hour)
 	err := g.Apply(ctx, upgrade.Desired{Start: []string{"db"}, Recreate: true, Timeout: 300 * time.Millisecond})
 	if err == nil || !strings.Contains(err.Error(), "not applied within 300ms") {
 		t.Fatalf("start without HealthyWithin = %v, want not applied within the Timeout", err)

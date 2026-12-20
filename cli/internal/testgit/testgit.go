@@ -34,7 +34,13 @@
 // before anyone has to debug an instance of it.
 package testgit
 
-import "os"
+import (
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+)
 
 // isolation is applied to EVERY git invocation as command-line -c flags rather
 // than repo config, because it must also cover `git init` — which runs before
@@ -47,6 +53,15 @@ var isolation = []string{
 	"-c", "gc.autoDetach=false",
 	// No scheduled background maintenance.
 	"-c", "maintenance.auto=false",
+	// No maintenance in a repository a push lands in: receive-pack otherwise
+	// spawns `git maintenance run --auto --detach` in the receiving (bare)
+	// repository, which outlives the push (git 2.54 trace of a local push,
+	// 2026-12-20: the TempDir "site.git: directory not empty" red of
+	// TestGitRuntimeRecreateAtTheSameVersionWaitsForTheSettings). receive-pack
+	// reads it only from a config file: git clears command-line and
+	// GIT_CONFIG_COUNT config for the receiving side of a local push, which
+	// is why GIT_CONFIG_GLOBAL is globalConfig, not /dev/null.
+	"-c", "receive.autogc=false",
 	// No filesystem-watching daemon for a directory that exists for one test.
 	"-c", "core.fsmonitor=false",
 	// Signing is a host-config leak that fails a fixture for a reason having
@@ -85,12 +100,53 @@ func Env() []string {
 	return append(os.Environ(),
 		"GIT_AUTHOR_NAME=test", "GIT_AUTHOR_EMAIL=test@example.com",
 		"GIT_COMMITTER_NAME=test", "GIT_COMMITTER_EMAIL=test@example.com",
-		// /dev/null is a readable, empty config file — git reads it and finds
-		// nothing, which is exactly the intent. (Git 2.32+.)
-		"GIT_CONFIG_GLOBAL=/dev/null",
+		// globalConfig is a config file holding exactly the isolation
+		// settings: global config is the machine's no longer, and the
+		// receiving side of a local push reads the settings too. (Git 2.32+.)
+		"GIT_CONFIG_GLOBAL="+globalConfig(),
 		"GIT_CONFIG_SYSTEM=/dev/null",
 		// Never block a test on an interactive prompt: a fixture that asks for
 		// credentials hangs the suite instead of failing it.
 		"GIT_TERMINAL_PROMPT=0",
 	)
+}
+
+// globalConfig is the path of a config file, written once per test binary in
+// the system temp folder, that holds the isolation settings. Every git a
+// test starts reads it as its global config (Env, Isolate), including the
+// receiving side of a local push, which ignores -c flags.
+var globalConfig = sync.OnceValue(func() string {
+	var b strings.Builder
+	for i := 0; i+1 < len(isolation); i += 2 {
+		key, value, ok := strings.Cut(isolation[i+1], "=")
+		dot := strings.LastIndex(key, ".")
+		if isolation[i] != "-c" || !ok || dot < 0 {
+			panic(fmt.Sprintf("testgit: isolation entry %q %q is not -c section.key=value", isolation[i], isolation[i+1]))
+		}
+		fmt.Fprintf(&b, "[%s]\n\t%s = %s\n", key[:dot], key[dot+1:], value)
+	}
+	f, err := os.CreateTemp("", "statbus-testgit-*.gitconfig")
+	if err == nil {
+		_, err = f.WriteString(b.String())
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+	}
+	if err != nil {
+		panic("testgit: writing the isolation config: " + err.Error())
+	}
+	return f.Name()
+})
+
+// Isolate gives every git process that the code under test starts (not
+// only the fixture's own git calls, which use Args and Env) the same
+// isolation, through the process environment that git and the processes it
+// spawns read. A package's runtime code runs git with the host environment,
+// so without this a push it makes into a test's bare repository starts
+// git's detached maintenance there. Not for parallel tests (t.Setenv).
+func Isolate(t testing.TB) {
+	t.Helper()
+	t.Setenv("GIT_CONFIG_GLOBAL", globalConfig())
+	t.Setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+	t.Setenv("GIT_TERMINAL_PROMPT", "0")
 }

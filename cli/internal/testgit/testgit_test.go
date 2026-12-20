@@ -206,3 +206,25 @@ func repoCLIRoot(t *testing.T) string {
 	}
 	return filepath.Dir(filepath.Dir(wd))
 }
+
+// TestIsolationReachesTheRepositoryAPushLandsIn: git run by the code under
+// test (no Args, no Env, only Isolate), and the receiving side of a local
+// push, which git starts with -c and GIT_CONFIG_COUNT config dropped, resolve
+// the isolation, even under a hostile global config. A local push otherwise
+// starts `git maintenance run --auto --detach` in the receiving repository,
+// which outlives the push (TempDir "site.git: directory not empty",
+// TestGitRuntimeRecreateAtTheSameVersionWaitsForTheSettings, 2026-12-20).
+func TestIsolationReachesTheRepositoryAPushLandsIn(t *testing.T) {
+	hostileGlobalConfig(t)
+	Isolate(t)
+	bare := filepath.Join(t.TempDir(), "site.git")
+	if out, err := exec.Command("git", "init", "-q", "--bare", bare).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v\n%s", err, out)
+	}
+	for key, want := range map[string]string{"receive.autogc": "false", "maintenance.auto": "false", "gc.autoDetach": "false", "core.hooksPath": ""} {
+		out, _ := exec.Command("git", "--git-dir", bare, "config", "--get", key).Output()
+		if got := strings.TrimSpace(string(out)); got != want {
+			t.Errorf("%s in the receiving repository resolved to %q, want %q", key, got, want)
+		}
+	}
+}
