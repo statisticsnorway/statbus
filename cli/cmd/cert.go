@@ -33,6 +33,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
+
 	"github.com/spf13/cobra"
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
@@ -141,10 +143,17 @@ Output fields:
 	},
 }
 
-// certInstallFilesOnly: place the certificate and regenerate the
-// configuration without restarting or probing a local Caddy, for a
-// checkout that configures a Kubernetes site (doc/kubernetes-install.md).
-var certInstallFilesOnly bool
+// certInstallInPod is, in the statbus-upgrader pod, the step that carries
+// a placed certificate to Caddy, which runs in its own pod there: ./sb
+// install writes Secret statbus-custom-certs and the Caddy configuration
+// from the checkout (doc/kubernetes-install.md, Changing a setting). On a
+// server it is "": the command restarts the local Caddy itself.
+func certInstallInPod() string {
+	if os.Getenv(platform.PodVariable) != platform.PodValue {
+		return ""
+	}
+	return "Next: ./sb install, which carries the certificate to the proxy pod."
+}
 
 var certInstallCmd = &cobra.Command{
 	Use:   "install <cert-file> [<key-file>]",
@@ -241,7 +250,6 @@ Scope: standalone deployment mode only.`,
 
 func init() {
 	certCmd.AddCommand(certShowCmd)
-	certInstallCmd.Flags().BoolVar(&certInstallFilesOnly, "files-only", false, "place the certificate and regenerate the configuration only (Kubernetes site: no local Caddy to restart)")
 	certCmd.AddCommand(certInstallCmd)
 	certCmd.AddCommand(certRemoveCmd)
 	rootCmd.AddCommand(certCmd)
@@ -401,12 +409,8 @@ func runCertInstall(projDir string, args []string) error {
 		return fmt.Errorf("config generate: %w", err)
 	}
 	fmt.Println("✓ Configuration regenerated")
-	if certInstallFilesOnly {
-		// Kubernetes: this checkout runs no Caddy. `sb k8s seal` carries the
-		// files into Secret statbus-custom-certs and the new Caddyfile into
-		// the site repository; `sb k8s apply` and the GitOps tool deliver them.
-		fmt.Println("Files placed and configuration regenerated (no local Caddy to restart).")
-		fmt.Println("Next: ./sb k8s seal <site-repo> ... and ./sb k8s apply <site-repo> -n <namespace>, then push the site repository.")
+	if next := certInstallInPod(); next != "" {
+		fmt.Println(next)
 		return nil
 	}
 
