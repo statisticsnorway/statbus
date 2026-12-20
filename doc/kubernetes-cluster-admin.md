@@ -30,7 +30,9 @@ longest migration), the StorageClass (`--storage-class`), and whether
 k3s's Traefik gets a `postgres` entrypoint on 5432
 (`--postgres-entrypoint yes|no`).
 
-What it applies: the namespace, the `statbus-site-admin` account with
+What it applies: the namespace, ConfigMap `statbus-cluster` in it (the
+GitOps tool and Traefik's address, which the StatBus administrator's
+`install --k8s` reads), the `statbus-site-admin` account with
 `admin` in it, the GitOps tool's repository credentials and objects (Argo
 CD: Application, known hosts, sync timeout then a controller restart;
 Flux: GitRepository and HelmRelease), and the upgrader's grant: get and
