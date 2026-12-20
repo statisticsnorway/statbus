@@ -16,6 +16,11 @@
 //	monitor.status         the one-word verdict next to the reading
 //	monitor.critical       present when the reading is critical; Caddy answers
 //	                       /monitor with 503 while it exists
+//	.gitignore             tracked, so a git checkout creates the folder owned
+//	                       by whoever cloned it; it ignores everything else here.
+//	                       Outside a checkout (a Kubernetes volume) it is absent
+//	                       or inert, and Caddy never serves it: only the routes
+//	                       above read from the folder.
 //
 // Every writer takes its path from the functions here, so the writer, the
 // Compose mount and the Caddyfile roots agree on one folder.
