@@ -17,7 +17,7 @@ branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat"]
 review_since: "2026-12-20T17:49"
-review_by: "hibiscus"
+review_by: "snail"
 ---
 
 ## Goal
