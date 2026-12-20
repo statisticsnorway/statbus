@@ -40,3 +40,5 @@ check 1: Owner chose in place, all rows, from the command palette and suggested 
 Owner confirmed (18:01): only possible after analysis and before processing, i.e. waiting for review; never once processed. Check 2's 'earlier result stays visible' awaits his choice: A keep nothing, B a one-line summary of the earlier run on the job (hibiscus's pick), C per-row earlier errors.
 
 Owner chose A (console 18:02): analysing again keeps nothing of the earlier result, the fewest side effects. Whoever wants to compare duplicates the job with its rows and analyses the copy, then compares the two jobs. Check 2 reworded to that.
+
+Owner chose A (console 18:02): analysing again keeps no history, the fewest side effects. To compare, duplicate the job with its rows and analyse the copy, then compare the two jobs; keeping history would need secondary storage and change tracking, a new system. Check 2 reworded to that.
