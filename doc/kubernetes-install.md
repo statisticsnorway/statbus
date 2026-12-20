@@ -134,7 +134,7 @@ room for the retained dumps, `BACKUP_RETENTION`), `upgrader.homeStorage`
 (`upgrader-home`, default `5Gi`) and `proxy.dataStorage` (default `1Gi`).
 Each is its own volume, so a full backup disk never stops an upgrade's
 snapshot, given storage that enforces the sizes
-([cluster team](kubernetes-cluster-admin.md#7-storage)).
+([cluster team](kubernetes-cluster-admin.md#run-this-then-send-back-its-directory)).
 
 Database memory: `db.memory` in `values-site.yaml` (default `8Gi`, the
 minimum; `12Gi` recommended for production, as a 16 GB server gives the
