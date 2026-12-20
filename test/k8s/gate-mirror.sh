@@ -41,7 +41,7 @@ db() { kubectl -n $ns exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_APP
 upg() { kubectl -n $ns exec deploy/statbus-upgrader -- sh -c "cd ~/statbus && $1"; }
 
 say "mirror: Soft Serve repository statbus holds $from as master"
-soft repo info statbus >/dev/null 2>&1 || soft repo create statbus >/dev/null
+soft repo list | grep -qx statbus || soft repo create statbus >/dev/null
 [ -d tmp/fixture-clone/.git ] || git clone -q "$(git remote get-url origin)" tmp/fixture-clone
 git -C tmp/fixture-clone fetch -q origin "$from" "$to"
 git -C tmp/fixture-clone tag -d "$tag" >/dev/null 2>&1 || true
