@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/compose"
@@ -265,6 +266,37 @@ func DiskProbe(projectDir string) func(context.Context) (DiskResult, error) {
 			RecommendedGB: policy.RecommendedGB,
 		}, nil
 	}
+}
+
+// Volume names a mounted volume the disk check measures by its own fill.
+type Volume struct{ Name, Path string }
+
+// VolumesDiskProbe measures each volume's filesystem (Runtime.Volumes on
+// Kubernetes: the upgrader pod's mounts). A volume that cannot be measured
+// makes the reading unknown rather than quietly smaller.
+func VolumesDiskProbe(volumes []Volume) func(context.Context) (DiskResult, error) {
+	return func(context.Context) (DiskResult, error) {
+		var result DiskResult
+		for _, v := range volumes {
+			var stat syscall.Statfs_t
+			if err := syscall.Statfs(v.Path, &stat); err != nil {
+				return DiskResult{}, fmt.Errorf("volume %s: %w", v.Name, err)
+			}
+			result.Volumes = append(result.Volumes, volumeUsage(v.Name, stat.Blocks, stat.Bfree, stat.Bavail, uint64(stat.Bsize)))
+		}
+		return result, nil
+	}
+}
+
+// volumeUsage is df's Use%: used blocks over the blocks the services can
+// have (used plus available to unprivileged users).
+func volumeUsage(name string, blocks, bfree, bavail, bsize uint64) VolumeUsage {
+	used := blocks - bfree
+	u := VolumeUsage{Name: name, FreeGB: bavail * bsize / (1024 * 1024 * 1024)}
+	if used+bavail > 0 {
+		u.Used = float64(used) / float64(used+bavail)
+	}
+	return u
 }
 
 // BackupsProbe reports the newest scheduled dump and the configured cadence.

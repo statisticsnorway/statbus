@@ -21,6 +21,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/monitor"
 	"github.com/statisticsnorway/statbus/cli/internal/registry"
 	"github.com/statisticsnorway/statbus/cli/internal/supervisor"
 
@@ -993,3 +994,15 @@ func (g *GitRuntime) ProcureSb(short, _ string, sbPath string) error {
 // ReleaseFromRegistry: on Kubernetes a tagged release is its commit's
 // images in the site's registry (upgrade.Runtime.ReleaseFromRegistry).
 func (g *GitRuntime) ReleaseFromRegistry() bool { return true }
+
+// Volumes are the upgrader pod's mounts of the StatBus volumes
+// (helm/statbus/templates/upgrader.yaml), each with its own size, named as
+// their claims (upgrade.Runtime.Volumes).
+func (g *GitRuntime) Volumes() []monitor.Volume {
+	return []monitor.Volume{
+		{Name: "upgrader-home", Path: g.Home},
+		{Name: "db-data", Path: g.DataDir},
+		{Name: "db-snapshots", Path: g.snapshotRoot()},
+		{Name: "db-backups", Path: g.DumpsDir()},
+	}
+}

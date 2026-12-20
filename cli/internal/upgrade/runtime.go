@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/statisticsnorway/statbus/cli/internal/dbroles"
+	"github.com/statisticsnorway/statbus/cli/internal/monitor"
 )
 
 // Runtime is the one interface through which sb upgrade service drives the
@@ -52,6 +53,12 @@ type Runtime interface {
 	// mirrors reaches nothing on github.com (task cdmzy6). The target
 	// commit's trusted signature is its identity on both.
 	ReleaseFromRegistry() bool
+
+	// Volumes are the platform's own volumes the health reading's disk check
+	// measures, each by its fill against its own size (monitor.DiskResult):
+	// on Kubernetes the upgrader pod's mounts, one per StatBus volume. A
+	// server has one disk, measured by the GB policy, and returns none.
+	Volumes() []monitor.Volume
 
 	// DataPaths names where the snapshot copy reads the database (pgdata)
 	// and keeps its snapshots. On a server pgdata is the database's Docker

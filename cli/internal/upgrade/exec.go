@@ -29,6 +29,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
 	"github.com/statisticsnorway/statbus/cli/internal/hostrepair"
 	"github.com/statisticsnorway/statbus/cli/internal/inject"
+	"github.com/statisticsnorway/statbus/cli/internal/monitor"
 	"github.com/statisticsnorway/statbus/cli/internal/sbimage"
 	"github.com/statisticsnorway/statbus/cli/internal/testguard"
 )
@@ -1840,6 +1841,10 @@ func (r dockerRuntime) ProcureSb(short, commitSHA, sbPath string) error {
 // ReleaseFromRegistry: a server takes a tagged release from its GitHub
 // Release (Runtime.ReleaseFromRegistry).
 func (r dockerRuntime) ReleaseFromRegistry() bool { return false }
+
+// Volumes: a server has one disk, measured by the GB policy
+// (Runtime.Volumes).
+func (r dockerRuntime) Volumes() []monitor.Volume { return nil }
 
 // parseObservedServices turns `docker compose ps --format json` output into
 // ServiceStates, field for field.

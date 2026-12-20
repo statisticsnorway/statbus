@@ -24,9 +24,19 @@ func (d *Service) startMonitorRefresh(ctx context.Context) {
 	}
 	go func() {
 		defer d.monitorMu.Unlock()
-		reading := monitor.Run(ctx, monitor.DefaultProbes(d.projDir, string(d.version), monitor.PsqlQuery(d.projDir)))
+		reading := monitor.Run(ctx, d.monitorProbes())
 		d.persistMonitorReading(reading)
 	}()
+}
+
+// monitorProbes are the box's probes, with the disk check measuring the
+// runtime's own volumes when it has them (Runtime.Volumes, task p9j6fy).
+func (d *Service) monitorProbes() monitor.Probes {
+	probes := monitor.DefaultProbes(d.projDir, string(d.version), monitor.PsqlQuery(d.projDir))
+	if volumes := d.runtime().Volumes(); len(volumes) > 0 {
+		probes.Disk = monitor.VolumesDiskProbe(volumes)
+	}
+	return probes
 }
 
 // persistMonitorReading writes one reading and its markers. The write mutex

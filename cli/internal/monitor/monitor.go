@@ -14,6 +14,7 @@ package monitor
 import (
 	"context"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -165,7 +166,31 @@ type DiskResult struct {
 	FreeGB        uint64
 	MinimumGB     uint64
 	RecommendedGB uint64
+	// Volumes, when measured, are the platform's own volumes, each judged by
+	// its fill against its own size (volumeWarnFill, volumeCriticalFill)
+	// instead of the one-disk GB policy above. On Kubernetes the upgrader
+	// pod mounts each StatBus volume with its own size (task p9j6fy); a
+	// server has one disk and no Volumes.
+	Volumes []VolumeUsage
 }
+
+// VolumeUsage is one mounted volume's fill: Used is the fraction of its
+// size in use, as df's Use% counts it (blocks reserved for root are not
+// available to the services, so they count as used).
+type VolumeUsage struct {
+	Name   string
+	Used   float64
+	FreeGB uint64
+}
+
+// A volume this full warns, and this full is critical: a full volume
+// stops what writes to it (the database, an upgrade's snapshot, the
+// scheduled backups), and fill is what a size-enforcing StorageClass
+// lets run out.
+const (
+	volumeWarnFill     = 0.80
+	volumeCriticalFill = 0.90
+)
 
 // BackupResult is the newest logical backup and the configured cadence.
 // Enabled is false when the operator opted out with BACKUP_ENABLED=false.
@@ -308,6 +333,9 @@ func diskCheck(ctx context.Context, probe func(context.Context) (DiskResult, err
 	if err != nil {
 		return unknownCheck(CheckDisk, "not measured")
 	}
+	if len(result.Volumes) > 0 {
+		return volumesCheck(result.Volumes)
+	}
 	detail := fmt.Sprintf("%d GB free", result.FreeGB)
 	switch {
 	case result.FreeGB < result.MinimumGB:
@@ -316,6 +344,31 @@ func diskCheck(ctx context.Context, probe func(context.Context) (DiskResult, err
 		return Check{Name: CheckDisk, Status: StatusWarning, Detail: detail}
 	default:
 		return Check{Name: CheckDisk, Status: StatusOK, Detail: detail}
+	}
+}
+
+// volumesCheck judges each volume by its own fill: the worst names the
+// status, and the detail names every volume past the warning fill,
+// fullest first, or the fullest one when all are fine.
+func volumesCheck(volumes []VolumeUsage) Check {
+	sorted := append([]VolumeUsage(nil), volumes...)
+	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Used > sorted[j].Used })
+	describe := func(v VolumeUsage) string {
+		return fmt.Sprintf("%s %d%% full (%d GB free)", v.Name, int(v.Used*100), v.FreeGB)
+	}
+	var full []string
+	for _, v := range sorted {
+		if v.Used > volumeWarnFill {
+			full = append(full, describe(v))
+		}
+	}
+	switch {
+	case sorted[0].Used > volumeCriticalFill:
+		return Check{Name: CheckDisk, Status: StatusCritical, Detail: strings.Join(full, ", ")}
+	case len(full) > 0:
+		return Check{Name: CheckDisk, Status: StatusWarning, Detail: strings.Join(full, ", ")}
+	default:
+		return Check{Name: CheckDisk, Status: StatusOK, Detail: fmt.Sprintf("%d volumes, fullest %s", len(sorted), describe(sorted[0]))}
 	}
 }
 
