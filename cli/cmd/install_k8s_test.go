@@ -3,7 +3,6 @@ package cmd
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/statisticsnorway/statbus/cli/internal/installinput"
@@ -45,7 +44,7 @@ func TestReadK8sSiteDefaultsAndMissingInputs(t *testing.T) {
 		"STATBUS_SITE_REPO_URL":    "ssh://git@host/site.git",
 		"STATBUS_SITE_DEPLOY_KEY":  "/k/id",
 		"STATBUS_SITE_KNOWN_HOSTS": "/k/known_hosts",
-		"STATBUS_GITOPS":           "flux",
+		"STATBUS_GITOPS":           "flux", // not an input: the cluster team's ConfigMap names the tool
 		"SOPS_AGE_KEY_FILE":        "/k/age.key",
 		"SOPS_AGE_RECIPIENTS":      "age1xyz",
 	}
@@ -54,17 +53,12 @@ func TestReadK8sSiteDefaultsAndMissingInputs(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := k8sSite{RepoURL: "ssh://git@host/site.git", DeployKey: "/k/id", KnownHosts: "/k/known_hosts",
-		PushURL: "ssh://git@host/site.git", RepoDir: "/w/statbus-repo", Age: "age1xyz", GitOps: "flux", Namespace: "statbus"}
+		PushURL: "ssh://git@host/site.git", RepoDir: "/w/statbus-repo", Age: "age1xyz", Namespace: "statbus"}
 	if s != want {
 		t.Fatalf("readK8sSite = %+v, want %+v", s, want)
 	}
 
-	_, err = readK8sSite(t.TempDir(), func(k string) string {
-		if k == "STATBUS_GITOPS" {
-			return "flux"
-		}
-		return ""
-	})
+	_, err = readK8sSite(t.TempDir(), func(string) string { return "" })
 	wantErr := "sb install --k8s needs, in the environment:\n" +
 		"  STATBUS_SITE_REPO_URL (the site repository's ssh URL, as the cluster reaches it)\n" +
 		"  STATBUS_SITE_DEPLOY_KEY (a private key file with write access to it)\n" +
@@ -76,10 +70,6 @@ func TestReadK8sSiteDefaultsAndMissingInputs(t *testing.T) {
 		t.Fatalf("readK8sSite with one input: %v\nwant %s", err, wantErr)
 	}
 
-	env["STATBUS_GITOPS"] = "jenkins"
-	if _, err := readK8sSite("/w/statbus", func(k string) string { return env[k] }); err == nil || !strings.HasPrefix(err.Error(), "STATBUS_GITOPS: ") {
-		t.Fatalf("readK8sSite with STATBUS_GITOPS=jenkins: %v", err)
-	}
 }
 
 // writeSiteValues keeps the values it does not own (sealed ones, a

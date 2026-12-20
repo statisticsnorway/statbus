@@ -172,8 +172,8 @@ curl -fsSL https://statbus.org/install.sh | bash -s -- --k8s
 
 The install takes the GitOps tool and Traefik's address from ConfigMap
 `statbus-cluster`, which `sb k8s cluster-setup` writes in the site's
-namespace. Without it, the install asks, or, unattended, needs
-`STATBUS_GITOPS=argocd` (or `flux`), and checks the site where public DNS
+namespace; without it, the install stops and names that step. Where
+Traefik's address is not recorded, it checks the site where public DNS
 sends its name.
 
 Without `--k8s` the installer asks server or Kubernetes. It fetches the
