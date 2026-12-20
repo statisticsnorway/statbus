@@ -1,14 +1,20 @@
 ---
 id: de6cs7
 title: "Two ladder runs on one commit race to build the same LXD base"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["chick"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-20
 updated: 2026-12-20
+doing_since: "2026-12-20T18:22"
+stage: "active"
+model: "claude-opus-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
+held_by: ["chick"]
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ test/install-recovery/lib/lxd-backend.sh:607 refuses an existing base without a 
 - [ ] Smoke and fleet dispatched together on one commit both pass on the real fleet host
 
 ## Notes
+
+
+## History
+- 2026-12-20T18:22 todo -> doing/active (take)
