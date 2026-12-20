@@ -12,16 +12,16 @@ updated: 2026-12-20
 ---
 
 ## Goal
-x
+The cluster team prepares a site with one command, sb k8s cluster-setup, that plans, applies on yes, checks, and writes the send-back file.
 
 ## Purpose
-x
+Owner 2026-12-20: easy onboarding for operations is a target; the server has setup-ubuntu-lts.sh, Kubernetes has a seven-section manual page. We help the cluster team plan and do it; we never take control of their cluster.
 
 ## Principle
-x
+Each party acts once: the cluster team runs it first with their own rights, then install.sh --k8s finds everything in place. Show the plan and ask before changing anything; ask for the team's decisions (storage class, 5432 entrypoint), never guess. Same tool in our boxes, so every gate run tests it. Clean ship: replaces the hand steps and namespace-admin-kubeconfig.sh, no parallel path.
 
 ## Details
-x
+Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (today ops/k8s/namespace-admin-kubeconfig.sh); 2 Argo CD/Flux objects (today install.sh --k8s writes statbus-gitops.yaml for them), repository credentials (read-only deploy key) and on Argo CD the host key in argocd-ssh-known-hosts-cm, Argo CD sync timeout (show, ask, set, restart controller); 3 upgrader grant (today statbus-upgrader-grant.yaml) and optional Traefik postgres entrypoint; 4 Kube API addresses (read); 5 registry mirror stays by hand on nodes, the command tests that our images pull through it; 6 AppArmor: a test pod checks whether one process may signal another in a container (no node login); 7 storage: test pods show two pods on one node share a ReadWriteOnce volume and whether sizes are enforced, then clean up. Modes: default plan, confirm, apply, check, write the send-back file (filled checklist + kubeconfig); a write mode (e.g. --write DIR) gives the YAML only, for kubectl, a UI's Import YAML (Argo CD, Rancher, OpenShift) or the team's own GitOps repository and a Sync click; a check mode runs the checks alone. Inputs: site repository URL and its read-only deploy key, namespace, GitOps tool (detected). Order changes: install.sh --k8s stops writing statbus-gitops.yaml and the grant file and checks they are applied instead. ops/k8s-box.sh runs this command in place of its own cluster-team steps. Runs where sb runs (Linux, macOS; WSL on Windows).
 
 ## Depends on
 
