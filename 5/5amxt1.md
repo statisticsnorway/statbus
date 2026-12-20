@@ -26,6 +26,7 @@ Waits for 404pxw on master (hibiscus's worker evergreen, branch feat/404pxw-main
 
 ## Depends on
 
+- 404pxw
 ## Acceptance
 - [ ] Unit test, red before: the chart renders a maintenance PVC mounted read-write by the upgrader and read-only by the proxy, and no ConfigMap statbus-maintenance
 - [ ] On argo and flux boxes, during happy-upgrade the site's maintenance page shows the live upgrade log and /monitor returns the health reading; full gate set passes
