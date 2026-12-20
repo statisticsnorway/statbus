@@ -4,7 +4,7 @@ title: "k8s: a site can fetch StatBus source from its own Git mirror"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["cdmzy6-worker"]
+assignee: ["bird"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-20
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["cdmzy6-worker"]
+held_by: ["cdmzy6-worker","bird"]
 ---
 
 ## Goal
