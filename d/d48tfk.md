@@ -35,7 +35,7 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 ## Acceptance
 - [x] Unit tests, red before the fix, show each named missing step and the success path
 - [x] On argo (Traefik passthrough) and flux (LoadBalancer) boxes, install.sh --k8s ends with HTTPS and psql over TLS on 5432 through the site's name
-- [ ] A gate breaks one step (e.g. 5432 not answering) and install.sh --k8s names it and exits non-zero
+- [x] A gate breaks one step (e.g. 5432 not answering) and install.sh --k8s names it and exits non-zero
 - [ ] The full k8s gate set passes on argo and flux; design rows L4, L6, L10 record it
 
 ## Notes
@@ -43,5 +43,6 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 
 check 1: 35576530f TestK8sReachNamesTheMissingStep (no public resolution, resolves elsewhere, no 443, no 5432, no address, success) + TestK8sReachProbesSpeakTLSAsAVisitor; red tmp/d48tfk-reach-red.log, green tmp/d48tfk-reach-green.log
 check 2: at 35576530f every site-up's install.sh --k8s ended 'The site answers through its name' on 443 and 5432: argo (Traefik passthrough, 2.31.178.250) tmp/d48tfk-siteup-argo.log, flux (LoadBalancer, 78.18.40.24) tmp/d48tfk-siteup-flux.log
+check 3: gate unreachable-5432 PASS argo 05:19 + flux 05:15 at 35576530: install named '... does not answer PostgreSQL over TLS on 5432 ...', exit non-zero; unblocked it reached the site (tmp/k8s-gate/{argo,flux}-unreachable-5432-35576530.log); selftest faults unnamed/reached-blocked tmp/d48tfk-selftest.log
 ## History
 - 2026-12-19T21:57 todo -> doing/active (take)
