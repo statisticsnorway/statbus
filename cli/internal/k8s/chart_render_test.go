@@ -1,12 +1,16 @@
 package k8s
 
 import (
+	"bytes"
 	"context"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -113,5 +117,68 @@ upgrader:
 		if got[svc] != tag {
 			t.Errorf("%s renders at %q, want %q (all: %v)", svc, got[svc], tag, got)
 		}
+	}
+}
+
+// Every StatBus pod runs Linux containers, so it is placed on Linux nodes
+// only. A cluster may also have Windows nodes for other applications, and
+// the scheduler would place a pod without this selector on one, where its
+// Linux image cannot start (owner 2026-12-20).
+func TestEveryPodIsPlacedOnLinuxNodes(t *testing.T) {
+	_, helmErr := exec.LookPath("helm")
+	needTool(t, helmErr == nil, "helm is not installed")
+	site := filepath.Join(t.TempDir(), "values-site.yaml")
+	if err := os.WriteFile(site, []byte(`commitShort: "aaaa1111"
+upgraderDigest: "sha256:`+strings.Repeat("c", 64)+`"
+postgrestImage: "postgrest/postgrest:v16.6"
+upgrader:
+  repo: "ssh://git.example.org/site.git"
+  siteURL: "https://statbus.example.org"
+egressProxy:
+  enabled: true
+  upgraderEgress:
+    - to: [{ipBlock: {cidr: 10.0.0.1/32}}]
+      ports: [{protocol: TCP, port: 6443}]
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("helm", "template", "statbus", "../../../helm/statbus", "-f", site).CombinedOutput()
+	if err != nil {
+		t.Fatalf("helm template: %v\n%s", err, out)
+	}
+	type workload struct {
+		Kind     string `yaml:"kind"`
+		Metadata struct {
+			Name string `yaml:"name"`
+		} `yaml:"metadata"`
+		Spec struct {
+			Template struct {
+				Spec struct {
+					NodeSelector map[string]string `yaml:"nodeSelector"`
+				} `yaml:"spec"`
+			} `yaml:"template"`
+		} `yaml:"spec"`
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(out))
+	pods := []string{}
+	for {
+		var w workload
+		if err := dec.Decode(&w); err == io.EOF {
+			break
+		} else if err != nil {
+			t.Fatalf("decode the rendered chart: %v", err)
+		}
+		switch w.Kind {
+		case "Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob":
+		default:
+			continue
+		}
+		pods = append(pods, w.Metadata.Name)
+		if got := w.Spec.Template.Spec.NodeSelector["kubernetes.io/os"]; got != "linux" {
+			t.Errorf("%s %s: nodeSelector kubernetes.io/os is %q, want linux", w.Kind, w.Metadata.Name, got)
+		}
+	}
+	if len(pods) < 7 {
+		t.Fatalf("rendered %d workloads %v, want db, rest, app, worker, proxy, upgrader and egress", len(pods), pods)
 	}
 }

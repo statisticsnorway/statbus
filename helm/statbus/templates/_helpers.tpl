@@ -41,11 +41,16 @@ initContainers:
     command: ["sh", "-c", "until pg_isready -h db -p 5432 -t 5 -q; do sleep 2; done"]
 {{- end }}
 
-{{- /* Pod-level settings every StatBus pod shares: registry credentials
-for a site registry that needs them (L9: the registry is the site's). */ -}}
+{{- /* Pod-level settings every StatBus pod shares: Linux nodes, the
+runtime's security profiles, and registry credentials for a site registry
+that needs them (L9: the registry is the site's). */ -}}
 {{- define "statbus.podCommon" -}}
 {{- $v := .root.Values -}}
 {{- $profile := default (default "RuntimeDefault" $v.appArmorProfile) (index (default dict $v.appArmorProfiles) .name) }}
+# Linux nodes only: every StatBus image is a Linux image, and a cluster may
+# also have Windows nodes for other applications, where it cannot start.
+nodeSelector:
+  kubernetes.io/os: linux
 # The container runtime's own AppArmor and seccomp profiles. Unconfined
 # lets a node's path-attached profiles apply instead (Ubuntu 26.04's
 # "tinyproxy" profile denied the egress filter file, task wmjjy4).
