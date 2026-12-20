@@ -4,7 +4,7 @@ title: "k8s: a site can fetch StatBus source from its own Git mirror"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["bird"]
+assignee: ["chicken"]
 labels: []
 rank: "zzzzzzzzzzzu"
 created: 2026-12-20
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["cdmzy6-worker","bird"]
+held_by: ["cdmzy6-worker","bird","chicken"]
 ---
 
 ## Goal
@@ -43,5 +43,6 @@ bird: 020dbe1b6 Runtime.ReleaseFromRegistry (k8s tags take ./sb from statbus-sb:
 install_k8s.go STATBUS_REPOSITORY -> upgrader.statbusRepository landed in bat's 7e87ee610; k8s-box.sh soft settings hunk landed with snail's commit; doc section bc20a47b8.
 check 2: bc20a47b8: doc/kubernetes-cluster-admin.md §5 'Optional: a Git mirror of the StatBus repository': mirror with tags (Soft Serve import --mirror or GitLab pull mirror), send back the clone URL, set STATBUS_REPOSITORY for ./sb install --k8s which writes upgrader.statbusRepository (written by 7e87ee610)
 taking over from bird
+handed over from bird (claude-opus-5) to chicken (claude-opus-5): bird stopped; chicken takes over
 ## History
 - 2026-12-20T13:08 todo -> doing/active (take)
