@@ -11,11 +11,13 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T13:09"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat"]
+review_by: "snail"
+review_since: "2026-12-20T15:03"
 ---
 
 ## Goal
@@ -53,3 +55,4 @@ check 4: manual box argo 41be4050: --check healthy exit 0; sync timeout 0 + Role
 Box wiring 86f7e0fc0: site-up runs cluster-setup (site's ./sb, from the site folder); k8s-box no longer sets sync timeout; try-it steps 1/3. Fresh manual box argo+flux PASS; AppArmor red/green on real nodes (ka1h9v): --check names the denial on k3s v1.37.2. Check 3 waits for herb's full gate sets at 86f7e0fc0. Check 6 (Multi-Attach stop) is unit-tested only: a single-node local-path box cannot produce it.
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
+- 2026-12-20T15:03 doing/active -> doing/review (review)
