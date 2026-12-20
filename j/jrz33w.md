@@ -28,7 +28,7 @@ When it is needed (checked 2026-12-20): (1) OpenShift/OKD 4.11 and later: every 
 
 ## Acceptance
 - [ ] ~~Every StatBus pod is admitted in a namespace with pod-security.kubernetes.io/enforce=restricted and the full k8s gates pass there~~ (not relevant: duplicate of 4 (set --accept appended), snail, 2026-12-20)
-- [ ] Compose servers upgrade to the non-root images with the ladder green (smoke, fleet, arcs)
+- [ ] ~~Compose servers upgrade to the non-root images with the ladder green (smoke, fleet, arcs)~~ (not relevant: duplicate of 5 (set --accept appended), snail, 2026-12-20)
 - [ ] [Owner] A site has asked: its cluster is one named in Details, recorded in Notes; until then the task stays unstarted
 - [ ] Every StatBus pod is admitted in a namespace with pod-security.kubernetes.io/enforce=restricted and the full k8s gates pass there
 - [ ] Compose servers upgrade to the non-root images with the ladder green (smoke, fleet, arcs)
