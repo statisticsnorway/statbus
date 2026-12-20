@@ -33,7 +33,7 @@ test/install-recovery/lib/lxd-backend.sh:607 refuses an existing base without a 
 
 ## Acceptance
 - [x] A harness self-test runs two base builds of one candidate at once: one builds, the other waits and reuses the checkpoint, red on the current refusal
-- [ ] A half-built base whose builder marker is gone is reclaimed and rebuilt, shown by the same self-test
+- [x] A half-built base whose builder marker is gone is reclaimed and rebuilt, shown by the same self-test
 - [ ] Smoke and fleet dispatched together on one commit both pass on the real fleet host
 
 ## Notes
@@ -41,5 +41,6 @@ test/install-recovery/lib/lxd-backend.sh:607 refuses an existing base without a 
 
 landed a3d091d on master 2026-12-20: fix(harness): candidate base builds claim, wait and reclaim like arc A, so smoke…
 check 1: tests/lxd-candidate-base-claim-test.sh: second concurrent job REFUSEd 'unsnapshotted base' before fix (tmp/test-de6cs7-red.log), waits and reuses after; setup ran once. a3d091d07, Harness Selftest 50694426347 success
+check 2: same test: base with builder=job-dead (no marker) reclaimed under fleet-run.lock and rebuilt (red before, green after); live builder's base kept within budget. Harness Selftest 50694426347
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
