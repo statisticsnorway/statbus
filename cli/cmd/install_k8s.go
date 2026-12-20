@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"bytes"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -31,6 +31,10 @@ type k8sSite struct {
 	// STATBUS_REGISTRY_USER/PASSWORD and STATBUS_REGISTRY_CA. Unset: ghcr.io
 	// and Docker Hub.
 	Registry, DockerHubRegistry, RegistryUser, RegistryPassword, RegistryCA string
+	// STATBUS_REPOSITORY: the site's own Git mirror of the StatBus
+	// repository (chart value upgrader.statbusRepository), which the upgrader
+	// pod clones and fetches from instead of github.com. Unset: GitHub.
+	Repository string
 }
 
 // readK8sSite reads the inputs for the checkout at projDir, naming every
@@ -50,6 +54,7 @@ func readK8sSite(projDir string, getenv func(string) string) (k8sSite, error) {
 		RegistryUser:      getenv("STATBUS_REGISTRY_USER"),
 		RegistryPassword:  getenv("STATBUS_REGISTRY_PASSWORD"),
 		RegistryCA:        getenv("STATBUS_REGISTRY_CA"),
+		Repository:        getenv("STATBUS_REPOSITORY"),
 	}
 	if s.PushURL == "" {
 		s.PushURL = s.RepoURL
@@ -92,7 +97,7 @@ func readK8sSite(projDir string, getenv func(string) string) (k8sSite, error) {
 // writeSiteValues writes the values of the site repository at repo that
 // come from the workstation's inputs, replacing earlier ones, so a rerun
 // follows them: the upgrader's site repository, GitOps tool and the site's
-// URL, and the registry mirror's values when there is one.
+// URL, the site's Git mirror and the registry mirror's values when there are ones.
 func writeSiteValues(repo string, s k8sSite, siteURL string) error {
 	path := filepath.Join(repo, k8s.ValuesFile)
 	data, err := os.ReadFile(path)
@@ -120,6 +125,9 @@ func writeSiteValues(repo string, s k8sSite, siteURL string) error {
 		fmt.Sprintf("  repo: %q", s.RepoURL),
 		fmt.Sprintf("  gitops: %q", s.GitOps),
 		fmt.Sprintf("  siteURL: %q", siteURL))
+	if s.Repository != "" {
+		kept = append(kept, fmt.Sprintf("  statbusRepository: %q", s.Repository))
+	}
 	if s.Registry != "" {
 		kept = append(kept,
 			fmt.Sprintf("registry: %q", s.Registry),
@@ -130,51 +138,6 @@ func writeSiteValues(repo string, s k8sSite, siteURL string) error {
 		}
 	}
 	return os.WriteFile(path, []byte(strings.Join(kept, "\n")+"\n"), 0644)
-}
-
-// gitopsObjects are the GitOps tool's objects for the site, in its
-// namespace: the application that renders the site repository's chart
-// with its values into the site's namespace (Flux: and the repository).
-func gitopsObjects(s k8sSite) string {
-	if s.GitOps == "argocd" {
-		return fmt.Sprintf(`apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata: {name: statbus, namespace: argocd}
-spec:
-  project: default
-  destination: {server: https://kubernetes.default.svc, namespace: %s}
-  source:
-    repoURL: %s
-    targetRevision: main
-    path: chart
-    helm: {releaseName: statbus, valueFiles: [../values-site.yaml]}
-  syncPolicy: {automated: {prune: false, selfHeal: true}}
-`, s.Namespace, s.RepoURL)
-	}
-	return fmt.Sprintf(`apiVersion: source.toolkit.fluxcd.io/v1
-kind: GitRepository
-metadata: {name: statbus-site, namespace: flux-system}
-spec:
-  interval: 1m
-  url: %s
-  ref: {branch: main}
-  secretRef: {name: statbus-site-git}
----
-apiVersion: helm.toolkit.fluxcd.io/v2
-kind: HelmRelease
-metadata: {name: statbus, namespace: flux-system}
-spec:
-  interval: 5m
-  releaseName: statbus
-  targetNamespace: %s
-  timeout: 20m
-  chart:
-    spec:
-      chart: ./chart
-      sourceRef: {kind: GitRepository, name: statbus-site}
-      valuesFiles: [./values-site.yaml]
-      reconcileStrategy: Revision
-`, s.RepoURL, s.Namespace)
 }
 
 // k8sStep prints a step's heading, as the operator reads the install.
@@ -406,11 +369,6 @@ func runK8sWorkstationInstall() error {
 		return err
 	}
 
-	k8sStep("The upgrader's grant on the GitOps object (sb k8s grants)")
-	if err := grantUpgrader(s.GitOps, s.Namespace, filepath.Join(filepath.Dir(s.RepoDir), "statbus-upgrader-grant.yaml")); err != nil {
-		return err
-	}
-
 	k8sStep("Waiting for the statbus-upgrader pod to install %s", version)
 	if err := waitPodInstalled(s.Namespace, version, 30*time.Minute); err != nil {
 		return err
@@ -492,147 +450,68 @@ func envValue(projDir, key string) (string, error) {
 	return "", fmt.Errorf("%s names no %s", filepath.Join(projDir, ".env"), key)
 }
 
-// k8sInstallGitOps points the GitOps tool at the site repository: its
-// objects in its own namespace, which the cluster administrator may own.
-// With rights there (kubectl auth can-i) they are applied; otherwise they
-// are written for the administrator and the install stops until they are.
+// k8sInstallGitOps checks that the cluster team's sb k8s cluster-setup
+// is in place: the GitOps tool's objects, the repository credentials and
+// the upgrader's grant, in the tool's namespace (doc/kubernetes-cluster-admin.md).
+// Objects this account may not read are taken on the send-back's word.
+// On Flux, where this account may, it asks the GitRepository to fetch the
+// pushed commit first.
 func k8sInstallGitOps(s k8sSite) error {
 	ns, _ := k8s.GitOpsNamespace(s.GitOps)
-	k8sStep("The GitOps tool (%s, namespace %s) and the site repository", s.GitOps, ns)
-	knownHosts, err := os.ReadFile(s.KnownHosts)
+	k8sStep("The cluster team's setup (sb k8s cluster-setup): %s in namespace %s", s.GitOps, ns)
+	steps, err := k8s.ClusterPlan(k8s.ClusterInput{GitOps: s.GitOps, Namespace: s.Namespace, RepoURL: s.RepoURL, ArgoSyncTimeout: "set"})
 	if err != nil {
 		return err
 	}
-	objects := gitopsObjects(s)
-	resource := "applications.argoproj.io"
-	if s.GitOps == "flux" {
-		resource = "helmreleases.helm.toolkit.fluxcd.io"
+	var missing, unread []string
+	for _, st := range steps {
+		if st.Namespace != ns {
+			continue
+		}
+		_, err := kubectlOut("get", st.Resource(), st.Name, "-n", st.Namespace)
+		switch {
+		case err == nil:
+		case clusterNotFound(err):
+			missing = append(missing, st.Ref())
+		default:
+			unread = append(unread, st.Ref())
+		}
 	}
-	if ans, _ := kubectlOut("auth", "can-i", "create", resource, "-n", ns); ans != "yes" {
-		// Applied by the administrator: the object shows, or (where this
-		// account may not read the tool's namespace) what it deploys does.
-		_, objErr := kubectlOut("-n", ns, "get", strings.Split(resource, ".")[0], "statbus")
-		_, podErr := kubectlOut("-n", s.Namespace, "get", "deployment", "statbus-upgrader")
-		if objErr == nil || podErr == nil {
-			fmt.Printf("The site's %s objects are in place.\n", s.GitOps)
-			return nil
-		}
-		file := filepath.Join(filepath.Dir(s.RepoDir), "statbus-gitops.yaml")
-		if err := os.WriteFile(file, []byte(gitopsAdminHeader(s)+objects), 0644); err != nil {
-			return err
-		}
-		return fmt.Errorf("you may not create %s in namespace %s: give %s to the cluster administrator (it says what to apply), then run this install again", resource, ns, file)
+	if len(missing) > 0 {
+		return fmt.Errorf("the cluster team's setup is not in place; missing:\n  %s\nThey run sb k8s cluster-setup (doc/kubernetes-cluster-admin.md), then run this install again", strings.Join(missing, "\n  "))
 	}
-	if s.GitOps == "argocd" {
-		key, err := os.ReadFile(s.DeployKey)
-		if err != nil {
-			return err
-		}
-		secret, err := argoRepositorySecret(s.RepoURL, key)
-		if err != nil {
-			return err
-		}
-		if err := kubectl(secret, "apply", "-f", "-"); err != nil {
-			return err
-		}
-		if err := argoKnownHosts(string(knownHosts)); err != nil {
-			return err
-		}
-		return kubectl([]byte(objects), "apply", "-f", "-")
+	if len(unread) > 0 {
+		fmt.Printf("This account may not read namespace %s; taking %s as applied by the cluster team.\n", ns, strings.Join(unread, ", "))
+	} else {
+		fmt.Printf("The site's %s objects and the upgrader's grant are in place.\n", s.GitOps)
 	}
-	if err := kubectlCreate("-n", "flux-system", "secret", "generic", "statbus-site-git",
-		"--from-file=identity="+s.DeployKey, "--from-file=known_hosts="+s.KnownHosts); err != nil {
-		return err
-	}
-	repoObj, release, _ := strings.Cut(objects, "---\n")
-	if err := kubectl([]byte(repoObj), "apply", "-f", "-"); err != nil {
-		return err
+	if s.GitOps != "flux" {
+		return nil
 	}
 	// The HelmRelease installs what the GitRepository last fetched, which
 	// for a GitRepository left from an earlier site is that site's commit
 	// (flux box 2026-12-18 01:16: it began its first start on the new
-	// volumes). The pushed commit is fetched first.
+	// volumes). Where this account may, it asks for the pushed commit.
+	if ans, _ := kubectlOut("auth", "can-i", "patch", "gitrepositories.source.toolkit.fluxcd.io", "-n", ns); ans != "yes" {
+		return nil
+	}
 	pushed, err := gitOut(s.RepoDir, "rev-parse", "HEAD")
 	if err != nil {
 		return err
 	}
-	if _, err := kubectlOut("-n", "flux-system", "annotate", "gitrepository", "statbus-site", "--overwrite",
+	if _, err := kubectlOut("-n", ns, "annotate", "gitrepository", "statbus-site", "--overwrite",
 		fmt.Sprintf("reconcile.fluxcd.io/requestedAt=%d", time.Now().Unix())); err != nil {
 		return fmt.Errorf("ask Flux to fetch the site repository: %w", err)
 	}
 	var rev string
 	for range 60 {
-		rev, _ = kubectlOut("-n", "flux-system", "get", "gitrepository", "statbus-site", "-o", "jsonpath={.status.artifact.revision}")
+		rev, _ = kubectlOut("-n", ns, "get", "gitrepository", "statbus-site", "-o", "jsonpath={.status.artifact.revision}")
 		if strings.HasSuffix(rev, pushed) {
-			break
+			return nil
 		}
 		time.Sleep(2 * time.Second)
 	}
-	if !strings.HasSuffix(rev, pushed) {
-		return fmt.Errorf("flux GitRepository statbus-site holds %q, not the pushed %s", rev, pushed)
-	}
-	return kubectl([]byte(release), "apply", "-f", "-")
-}
-
-// argoRepositorySecret is Argo CD's credentials for the site repository:
-// a Secret in namespace argocd labelled as a repository, holding its URL
-// and the deploy key. The values are in data (JSON encodes []byte as
-// base64), the form the cluster stores, so applying it again is
-// "unchanged".
-func argoRepositorySecret(url string, deployKey []byte) ([]byte, error) {
-	return json.Marshal(map[string]any{
-		"apiVersion": "v1",
-		"kind":       "Secret",
-		"metadata": map[string]any{
-			"name":      "repo-statbus-site",
-			"namespace": "argocd",
-			"labels":    map[string]string{"argocd.argoproj.io/secret-type": "repository"},
-		},
-		"data": map[string][]byte{"type": []byte("git"), "url": []byte(url), "sshPrivateKey": deployKey},
-	})
-}
-
-// gitopsAdminHeader opens the file a site administrator without rights in
-// the GitOps tool's namespace hands to the cluster administrator: what to
-// apply, and the repository's credentials to create beside it.
-func gitopsAdminHeader(s k8sSite) string {
-	if s.GitOps == "argocd" {
-		return fmt.Sprintf(`# For the cluster administrator (namespace argocd), from sb install --k8s:
-# point Argo CD at the StatBus site repository. Apply this file, and create
-# the repository's credentials beside it (the deploy key; read access is
-# enough for Argo CD):
-#   kubectl -n argocd create secret generic repo-statbus-site \
-#     --from-literal=type=git --from-literal=url=%s \
-#     --from-file=sshPrivateKey=<deploy key file>
-#   kubectl -n argocd label secret repo-statbus-site argocd.argoproj.io/secret-type=repository
-# and add the Git host's key lines (the site's known_hosts file) to
-# ConfigMap argocd-ssh-known-hosts-cm.
-`, s.RepoURL)
-	}
-	return `# For the cluster administrator (namespace flux-system), from sb install --k8s:
-# point Flux at the StatBus site repository. Create the repository's
-# credentials first (the deploy key and the Git host's known_hosts file):
-#   kubectl -n flux-system create secret generic statbus-site-git \
-#     --from-file=identity=<deploy key file> --from-file=known_hosts=<known_hosts file>
-# then apply this file.
-`
-}
-
-// argoKnownHosts adds the Git host's key lines to Argo CD's known hosts,
-// keeping the lines already there.
-func argoKnownHosts(knownHosts string) error {
-	have, err := kubectlOut("-n", "argocd", "get", "configmap", "argocd-ssh-known-hosts-cm", "-o", "jsonpath={.data.ssh_known_hosts}")
-	if err != nil {
-		return fmt.Errorf("read Argo CD's known hosts: %w", err)
-	}
-	lines := strings.Split(have, "\n")
-	for _, l := range strings.Split(strings.TrimSpace(knownHosts), "\n") {
-		if l != "" && !strings.Contains(have, l) {
-			lines = append(lines, l)
-		}
-	}
-	patch := fmt.Sprintf(`{"data":{"ssh_known_hosts":%q}}`, strings.Join(lines, "\n"))
-	return kubectl(nil, "-n", "argocd", "patch", "configmap", "argocd-ssh-known-hosts-cm", "--type", "merge", "-p", patch)
+	return fmt.Errorf("flux GitRepository statbus-site holds %q, not the pushed %s", rev, pushed)
 }
 
 // podProbe prints what podInstalled judges, one item per line: the
@@ -679,6 +558,16 @@ func waitPodInstalled(ns, version string, within time.Duration) error {
 		if done {
 			fmt.Printf("Installed: the statbus-upgrader pod runs %s.\n", version)
 			return nil
+		}
+		// The upgrader mounts the db's volumes beside the db: a class that
+		// cannot share them leaves it waiting for ever.
+		events, _ := kubectlOut("-n", ns, "get", "events", "--field-selector", "reason=FailedAttachVolume",
+			"-o", "jsonpath={range .items[*]}{.involvedObject.name} {.message}{\"\\n\"}{end}")
+		if strings.Contains(events, "statbus-upgrader") {
+			class, _ := kubectlOut("-n", ns, "get", "pvc", "db-data", "-o", "jsonpath={.spec.storageClassName}")
+			if f := k8s.VolumeShareFault("FailedAttachVolume "+events, class); f != "" {
+				return errors.New(f)
+			}
 		}
 		if why != last {
 			fmt.Println("  " + why)

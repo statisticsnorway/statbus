@@ -1,14 +1,10 @@
 package cmd
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -26,7 +22,8 @@ var k8sCmd = &cobra.Command{
 	Short:   "Kubernetes wiring with no server counterpart (sb install --k8s runs it)",
 	GroupID: operationsGroupID,
 	Long: `The steps of a Kubernetes site that a server has no counterpart for:
-render, seal, apply and grants. sb install --k8s runs them in order; the
+render, seal and apply, which sb install --k8s runs in order, and
+cluster-setup, which the cluster team runs once before it. The
 shared verbs (install, upgrade, support, ...) are the same commands as on a
 server. The cluster runs the same images and the same generated
 configuration as Docker Compose: ./sb config generate writes .env,
@@ -252,86 +249,6 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 			return conn, nil
 		},
 	}, nil
-}
-
-var (
-	k8sGrantsGitOps string
-	k8sGrantsOut    string
-)
-
-var k8sGrantsCmd = &cobra.Command{
-	Use:   "grants",
-	Short: "Install the upgrader's grant in the GitOps namespace, or write it for the cluster admin",
-	Long: `The upgrader asks the GitOps tool to read the site repository after each
-push and ends a stuck sync; that needs get and patch on the site's GitOps
-objects, in the tool's namespace (argocd or flux-system). When the current
-credentials may create Roles and RoleBindings there (kubectl auth can-i),
-the grant is applied. Otherwise it is written to --out for the cluster
-administrator; upgrades work without it, waiting for the tool's own poll.
-On Argo CD it also checks the global sync timeout.`,
-	Args: cobra.NoArgs,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		return grantUpgrader(k8sGrantsGitOps, k8sNamespace, k8sGrantsOut)
-	},
-}
-
-// grantUpgrader installs the upgrader's grant on the site's GitOps object
-// (tool gitops, site namespace ns), or writes it to out for the cluster
-// administrator: sb k8s grants, which sb install --k8s runs as a step.
-func grantUpgrader(gitops, ns, out string) error {
-	grant, err := k8s.Grant(gitops, ns)
-	if err != nil {
-		return err
-	}
-	canI := func(verb, res, ns string) (bool, error) {
-		out, err := exec.Command("kubectl", "auth", "can-i", verb, res, "-n", ns).Output()
-		ans := strings.TrimSpace(string(out))
-		if ans == "yes" || ans == "no" {
-			return ans == "yes", nil
-		}
-		return false, err
-	}
-	action, err := k8s.DecideGrant(gitops, canI)
-	if err != nil {
-		return err
-	}
-	if action == k8s.GrantApply {
-		c := exec.Command("kubectl", "apply", "-f", "-")
-		c.Stdin, c.Stdout, c.Stderr = bytes.NewReader(grant), os.Stdout, os.Stderr
-		if err := c.Run(); err != nil {
-			return fmt.Errorf("apply the grant: %w", err)
-		}
-	} else {
-		if err := os.WriteFile(out, grant, 0644); err != nil {
-			return err
-		}
-		toolNS, _ := k8s.GitOpsNamespace(gitops)
-		fmt.Printf("You may not create Roles in namespace %s. Give this to the cluster admin: %s\n", toolNS, out)
-		fmt.Println("(kubectl apply -f " + out + "). Until then upgrades wait for the GitOps tool's own poll.")
-	}
-	if gitops == "argocd" {
-		// A fresh install's ConfigMap has no data at all; that reads as unset.
-		data, err := exec.Command("kubectl", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "json").Output()
-		var cm struct {
-			Data map[string]string `json:"data"`
-		}
-		if err == nil {
-			err = json.Unmarshal(data, &cm)
-		}
-		v := strings.TrimSpace(cm.Data[k8s.ArgoSyncTimeoutKey])
-		if advice := k8s.ArgoSyncTimeoutAdvice(v, err == nil); advice != "" {
-			fmt.Println(advice)
-		} else {
-			fmt.Printf("Argo CD sync timeout: %s s\n", v)
-		}
-	}
-	return nil
-}
-
-func init() {
-	k8sGrantsCmd.Flags().StringVar(&k8sGrantsGitOps, "gitops", "argocd", "GitOps tool: argocd or flux")
-	k8sGrantsCmd.Flags().StringVar(&k8sGrantsOut, "out", "statbus-upgrader-grant.yaml", "where the grant is written when it cannot be applied")
-	k8sCmd.AddCommand(k8sGrantsCmd)
 }
 
 func init() {

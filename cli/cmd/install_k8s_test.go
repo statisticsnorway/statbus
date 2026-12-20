@@ -1,11 +1,8 @@
 package cmd
 
 import (
-	"encoding/base64"
-	"encoding/json"
 	"os"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -130,6 +127,22 @@ func TestWriteSiteValuesFollowsTheInputs(t *testing.T) {
 	if string(got) != want {
 		t.Fatalf("values-site.yaml without a mirror =\n%s\nwant\n%s", got, want)
 	}
+
+	// A site with its own Git mirror (STATBUS_REPOSITORY) names it for the
+	// upgrader pod's clone and origin (task cdmzy6).
+	mirror := k8sSite{RepoURL: "ssh://new", GitOps: "flux", Repository: "https://git.example.org/statbus.git"}
+	if err := writeSiteValues(repo, mirror, "https://site.example"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = os.ReadFile(path)
+	want = "# The site's chart values.\n" +
+		"commitShort: \"abcd1234\"\n" +
+		"appArmorProfiles: {db: Unconfined}\n" +
+		"upgrader:\n  repo: \"ssh://new\"\n  gitops: \"flux\"\n  siteURL: \"https://site.example\"\n" +
+		"  statbusRepository: \"https://git.example.org/statbus.git\"\n"
+	if string(got) != want {
+		t.Fatalf("values-site.yaml with a Git mirror =\n%s\nwant\n%s", got, want)
+	}
 }
 
 // The workstation install ends when the pod has the version checked out,
@@ -160,38 +173,5 @@ func TestCommitShortOf(t *testing.T) {
 	}
 	if v := commitShortOf("upgrader:\n  repo: x\n"); v != "" {
 		t.Fatalf("commitShortOf without one = %q", v)
-	}
-}
-
-// Argo CD's repository Secret is applied as the cluster stores it: the
-// values in data, base64-encoded, so applying it again to a site that
-// holds it reports "unchanged" and kubectl's last-applied record matches
-// the object.
-func TestArgoRepositorySecretIsTheStoredObject(t *testing.T) {
-	got, err := argoRepositorySecret("ssh://git@git.example:22/site", []byte("KEY\n"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var obj map[string]any
-	if err := json.Unmarshal(got, &obj); err != nil {
-		t.Fatal(err)
-	}
-	b64 := func(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
-	want := map[string]any{
-		"apiVersion": "v1",
-		"kind":       "Secret",
-		"metadata": map[string]any{
-			"name":      "repo-statbus-site",
-			"namespace": "argocd",
-			"labels":    map[string]any{"argocd.argoproj.io/secret-type": "repository"},
-		},
-		"data": map[string]any{
-			"type":          b64("git"),
-			"url":           b64("ssh://git@git.example:22/site"),
-			"sshPrivateKey": b64("KEY\n"),
-		},
-	}
-	if !reflect.DeepEqual(obj, want) {
-		t.Errorf("repository Secret:\n got %v\nwant %v", obj, want)
 	}
 }

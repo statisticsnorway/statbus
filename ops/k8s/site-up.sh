@@ -100,7 +100,7 @@ if [ "$stack" = argo ]; then
     # Caddy sits behind it, and Traefik passes postgres through.
     set_value proxy 'proxy: {serviceType: ClusterIP}'
     set_value traefikPassthrough "traefikPassthrough: {enabled: true, domain: \"$domain\"}"
-    kubectl apply -f "$here/traefik-postgres-entrypoint.yaml" >/dev/null
+    kubectl apply -f "$here/../../cli/internal/k8s/cluster/traefik-postgres-entrypoint.yaml" >/dev/null
 fi
 
 step "./sb install --k8s"
