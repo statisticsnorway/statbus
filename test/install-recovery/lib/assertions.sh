@@ -878,7 +878,11 @@ while [ ! -e /tmp/maintenance-sampler.stop ]; do
 done
 SAMPLER
     b64=$(printf '%s\n' "$script" | base64 | tr -d '\n')
-    VM_EXEC bash -c "rm -f /tmp/maintenance-sampler.stop; echo $b64 | base64 -d > /tmp/maintenance-sampler.sh; setsid nohup bash /tmp/maintenance-sampler.sh >/tmp/maintenance-sampler.err 2>&1 < /dev/null &"
+    # The sampler's own output and its samples are guest logs: registered so
+    # failure capture collects them (process-log-registration-test).
+    harness_register_log maintenance-sampler /tmp/maintenance-sampler.log
+    harness_register_log maintenance-samples "$MAINTENANCE_SAMPLES"
+    VM_EXEC bash -c "rm -f /tmp/maintenance-sampler.stop; echo $b64 | base64 -d > /tmp/maintenance-sampler.sh; setsid nohup bash /tmp/maintenance-sampler.sh >/tmp/maintenance-sampler.log 2>&1 < /dev/null &"
     echo "  maintenance sampler started on the guest"
 }
 
