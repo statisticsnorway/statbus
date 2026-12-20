@@ -44,5 +44,6 @@ install_k8s.go STATBUS_REPOSITORY -> upgrader.statbusRepository landed in bat's 
 check 2: bc20a47b8: doc/kubernetes-cluster-admin.md §5 'Optional: a Git mirror of the StatBus repository': mirror with tags (Soft Serve import --mirror or GitLab pull mirror), send back the clone URL, set STATBUS_REPOSITORY for ./sb install --k8s which writes upgrader.statbusRepository (written by 7e87ee610)
 taking over from bird
 handed over from bird (claude-opus-5) to chicken (claude-opus-5): bird stopped; chicken takes over
+gate-mirror at FROM 2ac7ee655 TO 8c425b7cd (RUNSHA a92b8e69c): red on both. argo: upgrade failed 'cannot reach github.com' (probe hardcoded); flux: origin github.com (flux rolled out the previous cached site revision first; its pod cloned from github; resume kept origin). Fixed ac2b4275f (+ gate script fixes b5a9a9c37, 81938928d); logs tmp/chicken/mirror3-*.out, unit red tmp/chicken/firststart-red.log. Rerun at FROM ac2b4275f.
 ## History
 - 2026-12-20T13:08 todo -> doing/active (take)
