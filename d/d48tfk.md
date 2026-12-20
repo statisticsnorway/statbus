@@ -11,11 +11,13 @@ created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
 doing_since: "2026-12-19T21:57"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["seedling"]
+review_since: "2026-12-20T00:20"
+review_by: "hibiscus"
 ---
 
 ## Goal
@@ -36,7 +38,7 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 - [x] Unit tests, red before the fix, show each named missing step and the success path
 - [x] On argo (Traefik passthrough) and flux (LoadBalancer) boxes, install.sh --k8s ends with HTTPS and psql over TLS on 5432 through the site's name
 - [x] A gate breaks one step (e.g. 5432 not answering) and install.sh --k8s names it and exits non-zero
-- [ ] The full k8s gate set passes on argo and flux; design rows L4, L6, L10 record it
+- [x] The full k8s gate set passes on argo and flux; design rows L4, L6, L10 record it
 
 ## Notes
 
@@ -44,5 +46,7 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 check 1: 35576530f TestK8sReachNamesTheMissingStep (no public resolution, resolves elsewhere, no 443, no 5432, no address, success) + TestK8sReachProbesSpeakTLSAsAVisitor; red tmp/d48tfk-reach-red.log, green tmp/d48tfk-reach-green.log
 check 2: at 35576530f every site-up's install.sh --k8s ended 'The site answers through its name' on 443 and 5432: argo (Traefik passthrough, 2.31.178.250) tmp/d48tfk-siteup-argo.log, flux (LoadBalancer, 78.18.40.24) tmp/d48tfk-siteup-flux.log
 check 3: gate unreachable-5432 PASS argo 05:19 + flux 05:15 at 35576530: install named '... does not answer PostgreSQL over TLS on 5432 ...', exit non-zero; unblocked it reached the site (tmp/k8s-gate/{argo,flux}-unreachable-5432-35576530.log); selftest faults unnamed/reached-blocked tmp/d48tfk-selftest.log
+check 4: full gate set 14/14 on argo and flux at 35576530 (tmp/d48tfk-summary-{argo,flux}.txt); rows L4, L6, L10 updated
 ## History
 - 2026-12-19T21:57 todo -> doing/active (take)
+- 2026-12-20T00:20 doing/active -> doing/review (review: seedling ticked the last own check)
