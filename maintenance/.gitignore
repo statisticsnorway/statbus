@@ -1,0 +1,6 @@
+# The maintenance folder (cli/internal/maintenance): what StatBus writes for
+# Caddy to serve while the app is down. Its contents are runtime files, and
+# this file is tracked so every checkout has the folder, owned by whoever
+# cloned it; Docker would otherwise create the mount source as root on Linux.
+*
+!.gitignore
