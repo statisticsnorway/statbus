@@ -266,6 +266,11 @@ func clusterCheckAndSendBack(in k8s.ClusterInput, steps []k8s.ClusterStep, kubec
 		faults = append(faults, err.Error())
 	}
 	sb.StorageClass = class
+	// A run stopped mid-check (Ctrl-C) leaves its pods and claim; this run
+	// starts without them.
+	if err := removeCheckObjects(in.Namespace); err != nil {
+		faults = append(faults, err.Error())
+	}
 	if sb.Storage, err = storageProbe(in.Namespace, class, cs.checkImage); err != nil {
 		faults = append(faults, "storage check: "+err.Error())
 	} else if sb.Storage.Fault != "" {
@@ -282,6 +287,10 @@ func clusterCheckAndSendBack(in k8s.ClusterInput, steps []k8s.ClusterStep, kubec
 		} else {
 			faults = append(faults, sb.SignalFault)
 		}
+	}
+	// The checks leave nothing in the site's namespace.
+	if err := removeCheckObjects(in.Namespace); err != nil {
+		faults = append(faults, err.Error())
 	}
 	if err := os.MkdirAll(cs.out, 0700); err != nil {
 		return err
@@ -337,7 +346,7 @@ func storageClassName(class string) (string, error) {
 func probePod(ns, name, image, script, node, claim string) []byte {
 	m := map[string]any{
 		"apiVersion": "v1", "kind": "Pod",
-		"metadata": map[string]any{"name": name, "namespace": ns, "labels": map[string]string{"app.kubernetes.io/name": "statbus-cluster-check"}},
+		"metadata": map[string]any{"name": name, "namespace": ns, "labels": map[string]string{"app.kubernetes.io/name": checkLabel}},
 		"spec": map[string]any{
 			"restartPolicy":   "Never",
 			"nodeSelector":    map[string]string{"kubernetes.io/os": "linux"},
@@ -359,6 +368,22 @@ func probePod(ns, name, image, script, node, claim string) []byte {
 	return b
 }
 
+// checkLabel marks the check's pods and claim (app.kubernetes.io/name), so
+// removeCheckObjects finds every one, whichever run made it.
+const checkLabel = "statbus-cluster-check"
+
+// removeCheckObjects deletes the check's pods and claim in ns and waits
+// until they are gone, the claim's volume with it; it names what stays.
+func removeCheckObjects(ns string) error {
+	sel := "app.kubernetes.io/name=" + checkLabel
+	_, err := kubectlOut("-n", ns, "delete", "pod,pvc", "-l", sel, "--ignore-not-found", "--grace-period=1", "--wait", "--timeout=2m")
+	left, _ := kubectlOut("-n", ns, "get", "pod,pvc", "-l", sel, "-o", "name")
+	if left != "" || err != nil {
+		return fmt.Errorf("the checks could not remove their objects from %s: %s (kubectl -n %s delete pod,pvc -l %s): %v", ns, strings.Join(strings.Fields(left), " "), ns, sel, err)
+	}
+	return nil
+}
+
 // waitLog waits until pod's log holds want, returning the log.
 func waitLog(ns, pod, want string, within time.Duration) string {
 	deadline := time.Now().Add(within)
@@ -376,13 +401,9 @@ func waitLog(ns, pod, want string, within time.Duration) string {
 // size shows whether the class enforces it.
 func storageProbe(ns, class, image string) (k8s.StorageResult, error) {
 	const claim, writer, reader = "statbus-check-volume", "statbus-check-writer", "statbus-check-reader"
-	defer func() {
-		_, _ = kubectlOut("-n", ns, "delete", "pod", writer, reader, "--ignore-not-found", "--now")
-		_, _ = kubectlOut("-n", ns, "delete", "pvc", claim, "--ignore-not-found", "--wait=false")
-	}()
 	pvc, _ := json.Marshal(map[string]any{
 		"apiVersion": "v1", "kind": "PersistentVolumeClaim",
-		"metadata": map[string]any{"name": claim, "namespace": ns},
+		"metadata": map[string]any{"name": claim, "namespace": ns, "labels": map[string]string{"app.kubernetes.io/name": checkLabel}},
 		"spec": map[string]any{"accessModes": []string{"ReadWriteOnce"}, "storageClassName": class,
 			"resources": map[string]any{"requests": map[string]string{"storage": "64Mi"}}},
 	})
@@ -431,7 +452,6 @@ func quantityKiB(q string) int64 {
 // AppArmor profile, as the site's pods get.
 func signalProbe(ns, image string) (string, error) {
 	const pod = "statbus-check-signal"
-	defer func() { _, _ = kubectlOut("-n", ns, "delete", "pod", pod, "--ignore-not-found", "--now") }()
 	if err := kubectl(probePod(ns, pod, image, k8s.SignalProbe, "", ""), "apply", "-f", "-"); err != nil {
 		return "", err
 	}
