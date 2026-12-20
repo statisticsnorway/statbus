@@ -43,3 +43,5 @@ check 1: tmp/ka1h9v-red-check.log + journal on v1.37.2/containerd 2.3.7-k3s1
 check 2: v1.37.4/containerd 2.3.8-k3s1: install, failed-migration rollback, happy-upgrade PASS, 0 signal denials
 
 check 1: k3s v1.37.2+k3s1/containerd v2.3.7-k3s1: journal signal DENIED; cluster-setup --check 'AppArmor signal denials | yes' + fault (tmp/ka1h9v-red-check.log)
+
+check 2: k3s v1.37.4+k3s1/containerd v2.3.8-k3s1, no appArmorProfiles: install, failed-migration rollback, happy-upgrade PASS, 0 signal denials (tmp/ka1h9v-green-gates.log)
