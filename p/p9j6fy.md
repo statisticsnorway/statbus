@@ -4,7 +4,7 @@ title: "k8s: the health reading measures each volume against its own size"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["bird"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzn"
 created: 2026-12-20
@@ -16,7 +16,7 @@ stage: "review"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["bird"]
+held_by: ["bird","hibiscus"]
 review_by: "hibiscus"
 review_since: "2026-12-20T15:21"
 ---
@@ -51,3 +51,4 @@ Follow-up filed: qm20wj (services/api/site probes are compose-only on k8s; /moni
 - 2026-12-20T13:26 todo -> doing/active (take with cdmzy6)
 - 2026-12-20T15:21 doing/active -> doing/review (review: bird ticked the last own check)
 - 2026-12-20T15:21 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T18:31 handed to hibiscus: bird's session ended (closed 2026-12-20 16:10)
