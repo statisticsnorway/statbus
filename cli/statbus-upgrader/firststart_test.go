@@ -172,11 +172,19 @@ func TestFirstStartResumes(t *testing.T) {
 	if err := f.Do(); err == nil {
 		t.Fatal("the failed install was not reported")
 	}
+	// The pod that resumes has the chart's current repository, the site's
+	// mirror (cdmzy6): a pod of an older revision made the clone, with
+	// github.com. The checkout's origin is the current one.
+	f.repo = filepath.Join(t.TempDir(), "mirror.git")
 	if err := f.Do(); err != nil {
 		t.Fatal(err)
 	}
 	if installs != 2 {
 		t.Fatalf("installs %d", installs)
+	}
+	origin, err := exec.Command("git", "-C", filepath.Join(home, "statbus"), "remote", "get-url", "origin").Output()
+	if err != nil || strings.TrimSpace(string(origin)) != f.repo {
+		t.Fatalf("origin %q %v, want %s", origin, err, f.repo)
 	}
 }
 

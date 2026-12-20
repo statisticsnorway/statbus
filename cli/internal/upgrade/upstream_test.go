@@ -197,3 +197,21 @@ func TestUpstreamImageRegistryHostFollowsConfiguration(t *testing.T) {
 		}
 	}
 }
+
+// The probed release host is the host of the repository the checkout
+// fetches from: github.com on a server, the site's own Git mirror
+// (STATBUS_REPOSITORY) on a Kubernetes site that has one (cdmzy6).
+func TestUpstreamReleaseRepositoryHostFollowsConfiguration(t *testing.T) {
+	for repository, want := range map[string]string{
+		"": "github.com:443",
+		"https://github.com/statisticsnorway/statbus.git":                "github.com:443",
+		"http://soft-serve-http.git.svc.cluster.local:23232/statbus.git": "soft-serve-http.git.svc.cluster.local:23232",
+		"http://git.example.org/statbus.git":                             "git.example.org:80",
+		"ssh://git@git.example.org/statbus.git":                          "git.example.org:22",
+	} {
+		t.Setenv("STATBUS_REPOSITORY", repository)
+		if got := UpstreamReleaseRepositoryHost(); got != want {
+			t.Errorf("STATBUS_REPOSITORY=%q: %s, want %s", repository, got, want)
+		}
+	}
+}

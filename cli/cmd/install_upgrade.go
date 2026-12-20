@@ -868,5 +868,5 @@ func upgradeUnitCrashLooping(projDir string) (string, bool) {
 // download its ./sb and images right now (upgrade.ProbeUpstream). Tests
 // replace it.
 var probeScheduledUpgradeUpstream = func() error {
-	return upgrade.ProbeUpstream(context.Background(), upgrade.UpstreamReleaseHost, upgrade.UpstreamImageHost)
+	return upgrade.ProbeUpstream(context.Background(), upgrade.UpstreamReleaseRepositoryHost(), upgrade.UpstreamImageRegistryHost())
 }

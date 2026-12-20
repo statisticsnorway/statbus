@@ -114,6 +114,12 @@ func (f firstStart) Do() error {
 			return fmt.Errorf("check out the site's version %s: %w", commitShort, err)
 		}
 	}
+	// The checkout fetches from the chart's repository (STATBUS_REPOSITORY),
+	// the site's mirror when it has one (cdmzy6), also when a pod of an older
+	// chart revision made the clone and this start resumes its install.
+	if err := f.run("first-start", dir, "git", "remote", "set-url", "origin", f.repo); err != nil {
+		return err
+	}
 	if err := f.copyConfiguration(dir); err != nil {
 		return err
 	}

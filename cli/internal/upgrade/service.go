@@ -8433,7 +8433,7 @@ func (d *Service) executeScheduled(ctx context.Context, artifactsChecked ...bool
 	// A local-channel box builds its own images and needs no internet.
 	// The hosts come from configuration (UpstreamImageRegistryHost).
 	if d.channel != "local" {
-		if err := ProbeUpstream(ctx, UpstreamReleaseHost, UpstreamImageRegistryHost()); err != nil {
+		if err := ProbeUpstream(ctx, UpstreamReleaseRepositoryHost(), UpstreamImageRegistryHost()); err != nil {
 			d.failScheduledUnreachable(ctx, id, err)
 			return
 		}

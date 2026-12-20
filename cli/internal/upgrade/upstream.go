@@ -17,6 +17,25 @@ import (
 // releases.
 const UpstreamReleaseHost = "github.com:443"
 
+// UpstreamReleaseRepositoryHost is the host:port of the repository release
+// tags are fetched from, OriginURL: the site's own Git mirror when
+// STATBUS_REPOSITORY names one (cdmzy6), else UpstreamReleaseHost. A site
+// with a mirror reaches nothing on github.com, so its probe asks the mirror.
+func UpstreamReleaseRepositoryHost() string {
+	u, err := url.Parse(OriginURL())
+	if err != nil || u.Hostname() == "" {
+		return UpstreamReleaseHost
+	}
+	if u.Port() != "" {
+		return u.Host
+	}
+	port := map[string]string{"http": "80", "ssh": "22", "git": "9418"}[u.Scheme]
+	if port == "" {
+		port = "443"
+	}
+	return net.JoinHostPort(u.Hostname(), port)
+}
+
 // UpstreamImageHost is where an upgrade downloads its ./sb binary and images.
 const UpstreamImageHost = "ghcr.io:443"
 
@@ -182,7 +201,7 @@ var discoverTagsViaGit = DiscoverTagsViaGit
 // Offline it answers with *UpstreamUnreachableError within the probe bound and
 // never starts the fetch.
 func fetchReleaseTags(ctx context.Context, projDir string, beat func()) ([]GitTag, error) {
-	if err := ProbeUpstream(ctx, UpstreamReleaseHost); err != nil {
+	if err := ProbeUpstream(ctx, UpstreamReleaseRepositoryHost()); err != nil {
 		return nil, err
 	}
 	var tags []GitTag
