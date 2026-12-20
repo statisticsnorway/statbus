@@ -304,7 +304,10 @@ logs*)
     echo "Support bundle written to /home/statbus/statbus/support-bundle-selftest.txt" ;;
 "exec deploy/statbus-upgrader -- cat /home/statbus/statbus/support-bundle-selftest.txt") cat "$S/bundle" ;;
 "exec deploy/statbus-upgrader -- cat "*) cat "$S/marker" 2>/dev/null ;;
-"exec deploy/statbus-upgrader -- sh -c find "*) [ -e "$S/dumps" ] ;;
+# Dumps are on the backups volume at the checkout's dbdumps/ (a mount
+# point), none on the snapshots volume.
+"exec deploy/statbus-upgrader -- sh -c mountpoint -q "*) [ -e "$S/dumps" ] ;;
+"exec deploy/statbus-upgrader -- sh -c find \"\$HOME\"/statbus-upgrade-snapshots "*) echo 0 ;;
 # arm_kill: the drop-in names the one-shot kill's class; disarm removes it.
 *"STATBUS_INJECT_KILL_AND_REMOVE_FILE="*) echo "${!#}" > "$S/kill" ;;
 *"rm -f \"\$HOME/k8s-gate-kill-armed\""*) rm -f "$S/kill" ;;
