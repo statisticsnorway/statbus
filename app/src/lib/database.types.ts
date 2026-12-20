@@ -15483,6 +15483,12 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["import_job_column"]["Row"][]
       },
+      import_job_analyse_again: {
+        Args: {
+          job_id?: number
+        }
+        Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
       import_job_clone_settings: {
         Args: {
           p_source_job_id?: number
