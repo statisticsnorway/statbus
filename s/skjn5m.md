@@ -56,3 +56,4 @@ check 6: full gate set PASS on argo (13/13 incl missing-images 02:34) and flux (
 - 2026-12-19T21:45 answered review, by hibiscus, for seedling (doing/review -> doing/active):
   > review by hibiscus
   looks right: one home in the pod's checkout, the private key never in the cluster, and every check has red/green or argo+flux gate evidence at b9b98cc3.
+- 2026-12-19T21:45 answer 1 not delivered to seedling: seedling's jcode session session_seedling_1797687557082_f7aceef9688c9c56 is closed; seedling's session session_seedling_1797714506978_646cb5e08022f73d in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
