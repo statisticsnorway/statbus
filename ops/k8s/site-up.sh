@@ -39,6 +39,14 @@ case "$head" in
     "$version"*) ;;
     *) echo "site-up: $site is at ${head:0:9}, not $version; check out $version there (and build its ./sb) first" >&2; exit 2 ;;
 esac
+# A site is made as the cluster team and the StatBus administrator make
+# it: sb k8s cluster-setup, then install --k8s with the namespace-only
+# kubeconfig, reading the cluster team's ConfigMap statbus-cluster. That
+# ConfigMap came with d0da3cec2; an older version cannot be made this way.
+if ! git -C "$site" merge-base --is-ancestor d0da3cec2 HEAD 2>/dev/null; then
+    echo "site-up: $version is older than d0da3cec2, which brought cluster-setup's ConfigMap statbus-cluster; use a version from d0da3cec2 on" >&2
+    exit 2
+fi
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 repo=${STATBUS_K8S_SITE_REPO:-$site-repo}
@@ -104,19 +112,17 @@ fi
 
 step "The cluster team's part: sb k8s cluster-setup (doc/kubernetes-cluster-admin.md)"
 # The box's root kubeconfig stands for the cluster team's rights, and the
-# site's own ./sb (built at <version>) for the release they run. A version
-# from before cluster-setup applies these objects in its own install.
+# site's own ./sb (built at <version>) for the release they run. Behind a
+# registry mirror (air-gap gates) its check pods pull through the mirror.
 gitops=flux; [ "$stack" = argo ] && gitops=argocd
 pg=no; [ "$stack" = argo ] && pg=yes
-if (cd "$site" && ./sb k8s cluster-setup --help) >/dev/null 2>&1; then
-    # From the site folder: ./sb judges its freshness against the checkout
-    # it runs in.
-    (cd "$site" && ./sb k8s cluster-setup -n "$ns" --gitops "$gitops" --yes \
-        --repo-url "$STATBUS_SITE_REPO_URL" --deploy-key "$STATBUS_SITE_DEPLOY_KEY" --known-hosts "$STATBUS_SITE_KNOWN_HOSTS" \
-        --sync-timeout 3600 --postgres-entrypoint "$pg" --out "$repo-send-back")
-else
-    echo "$version predates sb k8s cluster-setup: its install applies the cluster objects"
-fi
+check_image=()
+[ -n "${STATBUS_DOCKERHUB_REGISTRY:-}" ] && check_image=(--check-image "$STATBUS_DOCKERHUB_REGISTRY/library/busybox:1.37")
+# From the site folder: ./sb judges its freshness against the checkout it
+# runs in.
+(cd "$site" && ./sb k8s cluster-setup -n "$ns" --gitops "$gitops" --yes \
+    --repo-url "$STATBUS_SITE_REPO_URL" --deploy-key "$STATBUS_SITE_DEPLOY_KEY" --known-hosts "$STATBUS_SITE_KNOWN_HOSTS" \
+    --sync-timeout 3600 --postgres-entrypoint "$pg" ${check_image[@]+"${check_image[@]}"} --out "$repo-send-back")
 
 step "./sb install --k8s"
 # Upgrades are signed releases: the site trusts their signer, as on a
@@ -125,14 +131,9 @@ step "./sb install --k8s"
 # certificate is from the test CA, which STATBUS_K8S_SITE_CA names.
 # It runs as the StatBus administrator does: with the namespace-only
 # kubeconfig cluster-setup sent back, taking the GitOps tool and Traefik's
-# address from the ConfigMap statbus-cluster it wrote. A version from
-# before that runs with the box's root kubeconfig and STATBUS_GITOPS.
-admin_env=(STATBUS_GITOPS=$gitops)
-if [ -s "$repo-send-back/statbus-admin.kubeconfig" ] && kubectl -n "$ns" get configmap statbus-cluster >/dev/null 2>&1; then
-    admin_env=(KUBECONFIG="$repo-send-back/statbus-admin.kubeconfig")
-    echo "As the StatBus administrator: $repo-send-back/statbus-admin.kubeconfig (namespace $ns only)"
-fi
-(cd "$site" && env "${admin_env[@]}" STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns STATBUS_K8S_SITE_CA=$ca_dir/ca.crt \
+# address from the ConfigMap statbus-cluster it wrote.
+echo "As the StatBus administrator: $repo-send-back/statbus-admin.kubeconfig (namespace $ns only)"
+(cd "$site" && KUBECONFIG="$repo-send-back/statbus-admin.kubeconfig" STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns STATBUS_K8S_SITE_CA=$ca_dir/ca.crt \
     ./sb install --k8s --non-interactive --trust-github-user "${STATBUS_K8S_TRUST_GITHUB_USER:-jhf}")
 
 step "The site answers and its administrator logs in"
