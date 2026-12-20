@@ -10,15 +10,11 @@ rank: "zzzzzzzzzzzt"
 created: 2026-12-20
 updated: 2026-12-20
 doing_since: "2026-12-20T13:09"
-stage: "asked"
+stage: "active"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
-asked_what: "Approve Analyse again? shots-1 (3 shots, README) at b22139317: a job waiting for review warns about two unknown sector codes (01); once they exist, the command palette offers 'Analyse again: all rows, replaces this analysis' next to the clone actions (02); after it, the same job has 4 OK rows and waits for review again, nothing processed (03). The database allows it only for a job waiting for review or whose analysis failed, and it uses the import definition as it is now. Test 480 shows the re-analysed job equals a fresh copy after a code fix and a definition fix. On yes: merge after 07z9tt, then the exemption flow suggests it."
-asked_for: "jhf"
-asked_since: "2026-12-20T13:54"
-asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -44,6 +40,8 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 ## Questions
 - 2026-12-20T13:54 question 1 by hibiscus to jhf:
   Approve Analyse again? shots-1 (3 shots, README) at b22139317: a job waiting for review warns about two unknown sector codes (01); once they exist, the command palette offers 'Analyse again: all rows, replaces this analysis' next to the clone actions (02); after it, the same job has 4 OK rows and waits for review again, nothing processed (03). The database allows it only for a job waiting for review or whose analysis failed, and it uses the import definition as it is now. Test 480 shows the re-analysed job equals a fresh copy after a code fix and a definition fix. On yes: merge after 07z9tt, then the exemption flow suggests it.
+  answered 2026-12-20T14:50 by jhf:
+    For testing purposes, and for correctness testing I wonder if we should allow Analyse again even if all is green, as long as no processing has happened, and we are still waiting for review.
 
 ## Requests
 - 2026-12-20T14:45 request 1 by jhf:
@@ -83,3 +81,6 @@ CI on feat/tvnn99-analyse-again 1755248cc: app build & lint success (50668781356
 - 2026-12-20T14:45 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-20T14:45 request 1 acknowledged by hibiscus
 - 2026-12-20T14:45 resolved request 1 by hibiscus
+- 2026-12-20T14:50 answered asked, by jhf, for hibiscus (doing/asked -> doing/active):
+  > Approve Analyse again? shots-1 (3 shots, README) at b22139317: a job waiting for review warns about two unknown sector codes (01); once they exist, the command palette offers 'Analyse again: all rows, replaces this analysis' next to the clone actions (02); after it, the same job has 4 OK rows and waits for review again, nothing processed (03). The database allows it only for a job waiting for review or whose analysis failed, and it uses the import definition as it is now. Test 480 shows the re-analysed job equals a fresh copy after a code fix and a definition fix. On yes: merge after 07z9tt, then the exemption flow suggests it.
+  For testing purposes, and for correctness testing I wonder if we should allow Analyse again even if all is green, as long as no processing has happened, and we are still waiting for review.
