@@ -46,5 +46,6 @@ Owner 2026-12-20 (storage class): the check mode verifies the default storage cl
 
 
 check 2: red: tmp/ydsefs-red.log (build fail, undefined ClusterPlan); green: tmp/ydsefs-green.log; clustersetup_test.go plan per tool, --write == apply manifests, MissingObjects names each; 7e87ee610
+Code 7e87ee610, docs ba3cd5552 (bird's Git-mirror block kept intact). Check 6 code: waitPodInstalled + k8s.VolumeShareFault, unit-tested; needs box run. Waiting for snail's boxes for checks 3,4,6 and ops/k8s-box.sh switch.
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
