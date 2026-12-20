@@ -41,5 +41,6 @@ Seen once: argo gate site-up at 7996f129, 20:50 2026-12-20, cluster-setup stoppe
 
 
 Not reproduced: 30/30 fresh re-sites pass on the manual box (stack argo) at 2ac7ee65 with kubectl stderr shown: 20 plain (tmp/h1dzn7-loop1.log, tries tmp/h1dzn7-try-*.log), 10 forcing Argo CD's controller restart (tmp/h1dzn7-loop2.log). argo box k3s journal at the failure (tmp/h1dzn7-argo-k3s-journal.log): old namespace gone 20:50:40, check pods 20:51:21-35, token call ~20:51:35, no API-side error logged. Unique trait of the failing run: it alone found argocd-cmd-params-cm without the sync timeout and restarted the controller, so something changed the argo box between 20:49 and 20:50Z (asked bat whether a concurrent run touched it). Hypotheses refuted: namespace Terminating (log says created; journal shows deletion done 51 s earlier), check-pod timing and controller restart (30 tries).
+Possible cause (snail): nothing stops two agents running site-up/gates/stack/rebuild on one box at once, and k8s-box stack/rebuild reset argocd-cmd-params-cm, matching the missing sync timeout at 20:50. Exclusive box claim filed as its own task.
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
