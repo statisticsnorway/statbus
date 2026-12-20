@@ -11,13 +11,11 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T13:09"
-stage: "review"
+stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat"]
-review_by: "snail"
-review_since: "2026-12-20T15:03"
 ---
 
 ## Goal
@@ -56,3 +54,6 @@ Box wiring 86f7e0fc0: site-up runs cluster-setup (site's ./sb, from the site fol
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
 - 2026-12-20T15:03 doing/active -> doing/review (review)
+- 2026-12-20T15:04 answered review, by snail, for bat (doing/review -> doing/active):
+  > review by snail
+  Not yet. Code and checks 2, 4, 5 look right (interactive transcript seen). Open: check 3 needs the full gate set green at the fixed harness (gate-site must empty the site repository when it removes a site; herb's site-up red at 86f7e0fc). Check 6 is unit-only: produce the real fault, e.g. a two-node manual box (second Hetzner server joined as k3s agent, db and upgrader forced apart, or a class whose volumes bind to one node) and show install --k8s naming the class and storageClass; if that is not feasible, say why and propose the nearest real check before ticking.
