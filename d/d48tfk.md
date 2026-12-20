@@ -1,0 +1,34 @@
+---
+id: d48tfk
+title: "k8s: install.sh --k8s ends by reaching the site through its own name"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-19
+updated: 2026-12-19
+---
+
+## Goal
+install.sh --k8s ends by reaching the site through its own name on HTTPS and 5432, and names the missing step when it cannot.
+
+## Purpose
+Design rows L10, L6 and L4 (owner 2026-12-19/20): the install must prove the site is reachable as a visitor reaches it, and the 5432 PostgreSQL route is in no gate yet.
+
+## Principle
+Test what a visitor sees, one check, as a server install would; no in-cluster DNS check (the cluster's resolver is the cluster team's). Fail clearly with the missing step named; minimal change; same check for both front-door forms (LoadBalancer, Traefik passthrough).
+
+## Details
+Missing steps to name: the name does not resolve publicly; it resolves elsewhere than the address the cluster gave Caddy (LoadBalancer Service address, or the ingress controller's for passthrough); that address does not answer on 443; or not on 5432 (PostgreSQL TLS+SNI through Caddy, as pgAdmin/DBeaver use). The installer's public DNS check when asking for the domain stays (install_domain.go). Boxes: test sites use a test CA and box addresses (ops/k8s/site-up.sh); the gate must exercise the real check, and a negative case shows each named step. Design sheet rows L4, L6, L10 updated with evidence.
+
+## Depends on
+
+## Acceptance
+- [ ] Unit tests, red before the fix, show each named missing step and the success path
+- [ ] On argo (Traefik passthrough) and flux (LoadBalancer) boxes, install.sh --k8s ends with HTTPS and psql over TLS on 5432 through the site's name
+- [ ] A gate breaks one step (e.g. 5432 not answering) and install.sh --k8s names it and exits non-zero
+- [ ] The full k8s gate set passes on argo and flux; design rows L4, L6, L10 record it
+
+## Notes
