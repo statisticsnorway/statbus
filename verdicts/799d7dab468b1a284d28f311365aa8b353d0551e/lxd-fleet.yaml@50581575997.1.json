@@ -1,0 +1,10 @@
+{
+  "sha": "799d7dab468b1a284d28f311365aa8b353d0551e",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet feat/404pxw-maintenance-folder: all scenarios",
+  "run_id": 50581575997,
+  "run_attempt": 1,
+  "conclusion": "failure",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50581575997",
+  "finished_at": "2026-12-20T05:25:34Z"
+}
