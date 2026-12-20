@@ -1,14 +1,20 @@
 ---
 id: 5yatnm
 title: "lxd-stop-running-jobs test: completed-before precondition failed once"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-d"]
 labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-20
 updated: 2026-12-20
+doing_since: "2026-12-20T15:38"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["jcode-d"]
 ---
 
 ## Goal
@@ -40,3 +46,7 @@ check 2: 7a92856b1: 300/300 passed under the same load in the same shell (tmp/5y
 landed 7a92856 on master 2026-12-20: fix(harness): lxd-stop-running-jobs completed-before waits for the job listed as…
 
 Harness Selftest on 7a92856b1: success (run 50676368304).
+
+
+## History
+- 2026-12-20T15:38 todo -> doing/active (take)
