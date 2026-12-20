@@ -41,6 +41,25 @@ func MoveIntoFolder(projDir string) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read earlier maintenance marker %s: %w", OldMarkerPath(), err)
 	}
+	// The health reading is copied as a unit, so the recreated Caddy serves
+	// /monitor before this release writes its first reading. A reading already
+	// in the folder is newer and stays.
+	if _, err := os.Lstat(filepath.Join(Dir(projDir), readingName)); errors.Is(err, fs.ErrNotExist) {
+		for _, name := range readingFiles {
+			content, err := os.ReadFile(filepath.Join(oldTmpDir(projDir), name))
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			} else if err != nil {
+				return fmt.Errorf("read earlier health reading: %w", err)
+			}
+			// monitor.json last: its presence marks the reading complete.
+			if err := os.WriteFile(filepath.Join(Dir(projDir), name), content, 0o644); err != nil {
+				return fmt.Errorf("copy health reading into %s: %w", Dir(projDir), err)
+			}
+		}
+	} else if err != nil {
+		return fmt.Errorf("check health reading in %s: %w", Dir(projDir), err)
+	}
 	// A link into tmp/upgrade-logs (releases before the run logs folder) gets
 	// its folder link when the upgrade moves that log (FollowMovedLog and the
 	// row log it then opens).

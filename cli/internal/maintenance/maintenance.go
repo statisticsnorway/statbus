@@ -75,6 +75,13 @@ func oldLogsDir(projDir string) string { return filepath.Join(oldTmpDir(projDir)
 // oldTmpFiles are the single files earlier releases kept in tmp/ for Caddy.
 var oldTmpFiles = []string{liveLogName, "monitor.json", "monitor.status", "monitor.critical"}
 
+// readingName is the health reading served at /monitor; readingFiles are the
+// reading with its companions, monitor.json last because its presence marks a
+// complete reading (the names monitor.WriteReading writes).
+const readingName = "monitor.json"
+
+var readingFiles = []string{"monitor.status", "monitor.critical", readingName}
+
 // OldMarkerPath is the marker earlier releases wrote. Turning maintenance off
 // removes it too, so a rollback to such a release, whose Caddy still reads
 // it, leaves maintenance.
