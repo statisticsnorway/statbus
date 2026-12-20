@@ -1,14 +1,20 @@
 ---
 id: pbemqb
 title: "Two install-recovery self-tests fail on a developer Mac"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-d"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-20
 updated: 2026-12-20
+doing_since: "2026-12-20T15:43"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["jcode-d"]
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ Seen 2026-12-20 on master 1b124210f+ and also on 252de850e^1, so not from 404pxw
 - [ ] Both tests pass on the Mac in the shell that failed, and still pass in Harness Selftest on CI
 
 ## Notes
+
+
+## History
+- 2026-12-20T15:43 todo -> doing/active (take)
