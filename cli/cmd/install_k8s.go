@@ -348,7 +348,7 @@ func runK8sWorkstationInstall() error {
 	if err != nil {
 		return err
 	}
-	k8sStep("sb k8s seal, version %s", version)
+	k8sStep("Seal into the site repository, version %s", version)
 	if err := sealSite(projDir, s.RepoDir, s.Age, version, s.Namespace); err != nil {
 		return err
 	}
@@ -373,7 +373,7 @@ func runK8sWorkstationInstall() error {
 		return err
 	}
 
-	k8sStep("Secrets and ConfigMaps in namespace %s (sb k8s apply)", s.Namespace)
+	k8sStep("Secrets and ConfigMaps in namespace %s", s.Namespace)
 	// Decrypted here, applied from memory; Apply creates the namespace
 	// when it is missing and the credentials may.
 	objs, err := k8s.Unseal(s.RepoDir)
@@ -443,7 +443,7 @@ func makeK8sSettings(projDir string) error {
 // k8sSettingsSteps are the server step table's settings steps, in its
 // order (runInstall): what a Kubernetes site needs from them is its
 // .env.config, .env.credentials, users file, trusted signer, certificate
-// and the generated files sb k8s seal renders.
+// and the generated files the seal step renders.
 var k8sSettingsSteps = []struct {
 	name string
 	done func(string) bool

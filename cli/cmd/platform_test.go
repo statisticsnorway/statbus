@@ -154,8 +154,9 @@ func TestPlatformCommandShowsForcedAndDetected(t *testing.T) {
 	platform.Force("")
 }
 
-// sb k8s holds only the Kubernetes wiring with no server counterpart;
-// the shared verbs are one command each, on the root.
+// sb k8s holds only what the cluster team runs before the install; the
+// install's own steps (render, seal, apply) are not commands, and the
+// shared verbs are one command each, on the root.
 func TestK8sHoldsOnlyTheWiringWithoutAServerCounterpart(t *testing.T) {
 	var names []string
 	for _, c := range k8sCmd.Commands() {
@@ -163,7 +164,7 @@ func TestK8sHoldsOnlyTheWiringWithoutAServerCounterpart(t *testing.T) {
 			names = append(names, c.Name())
 		}
 	}
-	if got := strings.Join(names, " "); got != "apply cluster-setup render seal" {
-		t.Fatalf("sb k8s commands = %q, want apply cluster-setup render seal", got)
+	if got := strings.Join(names, " "); got != "cluster-setup" {
+		t.Fatalf("sb k8s commands = %q, want cluster-setup", got)
 	}
 }

@@ -120,7 +120,7 @@ pushes to it with the same key (Secret `statbus-site-deploy-key`).
 
 ```
 values-site.yaml          commitShort (the version) and the site's chart values
-chart/                    helm/statbus of that version (sb k8s seal copies it)
+chart/                    helm/statbus of that version (the install copies it)
 objects/*.json            ConfigMaps (Caddy, maintenance page); PostgreSQL's files are the checkout's, as in Compose
 objects/*.sops.json       Secrets, SOPS-encrypted for the age recipient
 .sops.yaml                the age recipient
@@ -132,10 +132,11 @@ in `helm/statbus/values.yaml`): `imagePullPolicy`, `appArmorProfile`,
 `db.shmSize`, `db.snapshotsStorage`, `db.backupsStorage`, `proxy.serviceType`, `proxy.dataStorage`,
 `upgrader` (`version`, `homeStorage`, `maintenanceStorage`),
 `traefikPassthrough` (Traefik in front, with `proxy.serviceType:
-ClusterIP`), `egressProxy`. `commitShort` and `postgrestImage` are written
-by `sb k8s seal`; `registry`, `dockerHubRegistry`, `imagePullSecrets`,
+ClusterIP`), `egressProxy`. The install writes the rest: `commitShort`,
+`postgrestImage` and `upgraderDigest` (which the upgrader moves on), and
+from its inputs `registry`, `dockerHubRegistry`, `imagePullSecrets`,
 `registryCA` and `upgrader` `repo`, `gitops`, `siteURL` and
-`statbusRepository` by the install, from its inputs.
+`statbusRepository`.
 
 AppArmor: every StatBus pod runs under the container runtime's profiles
 (`RuntimeDefault` for AppArmor and seccomp). On nodes where containerd's
@@ -205,9 +206,10 @@ there does the rest, each step safe to run again:
    release signer (`--trust-github-user`) and certificate (`STATBUS_TLS_*`,
    for TLS behind Traefik without Let's Encrypt), then `sb config generate`.
 2. The site repository (local copy `~/statbus-repo`, or
-   `STATBUS_K8S_SITE_REPO`): `sb k8s seal` at this version, commit, push.
-3. The namespace (`STATBUS_K8S_NAMESPACE`, default `statbus`): `sb k8s
-   apply` (the Secrets are decrypted on this machine, never written to disk
+   `STATBUS_K8S_SITE_REPO`): the chart and the site's objects at this
+   version, Secrets SOPS-encrypted, then commit and push.
+3. The namespace (`STATBUS_K8S_NAMESPACE`, default `statbus`): the site's
+   Secrets and ConfigMaps (decrypted on this machine, never written to disk
    in plaintext), the upgrader's deploy key, and with a registry mirror its
    pull secret and CA (see Registry mirror).
 4. The cluster team's part (`sb k8s cluster-setup`, run by them first):
@@ -266,7 +268,7 @@ GitOps tool's objects, the Traefik `postgres` entrypoint, and the
 upgrader's grant on the one GitOps object (source
 [`cli/internal/k8s/grants/`](../cli/internal/k8s/grants/)); the GitOps
 tool's controller creates the chart's objects, Traefik routes included.
-`sb k8s apply -n <namespace>` places the site's objects in that namespace.
+The install places the site's Secrets and ConfigMaps in that namespace.
 
 ## Restricted outbound traffic (egress proxy)
 
@@ -397,7 +399,7 @@ early; `./sb upgrader logs` in the pod, or
 `kubectl -n statbus logs deploy/statbus-upgrader`, shows the rest.
 
 The pod's own image is its release's frame, named by digest
-(`statbus-upgrader@<upgraderDigest>`, which `sb k8s seal` writes). An
+(`statbus-upgrader@<upgraderDigest>`, which the install writes). An
 upgrade's last finishing step names the new release's frame; when that
 digest differs it is one more site commit, the GitOps tool replaces the
 pod, and the new pod starts idle, as a server after a reboot. A release

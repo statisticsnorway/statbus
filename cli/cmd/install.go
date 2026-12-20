@@ -312,8 +312,8 @@ development modes refuse certificate input.
 
 On Kubernetes (--k8s, or detected: see sb platform) the same command has
 two places. On a workstation with kubectl it installs the site from this
-checkout: the settings as above, then sb k8s seal into the site repository,
-sb k8s apply, checks the cluster team's sb k8s cluster-setup, and waits until
+checkout: the settings as above, then seals them into the site repository,
+places the Secrets and ConfigMaps in the namespace, checks the cluster team's sb k8s cluster-setup, and waits until
 the statbus-upgrader pod reports this version installed
 (doc/kubernetes-install.md, Install). In that pod, the site's host, it
 installs StatBus as on a server.

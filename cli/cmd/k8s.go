@@ -9,7 +9,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/spf13/cobra"
-	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"github.com/statisticsnorway/statbus/cli/internal/registry"
@@ -19,63 +18,18 @@ var k8sNamespace string
 
 var k8sCmd = &cobra.Command{
 	Use:     "k8s",
-	Short:   "Kubernetes wiring with no server counterpart (sb install --k8s runs it)",
+	Short:   "The cluster team's part of a Kubernetes site (sb k8s cluster-setup)",
 	GroupID: operationsGroupID,
-	Long: `The steps of a Kubernetes site that a server has no counterpart for:
-render, seal and apply, which sb install --k8s runs in order, and
-cluster-setup, which the cluster team runs once before it. The
-shared verbs (install, upgrade, support, ...) are the same commands as on a
-server. The cluster runs the same images and the same generated
-configuration as Docker Compose: ./sb config generate writes .env,
-.env.credentials and caddy/config/, and these turn them into the Secrets
-and ConfigMaps the chart reads. See doc/kubernetes-install.md.`,
-}
-
-var k8sRenderCmd = &cobra.Command{
-	Use:   "render <dir>",
-	Short: "Write the chart's Secrets and ConfigMaps for this site to <dir>",
-	Long: `Writes one Kubernetes manifest per object to <dir> (mode 0600):
-statbus-env-<service> Secrets holding exactly the environment Docker Compose
-gives each service, statbus-project-files (what sb reads in the migrate
-Job), and ConfigMaps for the Caddy, postgres and maintenance files.
-Secrets are unencrypted: commit them only through ./sb k8s seal.`,
-	Args: cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		objs, err := k8s.Render(context.Background(), config.ProjectDir(), k8sNamespace)
-		if err != nil {
-			return err
-		}
-		if err := k8s.Write(args[0], objs); err != nil {
-			return err
-		}
-		fmt.Printf("Wrote %d objects for namespace %s to %s\n", len(objs), k8sNamespace, args[0])
-		return nil
-	},
-}
-
-var (
-	k8sAgeRecipient string
-	k8sVersion      string
-)
-
-var k8sSealCmd = &cobra.Command{
-	Use:   "seal <site-repo>",
-	Short: "Render this site's objects into the site repository, Secrets SOPS-encrypted",
-	Long: `Renders like ./sb k8s render and writes the objects into the site
-repository: ConfigMaps as JSON, Secrets encrypted with SOPS for the age
-recipient (--age, or the one already in <site-repo>/.sops.yaml). An unchanged
-Secret keeps its ciphertext, so re-sealing is no Git change. --version sets
-commitShort in values-site.yaml (default: COMMIT_SHORT of .env when the file
-has none). Commit and push the repository yourself.`,
-	Args: cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		return sealSite(config.ProjectDir(), args[0], k8sAgeRecipient, k8sVersion, k8sNamespace)
-	},
+	Long: `What a Kubernetes site needs that a server has no counterpart for:
+cluster-setup, which the cluster team runs once before sb install --k8s.
+The shared verbs (install, upgrade, support, ...) are the same commands as
+on a server. See doc/kubernetes-install.md.`,
 }
 
 // sealSite renders the site configuration of the checkout projDir for
-// namespace ns into the site repository repo: sb k8s seal, which sb
-// install --k8s runs as a step. recipient "" is the one in repo's
+// namespace ns into the site repository repo, a step of sb install --k8s:
+// ConfigMaps as JSON, Secrets encrypted with SOPS for the age recipient;
+// an unchanged Secret keeps its ciphertext, so re-sealing is no Git change. recipient "" is the one in repo's
 // .sops.yaml; version "" keeps the repository's commitShort, or takes
 // COMMIT_SHORT of .env when it has none.
 func sealSite(projDir, repo, recipient, version, ns string) error {
@@ -138,28 +92,6 @@ func sealUpgraderDigest(repo, version string) error {
 		return fmt.Errorf("the upgrader pod's image: %w", err)
 	}
 	return k8s.SetUpgraderDigest(repo, digest)
-}
-
-var k8sApplyCmd = &cobra.Command{
-	Use:   "apply <site-repo>",
-	Short: "Decrypt the site repository's objects and apply them to the cluster",
-	Long: `Decrypts the site repository's Secrets with the age key sops finds
-(SOPS_AGE_KEY_FILE) and applies every object with kubectl to the current
-kubeconfig context. The plaintext only passes through memory and kubectl's
-stdin. The chart itself is deployed by the GitOps tool (Argo CD or Flux)
-from the same repository.`,
-	Args: cobra.ExactArgs(1),
-	RunE: func(cmd *cobra.Command, args []string) error {
-		objs, err := k8s.Unseal(args[0])
-		if err != nil {
-			return err
-		}
-		if err := k8s.Apply(k8sNamespace, objs); err != nil {
-			return err
-		}
-		fmt.Printf("Applied %d objects to namespace %s\n", len(objs), k8sNamespace)
-		return nil
-	},
 }
 
 // The upgrader pod's settings, from the chart's environment
@@ -253,8 +185,5 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 
 func init() {
 	k8sCmd.PersistentFlags().StringVarP(&k8sNamespace, "namespace", "n", "statbus", "Kubernetes namespace of the site")
-	k8sSealCmd.Flags().StringVar(&k8sAgeRecipient, "age", "", "age public key (age1...) the Secrets are encrypted for")
-	k8sSealCmd.Flags().StringVar(&k8sVersion, "version", "", "commitShort to run (images ghcr.io/statisticsnorway/statbus-*:<version>)")
-	k8sCmd.AddCommand(k8sRenderCmd, k8sSealCmd, k8sApplyCmd)
 	rootCmd.AddCommand(k8sCmd)
 }

@@ -102,7 +102,7 @@ target version's upgrader resumes from the marker.
 
 | Piece | Why it stays |
 |---|---|
-| `sb k8s seal` / `apply` | install time: the site repository's sealed Secrets |
+| the install's seal and apply steps | install time: the site repository's sealed Secrets |
 | `sb k8s cluster-setup`, its `--check` | before install, by the cluster team: the GitOps objects, the upgrader's grant and the Argo CD sync timeout; install --k8s checks they are in place, since the upgrader has no channel to the cluster's operator |
 | db placement (the db follows the upgrader pod) | the chart's counterpart of one host |
 | liveness probe on the upgrader pod | the counterpart of the systemd watchdog |

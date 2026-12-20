@@ -30,7 +30,7 @@ import (
 //	                      statbus-custom-certs; empty with Let's Encrypt),
 //	                      which a server keeps in caddy/data/custom-certs/
 //
-// The version is COMMIT_SHORT of the sealed .env, the version sb k8s seal
+// The version is COMMIT_SHORT of the sealed .env, the version the install
 // wrote into the site repository; the pod's own spec never names a
 // version, so an upgrade's commit of a new one never replaces the pod
 // that performs it. The sealed files seed the checkout once, as a server's
@@ -145,7 +145,7 @@ func (f firstStart) sealedVersion() (string, error) {
 			return strings.Trim(v, `"'`), nil
 		}
 	}
-	return "", fmt.Errorf("the sealed .env names no COMMIT_SHORT; run ./sb config generate and ./sb k8s seal on the workstation")
+	return "", fmt.Errorf("the sealed .env names no COMMIT_SHORT; run the install (install.sh --k8s) on the workstation")
 }
 
 // copyConfiguration copies each sealed file the checkout does not have yet;
