@@ -1,0 +1,32 @@
+---
+id: p9j6fy
+title: "k8s: the health reading measures each volume against its own size"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzx"
+created: 2026-12-20
+updated: 2026-12-20
+---
+
+## Goal
+On Kubernetes the disk check reports each StatBus volume's fill against its own size, warning before a full volume stops anything.
+
+## Purpose
+Found 2026-12-20: DiskProbe measures one filesystem against the server's 20/40 GB free policy; in the pod that is upgrader-home (5 GiB), critical forever on size-enforcing storage, and blind to db-data, db-snapshots, db-backups and maintenance.
+
+## Principle
+Same check name and reading as a server; the measurement follows the platform: one disk on a server, each mounted volume in the pod. Thresholds by fill fraction for volumes (warn 80%, critical 90%), the server's policy unchanged.
+
+## Details
+cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader pod mounts upgrader-home, db-data, db-snapshots, db-backups (7xqqtt) and later maintenance (404pxw). The reading names the full volume. On k3s local-path all volumes share the node disk; the measurement then shows the node disk for each, which is still true.
+
+## Depends on
+
+## Acceptance
+- [ ] Unit test, red before: in the k8s runtime the disk check reports each mounted volume and flags one above 80% as warning and above 90% as critical
+- [ ] On a box, filling db-backups past 90% turns the reading critical naming db-backups, and freeing it returns to ok
+
+## Notes
