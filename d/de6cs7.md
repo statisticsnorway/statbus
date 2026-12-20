@@ -43,5 +43,7 @@ landed a3d091d on master 2026-12-20: fix(harness): candidate base builds claim, 
 check 1: tests/lxd-candidate-base-claim-test.sh: second concurrent job REFUSEd 'unsnapshotted base' before fix (tmp/test-de6cs7-red.log), waits and reuses after; setup ran once. a3d091d07, Harness Selftest 50694426347 success
 check 2: same test: base with builder=job-dead (no marker) reclaimed under fleet-run.lock and rebuilt (red before, green after); live builder's base kept within budget. Harness Selftest 50694426347
 Check 3 needs a paid smoke+fleet dispatch on one commit; awaiting hibiscus go-ahead.
+
+hibiscus review of a3d091d07: run-smoke.sh holds MARKER_ID but does not export LXD_MARKER_ID, so smoke's base claim uses builder=manual-<stage> with no /root/fleet-active entry; a fleet job waiting on the same base would reclaim (delete) it mid-build. Paid check 3 held until chick exports the marker, makes a claim without a held marker fail loud, and covers it in the self-test (red/green).
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
