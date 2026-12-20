@@ -31,3 +31,5 @@ Today the chart declares runAsNonRoot, allowPrivilegeEscalation false and drop A
 - [ ] Compose servers upgrade to the non-root images with the ladder green (smoke, fleet, arcs)
 
 ## Notes
+
+Not under epic 3rpv14: built only if a site asks (owner 2026-12-20), so it must not hold the epic open.
