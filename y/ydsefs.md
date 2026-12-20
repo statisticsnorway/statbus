@@ -27,5 +27,9 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 
 ## Acceptance
 - [ ] x
+- [ ] Unit tests, red before: the plan lists every object per GitOps tool; the YAML-only mode writes exactly what apply creates; each check names what is missing
+- [ ] On argo and flux boxes, ops/k8s-box.sh prepares the cluster only through sb k8s cluster-setup, then install.sh --k8s on a fresh site succeeds with no hand step; full k8s gate set passes on both
+- [ ] The check mode on a box with a fault (no sync timeout, storage that cannot share, AppArmor signal denial) names that fault and exits non-zero
+- [ ] doc/kubernetes-cluster-admin.md becomes: run this command, then send back its file; the registry mirror on nodes is the only manual section left
 
 ## Notes
