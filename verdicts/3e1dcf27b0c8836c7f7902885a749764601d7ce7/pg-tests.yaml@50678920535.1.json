@@ -1,0 +1,10 @@
+{
+  "sha": "3e1dcf27b0c8836c7f7902885a749764601d7ce7",
+  "workflow": "pg-tests.yaml",
+  "name": "PG Tests @ exercised-sha=3e1dcf27b0c8836c7f7902885a749764601d7ce7",
+  "run_id": 50678920535,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50678920535",
+  "finished_at": "2026-12-20T21:15:49Z"
+}
