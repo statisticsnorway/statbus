@@ -32,11 +32,12 @@ Seen 2026-12-20 on master 1b124210f+ and also on 252de850e^1, so not from 404pxw
 ## Depends on
 
 ## Acceptance
-- [ ] Each failure's cause is recorded
+- [x] Each failure's cause is recorded
 - [ ] Both tests pass on the Mac in the shell that failed, and still pass in Harness Selftest on CI
 
 ## Notes
 
 
+check 1: Causes recorded in the note and ~/ssb/statbus_pbemqb/tmp/journal.md. explicit-confirm: util-linux 'script -c/-e' is absent from BSD script; BSD script ends the tty input when the pipe ends; bash on PATH is 3.2, so sourcing fails at declare -A, and two checks passed vacuously. bouncer-key: the same bash 3.2, then GNU 'sed -i' in ensure_bouncer_registered (BSD sed reads the expression as -i's suffix). Red logs: tmp/pbemqb/red-*.log.
 ## History
 - 2026-12-20T15:43 todo -> doing/active (take)
