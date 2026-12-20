@@ -36,7 +36,7 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 - [x] Analysing again replaces the earlier result and keeps nothing of it (owner chose A); comparing runs is done by duplicating the job with its rows, analysing the copy and comparing the two jobs
 - [x] Analyse again is offered only before anything is written: a job waiting for review (or whose analysis failed); it resets every row's errors, warnings and progress and analyses all rows again, test red/green
 - [x] The command palette offers 'Analyse again' for such a job, and making an exemption from a refused cell suggests it for that job
-- [ ] An all-green job waiting for review (review mode 'always') can be analysed again, shown in test 480
+- [x] An all-green job waiting for review (review mode 'always') can be analysed again, shown in test 480
 
 ## Questions
 - 2026-12-20T13:54 question 1 by hibiscus to jhf:
@@ -76,6 +76,7 @@ Owner request 1 (2026-12-20): the exemption interaction is still missing. It is 
 CI on feat/tvnn99-analyse-again 1755248cc: app build & lint success (50668781356), PG Tests success (50668782863). The earlier b22139317 PG run failed only on 008, which needed the new SECURITY DEFINER function in its list; fixed in 7e36054b1 and 1755248cc.
 Owner (answer 1): allow Analyse again even when all rows are green, as long as nothing is processed and the job waits for review. That is the rule already built: public.import_job_analyse_again and canAnalyseImportJobAgain allow any job in waiting_for_review, whatever its errors or warnings (an all-green job waits for review under review mode 'always'). New check: test 480 shows it for an all-green job.
 check 4: shots-1 02 and shots-5 05: the palette offers Analyse again. An exemption from a refused cell suggests it (07z9tt 7a9b81e01, shots-5 04-06; e2e identifier-import-cell-exempt).
+check 5: 6cba755c7: test 480 step 9 analyses an all-green job (review always, 0 errors, 0 warnings) again; it waits for review again, analysis_stop_at set, processing_start_at NULL, its row analysed/use. 480 passes.
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
 - 2026-12-20T13:54 doing/active -> doing/asked (ask)
