@@ -264,7 +264,13 @@ func clusterCheckAndSendBack(in k8s.ClusterInput, steps []k8s.ClusterStep, kubec
 	if err != nil {
 		faults = append(faults, "AppArmor check: "+err.Error())
 	} else if sb.SignalFault != "" {
-		faults = append(faults, sb.SignalFault)
+		// After an apply it is the checklist's answer, which the StatBus
+		// administrator acts on (appArmorProfiles); --check names it a fault.
+		if kubeconfig {
+			fmt.Println("Note: " + sb.SignalFault)
+		} else {
+			faults = append(faults, sb.SignalFault)
+		}
 	}
 	if err := os.MkdirAll(cs.out, 0700); err != nil {
 		return err
