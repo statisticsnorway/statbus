@@ -11,11 +11,13 @@ created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
 doing_since: "2026-12-19T16:08"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","seedling"]
+review_since: "2026-12-19T21:34"
+review_by: "hibiscus"
 ---
 
 ## Goal
@@ -38,7 +40,7 @@ Today: Render (cli/internal/k8s/render.go) makes statbus-env-<svc> x5, statbus-p
 - [x] Gate: an upgrade whose target adds a generated setting, then install.sh --k8s from the workstation: the site keeps the setting (argo and flux)
 - [x] Gate: a setting changed with ./sb install in the pod is still in effect after the next upgrade (argo and flux)
 - [x] Gate: an upgrade whose target changes the generated Caddyfile serves with the new Caddyfile (argo and flux)
-- [ ] The full k8s gate set passes on argo and flux at the tip; doc/kubernetes-install.md says where to change a setting, and the L2 row is updated
+- [x] The full k8s gate set passes on argo and flux at the tip; doc/kubernetes-install.md says where to change a setting, and the L2 row is updated
 
 ## Notes
 
@@ -48,5 +50,7 @@ check 2: 093ab55ee: runK8sWorkstationInstall takes the live site's files via k8s
 check 3: workstation-rerun PASS argo 01:34 + flux 01:17 at b9b98cc3 (tmp/skjn5m-summary-{argo,flux}-b9.txt)
 check 4: pod-setting-survives-upgrade PASS argo 01:42 + flux 01:26 at b9b98cc3
 check 5: happy-upgrade asserts X-K8s-Gate served from new Caddyfile + sealed: PASS argo 01:16 + flux 01:01 at b9b98cc3
+check 6: full gate set PASS on argo (13/13 incl missing-images 02:34) and flux (13/13) at b9b98cc3; doc/kubernetes-install.md 'Changing a setting'; L2 row d0e76a7f7
 ## History
 - 2026-12-19T16:08 todo -> doing/active (take)
+- 2026-12-19T21:34 doing/active -> doing/review (review: seedling ticked the last own check)
