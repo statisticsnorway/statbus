@@ -716,7 +716,9 @@ running a different program.`,
 	},
 }
 
-var upgraderLogsLines int
+// upgraderLogsLines is how much of the journal `sb upgrader logs` shows:
+// the recent past, as journalctl -n gives it.
+const upgraderLogsLines = 100
 
 var upgraderLogsCmd = &cobra.Command{
 	Use:   "logs",
@@ -769,7 +771,6 @@ func init() {
 	upgraderCmd.AddCommand(upgraderStartCmd)
 	upgraderCmd.AddCommand(upgraderStopCmd)
 	upgraderCmd.AddCommand(upgraderStatusCmd)
-	upgraderLogsCmd.Flags().IntVarP(&upgraderLogsLines, "lines", "n", 100, "how many lines to show")
 	upgraderCmd.AddCommand(upgraderLogsCmd)
 	upgraderCmd.AddCommand(upgraderRetireLegacyCmd)
 	rootCmd.AddCommand(upgraderCmd)
