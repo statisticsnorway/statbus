@@ -843,3 +843,78 @@ for svc in app worker db proxy; do
 done
 EOF
 }
+
+# The maintenance page and its live log must keep working through a whole
+# upgrade, including the upgrade that introduces the maintenance folder
+# (~/statbus/maintenance): from the new binary's start until the upgrade
+# recreates Caddy, the running Caddy still has the earlier release's mounts.
+# start_maintenance_sampler runs a loop on the guest that every second records
+# the upgrade phase, the answer for / and for /upgrade-progress.log with its
+# size, and which host folders the running Caddy mounts.
+# assert_maintenance_samples then requires that every sample showing the
+# maintenance page (503) also served the live log (200, non-empty), that the
+# page and log were served both while Caddy had the earlier mounts after the
+# new binary started and after Caddy was recreated with the folder, and that
+# the log grew.
+MAINTENANCE_SAMPLES=/tmp/maintenance-samples.txt
+start_maintenance_sampler() {
+    local domain="${HARNESS_SITE_DOMAIN:-statbus-test.local}" script b64
+    IFS= read -r -d '' script <<SAMPLER || true
+#!/usr/bin/env bash
+cd ~/statbus || exit 1
+: > $MAINTENANCE_SAMPLES
+while [ ! -e /tmp/maintenance-sampler.stop ]; do
+    phase=\$(grep -o '"phase": *"[^"]*"' tmp/upgrade-in-progress.json 2>/dev/null | sed 's/.*"\([^"]*\)"\$/\1/'); phase=\${phase:-none}
+    [ -e tmp/upgrade-in-progress.json ] && [ "\$phase" = none ] && phase=old-sb-upgrading
+    proxy=\$(docker compose ps -q proxy 2>/dev/null | head -1)
+    mounts=\$(docker inspect --format '{{range .Mounts}}{{.Destination}},{{end}}' "\$proxy" 2>/dev/null)
+    case "\$mounts" in *statbus-tmp*) layout=old ;; *statbus-maintenance*) layout=folder ;; *) layout=none ;; esac
+    page=\$(curl --noproxy '*' -s --cacert ~/harness-certs/ca.crt --max-time 5 -o /dev/null -w '%{http_code}' https://$domain/)
+    log=\$(curl --noproxy '*' -s --cacert ~/harness-certs/ca.crt --max-time 5 -o /tmp/sampled-log -w '%{http_code}' https://$domain/upgrade-progress.log)
+    size=\$(stat -c %s /tmp/sampled-log 2>/dev/null || echo 0)
+    echo "\$(date +%s) \$phase \$layout \$page \$log \$size" >> $MAINTENANCE_SAMPLES
+    sleep 1
+done
+SAMPLER
+    b64=$(printf '%s\n' "$script" | base64 | tr -d '\n')
+    VM_EXEC bash -c "rm -f /tmp/maintenance-sampler.stop; echo $b64 | base64 -d > /tmp/maintenance-sampler.sh; setsid nohup bash /tmp/maintenance-sampler.sh >/tmp/maintenance-sampler.err 2>&1 < /dev/null &"
+    echo "  maintenance sampler started on the guest"
+}
+
+assert_maintenance_samples() {
+    local samples
+    VM_EXEC touch /tmp/maintenance-sampler.stop
+    sleep 2
+    samples=$(VM_EXEC cat "$MAINTENANCE_SAMPLES" 2>/dev/null) || samples=""
+    printf '%s\n' "$samples" | awk '
+        { n++ }
+        $4 == 503 {
+            shown++
+            if ($5 != 200 || $6 == 0) { bad++; print "✗ maintenance page without its live log: " $0 > "/dev/stderr" }
+            if ($2 == "new-sb-upgrading" && $3 == "old") old_after_swap++
+            if ($3 == "folder") folder++
+            if (first == "") first = $6
+            if ($6 > last) last = $6
+        }
+        END {
+            printf "  samples: %d, maintenance page shown: %d, with the earlier Caddy after the new binary started: %d, with the recreated Caddy: %d, live log %d -> %d bytes\n", n, shown, old_after_swap, folder, first, last
+            if (bad) exit 1
+            if (!old_after_swap) { print "✗ no sample served the page and live log from the earlier Caddy after the new binary started" > "/dev/stderr"; exit 1 }
+            if (!folder) { print "✗ no sample served the page and live log from the recreated Caddy" > "/dev/stderr"; exit 1 }
+            if (last <= first) { print "✗ the live log did not grow" > "/dev/stderr"; exit 1 }
+        }'
+}
+
+# assert_only_maintenance_folder: after the upgrade, Caddy mounts the
+# maintenance folder and nothing from tmp/, and the paths earlier releases
+# used for Caddy are gone.
+assert_only_maintenance_folder() {
+    local mounts
+    mounts=$(VM_EXEC bash -c 'cd ~/statbus && docker inspect --format "{{range .Mounts}}{{.Source}}:{{.Destination}} {{end}}" "$(docker compose ps -q proxy)"')
+    echo "  Caddy mounts: $mounts"
+    case " $mounts" in *"/home/statbus/statbus/maintenance:/statbus-maintenance "*) ;; *) echo "✗ Caddy does not mount ~/statbus/maintenance" >&2; return 1 ;; esac
+    case "$mounts" in *statbus/tmp*|*/home/statbus/statbus-maintenance:*) echo "✗ Caddy still mounts an earlier path" >&2; return 1 ;; esac
+    VM_EXEC bash -c 'for p in ~/statbus-maintenance ~/statbus/tmp/logs ~/statbus/tmp/upgrade-progress.log ~/statbus/tmp/monitor.json ~/statbus/tmp/monitor.critical; do if [ -e "$p" ] || [ -L "$p" ]; then echo "✗ earlier path still there: $p" >&2; exit 1; fi; done' || return 1
+    VM_EXEC bash -c 'ls ~/statbus/maintenance/logs/*.log >/dev/null' || { echo "✗ no run logs in ~/statbus/maintenance/logs" >&2; return 1; }
+    echo "  ✓ Caddy serves only ~/statbus/maintenance; earlier paths removed; run logs kept"
+}
