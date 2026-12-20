@@ -70,25 +70,22 @@ done
 [ -z "$(kubectl get pv -o jsonpath='{range .items[*]}{.spec.claimRef.namespace}{"\n"}{end}' | grep -x statbus)" ] || { echo "gate-site: volumes of namespace statbus remain" >&2; exit 1; }
 
 git -C $S fetch -q origin "$v"; git -C $S checkout -q FETCH_HEAD; [ "$(git -C $S rev-parse HEAD)" = "$v" ]; (cd $S && ./dev.sh build-sb >/dev/null 2>&1)
-# The upgrader's own commits are on the site repository: start from them.
-# A recreated box has an empty site repository; the local copy of the box
-# before is moved aside (kept as evidence), and site-up starts a new one.
+# The local copy of the removed site's repository is moved aside (kept as
+# evidence), and site-up starts a new one.
 export GIT_SSH_COMMAND="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
+# The removed site's repository goes too: the site is installed as a first
+# install meets it, an empty site repository. A kept one would still name
+# the removed site's version, which the GitOps objects the cluster team's
+# sb k8s cluster-setup applies (site-up.sh) deploy again before the install
+# pushes FROM; the install then rightly finds a live site at another
+# version. Soft Serve recreates it as ops/k8s-box.sh git_host_up makes it.
 if git ls-remote --exit-code "$STATBUS_SITE_PUSH_URL" main >/dev/null 2>&1; then
-    if [ -d $R/.git ]; then git -C $R fetch -q origin && git -C $R reset -q --hard origin/main; else git clone -q "$STATBUS_SITE_PUSH_URL" $R; fi
-elif [ -d $R ]; then
-    mv "$R" "$R.$(date -u +%Y%m%dT%H%M%S)"
+    git_port=${STATBUS_SITE_PUSH_URL##*:}; git_port=${git_port%%/*}
+    ssh -i "tmp/statbus-k8s-$fl/git/admin_key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o ControlMaster=no -o ControlPath=none -p "$git_port" localhost repo delete site
+    ops/k8s-box.sh "$fl" git >/dev/null
 fi
-# The removed site leaves its site repository naming the version it ran;
-# the GitOps objects the cluster team's sb k8s cluster-setup applies
-# (site-up.sh) would deploy that version again before the install pushes
-# FROM, and the install would rightly find a live site at another version.
-# A removed site's repository names none: its files go, its history stays.
-if [ -d $R/.git ] && [ -n "$(git -C $R ls-files)" ]; then
-    git -C $R rm -q -r .
-    git -C $R -c user.name="StatBus gate" -c user.email=gate@statbus commit -q -m "Site removed (test/k8s/gate-site.sh)"
-    git -C $R push -q origin HEAD:main
-fi
+[ -d $R ] && mv "$R" "$R.$(date -u +%Y%m%dT%H%M%S)"
 unset GIT_SSH_COMMAND
 # K8S_GATE_EGRESS=1 (test/k8s/gate-mirror.sh) puts the site behind the
 # egress proxy: only the egress pod leaves the cluster, and the upgrader
