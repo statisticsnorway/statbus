@@ -34,3 +34,5 @@ Waits for 404pxw on master (hibiscus's worker evergreen, branch feat/404pxw-main
 ## Notes
 
 check 1: 2b6da8e10 (local in tmp/5amxt1-tree, on master+branch merge, awaiting cherry-pick after snail's rebase): TestChartMountsTheMaintenanceFolderAsItsOwnVolume red before (tmp/test-5amxt1-red.log: ConfigMap statbus-maintenance rendered, no claim maintenance), green after; k8s/upgrade/cmd packages pass; selftest: maintenance scenarios ok, happy-upgrade fails on 7xqqtt's dump check (fake kubectl lacks mountpoint arm, reported to herb)
+
+Manual box (argo stack, fsn1), interactive install at afd47f3a, upgrade to 86f7e0fc scheduled through the UI's RPC (test/k8s/ui-schedule.sh) completed in ~70s. Watch every ~5s (tmp/5amxt1-watch/index.txt): during it / served 503 '<title>StatBus — Upgrading' page referencing upgrade-progress.log; /upgrade-progress.log 200 growing 926->1589->2210->2638->4076->4872 bytes ending 'Upgrade to 86f7e0fc complete.'; /monitor 200 status 'upgrading' throughout. After: / 307 again. Argo+flux gate runs still owed for check 2.
