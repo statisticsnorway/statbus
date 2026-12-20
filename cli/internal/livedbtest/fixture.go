@@ -220,9 +220,31 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	return out.Close()
 }
 
-// moveHome points HOME at dir for the rest of the test process.
+// moveHome points HOME at dir for the rest of the test process, and turns Go
+// telemetry off in it. Go keeps its telemetry under the user config
+// directory, which follows HOME, and writes there on every go command; a
+// detached telemetry process can keep writing after the command returns, so
+// whoever removes dir would race it (93qhr5: t.TempDir cleanup failed with
+// "directory not empty" under load). With the mode file saying off, a go
+// command writes nothing into dir.
 func moveHome(dir string) error {
-	return os.Setenv("HOME", dir)
+	if err := os.Setenv("HOME", dir); err != nil {
+		return err
+	}
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return fmt.Errorf("user config dir under the moved HOME: %w", err)
+	}
+	// With XDG_CONFIG_HOME set, the config dir is not under dir: telemetry
+	// then writes elsewhere and dir needs nothing.
+	if rel, err := filepath.Rel(dir, config); err != nil || strings.HasPrefix(rel, "..") {
+		return nil
+	}
+	modeDir := filepath.Join(config, "go", "telemetry")
+	if err := os.MkdirAll(modeDir, 0o755); err != nil {
+		return fmt.Errorf("create %s: %w", modeDir, err)
+	}
+	return os.WriteFile(filepath.Join(modeDir, "mode"), []byte("off"), 0o644)
 }
 
 // pinGoCaches fixes Go's module cache, build cache and GOPATH to the directories the
