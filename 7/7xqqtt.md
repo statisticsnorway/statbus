@@ -4,7 +4,7 @@ title: "k8s: pg_dump backups get their own volume, db-backups, apart from snapsh
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode"]
+assignee: ["herb"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-20
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode"]
+held_by: ["jcode","herb"]
 ---
 
 ## Goal
