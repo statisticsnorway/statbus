@@ -1,15 +1,21 @@
 ---
 id: 7xqqtt
 title: "k8s: pg_dump backups get their own volume, db-backups, apart from snapshots"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_since: "2026-12-20T11:56"
+stage: "active"
+model: "claude-opus-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["jcode"]
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ Today: helm/statbus/templates/volumes.yaml has db-data, db-snapshots (its commen
 - [ ] volumes.yaml, doc/kubernetes-install.md, doc/kubernetes-cluster-admin.md and design row L5 describe the volumes as built
 
 ## Notes
+
+
+## History
+- 2026-12-20T11:56 todo -> doing/active (take)
