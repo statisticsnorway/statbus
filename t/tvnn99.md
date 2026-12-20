@@ -30,3 +30,5 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 - [ ] The chosen way is one button on the job page, and the earlier result stays visible next to the new one
 
 ## Notes
+
+Owner direction (console, 2026-12-20 18:00): Analyse again in place, restarting analysis for all rows (no subset: avoids dependency and change tracking). Available from the command palette, and suggested once an exemption has been made. Open: whether the earlier result is kept anywhere (check 2).
