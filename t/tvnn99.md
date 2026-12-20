@@ -36,6 +36,7 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 - [x] Analysing again replaces the earlier result and keeps nothing of it (owner chose A); comparing runs is done by duplicating the job with its rows, analysing the copy and comparing the two jobs
 - [x] Analyse again is offered only before anything is written: a job waiting for review (or whose analysis failed); it resets every row's errors, warnings and progress and analyses all rows again, test red/green
 - [ ] The command palette offers 'Analyse again' for such a job, and making an exemption from a refused cell suggests it for that job
+- [ ] An all-green job waiting for review (review mode 'always') can be analysed again, shown in test 480
 
 ## Questions
 - 2026-12-20T13:54 question 1 by hibiscus to jhf:
