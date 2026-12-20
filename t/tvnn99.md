@@ -12,13 +12,13 @@ updated: 2026-12-20
 ---
 
 ## Goal
-After fixing the system, a user analyses an import job's rows again in one step and compares with the earlier result.
+After fixing the system, a user analyses an import job's rows again in one step, before anything is processed.
 
 ## Purpose
 Owner, 2026-12-20, from 07z9tt: analysis serves a real purpose and writes nothing, so after fixing the system (an exemption, a code, a definition) the natural next step is to analyse the same rows again.
 
 ## Principle
-Analysis and processing stay separate explicit steps. Earlier errors stay visible for comparison. No partial re-analysis of a subset of rows, since rows depend on each other within a job.
+Analysis and processing stay separate explicit steps. Analysing again keeps no history; comparing is done by duplicating the job. No partial re-analysis of a subset of rows, since rows depend on each other within a job.
 
 ## Details
 Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Analyse again in place: a waiting_for_review job goes back to analysing, its rows' errors, warnings and progress reset; one job, but the earlier result is lost unless kept, and every analysis step must be proven safe to run twice. (2) Duplicate and analyse again: public.import_job_clone_settings_and_upload makes a new job with the same rows; earlier errors stay on the old job; many jobs. (3) Hybrid: an 'Analyse again' button on the job page that duplicates, rejects the original and links the two (the new job names the one it replaces, the old one says replaced by), so one click, history kept and comparable, no new state in the import core.
