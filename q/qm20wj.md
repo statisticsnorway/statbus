@@ -41,5 +41,6 @@ DefaultProbes (cli/internal/monitor/probes.go) uses ComposeServicesProbe, PostgR
 
 
 check 1: 6eaa22f8e: TestServingProbesReadTheWorkloads (k8s), TestMonitorProbesTakeTheRuntimesServingProbes (upgrade), TestServicesCheckNamesTheServicesThatAreDown (monitor); red tmp/test-qm20wj-red.log (build failed: no ServingProbes/Down), green tmp/test-qm20wj-green.log (monitor, k8s, upgrade ok).
+taking over from bird
 ## History
 - 2026-12-20T15:25 todo -> doing/active (take with cdmzy6)
