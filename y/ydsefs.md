@@ -35,3 +35,5 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 - [ ] doc/kubernetes-cluster-admin.md becomes: run this command, then send back its file; the registry mirror on nodes is the only manual section left
 
 ## Notes
+
+Owner 2026-12-20 (storage class): the check mode verifies the default storage class gives ReadWriteOnce volumes pods on the same node can share and enforces each volume's size; the checklist gets that line; install.sh --k8s fails clearly when the upgrader cannot mount the db's volumes, naming the class and pointing to storageClass. Part of this task.
