@@ -34,7 +34,7 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 
 ## Acceptance
 - [ ] ~~x~~ (not relevant: placeholder from a failed create, snail, 2026-12-20)
-- [ ] Unit tests, red before: the plan lists every object per GitOps tool; the YAML-only mode writes exactly what apply creates; each check names what is missing
+- [x] Unit tests, red before: the plan lists every object per GitOps tool; the YAML-only mode writes exactly what apply creates; each check names what is missing
 - [ ] On argo and flux boxes, ops/k8s-box.sh prepares the cluster only through sb k8s cluster-setup, then install.sh --k8s on a fresh site succeeds with no hand step; full k8s gate set passes on both
 - [ ] The check mode on a box with a fault (no sync timeout, storage that cannot share, AppArmor signal denial) names that fault and exits non-zero
 - [ ] doc/kubernetes-cluster-admin.md becomes: run this command, then send back its file; the registry mirror on nodes is the only manual section left
@@ -45,5 +45,6 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 Owner 2026-12-20 (storage class): the check mode verifies the default storage class gives ReadWriteOnce volumes pods on the same node can share and enforces each volume's size; the checklist gets that line; install.sh --k8s fails clearly when the upgrader cannot mount the db's volumes, naming the class and pointing to storageClass. Part of this task.
 
 
+check 2: red: tmp/ydsefs-red.log (build fail, undefined ClusterPlan); green: tmp/ydsefs-green.log; clustersetup_test.go plan per tool, --write == apply manifests, MissingObjects names each; 7e87ee610
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
