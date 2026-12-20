@@ -37,7 +37,7 @@ Today: Render (cli/internal/k8s/render.go) makes statbus-env-<svc> x5, statbus-p
 - [x] install.sh --k8s on an existing site takes the site's files from the site repository (decrypted with the operator's key), not the workstation's copies; a unit test shows it, red before
 - [x] Gate: an upgrade whose target adds a generated setting, then install.sh --k8s from the workstation: the site keeps the setting (argo and flux)
 - [x] Gate: a setting changed with ./sb install in the pod is still in effect after the next upgrade (argo and flux)
-- [ ] Gate: an upgrade whose target changes the generated Caddyfile serves with the new Caddyfile (argo and flux)
+- [x] Gate: an upgrade whose target changes the generated Caddyfile serves with the new Caddyfile (argo and flux)
 - [ ] The full k8s gate set passes on argo and flux at the tip; doc/kubernetes-install.md says where to change a setting, and the L2 row is updated
 
 ## Notes
@@ -47,5 +47,6 @@ check 1: 093ab55ee: GitRuntime.writeSettings writes env Secrets, statbus-project
 check 2: 093ab55ee: runK8sWorkstationInstall takes the live site's files via k8s.TakeSiteFiles; TestTakeSiteFilesFromTheSiteRepository red tmp/skjn5m-ws-red.log, green tmp/skjn5m-ws-green.log
 check 3: workstation-rerun PASS argo 01:34 + flux 01:17 at b9b98cc3 (tmp/skjn5m-summary-{argo,flux}-b9.txt)
 check 4: pod-setting-survives-upgrade PASS argo 01:42 + flux 01:26 at b9b98cc3
+check 5: happy-upgrade asserts X-K8s-Gate served from new Caddyfile + sealed: PASS argo 01:16 + flux 01:01 at b9b98cc3
 ## History
 - 2026-12-19T16:08 todo -> doing/active (take)
