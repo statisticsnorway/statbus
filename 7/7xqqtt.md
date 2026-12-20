@@ -42,5 +42,6 @@ Today: helm/statbus/templates/volumes.yaml has db-data, db-snapshots (its commen
 
 
 check 1: 0cd5e64c: TestBackupsHaveTheirOwnVolumeAtTheServersPath red tmp/7xqqtt-unit-red.log (DumpsDir at snapshot volume) green tmp/7xqqtt-unit-green.log; first start clones beside the db-backups mount: TestFirstStartInstallsOnce red tmp/7xqqtt-firststart-red.log (clone into non-empty ~/statbus) green tmp/7xqqtt-firststart-green.log
+snail 2026-12-20: fresh install at 0cd5e64c0 on the manual box (argo stack) fails: statbus-upgrader first start 'rename /home/statbus/.statbus-clone/.git /home/statbus/statbus/.git: permission denied', CrashLoop (tmp/try-site-up-7xqqtt-firststart.log). Likely: the db-backups mount at <checkout>/dbdumps makes the runtime create the checkout dir as root before first start. Sent to herb to fix red then green with a fresh install in the box proof.
 ## History
 - 2026-12-20T11:56 todo -> doing/active (take)
