@@ -54,6 +54,7 @@ import {
   rejectedJobText,
 } from "@/app/import/jobs/cancel-job";
 import { importDownloadContextAtom } from "@/atoms/import-download-context";
+import { canAnalyseImportJobAgain } from "@/lib/import-job-analyse-again";
 import { type ImportJobWithDetails as ImportJob } from "@/atoms/import";
 import {
   ErrorDisplay,
@@ -456,6 +457,7 @@ export default function ImportJobDataPage() {
         totalRows: job.total_rows ?? 0,
         errorCount: job.error_count ?? 0,
         warningCount: job.warning_count ?? 0,
+        canAnalyseAgain: canAnalyseImportJobAgain(job),
       });
       return () => {
         setImportDownloadContext(null);
@@ -467,6 +469,9 @@ export default function ImportJobDataPage() {
       job?.total_rows,
       job?.error_count,
       job?.warning_count,
+      job?.state,
+      job?.processing_start_at,
+      job?.changes_approved_at,
       setImportDownloadContext,
     ],
     "ImportJobDataPage:downloadContext"

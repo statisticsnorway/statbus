@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useRouter } from "next/navigation";
+import { useSWRConfig } from "swr";
 import { ResetConfirmationDialog } from "./reset-confirmation-dialog";
 import {
   RecalculateAllConfirmationDialog,
@@ -19,6 +20,11 @@ import { getBrowserRestClient } from "@/context/RestClientStore";
 import { toast } from "@/hooks/use-toast";
 import { useProgressDownload } from "@/hooks/use-progress-download";
 import { getUploadPath } from "@/lib/import-mode-paths";
+import {
+  ANALYSE_AGAIN_LABEL,
+  TOGGLE_COMMAND_PALETTE_EVENT,
+  type TogglePaletteDetail,
+} from "@/lib/import-job-analyse-again";
 import type { Enums, Tables } from "@/lib/database.types";
 import { groupTimeFrames } from "@/lib/time-frame";
 import { TimeFrameGroupHeading } from "@/components/time-frame-group-heading";
@@ -36,6 +42,7 @@ import {
   Pilcrow,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Trash,
   Upload,
@@ -120,6 +127,7 @@ export function CommandPalette() {
   }, [page, suggestedItem], 'CommandPalette:highlightSuggested');
 
   const router = useRouter();
+  const { mutate } = useSWRConfig();
   const { logout } = useAuth();
   const setStateInspectorVisible = useSetAtom(debugInspectorVisibleAtom);
   const { canAccessAdminTools, canAccessGettingStarted, canImport } =
@@ -133,8 +141,12 @@ export function CommandPalette() {
 
   useGuardedEffect(
     () => {
-    const openPalette = () => {
+    // An event may name the item to highlight (TogglePaletteDetail), so Enter takes it: for example
+    // Analyse again, suggested once the system was fixed for the job shown (suggestAnalyseAgain).
+    const openPalette = (e?: Event) => {
+      const suggest = (e as CustomEvent<TogglePaletteDetail> | undefined)?.detail?.suggest;
       setOpen(true);
+      if (suggest) setHighlighted(suggest);
     };
 
     const keydown = (e: KeyboardEvent) => {
@@ -149,11 +161,11 @@ export function CommandPalette() {
     };
 
     document.addEventListener("keydown", keydown);
-    document.addEventListener("toggle-command-palette", openPalette);
+    document.addEventListener(TOGGLE_COMMAND_PALETTE_EVENT, openPalette);
 
     return () => {
       document.removeEventListener("keydown", keydown);
-      document.removeEventListener("toggle-command-palette", openPalette);
+      document.removeEventListener(TOGGLE_COMMAND_PALETTE_EVENT, openPalette);
     };
   }, [], 'CommandPalette:setupListeners');
 
@@ -325,6 +337,29 @@ export function CommandPalette() {
     }
   };
 
+  // --- Analyse-again flow (tvnn99) ---
+  // The job's rows are analysed again in place (public.import_job_analyse_again, which decides
+  // whether the job may be); the data page follows the job's progress as it does for any job.
+  const handleAnalyseAgain = async () => {
+    if (!importDownloadContext) return;
+    const { jobId, jobSlug } = importDownloadContext;
+    setOpen(false);
+    resetPages();
+    try {
+      const client = await getBrowserRestClient();
+      const { error } = await client.rpc('import_job_analyse_again', { job_id: jobId });
+      if (error) throw error;
+      await mutate(`import-job/${jobSlug}`);
+      toast({ title: `Analysing job ${jobId} again` });
+    } catch (e) {
+      toast({
+        title: "Failed to analyse the job again",
+        description: e instanceof Error ? e.message : (e as { message?: string })?.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   const placeholders: Record<string, string> = {
     'download-filter': 'Which rows to download?',
     'download-format': 'Choose format...',
@@ -403,6 +438,17 @@ export function CommandPalette() {
                           {totalRows} rows{errorCount > 0 ? `, ${errorCount} errors` : ''}{warningCount > 0 ? `, ${warningCount} warnings` : ''}
                         </span>
                       </CommandItem>
+                      {importDownloadContext.canAnalyseAgain && (
+                        <CommandItem
+                          onSelect={handleAnalyseAgain}
+                          value={ANALYSE_AGAIN_LABEL}
+                          keywords={["analyse", "analyze", "again", "rerun", "re-analyse", "fixed"]}
+                        >
+                          <RotateCcw className="mr-2 h-4 w-4" />
+                          <span>{ANALYSE_AGAIN_LABEL}</span>
+                          <span className="ml-auto text-xs text-muted-foreground">all rows, replaces this analysis</span>
+                        </CommandItem>
+                      )}
                       <CommandItem
                         onSelect={() => handleCloneJob('settings')}
                         value="Clone settings…"
