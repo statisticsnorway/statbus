@@ -289,9 +289,21 @@ func runK8sWorkstationInstall() error {
 		}
 	} else if hasRemote {
 		// The local copy builds on what the upgrader pushed since (its
-		// sealed settings among it), keeping this machine's own edits.
-		if err := git("-c", "user.name=StatBus installer", "-c", "user.email=install@statbus", "rebase", "-q", "--autostash", "origin/main"); err != nil {
-			return err
+		// sealed settings among it): this machine's own edits are
+		// committed and replayed onto it. Edits that collide with the
+		// upgrader's stop the install, the local copy as it was.
+		committer := []string{"-c", "user.name=StatBus installer", "-c", "user.email=install@statbus"}
+		if out, _ := gitOut(s.RepoDir, "status", "--porcelain"); out != "" {
+			if err := git("add", "-A"); err != nil {
+				return err
+			}
+			if err := git(append(committer, "commit", "-q", "-m", "Operator's edits")...); err != nil {
+				return err
+			}
+		}
+		if err := git(append(committer, "rebase", "-q", "origin/main")...); err != nil {
+			_ = git("rebase", "--abort")
+			return fmt.Errorf("the local copy %s has edits that collide with what the upgrader pushed to the site repository; reconcile them there (git rebase origin/main), then run the install again: %w", s.RepoDir, err)
 		}
 	}
 	// A live site (its statbus-upgrader in the namespace) runs the version

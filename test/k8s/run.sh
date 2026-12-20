@@ -87,12 +87,29 @@ site_repo=${STATBUS_K8S_SITE_REPO:-$site-repo-hostpod}
 # site repository holds it sealed (its main branch, fetched now), decrypted
 # with the operator's age key (SOPS_AGE_KEY_FILE).
 sealed_project_file() {
-    local ssh=""
-    [ -z "${STATBUS_SITE_DEPLOY_KEY:-}" ] || ssh="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
-    GIT_SSH_COMMAND=${ssh:-ssh} git -C "$site_repo" fetch -q origin main || return 1
+    fetch_site_repo || return 1
     git -C "$site_repo" show origin/main:objects/project-files.sops.json \
         | sops --decrypt --input-type json --output-type json /dev/stdin \
         | jq -r --arg f "$1" '.data[$f] // empty' | base64 -d
+}
+# fetch_site_repo: the local copy learns the site repository's main.
+fetch_site_repo() {
+    local ssh=""
+    [ -z "${STATBUS_SITE_DEPLOY_KEY:-}" ] || ssh="ssh -i $STATBUS_SITE_DEPLOY_KEY -o IdentitiesOnly=yes -o UserKnownHostsFile=$STATBUS_SITE_KNOWN_HOSTS -o StrictHostKeyChecking=yes -o ControlMaster=no -o ControlPath=none"
+    GIT_SSH_COMMAND=${ssh:-ssh} git -C "$site_repo" fetch -q origin main
+}
+# site_applied: the GitOps tool applied the site repository's main as it
+# is now (a values-site.yaml the chart cannot read is never applied).
+site_applied() {
+    local head
+    fetch_site_repo || return 1
+    head=$(git -C "$site_repo" rev-parse origin/main)
+    case ${K8S_BOX_STACK:-$flavour} in
+    flux)
+        kubectl -n flux-system get gitrepository statbus-site -o jsonpath='{.status.artifact.revision}' | grep -q "$head\$" &&
+        [ "$(kubectl -n flux-system get helmrelease statbus -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')" = True ] ;;
+    *)  [ "$(kubectl -n argocd get application statbus -o jsonpath='{.status.sync.revision} {.status.sync.status}')" = "$head Synced" ] ;;
+    esac
 }
 # sealed_has NAME LINE: the sealed file NAME holds LINE.
 sealed_has() { sealed_project_file "$1" > "$log.sealed" 2>&1; grep -qxF -- "$2" "$log.sealed"; }
@@ -596,6 +613,8 @@ workstation-rerun)
     "${K8S_GATE_WORKSTATION_INSTALL:-$here/workstation-install.sh}" "$flavour" "$site" "$to" >> "$log" 2>&1 \
         || fail "the workstation's install at $to failed: $(tail -3 "$log" | tr '\n' ' ')"
     grep -qF "The site's settings: taken from the site repository" "$log" || fail "the workstation's install did not take the site's settings from the site repository"
+    for _ in $(seq 60); do site_applied && break; sleep 5; done
+    site_applied || fail "the GitOps tool did not apply the site repository's main after the workstation's install"
     [ "$(env_secret app K8S_GATE_SETTING)" = set-by-the-target ] || fail "after the workstation's install Secret statbus-env-app has K8S_GATE_SETTING='$(env_secret app K8S_GATE_SETTING)', want set-by-the-target"
     [ "$(env_secret db K8S_GATE_SETTING)" = set-by-the-target ] || fail "after the workstation's install Secret statbus-env-db has K8S_GATE_SETTING='$(env_secret db K8S_GATE_SETTING)', want set-by-the-target"
     sealed_has .env K8S_GATE_SETTING=set-by-the-target || fail "after the workstation's install the site repository's sealed .env lacks K8S_GATE_SETTING"

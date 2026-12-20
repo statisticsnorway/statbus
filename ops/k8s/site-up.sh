@@ -81,20 +81,25 @@ step "The box's chart values ($repo/values-site.yaml)"
 mkdir -p "$repo"
 values=$repo/values-site.yaml
 touch "$values"
-sed -i.bak '/^appArmorProfile:/d; /^appArmorProfiles:/d' "$values" && rm -f "$values.bak"
+# set_value KEY LINE: values-site.yaml holds LINE as its KEY; a file that
+# already does is left as it is, so a run on a live site changes nothing
+# the site repository's history does not already hold.
+set_value() {
+    grep -qxF -- "$2" "$values" && return 0
+    sed -i.bak "/^$1:/d" "$values" && rm -f "$values.bak"
+    echo "$2" >> "$values"
+}
+sed -i.bak '/^appArmorProfile:/d' "$values" && rm -f "$values.bak"
 # Test boxes are Ubuntu 26.04 nodes, where RuntimeDefault denies signals
 # between processes in one container (helm/statbus/values.yaml
 # appArmorProfiles names, per pod, the signals the kernel log showed denied).
-echo 'appArmorProfiles: {db: Unconfined, upgrader: Unconfined, app: Unconfined, worker: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md' >> "$values"
+set_value appArmorProfiles 'appArmorProfiles: {db: Unconfined, upgrader: Unconfined, app: Unconfined, worker: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md'
 stack=${K8S_BOX_STACK:-$flavour}
 if [ "$stack" = argo ]; then
     # k3s's Traefik takes ports 80 and 443 on an argo box: the site's
     # Caddy sits behind it, and Traefik passes postgres through.
-    sed -i.bak '/^proxy:/d; /^traefikPassthrough:/d' "$values" && rm -f "$values.bak"
-    cat >> "$values" <<EOF
-proxy: {serviceType: ClusterIP}
-traefikPassthrough: {enabled: true, domain: "$domain"}
-EOF
+    set_value proxy 'proxy: {serviceType: ClusterIP}'
+    set_value traefikPassthrough "traefikPassthrough: {enabled: true, domain: \"$domain\"}"
     kubectl apply -f "$here/traefik-postgres-entrypoint.yaml" >/dev/null
 fi
 

@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation pod-setting-survives-upgrade+sealed-stale}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation workstation-rerun+rerun-unapplied pod-setting-survives-upgrade+sealed-stale}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -68,6 +68,7 @@ seal() {
     mkdir -p "$w/objects"
     printf '{"data":{".env":"%s",".env.config":"%s"}}\n' "$(base64 < "$S/pod-env" | tr -d '\n')" "$(base64 < "$S/pod-env-config" | tr -d '\n')" > "$w/objects/project-files.sops.json"
     git -C "$w" add -A && git -C "$w" -c user.name=u -c user.email=u@x -c commit.gpgsign=false commit -q -m seal && git -C "$w" push -q origin HEAD:main
+    git -C "$S/site.git" rev-parse main > "$S/applied"
 }
 # park CLASS: the fault point CLASS (inject.StallHere): when armed with
 # its release file present, the upgrader says so and waits there; its pod
@@ -191,6 +192,9 @@ if [ "${FAKE_FAULT:-}" = api-drops ]; then
 fi
 case "$a" in
 "get statefulset db "*) echo "ghcr.io/statbus/db:$(cat "$S/version")" ;;
+# The GitOps tool's application: the revision it applied (the site
+# repository's main when the fake upgrader last sealed).
+"get application statbus -o jsonpath="*) echo "$(git -C "$S/site.git" rev-parse main | grep -xF "$(cat "$S/applied")") Synced" ;;
 # The Secret's data (here plain), one "svc key=value" line per key, as
 # run.sh's go-template prints it.
 "get secret statbus-env-"*"{{index .data "*)
@@ -366,6 +370,12 @@ if [ "${FAKE_FAULT:-}" = rerun-from-workstation ]; then
     sed -i.bak '/K8S_GATE_SETTING/d' "$S/settings"
     exit 0
 fi
+if [ "${FAKE_FAULT:-}" = rerun-unapplied ]; then
+    # A push the GitOps tool cannot apply (a values-site.yaml the chart
+    # cannot read).
+    w=$S/site-work; git -C "$w" pull -q; echo '<<<<<<< Updated upstream' >> "$w/values-site.yaml"
+    git -C "$w" add -A && git -C "$w" -c user.name=u -c user.email=u@x -c commit.gpgsign=false commit -q -m rerun && git -C "$w" push -q origin HEAD:main
+fi
 echo "The site's settings: taken from the site repository (the upgrader pod's checkout)."
 FAKE
 # The fake docker: buildx imagetools inspect <registry>/statbus-upgrader:<v>
@@ -409,6 +419,7 @@ want_failure() {
     caddy-stale) echo "the site does not serve the Caddyfile" ;;
     sealed-stale) echo "the site repository's sealed" ;;
     rerun-from-workstation) echo "the workstation's install did not take the site's settings from the site repository" ;;
+    rerun-unapplied) echo "the GitOps tool did not apply the site repository's main" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
 }
@@ -441,6 +452,7 @@ for case_ in $scenarios; do
     git -C "$FAKE_STATE/site-work" add -A
     git -C "$FAKE_STATE/site-work" -c user.name=u -c user.email=u@x -c commit.gpgsign=false commit -q -m install
     git -C "$FAKE_STATE/site-work" push -q origin HEAD:main
+    git -C "$FAKE_STATE/site.git" rev-parse main > "$FAKE_STATE/applied"
     git clone -q "$FAKE_STATE/site.git" "$FAKE_STATE/site-local"
     export STATBUS_K8S_SITE_REPO=$FAKE_STATE/site-local K8S_GATE_WORKSTATION_INSTALL=$base/bin/workstation-install
     unset STATBUS_SITE_DEPLOY_KEY
