@@ -225,7 +225,7 @@ write_env() {
             printf 'export STATBUS_SITE_REPO_URL STATBUS_SITE_PUSH_URL STATBUS_SITE_DEPLOY_KEY STATBUS_SITE_KNOWN_HOSTS\n'
         fi
         [ "$stack" = argo ] && printf 'ARGOCD_SERVER=%q\nARGOCD_ADMIN_USER=admin\nARGOCD_ADMIN_PASSWORD=%q\n' "localhost:$ui_port" "$pw"
-        printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_IP K8S_BOX_SSH K8S_BOX_KNOWN_HOSTS KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
+        printf 'export K8S_BOX_NAME K8S_BOX_FLAVOUR K8S_BOX_STACK K8S_BOX_IP K8S_BOX_SSH K8S_BOX_KNOWN_HOSTS KUBECONFIG K8S_BOX_TUNNEL_SESSION K8S_BOX_API_PORT SOPS_AGE_KEY_FILE SOPS_AGE_RECIPIENTS%s\n' \
             "$([ "$stack" = argo ] && echo ' ARGOCD_SERVER ARGOCD_ADMIN_USER ARGOCD_ADMIN_PASSWORD')"
         [ -z "$kept" ] || printf '%s\n' "$kept"
     } > "$env_file.new") && mv "$env_file.new" "$env_file"
@@ -457,6 +457,11 @@ git_host_up() {
     soft repo list | grep -qx site || soft repo create site >/dev/null
     soft user list | grep -qx upgrader || soft user create upgrader -k "'$(cat "$git_dir/deploy_key.pub")'" >/dev/null
     soft repo collab add site upgrader read-write >/dev/null 2>&1 || true
+    # site private first, then anonymous read-only for the StatBus mirror
+    # (statbus.git over HTTP, task cdmzy6); the env value only seeds a new
+    # Soft Serve, so a box's existing one is set here too.
+    soft repo private site true >/dev/null
+    soft settings anon-access read-only >/dev/null
     local key
     key=$(ssh-keyscan -p "$git_port" localhost 2>/dev/null | awk '/ed25519/ {print $2" "$3}')
     [ -n "$key" ] || { echo "Soft Serve host key not readable on localhost:$git_port" >&2; return 1; }
