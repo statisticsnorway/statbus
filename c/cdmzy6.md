@@ -34,12 +34,13 @@ Boxes run charmcli/soft-serve v0.12.4 (ops/k8s/soft-serve.yaml, anon no-access).
 
 ## Acceptance
 - [ ] A k8s gate with github.com blocked for the namespace: install from the Soft Serve mirror succeeds, then an upgrade to a newer tag pushed to the mirror succeeds
-- [ ] doc/kubernetes-cluster-admin.md has a short optional section: mirror our repository, set upgrader.statbusRepository
+- [x] doc/kubernetes-cluster-admin.md has a short optional section: mirror our repository, set upgrader.statbusRepository
 
 ## Notes
 
 
 bird: 020dbe1b6 Runtime.ReleaseFromRegistry (k8s tags take ./sb from statbus-sb:<commit>, no GitHub Release), OriginURL()=STATBUS_REPOSITORY (install no longer resets origin to github.com), chart allowlist derived from statbusRepository host; unit tests red->green (tmp/test-cdmzy6-*.log). 36d58fd11 test/k8s/gate-mirror.sh. Pending: k8s-box.sh soft settings hunk, install_k8s.go STATBUS_REPOSITORY->values, box runs.
 install_k8s.go STATBUS_REPOSITORY -> upgrader.statbusRepository landed in bat's 7e87ee610; k8s-box.sh soft settings hunk landed with snail's commit; doc section bc20a47b8.
+check 2: bc20a47b8: doc/kubernetes-cluster-admin.md §5 'Optional: a Git mirror of the StatBus repository': mirror with tags (Soft Serve import --mirror or GitLab pull mirror), send back the clone URL, set STATBUS_REPOSITORY for ./sb install --k8s which writes upgrader.statbusRepository (written by 7e87ee610)
 ## History
 - 2026-12-20T13:08 todo -> doing/active (take)
