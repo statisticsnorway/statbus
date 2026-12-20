@@ -38,3 +38,5 @@ check 1: 300/300 failed under load in the homebrew bash 5.3 + nb_NO shell: the l
 check 2: 7a92856b1: 300/300 passed under the same load in the same shell (tmp/5yatnm/green-300.log); the full lxd-stop-running-jobs-test.sh passes.
 
 landed 7a92856 on master 2026-12-20: fix(harness): lxd-stop-running-jobs completed-before waits for the job listed as…
+
+Harness Selftest on 7a92856b1: success (run 50676368304).
