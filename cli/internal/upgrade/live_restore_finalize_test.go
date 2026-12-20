@@ -137,7 +137,7 @@ esac
 		"Unblocking SQL writes ... ok",
 		`ran: ALTER DATABASE "`,
 		"Lifting maintenance mode ... ok",
-		"removed: ~/statbus-maintenance/active",
+		"removed: " + homeRelativePath(maintenanceFlagHostPath(projDir)),
 		"Rollback to the previous version complete.",
 	} {
 		idx := strings.Index(logText, want)
