@@ -30,6 +30,8 @@ type FailingValue = {
   unit_type: string | null;
   unit_id: number;
   error: string;
+  /** The number of distinct failing values in all, of which only the first are listed. */
+  failing_count: number;
 };
 type CheckFunction = { name: string; description: string | null };
 type Exemption = Pick<
@@ -55,13 +57,15 @@ export type RuleState = {
 };
 
 const DEFAULT_SAMPLES = "";
-const SHOWN_FAILING_VALUES = 50;
+/** How many failing values the preview lists; Save exempts them all, counted in the database. */
+const LISTED_FAILING_VALUES = 50;
 
 /**
  * The rule of a regular identifier type (external_ident_type.value_expression): written through
  * simple forms or as a custom expression, tested on sample values by the database. "Check stored
- * values" only previews (public.external_ident_type_rule_preview); the dialog's Save sets the rule
- * and exempts the values shown (public.external_ident_type_save). The type's exemptions are listed
+ * values" only previews (public.external_ident_type_rule_preview_listed: the count of failing
+ * values and the first of them); the dialog's Save sets the rule and exempts every failing value,
+ * found again in the database (public.external_ident_type_save). The type's exemptions are listed
  * with who recorded them and when. Remove marks one for the dialog's Save to remove; one a unit
  * still needs (public.removal_refusal) is refused at once, beside it, and stays unmarked.
  */
@@ -226,12 +230,13 @@ export function ValueRuleEditor({
   const preview = async (): Promise<number | null> => {
     const client = await getBrowserRestClient();
     const { data, error } = await client.rpc(
-      "external_ident_type_rule_preview",
+      "external_ident_type_rule_preview_listed",
       {
         type_code: code,
         value_expression: expression,
         rule_message: ruleMessage,
         check_function: checkFunction,
+        listed: LISTED_FAILING_VALUES,
       }
     );
     if (error) {
@@ -241,7 +246,7 @@ export function ValueRuleEditor({
     }
     const values = (data ?? []) as FailingValue[];
     setFailingValues(values);
-    return new Set(values.map((value) => value.ident)).size;
+    return values[0]?.failing_count ?? 0;
   };
 
   // Remove only marks; the database is asked at once whether a unit still needs the value, so a
@@ -271,9 +276,8 @@ export function ValueRuleEditor({
     form.kind === "custom" && expression !== ""
       ? explainExpression(expression)
       : null;
-  const distinctFailing = failingValues
-    ? new Set(failingValues.map((value) => value.ident)).size
-    : 0;
+  // Every listed row carries the count of all failing values; no rows: every value passes.
+  const distinctFailing = failingValues?.[0]?.failing_count ?? 0;
 
   // The dialog reads the rule as edited when Save is pressed: reported whenever its primitives
   // change. preview closes over exactly those primitives, so the reported one is current.
@@ -324,21 +328,18 @@ export function ValueRuleEditor({
               <div className="text-sm" data-testid="rule-preview">
                 {distinctFailing === 0
                   ? "Every stored value passes this rule."
-                  : `${distinctFailing} stored values fail this rule. Saving exempts them, with the reason "present before the rule of today".`}
+                  : distinctFailing > LISTED_FAILING_VALUES
+                    ? `${distinctFailing} stored values fail this rule. The first ${LISTED_FAILING_VALUES} are listed below; Save exempts all ${distinctFailing}.`
+                    : `${distinctFailing} stored values fail this rule. Save exempts all ${distinctFailing}.`}
               </div>
               {failingValues.length > 0 && (
                 <ul className="text-xs font-mono max-h-32 overflow-auto">
-                  {failingValues.slice(0, SHOWN_FAILING_VALUES).map((value) => (
+                  {failingValues.map((value) => (
                     <li key={value.external_ident_id}>
                       {value.ident} ({value.unit_type ?? "person"}{" "}
                       {value.unit_id})
                     </li>
                   ))}
-                  {failingValues.length > SHOWN_FAILING_VALUES && (
-                    <li>
-                      and {failingValues.length - SHOWN_FAILING_VALUES} more
-                    </li>
-                  )}
                 </ul>
               )}
             </>

@@ -90,4 +90,10 @@ SELECT * FROM stat_ident_rule;
 SELECT sample, error, detail FROM public.ident_check_test('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7',
     ARRAY['123456785', '123456789', '12345678']);
 
+\echo "478.7 the preview lists the rows of the first values only, with the count of all distinct failing values"
+SELECT ident, unit_type, failing_count
+  FROM public.external_ident_type_rule_preview_listed('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7', listed => 1);
+SELECT count(DISTINCT ident) AS all_failing
+  FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7');
+
 ROLLBACK;

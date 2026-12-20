@@ -96,8 +96,8 @@ test("a rule saves with its exemptions in one step, and an exemption shows where
     await editor
       .getByRole("button", { name: "Check stored values against this rule" })
       .click();
-    await expect(editor.getByTestId("rule-preview")).toContainText(
-      "1 stored values fail this rule. Saving exempts them"
+    await expect(editor.getByTestId("rule-preview")).toHaveText(
+      "1 stored values fail this rule. Save exempts all 1."
     );
     expect(
       (

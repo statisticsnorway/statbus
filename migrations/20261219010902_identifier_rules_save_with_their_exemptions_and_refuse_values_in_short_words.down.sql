@@ -1,5 +1,9 @@
 BEGIN;
 
+DROP FUNCTION public.external_ident_type_rule_preview_listed(text, text, text, text, integer);
+COMMENT ON FUNCTION public.external_ident_type_rule_preview(text, text, text, text) IS
+'The stored values of the type that would fail the proposed rule and have no exemption: what the admin confirms before public.external_ident_type_rule_apply. One set-based statement. Changes nothing. unit_type is NULL for a person''s identifier.';
+
 CREATE OR REPLACE FUNCTION ident_check.mod11_weights_2_7(value text)
  RETURNS ident_check_result
  LANGUAGE sql

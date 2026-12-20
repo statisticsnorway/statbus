@@ -154,4 +154,20 @@ SELECT sample, error, detail FROM public.ident_check_test('tax_ident', '^[0-9]{9
  12345678  | Not a valid Tax Identifier                           | A value must match the regular expression ^[0-9]{9}$. It is checked by ident_check.mod11_weights_2_7: Mod 11 with weights 2 to 7: 2 to 18 digits, the last a check digit over the digits before it, weighted 2, 3, 4, 5, 6, 7 repeating from the rightmost (3 2 7 6 5 4 3 2 for 8 digits); check = 11 - (sum mod 11), 11 gives 0, 10 means no valid number. Used by the Norwegian organisation number (with ^[0-9]{9}$).
 (3 rows)
 
+\echo "478.7 the preview lists the rows of the first values only, with the count of all distinct failing values"
+"478.7 the preview lists the rows of the first values only, with the count of all distinct failing values"
+SELECT ident, unit_type, failing_count
+  FROM public.external_ident_type_rule_preview_listed('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7', listed => 1);
+   ident   | unit_type  | failing_count 
+-----------+------------+---------------
+ 478000001 | legal_unit |             2
+(1 row)
+
+SELECT count(DISTINCT ident) AS all_failing
+  FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7');
+ all_failing 
+-------------
+           2
+(1 row)
+
 ROLLBACK;

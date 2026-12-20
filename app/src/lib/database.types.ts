@@ -13221,6 +13221,16 @@ export type Database = {
         }
         Returns: Record<string, unknown>[]
       },
+      external_ident_type_rule_preview_listed: {
+        Args: {
+          type_code?: string
+          value_expression?: string
+          rule_message?: string
+          check_function?: string
+          listed?: number
+        }
+        Returns: Record<string, unknown>[]
+      },
       external_ident_type_save: {
         Args: {
           type_id?: number
