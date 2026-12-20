@@ -411,6 +411,7 @@ Trigger calling DDL procedures.
 - `public.generate_power_ident`
 - `public.image_drop_released`
 - `public.image_note_released`
+- `public.import_job_analyse_again`
 - `public.import_job_stop`
 - `public.reset`
 
