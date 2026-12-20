@@ -46,5 +46,6 @@ Check 3 needs a paid smoke+fleet dispatch on one commit; awaiting hibiscus go-ah
 
 hibiscus review of a3d091d07: run-smoke.sh holds MARKER_ID but does not export LXD_MARKER_ID, so smoke's base claim uses builder=manual-<stage> with no /root/fleet-active entry; a fleet job waiting on the same base would reclaim (delete) it mid-build. Paid check 3 held until chick exports the marker, makes a claim without a held marker fail loud, and covers it in the self-test (red/green).
 landed 1b9b5dc on master 2026-12-20: fix(harness): smoke and run-arcs export their held marker as builder; a…
+landed c3b5875 on master 2026-12-20: test(harness): the staging-path probe builds as a job holding its marker…
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
