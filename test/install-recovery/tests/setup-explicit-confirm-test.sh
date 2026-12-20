@@ -28,8 +28,14 @@ if ! grep -q '^ask_yes_no()' "$SCRIPT"; then
     nope "the script defines ask_yes_no"
     exit 1
 fi
+# shellcheck source=test/install-recovery/lib/host-shell.sh
+source "$ROOT/test/install-recovery/lib/host-shell.sh"
 if ! command -v script >/dev/null 2>&1; then
-    nope "util-linux 'script' is available to drive a terminal prompt"
+    nope "'script' (util-linux or BSD) is available to drive a terminal prompt"
+    exit 1
+fi
+if [ -z "$BASH4" ]; then
+    nope "a bash 4 or newer is on PATH (the script is written for Ubuntu's bash; macOS's /bin/bash is 3.2)"
     exit 1
 fi
 
@@ -44,9 +50,7 @@ EOS
 reask='Please type yes or no; this needs an explicit answer.'
 
 run_confirm() { # input-lines -> sets rc and out, prompt observed through a pty
-    local input=$1 cmd
-    cmd="bash $(printf '%q' "$work/ask.sh") $(printf '%q' "$SCRIPT")"
-    out=$(printf '%s' "$input" | script -q -e -c "$cmd" /dev/null 2>&1)
+    out=$(in_pty "$1" "$BASH4" "$work/ask.sh" "$SCRIPT" 2>&1)
     rc=$?
     out=$(printf '%s\n' "$out" | tr -d '\r')
 }
@@ -90,7 +94,7 @@ else
 fi
 
 # 3. Non-interactive runs still answer yes without asking.
-out=$(NON_INTERACTIVE=true bash -c '
+out=$(NON_INTERACTIVE=true "$BASH4" -c '
     source "$1"
     ask_yes_no "Did that connect?" none
 ' _ "$SCRIPT" </dev/null 2>&1)
@@ -102,7 +106,7 @@ else
 fi
 
 # 4. Every other question keeps its default: an empty answer is still taken.
-out=$(printf '\n' | bash -c '
+out=$(printf '\n' | "$BASH4" -c '
     source "$1"
     ask_yes_no "Continue with the default?" n
 ' _ "$SCRIPT" 2>&1)
@@ -112,7 +116,7 @@ if [ "$rc" -eq 1 ]; then
 else
     nope "other questions: expected the n default to answer no (rc=$rc), got: $out"
 fi
-out=$(printf '\n' | bash -c '
+out=$(printf '\n' | "$BASH4" -c '
     source "$1"
     ask_yes_no "Continue with the default?" y
 ' _ "$SCRIPT" 2>&1)
@@ -130,7 +134,7 @@ source "$1"
 stage_security_tools
 echo "stage returned $?"
 EOS
-out=$(printf '\nn\n' | script -q -e -c "bash $(printf '%q' "$work/firewall.sh") $(printf '%q' "$SCRIPT")" /dev/null 2>&1)
+out=$(in_pty $'\nn\n' "$BASH4" "$work/firewall.sh" "$SCRIPT" 2>&1)
 out=$(printf '%s\n' "$out" | tr -d '\r')
 if [ "$(occurrences 'Run this stage? [y/n]:')" -eq 2 ] && [ "$(occurrences "$reask")" -eq 1 ] && grep -q 'Skipping security-tools' <<<"$out"; then
     pass "firewall stage: [y/n] with no default; Enter re-asks once, then no skips the stage"

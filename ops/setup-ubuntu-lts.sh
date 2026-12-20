@@ -1710,7 +1710,12 @@ ensure_bouncer_registered() {
         return 1
     fi
     if grep -Eq '^api_key:' "$config"; then
-        sed -i "s|^api_key:.*|api_key: ${key}|" "$config"
+        # Not `sed -i`: its syntax differs between GNU and BSD sed, and the self-test runs this
+        # function on a developer Mac too. `cat >` writes the file in place, keeping its owner and mode.
+        local replaced
+        replaced="$(mktemp "${config}.XXXXXX")" || return 1
+        sed "s|^api_key:.*|api_key: ${key}|" "$config" > "$replaced" && cat "$replaced" > "$config"
+        rm -f "$replaced"
     else
         printf 'api_key: %s\n' "$key" >> "$config"
     fi
