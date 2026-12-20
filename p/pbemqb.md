@@ -39,5 +39,6 @@ Seen 2026-12-20 on master 1b124210f+ and also on 252de850e^1, so not from 404pxw
 
 
 check 1: Causes recorded in the note and ~/ssb/statbus_pbemqb/tmp/journal.md. explicit-confirm: util-linux 'script -c/-e' is absent from BSD script; BSD script ends the tty input when the pipe ends; bash on PATH is 3.2, so sourcing fails at declare -A, and two checks passed vacuously. bouncer-key: the same bash 3.2, then GNU 'sed -i' in ensure_bouncer_registered (BSD sed reads the expression as -i's suffix). Red logs: tmp/pbemqb/red-*.log.
+Fix 417fb543d on master. test/install-recovery/lib/host-shell.sh: BASH4 is the first bash 4+ on PATH; in_pty drives util-linux or BSD script, and the command releases its own input when it finishes. The key step's sed writes to a temp file and back with cat, keeping owner and mode. Both tests pass in the failing shell (/bin/bash 3.2 first on PATH) and in a homebrew-bash shell (tmp/pbemqb/green-*.log); setup-crowdsec-bouncer-order passes too.
 ## History
 - 2026-12-20T15:43 todo -> doing/active (take)
