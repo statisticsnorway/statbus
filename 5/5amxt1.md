@@ -25,10 +25,10 @@ On Kubernetes Caddy serves the maintenance page, live upgrade log, logs and heal
 Owner 2026-12-20 (L12/L13): Kubernetes mirrors the server's one maintenance folder (404pxw); today Kubernetes has a ConfigMap marker but no live log and no health reading.
 
 ## Principle
-Mirror the server: the folder ~/statbus/maintenance/ is its own volume (separation and containment), written by the upgrader, mounted read-only by Caddy; Caddy runs on the db's node. Remove the ConfigMap statbus-maintenance and cli/internal/k8s/maintenance.go, no compatibility path.
+Mirror the server: the folder ~/statbus/maintenance/ is its own volume (separation and containment), written by the upgrader, mounted read-only by Caddy; Caddy runs on the db's node.
 
 ## Details
-Waits for 404pxw on master (hibiscus's worker evergreen, branch feat/404pxw-maintenance-folder); rebase onto it first. Chart: PVC maintenance, upgrader mounts it at the checkout's maintenance/, proxy mounts it read-only with affinity to the db node. The upgrade that adds it must handle a live site: the folder starts empty.
+Rebased onto 404pxw (done). Remove the ConfigMap statbus-maintenance and cli/internal/k8s/maintenance.go, no compatibility path. Chart: PVC maintenance, upgrader mounts it at the checkout's maintenance/, proxy mounts it read-only with affinity to the db node. The upgrade that adds it must handle a live site: the folder starts empty.
 
 ## Depends on
 
