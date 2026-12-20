@@ -206,6 +206,12 @@ func kubectl(stdin []byte, args ...string) error {
 // kubectlOut runs kubectl with args and returns its trimmed output.
 func kubectlOut(args ...string) (string, error) {
 	out, err := exec.Command("kubectl", args...).Output()
+	var ee *exec.ExitError
+	if errors.As(err, &ee) && len(bytes.TrimSpace(ee.Stderr)) > 0 {
+		// kubectl's own words name the cause; the *exec.ExitError stays
+		// underneath for callers that judge it (clusterNotFound).
+		err = fmt.Errorf("%s: %w", strings.TrimSpace(string(ee.Stderr)), err)
+	}
 	return strings.TrimSpace(string(out)), err
 }
 
