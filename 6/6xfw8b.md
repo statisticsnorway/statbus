@@ -58,6 +58,8 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   This work is in a branch I presume - I'm not happy with it yet - i.e. the flow got convoluted, and I need to interactively talk to someone about this design and how to land this branch.
   resolved 2026-12-18T19:05 by hibiscus:
     Yes, it is on branch fix-invalid-identifiers (pushed, 0f2d1487a, not merged, 60 commits behind master). Details now describe the branch as it stands, in six parts A-F (downloads by error kind, mismatch file with a right value, correction job, apply to a derived copy of the failed job, unit-page edit with a note, small fixes). New check 6: you and hibiscus settle the design interactively (which parts land, in what order, conflicts); check 7: landing as agreed. hibiscus is available for that talk now, in the jcode console.
+- 2026-12-20T14:52 request 3 by jhf:
+  Will pick this up after other work. needs rebase on master then, and then I'll review and rethink it then.
 
 ## Questions
 - 2026-12-19T08:51 question 1 by hibiscus to jhf:
@@ -98,3 +100,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-18T19:04 request 2 in progress by hibiscus: hug task set 6xfw8b
 - 2026-12-18T19:05 resolved request 2 by hibiscus
 - 2026-12-19T08:51 doing/review -> doing/asked (ask); was review_by: rabbit; review_since: 2026-12-03T15:47
+- 2026-12-20T14:52 request 3 by jhf
