@@ -33,6 +33,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/statisticsnorway/statbus/cli/internal/installcmd"
 	"github.com/statisticsnorway/statbus/cli/internal/platform"
 
 	"github.com/spf13/cobra"
@@ -152,7 +153,7 @@ func certInstallInPod() string {
 	if os.Getenv(platform.PodVariable) != platform.PodValue {
 		return ""
 	}
-	return "Next: ./sb install, which carries the certificate to the proxy pod."
+	return "Next: " + installcmd.ForRunningBinary() + ", which carries the certificate to the proxy pod."
 }
 
 var certInstallCmd = &cobra.Command{
