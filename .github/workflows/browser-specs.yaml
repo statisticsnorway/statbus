@@ -8,22 +8,22 @@ name: Browser Specs
 # LXD fleet jobs: PG Tests does not wait for it, and its guest holds one host
 # admission slot that fault and smoke runs do not wait behind.
 #
-# Every master push, once Images has published that commit's images
-# (workflow_run, like PG Tests); any branch by workflow_dispatch (its images
-# must exist: dispatch images.yaml on the branch first). `./sb release stable`
-# requires this workflow green at the RC commit (release.WorkflowBrowserSpecs).
+# 10wcf9 (owner, 2026-12-20): each release candidate tag, not each push. A
+# run takes 25-30 minutes and keeps the paid fleet host awake, so per push it
+# cost more than it told; an agent changing app pages runs the specs that
+# cover them locally instead (.claude/rules/frontend.md). The tag points at a
+# master commit whose images the master push already published. Any branch
+# by workflow_dispatch (its images must exist: dispatch images.yaml on the
+# branch first). `./sb release stable` requires this workflow green at the RC
+# commit (release.WorkflowBrowserSpecs).
 #
-# run-name carries the exercised commit: a workflow_run run is filed under the
-# default branch's tip, not the commit it tested (see pg-tests.yaml,
-# STATBUS-285), so the release gate reads this marker.
+# run-name carries the exercised commit, the marker the release gate reads.
 run-name: >-
-  Browser Specs @ exercised-sha=${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+  Browser Specs @ exercised-sha=${{ github.sha }}
 
 on:
-  workflow_run:
-    workflows: ["Images"]
-    types: [completed]
-    branches: [master]
+  push:
+    tags: ['v*-rc.*']
   workflow_dispatch:
 
 permissions:
@@ -31,17 +31,16 @@ permissions:
   actions: read
 
 concurrency:
-  group: browser-specs-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+  group: browser-specs-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   specs:
     name: browser specs on an LXD guest
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      SHA: ${{ github.sha }}
       JCODE_SCRATCH_DIR: /home/runner/work/_temp/e2e
       E2E_ENV: /home/runner/work/_temp/e2e/guest.env
       E2E_PASSWORD_FILE: /home/runner/work/_temp/e2e/e2e-admin.pw

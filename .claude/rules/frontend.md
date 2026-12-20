@@ -240,3 +240,7 @@ Utilize these for type safety with database interactions.
 
 ## Additive UI changes
 When adding new access paths to existing functionality (e.g. command-palette downloads), keep the existing inline UI controls (buttons, dropdowns) in place. The new path is additive, not a replacement, unless explicitly stated otherwise. Before removing any existing UI element, confirm with the user.
+
+## Browser specs
+
+The Playwright specs in `app/tests/e2e` run in CI only at release candidates (`.github/workflows/browser-specs.yaml`): a run takes 25-30 minutes on the paid fleet host, so they are not a per-push check. Before pushing a change to a page, run the specs that cover it against your slot: `cd app && E2E_BASE_URL=https://<slot>.localhost:<port> pnpm exec playwright test tests/e2e/<spec>.spec.ts` (sign-in from `E2E_EMAIL` and `E2E_PASSWORD_FILE`, see `app/playwright.config.ts`). Name the specs you ran in the commit or ticket.
