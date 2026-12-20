@@ -26,9 +26,11 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 ## Depends on
 
 ## Acceptance
-- [ ] [Owner] Decide between analyse again in place, duplicate and analyse again, or the hybrid; record the answer in the notes
+- [x] [Owner] Decide between analyse again in place, duplicate and analyse again, or the hybrid; record the answer in the notes
 - [ ] The chosen way is one button on the job page, and the earlier result stays visible next to the new one
 
 ## Notes
 
 Owner direction (console, 2026-12-20 18:00): Analyse again in place, restarting analysis for all rows (no subset: avoids dependency and change tracking). Available from the command palette, and suggested once an exemption has been made. Open: whether the earlier result is kept anywhere (check 2).
+
+check 1: Owner chose in place, all rows, from the command palette and suggested after an exemption (console 18:00, see note)
