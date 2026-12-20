@@ -38,6 +38,17 @@ spec:
       # The upgrader unit's TimeoutStopSec (15 min): the supervisor stops it
       # as systemd does, so a step in progress ends before the pod does.
       terminationGracePeriodSeconds: 960
+      # Volume db-backups is mounted at the checkout's dbdumps/, as a server
+      # keeps its dumps: the checkout ~/statbus is made first, as the image's
+      # user statbus, so the container runtime does not make the mount
+      # point's parent root's.
+      initContainers:
+        - name: checkout-dir
+          image: {{ include "statbus.upgraderImage" $ }}
+          imagePullPolicy: {{ include "statbus.pullPolicy" $ }}
+          command: [mkdir, -p, /home/statbus/statbus]
+          volumeMounts:
+            - {name: home, mountPath: /home/statbus}
       containers:
         - name: statbus-upgrader
           image: {{ include "statbus.upgraderImage" $ }}

@@ -250,4 +250,31 @@ upgrader:
 	if mounts["db-backups"] != g.DumpsDir() || mounts["db-snapshots"] != upgrade.SnapshotRoot("/home/statbus") {
 		t.Fatalf("upgrader mounts %v, want db-backups at %s and db-snapshots at %s", mounts, g.DumpsDir(), upgrade.SnapshotRoot("/home/statbus"))
 	}
+	// db-backups' mount point lies inside the checkout: the checkout is made
+	// first, as the pod's user, by an init container on the home volume, so
+	// the container runtime does not make it root's (gate site-up 2026-12-20:
+	// the first start could not write ~/statbus).
+	inits, _ := pod["initContainers"].([]any)
+	if len(inits) != 1 {
+		t.Fatalf("upgrader init containers %v, want the one that makes the checkout", inits)
+	}
+	init := inits[0].(map[string]any)
+	if cmd := strings.Join(toStrings(init["command"]), " "); cmd != "mkdir -p /home/statbus/statbus" {
+		t.Fatalf("init command %q, want mkdir -p /home/statbus/statbus", cmd)
+	}
+	if _, root := init["securityContext"]; root {
+		t.Fatalf("the init container runs as the image's user, statbus: %v", init["securityContext"])
+	}
+	im := init["volumeMounts"].([]any)
+	if len(im) != 1 || volClaim[im[0].(map[string]any)["name"].(string)] != "upgrader-home" || im[0].(map[string]any)["mountPath"] != "/home/statbus" {
+		t.Fatalf("init mounts %v, want upgrader-home at /home/statbus only", im)
+	}
+}
+
+func toStrings(v any) []string {
+	var out []string
+	for _, s := range v.([]any) {
+		out = append(out, s.(string))
+	}
+	return out
 }
