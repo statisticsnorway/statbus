@@ -83,6 +83,8 @@ Decided: S-A (above). S-B and S-C are not pursued.
 
 ## Built and run, night of 2026-12-01/02 (branch feat/k8s-prototype)
 
+**Superseded (2026-12-20).** This section records the prototype of that night. Its commands and the migrate Job have since been removed: `sb k8s` holds only `cluster-setup`; `install.sh --k8s` runs `./sb install`, which renders the site's settings and seals them into the site repository (L2); the upgrader pod runs `./sb upgrade service` and migrates as a server does (Current state above). The rows below keep what was true then.
+
 **Morning summary.** Branch `feat/k8s-prototype` is rebased on master. Its 59 commits (none reach master) take a site from nothing to serving, upgrade it, and recover it, on both supported stacks, with one CLI (`sb k8s render|seal|apply|upgrade`), one chart, and the same images and generated configuration as Compose. The Kubernetes gate scenarios in [test/k8s](../../test/k8s/README.md) pass on k3s+Flux and k3s+Traefik+Argo CD: happy upgrade, missing images, upgrader killed after its commit, failed migration with data restored, upgrader killed during its rollback. Compose keeps working: Go suite green, fast SQL suite 150/150 on the new db image, a volume made by master's db image opens under the new image with data intact, and the standalone install-recovery scenarios `5-install-seed-on-populated` (release v2026.12.0, then the branch over populated data) and `3-postswap-worker-ddl-deadlock` pass on fresh VMs, after fixing N8. A provided TLS certificate is served by the real proxy image from the path the chart mounts.
 
 Ready to merge after review (changes Compose too, so it needs the release gates):
@@ -101,8 +103,8 @@ The prototype's stand-ins are replaced by product code, and each piece ran on th
 |---|---|---|
 | db image | `setpriv` instead of setuid `gosu`; no baked database names or passwords (F-b gone); carries `sb`, `migrations/`, `dbseed/` under `/statbus` (D1: no separate migrate image); `rsync` and `openssh-client` for the supervisor and the upgrader | local probe: postgres runs as postgres without gosu; CI green |
 | Migrations | `docker compose run --rm db sb migrate up` on Compose, the migrate Job on Kubernetes, same image, same command. `STATBUS_DB_HOST/PORT` from the runtime tell `sb` the container-network address (F-c) | Compose: 500 migrations on a fresh volume in 54 s; cluster: migrate Job 500 applied |
-| Configuration (D3) | `sb k8s render` loads the Compose project with the Compose loader and writes each service's environment as Secret `statbus-env-<service>`, plus ConfigMaps. A test compares it with `docker compose config` | parity test passes; byte-equal to the earlier shell render |
-| Secrets (L2) | `sb k8s seal` writes the site repository (chart, `values-site.yaml`, Secrets SOPS-encrypted for an age recipient); `sb k8s apply` decrypts with the operator's age key and applies. No in-cluster operator | 6 sealed Secrets, applied, site healthy |
+| Configuration (D3) | `sb k8s render` loads the Compose project with the Compose loader and writes each service's environment as Secret `statbus-env-<service>`, plus ConfigMaps. A test compares it with `docker compose config` | parity test passes; byte-equal to the earlier shell render. Now: `./sb install` renders, `sb k8s render` removed (skjn5m) |
+| Secrets (L2) | `sb k8s seal` writes the site repository (chart, `values-site.yaml`, Secrets SOPS-encrypted for an age recipient); `sb k8s apply` decrypts with the operator's age key and applies. No in-cluster operator | 6 sealed Secrets, applied, site healthy. Now: `./sb install` seals and applies, and the upgrader reseals from its checkout (L2); `sb k8s seal` and `apply` removed (skjn5m) |
 | Supervisor (L8, task a968t2) | `sb db supervise` is PID 1 of the db container on both runtimes: PostgreSQL is its child, SIGINT/SIGTERM become a fast shutdown. Revised 2026-12-02 (owner): no API, no token. The upgrader writes `hold` on the shared backup volume, the supervisor stops PostgreSQL and answers `held`, the upgrader copies the files itself and removes `hold`. A db container that starts while `hold` is set stays stopped | unit tests: hold, snapshot, restore, release with fast shutdown each time; hold at start keeps PostgreSQL stopped |
 | Maintenance (L12/L13 revised; 5amxt1) | the server's maintenance folder as its own volume `maintenance`: the upgrader writes the marker `active`, the live upgrade log, the upgrade logs and the health reading in the checkout's `maintenance/`; the proxy mounts it read-only at `/statbus-maintenance`, on the upgrader's node. The same Caddyfile as Compose, no admin API on the pod network; survives a Caddy restart | 503 within 10 s, normal within 48 s (ConfigMap marker, before 5amxt1) |
 | Upgrader (D5, D6) | Revised 2026-12-02 (owner): Deployment `upgrader`, a long-running pod of the site's db image on the db's node with the db's volumes (pod affinity; proven: a second pod mounts the RWO volumes and survives a db pod delete), the Kubernetes counterpart of the server host. `kubectl exec deploy/upgrader -- sb k8s upgrade <version>`; progress in `k8s-upgrade.json` on the backup volume, and each upgrader pod resumes it at start, since the commit replaces the pod. The target's chart is fetched from the StatBus repository at the target commit. Before: `sb k8s upgrade <version>`, a Job of the target's db image: image and chart preflight, maintenance on, snapshot, one commit with version and chart (rebase and retry), wait applied and migrated, maintenance off; on failure revert that commit, end a stuck sync, replace an unready db pod, restore the snapshot. Re-running it finishes an interrupted upgrade or rollback | upgrade 7f7ff1f3 -> 1838df2e: 3 min 50 s, maintenance page for 2 min 43 s, no other errors, probe row kept, login after; a version without images refused at preflight, site untouched; gates in test/k8s (results there) |
@@ -270,7 +272,7 @@ Their final chart (about 1000 lines: db StatefulSet, rest/app/worker/proxy Deplo
 | Public Postgres 5432 with TLS SNI | Caddy layer4 | TCP route (Gateway API TLSRoute, ingress TCP map) or omitted | Q |
 | Logs to Seq | compose | stdout to cluster logging; optional Seq Deployment | Q |
 
-**Q1.1** Do we keep a long-running in-cluster `sb upgrader` at all (discovery, monitor, orchestration), or does Argo plus Jobs replace it entirely?
+**Q1.1** Do we keep a long-running in-cluster `sb upgrader` at all (discovery, monitor, orchestration), or does Argo plus Jobs replace it entirely? *Decided: the long-running upgrader pod runs `./sb upgrade service` (Current state).*
 
 ## 2. The central problem: who executes an upgrade the user clicked in the UI
 
@@ -301,6 +303,8 @@ What tells Argo which version to run, from most to least GitOps:
 **Q2.3** Must we support sites that run Helm without Argo (U4)?
 **Q2.4** Is the recovery contract (one-shot, read-only window, snapshot rollback, park) a requirement on Kubernetes, or do we accept Argo's model (failed sync, manual rollback)?
 
+*Q2.1-Q2.4 decided: one-click upgrade from the UI, by Git commits to the site repository (L3), on Argo CD and Flux only (L1), with the server's recovery contract (Current state).*
+
 ### Privileges each option needs
 
 | Option | Kubernetes rights | External rights | Blast radius |
@@ -329,7 +333,7 @@ The upgrader also needs: the database (network, as today), the supervisor's comm
 - **Progress log and `/upgrade-logs/*`**: plain `reverse_proxy` to the upgrader's HTTP port.
 - **Where the upgrader lives.** Kubernetes: a Deployment with one replica (its own workload, per L11). Standalone today: a systemd service on the host, outside Compose, because it orchestrates Docker itself (binary swap, `exit 42`). Caddy reaches it at the host gateway (`host.docker.internal:host-gateway`). This is the one place the topologies differ, and it is inherent: on a server something outside the containers must restart them; in a cluster Kubernetes does that. Named here per L11.
 
-**Q2.6** M1 (forward_auth, fail open) or M2 (on upstream error)?
+**Q2.6** M1 (forward_auth, fail open) or M2 (on upstream error)? *Decided otherwise: the server's maintenance marker in a shared folder, the same Caddyfile (L12).*
 
 ## 3. Changes StatBus itself needs (independent of the option chosen)
 
@@ -342,7 +346,7 @@ The upgrader also needs: the database (network, as today), the supervisor's comm
 - **C8. Single source for service config (from F1, F2).** Compose files and chart templates render from one description of each service's env, config files and routes, or CI diffs the rendered chart against Compose.
 - **C7. Numbers and strings.** Chart renders every numeric env as a quoted integer; CI renders the chart and greps nothing, but the login test proves it.
 
-**Q3.1** Is C1 acceptable as a general `sb` change (also simplifies Docker-only installs)?
+**Q3.1** Is C1 acceptable as a general `sb` change (also simplifies Docker-only installs)? *Decided otherwise: the upgrader pod keeps the site's files in its checkout, as a server does (L2, L11); no environment-only mode.*
 
 ## 4. Database, backup and rollback
 
@@ -352,7 +356,7 @@ The upgrader also needs: the database (network, as today), the supervisor's comm
 
 Upgrade backup mechanism on Kubernetes: **B1** VolumeSnapshot before migrate (fast, needs CSI snapshot class, restore = new PVC), **B2** `pg_dump` PreSync Job (portable, slow on large DBs), **B3** CNPG `Backup` resource.
 
-**Q4.1** D1 or D2? **Q4.2** Which backup mechanism is the pre-upgrade snapshot, and is restore automatic (SyncFail) or manual?
+**Q4.1** D1 or D2? **Q4.2** Which backup mechanism is the pre-upgrade snapshot, and is restore automatic (SyncFail) or manual? *Built: D1, our db image as a StatefulSet; the snapshot is the server's rsync copy with the db stopped, restored automatically on a failed upgrade (L5, L8).*
 
 ## 5. Configuration and secrets
 
@@ -363,9 +367,9 @@ Upgrade backup mechanism on Kubernetes: **B1** VolumeSnapshot before migrate (fa
   - S2. **helm-secrets plugin in the Argo repo-server**: Argo decrypts while rendering. Works, but plaintext passes through the repo-server and its manifest cache; Argo's secret-management docs advise against render-time injection.
   - S3. **Sealed Secrets or External Secrets Operator**: same separation without SOPS (cluster-held key, or an external vault).
   - Requirement for all: the age private key is backed up outside the cluster; losing it loses the site's secrets. The same SOPS+age file could later replace `.env.credentials` on standalone hosts, giving one secret format for both paths.
-- **Q5.3** Adopt SOPS+age with S1 as the supported secret path, with `existingSecret` as the generic fallback?
-- **Q5.1** Map every `.env.config` and `.env.credentials` key to value, Secret, or not applicable (to be produced as a table from `cli/internal/installinput/config.go`).
-- **Q5.2** Do we ship a `sb k8s secrets` helper that prints a ready Secret manifest, replacing `sb config generate` for this path?
+- **Q5.3** Adopt SOPS+age with S1 as the supported secret path, with `existingSecret` as the generic fallback? *Decided otherwise: SOPS + age decrypted by StatBus, no in-cluster operator (L2).*
+- **Q5.1** Map every `.env.config` and `.env.credentials` key to value, Secret, or not applicable (to be produced as a table from `cli/internal/installinput/config.go`). *Built: the settings are the server's files, rendered into Secrets whole; the inputs are listed in the [install guide](../kubernetes-install.md).*
+- **Q5.2** Do we ship a `sb k8s secrets` helper that prints a ready Secret manifest, replacing `sb config generate` for this path? *Decided: no; `./sb install` runs `sb config generate` and seals the result (L2).*
 
 ## 6. Monitoring and notifications
 
@@ -374,14 +378,14 @@ Today: `./sb monitor`, public `/monitor` (200/503), Zabbix/Nagios/Uptime templat
 - `/monitor` keeps working if its data source runs in-cluster (upgrader Deployment or a small monitor sidecar).
 - Kubernetes-native: liveness/readiness probes, kube-state-metrics, optional Prometheus `ServiceMonitor` and alert rules shipped in the chart.
 - Argo Notifications covers sync failed/succeeded/health degraded to Slack, email or webhook.
-- **Q6.1** Which monitoring do we promise on Kubernetes: `/monitor` only, or also Prometheus metrics and Argo Notifications templates?
+- **Q6.1** Which monitoring do we promise on Kubernetes: `/monitor` only, or also Prometheus metrics and Argo Notifications templates? *As built: `/monitor`, the same health reading as a server ([install guide](../kubernetes-install.md)); nothing more is promised.*
 
 ## 7. Chart packaging, release and supply chain
 
 - Chart in this repo (`helm/statbus/`), version = StatBus release version, `appVersion` = commit.
-- Published as an OCI artifact to `ghcr.io/statisticsnorway/charts/statbus` by `release.yaml`, signed with cosign. Argo pulls OCI charts natively.
+- As built: no chart registry. The chart travels in the version's tagged tree; the install copies `helm/statbus` of that version into the site repository, and the upgrader takes it from the target commit ([install guide](../kubernetes-install.md)). The earlier proposal was an OCI artifact on ghcr signed with cosign.
 - Channels map to chart versions: stable tags, prerelease tags; per-commit charts for dev.
-- **Q7.1** OCI on ghcr, or also a classic `index.yaml` Helm repo on GitHub Pages for older tooling?
+- **Q7.1** OCI on ghcr, or also a classic `index.yaml` Helm repo on GitHub Pages for older tooling? *As built: no chart registry, owner to confirm (3rpv14).*
 
 ## 8. Release gates and testing
 
@@ -413,10 +417,10 @@ The chart is the contract; any Helm-capable GitOps tool can deploy it. Candidate
 
 Argo CD is the right primary target because partners choose it. Flux is the lean alternative and a useful second check: if the chart works under both, it is not relying on Argo quirks. k3s (single Go binary, CNCF certified Kubernetes) is the lean distribution for the box and the gate. "Argo compatible" in practice means: chart renders with `helm template`, uses Argo hook annotations where ordering matters, and takes secrets via `existingSecret`.
 
-**Q8.3** Primary target Argo CD, with plain Helm and Flux as secondary checks?
-**Q8.4** LXD VMs on the existing fleet host for the Kubernetes rung, or a separate box?
+**Q8.3** Primary target Argo CD, with plain Helm and Flux as secondary checks? *Decided: Argo CD and Flux only, no plain Helm (L1).*
+**Q8.4** LXD VMs on the existing fleet host for the Kubernetes rung, or a separate box? *Decided: one machine per stack, apart from the LXD ladder (Strategy).*
 
-**Q8.1** Which Kubernetes distribution do we test and recommend: k3s (single node, simple), kubeadm, MicroK8s (Ubuntu snap)? **Q8.2** Is G2 on GitHub runners enough for prerelease, with G4 required for stable?
+**Q8.1** Which Kubernetes distribution do we test and recommend: k3s (single node, simple), kubeadm, MicroK8s (Ubuntu snap)? **Q8.2** Is G2 on GitHub runners enough for prerelease, with G4 required for stable? *Decided: k3s; the gates run on one k3s box per stack ([test/k8s](../../test/k8s/README.md), Strategy).*
 
 ## 9. Install guide and partner experience
 

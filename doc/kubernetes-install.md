@@ -65,8 +65,8 @@ environment:
 The install writes what follows from them into `values-site.yaml` and the
 namespace (pull secret, CA); a rerun with changed inputs rewrites them.
 
-`sb config generate` turns them into `.env` and `caddy/config/`; `sb k8s
-seal` turns those into the site repository. Secrets in the site repository
+`sb config generate` turns them into `.env` and `caddy/config/`; the install
+seals those into the site repository. Secrets in the site repository
 are SOPS-encrypted; only the age private key opens them.
 
 The sealed Secrets are what the cluster starts with. From then on the
