@@ -3,7 +3,7 @@
 # Inside the site namespace it may read the pods and workloads it waits on
 # and set the maintenance marker. Patching the GitOps object lives
 # in that tool's namespace and is granted there by the cluster administrator
-# (sb k8s grants; cli/internal/k8s/grants/).
+# (sb k8s cluster-setup; cli/internal/k8s/grants/).
 apiVersion: v1
 kind: ServiceAccount
 metadata:

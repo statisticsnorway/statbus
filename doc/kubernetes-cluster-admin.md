@@ -1,73 +1,54 @@
 # StatBus on Kubernetes: what we need from the cluster team
 
-The StatBus administrator installs and runs StatBus with the built-in `admin`
-role in one namespace. The items below need cluster rights, so the cluster
-team does them once per site. Afterwards, send the StatBus administrator the
-values marked **Send back**. Background: [install guide](kubernetes-install.md).
+The StatBus administrator installs and runs StatBus with the built-in
+`admin` role in one namespace. What needs cluster rights, the cluster team
+does once per site with one command, then sends back what it writes.
+Background: [install guide](kubernetes-install.md).
 
 StatBus on Kubernetes is deployed by a GitOps tool, Argo CD or Flux, from a
-site repository; it is not installed with `helm install` or `kubectl apply`
-by hand, because its upgrades are commits the tool applies.
+site repository; its upgrades are commits the tool applies.
 
-## 1. Namespace and access
+## Run this, then send back its directory
 
-Create the namespace and a kubeconfig that holds only `admin` in it:
-
-```sh
-ops/k8s/namespace-admin-kubeconfig.sh statbus statbus-admin.kubeconfig https://<api-address-they-reach>:6443
-```
-
-**Send back:** `statbus-admin.kubeconfig` (the token lasts 30 days; re-run to renew).
-If you use your own identity provider instead, bind their group to the `admin` ClusterRole in the namespace.
-
-## 2. GitOps tool objects (Argo CD or Flux)
-
-These live in the tool's namespace (`argocd` or `flux-system`). The StatBus
-administrator's install (`install.sh --k8s`) writes them, filled in, to
-`statbus-gitops.yaml` and gives you that file. Its header comments give the
-other steps:
-
-- the repository credentials Secret (a read-only deploy key on the site
-  repository, which the StatBus administrator provides);
-- on Argo CD, the Git host's key line in `argocd-ssh-known-hosts-cm`.
-
-**Argo CD sync timeout**, once per Argo CD: without one, a sync that waits
-on a resource that never becomes healthy runs until StatBus's upgrader ends
-it, which needs the upgrader grant (section 3). Set
-`controller.sync.timeout.seconds` in ConfigMap `argocd-cmd-params-cm` to more
-than the longest migration, then restart the controller so it reads it:
+From the StatBus administrator you get the site repository's URL, a
+read-only deploy key on it, and the Git host's `known_hosts` line. With
+your own cluster rights (`./sb` runs on Linux, macOS, and Windows under WSL):
 
 ```sh
-kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'
-kubectl -n argocd rollout restart statefulset argocd-application-controller
+./sb k8s cluster-setup -n statbus \
+  --repo-url ssh://git.example.org/statbus-site.git \
+  --deploy-key statbus-deploy-key --known-hosts statbus-known_hosts
 ```
 
-`install.sh --k8s` reads it and prints `Argo CD sync timeout: 3600 s`, or
-these commands when it is unset.
+It shows the plan (every object, in order), asks before changing anything,
+applies on yes, checks the cluster, and writes `statbus-send-back/`:
+`checklist.md` and `statbus-admin.kubeconfig` (a 30-day token; run it
+again to renew). Send that directory back. It asks for your decisions
+when no flag gives them: the GitOps tool (when both or neither is
+installed), Argo CD's sync timeout (`--sync-timeout`, more than the
+longest migration), the StorageClass (`--storage-class`), and whether
+k3s's Traefik gets a `postgres` entrypoint on 5432
+(`--postgres-entrypoint yes|no`).
 
-## 3. Grants
+What it applies: the namespace, the `statbus-site-admin` account with
+`admin` in it, the GitOps tool's repository credentials and objects (Argo
+CD: Application, known hosts, sync timeout then a controller restart;
+Flux: GitRepository and HelmRelease), and the upgrader's grant: get and
+patch on exactly those objects.
 
-- **Upgrader grant:** lets StatBus's upgrader refresh and watch the one
-  Argo CD Application, nothing more. The StatBus administrator gives you the
-  output of `install.sh --k8s` (`statbus-upgrader-grant.yaml`), and you apply it.
-- **Database port:** if StatBus must expose PostgreSQL, add the Traefik
-  `postgres` entrypoint:
-  [`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml).
+- `--write DIR` writes the same objects as YAML only, one file each with a
+  README giving the order, for `kubectl apply`, a UI's Import YAML (Argo
+  CD, Rancher, OpenShift) or your own GitOps repository.
+- `--check` runs the checks alone and exits non-zero naming each fault:
+  the objects; Argo CD's sync timeout; the StorageClass (two test pods on
+  one node share a ReadWriteOnce volume, which StatBus's upgrader needs,
+  and whether the class enforces sizes); AppArmor (a test pod checks that
+  one process may signal another, as PostgreSQL's do). The test pods use
+  `--check-image` (default busybox) and are removed afterwards. It also
+  reads the Kube API's addresses into the checklist, which a site with
+  `egressProxy` on needs.
 
-## 4. Kube API address
-
-With restricted outbound traffic (`egressProxy` on), the upgrader's
-NetworkPolicy must allow the Kube API by address, and namespace rights cannot
-read it:
-
-```sh
-kubectl get endpoints kubernetes -n default -o jsonpath='{.subsets[*].addresses[*].ip} {.subsets[*].ports[*].port}'
-```
-
-**Send back:** the addresses and port. The StatBus administrator also allows the in-cluster
-`kubernetes` Service address on port 443.
-
-## 5. Nodes: registry mirror
+## By hand: registry mirror on the nodes
 
 If the nodes pull images through a mirror (Harbor, Zot) instead of the
 internet:
@@ -97,46 +78,3 @@ version that no trusted signer has signed.
   `upgrader.statbusRepository` in the site repository. The egress proxy
   then allows that host in place of GitHub. A mirror inside the cluster
   is reached directly and also goes in `egressProxy.upgraderEgress`.
-
-## 6. Nodes: AppArmor check
-
-On each node, after a StatBus database pod has started:
-
-```sh
-journalctl -k | grep 'apparmor="DENIED" operation="signal"' | grep cri-containerd
-```
-
-If this prints any line, PostgreSQL's signals between its own processes are
-being denied. Seen on Ubuntu 26.04.1, kernel 7.0, k3s v1.37.2.
-
-**Send back:** "AppArmor denials: yes or no". With "yes", the StatBus
-administrator sets `Unconfined` in `appArmorProfiles` for the db, upgrader,
-app and worker pods, whose processes signal each other. Proxy and egress
-keep `RuntimeDefault`.
-
-## 7. Storage
-
-StatBus claims five volumes in its namespace, each with its own size:
-`db-data`, `db-snapshots`, `db-backups`, `upgrader-home` and `proxy-data`
-(ReadWriteOnce, the default StorageClass unless `db.storageClass` names
-one). Separate volumes keep a full disk to what filled it (a full backup
-volume never stops an upgrade's snapshot) only when the StorageClass
-enforces the requested sizes, as block storage does. k3s's `local-path`
-does not: every volume shares the node's disk.
-
-**Send back:** the StorageClass to use, and whether it enforces sizes.
-
-## Checklist to return
-
-| Item | Value |
-|------|-------|
-| kubeconfig for the StatBus administrator | file |
-| Argo CD Application, credentials, host key applied | yes |
-| Argo CD sync timeout set | seconds |
-| `sb k8s grants` output applied | yes |
-| Traefik `postgres` entrypoint (if needed) | yes or not needed |
-| Kube API addresses and port | `…` |
-| Registry mirror host, pull credentials, CA | `…` |
-| GitOps tool images mirrored | yes |
-| AppArmor signal denials on nodes | yes or no |
-| StorageClass, and whether it enforces sizes | `…`, yes or no |

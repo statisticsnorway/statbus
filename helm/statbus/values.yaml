@@ -86,4 +86,4 @@ traefikPassthrough:
   domain: ""                    # SITE_DOMAIN
   httpEntryPoint: web
   httpsEntryPoint: websecure
-  postgresEntryPoint: postgres  # ops/k8s/traefik-postgres-entrypoint.yaml
+  postgresEntryPoint: postgres  # sb k8s cluster-setup --postgres-entrypoint yes

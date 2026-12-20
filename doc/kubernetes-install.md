@@ -174,20 +174,14 @@ there does the rest, each step safe to run again:
    apply` (the Secrets are decrypted on this machine, never written to disk
    in plaintext), the upgrader's deploy key, and with a registry mirror its
    pull secret and CA (see Registry mirror).
-4. The GitOps tool: its repository credentials and the Argo CD Application
-   or Flux GitRepository and HelmRelease, path `chart`, values file
-   `values-site.yaml`. These live in the tool's namespace: without rights
-   there the install writes them, with what else to create, to
-   `statbus-gitops.yaml` for the cluster administrator and stops; run it
-   again once they are applied.
-5. The upgrader's grant (`sb k8s grants`): get and patch on the site's one
-   GitOps object, so the upgrader can ask for a refresh after each push and
-   end a stuck sync. When your credentials may create Roles there, it is
-   applied; otherwise it is written to `statbus-upgrader-grant.yaml` for
-   the cluster administrator. Upgrades work without it: the upgrader logs
-   "No grant on the GitOps object" once, waits for the tool's own poll
-   (Argo CD about 3 minutes, Flux the GitRepository interval), and judges
-   what was applied from the site's own workloads.
+4. The cluster team's part (`sb k8s cluster-setup`, run by them first):
+   the GitOps tool's objects, its repository credentials and the
+   upgrader's grant are in place in the tool's namespace. A missing one
+   stops the install, naming it. Where this account may not read that
+   namespace, the send-back checklist stands for them. On Flux, where it
+   may, the install asks the GitRepository to fetch the pushed commit.
+5. The upgrader's grant from that setup lets it ask for a refresh after
+   each push and end a stuck sync, on exactly the site's GitOps objects.
 6. The GitOps tool deploys the `statbus-upgrader` pod and db. The pod's
    first start clones the site's version into `~/statbus` and runs `./sb
    install` there, as on a server: the database, users, services, then the
@@ -221,8 +215,8 @@ unset or `0` means none). It is not `timeout.reconciliation` in
 that waits on a resource that never becomes healthy runs until the
 upgrader ends it, which needs the grant. The cluster team sets it
 ([what we need from the cluster team](kubernetes-cluster-admin.md#2-gitops-tool-objects-argo-cd-or-flux));
-the install (step 5) reads it and prints its value, or, when it is unset,
-the commands that set it. It must exceed the longest migration.
+`sb k8s cluster-setup` asks for it, sets it and restarts the controller;
+its `--check` fails while it is unset. It must exceed the longest migration.
 
 ## Namespace-only access
 
@@ -230,17 +224,12 @@ The cluster team's part is one page to hand them: [what we need from the cluster
 
 A site administrator with the `admin` role in one namespace can install and
 run StatBus (verified on k3s, rehearsal 2026-12-03 with a ServiceAccount
-kubeconfig; [`ops/k8s/namespace-admin-kubeconfig.sh`](../ops/k8s/namespace-admin-kubeconfig.sh)
-makes one). The cluster administrator does, once: the GitOps tool's objects
-for the site (Install step 4), the node prerequisites (registry trust,
-AppArmor check), the Kube API address for `egressProxy.upgraderEgress`,
-and grants two things (the GitOps tool's controller creates the chart's
-objects, Traefik routes included, so the site administrator needs no rights
-beyond `admin` in the namespace): the Traefik `postgres` entrypoint
-([`ops/k8s/traefik-postgres-entrypoint.yaml`](../ops/k8s/traefik-postgres-entrypoint.yaml)),
-and the upgrader's grant on the one GitOps object
-(`sb k8s grants` writes it; source
-[`cli/internal/k8s/grants/`](../cli/internal/k8s/grants/)).
+kubeconfig). `sb k8s cluster-setup` makes that kubeconfig and does, with
+the cluster team's rights, everything else outside the namespace: the
+GitOps tool's objects, the Traefik `postgres` entrypoint, and the
+upgrader's grant on the one GitOps object (source
+[`cli/internal/k8s/grants/`](../cli/internal/k8s/grants/)); the GitOps
+tool's controller creates the chart's objects, Traefik routes included.
 `sb k8s apply -n <namespace>` places the site's objects in that namespace.
 
 ## Restricted outbound traffic (egress proxy)

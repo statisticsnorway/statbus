@@ -7,7 +7,7 @@ Service is then ClusterIP (values: proxy.serviceType).
   web (80)        -> Caddy 80   (ACME http-01 and the redirect to https)
   websecure (443) -> Caddy 443  (SNI = the site's domain)
   postgres (5432) -> Caddy 5432 (SNI = the site's domain; Traefik needs this
-                    entrypoint, see ops/k8s/traefik-postgres-entrypoint.yaml)
+                    entrypoint: sb k8s cluster-setup --postgres-entrypoint yes)
 */ -}}
 {{- with .Values.traefikPassthrough }}
 {{- if .enabled }}

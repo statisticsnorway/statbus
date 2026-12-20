@@ -163,7 +163,7 @@ func TestK8sHoldsOnlyTheWiringWithoutAServerCounterpart(t *testing.T) {
 			names = append(names, c.Name())
 		}
 	}
-	if got := strings.Join(names, " "); got != "apply grants render seal" {
-		t.Fatalf("sb k8s commands = %q, want apply grants render seal", got)
+	if got := strings.Join(names, " "); got != "apply cluster-setup render seal" {
+		t.Fatalf("sb k8s commands = %q, want apply cluster-setup render seal", got)
 	}
 }
