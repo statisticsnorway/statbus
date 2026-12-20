@@ -149,6 +149,20 @@ type ServiceResult struct {
 	Running   int
 	Total     int
 	DBHealthy bool
+	// Down names the required services that are not running (or, on
+	// Kubernetes, not ready), in the order the platform lists them, so the
+	// reading says which one to look at.
+	Down []string
+}
+
+// ServingProbes are the services, API and site probes of a platform that
+// is not docker compose (upgrade.Runtime.ServingProbes): on Kubernetes they
+// read the workloads' pods and reach the site through its Service, under
+// the server's check names and readings.
+type ServingProbes struct {
+	Services func(context.Context) (ServiceResult, error)
+	API      func(context.Context) (bool, error)
+	Site     func(context.Context) (SiteResult, error)
 }
 
 // SiteResult is whether the advertised site answered and, when it serves TLS,
@@ -277,6 +291,9 @@ func servicesCheck(ctx context.Context, probe func(context.Context) (ServiceResu
 		return unknownCheck(CheckServices, "not measured")
 	}
 	detail := fmt.Sprintf("%d/%d running", result.Running, result.Total)
+	if len(result.Down) > 0 {
+		detail += ", down: " + strings.Join(result.Down, ", ")
+	}
 	if !result.DBHealthy {
 		detail += ", database not healthy"
 	}

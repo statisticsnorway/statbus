@@ -16,6 +16,8 @@ type volumeRuntime struct {
 
 func (r volumeRuntime) Volumes() []monitor.Volume { return r.volumes }
 
+func (r volumeRuntime) ServingProbes() *monitor.ServingProbes { return nil }
+
 // In the Kubernetes runtime the health reading's disk check measures each
 // of the pod's volumes by its own fill (task p9j6fy), not one disk by the
 // server's GB policy.

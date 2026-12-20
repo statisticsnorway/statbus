@@ -30,11 +30,16 @@ func (d *Service) startMonitorRefresh(ctx context.Context) {
 }
 
 // monitorProbes are the box's probes, with the disk check measuring the
-// runtime's own volumes when it has them (Runtime.Volumes, task p9j6fy).
+// runtime's own volumes when it has them (Runtime.Volumes, task p9j6fy) and
+// the services, API and site measured through the runtime's platform when
+// it is not docker compose (Runtime.ServingProbes, task qm20wj).
 func (d *Service) monitorProbes() monitor.Probes {
 	probes := monitor.DefaultProbes(d.projDir, string(d.version), monitor.PsqlQuery(d.projDir))
 	if volumes := d.runtime().Volumes(); len(volumes) > 0 {
 		probes.Disk = monitor.VolumesDiskProbe(volumes)
+	}
+	if serving := d.runtime().ServingProbes(); serving != nil {
+		probes.Services, probes.API, probes.Site = serving.Services, serving.API, serving.Site
 	}
 	return probes
 }

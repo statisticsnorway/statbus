@@ -60,6 +60,13 @@ type Runtime interface {
 	// server has one disk, measured by the GB policy, and returns none.
 	Volumes() []monitor.Volume
 
+	// ServingProbes are the health reading's services, API and site probes
+	// measured through the platform (task qm20wj): on Kubernetes the
+	// workloads' pod readiness, the rest pod's readiness on its Service and
+	// the site as the proxy's Service serves its name. A server returns nil
+	// and keeps the docker compose probes (monitor.DefaultProbes).
+	ServingProbes() *monitor.ServingProbes
+
 	// DataPaths names where the snapshot copy reads the database (pgdata)
 	// and keeps its snapshots. On a server pgdata is the database's Docker
 	// volume, mounted into the copy's helper container; on Kubernetes both

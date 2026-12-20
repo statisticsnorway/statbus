@@ -97,6 +97,8 @@ func ComposeServicesProbe(projectDir string) func(context.Context) (ServiceResul
 			status, ok := byService[service]
 			if ok && status.State == "running" {
 				result.Running++
+			} else {
+				result.Down = append(result.Down, service)
 			}
 		}
 		if db, ok := byService["db"]; ok {
@@ -178,6 +180,13 @@ func PostgRESTReadyProbe(projectDir string) func(context.Context) (bool, error) 
 // check can call it critical. A trusted-name check would only turn that into
 // a silent non-answer.
 func SiteProbe(projectDir string) func(context.Context) (SiteResult, error) {
+	return SiteProbeAt(projectDir, "127.0.0.1")
+}
+
+// SiteProbeAt is SiteProbe reaching the site's front at host instead of this
+// box: on Kubernetes the proxy's Service, where Caddy serves the site's name
+// (k8s GitRuntime.ServingProbes).
+func SiteProbeAt(projectDir, host string) func(context.Context) (SiteResult, error) {
 	return func(ctx context.Context) (SiteResult, error) {
 		env, err := dotenv.Load(filepath.Join(projectDir, ".env"))
 		if err != nil {
@@ -202,7 +211,7 @@ func SiteProbe(projectDir string) func(context.Context) (SiteResult, error) {
 		}
 		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
-		client := siteClient(parsed)
+		client := siteClient(parsed, host)
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, origin, nil)
 		if err != nil {
 			return SiteResult{}, err
@@ -225,7 +234,7 @@ func SiteProbe(projectDir string) func(context.Context) (SiteResult, error) {
 	}
 }
 
-func siteClient(origin *url.URL) *http.Client {
+func siteClient(origin *url.URL, host string) *http.Client {
 	dialer := &net.Dialer{Timeout: 10 * time.Second}
 	transport := &http.Transport{
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
@@ -233,7 +242,7 @@ func siteClient(origin *url.URL) *http.Client {
 			if err != nil {
 				return nil, err
 			}
-			return dialer.DialContext(ctx, network, net.JoinHostPort("127.0.0.1", port))
+			return dialer.DialContext(ctx, network, net.JoinHostPort(host, port))
 		},
 		TLSClientConfig: &tls.Config{
 			ServerName:         origin.Hostname(),

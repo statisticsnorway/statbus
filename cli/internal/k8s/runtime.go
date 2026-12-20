@@ -1046,3 +1046,45 @@ func (g *GitRuntime) Volumes() []monitor.Volume {
 		{Name: "maintenance", Path: maintenance.Dir(g.ProjDir)},
 	}
 }
+
+// ServingProbes measure the site the way the cluster serves it, under the
+// server's check names and readings (upgrade.Runtime.ServingProbes, task
+// qm20wj): services are the workloads' pods, each up when one is ready
+// (the chart's probes decide), the database healthy when its pod is; the
+// API is rest ready on its Service (ProbePostgRESTReady); the site is the
+// site's name as Caddy serves it on the proxy's Service.
+func (g *GitRuntime) ServingProbes() *monitor.ServingProbes {
+	return &monitor.ServingProbes{
+		Services: g.servicesProbe,
+		API: func(context.Context) (bool, error) {
+			code, _ := g.ProbePostgRESTReady(nil)
+			return code == http.StatusOK, nil
+		},
+		Site: monitor.SiteProbeAt(g.ProjDir, fmt.Sprintf("proxy.%s.svc", g.Namespace)),
+	}
+}
+
+func (g *GitRuntime) servicesProbe(context.Context) (monitor.ServiceResult, error) {
+	result := monitor.ServiceResult{Total: len(Services)}
+	for _, svc := range Services {
+		pods, err := g.pods(svc)
+		if err != nil {
+			return monitor.ServiceResult{}, err
+		}
+		ready := false
+		for _, p := range pods {
+			if podState(svc, p, func(string) (string, error) { return "", nil }).Healthy {
+				ready = true
+			}
+		}
+		if ready {
+			result.Running++
+		} else {
+			result.Down = append(result.Down, svc)
+		}
+		if svc == "db" {
+			result.DBHealthy = ready
+		}
+	}
+	return result, nil
+}

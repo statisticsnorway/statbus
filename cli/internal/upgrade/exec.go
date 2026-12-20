@@ -1846,6 +1846,9 @@ func (r dockerRuntime) ReleaseFromRegistry() bool { return false }
 // (Runtime.Volumes).
 func (r dockerRuntime) Volumes() []monitor.Volume { return nil }
 
+// ServingProbes: a server's are the docker compose ones (Runtime.ServingProbes).
+func (r dockerRuntime) ServingProbes() *monitor.ServingProbes { return nil }
+
 // parseObservedServices turns `docker compose ps --format json` output into
 // ServiceStates, field for field.
 func parseObservedServices(out []byte) ([]ServiceState, error) {
