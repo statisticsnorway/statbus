@@ -100,3 +100,30 @@ func TestRetireOldPathsLeavesOnlyTheFolder(t *testing.T) {
 		t.Fatalf("retiring turned maintenance on: %v", err)
 	}
 }
+
+// The recreated Caddy serves /monitor from the folder before the new release
+// writes its first reading, so the move carries the earlier release's reading.
+func TestMoveIntoFolderCarriesTheHealthReading(t *testing.T) {
+	projDir := earlierLayout(t)
+	must(t, os.WriteFile(filepath.Join(projDir, "tmp", "monitor.json"), []byte(`{"status":"upgrading"}`), 0o644))
+	must(t, os.WriteFile(filepath.Join(projDir, "tmp", "monitor.status"), []byte("upgrading\n"), 0o644))
+	must(t, os.WriteFile(filepath.Join(projDir, "tmp", "monitor.critical"), []byte("1\n"), 0o644))
+	must(t, MoveIntoFolder(projDir))
+
+	for name, want := range map[string]string{
+		"monitor.json":     `{"status":"upgrading"}`,
+		"monitor.status":   "upgrading\n",
+		"monitor.critical": "1\n",
+	} {
+		if got := read(t, filepath.Join(Dir(projDir), name)); got != want {
+			t.Errorf("%s in the folder = %q, want the earlier reading %q", name, got, want)
+		}
+	}
+
+	// A reading the new release already wrote is newer and stays.
+	must(t, os.WriteFile(filepath.Join(Dir(projDir), "monitor.status"), []byte("ok\n"), 0o644))
+	must(t, MoveIntoFolder(projDir))
+	if got := read(t, filepath.Join(Dir(projDir), "monitor.status")); got != "ok\n" {
+		t.Fatalf("monitor.status after a second move = %q, want the newer reading kept", got)
+	}
+}
