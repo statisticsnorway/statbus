@@ -31,7 +31,7 @@ Decide on evidence from a real node: show the denial on the old pin (red) and it
 
 ## Acceptance
 - [x] On the old k3s pin the node journal shows apparmor DENIED operation=signal and cluster-setup --check names it
-- [ ] On current k3s, a site without Unconfined installs, upgrades and rolls back with no apparmor DENIED in the node journal; containerd version recorded
+- [x] On current k3s, a site without Unconfined installs, upgrades and rolls back with no apparmor DENIED in the node journal; containerd version recorded
 - [ ] The owner's decision is recorded, and defaults change only after it
 
 ## Notes
@@ -39,3 +39,5 @@ Decide on evidence from a real node: show the denial on the old pin (red) and it
 Evidence 2026-12-20 (manual box, private clone, flux stack, kernel 7.0.0-48): RED k3s v1.37.2+k3s1 / containerd v2.3.7-k3s1: journal apparmor DENIED operation=signal peer=cri-containerd.apparmor.d//&unconfined (coredns, source-controller, metrics-server); sb k8s cluster-setup --check: 'AppArmor signal denials | yes' and fault named (tmp/ka1h9v-red-check.log). GREEN k3s v1.37.4+k3s1 / containerd v2.3.8-k3s1, site without appArmorProfiles (all six pods RuntimeDefault): site-up 41be4050 and 4c11ba3a PASS; run.sh failed-migration 4c11ba3a->f3dc69bc PASS (rolled back, data kept); happy-upgrade 4c11ba3a->30d63ece PASS; 0 signal denials in the node journal (tmp/ka1h9v-green-*.log). Defaults unchanged: owner decides (snail).
 
 check 1: tmp/ka1h9v-red-check.log + journal on v1.37.2/containerd 2.3.7-k3s1
+
+check 2: v1.37.4/containerd 2.3.8-k3s1: install, failed-migration rollback, happy-upgrade PASS, 0 signal denials
