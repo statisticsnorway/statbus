@@ -36,7 +36,7 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 - [ ] ~~x~~ (not relevant: placeholder from a failed create, snail, 2026-12-20)
 - [x] Unit tests, red before: the plan lists every object per GitOps tool; the YAML-only mode writes exactly what apply creates; each check names what is missing
 - [ ] On argo and flux boxes, ops/k8s-box.sh prepares the cluster only through sb k8s cluster-setup, then install.sh --k8s on a fresh site succeeds with no hand step; full k8s gate set passes on both
-- [ ] The check mode on a box with a fault (no sync timeout, storage that cannot share, AppArmor signal denial) names that fault and exits non-zero
+- [x] The check mode on a box with a fault (no sync timeout, storage that cannot share, AppArmor signal denial) names that fault and exits non-zero
 - [x] doc/kubernetes-cluster-admin.md becomes: run this command, then send back its file; the registry mirror on nodes is the only manual section left
 - [ ] install.sh --k8s on a box whose storage class cannot share a volume between db and upgrader stops with a message naming the class and the storageClass setting
 
@@ -49,5 +49,6 @@ check 2: red: tmp/ydsefs-red.log (build fail, undefined ClusterPlan); green: tmp
 Code 7e87ee610, docs ba3cd5552 (bird's Git-mirror block kept intact). Check 6 code: waitPodInstalled + k8s.VolumeShareFault, unit-tested; needs box run. Waiting for snail's boxes for checks 3,4,6 and ops/k8s-box.sh switch.
 check 5: ba3cd5552: doc/kubernetes-cluster-admin.md = run sb k8s cluster-setup, send back statbus-send-back/; registry mirror (+bird's Git mirror) only by hand
 Manual box (fresh, from a private clone with tmp/ydsefs-box.patch), version 41be4050: argo stack site-up PASS (cluster-setup applied 10 objects, checks green, site answers, admin logs in; tmp/ydsefs-siteup-argo.log, send-back tmp/ydsefs-sendback-argo.md); flux stack rebuild + site-up PASS (tmp/ydsefs-siteup-flux.log). --check: healthy exit 0; with sync timeout 0, upgrader Role deleted, unprovisionable StorageClass it named all three and exit 1 (tmp/ydsefs-check-fault.log). AppArmor probe found no denial on kernel 7.0.0-48/k3s v1.37.4 (none in journal either), so the denial fault is unit-tested only. Check 6 Multi-Attach cannot occur on single-node local-path: unit-tested only. Fix from the run: 39f813974. Box deleted, clone removed. Patch waits for herb's gate set.
+check 4: manual box argo 41be4050: --check healthy exit 0; sync timeout 0 + Role deleted + unprovisionable class -> all named, exit 1 (tmp/ydsefs-check-fault.log). AppArmor denial unit-tested only: box kernel 7.0.0-48/k3s v1.37.4 shows no denial
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
