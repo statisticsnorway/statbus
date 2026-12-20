@@ -4,7 +4,7 @@ title: "k8s: Caddy reads the maintenance folder from its own volume, as on a ser
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode"]
+assignee: ["chicken"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-20
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode"]
+held_by: ["jcode","chicken"]
 ---
 
 ## Goal
