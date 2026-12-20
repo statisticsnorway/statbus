@@ -42,3 +42,5 @@ Owner confirmed (18:01): only possible after analysis and before processing, i.e
 Owner chose A (console 18:02): analysing again keeps nothing of the earlier result, the fewest side effects. Whoever wants to compare duplicates the job with its rows and analyses the copy, then compares the two jobs. Check 2 reworded to that.
 
 Owner chose A (console 18:02): analysing again keeps no history, the fewest side effects. To compare, duplicate the job with its rows and analyse the copy, then compare the two jobs; keeping history would need secondary storage and change tracking, a new system. Check 2 reworded to that.
+
+Owner (18:07): both paths stay possible, Analyse again (same job, no history) and duplicate with rows (new job, compare). Duplicate exists today via the command palette (public.import_job_clone_settings_and_upload).
