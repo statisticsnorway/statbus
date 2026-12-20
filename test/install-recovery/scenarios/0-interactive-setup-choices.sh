@@ -11,10 +11,10 @@
 #                       and private.
 #   - Domain name:      et.statbus-test.local, a domain whose first label is a
 #                       country code.
-#   - Country name:     Enter. The suggestion must come "from the domain" and
-#                       be the country the installer's own list names for "et".
-#   - Country code:     Enter. The suggestion must be "et", accepted at once
-#                       (no not-a-country-code warning, no re-ask).
+#   - Country:          Enter. One question (3y64xw): the suggestion must come
+#                       "from the domain", name the country the installer's
+#                       own list has for "et", offer "et", and be accepted at
+#                       once (no confirm, no re-ask).
 #   - Review:           Enter ([Y/n], the default yes) to accept the answers
 #                       the installer shows. Every setup question must have
 #                       been asked exactly once before it.
@@ -188,11 +188,11 @@ if {[info exists env(SETUP_CHOICES_INSTALLER)]} { set installer $env(SETUP_CHOIC
 match_max 262144
 set prompts_file "$env(HOME)/setup-choices-prompts.txt"
 log_file -noappend "$env(HOME)/setup-choices-transcript.txt"
-array set asked {mode 0 domain 0 name 0 code 0 review 0 cert 0 trust 0}
+array set asked {mode 0 domain 0 country 0 review 0 cert 0 trust 0}
 
 proc asked_summary {} {
     global asked
-    return "mode=$asked(mode) domain=$asked(domain) country-name=$asked(name) country-code=$asked(code) review=$asked(review) certificate-offer=$asked(cert) signer=$asked(trust)"
+    return "mode=$asked(mode) domain=$asked(domain) country=$asked(country) review=$asked(review) certificate-offer=$asked(cert) signer=$asked(trust)"
 }
 proc fail {msg} {
     puts stderr "\nSETUP-CHOICES FAIL: $msg"
@@ -238,25 +238,13 @@ expect {
         send -- "$domain\r"
         exp_continue
     }
-    -re {Country name \[([^]\r\n]*)\]: } {
-        incr asked(name)
+    -re {Country \[([^]\r\n]*)\]: } {
+        incr asked(country)
         set buf $expect_out(buffer)
-        record "country name" $buf
-        if {$asked(name) > 1} { fail "the country-name question was asked again: Enter did not accept the suggestion ($buf)" }
-        if {[string first "Suggested from the domain $domain" $buf] < 0} {
-            fail "the country-name suggestion is not from the domain $domain; the question showed: $buf"
-        }
-        expect_value "suggested country name" $want_name $expect_out(1,string)
-        send "\r"
-        exp_continue
-    }
-    -re {Country code \[([^]\r\n]*)\]: } {
-        incr asked(code)
-        set buf $expect_out(buffer)
-        record "country code" $buf
-        if {$asked(code) > 1} { fail "the country-code question was asked again (a warning or re-ask after Enter): $buf" }
-        if {[string first "Suggested from $want_name" $buf] < 0} {
-            fail "the country-code suggestion is not from $want_name; the question showed: $buf"
+        record "country" $buf
+        if {$asked(country) > 1} { fail "the country question was asked again: Enter did not accept the suggestion ($buf)" }
+        if {[string first "Suggested from the domain $domain ($want_name)" $buf] < 0} {
+            fail "the country suggestion is not $want_name from the domain $domain; the question showed: $buf"
         }
         expect_value "suggested country code" $want_code $expect_out(1,string)
         send "\r"
@@ -267,7 +255,7 @@ expect {
         set buf $expect_out(buffer)
         record "answer review" $buf
         if {$asked(review) > 1} { fail "the answer review was asked again: Enter did not accept the answers ($buf)" }
-        foreach k {mode domain name code} {
+        foreach k {mode domain country} {
             if {$asked($k) != 1} { fail "the answer review came before every setup question was asked exactly once" }
         }
         # The operator accepts values they can read: the summary shows each
@@ -302,7 +290,7 @@ expect {
     -re {Trust key\(s\) from github\.com/([A-Za-z0-9-]+)\? \[Y/n\] } {
         incr asked(trust)
         record "release signer" $expect_out(buffer)
-        foreach k {mode domain name code} {
+        foreach k {mode domain country} {
             if {$asked($k) != 1} { fail "the signer question came before every setup question was asked exactly once" }
         }
         expect_value "release signer offered" $want_signer $expect_out(1,string)
