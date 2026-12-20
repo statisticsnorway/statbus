@@ -767,10 +767,6 @@ func flagFilePath(projDir string) string {
 	return filepath.Join(projDir, "tmp", "upgrade-in-progress.json")
 }
 
-// FlagFilePath is flagFilePath for the Kubernetes upgrader, which keeps the
-// same marker at the same path under its project directory.
-func FlagFilePath(projDir string) string { return flagFilePath(projDir) }
-
 func (d *Service) flagPath() string {
 	return flagFilePath(d.projDir)
 }
