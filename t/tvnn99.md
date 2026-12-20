@@ -1,14 +1,20 @@
 ---
 id: tvnn99
 title: "Import job: analyse again after fixing the system"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode-d"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-20
 updated: 2026-12-20
+doing_since: "2026-12-20T13:09"
+stage: "active"
+model: "claude-opus-4"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["jcode-d"]
 ---
 
 ## Goal
@@ -44,3 +50,7 @@ Owner chose A (console 18:02): analysing again keeps nothing of the earlier resu
 Owner chose A (console 18:02): analysing again keeps no history, the fewest side effects. To compare, duplicate the job with its rows and analyse the copy, then compare the two jobs; keeping history would need secondary storage and change tracking, a new system. Check 2 reworded to that.
 
 Owner (18:07): both paths stay possible, Analyse again (same job, no history) and duplicate with rows (new job, compare). Duplicate exists today via the command palette (public.import_job_clone_settings_and_upload).
+
+
+## History
+- 2026-12-20T13:09 todo -> doing/active (take)
