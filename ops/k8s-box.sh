@@ -589,6 +589,9 @@ down)
     tunnel_down
     hcloud server delete "$name" >/dev/null
     rm -f "$secrets_dir/argocd-admin-password" "$env_file" "$secrets_dir/kubeconfig" "$known_hosts"
+    # The stack record belongs to the deleted box: the next up starts from
+    # K8S_BOX_STACK or its default, argo, as the usage says.
+    [ -z "${stack_file:-}" ] || rm -f "$stack_file"
     echo "Deleted $name ($ip). Billing has stopped."
     echo "Kept $age_key_file: the next up reuses it. Delete it to start with a new key."
     ;;
