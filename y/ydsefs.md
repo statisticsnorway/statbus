@@ -1,15 +1,21 @@
 ---
 id: ydsefs
 title: "k8s: one command for the cluster team, sb k8s cluster-setup"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["bat"]
 labels: []
 rank: "zzzzzzzzzzzw"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_since: "2026-12-20T13:09"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["bat"]
 ---
 
 ## Goal
@@ -37,3 +43,7 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 ## Notes
 
 Owner 2026-12-20 (storage class): the check mode verifies the default storage class gives ReadWriteOnce volumes pods on the same node can share and enforces each volume's size; the checklist gets that line; install.sh --k8s fails clearly when the upgrader cannot mount the db's volumes, naming the class and pointing to storageClass. Part of this task.
+
+
+## History
+- 2026-12-20T13:09 todo -> doing/active (take)
