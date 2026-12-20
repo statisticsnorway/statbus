@@ -41,6 +41,10 @@
 #                        install), the site's one home of its settings, is
 #                        in effect and sealed into the site repository, and
 #                        still is after <from> -> <to> (skjn5m)
+#   unreachable-5432     the box's address stops answering on 5432; the
+#                        workstation's install at <from> names that step and
+#                        fails; answering again, it reaches the site through
+#                        its name on 443 and 5432 (d48tfk; <to> is unused)
 #
 # The rollback scenarios also assert the db stops within 30 s (fast
 # shutdown) and starts clean.
@@ -73,6 +77,11 @@ fail() { say "FAIL: $*"; exit 1; }
 pass() { say "PASS: $scenario ($flavour) $*"; exit 0; }
 
 running_version() { kubectl -n "$ns" get statefulset db -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://'; }
+# block_5432/unblock_5432: the box's address stops / starts answering on
+# 5432, dropped before the node's NAT sends it on to Caddy or Traefik.
+box_ssh() { ssh -o UserKnownHostsFile="$root/tmp/statbus-k8s-$flavour/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes "root@$K8S_BOX_IP" "$@"; }
+block_5432() { ${K8S_GATE_BLOCK_5432:-box_ssh iptables -t raw -I PREROUTING -p tcp --dport 5432 -j DROP}; }
+unblock_5432() { ${K8S_GATE_UNBLOCK_5432:-box_ssh iptables -t raw -D PREROUTING -p tcp --dport 5432 -j DROP}; }
 db() { kubectl -n "$ns" exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_APP_DB=' "$site/.env" | cut -d= -f2)" -Atc "$1"; }
 # The site's certificate is from the box's test CA (ops/k8s/site-up.sh);
 # --resolve reaches the box by its address whatever the local resolver does.
@@ -173,7 +182,7 @@ follow_pods &
 follower=$!
 disown $follower
 stop_followers() {
-    local rc=$?
+    local rc=${1:-$?}
     pkill -P "$follower" 2>/dev/null || true
     kill "$follower" 2>/dev/null || true
     exit "$rc"
@@ -600,6 +609,33 @@ install-repairs-rollback)
     [ -z "$(maintenance_key)" ] || fail "maintenance page still on"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "./sb install finished the interrupted rollback"
+    ;;
+unreachable-5432)
+    # The install ends by reaching the site through its name (d48tfk):
+    # with the box's address not answering on 5432 the workstation's
+    # install at <from> names that step and fails; answering again, the
+    # same install reaches the site on 443 and 5432.
+    # stop_followers exits with the status the scenario exits with.
+    trap 'rc=$?; unblock_5432 >> "$log" 2>&1; stop_followers "$rc"' EXIT
+    block_5432 >> "$log" 2>&1 || fail "could not block 5432 on the box"
+    say "5432 blocked on the box; the workstation's install runs at $from"
+    if "${K8S_GATE_WORKSTATION_INSTALL:-$here/workstation-install.sh}" "$flavour" "$site" "$from" >> "$log" 2>&1; then
+        fail "the workstation's install succeeded with 5432 not answering"
+    fi
+    grep -qF "does not answer PostgreSQL over TLS on 5432 for $domain" "$log" \
+        || fail "the workstation's install did not name 5432 as the missing step: $(tail -3 "$log" | tr '\n' ' ')"
+    unblock_5432 >> "$log" 2>&1 || fail "could not unblock 5432 on the box"
+    trap stop_followers EXIT
+    say "named; 5432 answers again, the install runs again"
+    : > "$log.again"
+    "${K8S_GATE_WORKSTATION_INSTALL:-$here/workstation-install.sh}" "$flavour" "$site" "$from" >> "$log.again" 2>&1 \
+        || fail "the workstation's install with 5432 answering failed: $(tail -3 "$log.again" | tr '\n' ' ')"
+    cat "$log.again" >> "$log"
+    grep -qF "The site answers through its name: https://$domain and PostgreSQL over TLS on $domain:5432" "$log.again" \
+        || fail "the workstation's install did not report reaching the site through its name"
+    [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "with 5432 blocked the install named it and failed; unblocked it reached the site on 443 and 5432"
     ;;
 workstation-rerun)
     # The operator runs the install again from the workstation, whose files

@@ -182,7 +182,20 @@ there does the rest, each step safe to run again:
 6. The GitOps tool deploys the `statbus-upgrader` pod and db. The pod's
    first start clones the site's version into `~/statbus` and runs `./sb
    install` there, as on a server: the database, users, services, then the
-   upgrader. The install ends when the pod reports that version installed.
+   upgrader. The upgrader pod then reports that version installed.
+7. The site, reached as a visitor reaches it, through its own name
+   (`SITE_DOMAIN`): public DNS must send the name to the address the
+   cluster gave Caddy (the `proxy` Service's LoadBalancer address, or,
+   with Traefik passing TLS through, Traefik's), and that address must
+   answer HTTPS on 443 and PostgreSQL over TLS on 5432 (SNI, ALPN
+   `postgresql`, as pgAdmin and DBeaver connect). Within 3 minutes it
+   does, or the install fails naming the missing step: the name does not
+   resolve publicly, it resolves elsewhere, or the address does not answer
+   on 443 or on 5432. The certificate is verified for the name against
+   this workstation's trusted authorities; a site certificate from a
+   private authority needs `STATBUS_K8S_SITE_CA`, that authority's
+   certificate file. The cluster's own resolver is the cluster team's and
+   is not checked.
 
 Run on a live site, the install installs the version the site runs (its
 site repository's `commitShort`) and refuses another: upgrades go through

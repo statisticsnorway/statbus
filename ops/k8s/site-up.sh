@@ -107,7 +107,9 @@ step "./sb install --k8s"
 # Upgrades are signed releases: the site trusts their signer, as on a
 # server (--trust-github-user). STATBUS_K8S_TRUST_GITHUB_USER names it.
 gitops=flux; [ "$stack" = argo ] && gitops=argocd
-(cd "$site" && STATBUS_GITOPS=$gitops STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns \
+# The install ends by reaching the site through its name; the box's site
+# certificate is from the test CA, which STATBUS_K8S_SITE_CA names.
+(cd "$site" && STATBUS_GITOPS=$gitops STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns STATBUS_K8S_SITE_CA=$ca_dir/ca.crt \
     ./sb install --k8s --non-interactive --trust-github-user "${STATBUS_K8S_TRUST_GITHUB_USER:-jhf}")
 
 step "The site answers and its administrator logs in"

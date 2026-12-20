@@ -111,6 +111,8 @@ gate killed-during-rollback "$FAILING"
 gate install-repairs-rollback "$FAILING"
 # No upgrade: the site's own version repairs a drifted role password.
 gate drifted-role-password "$FROM"
+# No upgrade: the install names the box's 5432 not answering (d48tfk).
+gate unreachable-5432 "$FROM"
 cat "$sum"
 exit
 }

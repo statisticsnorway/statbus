@@ -412,7 +412,16 @@ func runK8sWorkstationInstall() error {
 	}
 
 	k8sStep("Waiting for the statbus-upgrader pod to install %s", version)
-	return waitPodInstalled(s.Namespace, version, 30*time.Minute)
+	if err := waitPodInstalled(s.Namespace, version, 30*time.Minute); err != nil {
+		return err
+	}
+
+	domain, err := envValue(projDir, "SITE_DOMAIN")
+	if err != nil {
+		return err
+	}
+	k8sStep("Reaching the site through its name %s (HTTPS on 443, PostgreSQL over TLS on 5432)", domain)
+	return clusterReach(s.Namespace).waitSiteReachable(domain, 3*time.Minute, 5*time.Second)
 }
 
 // makeK8sSettings makes the site's settings as on a server, by the same

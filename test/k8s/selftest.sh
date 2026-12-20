@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation workstation-rerun+rerun-unapplied pod-setting-survives-upgrade+sealed-stale}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation workstation-rerun+rerun-unapplied pod-setting-survives-upgrade+sealed-stale unreachable-5432 unreachable-5432+unnamed unreachable-5432+reached-blocked}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -366,6 +366,21 @@ FAKE
 cat > "$base/bin/workstation-install" <<'FAKE'
 #!/usr/bin/env bash
 S=$FAKE_STATE
+# The install's last step reaches the site through its name (d48tfk):
+# with 5432 blocked it names that step and fails (FAKE_FAULT=unnamed: it
+# fails without naming it; reached-blocked: it reports reaching the site).
+if [ "$FAKE_SCENARIO" = unreachable-5432 ]; then
+    d=selftest.statbus.test
+    if [ -f "$S/5432-blocked" ]; then
+        case "${FAKE_FAULT:-}" in
+        unnamed) exit 1 ;;
+        reached-blocked) ;;
+        *) echo "203.0.113.10 (the address the cluster gave Caddy) does not answer PostgreSQL over TLS on 5432 for $d: i/o timeout"; exit 1 ;;
+        esac
+    fi
+    echo "The site answers through its name: https://$d and PostgreSQL over TLS on $d:5432 (203.0.113.10)."
+    exit 0
+fi
 if [ "${FAKE_FAULT:-}" = rerun-from-workstation ]; then
     sed -i.bak '/K8S_GATE_SETTING/d' "$S/settings"
     exit 0
@@ -420,6 +435,8 @@ want_failure() {
     sealed-stale) echo "the site repository's sealed" ;;
     rerun-from-workstation) echo "the workstation's install did not take the site's settings from the site repository" ;;
     rerun-unapplied) echo "the GitOps tool did not apply the site repository's main" ;;
+    unnamed) echo "the workstation's install did not name 5432 as the missing step" ;;
+    reached-blocked) echo "the workstation's install succeeded with 5432 not answering" ;;
     *) echo "selftest: unknown fault $1" >&2; exit 2 ;;
     esac
 }
@@ -455,6 +472,7 @@ for case_ in $scenarios; do
     git -C "$FAKE_STATE/site.git" rev-parse main > "$FAKE_STATE/applied"
     git clone -q "$FAKE_STATE/site.git" "$FAKE_STATE/site-local"
     export STATBUS_K8S_SITE_REPO=$FAKE_STATE/site-local K8S_GATE_WORKSTATION_INSTALL=$base/bin/workstation-install
+    export K8S_GATE_BLOCK_5432="touch $FAKE_STATE/5432-blocked" K8S_GATE_UNBLOCK_5432="rm $FAKE_STATE/5432-blocked"
     unset STATBUS_SITE_DEPLOY_KEY
     echo selftest-auth > "$FAKE_STATE/authpw"
     # The frames: <to>'s differs from <from>'s, except under frame-same and
