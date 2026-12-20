@@ -27,7 +27,7 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 
 ## Acceptance
 - [x] [Owner] Decide between analyse again in place, duplicate and analyse again, or the hybrid; record the answer in the notes
-- [ ] The chosen way is one button on the job page, and the earlier result stays visible next to the new one
+- [ ] Analysing again replaces the earlier result and keeps nothing of it (owner chose A); comparing runs is done by duplicating the job with its rows, analysing the copy and comparing the two jobs
 - [ ] Analyse again is offered only before anything is written: a job waiting for review (or whose analysis failed); it resets every row's errors, warnings and progress and analyses all rows again, test red/green
 - [ ] The command palette offers 'Analyse again' for such a job, and making an exemption from a refused cell suggests it for that job
 
