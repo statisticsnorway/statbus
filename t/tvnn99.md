@@ -36,3 +36,5 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 Owner direction (console, 2026-12-20 18:00): Analyse again in place, restarting analysis for all rows (no subset: avoids dependency and change tracking). Available from the command palette, and suggested once an exemption has been made. Open: whether the earlier result is kept anywhere (check 2).
 
 check 1: Owner chose in place, all rows, from the command palette and suggested after an exemption (console 18:00, see note)
+
+Owner confirmed (18:01): only possible after analysis and before processing, i.e. waiting for review; never once processed. Check 2's 'earlier result stays visible' awaits his choice: A keep nothing, B a one-line summary of the earlier run on the job (hibiscus's pick), C per-row earlier errors.
