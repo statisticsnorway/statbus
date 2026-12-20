@@ -269,6 +269,13 @@ upgrader:
 	if len(im) != 1 || volClaim[im[0].(map[string]any)["name"].(string)] != "upgrader-home" || im[0].(map[string]any)["mountPath"] != "/home/statbus" {
 		t.Fatalf("init mounts %v, want upgrader-home at /home/statbus only", im)
 	}
+	// kubectl exec deploy/statbus-upgrader reaches the upgrader, as ssh
+	// reaches a server's host, with nothing said about the init container
+	// (gate happy-upgrade 2026-12-20 read kubectl's "Defaulted container").
+	meta := upgrader["spec"].(map[string]any)["template"].(map[string]any)["metadata"].(map[string]any)
+	if a, _ := meta["annotations"].(map[string]any); a["kubectl.kubernetes.io/default-container"] != "statbus-upgrader" {
+		t.Fatalf("upgrader pod annotations %v, want kubectl.kubernetes.io/default-container: statbus-upgrader", a)
+	}
 }
 
 func toStrings(v any) []string {

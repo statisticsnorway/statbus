@@ -32,6 +32,9 @@ spec:
   template:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 8 }}
+      # kubectl exec and logs reach the upgrader, not the init container.
+      annotations:
+        kubectl.kubernetes.io/default-container: statbus-upgrader
     spec:
       {{- include "statbus.podCommon" (dict "root" $ "name" "upgrader" "fsGroup" 1000) | nindent 6 }}
       serviceAccountName: statbus-upgrader
