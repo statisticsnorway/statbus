@@ -37,7 +37,7 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 - [x] Unit tests, red before: the plan lists every object per GitOps tool; the YAML-only mode writes exactly what apply creates; each check names what is missing
 - [ ] On argo and flux boxes, ops/k8s-box.sh prepares the cluster only through sb k8s cluster-setup, then install.sh --k8s on a fresh site succeeds with no hand step; full k8s gate set passes on both
 - [ ] The check mode on a box with a fault (no sync timeout, storage that cannot share, AppArmor signal denial) names that fault and exits non-zero
-- [ ] doc/kubernetes-cluster-admin.md becomes: run this command, then send back its file; the registry mirror on nodes is the only manual section left
+- [x] doc/kubernetes-cluster-admin.md becomes: run this command, then send back its file; the registry mirror on nodes is the only manual section left
 - [ ] install.sh --k8s on a box whose storage class cannot share a volume between db and upgrader stops with a message naming the class and the storageClass setting
 
 ## Notes
@@ -47,5 +47,6 @@ Owner 2026-12-20 (storage class): the check mode verifies the default storage cl
 
 check 2: red: tmp/ydsefs-red.log (build fail, undefined ClusterPlan); green: tmp/ydsefs-green.log; clustersetup_test.go plan per tool, --write == apply manifests, MissingObjects names each; 7e87ee610
 Code 7e87ee610, docs ba3cd5552 (bird's Git-mirror block kept intact). Check 6 code: waitPodInstalled + k8s.VolumeShareFault, unit-tested; needs box run. Waiting for snail's boxes for checks 3,4,6 and ops/k8s-box.sh switch.
+check 5: ba3cd5552: doc/kubernetes-cluster-admin.md = run sb k8s cluster-setup, send back statbus-send-back/; registry mirror (+bird's Git mirror) only by hand
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
