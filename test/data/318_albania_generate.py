@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate test/data/318_albania_legal_units.csv and 318_albania_establishments.csv.
 
-Test 404 (test/sql/404_regression_albania_import.sql) needs Albania-shaped
+Test 904 (test/sql/904_regression_albania_import.sql) needs Albania-shaped
 import files: the same columns, row count, date formats, duplicate rows per
 unit, establishment-to-legal-unit links and the handful of rows that trigger
 specific import errors. It does not need any real firm. This script turns the
