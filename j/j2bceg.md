@@ -28,8 +28,10 @@ Box-changing jobs: site-up, gates.sh, gate-mirror, k8s-box up/rebuild/down. ops/
 
 ## Acceptance
 - [x] Two site-ups at once on one box both proceed before the change and the second refuses after it (tmp/claim-box-{red,green}.log)
-- [ ] test/k8s/box-claim-test.sh fails before and passes after (tmp/claim-unit-{red,green}.log)
+- [x] test/k8s/box-claim-test.sh fails before and passes after (tmp/claim-unit-{red,green}.log)
 
 ## Notes
 
 check 1: eae1076b. On a fresh manual box: before, two site-ups started 1 s apart both proceeded to their first step (tmp/claim-box-red.log); after, the second refused: "REFUSE: the box is claimed by job 'site-up-manual-57612'" exit 43 (tmp/claim-box-green.log). Also up refused under another job's claim, exit 43 (tmp/claim-up-refused.log).
+
+check 2: eae1076b: red tmp/claim-unit-red.log (6 failed, no box-claim.sh), green tmp/claim-unit-green.log (8 ok: four at once one wins, re-entrant, refusal names holder, only holder unclaims, stale takeover)
