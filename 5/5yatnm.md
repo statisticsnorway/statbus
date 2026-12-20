@@ -30,3 +30,5 @@ On macOS, 2026-12-20, master 1b124210f+: one run printed 'FAIL completed-before:
 - [ ] After the fix, 300 runs under the same load pass
 
 ## Notes
+
+Cause (tmp/journal.md in ~/ssb/statbus_5yatnm): the precondition grepped `jobs` for 'Exit 3', which bash 5 translates under LC_ALL=nb_NO.UTF-8 ('Avsluttet 3'). Which bash runs depends on PATH: one agent shell had /bin/bash 3.2 (no translations), another homebrew bash 5.3. That explains 'failed once, three reruns passed' on one machine. Red: 300/300 failed under 8 niced busy loops in the homebrew-bash shell (tmp/5yatnm/red-300.log). The marker-then-sleep-1 timing did not reproduce in the C locale: 300/300 passed (red-C-300.log). It is still replaced with the observable state. Fix 7a92856b1 on master: the fixture runs under LC_ALL=C, it writes READY once its own table lists the job as 'Exit 3', and the harness sends TERM then, with no sleep.
