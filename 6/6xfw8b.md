@@ -101,3 +101,4 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 - 2026-12-18T19:05 resolved request 2 by hibiscus
 - 2026-12-19T08:51 doing/review -> doing/asked (ask); was review_by: rabbit; review_since: 2026-12-03T15:47
 - 2026-12-20T14:52 request 3 by jhf
+- 2026-12-20T14:52 request 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
