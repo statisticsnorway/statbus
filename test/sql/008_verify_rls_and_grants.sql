@@ -159,7 +159,11 @@ DECLARE
         -- hzxry8: stopping an import job ends the worker's backend running its step
         -- (pg_terminate_backend) and removes its worker.tasks; it checks itself that the
         -- caller made the job or is an admin.
-        'public.import_job_stop'
+        'public.import_job_stop',
+        -- tvnn99: analysing a job again drops and makes again its upload and data tables
+        -- (admin.import_job_generate) and states its file columns; it checks itself that the
+        -- caller made the job or is an admin, and that the job waits for review or its analysis failed.
+        'public.import_job_analyse_again'
     ];
 
     -- Upgrade: Trigger functions and RPC for upgrade service notifications
