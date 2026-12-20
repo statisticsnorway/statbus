@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["maple"]
 labels: []
-rank: "zzzzzzzzzzzj"
+rank: "zzzzzzzzzzz8"
 created: 2026-12-19
 updated: 2026-12-19
 model: "claude-opus-4"
