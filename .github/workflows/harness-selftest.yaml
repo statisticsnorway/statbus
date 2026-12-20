@@ -187,6 +187,8 @@ jobs:
         run: bash test/install-recovery/tests/release-script-stamp-test.sh
       - name: Prove a manual-box session survives an edit to its script
         run: bash test/install-recovery/tests/manual-box-rewrite-test.sh
+      - name: Prove a manual-box session and its log survive a dropped connection
+        run: bash test/install-recovery/tests/manual-box-session-test.sh
       - name: Prove the manual-box guide installs the newest release with its own scripts
         run: bash test/install-recovery/tests/manual-box-guide-test.sh
       - name: Prove statbus.org/rc/ runs the newest candidate's own scripts (STATBUS-570)

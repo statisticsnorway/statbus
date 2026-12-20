@@ -49,10 +49,11 @@ echo "    private: another web server forwards visitors to StatBus"
 read -r -p "  Deployment mode (development/standalone/private) [standalone]: " a
 echo "  The web address people will use. For local testing, use local.statbus.org."
 read -r -p "  Domain name [box.lxd]: " a
-echo "  Suggested from the domain et.statbus-test.local; press Enter to accept it."
-read -r -p "  Country name [Ethiopia]: " a
-echo "  Suggested from Ethiopia; press Enter to accept it."
-read -r -p "  Country code [et]: " a
+echo "  Which country does this installation serve? Type its two-letter code, its three-letter code or its name, or ? for the list."
+echo "  Suggested from the domain et.statbus-test.local (Ethiopia); press Enter to accept it."
+read -r -p "  Country [et]: " a
+[ -z "\$a" ] || { echo "country answer was '\$a', expected Enter"; exit 3; }
+echo "  Ethiopia (et)"
 echo "  These answers will be used for this installation:"
 echo "    Deployment mode: standalone"
 echo "    Domain name: et.statbus-test.local"
@@ -76,7 +77,7 @@ HOME="$WORK" SETUP_CHOICES_INSTALLER="$WORK/installer.sh" \
     expect "$WORK/setup-choices.exp" et.statbus-test.local Ethiopia et jhf 20 20 >"$WORK/run.log" 2>&1
 rc=$?
 summary=$(grep -o 'SETUP-CHOICES questions asked: .*' "$WORK/run.log" | tail -1)
-if [ "$rc" -eq 0 ] && [ "$summary" = "SETUP-CHOICES questions asked: mode=1 domain=1 country-name=1 country-code=1 review=1 certificate-offer=1 signer=1" ]; then
+if [ "$rc" -eq 0 ] && [ "$summary" = "SETUP-CHOICES questions asked: mode=1 domain=1 country=1 review=1 certificate-offer=1 signer=1" ]; then
     echo "PASS the driver answers every setup question once, including the certificate offer '$cert_prompt'"
     exit 0
 fi

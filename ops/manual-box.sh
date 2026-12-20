@@ -15,8 +15,14 @@
 #
 #   ops/manual-box.sh up       create the box (or show it if it exists)
 #   ops/manual-box.sh ssh [user]
-#                              log in (as ubuntu by default) in a logged tmux
-#                              session; reattaches if that session is open
+#                              log in (as ubuntu by default) to a tmux session
+#                              ON THE BOX: a dropped connection leaves the shell
+#                              and anything running in it alive; ssh again
+#                              rejoins it. Detach with Ctrl-] d (the box's
+#                              prefix, so it never clashes with a laptop tmux).
+#   ops/manual-box.sh log [user]
+#                              copy the box's session log to the laptop and
+#                              print it (tail -f the file to follow along)
 #   ops/manual-box.sh try-ssh [user]
 #                              the "second terminal" login check setup asks
 #                              for: logs in as user (statbus by default), runs
@@ -43,6 +49,12 @@
 #                              box's own guest is removed, its slot freed)
 #   ops/manual-box.sh status   (or info) the box: address, live logins, ssh
 #                              commands and session log
+#
+# Session log: everything the box's tmux session shows is appended on the box
+# to ~<user>/manual-box-session.log and copied to the laptop as
+# tmp/<name>-session.log (ubuntu) or tmp/<name>-<user>-session.log after every
+# ssh exit and by status and log. That laptop file is what a person or an AI
+# reads to see what happened on the box, including while disconnected.
 #
 # MANUAL_BOX_SSH_PORT=713 ops/manual-box.sh up (or rebuild) moves sshd to that
 # port before anyone logs in, through ssh.socket as on Ubuntu 26.04 boxes in the
@@ -73,6 +85,8 @@ location=hel1
 ssh_key='jorgen@veridit.no'
 label=statbus-purpose=manual-box
 log="$ROOT/tmp/$name-session.log"
+box_log=manual-box-session.log
+laptop_log() { if [ "$1" = ubuntu ]; then echo "$log"; else echo "$ROOT/tmp/$name-$1-session.log"; fi; }
 ssh_port=${MANUAL_BOX_SSH_PORT:-22}
 [[ "$ssh_port" =~ ^[0-9]+$ ]] && [ "$ssh_port" -ge 1 ] && [ "$ssh_port" -le 65535 ] \
     || { echo "MANUAL_BOX_SSH_PORT must be a port number, got: $ssh_port" >&2; exit 1; }
@@ -202,6 +216,7 @@ show() {
     for user in "$login_user" devops statbus; do
         if ssh -o BatchMode=yes -o ConnectTimeout=5 "$user@$ip" true 2>/dev/null; then
             logins="${logins:+$logins, }$user"
+            fetch_log "$ip" "$user" || true
         fi
     done
     cat <<EOF
@@ -209,10 +224,10 @@ Box:          $name, $where
 Site name:    $cert_domain (not in DNS; the test certificate covers it)
 Logins now:   ${logins:-none answer yet}
 
-Log in:       ops/manual-box.sh ssh [user]      (logged tmux session, default $login_user)
+Log in:       ops/manual-box.sh ssh [user]      (tmux on the box survives a drop, default $login_user)
 Plain ssh:    $plain
 Internet:     $(net_state)
-Session log:  $log
+Session log:  $log   (ops/manual-box.sh log prints it)
 Walkthrough:  ops/manual-box.sh guide
 EOF
 }
@@ -280,27 +295,39 @@ guide_text() {
 GUIDE
 }
 
-# One tmux session per box and login user, named after both. Everything the
-# terminal shows is appended to the one session log, so the coordinating agent
-# can read along. The session waits briefly before ssh starts so the log
-# captures the login too. Leaving ssh ends the session; running `ssh` again
-# opens a new one and keeps appending to the same log.
-connect() {
-    local ip=$1 user=$2 session="$name-$2"
-    mkdir -p "$(dirname "$log")"
-    if ! tmux has-session -t "=$session" 2>/dev/null; then
-        printf '\n===== %s session start as %s %s =====\n' "$name" "$user" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$log"
-        tmux new-session -d -s "$session" \
-            "sleep 0.5; exec env LANG=C.UTF-8 LC_ALL=C.UTF-8 ssh -p $ssh_port ${ssh_jump[*]:-} -o StrictHostKeyChecking=accept-new $user@$ip"
-        # pipe-pane takes a pane target: '=name:' is the exact session's
-        # current window and pane ('=name' alone is rejected).
-        tmux pipe-pane -o -t "=$session:" "cat >> '$log'"
-    fi
-    if [ -n "${TMUX:-}" ]; then
-        tmux switch-client -t "=$session"
+# The shell lives in tmux on the box, so a dropped laptop connection leaves it
+# (and a running install) alive; ssh again rejoins the same session. The box's
+# tmux has no status bar and the prefix Ctrl-], so a laptop tmux keeps Ctrl-b.
+# pipe-pane appends everything the session shows to ~/manual-box-session.log on
+# the box, written even while nobody is connected. fetch_log copies it over the
+# laptop log: the box's file is the whole session, so the copy is complete.
+remote_session() {
+    cat <<EOF
+if ! tmux has-session -t =manual-box 2>/dev/null; then
+    printf '\n===== %s session start as %s %s =====\n' '$name' "\$(id -un)" "\$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> ~/$box_log
+    tmux new-session -d -s manual-box -x 200 -y 50
+    tmux set-option -g status off \; set-option -g prefix C-] \; unbind-key C-b \; bind-key C-] send-prefix
+    tmux pipe-pane -o -t =manual-box: 'cat >> ~/$box_log'
+fi
+exec tmux attach-session -t =manual-box
+EOF
+}
+fetch_log() {
+    local ip=$1 user=$2 dest tmp
+    dest=$(laptop_log "$user"); tmp="$dest.part"
+    mkdir -p "$(dirname "$dest")"
+    if ssh -o BatchMode=yes -o ConnectTimeout=10 "$user@$ip" "cat ~/$box_log 2>/dev/null || true" > "$tmp" 2>/dev/null && [ -s "$tmp" ]; then
+        mv "$tmp" "$dest"
     else
-        tmux attach-session -t "=$session"
+        rm -f "$tmp"; return 1
     fi
+}
+connect() {
+    local ip=$1 user=$2 rc=0
+    ssh -t -o StrictHostKeyChecking=accept-new "$user@$ip" "$(remote_session)" || rc=$?
+    fetch_log "$ip" "$user" || true
+    echo "Session log: $(laptop_log "$user")   (the box session keeps running; ops/manual-box.sh ssh $user rejoins it)" >&2
+    return "$rc"
 }
 
 # The certificate an NSO hands over, recreated for a box with no public name:
@@ -396,6 +423,12 @@ up)
 ssh|connect)
     [[ "${2:-$login_user}" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Not a user name: ${2:-}" >&2; exit 1; }
     connect "$(box_ip)" "${2:-$login_user}"
+    ;;
+log)
+    [[ "${2:-$login_user}" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Not a user name: ${2:-}" >&2; exit 1; }
+    user=${2:-$login_user}
+    fetch_log "$(box_ip)" "$user" || echo "Could not refresh from the box; showing the last copy." >&2
+    cat "$(laptop_log "$user")" 2>/dev/null || { echo "No session log yet: $(laptop_log "$user")" >&2; exit 1; }
     ;;
 try-ssh)
     # Setup's SSH stage asks the operator to prove a new login works from a
