@@ -142,6 +142,8 @@ _lxd_host() {
 }
 lxd_certificates() { :; }
 _lxd_mark() { :; }
+# The builder's held marker (de6cs7); the stub host reports it present.
+export LXD_MARKER_ID=probe-marker
 _lxd_build_base_for_candidate v2026.09.3-rc.99 hardened-nothing-installed >/dev/null 2>&1 || true
 printf 'id|%s\n' "$LXD_STAGE_ID" >> "$log"
 PROBE
