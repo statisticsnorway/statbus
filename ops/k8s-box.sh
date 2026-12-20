@@ -411,13 +411,8 @@ if [ "$FLAVOUR" = argo ]; then
         -f "https://raw.githubusercontent.com/argoproj/argo-cd/$v/manifests/install.yaml" >/dev/null
     kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
     kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
-    # The cluster team's sync timeout (doc/kubernetes-cluster-admin.md,
-    # section 2), as a partner's Argo CD has it.
-    if [ "$(kubectl -n argocd get configmap argocd-cmd-params-cm -o jsonpath='{.data.controller\.sync\.timeout\.seconds}')" != 3600 ]; then
-        kubectl -n argocd patch configmap argocd-cmd-params-cm --type merge -p '{"data":{"controller.sync.timeout.seconds":"3600"}}'
-        kubectl -n argocd rollout restart statefulset argocd-application-controller
-        kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=300s
-    fi
+    # The sync timeout is the cluster team's decision: site-up.sh sets it
+    # through sb k8s cluster-setup, as a partner's team does.
     if ! command -v argocd >/dev/null; then
         curl -fsSL -o /usr/local/bin/argocd https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
         chmod +x /usr/local/bin/argocd

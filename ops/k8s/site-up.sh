@@ -100,13 +100,27 @@ if [ "$stack" = argo ]; then
     # Caddy sits behind it, and Traefik passes postgres through.
     set_value proxy 'proxy: {serviceType: ClusterIP}'
     set_value traefikPassthrough "traefikPassthrough: {enabled: true, domain: \"$domain\"}"
-    kubectl apply -f "$here/../../cli/internal/k8s/cluster/traefik-postgres-entrypoint.yaml" >/dev/null
+fi
+
+step "The cluster team's part: sb k8s cluster-setup (doc/kubernetes-cluster-admin.md)"
+# The box's root kubeconfig stands for the cluster team's rights, and the
+# site's own ./sb (built at <version>) for the release they run. A version
+# from before cluster-setup applies these objects in its own install.
+gitops=flux; [ "$stack" = argo ] && gitops=argocd
+pg=no; [ "$stack" = argo ] && pg=yes
+if (cd "$site" && ./sb k8s cluster-setup --help) >/dev/null 2>&1; then
+    # From the site folder: ./sb judges its freshness against the checkout
+    # it runs in.
+    (cd "$site" && ./sb k8s cluster-setup -n "$ns" --gitops "$gitops" --yes \
+        --repo-url "$STATBUS_SITE_REPO_URL" --deploy-key "$STATBUS_SITE_DEPLOY_KEY" --known-hosts "$STATBUS_SITE_KNOWN_HOSTS" \
+        --sync-timeout 3600 --postgres-entrypoint "$pg" --out "$repo-send-back")
+else
+    echo "$version predates sb k8s cluster-setup: its install applies the cluster objects"
 fi
 
 step "./sb install --k8s"
 # Upgrades are signed releases: the site trusts their signer, as on a
 # server (--trust-github-user). STATBUS_K8S_TRUST_GITHUB_USER names it.
-gitops=flux; [ "$stack" = argo ] && gitops=argocd
 # The install ends by reaching the site through its name; the box's site
 # certificate is from the test CA, which STATBUS_K8S_SITE_CA names.
 (cd "$site" && STATBUS_GITOPS=$gitops STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns STATBUS_K8S_SITE_CA=$ca_dir/ca.crt \

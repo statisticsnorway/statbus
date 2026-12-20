@@ -37,7 +37,9 @@ secrets (`SOPS_AGE_KEY_FILE`, `SOPS_AGE_RECIPIENTS`).
 
 On the Argo CD stack, `ops/k8s-box.sh manual ui` opens the Argo CD UI on
 `https://localhost:38080` through the box's tunnel; the password is in
-`tmp/statbus-k8s-manual/env`. Nothing is installed in it yet.
+`tmp/statbus-k8s-manual/env`. Nothing is installed in it yet: the box is a
+bare cluster with the GitOps tool, as the cluster team has it before
+StatBus (its sync timeout is theirs to set, in step 3).
 
 ## 2. The site folder
 
@@ -82,8 +84,8 @@ instance (cx53, 32 GB) takes 12G.
 ops/k8s/site-up.sh manual ~/statbus-try "$v" 2>&1 | tee tmp/try-site-up.log
 ```
 
-`site-up.sh` prepares three things a real site has in its own way, then
-runs the operator's own install:
+`site-up.sh` prepares three things a real site has in its own way, plays
+the cluster team's part, then runs the operator's own install:
 
 1. The site's name: `statbus.<box-address>.sslip.io`, which public DNS
    resolves to the box, written into `.env.config`.
@@ -93,10 +95,19 @@ runs the operator's own install:
 3. The box's chart values (`values-site.yaml` in `~/statbus-try-repo`):
    AppArmor `Unconfined` for the Ubuntu 26.04 node, and on the Argo CD
    stack Caddy behind Traefik with PostgreSQL passed through.
-4. `./sb install --k8s`, exactly as `install.sh --k8s` runs it on an
+4. The cluster team's part, `sb k8s cluster-setup`, with the box's root
+   kubeconfig standing for their rights
+   ([what we need from the cluster team](kubernetes-cluster-admin.md)): it
+   shows the plan and applies the namespace, the site administrator's
+   account, the GitOps tool's repository credentials and objects, the
+   upgrader's grant, on Argo CD the sync timeout and Traefik's `postgres`
+   entrypoint; then it checks the cluster and writes the send-back
+   directory `~/statbus-try-repo-send-back/` (checklist and kubeconfig).
+5. `./sb install --k8s`, exactly as `install.sh --k8s` runs it on an
    operator's workstation: settings, the sealed site repository pushed to
-   Soft Serve, the namespace, the Argo CD Application (or Flux objects), and
-   then it waits until the site answers through its name on 443 and 5432.
+   Soft Serve, the namespace's Secrets, a check that the cluster team's
+   objects are in place, and then it waits until the site answers through
+   its name on 443 and 5432.
 
 It ends with the site answering and the administrator logging in, in about
 10 minutes. Meanwhile, watch it arrive:
