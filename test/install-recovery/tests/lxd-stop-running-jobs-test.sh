@@ -163,29 +163,37 @@ rm -f "$WS"
 
 # ── strict no-selection: a job that COMPLETED BEFORE selection must not be selected ──
 # The LAST-started job ($! kept in pids[], reference retained) has already
-# finished, completion observed via a marker file, and stays listed ("Exit 3").
-# The main shell sits in a sleep loop (no `wait` or timer that would drop it), so it
-# is still in bash's table when the TERM handler selects. `jobs -r` must not list
-# it, so nothing is selected; selecting from plain `jobs` would pick %1.
+# finished and stays listed ("Exit 3"). The main shell sits in a sleep loop (no `wait`
+# or timer that would drop it), so it is still in bash's table when the TERM handler
+# selects. `jobs -r` must not list it, so nothing is selected; selecting from plain
+# `jobs` would pick %1.
+# The TERM is sent once the fixture's own table lists the job as "Exit 3" (the READY
+# file), the state the case is about (5yatnm). A marker the job writes before it exits
+# says nothing of that: under load the job, or bash's reaping of it, can still be
+# pending a second later, and the table then lists it as Running.
 DB=$(mktemp "${TMPDIR:-/tmp}/stop-running-jobs-db.XXXXXX")
 cat > "$DB" <<'DONEBEFORE'
 source "$1"
-SCEN_CAP=$2; PIDFILE=$3; DONE=$4
+SCEN_CAP=$2; PIDFILE=$3; READY=$4
 pids=()
-( : > "$DONE"; exit 3 ) & pids+=("$!")
+( exit 3 ) & pids+=("$!")
 fin() { trap - EXIT INT TERM HUP; echo "listed-at-selection=$(jobs | grep -c 'Exit 3')"; stop_running_jobs "$SCEN_CAP"; echo "end-of-stop"; exit 0; }
 trap fin EXIT; trap 'exit 143' TERM
 echo $$ > "$PIDFILE"
-while :; do sleep 0.1; done
+# `jobs` in a command substitution reads this shell's table and leaves it as it is.
+while :; do
+    [ -e "$READY" ] || { [ "$(jobs | grep -c 'Exit 3')" = 1 ] && : > "$READY"; }
+    sleep 0.1
+done
 DONEBEFORE
-dbpf=$(mktemp "${TMPDIR:-/tmp}/stop-running-jobs-db.pid.XXXXXX"); dbdone="$dbpf.done"
-bash "$DB" "$ROOT/test/install-recovery/lxd/proc-tree.sh" "$CAP" "$dbpf" "$dbdone" > "$dbpf.out" 2>&1 &
+dbpf=$(mktemp "${TMPDIR:-/tmp}/stop-running-jobs-db.pid.XXXXXX"); dbready="$dbpf.ready"
+# In the C locale: the fixture reads `jobs` for "Exit 3", which bash 5 translates (nb_NO: "Avsluttet 3").
+LC_ALL=C bash "$DB" "$ROOT/test/install-recovery/lxd/proc-tree.sh" "$CAP" "$dbpf" "$dbready" > "$dbpf.out" 2>&1 &
 dbb=$!; w=0
-while { [ ! -s "$dbpf" ] || [ ! -e "$dbdone" ]; } && [ "$w" -lt 100 ]; do sleep 0.1; w=$((w+1)); done
-sleep 1
+while { [ ! -s "$dbpf" ] || [ ! -e "$dbready" ]; } && [ "$w" -lt 100 ]; do sleep 0.1; w=$((w+1)); done
 /bin/kill -TERM "$(cat "$dbpf")" 2>/dev/null
 wait "$dbb" 2>/dev/null
-out=$(cat "$dbpf.out")
+out=$(cat "$dbpf.out"); rm -f "$dbpf" "$dbpf.out" "$dbready"
 echo "$out" | sed 's/^/  completed-before: /'
 check "completed-before: the finished job was still LISTED at selection (precondition)" "$(echo "$out" | sed -n 's/^listed-at-selection=//p')" 1
 check "completed-before: a job already finished at selection is not selected or signalled" "$(echo "$out" | grep -c '^stop_running_jobs:')" 0
