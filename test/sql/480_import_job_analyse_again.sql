@@ -119,10 +119,32 @@ SELECT state, error FROM public.import_job_analyse_again((SELECT id FROM public.
 
 \echo "8 a definition no longer valid refuses analyse again, as it refuses a new job:"
 UPDATE public.import_job SET state = 'waiting_for_review', error = NULL WHERE slug = 'import_480_first';
+-- The refusal aborts the transaction; the savepoint takes the broken definition back after it.
+SAVEPOINT test_480_broken_definition;
 RESET ROLE;
 UPDATE public.import_definition SET valid = false, validation_error = 'Test 480 broken'
  WHERE slug = 'legal_unit_source_dates';
 CALL test.set_user_from_email('test.admin@statbus.org');
 SELECT public.import_job_analyse_again((SELECT id FROM public.import_job WHERE slug = 'import_480_first'));
+ROLLBACK TO SAVEPOINT test_480_broken_definition;
+
+\echo "9 an all-green job (review always, no errors or warnings) waiting for review is analysed again and"
+\echo "waits for review again, nothing processed:"
+-- The jobs above are removed: a job waiting for review holds every later job.
+DELETE FROM public.import_job WHERE slug IN ('import_480_first', 'import_480_fresh');
+INSERT INTO public.import_job (definition_id, slug, description, edit_comment, review)
+SELECT id, 'import_480_green', 'Test 480 all green', 'Test 480', 'always'
+FROM public.import_definition WHERE slug = 'legal_unit_source_dates';
+INSERT INTO public.import_480_green_upload(valid_from, valid_to, tax_ident, name)
+VALUES ('2023-01-01', 'infinity', '580000011', 'G01 Green');
+CALL worker.process_tasks(p_queue => 'import');
+SELECT state, error_count, warning_count, processing_start_at IS NULL AS nothing_processed
+  FROM public.import_job WHERE slug = 'import_480_green';
+SELECT state FROM public.import_job_analyse_again((SELECT id FROM public.import_job WHERE slug = 'import_480_green'));
+CALL worker.process_tasks(p_queue => 'import');
+SELECT state, error_count, warning_count, processing_start_at IS NULL AS nothing_processed,
+       analysis_stop_at IS NOT NULL AS analysed
+  FROM public.import_job WHERE slug = 'import_480_green';
+SELECT row_id, state, action FROM public.import_480_green_data ORDER BY row_id;
 
 ROLLBACK;
