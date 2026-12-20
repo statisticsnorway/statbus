@@ -46,6 +46,25 @@ There is no `.env` on any host. A site keeps these, and only these:
 | TLS certificate and key, when not using Let's Encrypt | `TLS_CERT_FILE`/`TLS_KEY_FILE` in `.env.config` | key yes |
 | age key pair | public key in the site repository's `.sops.yaml`; private key with the operator, never in the cluster | private yes |
 
+The workstation's install (`./sb install --k8s`) takes, from its
+environment:
+
+| Variable | What | Secret |
+|---|---|---|
+| `STATBUS_SITE_REPO_URL` | the site repository's ssh URL, as the cluster reaches it | no |
+| `STATBUS_SITE_PUSH_URL` | where this workstation pushes, when it reaches the Git host by another URL than the cluster does (default: `STATBUS_SITE_REPO_URL`) | no |
+| `STATBUS_SITE_DEPLOY_KEY` | private key file with write access to the site repository | yes |
+| `STATBUS_SITE_KNOWN_HOSTS` | known_hosts file with the Git host's key | no |
+| `SOPS_AGE_KEY_FILE`, `SOPS_AGE_RECIPIENTS` | the age private key file and its public key | key yes |
+| `STATBUS_K8S_NAMESPACE`, `STATBUS_K8S_SITE_REPO` | the site's namespace (default `statbus`) and the local copy of the site repository (default `<checkout>-repo`) | no |
+| `STATBUS_REPOSITORY` | the site's Git mirror of the StatBus repository (see the cluster team's page) | no |
+| `STATBUS_REGISTRY`, `STATBUS_DOCKERHUB_REGISTRY` | a registry mirror for StatBus's and Docker Hub's images (see Registry mirror) | no |
+| `STATBUS_REGISTRY_USER`, `STATBUS_REGISTRY_PASSWORD` | the mirror's pull account | password yes |
+| `STATBUS_REGISTRY_CA` | the mirror's CA certificate file, when a private authority issued its certificate | no |
+
+The install writes what follows from them into `values-site.yaml` and the
+namespace (pull secret, CA); a rerun with changed inputs rewrites them.
+
 `sb config generate` turns them into `.env` and `caddy/config/`; `sb k8s
 seal` turns those into the site repository. Secrets in the site repository
 are SOPS-encrypted; only the age private key opens them.
@@ -108,14 +127,15 @@ objects/*.sops.json       Secrets, SOPS-encrypted for the age recipient
 ```
 
 Chart values a site may set in `values-site.yaml` (defaults and comments
-in `helm/statbus/values.yaml`): `registry`, `dockerHubRegistry`,
-`imagePullSecrets`, `registryCA`, `imagePullPolicy`, `appArmorProfile`,
+in `helm/statbus/values.yaml`): `imagePullPolicy`, `appArmorProfile`,
 `appArmorProfiles`, `db.memory`, `db.storage`, `db.storageClass`,
 `db.shmSize`, `db.snapshotsStorage`, `db.backupsStorage`, `proxy.serviceType`, `proxy.dataStorage`,
-`upgrader` (`repo`, `gitops`, `siteURL`, `version`, `homeStorage`,
-`maintenanceStorage`, `statbusRepository`), `traefikPassthrough`
-(Traefik in front, with `proxy.serviceType: ClusterIP`), `egressProxy`.
-`commitShort` and `postgrestImage` are written by `sb k8s seal`.
+`upgrader` (`version`, `homeStorage`, `maintenanceStorage`),
+`traefikPassthrough` (Traefik in front, with `proxy.serviceType:
+ClusterIP`), `egressProxy`. `commitShort` and `postgrestImage` are written
+by `sb k8s seal`; `registry`, `dockerHubRegistry`, `imagePullSecrets`,
+`registryCA` and `upgrader` `repo`, `gitops`, `siteURL` and
+`statbusRepository` by the install, from its inputs.
 
 AppArmor: every StatBus pod runs under the container runtime's profiles
 (`RuntimeDefault` for AppArmor and seccomp). On nodes where containerd's
@@ -312,16 +332,18 @@ own registry instead, with a proxy cache per upstream. In Harbor:
 4. Nodes trust Harbor's certificate (containerd; on k3s
    `/etc/rancher/k3s/registries.yaml` `configs.<host>.tls.ca_file`).
 
-Then in `values-site.yaml`:
+Then give the install the mirror (Inputs a site provides):
 
-```yaml
-registry: harbor.example.org/ghcr/statisticsnorway
-dockerHubRegistry: harbor.example.org/dockerhub
-imagePullSecrets: [statbus-registry]
+```sh
+export STATBUS_REGISTRY=harbor.example.org/ghcr/statisticsnorway
+export STATBUS_DOCKERHUB_REGISTRY=harbor.example.org/dockerhub
+export STATBUS_REGISTRY_USER='robot$statbus' STATBUS_REGISTRY_PASSWORD=...
+# export STATBUS_REGISTRY_CA=~/harbor-ca.crt   # a private authority's certificate
 ```
 
-and the pull secret, once:
-`kubectl -n statbus create secret docker-registry statbus-registry --docker-server=harbor.example.org --docker-username='robot$statbus' --docker-password=...`.
+It writes `registry`, `dockerHubRegistry` and `imagePullSecrets` (and
+`registryCA`) into `values-site.yaml` and creates the pull secret
+`statbus-registry` (and ConfigMap `statbus-registry-ca`) in the namespace.
 With `egressProxy.enabled`, add Harbor's address to `upgraderEgress`: the
 upgrader checks the target's images there before an upgrade.
 
