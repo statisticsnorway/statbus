@@ -56,7 +56,7 @@ type Env interface {
 type Detection struct {
 	Platform Platform
 	// InPod is the statbus-upgrader pod: Kubernetes, at the site's host.
-	InPod    bool
+	InPod bool
 	// Ambiguous: both kinds of evidence; an interactive caller asks which
 	// (sb install's platform question, as install.sh asks it).
 	Ambiguous bool
