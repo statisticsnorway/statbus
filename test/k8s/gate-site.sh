@@ -79,6 +79,16 @@ if git ls-remote --exit-code "$STATBUS_SITE_PUSH_URL" main >/dev/null 2>&1; then
 elif [ -d $R ]; then
     mv "$R" "$R.$(date -u +%Y%m%dT%H%M%S)"
 fi
+# The removed site leaves its site repository naming the version it ran;
+# the GitOps objects the cluster team's sb k8s cluster-setup applies
+# (site-up.sh) would deploy that version again before the install pushes
+# FROM, and the install would rightly find a live site at another version.
+# A removed site's repository names none: its files go, its history stays.
+if [ -d $R/.git ] && [ -n "$(git -C $R ls-files)" ]; then
+    git -C $R rm -q -r .
+    git -C $R -c user.name="StatBus gate" -c user.email=gate@statbus commit -q -m "Site removed (test/k8s/gate-site.sh)"
+    git -C $R push -q origin HEAD:main
+fi
 unset GIT_SSH_COMMAND
 # K8S_GATE_EGRESS=1 (test/k8s/gate-mirror.sh) puts the site behind the
 # egress proxy: only the egress pod leaves the cluster, and the upgrader
