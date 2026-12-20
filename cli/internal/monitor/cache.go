@@ -74,31 +74,16 @@ func WriteReading(projectDir string, reading Reading) error {
 		return fmt.Errorf("encode reading: %w", err)
 	}
 	data = append(data, '\n')
-	// While maintenance.EarlierFolder exists, a Caddy with the earlier
-	// release's mounts may read the reading there; see its definition.
-	dirs := []string{CacheDir(projectDir)}
-	if earlier := maintenance.EarlierFolder(); earlier != "" {
-		dirs = append(dirs, earlier)
-	}
-	for _, dir := range dirs {
-		if err := writeReadingFiles(dir, reading.Status, data); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func writeReadingFiles(dir string, status Status, data []byte) error {
-	if err := atomicWrite(dir, readingFileName, data); err != nil {
+	if err := atomicWrite(projectDir, readingFileName, data); err != nil {
 		return err
 	}
-	if err := atomicWrite(dir, statusFileName, []byte(string(status)+"\n")); err != nil {
+	if err := atomicWrite(projectDir, statusFileName, []byte(string(reading.Status)+"\n")); err != nil {
 		return err
 	}
-	if status == StatusCritical || status == StatusUnknown {
-		return atomicWrite(dir, criticalMarkerFileName, []byte("1\n"))
+	if reading.Status == StatusCritical || reading.Status == StatusUnknown {
+		return atomicWrite(projectDir, criticalMarkerFileName, []byte("1\n"))
 	}
-	if err := os.Remove(filepath.Join(dir, criticalMarkerFileName)); err != nil && !os.IsNotExist(err) {
+	if err := os.Remove(CriticalMarkerPath(projectDir)); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("remove critical marker: %w", err)
 	}
 	return nil
@@ -140,7 +125,8 @@ func ParseStatus(text string) Status {
 	}
 }
 
-func atomicWrite(dir, name string, data []byte) error {
+func atomicWrite(projectDir, name string, data []byte) error {
+	dir := CacheDir(projectDir)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return fmt.Errorf("create %s: %w", dir, err)
 	}

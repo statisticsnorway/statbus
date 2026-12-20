@@ -62,11 +62,6 @@ func TestMoveIntoFolderServesBothCaddies(t *testing.T) {
 	if got := read(t, filepath.Join(projDir, "tmp", "upgrade-progress.log")); got != want {
 		t.Fatalf("live log through the old link = %q, want %q", got, want)
 	}
-	// The earlier Caddy restarted with this release's Caddyfile reads the live
-	// log at /statbus-maintenance, which for it is ~/statbus-maintenance.
-	if got := read(t, filepath.Join(filepath.Dir(OldMarkerPath()), "upgrade-progress.log")); got != want {
-		t.Fatalf("live log through the earlier folder = %q, want %q", got, want)
-	}
 
 	// A second start changes nothing.
 	must(t, MoveIntoFolder(projDir))

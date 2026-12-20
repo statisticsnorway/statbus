@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -61,7 +62,7 @@ func legacyLogFile(projDir, stored string) string {
 	return ""
 }
 
-// moveLogWithSiblings renames tmp/<oldRel> to tmp/logs/<newName>, and the
+// moveLogWithSiblings renames tmp/<oldRel> to <newName> in the run logs folder (LogsDir), and the
 // support bundle (<stem>.bundle.txt) and container logs (<stem>.containers)
 // that share its stem. Siblings that are absent or already moved are skipped.
 func moveLogWithSiblings(projDir, oldRel, newName string) error {
@@ -80,7 +81,12 @@ func moveLogWithSiblings(projDir, oldRel, newName string) error {
 			}
 		}
 	}
-	return os.Rename(oldStem+".log", newStem+".log")
+	if err := os.Rename(oldStem+".log", newStem+".log"); err != nil {
+		return err
+	}
+	// The running Caddy may still be the earlier release's, showing this log
+	// as its live log; see maintenance.FollowMovedLog.
+	return maintenance.FollowMovedLog(projDir, oldRel, newStem+".log")
 }
 
 // finishJournalledMoves completes every journalled move whose row points at
@@ -284,9 +290,9 @@ func moveRowLogs(ctx context.Context, projDir string, conn *pgx.Conn) {
 	}
 	moved, err := MoveRowLogs(ctx, conn, projDir)
 	if moved > 0 {
-		fmt.Printf("Moved %d upgrade log(s) into tmp/logs under unguessable names\n", moved)
+		fmt.Printf("Moved %d upgrade log(s) into maintenance/logs under unguessable names\n", moved)
 	}
 	if err != nil {
-		fmt.Printf("Moving upgrade logs into tmp/logs ... failed, will retry next poll: %v\n", err)
+		fmt.Printf("Moving upgrade logs into maintenance/logs ... failed, will retry next poll: %v\n", err)
 	}
 }
