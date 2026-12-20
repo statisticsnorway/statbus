@@ -35,7 +35,7 @@ Today: helm/statbus/templates/volumes.yaml has db-data, db-snapshots (its commen
 ## Acceptance
 - [x] Unit test, red before: the k8s runtime's dumps directory is the server's <checkout>/dbdumps, and the chart mounts PVC db-backups there in the upgrader pod
 - [x] On argo and flux boxes happy-upgrade finds a dump younger than 24 h on db-backups and none on db-snapshots; full k8s gate set passes on both
-- [ ] Smoke green with -f from=v2026.12.2-rc.05 at the tip
+- [x] Smoke green with -f from=v2026.12.2-rc.05 at the tip
 - [ ] volumes.yaml, doc/kubernetes-install.md, doc/kubernetes-cluster-admin.md and design row L5 describe the volumes as built
 
 ## Notes
@@ -44,5 +44,6 @@ Today: helm/statbus/templates/volumes.yaml has db-data, db-snapshots (its commen
 check 1: 0cd5e64c: TestBackupsHaveTheirOwnVolumeAtTheServersPath red tmp/7xqqtt-unit-red.log (DumpsDir at snapshot volume) green tmp/7xqqtt-unit-green.log; first start clones beside the db-backups mount: TestFirstStartInstallsOnce red tmp/7xqqtt-firststart-red.log (clone into non-empty ~/statbus) green tmp/7xqqtt-firststart-green.log
 snail 2026-12-20: fresh install at 0cd5e64c0 on the manual box (argo stack) fails: statbus-upgrader first start 'rename /home/statbus/.statbus-clone/.git /home/statbus/statbus/.git: permission denied', CrashLoop (tmp/try-site-up-7xqqtt-firststart.log). Likely: the db-backups mount at <checkout>/dbdumps makes the runtime create the checkout dir as root before first start. Sent to herb to fix red then green with a fresh install in the box proof.
 check 2: happy-upgrade red at c1f2a260 (tmp/7xqqtt-gate-argo-red-summary.txt: no dump on the backups volume). Green at 7996f129, all 12 gates PASS on flux (tmp/7xqqtt-gate-flux-green-summary.txt) and argo (missing-images, unsigned-target tmp/7xqqtt-gate-argo-green-part1-summary.txt; rest tmp/7xqqtt-gate-argo-green-part2-summary.txt after an argo site-up stopped in cluster-setup 'make the StatBus administrator's token' at 20:50, tmp/7xqqtt-argo-siteup-token.log, not bat's 21:52 kill). happy-upgrade: dump <24h on db-backups, none on db-snapshots. Fresh installs each gate. Found and fixed on the way: c3854317 (init container makes ~/statbus), 4c11ba3a (default-container), afd47f3a (selftest fake).
+check 3: Smoke run 50685291526 success, -f from=v2026.12.2-rc.05 at 7996f129 (ref test/7xqqtt-smoke, since deleted; the moving tip had no images yet)
 ## History
 - 2026-12-20T11:56 todo -> doing/active (take)
