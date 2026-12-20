@@ -1,7 +1,7 @@
 ---
 id: pbemqb
 title: "Two install-recovery self-tests fail on a developer Mac"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["jcode-d"]
@@ -9,12 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-20
 updated: 2026-12-20
-doing_since: "2026-12-20T15:43"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
+done_at: "2026-12-20T15:53"
 ---
 
 ## Goal
@@ -42,5 +41,7 @@ check 1: Causes recorded in the note and ~/ssb/statbus_pbemqb/tmp/journal.md. ex
 Fix 417fb543d on master. test/install-recovery/lib/host-shell.sh: BASH4 is the first bash 4+ on PATH; in_pty drives util-linux or BSD script, and the command releases its own input when it finishes. The key step's sed writes to a temp file and back with cat, keeping owner and mode. Both tests pass in the failing shell (/bin/bash 3.2 first on PATH) and in a homebrew-bash shell (tmp/pbemqb/green-*.log); setup-crowdsec-bouncer-order passes too.
 landed 417fb54 on master 2026-12-20: fix(harness): setup-explicit-confirm and setup-crowdsec-bouncer-key pass on a…
 check 2: 417fb543d: both pass on the Mac in the failing shell (/bin/bash 3.2 first on PATH) and in a homebrew-bash shell; Harness Selftest for that SHA: success (run 50677918294).
+Reflection (open, 2026-12-20, bug): The ticket guessed BSD sed or locale for the key test; the first failure was bash 3.2 vs declare -A, which hid the BSD sed issue behind it. Gap: nothing says local harness tests must not assume the PATH bash is 4+ on macOS.
 ## History
 - 2026-12-20T15:43 todo -> doing/active (take)
+- 2026-12-20T15:53 doing/active -> done (done); was doing_since: 2026-12-20T15:43
