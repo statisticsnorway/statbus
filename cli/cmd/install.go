@@ -30,6 +30,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/install"
 	"github.com/statisticsnorway/statbus/cli/internal/installinput"
 	"github.com/statisticsnorway/statbus/cli/internal/invariants"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
 	"github.com/statisticsnorway/statbus/cli/internal/unitfloor"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
@@ -674,6 +675,15 @@ func runInstall() (installErr error) {
 		adoptedInstallLock.Close()
 		adoptedUpgradeLock.Close()
 	}()
+	// Before anything opens a run log on an existing checkout: bring what an
+	// earlier release left for Caddy into the maintenance folder (see
+	// maintenance.MoveIntoFolder). A fresh install has no checkout yet, and
+	// the clone needs an empty folder, so the Directories step creates it.
+	if _, statErr := os.Stat(filepath.Join(installDir, ".git")); statErr == nil {
+		if err := maintenance.MoveIntoFolder(installDir); err != nil {
+			return fmt.Errorf("move into the maintenance folder %s: %w", maintenance.Dir(installDir), err)
+		}
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return fmt.Errorf("cannot determine home directory (HOME unset?): %w", err)
@@ -2340,14 +2350,11 @@ func applyPendingUpgradeDaemonRestart(pending map[config.RestartClass]bool, acti
 // lock (a bounded multi-minute recovery delay). The gate and the action now use
 // one detection, so they can never diverge again.
 // installerManagedHomeDirs are the directories the installation itself must
-// own under the install user's home: the upgrader's maintenance flag
-// dir (bind-mounted into the proxy; Caddy's @maintenance matcher) and the
-// upgrade snapshot folder (upgrade.SnapshotRootName). Both are
-// bind-mount sources or service state that Docker would otherwise create as
-// ROOT at compose up (STATBUS-431, proven live by rc.01 smoke run
-// 36851924215: the upgrader's maintenance-flag write failed with
-// permission denied on a box whose install skipped every creation site).
-var installerManagedHomeDirs = []string{"statbus-maintenance", upgrade.SnapshotRootName}
+// own under the install user's home: the upgrade snapshot folder
+// (upgrade.SnapshotRootName), service state that Docker would otherwise
+// create as ROOT at compose up (STATBUS-431). The maintenance folder lives in
+// the checkout (maintenance.Dir) and the Directories step ensures it too.
+var installerManagedHomeDirs = []string{upgrade.SnapshotRootName}
 
 // checkDirectoriesDone is outcome-based on purpose (STATBUS-431): true iff
 // every managed home directory exists, is a directory, is owned by the
@@ -2377,6 +2384,9 @@ func checkDirectoriesDone(dir string) bool {
 		if !hostrepair.Writable(dir) {
 			return false
 		}
+	}
+	if !hostrepair.Writable(maintenance.LogsDir(dir)) || maintenance.OldPathsPresent(dir) {
+		return false
 	}
 	return true
 }
@@ -2414,6 +2424,21 @@ func runEnsureDirectories(dir string) error {
 		if err := hostrepair.EnsureWritable(dir, filepath.Join(home, name)); err != nil {
 			return fmt.Errorf("directories step: %s: %w", name, err)
 		}
+	}
+	if err := hostrepair.EnsureWritable(dir, maintenance.LogsDir(dir)); err != nil {
+		return fmt.Errorf("directories step: %s: %w", maintenance.Dir(dir), err)
+	}
+	// The paths earlier releases used for Caddy go once no upgrade is
+	// recorded: an upgrade in progress may still have the earlier Caddy
+	// reading them (see maintenance.MoveIntoFolder). The post-upgrade fixup
+	// runs after the upgrade removed its marker, so the introducing upgrade
+	// ends here with only the folder.
+	if allowed, why := upgrade.SnapshotRootMoveAllowed(dir); allowed {
+		if err := maintenance.RetireOldPaths(dir); err != nil {
+			return fmt.Errorf("directories step: %w", err)
+		}
+	} else {
+		fmt.Printf("  Keeping the earlier paths for Caddy for now: %s.\n", why)
 	}
 	return nil
 }
@@ -4043,7 +4068,7 @@ func linkInstallLogWhenDatabaseAnswers(installDir, version string, installLog *u
 // linkInstallLogToRow finds or creates the upgrade row of the checked-out
 // commit and links the install's log to it (upgrade.LinkInstallLog): one log
 // file per row, served at /logs/<name>. It first moves logs of earlier
-// releases into tmp/logs and links logs an interrupted install left behind.
+// releases into the maintenance folder's logs/ and links logs an interrupted install left behind.
 // Best-effort: a failure is reported and the log keeps its id-0 name, which
 // the next install or the upgrade service links.
 func linkInstallLogToRow(installDir string, conn *pgx.Conn, version string, installLog *upgrade.ProgressLog) {
@@ -4052,7 +4077,7 @@ func linkInstallLogToRow(installDir string, conn *pgx.Conn, version string, inst
 	}
 	ctx := context.Background()
 	if _, err := upgrade.MoveRowLogs(ctx, conn, installDir); err != nil {
-		fmt.Printf("  Moving upgrade logs into tmp/logs ... failed: %v\n", err)
+		fmt.Printf("  Moving upgrade logs into maintenance/logs ... failed: %v\n", err)
 	}
 	id, err := findOrCreateInstallRow(ctx, conn, installDir, version)
 	if err != nil {

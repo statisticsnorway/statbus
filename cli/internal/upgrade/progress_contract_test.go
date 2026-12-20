@@ -16,27 +16,27 @@ import (
 
 func TestSetMaintenanceReturnsFilesystemFailures(t *testing.T) {
 	t.Run("activation", func(t *testing.T) {
-		home := t.TempDir()
-		t.Setenv("HOME", home)
-		if err := os.WriteFile(filepath.Join(home, maintenanceFlagDir), []byte("not a directory"), 0o644); err != nil {
+		t.Setenv("HOME", t.TempDir())
+		projDir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(projDir, "maintenance"), []byte("not a directory"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		d := &Service{}
+		d := &Service{projDir: projDir}
 		if err := d.setMaintenance(true, "upgrade 1 to test\n{}\ncommand\n"); err == nil {
 			t.Fatal("setMaintenance accepted an unwritable maintenance directory")
 		}
 	})
 
 	t.Run("removal", func(t *testing.T) {
-		home := t.TempDir()
-		t.Setenv("HOME", home)
-		if err := os.MkdirAll(maintenanceFlagHostPath(), 0o755); err != nil {
+		t.Setenv("HOME", t.TempDir())
+		projDir := t.TempDir()
+		if err := os.MkdirAll(maintenanceFlagHostPath(projDir), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(maintenanceFlagHostPath(), "child"), []byte("keeps directory non-empty"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(maintenanceFlagHostPath(projDir), "child"), []byte("keeps directory non-empty"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		d := &Service{}
+		d := &Service{projDir: projDir}
 		if err := d.setMaintenance(false, ""); err == nil {
 			t.Fatal("setMaintenance discarded a flag-removal failure")
 		}

@@ -24,7 +24,7 @@ import (
 // go test -tags livedb -count=1 ./internal/upgrade ./internal/install
 func TestRollbackFinalizeUnlinkFailureRecoversCleanupOnly(t *testing.T) {
 	projDir := findProjDir(t)
-	for _, p := range []string{flagFilePath(projDir), filepath.Join(projDir, "sb.old"), maintenanceFlagHostPath()} {
+	for _, p := range []string{flagFilePath(projDir), filepath.Join(projDir, "sb.old"), maintenanceFlagHostPath(projDir)} {
 		if _, err := os.Stat(p); err == nil {
 			t.Fatalf("%s exists; refusing to run beside a live upgrade", p)
 		}
@@ -66,7 +66,7 @@ func TestRollbackFinalizeUnlinkFailureRecoversCleanupOnly(t *testing.T) {
 			t.Errorf("cleanup row: %v", err)
 		}
 		_ = os.Remove(flagFilePath(projDir))
-		_ = os.Remove(maintenanceFlagHostPath())
+		_ = os.Remove(maintenanceFlagHostPath(projDir))
 		_, _ = d.liftReadOnlyWindow("live test cleanup")
 		matches, _ := filepath.Glob(filepath.Join(projDir, "tmp", "upgrade-logs", strconv.Itoa(id)+"-live-probe-*"))
 		for _, m := range matches {
@@ -135,7 +135,7 @@ func TestRollbackFinalizeUnlinkFailureRecoversCleanupOnly(t *testing.T) {
 	if IsFlockHeld(projDir) {
 		t.Error("marker flock still held by someone")
 	}
-	if _, err := os.Stat(maintenanceFlagHostPath()); !os.IsNotExist(err) {
+	if _, err := os.Stat(maintenanceFlagHostPath(projDir)); !os.IsNotExist(err) {
 		t.Errorf("maintenance still on: %v", err)
 	}
 

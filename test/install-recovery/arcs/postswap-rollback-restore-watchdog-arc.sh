@@ -112,8 +112,8 @@ _dump_rollback_restore_watchdog_failure_diagnostics() {
     local log_rel
     log_rel=$(VM_EXEC bash -c "cd ~/statbus && echo \"SELECT COALESCE(log_relative_file_path,'') FROM public.upgrade WHERE commit_sha = '${B_FULL:-}' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n') || { echo "  (could not query B's row log path — VM/DB unreachable)" >&2; log_rel=""; }
     if [ -n "$log_rel" ]; then
-        echo "── B's upgrade progress log (tmp/logs/$log_rel) ──" >&2
-        VM_EXEC bash -c "{ cat ~/statbus/tmp/logs/'$log_rel' 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/'$log_rel'; } 2>/dev/null" >&2 || echo "  (could not read the progress log)" >&2
+        echo "── B's upgrade progress log (maintenance/logs/$log_rel) ──" >&2
+        VM_EXEC bash -c "{ cat ~/statbus/maintenance/logs/'$log_rel' 2>/dev/null || cat ~/statbus/tmp/upgrade-logs/'$log_rel'; } 2>/dev/null" >&2 || echo "  (could not read the progress log)" >&2
     else
         echo "  (no log_relative_file_path found for B's row — row absent or DB unreachable)" >&2
     fi
@@ -135,7 +135,7 @@ echo "════════════════════════�
 # never touched. Mirrors this arc's own diagnostic query.
 row_state()   { VM_EXEC bash -c "cd ~/statbus && echo \"SELECT $UPGRADE_ROW_STATE_SQL FROM public.upgrade WHERE commit_sha = '$B_FULL' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n' || echo "?"; }
 db_up()       { VM_EXEC bash -c "cd ~/statbus && echo 'SELECT 1;' | ./sb psql -t -A 2>/dev/null" 2>/dev/null | tr -d ' \r\n' || echo ""; }
-progress_has(){ VM_EXEC bash -c "grep -qF \"$1\" ~/statbus/tmp/upgrade-progress.log 2>/dev/null && echo yes || echo no" 2>/dev/null | tr -d ' \r\n' || echo "no"; }
+progress_has(){ VM_EXEC bash -c "grep -qF \"$1\" ~/statbus/maintenance/upgrade-progress.log 2>/dev/null && echo yes || echo no" 2>/dev/null | tr -d ' \r\n' || echo "no"; }
 # journal_watchdog_kills — count systemd WATCHDOG-TIMEOUT kills of the upgrader unit
 # (the exact RED signature: silence > WatchdogSec → systemd aborts the process).
 # The healthy exit-42 handoff does NOT log this line, so a nonzero count is a real
@@ -186,7 +186,7 @@ while true; do
     esac
     if [ $(( $(date +%s) - RS_TS )) -ge "$RESTORE_START_BUDGET_S" ]; then
         echo "✗ restore-start not observed within ${RESTORE_START_BUDGET_S}s (last row='$ST') — the rollback never reached restoreDatabase" >&2
-        VM_EXEC bash -c "cd ~/statbus && tail -40 tmp/upgrade-progress.log 2>/dev/null" >&2 || true
+        VM_EXEC bash -c "cd ~/statbus && tail -40 maintenance/upgrade-progress.log 2>/dev/null" >&2 || true
         exit 1
     fi
     sleep 5

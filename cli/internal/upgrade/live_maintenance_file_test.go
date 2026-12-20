@@ -26,8 +26,8 @@ import (
 // go test -tags livedb -count=1 ./internal/upgrade ./internal/install
 func TestMaintenanceFileExtractorReadsTheLiveRow(t *testing.T) {
 	projDir := findProjDir(t)
-	if _, err := os.Stat(maintenanceFlagHostPath()); err == nil {
-		t.Fatalf("a real maintenance flag exists at %s; refusing to run beside a live upgrade", maintenanceFlagHostPath())
+	if _, err := os.Stat(maintenanceFlagHostPath(projDir)); err == nil {
+		t.Fatalf("a real maintenance flag exists at %s; refusing to run beside a live upgrade", maintenanceFlagHostPath(projDir))
 	}
 	d := NewService(projDir, false, "test", "")
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
@@ -49,7 +49,7 @@ func TestMaintenanceFileExtractorReadsTheLiveRow(t *testing.T) {
 				t.Errorf("cleanup row id=%d: %v", id, err)
 			}
 		}
-		_ = os.Remove(maintenanceFlagHostPath())
+		_ = os.Remove(maintenanceFlagHostPath(projDir))
 	})
 
 	version := "v2099.01.0-rc.01"
@@ -89,7 +89,7 @@ func TestMaintenanceFileExtractorReadsTheLiveRow(t *testing.T) {
 				t.Fatalf("setMaintenance(true): %v", err)
 			}
 
-			written, err := os.ReadFile(maintenanceFlagHostPath())
+			written, err := os.ReadFile(maintenanceFlagHostPath(projDir))
 			if err != nil {
 				t.Fatalf("read the written flag: %v", err)
 			}
@@ -143,7 +143,7 @@ func TestMaintenanceFileExtractorReadsTheLiveRow(t *testing.T) {
 			if err := d.setMaintenance(false, ""); err != nil {
 				t.Fatalf("setMaintenance(false): %v", err)
 			}
-			if _, err := os.Stat(maintenanceFlagHostPath()); !os.IsNotExist(err) {
+			if _, err := os.Stat(maintenanceFlagHostPath(projDir)); !os.IsNotExist(err) {
 				t.Errorf("maintenance flag still present after setMaintenance(false): %v", err)
 			}
 

@@ -147,7 +147,7 @@ func LinkInstallLog(ctx context.Context, conn *pgx.Conn, projDir string, id int6
 			return fmt.Errorf("rename the install log to %s: %w", renamed, err)
 		}
 		p.relPath, p.absPath = renamed, newAbs
-		refreshLegacySymlink(projDir, renamed)
+		refreshLiveLogLink(projDir, renamed)
 		return nil
 	}
 	stored, err := rowLogOf(ctx, conn, id)
@@ -166,7 +166,7 @@ func LinkInstallLog(ctx context.Context, conn *pgx.Conn, projDir string, id int6
 	oldFile, oldAbs := p.file, p.absPath
 	p.file, p.relPath, p.absPath = dst, stored, dstAbs
 	_ = oldFile.Close() // every byte it held is now in the row's log
-	refreshLegacySymlink(projDir, stored)
+	refreshLiveLogLink(projDir, stored)
 	return os.Remove(oldAbs)
 }
 

@@ -93,7 +93,7 @@ jobs:
         run: bash test/install-recovery/tests/lxd-staging-path-test.sh
       - name: Prove bootstrap_install_test_vm routes on VM name, never on whether INSTALL_VERSION is empty
         run: bash test/install-recovery/tests/lxd-bootstrap-discriminator-test.sh
-      - name: Prove every env-config pre-copy install path creates ~/statbus-maintenance first
+      - name: Prove every env-config pre-copy install path creates the maintenance folder first
         run: bash test/install-recovery/tests/lxd-maintenance-dir-ownership-test.sh
       - name: Prove run-arcs.sh's fixture-lineage mapping never drifts from upgrade-arc-harness.yaml's
         run: bash test/install-recovery/tests/lxd-arc-lineage-parity-test.sh

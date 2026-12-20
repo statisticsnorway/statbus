@@ -3,15 +3,16 @@ package monitor
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 )
 
-// Cache file names under <project>/tmp. The upgrader owns the files; the CLI
-// and Caddy only read them. tmp/ is already mounted read-only into the proxy
-// as /statbus-tmp, which is how /upgrade-progress.log is served today.
+// Cache file names in the maintenance folder (maintenance.Dir), which Caddy
+// mounts read-only and serves at /monitor. The upgrader owns the files; the
+// CLI and Caddy only read them.
 const (
 	readingFileName = "monitor.json"
 	statusFileName  = "monitor.status"
@@ -21,9 +22,10 @@ const (
 	criticalMarkerFileName = "monitor.critical"
 )
 
-// CacheDir is <project>/tmp, where the upgrader writes the reading and the
-// marker files. It is a directory path, never part of the public JSON.
-func CacheDir(projectDir string) string { return filepath.Join(projectDir, "tmp") }
+// CacheDir is the maintenance folder (maintenance.Dir), where the upgrader
+// writes the reading and the marker files. It is a directory path, never part
+// of the public JSON.
+func CacheDir(projectDir string) string { return maintenance.Dir(projectDir) }
 
 func readingPath(projectDir string) string {
 	return filepath.Join(CacheDir(projectDir), readingFileName)

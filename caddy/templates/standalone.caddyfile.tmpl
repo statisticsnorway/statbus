@@ -68,24 +68,28 @@ http://{{.Domain}} {
         file_server
     }
 
+    # /statbus-maintenance is the maintenance folder, ~/statbus/maintenance,
+    # mounted read-only (caddy/docker-compose.yml): everything StatBus writes
+    # for Caddy to serve while the database and the app may be down. The
+    # four routes below and the @maintenance matcher all read from it.
     # The live upgrade log, public on purpose: during an upgrade the database
     # and the app are down, so there is no login, and the maintenance page
     # (ops/maintenance/maintenance.html) shows this log to whoever opens the
-    # site. tmp/upgrade-progress.log is a link the upgrader keeps pointing at
-    # the current upgrade's log (refreshLegacySymlink, progress.go). Earlier
-    # logs are private under /logs/, by their unguessable names.
+    # site. upgrade-progress.log in the maintenance folder is a link the
+    # upgrader keeps pointing at the current upgrade's log. Earlier logs are
+    # private under /logs/, by their unguessable names.
     handle /upgrade-progress.log {
-        root * /statbus-tmp
+        root * /statbus-maintenance
         file_server
     }
 
-    # Run logs and support bundles under tmp/logs/ (ac9968): plain files,
+    # Run logs and support bundles in the maintenance folder's logs/: plain files,
     # served by Caddy alone so they read with the database and app down,
     # maintenance mode included. Each name carries an unguessable random part,
     # which is what keeps a log private; file_server has no browse, so the
-    # directory itself is not listed. Caddy's /statbus-tmp mount is read-only.
+    # directory itself is not listed.
     handle /logs/* {
-        root * /statbus-tmp
+        root * /statbus-maintenance
         file_server
     }
 
@@ -93,10 +97,10 @@ http://{{.Domain}} {
     # during maintenance. JSON only; 503 when the upgrader's marker says
     # critical or unknown, 200 for ok, warning and upgrading.
     handle /monitor {
-        root * /statbus-tmp
+        root * /statbus-maintenance
         @monitor_unhealthy {
-            # Relative to this handler's root (/statbus-tmp): the marker is
-            # written next to monitor.json by the upgrader.
+            # Relative to this handler's root: the upgrader writes the
+            # marker next to monitor.json.
             file monitor.critical
         }
         handle @monitor_unhealthy {
@@ -111,7 +115,8 @@ http://{{.Domain}} {
         }
     }
 
-    # Maintenance mode: the upgrader creates /statbus-maintenance/active
+    # Maintenance mode: while the upgrader's marker "active" exists in the
+    # maintenance folder,
     # All other routes return the maintenance page with 503
     @maintenance {
         # The file matcher resolves against its own root; without one it uses

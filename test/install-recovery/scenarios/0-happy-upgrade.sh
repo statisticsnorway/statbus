@@ -227,6 +227,7 @@ VM_EXEC bash -c "cd ~/statbus && ./sb psql -v ON_ERROR_STOP=1 -c \"INSERT INTO p
 # register→ready→schedule→service-runs→completed real path (criterion-8).
 # ─────────────────────────────────────────────────────────────────────────
 echo ""
+start_maintenance_sampler
 echo "── scheduling the upgrade (./sb upgrade schedule) ──"
 VM_EXEC bash -c "cd ~/statbus && ./sb upgrade schedule $UPGRADE_TARGET_REF 2>&1 | tail -20"
 
@@ -322,6 +323,7 @@ fi
 assert_demo_data_present "$VM_NAME"
 assert_demo_data_counts_match_snapshot "$VM_NAME" "$DATA_SNAPSHOT"
 assert_flag_file_absent "$VM_NAME"
+assert_maintenance_samples
 assert_no_orphan_backup "$VM_NAME"
 assert_health_passes "$VM_NAME"
 assert_harness_https_passes "$VM_NAME"
@@ -387,6 +389,10 @@ VM_EXEC bash -c 'test ! -e ~/.config/systemd/user/statbus-upgrade@.service' \
 VM_EXEC bash -c 'test -e ~/.config/systemd/user/statbus-upgrader@.service' \
     || { echo "✗ unit file statbus-upgrader@.service missing" >&2; exit 1; }
 echo "  ✓ exactly one unit file remains: statbus-upgrader@.service"
+# The post-upgrade install, which ran by now (the unit rename is its tail),
+# removed the paths earlier releases used for Caddy.
+assert_only_maintenance_folder
+assert_recreated_caddy_serves_live_log "$HEAD_SHA"
 STATUS_OUT=$(VM_EXEC bash -c 'cd ~/statbus && ./sb upgrader status' 2>&1) \
     || { echo "✗ ./sb upgrader status failed: $STATUS_OUT" >&2; exit 1; }
 echo "$STATUS_OUT" | sed 's/^/    /'

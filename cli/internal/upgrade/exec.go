@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"io"
 	"log"
 	"net/http"
@@ -423,35 +424,14 @@ func (d *Service) pullImagesForCommitShort(commitShort string) error {
 	return err
 }
 
-// Maintenance flag-file path convention (STATBUS-089). The upgrader
-// writes a flag file on the HOST; the proxy container reads it through a bind
-// mount; Caddy's @maintenance matcher checks it. ALL THREE MUST AGREE:
-//
-//	host write:     $HOME/statbus-maintenance/active
-//	bind mount:     $HOME/statbus-maintenance → /statbus-maintenance  (caddy/docker-compose.yml)
-//	Caddy matcher:  file /statbus-maintenance/active                  (caddy/templates/*.caddyfile.tmpl)
-//
-// TestMaintenancePathAlignment pins this agreement so a future edit cannot
-// silently re-split it (the 2026-04-14 regression this fixes: the writer wrote
-// ~/maintenance — OUTSIDE the mounted dir — so the matcher never fired and
-// maintenance mode was dead on every standalone+private box since then).
-const (
-	maintenanceFlagDir     = "statbus-maintenance"  // host dir under $HOME, bind-mounted to maintenanceMountTarget
-	maintenanceFlagName    = "active"               // flag file inside it
-	maintenanceMountTarget = "/statbus-maintenance" // in-container mount point
-)
-
-// maintenanceFlagHostPath is the host path the upgrader writes/removes
-// ($HOME/statbus-maintenance/active).
-func maintenanceFlagHostPath() string {
-	return filepath.Join(os.Getenv("HOME"), maintenanceFlagDir, maintenanceFlagName)
-}
-
-// maintenanceFlagContainerPath is the absolute in-container path Caddy's
-// @maintenance matcher checks (/statbus-maintenance/active).
-func maintenanceFlagContainerPath() string {
-	return maintenanceMountTarget + "/" + maintenanceFlagName
-}
+// The maintenance marker is maintenance.MarkerPath: the upgrader writes it on
+// the host in the maintenance folder, Caddy reads the folder read-only at
+// maintenance.MountTarget, and its @maintenance matcher checks
+// maintenance.MarkerContainerPath. TestMaintenancePathAlignment pins that the
+// writer, the Compose mount and the Caddyfiles agree (the 2026-04-14
+// regression: the writer wrote outside the mounted folder, so maintenance
+// mode never showed).
+func maintenanceFlagHostPath(projDir string) string { return maintenance.MarkerPath(projDir) }
 
 // ensureHostDirWritable is hostrepair.EnsureWritable, replaceable in tests.
 // The daemon uses it before writing the maintenance flag: on boxes installed
@@ -462,12 +442,9 @@ func maintenanceFlagContainerPath() string {
 var ensureHostDirWritable = hostrepair.EnsureWritable
 
 func (d *Service) setMaintenance(active bool, content string) error {
-	// The flag file lives under $HOME/statbus-maintenance/ — the host directory
-	// bind-mounted into the proxy container at /statbus-maintenance. Caddy's
-	// @maintenance matcher checks `file /statbus-maintenance/active`; when this
-	// file exists the proxy serves maintenance.html with 503 for all requests.
-	// Writer ↔ template ↔ mount must agree — see the convention above.
-	file := maintenanceFlagHostPath()
+	// The marker is defined at maintenance.MarkerPath; while it exists Caddy
+	// serves the maintenance page with 503 for every page.
+	file := maintenanceFlagHostPath(d.projDir)
 
 	if active {
 		// Ensure the bind-mounted dir exists AND is writable by this user
@@ -487,6 +464,14 @@ func (d *Service) setMaintenance(active bool, content string) error {
 
 	if err := d.removePath(file); err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("remove maintenance flag %s: %w", file, err)
+	}
+	// The marker an earlier release wrote, defined at
+	// maintenance.OldMarkerPath: after a rollback to that release its Caddy
+	// reads this one, so turning maintenance off removes it as well.
+	if old := maintenance.OldMarkerPath(); old != "" {
+		if err := d.removePath(old); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("remove earlier maintenance flag %s: %w", old, err)
+		}
 	}
 	return nil
 }

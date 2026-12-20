@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -9,25 +10,22 @@ import (
 	"testing"
 )
 
-// TestMaintenancePathAlignment pins the STATBUS-089 invariant: the upgrade
-// service's maintenance flag-file path must agree across all THREE sources —
-// the WRITER (setMaintenance, this package), the Caddy templates' @maintenance
-// MATCHER, and the compose bind MOUNT. A split silently disables maintenance
-// mode (it was dead on every standalone+private box from 2026-04-14 until this
-// fix, because the writer wrote ~/maintenance — outside the mounted dir). This
-// guard ties the Go writer constants to the rendered templates so a re-split
-// can't merge unnoticed. Mirrors TestVersionTrackedAlignedWithUpgradePipeline.
+// TestMaintenancePathAlignment pins that the writer, the Caddy templates and
+// the Compose mount agree on the maintenance folder (maintenance.Dir): the
+// upgrader writes the marker at maintenance.MarkerPath, Caddy mounts the
+// folder, and nothing else from the host, read-only at
+// maintenance.MountTarget, and the @maintenance matcher checks the marker
+// there. A split silently disables maintenance mode (STATBUS-089: it was dead
+// on every standalone and private box from 2026-04-14 until fixed).
 func TestMaintenancePathAlignment(t *testing.T) {
 	const repoRoot = "../../.." // cli/internal/upgrade → repo root
+	projDir := t.TempDir()
 
-	containerPath := maintenanceFlagContainerPath() // /statbus-maintenance/active
-
-	// 1. Both Caddy templates' @maintenance matcher must check EXACTLY the
-	//    in-container path the writer targets through the mount: the file
-	//    matcher's own root is the mount target and it tries the flag name.
-	//    A bare `file /statbus-maintenance/active` resolves against the site
-	//    root (/srv) and never matches (STATBUS-588); real Caddy proves the
-	//    behaviour in test/caddy-maintenance-route-test.sh.
+	// 1. The @maintenance file matcher's own root is the mount target and it
+	//    tries the marker's name. A bare `file /statbus-maintenance/active`
+	//    resolves against the site root (/srv) and never matches
+	//    (STATBUS-588); test/caddy-maintenance-route-test.sh proves it on a
+	//    real Caddy.
 	for _, rel := range []string{
 		"caddy/templates/standalone.caddyfile.tmpl",
 		"caddy/templates/private.caddyfile.tmpl",
@@ -42,30 +40,41 @@ func TestMaintenancePathAlignment(t *testing.T) {
 		if end := strings.Index(block, "handle @maintenance"); end > 0 {
 			block = block[:end]
 		}
-		for _, want := range []string{"root " + maintenanceMountTarget, "try_files /" + maintenanceFlagName} {
+		for _, want := range []string{"root " + maintenance.MountTarget, "try_files /" + filepath.Base(maintenance.MarkerPath(projDir))} {
 			if !strings.Contains(block, want) {
-				t.Errorf("%s: @maintenance file matcher must contain %q so it checks %s (writer↔template split — STATBUS-089/588); the writer targets host %s",
-					rel, want, containerPath, maintenanceFlagHostPath())
+				t.Errorf("%s: @maintenance file matcher must contain %q so it checks %s", rel, want, maintenance.MarkerContainerPath())
 			}
 		}
 	}
 
-	// 2. The compose bind mount must expose the host dir at the mount target,
-	//    so the host file the writer creates appears at containerPath in-container.
+	// 2. Caddy mounts the maintenance folder read-only, and its host mounts
+	//    are exactly that folder, the static page, and its own config and data.
 	compose := readRepoFile(t, repoRoot, "caddy/docker-compose.yml")
-	wantMount := maintenanceFlagDir + ":" + maintenanceMountTarget // statbus-maintenance:/statbus-maintenance
-	if !strings.Contains(compose, wantMount) {
-		t.Errorf("caddy/docker-compose.yml: must bind-mount %q (mount↔writer split — STATBUS-089)", wantMount)
+	proxy := compose[strings.Index(compose, "volumes:"):]
+	if end := strings.Index(proxy, "environment:"); end > 0 {
+		proxy = proxy[:end]
+	}
+	var hostMounts []string
+	for _, line := range strings.Split(proxy, "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "- ") {
+			hostMounts = append(hostMounts, strings.TrimPrefix(line, "- "))
+		}
+	}
+	want := []string{
+		"./config:/etc/caddy:ro",
+		"./data:/data",
+		"caddy_logs:/var/log/caddy",
+		"../" + maintenance.FolderName + ":" + maintenance.MountTarget + ":ro",
+		"../ops/maintenance:/maintenance-page:ro",
+	}
+	if strings.Join(hostMounts, "\n") != strings.Join(want, "\n") {
+		t.Errorf("caddy/docker-compose.yml proxy volumes =\n  %s\nwant\n  %s", strings.Join(hostMounts, "\n  "), strings.Join(want, "\n  "))
 	}
 
-	// 3. The host write path must end in <dir>/<name> — the mount source side.
-	if got, suffix := maintenanceFlagHostPath(), filepath.Join(maintenanceFlagDir, maintenanceFlagName); !strings.HasSuffix(got, suffix) {
-		t.Errorf("host write path %q must end in %q", got, suffix)
-	}
-
-	// 4. Helper self-consistency: container path == mount target + flag name.
-	if want := maintenanceMountTarget + "/" + maintenanceFlagName; containerPath != want {
-		t.Errorf("maintenanceFlagContainerPath() = %q, want %q", containerPath, want)
+	// 3. The writer's marker is in the folder the mount exposes.
+	if got, want := maintenanceFlagHostPath(projDir), filepath.Join(projDir, maintenance.FolderName, "active"); got != want {
+		t.Errorf("marker written at %q, want %q", got, want)
 	}
 }
 

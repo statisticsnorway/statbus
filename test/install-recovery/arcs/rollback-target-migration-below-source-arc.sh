@@ -42,7 +42,7 @@ _dump_below_source_diagnostics() {
     VM_EXEC bash -c "cat ~/statbus/tmp/upgrade-in-progress.json 2>/dev/null || echo '(flag absent)'" >&2 || true
     local log_rel
     log_rel=$(VM_EXEC bash -c "cd ~/statbus && echo \"SELECT COALESCE(log_relative_file_path,'') FROM public.upgrade WHERE commit_sha = '${B_FULL}' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n') || log_rel=""
-    [ -z "$log_rel" ] || VM_EXEC bash -c "cat ~/statbus/tmp/logs/'$log_rel'" >&2 || true
+    [ -z "$log_rel" ] || VM_EXEC bash -c "cat ~/statbus/maintenance/logs/'$log_rel'" >&2 || true
     VM_EXEC bash -c "cd ~/statbus && echo \"SELECT id, state, failure_code, error FROM public.upgrade WHERE commit_sha = '${B_FULL}' ORDER BY id;\" | ./sb psql" >&2 || true
 }
 trap 'rc=$?; if [ "$rc" -ne 0 ]; then _dump_below_source_diagnostics; fi; cleanup_vm "$VM_NAME"; exit $rc' EXIT
@@ -68,6 +68,6 @@ assert_health_passes "$VM_NAME"
 [ "$(VM_EXEC bash -c 'cd ~/statbus && git rev-parse HEAD' | tr -d ' \r\n')" = "$BASE_SHA" ] || { echo '✗ source tree not restored' >&2; exit 1; }
 [ "$(VM_EXEC bash -c 'cd ~/statbus && ./sb --version 2>/dev/null | head -1')" = "$BASE_SB" ] || { echo '✗ source ./sb not restored' >&2; exit 1; }
 LOG_REL=$(VM_EXEC bash -c "cd ~/statbus && echo \"SELECT log_relative_file_path FROM public.upgrade WHERE commit_sha = '$B_FULL' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" | tr -d ' \r\n')
-LOG=$(VM_EXEC bash -c "cat ~/statbus/tmp/logs/'$LOG_REL'")
+LOG=$(VM_EXEC bash -c "cat ~/statbus/maintenance/logs/'$LOG_REL'")
 assert_rollback_retry_order "$LOG"
 echo "PASS: rollback-target-migration-below-source (rolled_back; restored db.migration equals A's set; V never ran on A; data intact; A serving)"
