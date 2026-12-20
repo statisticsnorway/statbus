@@ -10,11 +10,15 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-20
 updated: 2026-12-20
 doing_since: "2026-12-20T13:09"
-stage: "active"
+stage: "asked"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
+asked_what: "Approve Analyse again? shots-1 (3 shots, README) at b22139317: a job waiting for review warns about two unknown sector codes (01); once they exist, the command palette offers 'Analyse again: all rows, replaces this analysis' next to the clone actions (02); after it, the same job has 4 OK rows and waits for review again, nothing processed (03). The database allows it only for a job waiting for review or whose analysis failed, and it uses the import definition as it is now. Test 480 shows the re-analysed job equals a fresh copy after a code fix and a definition fix. On yes: merge after 07z9tt, then the exemption flow suggests it."
+asked_for: "jhf"
+asked_since: "2026-12-20T13:54"
+asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -36,6 +40,10 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 - [x] Analysing again replaces the earlier result and keeps nothing of it (owner chose A); comparing runs is done by duplicating the job with its rows, analysing the copy and comparing the two jobs
 - [x] Analyse again is offered only before anything is written: a job waiting for review (or whose analysis failed); it resets every row's errors, warnings and progress and analyses all rows again, test red/green
 - [ ] The command palette offers 'Analyse again' for such a job, and making an exemption from a refused cell suggests it for that job
+
+## Questions
+- 2026-12-20T13:54 question 1 by hibiscus to jhf:
+  Approve Analyse again? shots-1 (3 shots, README) at b22139317: a job waiting for review warns about two unknown sector codes (01); once they exist, the command palette offers 'Analyse again: all rows, replaces this analysis' next to the clone actions (02); after it, the same job has 4 OK rows and waits for review again, nothing processed (03). The database allows it only for a job waiting for review or whose analysis failed, and it uses the import definition as it is now. Test 480 shows the re-analysed job equals a fresh copy after a code fix and a definition fix. On yes: merge after 07z9tt, then the exemption flow suggests it.
 
 ## Notes
 
@@ -61,3 +69,4 @@ check 3: b22139317: the database refuses (check_violation) approved, processing,
 For 07z9tt check 15: after an exemption is made from a refused cell on the job's data page, call suggestAnalyseAgain() from app/src/lib/import-job-analyse-again.ts. It opens the palette with 'Analyse again' highlighted (event toggle-command-palette, detail.suggest), and the palette offers the item only when canAnalyseImportJobAgain(job) holds (waiting_for_review, or failed before processing and approval). The DB call is rpc('import_job_analyse_again', { job_id }). Check 4's palette half is done (shot 02); its exemption half waits for 07z9tt to call this.
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
+- 2026-12-20T13:54 doing/active -> doing/asked (ask)
