@@ -80,6 +80,28 @@ elif [ -d $R ]; then
     mv "$R" "$R.$(date -u +%Y%m%dT%H%M%S)"
 fi
 unset GIT_SSH_COMMAND
+# K8S_GATE_EGRESS=1 (test/k8s/gate-mirror.sh) puts the site behind the
+# egress proxy: only the egress pod leaves the cluster, and the upgrader
+# reaches directly the Kube API, the git namespace (site repository and the
+# StatBus mirror) and the box's registry mirror. A site with its own Git
+# mirror (STATBUS_REPOSITORY, written by ./sb install --k8s) then has
+# nothing on github.com in its allowlist (task cdmzy6).
+if [ -n "${K8S_GATE_EGRESS:-}" ]; then
+    mkdir -p $R && touch $R/values-site.yaml
+    awk '/^egressProxy:/ {skip=1; next} skip && /^ / {next} {skip=0; print}' $R/values-site.yaml > $R/values-site.yaml.new
+    cat >> $R/values-site.yaml.new <<EOT
+egressProxy:
+  enabled: true
+  upgraderEgress:
+    - to: [{ipBlock: {cidr: 0.0.0.0/32}}, {ipBlock: {cidr: 10.43.0.0/16}}]
+      ports: [{protocol: TCP, port: 6443}, {protocol: TCP, port: 443}]
+    - to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: git}}}]
+      ports: [{protocol: TCP, port: 23231}, {protocol: TCP, port: 23232}]
+    - to: [{ipBlock: {cidr: $K8S_BOX_IP/32}}, {namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: registry}}}]
+      ports: [{protocol: TCP, port: 30500}, {protocol: TCP, port: 5000}]
+EOT
+    mv $R/values-site.yaml.new $R/values-site.yaml
+fi
 # The upgrader's Kube API egress (a site with egressProxy.upgraderEgress)
 # names the node's address, which changes when
 # the box is recreated: write the current one (kubectl get endpoints kubernetes).
