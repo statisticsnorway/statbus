@@ -1,15 +1,21 @@
 ---
 id: cdmzy6
 title: "k8s: a site can fetch StatBus source from its own Git mirror"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["cdmzy6-worker"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_since: "2026-12-20T13:08"
+stage: "active"
+model: "claude-opus-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["cdmzy6-worker"]
 ---
 
 ## Goal
@@ -31,3 +37,7 @@ Boxes run charmcli/soft-serve v0.12.4 (ops/k8s/soft-serve.yaml, anon no-access).
 - [ ] doc/kubernetes-cluster-admin.md has a short optional section: mirror our repository, set upgrader.statbusRepository
 
 ## Notes
+
+
+## History
+- 2026-12-20T13:08 todo -> doing/active (take)
