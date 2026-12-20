@@ -56,6 +56,7 @@ check 2: k3s v1.37.4+k3s1/containerd v2.3.8-k3s1, no appArmorProfiles: install, 
 
 
 check 1: k3s v1.37.2+k3s1/containerd v2.3.7-k3s1: journal signal DENIED; cluster-setup --check 'AppArmor signal denials | yes' + fault (tmp/ka1h9v-red-check.log)
+check 2: k3s v1.37.4+k3s1/containerd v2.3.8-k3s1, no appArmorProfiles: install, failed-migration rollback, happy-upgrade PASS, 0 signal denials (tmp/ka1h9v-green-gates.log)
 ## History
 - 2026-12-20T15:03 todo -> doing/active (take)
 - 2026-12-20T15:04 doing/active -> doing/review (review: bat ticked the last own check)
