@@ -52,5 +52,6 @@ Owner chose A (console 18:02): analysing again keeps no history, the fewest side
 Owner (18:07): both paths stay possible, Analyse again (same job, no history) and duplicate with rows (new job, compare). Duplicate exists today via the command palette (public.import_job_clone_settings_and_upload).
 
 
+file:01-job-before-analyse-again.png (119748 bytes, sha256:e7baf15a)
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
