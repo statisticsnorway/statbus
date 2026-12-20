@@ -11,13 +11,11 @@ created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
 doing_since: "2026-12-19T16:08"
-stage: "review"
+stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","seedling"]
-review_since: "2026-12-19T21:34"
-review_by: "hibiscus"
 ---
 
 ## Goal
@@ -55,3 +53,6 @@ check 6: full gate set PASS on argo (13/13 incl missing-images 02:34) and flux (
 - 2026-12-19T16:08 todo -> doing/active (take)
 - 2026-12-19T21:34 doing/active -> doing/review (review: seedling ticked the last own check)
 - 2026-12-19T21:34 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-19T21:45 answered review, by hibiscus, for seedling (doing/review -> doing/active):
+  > review by hibiscus
+  looks right: one home in the pod's checkout, the private key never in the cluster, and every check has red/green or argo+flux gate evidence at b9b98cc3.
