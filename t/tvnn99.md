@@ -33,7 +33,7 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 
 ## Acceptance
 - [x] [Owner] Decide between analyse again in place, duplicate and analyse again, or the hybrid; record the answer in the notes
-- [ ] Analysing again replaces the earlier result and keeps nothing of it (owner chose A); comparing runs is done by duplicating the job with its rows, analysing the copy and comparing the two jobs
+- [x] Analysing again replaces the earlier result and keeps nothing of it (owner chose A); comparing runs is done by duplicating the job with its rows, analysing the copy and comparing the two jobs
 - [ ] Analyse again is offered only before anything is written: a job waiting for review (or whose analysis failed); it resets every row's errors, warnings and progress and analyses all rows again, test red/green
 - [ ] The command palette offers 'Analyse again' for such a job, and making an exemption from a refused cell suggests it for that job
 
@@ -56,5 +56,6 @@ file:01-job-before-analyse-again.png (119748 bytes, sha256:e7baf15a)
 file:02-palette-offers-analyse-again.png (125341 bytes, sha256:9633577d)
 file:03-job-after-analyse-again.png (113549 bytes, sha256:e8b3d7d9)
 file:README.md (803 bytes, sha256:50fa1926)
+check 2: b22139317: public.import_job_analyse_again drops the job's tables and loads its rows again, so nothing of the earlier analysis stays. Test 480 step 5 compares with a duplicate made by import_job_clone_settings_and_upload: no row differs and the job counters are equal. Both paths stay in the palette (shot 02).
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
