@@ -1,5 +1,5 @@
 # StatBus chart values (task 3rpv14). Principle L11: the chart runs exactly
-# what Docker Compose runs. Environment is not re-typed here: `sb k8s seal`
+# what Docker Compose runs. Environment is not re-typed here: the install
 # renders each service's Compose environment into Secret statbus-env-<service>
 # and the generated Caddy and postgres files into ConfigMaps, in the site
 # repository. The templates carry these same defaults (_helpers.tpl), so a
@@ -7,11 +7,11 @@
 
 commitShort: ""                 # required: the StatBus version (image tag)
 # required: the statbus-upgrader image of that version by digest
-# (sha256:<hex>), written by sb k8s seal and by the upgrade's last step.
+# (sha256:<hex>), written by the install and by the upgrade's last step.
 # The frame changes only with a release, so an unchanged frame keeps its
 # digest and its pod (cli/Dockerfile.upgrader).
 upgraderDigest: ""
-postgrestImage: ""              # required: written by sb k8s seal from docker-compose.rest.yml
+postgrestImage: ""              # required: written by the install from docker-compose.rest.yml
 dockerHubRegistry: ""           # optional mirror for docker.io images (PostgREST), e.g. harbor.example.org/dockerhub
 registry: ghcr.io/statisticsnorway
 imagePullPolicy: IfNotPresent

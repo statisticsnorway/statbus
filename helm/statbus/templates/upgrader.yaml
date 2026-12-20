@@ -139,7 +139,7 @@ spec:
           secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
         - name: project-files
           secret: {secretName: statbus-project-files}
-        # The site's provided certificate (sb k8s seal), seeded into the
+        # The site's provided certificate (the install's seal), seeded into the
         # checkout at the first start; empty with Let's Encrypt.
         - name: custom-certs
           secret: {secretName: statbus-custom-certs, optional: true}

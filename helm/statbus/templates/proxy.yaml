@@ -75,7 +75,8 @@ spec:
             - {name: caddy-config, mountPath: /etc/caddy, readOnly: true}
             - {name: data, mountPath: /data}
             # A provided certificate (TLS_CERT_FILE=/data/custom-certs/...),
-            # from Secret statbus-custom-certs (sb k8s seal); empty with
+            # from Secret statbus-custom-certs (written by the install and the
+            # upgrader from the checkout); empty with
             # Let's Encrypt.
             - {name: custom-certs, mountPath: /data/custom-certs, readOnly: true}
             - {name: logs, mountPath: /var/log/caddy}
