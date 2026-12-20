@@ -1837,6 +1837,10 @@ func (r dockerRuntime) ProcureSb(short, commitSHA, sbPath string) error {
 	return sbimage.ProcureShort(r.upgrader.projDir, short, commitSHA, sbPath)
 }
 
+// ReleaseFromRegistry: a server takes a tagged release from its GitHub
+// Release (Runtime.ReleaseFromRegistry).
+func (r dockerRuntime) ReleaseFromRegistry() bool { return false }
+
 // parseObservedServices turns `docker compose ps --format json` output into
 // ServiceStates, field for field.
 func parseObservedServices(out []byte) ([]ServiceState, error) {

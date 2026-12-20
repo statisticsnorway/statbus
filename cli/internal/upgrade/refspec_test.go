@@ -239,6 +239,23 @@ func TestNormalizeOriginURLRewritesSSHEraRemotes(t *testing.T) {
 	}
 }
 
+// A Kubernetes site that clones from its own mirror (STATBUS_REPOSITORY, the
+// chart's upgrader.statbusRepository) keeps fetching from it: install leaves
+// origin at that URL rather than github.com (task cdmzy6).
+func TestNormalizeOriginURLKeepsTheSiteRepository(t *testing.T) {
+	const mirror = "http://soft-serve.git.svc.cluster.local:23232/statbus.git"
+	t.Setenv("STATBUS_REPOSITORY", mirror)
+	dir := newRepoWithRefspecs(t)
+	setOriginURL(t, dir, "git@github.com:statisticsnorway/statbus.git")
+
+	if err := NormalizeOriginURL(dir); err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+	if got := originURLOf(t, dir); got != mirror {
+		t.Errorf("origin = %q, want %q", got, mirror)
+	}
+}
+
 // Already canonical → untouched. Idempotence is what lets this run on every
 // install with no guard at the call site.
 func TestNormalizeOriginURLIsIdempotent(t *testing.T) {

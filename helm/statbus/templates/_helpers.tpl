@@ -135,6 +135,19 @@ extraHosts: {{ default list $e.extraHosts | toJson }}
 upgraderEgress: {{ default list $e.upgraderEgress | toJson }}
 {{- end }}
 
+{{- /* The host of upgrader.statbusRepository, the one Git remote the site
+fetches StatBus from (https://host/..., ssh://user@host:port/..., or
+user@host:path). The egress proxy allows GitHub only when this is
+github.com: a site with its own mirror reaches nothing on github.com
+(task cdmzy6), and an https mirror outside the cluster is allowed in its
+place. */ -}}
+{{- define "statbus.repositoryHost" -}}
+{{- $r := (include "statbus.upgrader" . | fromYaml).statbusRepository -}}
+{{- $r = regexReplaceAll "^[a-z+]+://" $r "" -}}
+{{- $r = regexReplaceAll "^[^@/]*@" $r "" -}}
+{{- regexFind "^[^/:]+" $r | lower -}}
+{{- end }}
+
 {{- /* Proxy environment for a pod when egressProxy.enabled. NO_PROXY keeps
 in-cluster names, the Kube API (service env var, expanded by the kubelet)
 and the site registry direct; only the egress pod leaves the cluster. */ -}}

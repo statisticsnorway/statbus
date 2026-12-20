@@ -3,8 +3,10 @@
 # tinyproxy (image egress/ in the StatBus repository) tunnels HTTPS CONNECT
 # to port 443 of the allowlisted hosts only, without TLS interception, and
 # logs every refusal: `kubectl logs deploy/egress | grep refused`.
-# Allowlist: GitHub (release list, chart and version files for the upgrader)
-# and statbus.org with its subdomains (opt-in error reports and telemetry
+# Allowlist: the StatBus repository's host (statbus.repositoryHost): GitHub
+# when the site fetches from github.com, else its own mirror when that is
+# outside the cluster (an in-cluster mirror is reached directly), and
+# statbus.org with its subdomains (opt-in error reports and telemetry
 # from app and worker, never data), plus egressProxy.extraHosts.
 {{- if (include "statbus.egress" . | fromYaml).enabled }}
 apiVersion: v1
@@ -16,9 +18,14 @@ data:
   # One extended regular expression per line against the CONNECT target
   # host:443. Plain HTTP requests (http://...) never match.
   filter: |
+    {{- $repoHost := include "statbus.repositoryHost" . }}
+    {{- if eq $repoHost "github.com" }}
     ^api\.github\.com:443$
     ^github\.com:443$
     ^codeload\.github\.com:443$
+    {{- else if not (regexMatch "(\\.svc|\\.cluster\\.local)$" $repoHost) }}
+    ^{{ replace "." "\\." $repoHost }}:443$
+    {{- end }}
     ^([a-z0-9-]+\.)*statbus\.org:443$
     {{- range (include "statbus.egress" . | fromYaml).extraHosts }}
     {{- if not (regexMatch "^(\\*\\.)?[a-z0-9.-]+$" .) }}{{ fail (printf "egressProxy.extraHosts %q: a host name, or *.domain" .) }}{{ end }}
@@ -52,7 +59,7 @@ spec:
     metadata:
       labels: {{- include "statbus.labels" (dict "name" "egress") | nindent 8 }}
       annotations:
-        checksum/filter: {{ (include "statbus.egress" . | fromYaml).extraHosts | toJson | sha256sum }}
+        checksum/filter: {{ list (include "statbus.repositoryHost" .) (include "statbus.egress" . | fromYaml).extraHosts | toJson | sha256sum }}
     spec:
       {{- include "statbus.podCommon" (dict "root" . "name" "egress") | nindent 6 }}
       containers:

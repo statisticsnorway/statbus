@@ -35,9 +35,13 @@ spec:
           securityContext: {appArmorProfile: {type: Unconfined}}
           env:
             - {name: SOFT_SERVE_INITIAL_ADMIN_KEYS, value: "@OPERATOR_SSH_PUBLIC_KEY@"}
-            # The NodePort is on the box's public address: keys only.
-            - {name: SOFT_SERVE_ANON_ACCESS, value: no-access}
-          ports: [{containerPort: 23231}]
+            # Anonymous read-only, as a partner's mirror of the public StatBus
+            # repository is (task cdmzy6): the upgrader clones statbus.git over
+            # HTTP without a key. Repository site is private (ops/k8s-box.sh
+            # git), so only its collaborators read or write it.
+            - {name: SOFT_SERVE_ANON_ACCESS, value: read-only}
+            - {name: SOFT_SERVE_HTTP_PUBLIC_URL, value: "http://soft-serve-http.git.svc.cluster.local:23232"}
+          ports: [{containerPort: 23231}, {containerPort: 23232}]
           volumeMounts: [{name: data, mountPath: /soft-serve}]
       volumes:
         - name: data
@@ -50,3 +54,13 @@ spec:
   selector: {app: soft-serve}
   type: NodePort
   ports: [{port: 23231, targetPort: 23231, nodePort: 30231}]
+---
+# Git over HTTP inside the cluster only (no NodePort): the site's mirror
+# of the StatBus repository, http://soft-serve-http.git.svc.cluster.local:23232/statbus.git
+# (upgrader.statbusRepository, task cdmzy6).
+apiVersion: v1
+kind: Service
+metadata: {name: soft-serve-http, namespace: git}
+spec:
+  selector: {app: soft-serve}
+  ports: [{port: 23232, targetPort: 23232}]

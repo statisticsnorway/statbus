@@ -41,6 +41,18 @@ type Runtime interface {
 	// the handover around it are the upgrader's own, the same on both.
 	ProcureSb(short, commitSHA, sbPath string) error
 
+	// ReleaseFromRegistry reports where a tagged release's ./sb and its
+	// "built" state come from. false (a server): the GitHub Release's
+	// release-manifest.json and its sb asset. true (Kubernetes): a release
+	// is its commit, as at first start and for commit upgrades, so ./sb is
+	// statbus-sb:<commit_short> from the site's registry (ProcureSb) and
+	// built means its images are there (ImagesPublished). One Kubernetes
+	// path whether or not the site mirrors the repository, and no GitHub
+	// Release is needed, so a site whose Git and registry are its own
+	// mirrors reaches nothing on github.com (task cdmzy6). The target
+	// commit's trusted signature is its identity on both.
+	ReleaseFromRegistry() bool
+
 	// DataPaths names where the snapshot copy reads the database (pgdata)
 	// and keeps its snapshots. On a server pgdata is the database's Docker
 	// volume, mounted into the copy's helper container; on Kubernetes both

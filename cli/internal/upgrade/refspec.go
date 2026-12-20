@@ -2,6 +2,7 @@ package upgrade
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 )
@@ -67,8 +68,22 @@ var CanonicalRefspecs = []string{
 // goes private this constant, and the normalization below, are void.
 const CanonicalOriginURL = "https://github.com/statisticsnorway/statbus.git"
 
-// NormalizeOriginURL rewrites remote.origin.url to the canonical HTTPS URL
-// (STATBUS-324).
+// OriginURL is the remote this installation fetches from: STATBUS_REPOSITORY
+// when set, else CanonicalOriginURL. On Kubernetes the chart sets it from
+// upgrader.statbusRepository, the site's own mirror when it has one, and the
+// upgrader pod's first start clones from it; install keeps origin there so
+// tag discovery and upgrades fetch from the mirror and never github.com
+// (task cdmzy6). A mirror cannot slip in code: the upgrader refuses a target
+// no trusted signer signed. A server sets no STATBUS_REPOSITORY.
+func OriginURL() string {
+	if u := strings.TrimSpace(os.Getenv("STATBUS_REPOSITORY")); u != "" {
+		return u
+	}
+	return CanonicalOriginURL
+}
+
+// NormalizeOriginURL rewrites remote.origin.url to OriginURL(), the canonical
+// HTTPS URL on a server (STATBUS-324).
 //
 // WHY: boxes born before the HTTPS convention carry SSH-era origins
 // (git@github.com:… or ssh://…). SSH to GitHub needs a key the box may not have,
@@ -100,15 +115,16 @@ func NormalizeOriginURL(projDir string) error {
 		return nil
 	}
 	current := strings.TrimSpace(string(out))
-	if current == CanonicalOriginURL {
+	want := OriginURL()
+	if current == want {
 		return nil
 	}
 
-	set := exec.Command("git", "config", "remote.origin.url", CanonicalOriginURL)
+	set := exec.Command("git", "config", "remote.origin.url", want)
 	set.Dir = projDir
 	if setOut, serr := set.CombinedOutput(); serr != nil {
 		return fmt.Errorf("set remote.origin.url to %q (was %q): %w (%s)",
-			CanonicalOriginURL, current, serr, strings.TrimSpace(string(setOut)))
+			want, current, serr, strings.TrimSpace(string(setOut)))
 	}
 	return nil
 }

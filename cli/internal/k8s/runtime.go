@@ -989,3 +989,7 @@ func (g *GitRuntime) KilledForMemory(_ context.Context, service string) (upgrade
 func (g *GitRuntime) ProcureSb(short, _ string, sbPath string) error {
 	return registry.ExtractImageFile(fmt.Sprintf("%s/statbus-sb:%s", g.Registry, short), goruntime.GOARCH, "sb", sbPath)
 }
+
+// ReleaseFromRegistry: on Kubernetes a tagged release is its commit's
+// images in the site's registry (upgrade.Runtime.ReleaseFromRegistry).
+func (g *GitRuntime) ReleaseFromRegistry() bool { return true }

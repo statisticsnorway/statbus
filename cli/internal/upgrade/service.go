@@ -6453,7 +6453,15 @@ func (d *Service) discover(ctx context.Context) {
 			len(manifestTags), len(filtered)-len(manifestTags), currentVersion)
 	}
 	for _, t := range manifestTags {
-		if _, err := FetchManifest(t.TagName); err == nil {
+		// On a runtime that takes releases from the site's registry, a tag's
+		// builds are its commit's images, which docker_images_status tracks;
+		// there is no GitHub Release to wait for (Runtime.ReleaseFromRegistry).
+		built := d.runtime().ReleaseFromRegistry()
+		if !built {
+			_, err := fetchManifest(t.TagName)
+			built = err == nil
+		}
+		if built {
 			// Best-effort; same self-correcting shape as the enrichment
 			// UPDATE above — retried on the next discovery cycle.
 			_ = d.execObserved(ctx, "discover: mark release builds ready",
@@ -8627,8 +8635,8 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// publication is still in progress. executeScheduled re-picks the row on its
 	// next tick and proceeds once the artifacts are ready (STATBUS-336).
 	// Only tagged releases have a manifest; untagged commits skip this check.
-	if ValidateVersion(displayName) {
-		manifest, err := FetchManifest(displayName)
+	if d.releaseFromGitHub(displayName) {
+		manifest, err := fetchManifest(displayName)
 		if err != nil {
 			// Clear only claim-owned fields. scheduled_at is deliberately retained:
 			// it is both the durable record of the operator's decision and the clock
@@ -9123,8 +9131,8 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// new binary (and checked out by it) must be the one the manifest claims for
 	// this version; the deferred `git checkout commitSHA` errors if that ref is
 	// absent. Only tagged releases carry a manifest; untagged commits skip.
-	if ValidateVersion(displayName) {
-		if manifest, mErr := FetchManifest(displayName); mErr == nil && manifest.CommitSHA != "" {
+	if d.releaseFromGitHub(displayName) {
+		if manifest, mErr := fetchManifest(displayName); mErr == nil && manifest.CommitSHA != "" {
 			if !strings.HasPrefix(commitSHA, manifest.CommitSHA) && !strings.HasPrefix(manifest.CommitSHA, commitSHA) {
 				// TODO: pick code — tag-tampering detection; consider adding ErrInstallPreconditionFailed
 				errMsg := fmt.Sprintf("Version verification failed: target commit %s does not match manifest commit %s. Possible tag tampering.",
@@ -9178,13 +9186,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 		}
 		return err
 	}
-	if ValidateVersion(displayName) {
-		procureErr = d.replaceBinaryOnDisk(displayName, progress)
-		procureCode = ErrBinaryReplaceFailed
-	} else {
-		procureErr = d.buildBinaryOnDisk(commitSHA, displayName, progress)
-		procureCode = ErrBinaryBuildFailed
-	}
+	procureCode, procureErr = d.procureTargetSb(commitSHA, displayName, progress)
 	if procureErr != nil {
 		if rollbackErr := d.rollback(ctx, id, displayName, restoreTargetSHA, &procureCode, fmt.Sprintf("%v", procureErr), backupPath, progress); rollbackErr != nil {
 			return fmt.Errorf("binary procurement failed and rollback direction could not be committed: %w", rollbackErr)
@@ -14831,7 +14833,7 @@ func resolveGitRestoreTarget(projDir, previousVersion string) (resolvedVersion, 
 // Errors when no binary exists for the current platform — the pre-flight
 // check should have caught this, but defense-in-depth catches late changes.
 func (d *Service) replaceBinaryOnDisk(version string, progress *ProgressLog) error {
-	manifest, err := FetchManifest(version)
+	manifest, err := fetchManifest(version)
 	if err != nil {
 		return fmt.Errorf("fetch manifest for %s: %w", version, err)
 	}
@@ -14848,6 +14850,27 @@ func (d *Service) replaceBinaryOnDisk(version string, progress *ProgressLog) err
 	}
 	progress.Write("  Replacing ./sb with the %s binary (./sb.old kept for rollback) ... ok", version)
 	return nil
+}
+
+// fetchManifest is FetchManifest, a variable so a test can stand in for a
+// GitHub the site cannot reach.
+var fetchManifest = FetchManifest
+
+// releaseFromGitHub reports whether the target displayName is a tagged
+// release taken from its GitHub Release: a tag, on a runtime that does not
+// take releases from the site's registry (Runtime.ReleaseFromRegistry).
+func (d *Service) releaseFromGitHub(displayName string) bool {
+	return ValidateVersion(displayName) && !d.runtime().ReleaseFromRegistry()
+}
+
+// procureTargetSb puts the target's ./sb on disk: a GitHub Release's sb
+// asset for a tag on a server, otherwise the commit's statbus-sb image
+// (every target on Kubernetes, commits on a server).
+func (d *Service) procureTargetSb(commitSHA, displayName string, progress *ProgressLog) (UpgradeFailureCode, error) {
+	if d.releaseFromGitHub(displayName) {
+		return ErrBinaryReplaceFailed, d.replaceBinaryOnDisk(displayName, progress)
+	}
+	return ErrBinaryBuildFailed, d.buildBinaryOnDisk(commitSHA, displayName, progress)
 }
 
 // buildBinaryOnDisk FETCHES ./sb from the commit-tagged statbus-sb image
