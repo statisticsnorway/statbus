@@ -39,3 +39,5 @@ check 2: eae1076b: red tmp/claim-unit-red.log (6 failed, no box-claim.sh), green
 check 1: eae1076b. On a fresh manual box: before, two site-ups started 1 s apart both proceeded (tmp/claim-box-red.log); after, the second refused naming 'site-up-manual-57612', exit 43 (tmp/claim-box-green.log); up refused under another claim (tmp/claim-up-refused.log). Box deleted.
 
 check 2: eae1076b: red tmp/claim-unit-red.log, green tmp/claim-unit-green.log (8 ok)
+
+Review fix 0bc08ae0: rebuild claims the rebuilt box again right after wait_for_ssh under the same job. Manual box: before, a second job's claim during rebuild succeeded (tmp/claim-rebuild-red.log, exit 0); after, refused naming k8s-box-rebuild-83983, exit 43 (tmp/claim-rebuild-green.log). Box deleted.
