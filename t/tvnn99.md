@@ -53,5 +53,6 @@ Owner (18:07): both paths stay possible, Analyse again (same job, no history) an
 
 
 file:01-job-before-analyse-again.png (119748 bytes, sha256:e7baf15a)
+file:02-palette-offers-analyse-again.png (125341 bytes, sha256:9633577d)
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
