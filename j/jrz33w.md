@@ -13,16 +13,16 @@ parent: ""
 ---
 
 ## Goal
-StatBus runs in a namespace enforcing Pod Security 'restricted' (OpenShift, GKE Autopilot), built only when a site asks for it.
+StatBus runs on a cluster that refuses root pods, built when a site's cluster is one of those named in Details.
 
 ## Purpose
-Some shared clusters refuse root pods; no site has asked, and our partner's namespace enforces no Pod Security level (owner, 2026-12-20: separate task, if ever; design L7).
+No site needs it today (the partner's namespace enforces no Pod Security level). It becomes needed exactly when a site's cluster refuses root pods; the cluster-admin checklist asks which level it enforces, so we learn it before installing.
 
 ## Principle
 Do nothing until a site asks. Then one change for both runtimes, since Compose and Kubernetes share the images; master work through hibiscus.
 
 ## Details
-Today the chart declares runAsNonRoot, allowPrivilegeEscalation false and drop ALL only for the egress proxy (seccomp RuntimeDefault is on every pod). app (nextjs), worker (crystal), upgrader (statbus), egress (10001) and PostgREST already run as non-root. Caddy runs as root: as a non-root user it needs NET_BIND_SERVICE for 80/443 (allowed by restricted); 5432 is above 1024 and needs nothing. The db starts as root and gosu's to postgres; it would start as postgres directly. Existing servers: files owned by root (Caddy's data, certificates) need new ownership in the introducing upgrade. OpenShift additionally assigns a random UID. Proof: ops/k8s-box.sh labels the namespace pod-security.kubernetes.io/enforce=restricted and the full gates pass.
+When it is needed (checked 2026-12-20): (1) OpenShift/OKD 4.11 and later: every pod gets SCC restricted-v2 (restricted-v3 on new 4.22 installs), which runs it under a random UID from the namespace's range, drops all capabilities except NET_BIND_SERVICE on request; images must work under any UID. (2) RKE2 started with profile: cis: Pod Security 'restricted' in every namespace except system ones; without the profile RKE2 enforces nothing. (3) Any cluster whose admin labels the namespace pod-security.kubernetes.io/enforce=restricted. Not needed: vanilla Kubernetes, k3s, EKS, AKS, GKE Standard (no level enforced by default); GKE Autopilot (allows root, runAsUser 0); Talos (enforces 'baseline', which allows root). Separate, smaller case: 'baseline' forbids AppArmor Unconfined, which our Ubuntu 26.04 nodes need for db, upgrader, app and worker (values appArmorProfiles); a baseline cluster without AppArmor (Talos) or with nodes where RuntimeDefault suffices is fine. Today the chart declares runAsNonRoot, allowPrivilegeEscalation false and drop ALL only for the egress proxy (seccomp RuntimeDefault on every pod). app (nextjs), worker (crystal), upgrader (statbus), egress (10001) and PostgREST already run as non-root. Caddy runs as root: as a non-root user it needs NET_BIND_SERVICE for 80/443 (allowed by restricted and restricted-v2); 5432 is above 1024 and needs nothing. The db starts as root and switches to postgres; it would start as postgres directly. Existing servers: files owned by root (Caddy's data, certificates) need new ownership in the introducing upgrade. Proof: ops/k8s-box.sh labels the namespace enforce=restricted and the full gates pass.
 
 ## Depends on
 
