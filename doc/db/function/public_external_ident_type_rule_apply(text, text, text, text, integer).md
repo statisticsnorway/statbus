@@ -24,9 +24,13 @@ BEGIN
             USING ERRCODE = 'serialization_failure';
     END IF;
 
+    -- The values fail the rule being set, not yet the stored one: admin.external_ident_exemption_add_guard
+    -- leaves them to the count confirmed above.
+    PERFORM set_config('statbus.exempting_for_new_rule', 'on', true);
     INSERT INTO public.external_ident_exemption (type_id, ident, reason)
     SELECT v_type.id, f.ident, format('present before the rule of %s', to_char(current_date, 'YYYY-MM-DD'))
       FROM external_ident_rule_failing AS f;
+    PERFORM set_config('statbus.exempting_for_new_rule', 'off', true);
     DROP TABLE external_ident_rule_failing;
 
     UPDATE public.external_ident_type AS t

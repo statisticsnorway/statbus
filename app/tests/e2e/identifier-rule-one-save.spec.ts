@@ -1,13 +1,16 @@
 import { test, expect, rest } from "./fixtures";
 
 /**
- * 07z9tt: an identifier type's rule is saved by the dialog's Save, the one commit point. When
- * stored values fail the rule, Save first shows them and becomes "Save rule and exempt N values",
- * which sets the rule and exempts them in one transaction (public.external_ident_type_save). The
- * list shows the rule's one-line summary. A refused value gives a short message, its explanation
- * behind an (i). The unit page marks an exempt value with its reason, who and when, linking to the
- * type's exemption list. There Remove marks an exemption for removal, refused at once beside the
- * value while a unit stores it, and Save removes the marked ones with the rest in one transaction.
+ * 07z9tt: an identifier type has its own page (/admin/external-idents/<code>) where its rule is
+ * saved by Save, the one commit point. When stored values fail the rule, Save first shows how many
+ * and becomes "Save rule and exempt N values", which sets the rule and exempts them in one
+ * transaction (public.external_ident_type_save). A custom expression's plain-words explanation is
+ * behind a (?). The list shows the rule's one-line summary. A refused value gives a short message,
+ * its explanation behind an (i). The unit page marks an exempt value with its reason, who and when,
+ * linking to the type's exemptions page filtered to that value. That page counts, searches and
+ * pages from the database; Add exemption takes a value the rule refuses with a reason; Remove is
+ * refused at once while a unit stores the value, naming it, and otherwise asks, then removes.
+ * An import cell refused by the rule offers an admin "Exempt this value".
  *
  * The test makes its own identifier type for the run and deletes it after: a type saved by an
  * admin is known to the next form edit at once.
@@ -70,9 +73,20 @@ test("a rule saves with its exemptions in one step, and an exemption shows where
     await page.goto("/admin/external-idents");
     const row = page.getByRole("row", { name: new RegExp(code) });
     await row.getByRole("button").first().click();
-    const dialog = page.getByRole("dialog");
-    const editor = dialog.getByTestId("value-rule-editor");
+    await expect(page).toHaveURL(new RegExp(`/admin/external-idents/${code}$`));
+    const editor = page.getByTestId("value-rule-editor");
     await editor.getByRole("switch", { name: "Check values" }).click();
+
+    // 11: a custom expression's explanation is behind the (?), not under the expression.
+    await editor.getByLabel("Custom expression").click();
+    await editor.getByLabel("Regular expression").fill("^[A-Z]{2}[0-9]{6}$");
+    await expect(page.getByTestId("rule-explanation")).toHaveCount(0);
+    await editor.getByTestId("rule-explanation-trigger").click();
+    await expect(page.getByTestId("rule-explanation")).toContainText(
+      "one of A-Z, exactly 2 times"
+    );
+    await page.keyboard.press("Escape");
+
     await editor.getByLabel("Digits, exactly").click();
     await editor.getByLabel("Number of digits").fill("9");
     await editor
@@ -107,11 +121,10 @@ test("a rule saves with its exemptions in one step, and an exemption shows where
         )
       )[0].value_expression
     ).toBeNull();
-    await expect(dialog.getByRole("button", { name: /^Apply/ })).toHaveCount(0);
-    await dialog
+    await page
       .getByRole("button", { name: "Save rule and exempt 1 values" })
       .click();
-    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/admin\/external-idents$/);
     const [saved] = await rest<
       { value_expression: string; check_function: string }[]
     >(
@@ -128,7 +141,7 @@ test("a rule saves with its exemptions in one step, and an exemption shows where
       "Digits, exactly 9 · mod11_weights_2_7"
     );
 
-    // 5: the unit page marks the exempt value, with reason, who and when, linking to the list.
+    // 5: the unit page marks the exempt value, with reason, who and when.
     await page.goto(`/legal-units/${unit.legal_unit_id}`);
     const field = page
       .locator("form")
@@ -160,59 +173,74 @@ test("a rule saves with its exemptions in one step, and an exemption shows where
       "A value must match the regular expression ^[0-9]{9}$."
     );
     await page.keyboard.press("Escape");
-    // Escape closed the (i) and left the edit; the stored value is unchanged.
     await expect(field.locator(`input[name="${code}"]`)).toHaveValue("45901");
 
-    // 6: Remove is refused at once, beside the value, while the unit holds it, naming the unit;
-    // the refused value is not marked.
+    // 14: the mark opens the exemptions page filtered to the value. Remove is refused at once,
+    // beside it, while the unit holds it, naming the unit.
     await mark.click();
-    await expect(page).toHaveURL(new RegExp(`exemptions=${code}`));
+    await expect(page).toHaveURL(
+      new RegExp(`/admin/external-idents/${code}/exemptions\\?search=45901`)
+    );
+    await expect(page.getByTestId("exemption-count")).toHaveText(
+      "1–1 of 1 exemptions"
+    );
     const exemption = page.locator('[data-exemption="45901"]');
     await expect(exemption).toContainText("present before the rule of");
     await exemption.getByRole("button", { name: "Remove" }).click();
     await expect(exemption.getByRole("alert")).toContainText(
       `E2E register number 45901 is still stored on legal unit ${unit.legal_unit_id}`
     );
-    await expect(exemption).not.toContainText("will be removed");
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Cancel" })
-      .click();
 
-    // Once the unit's value is corrected, Remove marks the exemption and Undo unmarks it; nothing
-    // is written until Save, which names the removal; Cancel would discard it.
+    // Add exemption: a value the rule refuses, with its reason, ahead of an import. A value that
+    // passes, or one already exempt, is refused in short words.
+    const add = page.getByTestId("add-exemption");
+    await add.getByLabel("Value").fill("123456785");
+    await add.getByLabel("Reason").fill("Not needed");
+    await add.getByRole("button", { name: "Add exemption" }).click();
+    await expect(add.getByRole("alert")).toHaveText(
+      "Passes the rule; no exemption needed"
+    );
+    await add.getByLabel("Value").fill("45901");
+    await add.getByLabel("Reason").fill("Again");
+    await add.getByRole("button", { name: "Add exemption" }).click();
+    await expect(add.getByRole("alert")).toHaveText("45901 is already exempt");
+    await add.getByLabel("Value").fill("45902");
+    await add.getByLabel("Reason").fill("Old register number, still in use");
+    await add.getByRole("button", { name: "Add exemption" }).click();
+    await expect(page.locator('[data-exemption="45902"]')).toContainText(
+      "Old register number, still in use"
+    );
+    await page.getByLabel("Search by value").fill("");
+    await expect(page.getByTestId("exemption-count")).toHaveText(
+      "1–2 of 2 exemptions"
+    );
+
+    // Once the unit's value is corrected, Remove asks, and Remove again removes it.
     const corrected = await page.request.patch(
       `/rest/external_ident?type_id=eq.${identType.id}&ident=eq.45901`,
       { data: { ident: "123456785" } }
     );
     expect(corrected.ok(), await corrected.text()).toBeTruthy();
-    await page.goto(`/admin/external-idents?exemptions=${code}`);
-    const reopened = page.getByRole("dialog");
-    const marked = reopened.locator('[data-exemption="45901"]');
-    await marked.getByRole("button", { name: "Remove" }).click();
-    await expect(marked).toContainText("will be removed");
-    await marked.getByRole("button", { name: "Undo" }).click();
-    await expect(marked).not.toContainText("will be removed");
-    await expect(
-      reopened.getByRole("button", { name: "Save changes" })
-    ).toBeVisible();
-    await marked.getByRole("button", { name: "Remove" }).click();
+    await page.reload();
+    const again = page.locator('[data-exemption="45901"]');
+    await again.getByRole("button", { name: "Remove" }).click();
+    await expect(again).toContainText("Remove 45901?");
+    await again.getByRole("button", { name: "Keep" }).click();
+    await again.getByRole("button", { name: "Remove" }).click();
+    await again.getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByTestId("exemption-count")).toHaveText(
+      "No exemptions match"
+    );
+    await page.getByLabel("Search by value").fill("");
+    await expect(page.getByTestId("exemption-count")).toHaveText(
+      "1–1 of 1 exemptions"
+    );
     expect(
-      await rest<unknown[]>(
+      await rest<{ ident: string }[]>(
         page,
-        `external_ident_exemption?type_id=eq.${identType.id}&select=id`
+        `external_ident_exemption?type_id=eq.${identType.id}&select=ident`
       )
-    ).toHaveLength(1);
-    await reopened
-      .getByRole("button", { name: "Save and remove 1 exemption" })
-      .click();
-    await expect(reopened).toBeHidden();
-    expect(
-      await rest<unknown[]>(
-        page,
-        `external_ident_exemption?type_id=eq.${identType.id}&select=id`
-      )
-    ).toHaveLength(0);
+    ).toEqual([{ ident: "45902" }]);
   } finally {
     await reset(identType.id);
     const removed = await page.request.delete(

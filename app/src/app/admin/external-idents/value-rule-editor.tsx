@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { CircleHelp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,11 @@ import { getBrowserRestClient } from "@/context/RestClientStore";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { Tables } from "@/lib/database.types";
 import { MessageWithDetails } from "@/components/message/message-with-details";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   ValueRuleForm,
   checkFunctionOptionLabel,
@@ -34,10 +40,6 @@ type FailingValue = {
   failing_count: number;
 };
 type CheckFunction = { name: string; description: string | null };
-type Exemption = Pick<
-  Tables<"external_ident_exemption">,
-  "id" | "ident" | "reason" | "edit_at" | "edit_by_user_id"
->;
 
 /**
  * The rule as edited, for the dialog's Save (external_ident_type_save), the one commit point:
@@ -50,8 +52,6 @@ export type RuleState = {
   ruleMessage: string;
   checkFunction: string;
   failingCount: number | null;
-  /** The exemptions marked by Remove, removed by Save with the rest; Cancel keeps them. */
-  removeExemptionIds: number[];
   /** Lists the stored values that fail the rule as edited; resolves to their count. */
   preview: () => Promise<number | null>;
 };
@@ -64,20 +64,16 @@ const LISTED_FAILING_VALUES = 50;
  * The rule of a regular identifier type (external_ident_type.value_expression): written through
  * simple forms or as a custom expression, tested on sample values by the database. "Check stored
  * values" only previews (public.external_ident_type_rule_preview_listed: the count of failing
- * values and the first of them); the dialog's Save sets the rule and exempts every failing value,
- * found again in the database (public.external_ident_type_save). The type's exemptions are listed
- * with who recorded them and when. Remove marks one for the dialog's Save to remove; one a unit
- * still needs (public.removal_refusal) is refused at once, beside it, and stays unmarked.
+ * values and the first of them); the type page's Save sets the rule and exempts every failing
+ * value, found again in the database (public.external_ident_type_save). The type's exemptions
+ * have their own page (exemptions/page.tsx).
  */
 export function ValueRuleEditor({
   externalIdentType,
   onRuleState,
-  showExemptions = false,
 }: {
   readonly externalIdentType: Tables<"external_ident_type">;
   readonly onRuleState: (state: RuleState) => void;
-  /** Opened from a unit's exempt mark: the rule opens with its exemption list in view. */
-  readonly showExemptions?: boolean;
 }) {
   const [form, setForm] = useState<ValueRuleForm>(() =>
     ruleFormFromExpression(externalIdentType.value_expression)
@@ -95,18 +91,14 @@ export function ValueRuleEditor({
   const [failingValues, setFailingValues] = useState<FailingValue[] | null>(
     null
   );
-  const [exemptions, setExemptions] = useState<Exemption[]>([]);
-  const [userNames, setUserNames] = useState<Record<number, string>>({});
-  const [removeIds, setRemoveIds] = useState<number[]>([]);
-  const [refusals, setRefusals] = useState<Record<number, string>>({});
 
   const storedExpression = externalIdentType.value_expression ?? "";
   const storedCheckFunction = externalIdentType.check_function ?? "";
   const storedHasRule = storedExpression !== "" || storedCheckFunction !== "";
   // 'Check values' on: the type has a rule. A stored rule shows as its one-line
-  // summary until opened, so the dialog stays short.
+  // summary until opened.
   const [checking, setChecking] = useState(storedHasRule);
-  const [open, setOpen] = useState(showExemptions && storedHasRule);
+  const [open, setOpen] = useState(false);
 
   const expression = expressionFromRuleForm(form);
   const storedMessage = externalIdentType.rule_message ?? "";
@@ -154,44 +146,6 @@ export function ValueRuleEditor({
     },
     [samples, expression, ruleMessage, checkFunction, code],
     "ValueRuleEditor:testSamples"
-  );
-
-  useGuardedEffect(
-    () => {
-      let cancelled = false;
-      (async () => {
-        const client = await getBrowserRestClient();
-        const { data } = await client
-          .from("external_ident_exemption")
-          .select("id, ident, reason, edit_at, edit_by_user_id")
-          .eq("type_id", externalIdentType.id)
-          .order("ident");
-        if (cancelled) return;
-        setExemptions(data ?? []);
-        const userIds = [
-          ...new Set((data ?? []).map((row) => row.edit_by_user_id)),
-        ];
-        if (userIds.length === 0) return;
-        const { data: users } = await client
-          .from("user")
-          .select("id, display_name, email")
-          .in("id", userIds);
-        if (cancelled) return;
-        setUserNames(
-          Object.fromEntries(
-            (users ?? []).map((user) => [
-              user.id,
-              user.display_name || user.email || `user ${user.id}`,
-            ])
-          )
-        );
-      })();
-      return () => {
-        cancelled = true;
-      };
-    },
-    [externalIdentType.id],
-    "ValueRuleEditor:loadExemptions"
   );
 
   // The check functions the database offers (public.ident_check_function).
@@ -249,29 +203,6 @@ export function ValueRuleEditor({
     return values[0]?.failing_count ?? 0;
   };
 
-  // Remove only marks; the database is asked at once whether a unit still needs the value, so a
-  // refusal shows beside it now rather than at Save.
-  const markForRemoval = async (exemption: Exemption) => {
-    const client = await getBrowserRestClient();
-    const { data, error } = await client
-      .from("external_ident_exemption")
-      .select("removal_refusal")
-      .eq("id", exemption.id)
-      .single();
-    // removal_refusal is a computed field (public.removal_refusal), absent from the generated types.
-    const refusal = error
-      ? error.message
-      : (data as unknown as { removal_refusal: string | null }).removal_refusal;
-    if (refusal) {
-      setRefusals((current) => ({ ...current, [exemption.id]: refusal }));
-      return;
-    }
-    setRefusals(({ [exemption.id]: _, ...rest }) => rest);
-    setRemoveIds((ids) => [...ids, exemption.id]);
-  };
-  const undoRemoval = (exemption: Exemption) =>
-    setRemoveIds((ids) => ids.filter((id) => id !== exemption.id));
-
   const explanation =
     form.kind === "custom" && expression !== ""
       ? explainExpression(expression)
@@ -282,7 +213,6 @@ export function ValueRuleEditor({
   // The dialog reads the rule as edited when Save is pressed: reported whenever its primitives
   // change. preview closes over exactly those primitives, so the reported one is current.
   const failingCount = failingValues === null ? null : distinctFailing;
-  const removeKey = removeIds.join(",");
   useGuardedEffect(
     () => {
       onRuleState({
@@ -291,8 +221,6 @@ export function ValueRuleEditor({
         ruleMessage,
         checkFunction,
         failingCount,
-        removeExemptionIds:
-          removeKey === "" ? [] : removeKey.split(",").map(Number),
         preview,
       });
     },
@@ -302,7 +230,6 @@ export function ValueRuleEditor({
       ruleMessage,
       checkFunction,
       failingCount,
-      removeKey,
       onRuleState,
     ],
     "ValueRuleEditor:reportRuleState"
@@ -471,15 +398,51 @@ export function ValueRuleEditor({
             </RadioGroup>
 
             {form.kind === "custom" ? (
-              <Input
-                aria-label="Regular expression"
-                className="font-mono"
-                placeholder="e.g. ^[A-Z]{2}[0-9]{6}$"
-                value={form.expression}
-                onChange={(event) =>
-                  changeForm({ kind: "custom", expression: event.target.value })
-                }
-              />
+              <div className="flex items-center gap-1">
+                <Input
+                  aria-label="Regular expression"
+                  className="font-mono"
+                  placeholder="e.g. ^[A-Z]{2}[0-9]{6}$"
+                  value={form.expression}
+                  onChange={(event) =>
+                    changeForm({
+                      kind: "custom",
+                      expression: event.target.value,
+                    })
+                  }
+                />
+                {explanation && (
+                  <Popover>
+                    <PopoverTrigger
+                      type="button"
+                      aria-label="What this expression means"
+                      data-testid="rule-explanation-trigger"
+                      className="shrink-0 rounded p-1 text-gray-600 hover:bg-gray-200"
+                    >
+                      <CircleHelp className="h-4 w-4" />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      side="right"
+                      className="w-96 text-xs text-gray-700"
+                      data-testid="rule-explanation"
+                    >
+                      {explanation.explained ? (
+                        <ul className="list-disc pl-5">
+                          {explanation.lines.map((line, index) => (
+                            <li key={index}>{line}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span>
+                          <code className="font-mono">{expression}</code>:
+                          cannot explain this part. The tester shows what import
+                          accepts.
+                        </span>
+                      )}
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </div>
             ) : (
               expression !== "" && (
                 <div className="text-xs text-gray-600">
@@ -489,27 +452,6 @@ export function ValueRuleEditor({
                   </code>
                 </div>
               )
-            )}
-
-            {explanation && (
-              <div
-                className="text-xs text-gray-700"
-                data-testid="rule-explanation"
-              >
-                {explanation.explained ? (
-                  <ul className="list-disc pl-5">
-                    {explanation.lines.map((line, index) => (
-                      <li key={index}>{line}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span>
-                    <code className="font-mono">{expression}</code>: cannot
-                    explain this part. The tester below shows what import
-                    accepts.
-                  </span>
-                )}
-              </div>
             )}
 
             {expression !== "" && (
@@ -595,72 +537,6 @@ export function ValueRuleEditor({
               )}
             </div>
             {outcome}
-            {exemptions.length > 0 && (
-              <div className="grid gap-1" data-testid="rule-exemptions">
-                <Label className="text-xs">Exempted values</Label>
-                <ul className="text-xs max-h-40 overflow-auto grid gap-1">
-                  {exemptions.map((exemption) => {
-                    const marked = removeIds.includes(exemption.id);
-                    return (
-                      <li
-                        key={exemption.id}
-                        data-exemption={exemption.ident}
-                        className="grid gap-0.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={
-                              marked ? "line-through text-gray-500" : ""
-                            }
-                          >
-                            <code className="font-mono">{exemption.ident}</code>
-                            : {exemption.reason}
-                            <span className="text-gray-500">
-                              {" "}
-                              (
-                              {userNames[exemption.edit_by_user_id] ??
-                                `user ${exemption.edit_by_user_id}`}
-                              , {exemption.edit_at.slice(0, 10)})
-                            </span>
-                          </span>
-                          {marked ? (
-                            <span className="flex items-center gap-2 shrink-0">
-                              <span className="text-amber-700">
-                                will be removed
-                              </span>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-6 px-2 text-xs"
-                                onClick={() => undoRemoval(exemption)}
-                              >
-                                Undo
-                              </Button>
-                            </span>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-6 px-2 text-xs shrink-0"
-                              onClick={() => markForRemoval(exemption)}
-                            >
-                              Remove
-                            </Button>
-                          )}
-                        </div>
-                        {refusals[exemption.id] && (
-                          <div className="text-red-700" role="alert">
-                            {refusals[exemption.id]}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
           </div>
         </div>
       )}

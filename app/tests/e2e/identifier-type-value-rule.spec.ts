@@ -98,15 +98,20 @@ test("the value rule is written as a simple form, recognised again, and tested b
 
     await editor.getByLabel("Custom expression").click();
     await editor.getByLabel("Regular expression").fill("^[A-Z]{2}[0-9]{6}$");
-    await expect(editor.getByTestId("rule-explanation")).toContainText(
+    // The explanation is behind the (?) beside the expression (07z9tt).
+    await editor.getByTestId("rule-explanation-trigger").click();
+    await expect(page.getByTestId("rule-explanation")).toContainText(
       "one of A-Z, exactly 2 times"
     );
+    await page.keyboard.press("Escape");
     await expectTesterShows("^[A-Z]{2}[0-9]{6}$", ["AB123456", "ab123456"]);
 
     await editor.getByLabel("Regular expression").fill("^[[:digit:]]{9}$");
-    await expect(editor.getByTestId("rule-explanation")).toContainText(
+    await editor.getByTestId("rule-explanation-trigger").click();
+    await expect(page.getByTestId("rule-explanation")).toContainText(
       "cannot explain this part"
     );
+    await page.keyboard.press("Escape");
     await expectTesterShows("^[[:digit:]]{9}$", ["123456789", "12345678"]);
 
     await editor.getByLabel("Regular expression").fill("");
@@ -133,11 +138,8 @@ test("the value rule is written as a simple form, recognised again, and tested b
       "Every stored value passes this rule."
     );
     // Save is the one commit point (07z9tt): with every stored value passing, it saves at once.
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Save changes" })
-      .click();
-    await expect(page.getByRole("dialog")).toBeHidden();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(/\/admin\/external-idents$/);
     await expect(
       page.getByRole("row", { name: new RegExp(code) })
     ).toContainText("Digits, 5 to 9");

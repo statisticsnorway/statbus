@@ -13246,7 +13246,6 @@ export type Database = {
           rule_message?: string
           check_function?: string
           confirmed_count?: number
-          remove_exemption_ids?: number[]
         }
         Returns: number
       },

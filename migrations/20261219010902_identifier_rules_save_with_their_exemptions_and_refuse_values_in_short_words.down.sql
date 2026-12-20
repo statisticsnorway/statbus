@@ -1,5 +1,48 @@
 BEGIN;
 
+DROP TRIGGER external_ident_exemption_add_guard ON public.external_ident_exemption;
+DROP FUNCTION admin.external_ident_exemption_add_guard();
+CREATE OR REPLACE FUNCTION public.external_ident_type_rule_apply(type_code text, value_expression text, rule_message text, check_function text, confirmed_count integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+    v_type public.external_ident_type;
+    v_failing_count integer;
+BEGIN
+    v_type := public.external_ident_type_with_rule(type_code, value_expression, rule_message, check_function);
+    IF v_type.id IS NULL THEN
+        RAISE EXCEPTION 'No identifier type with code %', type_code;
+    END IF;
+    -- No identifier is written between counting the failing values and setting the rule.
+    LOCK TABLE public.external_ident IN SHARE ROW EXCLUSIVE MODE;
+
+    CREATE TEMP TABLE external_ident_rule_failing ON COMMIT DROP AS
+    SELECT DISTINCT p.ident
+      FROM public.external_ident_type_rule_preview(type_code, value_expression, rule_message, check_function) AS p;
+    SELECT count(*) INTO v_failing_count FROM external_ident_rule_failing;
+    IF v_failing_count IS DISTINCT FROM confirmed_count THEN
+        RAISE EXCEPTION '% stored values of % fail the rule, but % were confirmed: review them again',
+            v_failing_count, type_code, confirmed_count
+            USING ERRCODE = 'serialization_failure';
+    END IF;
+
+    INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+    SELECT v_type.id, f.ident, format('present before the rule of %s', to_char(current_date, 'YYYY-MM-DD'))
+      FROM external_ident_rule_failing AS f;
+    DROP TABLE external_ident_rule_failing;
+
+    UPDATE public.external_ident_type AS t
+       SET value_expression = v_type.value_expression,
+           rule_message = v_type.rule_message,
+           check_function = v_type.check_function
+     WHERE t.id = v_type.id;
+    RETURN v_failing_count;
+END;
+$function$;
+COMMENT ON FUNCTION public.external_ident_type_rule_apply(text, text, text, text, integer) IS
+'Sets the type''s rule: expression, message and check function (empty or NULL removes each). The distinct stored values that fail it are exempted with the reason ''present before the rule of <date>''. confirmed_count is the number of values the admin saw in public.external_ident_type_rule_preview; a different count refuses, so nothing is exempted unseen. Returns the number of exemptions recorded.';
+
 DROP FUNCTION public.external_ident_type_rule_preview_listed(text, text, text, text, integer);
 COMMENT ON FUNCTION public.external_ident_type_rule_preview(text, text, text, text) IS
 'The stored values of the type that would fail the proposed rule and have no exemption: what the admin confirms before public.external_ident_type_rule_apply. One set-based statement. Changes nothing. unit_type is NULL for a person''s identifier.';
@@ -160,10 +203,11 @@ BEGIN
 END;
 $function$;
 
-DROP FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer, integer[]);
+DROP FUNCTION public.external_ident_type_save(integer, text, text, text, public.external_ident_shape, text, integer, boolean, boolean, text, text, text, integer);
 DROP TRIGGER external_ident_exemption_remove_guard ON public.external_ident_exemption;
 DROP FUNCTION admin.external_ident_exemption_remove_guard();
 DROP FUNCTION public.removal_refusal(public.external_ident_exemption);
+DROP FUNCTION admin.external_ident_rule_error(public.external_ident_type, text);
 DROP FUNCTION public.rule_explanation(public.external_ident_type);
 DROP FUNCTION public.ident_check_test(text, text, text, text, text[]);
 DROP FUNCTION admin.external_ident_rule_explanation(public.external_ident_type);

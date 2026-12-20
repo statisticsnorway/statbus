@@ -5,10 +5,13 @@ import { ChevronRight } from "lucide-react";
 export default function AdminPageLayout({
   title,
   subtitle,
+  crumbs = [],
   children,
 }: {
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle: ReactNode;
+  /** The pages between Admin and this one, e.g. an identifier type above its exemptions. */
+  readonly crumbs?: readonly { href: string; label: string }[];
   readonly children: ReactNode;
 }) {
   return (
@@ -22,6 +25,17 @@ export default function AdminPageLayout({
             Admin
           </Link>
           <ChevronRight className="h-6 w-6 text-gray-400" />
+          {crumbs.map((crumb) => (
+            <span key={crumb.href} className="flex items-center">
+              <Link
+                href={crumb.href}
+                className="hover:underline text-gray-500 text-2xl"
+              >
+                {crumb.label}
+              </Link>
+              <ChevronRight className="h-6 w-6 text-gray-400" />
+            </span>
+          ))}
           <span className="text-2xl ">{title}</span>
         </div>
         <div>

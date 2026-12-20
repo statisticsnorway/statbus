@@ -40,7 +40,7 @@ SELECT public.external_ident_type_save(
     name => 'Statistical Identifier', code => 'tax_ident', description => NULL, shape => 'regular',
     labels => NULL, priority => 2, enabled => true,
     rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
-    confirmed_count => 1, remove_exemption_ids => NULL);
+    confirmed_count => 1);
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT failing_save;
 SELECT * FROM stat_ident_rule;
@@ -51,39 +51,27 @@ SELECT public.external_ident_type_save(
     name => 'Statistical number', code => 'stat_ident', description => NULL, shape => 'regular',
     labels => NULL, priority => 2, enabled => true,
     rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
-    confirmed_count => 1, remove_exemption_ids => NULL) AS exempted;
+    confirmed_count => 1) AS exempted;
 SELECT * FROM stat_ident_rule;
 
 \echo "478.3 the exemption tells why it cannot be removed while a unit stores the value, naming the unit"
 SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
   FROM public.external_ident_exemption AS ex WHERE ex.ident = '45901';
 
-\echo "478.4 a Save that removes it is refused as a whole: the renamed type and the exemption stay as they were"
+\echo "478.4 removing it is refused while the unit stores the value: the exemption stays"
 SAVEPOINT held;
 \set ON_ERROR_STOP off
-SELECT public.external_ident_type_save(
-    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
-    name => 'Statistical register number', code => 'stat_ident', description => NULL, shape => 'regular',
-    labels => NULL, priority => 2, enabled => true,
-    rule_changed => false, value_expression => NULL, rule_message => NULL, check_function => NULL,
-    confirmed_count => 0,
-    remove_exemption_ids => ARRAY(SELECT id FROM public.external_ident_exemption WHERE ident = '45901'));
+DELETE FROM public.external_ident_exemption WHERE ident = '45901';
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT held;
 SELECT * FROM stat_ident_rule;
 
-\echo "478.5 once the unit's value is corrected, nothing refuses, and Save removes the exemption with the other fields"
+\echo "478.5 once the unit's value is corrected, nothing refuses, and the exemption is removed"
 UPDATE public.external_ident SET ident = 'NO100002'
  WHERE ident = '45901' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident');
 SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
   FROM public.external_ident_exemption AS ex WHERE ex.ident = '45901';
-SELECT public.external_ident_type_save(
-    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
-    name => 'Statistical register number', code => 'stat_ident', description => NULL, shape => 'regular',
-    labels => NULL, priority => 2, enabled => true,
-    rule_changed => false, value_expression => NULL, rule_message => NULL, check_function => NULL,
-    confirmed_count => 0,
-    remove_exemption_ids => ARRAY(SELECT id FROM public.external_ident_exemption WHERE ident = '45901')) AS exempted;
+DELETE FROM public.external_ident_exemption WHERE ident = '45901';
 SELECT * FROM stat_ident_rule;
 
 \echo "478.6 a refused value gives a short message; the explanation is separate"
@@ -95,5 +83,46 @@ SELECT ident, unit_type, failing_count
   FROM public.external_ident_type_rule_preview_listed('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7', listed => 1);
 SELECT count(DISTINCT ident) AS all_failing
   FROM public.external_ident_type_rule_preview('tax_ident', '^[0-9]{9}$', NULL, 'ident_check.mod11_weights_2_7');
+
+\echo "478.8 Add exemption takes a value not yet stored that fails the rule, with its reason"
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '45950', 'Old register number, to be imported' FROM public.external_ident_type WHERE code = 'stat_ident';
+SELECT * FROM stat_ident_rule;
+
+\echo "478.9 a value that passes the rule needs no exemption, and is refused in short words"
+SAVEPOINT passes;
+\set ON_ERROR_STOP off
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, 'NO100003', 'Not needed' FROM public.external_ident_type WHERE code = 'stat_ident';
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT passes;
+
+\echo "478.10 a value that passes the pattern but fails the check function is exempted"
+SELECT public.external_ident_type_save(
+    type_id => id, name => name, code => code, description => description, shape => shape,
+    labels => NULL, priority => priority, enabled => enabled,
+    rule_changed => true, value_expression => '^[0-9]{9}$', rule_message => NULL,
+    check_function => 'ident_check.mod11_weights_2_7', confirmed_count => 2) AS exempted
+  FROM public.external_ident_type WHERE code = 'tax_ident';
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '123456789', 'Mistyped at the source' FROM public.external_ident_type WHERE code = 'tax_ident';
+SELECT ex.ident, ex.reason FROM public.external_ident_exemption AS ex
+  JOIN public.external_ident_type AS t ON t.id = ex.type_id WHERE t.code = 'tax_ident' ORDER BY ex.ident;
+
+\echo "478.11 a value already exempt is refused in short words"
+SAVEPOINT twice;
+\set ON_ERROR_STOP off
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '45950', 'Again' FROM public.external_ident_type WHERE code = 'stat_ident';
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT twice;
+
+\echo "478.12 a reason is required"
+SAVEPOINT no_reason;
+\set ON_ERROR_STOP off
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '45951', ' ' FROM public.external_ident_type WHERE code = 'stat_ident';
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT no_reason;
 
 ROLLBACK;

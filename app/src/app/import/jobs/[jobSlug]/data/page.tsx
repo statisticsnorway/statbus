@@ -90,6 +90,8 @@ import {
 } from "@/app/import/jobs/[jobSlug]/data/data-readiness";
 import { Spinner } from "@/components/ui/spinner";
 import { MessageWithDetails } from "@/components/message/message-with-details";
+import { ExemptValueAction } from "@/app/import/components/exempt-value-action";
+import { usePermission } from "@/atoms/auth";
 
 const formatNumber = (num: number | null | undefined): string => {
   if (num === null || num === undefined) return "0";
@@ -229,6 +231,8 @@ export default function ImportJobDataPage() {
 
   const { mutate } = useSWRConfig();
   const externalIdentTypes = useAtomValue(externalIdentTypesAtom);
+  // An admin may exempt a value an identifier rule refused, from its cell.
+  const { canAccessAdminTools } = usePermission();
   const { statbusUsers } = useBaseData();
   const setImportDownloadContext = useSetAtom(importDownloadContextAtom);
 
@@ -834,14 +838,34 @@ export default function ImportJobDataPage() {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent className="w-80 border-red-300 bg-red-50 text-sm text-red-800">
-                  {errored.map((k) => (
-                    <p key={k}>
-                      <MessageWithDetails
-                        message={issueValueText(rowErrors![k])}
-                        details={ruleExplanations[k.replace(/_raw$/, "")]}
-                      />
-                    </p>
-                  ))}
+                  {errored.map((k) => {
+                    const identCode = k.replace(/_raw$/, "");
+                    const identType = ruleExplanations[identCode]
+                      ? externalIdentTypes.find(
+                          (type) => type.code === identCode
+                        )
+                      : undefined;
+                    const value = row.original[k as keyof ImportJobDataRow];
+                    return (
+                      <div key={k} className="grid gap-2">
+                        <p>
+                          <MessageWithDetails
+                            message={issueValueText(rowErrors![k])}
+                            details={ruleExplanations[identCode]}
+                          />
+                        </p>
+                        {canAccessAdminTools &&
+                          identType?.id != null &&
+                          typeof value === "string" &&
+                          value !== "" && (
+                            <ExemptValueAction
+                              typeId={identType.id}
+                              value={value}
+                            />
+                          )}
+                      </div>
+                    );
+                  })}
                 </PopoverContent>
               </Popover>
             </div>
@@ -968,6 +992,7 @@ export default function ImportJobDataPage() {
     processingFailure,
     job?.total_rows,
     ruleExplanations,
+    canAccessAdminTools,
   ]);
 
   const table = useReactTable({
@@ -1344,7 +1369,10 @@ export default function ImportJobDataPage() {
       {job?.state === "failed" && job.error && (
         // A failed job says why: dates not in the job's form (vtz970) fail it before anything is imported; a
         // processing failure (import_job.error.processing_failed) keeps the batches before it imported.
-        <div className="rounded border border-red-200 bg-red-50 p-3" data-import-job-failed>
+        <div
+          className="rounded border border-red-200 bg-red-50 p-3"
+          data-import-job-failed
+        >
           <JobErrorDisplay error={job.error} totalRows={job.total_rows} />
         </div>
       )}

@@ -9,7 +9,7 @@ DECLARE
     v_holder record;
 BEGIN
     SELECT t.* INTO v_type FROM public.external_ident_type AS t WHERE t.id = exemption.type_id;
-    IF v_type.id IS NULL OR public.external_ident_value_error(v_type, exemption.ident) IS NULL THEN
+    IF v_type.id IS NULL OR admin.external_ident_rule_error(v_type, exemption.ident) IS NULL THEN
         RETURN NULL;
     END IF;
     SELECT CASE WHEN ei.legal_unit_id IS NOT NULL THEN 'legal unit'

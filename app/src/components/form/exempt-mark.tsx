@@ -19,7 +19,8 @@ type Exemption = {
 /**
  * Marks an identifier value that is stored only because it is exempt from its type's rule
  * (public.external_ident_exemption): "exempt", with the reason, who and when on hover, and a link
- * to the type's exemption list, where it can be removed once the unit's value is corrected.
+ * to the type's exemptions page, filtered to the value, where it can be removed once the unit's
+ * value is corrected.
  * Shows nothing for a value without an exemption.
  */
 export function ExemptMark({
@@ -69,7 +70,7 @@ export function ExemptMark({
       <Tooltip>
         <TooltipTrigger asChild>
           <Link
-            href={`/admin/external-idents?exemptions=${encodeURIComponent(identCode)}`}
+            href={`/admin/external-idents/${encodeURIComponent(identCode)}/exemptions?search=${encodeURIComponent(value)}`}
             className="self-start mt-1 rounded border border-amber-400 bg-amber-50 px-1.5 text-xs text-amber-800 hover:bg-amber-100"
             data-testid="exempt-mark"
           >
@@ -82,7 +83,7 @@ export function ExemptMark({
             Recorded by {who ?? `user ${exemption.edit_by_user_id}`} on{" "}
             {exemption.edit_at.slice(0, 10)}
           </div>
-          <div>Click to see the exemptions of this identifier.</div>
+          <div>Click to see this exemption.</div>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

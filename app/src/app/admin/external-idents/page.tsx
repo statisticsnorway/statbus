@@ -2,15 +2,12 @@
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { Tables } from "@/lib/database.types";
-import { useAdminForm } from "../use-admin-form";
 import AdminTable, { ColumnDefinition } from "../admin-table";
-import { ExternalIdentTypeForm } from "./external-idents-form";
 import { useExternalIdentTypes } from "./use-external-idents";
-import { useBaseData } from "@/atoms/base-data";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AdminPageLayout from "../page-layout";
 import BooleanBadge from "../boolean-badge";
-import { useRef, useState } from "react";
-import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { ruleFormFromExpression, ruleSummary } from "./value-rule";
 
 const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
@@ -50,50 +47,10 @@ const columns: ColumnDefinition<Tables<"external_ident_type">>[] = [
   },
 ];
 
+/** The identifier types; each opens on its own page (./[code]), where its rule is set. */
 export default function ExternalIdentTypesPage() {
-  const { externalIdentTypes, refreshExternalIdentTypes, isLoading } =
-    useExternalIdentTypes();
-  const { refreshBaseData } = useBaseData();
-  const {
-    isFormOpen,
-    handleCreate,
-    handleEdit,
-    selectedRecord,
-    formKey,
-    handleOpenChange,
-    handleSuccess,
-  } = useAdminForm<Tables<"external_ident_type">>({
-    onSuccess: () => {
-      refreshExternalIdentTypes();
-      refreshBaseData();
-    },
-  });
-
-  // ?exemptions=<code>, the link from a unit's exempt mark: opens that type's rule with its
-  // exemption list, once.
-  const [exemptionsCode, setExemptionsCode] = useState<string | null>(null);
-  useGuardedEffect(
-    () => {
-      setExemptionsCode(
-        new URLSearchParams(window.location.search).get("exemptions")
-      );
-    },
-    [],
-    "ExternalIdentTypesPage:readExemptionsParam"
-  );
-  const openedFor = useRef<string | null>(null);
-  const exemptionsType = externalIdentTypes.find(
-    (type) => type.code === exemptionsCode
-  );
-  useGuardedEffect(
-    () => {
-      if (!exemptionsType || openedFor.current === exemptionsType.code) return;
-      openedFor.current = exemptionsType.code;
-      handleEdit(exemptionsType);
-    },
-    [exemptionsType, handleEdit],
-    "ExternalIdentTypesPage:openExemptions"
-  );
+  const router = useRouter();
+  const { externalIdentTypes, isLoading } = useExternalIdentTypes();
 
   return (
     <AdminPageLayout
@@ -101,26 +58,22 @@ export default function ExternalIdentTypesPage() {
       subtitle="View, create and manage external identifier types"
     >
       <div className="flex items-center justify-end mb-2">
-        <Button onClick={handleCreate}>
-          <Plus className="w-4 h-4" />
-          Add new external ident
+        <Button asChild>
+          <Link href="/admin/external-idents/new">
+            <Plus className="w-4 h-4" />
+            Add new external ident
+          </Link>
         </Button>
-        <ExternalIdentTypeForm
-          key={formKey}
-          isOpen={isFormOpen}
-          onOpenChange={handleOpenChange}
-          externalIdentType={selectedRecord}
-          onSuccess={handleSuccess}
-          showExemptions={
-            !!exemptionsCode && selectedRecord?.code === exemptionsCode
-          }
-        />
       </div>
       <div className="rounded-md border overflow-hidden">
         <AdminTable
           data={externalIdentTypes}
           columns={columns}
-          onEdit={handleEdit}
+          onEdit={(record) =>
+            router.push(
+              `/admin/external-idents/${encodeURIComponent(record.code)}`
+            )
+          }
           isLoading={isLoading}
         />
       </div>

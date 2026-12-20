@@ -41,7 +41,7 @@ SELECT public.external_ident_type_save(
     name => 'Statistical Identifier', code => 'tax_ident', description => NULL, shape => 'regular',
     labels => NULL, priority => 2, enabled => true,
     rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
-    confirmed_count => 1, remove_exemption_ids => NULL);
+    confirmed_count => 1);
 ERROR:  duplicate key value violates unique constraint "external_ident_type_code_key"
 CONTEXT:  SQL statement "UPDATE public.external_ident_type AS t
        SET name = external_ident_type_save.name,
@@ -52,7 +52,7 @@ CONTEXT:  SQL statement "UPDATE public.external_ident_type AS t
            priority = external_ident_type_save.priority,
            enabled = external_ident_type_save.enabled
      WHERE t.id = external_ident_type_save.type_id"
-PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer,integer[]) line 22 at SQL statement
+PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer) line 18 at SQL statement
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT failing_save;
 SELECT * FROM stat_ident_rule;
@@ -68,7 +68,7 @@ SELECT public.external_ident_type_save(
     name => 'Statistical number', code => 'stat_ident', description => NULL, shape => 'regular',
     labels => NULL, priority => 2, enabled => true,
     rule_changed => true, value_expression => '^[A-Z]{2}[0-9]{6}$', rule_message => NULL, check_function => NULL,
-    confirmed_count => 1, remove_exemption_ids => NULL) AS exempted;
+    confirmed_count => 1) AS exempted;
  exempted 
 ----------
         1
@@ -89,23 +89,13 @@ SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
  45901 | Statistical number 45901 is still stored on legal unit 1 (Old register number): correct the value there first
 (1 row)
 
-\echo "478.4 a Save that removes it is refused as a whole: the renamed type and the exemption stay as they were"
-"478.4 a Save that removes it is refused as a whole: the renamed type and the exemption stay as they were"
+\echo "478.4 removing it is refused while the unit stores the value: the exemption stays"
+"478.4 removing it is refused while the unit stores the value: the exemption stays"
 SAVEPOINT held;
 \set ON_ERROR_STOP off
-SELECT public.external_ident_type_save(
-    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
-    name => 'Statistical register number', code => 'stat_ident', description => NULL, shape => 'regular',
-    labels => NULL, priority => 2, enabled => true,
-    rule_changed => false, value_expression => NULL, rule_message => NULL, check_function => NULL,
-    confirmed_count => 0,
-    remove_exemption_ids => ARRAY(SELECT id FROM public.external_ident_exemption WHERE ident = '45901'));
+DELETE FROM public.external_ident_exemption WHERE ident = '45901';
 ERROR:  Statistical number 45901 is still stored on legal unit 1 (Old register number): correct the value there first
 CONTEXT:  PL/pgSQL function admin.external_ident_exemption_remove_guard() line 6 at RAISE
-SQL statement "DELETE FROM public.external_ident_exemption AS ex
-     WHERE ex.type_id = external_ident_type_save.type_id
-       AND ex.id = ANY(COALESCE(external_ident_type_save.remove_exemption_ids, '{}'))"
-PL/pgSQL function external_ident_type_save(integer,text,text,text,external_ident_shape,text,integer,boolean,boolean,text,text,text,integer,integer[]) line 19 at SQL statement
 \set ON_ERROR_STOP on
 ROLLBACK TO SAVEPOINT held;
 SELECT * FROM stat_ident_rule;
@@ -114,8 +104,8 @@ SELECT * FROM stat_ident_rule;
  Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | {45901}
 (1 row)
 
-\echo "478.5 once the unit's value is corrected, nothing refuses, and Save removes the exemption with the other fields"
-"478.5 once the unit's value is corrected, nothing refuses, and Save removes the exemption with the other fields"
+\echo "478.5 once the unit's value is corrected, nothing refuses, and the exemption is removed"
+"478.5 once the unit's value is corrected, nothing refuses, and the exemption is removed"
 UPDATE public.external_ident SET ident = 'NO100002'
  WHERE ident = '45901' AND type_id = (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident');
 SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
@@ -125,22 +115,11 @@ SELECT ex.ident, public.removal_refusal(ex) AS removal_refusal
  45901 | 
 (1 row)
 
-SELECT public.external_ident_type_save(
-    type_id => (SELECT id FROM public.external_ident_type WHERE code = 'stat_ident'),
-    name => 'Statistical register number', code => 'stat_ident', description => NULL, shape => 'regular',
-    labels => NULL, priority => 2, enabled => true,
-    rule_changed => false, value_expression => NULL, rule_message => NULL, check_function => NULL,
-    confirmed_count => 0,
-    remove_exemption_ids => ARRAY(SELECT id FROM public.external_ident_exemption WHERE ident = '45901')) AS exempted;
- exempted 
-----------
-        0
-(1 row)
-
+DELETE FROM public.external_ident_exemption WHERE ident = '45901';
 SELECT * FROM stat_ident_rule;
-            name             |  value_expression  | rule_message | exempted 
------------------------------+--------------------+--------------+----------
- Statistical register number | ^[A-Z]{2}[0-9]{6}$ |              | 
+        name        |  value_expression  | rule_message | exempted 
+--------------------+--------------------+--------------+----------
+ Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | 
 (1 row)
 
 \echo "478.6 a refused value gives a short message; the explanation is separate"
@@ -170,4 +149,68 @@ SELECT count(DISTINCT ident) AS all_failing
            2
 (1 row)
 
+\echo "478.8 Add exemption takes a value not yet stored that fails the rule, with its reason"
+"478.8 Add exemption takes a value not yet stored that fails the rule, with its reason"
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '45950', 'Old register number, to be imported' FROM public.external_ident_type WHERE code = 'stat_ident';
+SELECT * FROM stat_ident_rule;
+        name        |  value_expression  | rule_message | exempted 
+--------------------+--------------------+--------------+----------
+ Statistical number | ^[A-Z]{2}[0-9]{6}$ |              | {45950}
+(1 row)
+
+\echo "478.9 a value that passes the rule needs no exemption, and is refused in short words"
+"478.9 a value that passes the rule needs no exemption, and is refused in short words"
+SAVEPOINT passes;
+\set ON_ERROR_STOP off
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, 'NO100003', 'Not needed' FROM public.external_ident_type WHERE code = 'stat_ident';
+ERROR:  Passes the rule; no exemption needed
+CONTEXT:  PL/pgSQL function admin.external_ident_exemption_add_guard() line 17 at RAISE
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT passes;
+\echo "478.10 a value that passes the pattern but fails the check function is exempted"
+"478.10 a value that passes the pattern but fails the check function is exempted"
+SELECT public.external_ident_type_save(
+    type_id => id, name => name, code => code, description => description, shape => shape,
+    labels => NULL, priority => priority, enabled => enabled,
+    rule_changed => true, value_expression => '^[0-9]{9}$', rule_message => NULL,
+    check_function => 'ident_check.mod11_weights_2_7', confirmed_count => 2) AS exempted
+  FROM public.external_ident_type WHERE code = 'tax_ident';
+ exempted 
+----------
+        2
+(1 row)
+
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '123456789', 'Mistyped at the source' FROM public.external_ident_type WHERE code = 'tax_ident';
+SELECT ex.ident, ex.reason FROM public.external_ident_exemption AS ex
+  JOIN public.external_ident_type AS t ON t.id = ex.type_id WHERE t.code = 'tax_ident' ORDER BY ex.ident;
+   ident   |                reason                 
+-----------+---------------------------------------
+ 123456789 | Mistyped at the source
+ 478000001 | present before the rule of 2026-12-20
+ 478000002 | present before the rule of 2026-12-20
+(3 rows)
+
+\echo "478.11 a value already exempt is refused in short words"
+"478.11 a value already exempt is refused in short words"
+SAVEPOINT twice;
+\set ON_ERROR_STOP off
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '45950', 'Again' FROM public.external_ident_type WHERE code = 'stat_ident';
+ERROR:  45950 is already exempt
+CONTEXT:  PL/pgSQL function admin.external_ident_exemption_add_guard() line 10 at RAISE
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT twice;
+\echo "478.12 a reason is required"
+"478.12 a reason is required"
+SAVEPOINT no_reason;
+\set ON_ERROR_STOP off
+INSERT INTO public.external_ident_exemption (type_id, ident, reason)
+SELECT id, '45951', ' ' FROM public.external_ident_type WHERE code = 'stat_ident';
+ERROR:  A reason is required
+CONTEXT:  PL/pgSQL function admin.external_ident_exemption_add_guard() line 6 at RAISE
+\set ON_ERROR_STOP on
+ROLLBACK TO SAVEPOINT no_reason;
 ROLLBACK;
