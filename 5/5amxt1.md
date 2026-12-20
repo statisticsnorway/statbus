@@ -28,7 +28,9 @@ Waits for 404pxw on master (hibiscus's worker evergreen, branch feat/404pxw-main
 
 - 404pxw
 ## Acceptance
-- [ ] Unit test, red before: the chart renders a maintenance PVC mounted read-write by the upgrader and read-only by the proxy, and no ConfigMap statbus-maintenance
+- [x] Unit test, red before: the chart renders a maintenance PVC mounted read-write by the upgrader and read-only by the proxy, and no ConfigMap statbus-maintenance
 - [ ] On argo and flux boxes, during happy-upgrade the site's maintenance page shows the live upgrade log and /monitor returns the health reading; full gate set passes
 
 ## Notes
+
+check 1: 2b6da8e10 (local in tmp/5amxt1-tree, on master+branch merge, awaiting cherry-pick after snail's rebase): TestChartMountsTheMaintenanceFolderAsItsOwnVolume red before (tmp/test-5amxt1-red.log: ConfigMap statbus-maintenance rendered, no claim maintenance), green after; k8s/upgrade/cmd packages pass; selftest: maintenance scenarios ok, happy-upgrade fails on 7xqqtt's dump check (fake kubectl lacks mountpoint arm, reported to herb)
