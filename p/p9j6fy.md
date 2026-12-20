@@ -26,7 +26,6 @@ cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader 
 
 ## Depends on
 
-- 7xqqtt
 ## Acceptance
 - [ ] Unit test, red before: in the k8s runtime the disk check reports each mounted volume and flags one above 80% as warning and above 90% as critical
 - [ ] On a box, filling db-backups past 90% turns the reading critical naming db-backups, and freeing it returns to ok
