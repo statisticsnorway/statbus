@@ -48,6 +48,8 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 ## Requests
 - 2026-12-20T14:45 request 1 by jhf:
   Still missing the interaction with exemption for invalid identifiers, as suggested in the other ticket.
+  resolved 2026-12-20T14:45 by hibiscus:
+    Wired as 07z9tt check 17: after an exemption from a refused import cell, the cell suggests analysing the job again, with a button that opens the command palette on this job's Analyse again. The two tickets now ship together on one branch; tvnn99 check 4 is ticked when that lands, with shots in 07z9tt shots-5.
 
 ## Notes
 
@@ -78,3 +80,4 @@ For 07z9tt check 15: after an exemption is made from a refused cell on the job's
 - 2026-12-20T14:45 request 1 not delivered to jcode-d: no jcode session named jcode-d on this machine
 - 2026-12-20T14:45 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-20T14:45 request 1 acknowledged by hibiscus
+- 2026-12-20T14:45 resolved request 1 by hibiscus
