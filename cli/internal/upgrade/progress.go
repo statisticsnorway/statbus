@@ -241,11 +241,14 @@ func AppendProgressLog(projDir, relPath string) *ProgressLog {
 
 // refreshLiveLogLink points the live log link (maintenance.LiveLogLinkPath),
 // which the maintenance page reads at /upgrade-progress.log, at the currently
-// active row log. Best-effort: link errors are non-fatal.
+// active row log, and mirrors it for a Caddy that still has the earlier
+// release's mounts (maintenance.MirrorLiveLog). Best-effort: link errors are
+// non-fatal.
 func refreshLiveLogLink(projDir, relPath string) {
 	linkPath := maintenance.LiveLogLinkPath(projDir)
 	_ = os.Remove(linkPath)                                                // best-effort, see doc comment above
 	_ = os.Symlink(filepath.Join(maintenance.LogsName, relPath), linkPath) // best-effort, see doc comment above
+	_ = maintenance.MirrorLiveLog(projDir, relPath)                        // best-effort, see doc comment above
 }
 
 // RelPath returns the basename of the log file — the value stored on

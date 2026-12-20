@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // MoveIntoFolder brings what an earlier release left for Caddy into the
@@ -21,7 +22,8 @@ import (
 //     the lines this release appends under the new name are the lines the
 //     old Caddy serves under the old name;
 //   - the marker is copied, so the recreated Caddy finds it in the folder;
-//   - the live log link is made in the folder with the same relative target.
+//   - the live log link is made in the folder with the same relative target,
+//     and mirrored into EarlierFolder for that Caddy (see EarlierFolder).
 //
 // RetireOldPaths removes the old paths once the recreated Caddy serves.
 func MoveIntoFolder(projDir string) error {
@@ -45,6 +47,11 @@ func MoveIntoFolder(projDir string) error {
 		if _, statErr := os.Lstat(LiveLogLinkPath(projDir)); errors.Is(statErr, fs.ErrNotExist) {
 			if err := os.Symlink(target, LiveLogLinkPath(projDir)); err != nil {
 				return fmt.Errorf("link %s: %w", LiveLogLinkPath(projDir), err)
+			}
+		}
+		if rel, ok := strings.CutPrefix(target, logsName+string(os.PathSeparator)); ok {
+			if err := MirrorLiveLog(projDir, rel); err != nil {
+				return err
 			}
 		}
 	}
@@ -128,4 +135,47 @@ func OldPathsPresent(projDir string) bool {
 		}
 	}
 	return false
+}
+
+// EarlierFolder is ~/statbus-maintenance while it still exists, else "".
+//
+// It exists only during the upgrade that introduces the maintenance folder.
+// Then the running Caddy still has the earlier release's mounts, so its
+// /statbus-maintenance is this folder, while the Caddyfile this release
+// generates already reads the live log, the run logs and the health reading
+// from /statbus-maintenance. Whenever that Caddy starts again before the
+// upgrade recreates it, it reads the new Caddyfile with the old mount. So while
+// this folder exists, the writers also put the live log link, its run log and
+// the health reading here (MirrorLiveLog, monitor's cache writer).
+// RetireOldPaths removes the folder, and with it this second copy.
+func EarlierFolder() string {
+	if info, err := os.Stat(oldMarkerDir()); err == nil && info.IsDir() {
+		return oldMarkerDir()
+	}
+	return ""
+}
+
+// MirrorLiveLog puts the run log logs/<relPath> and the live log link into
+// EarlierFolder, while it exists. The run log is hard-linked, so lines
+// appended under the folder's name show here too.
+func MirrorLiveLog(projDir, relPath string) error {
+	earlier := EarlierFolder()
+	if earlier == "" || relPath == "" {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Join(earlier, logsName), 0o755); err != nil {
+		return fmt.Errorf("create %s: %w", filepath.Join(earlier, logsName), err)
+	}
+	to := filepath.Join(earlier, logsName, relPath)
+	if _, err := os.Lstat(to); errors.Is(err, fs.ErrNotExist) {
+		if err := os.Link(filepath.Join(LogsDir(projDir), relPath), to); err != nil {
+			return fmt.Errorf("link run log into %s: %w", to, err)
+		}
+	}
+	link := filepath.Join(earlier, liveLogName)
+	_ = os.Remove(link) // replaced just below; a missing link is fine
+	if err := os.Symlink(filepath.Join(logsName, relPath), link); err != nil {
+		return fmt.Errorf("link %s: %w", link, err)
+	}
+	return nil
 }

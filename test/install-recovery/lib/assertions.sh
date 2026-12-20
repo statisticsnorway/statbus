@@ -886,7 +886,7 @@ assert_maintenance_samples() {
     VM_EXEC touch /tmp/maintenance-sampler.stop
     sleep 2
     samples=$(VM_EXEC cat "$MAINTENANCE_SAMPLES" 2>/dev/null) || samples=""
-    printf '%s\n' "$samples" | awk '
+    if ! printf '%s\n' "$samples" | awk '
         { n++ }
         $4 == 503 {
             shown++
@@ -902,19 +902,24 @@ assert_maintenance_samples() {
             if (!old_after_swap) { print "✗ no sample served the page and live log from the earlier Caddy after the new binary started" > "/dev/stderr"; exit 1 }
             if (!folder) { print "✗ no sample served the page and live log from the recreated Caddy" > "/dev/stderr"; exit 1 }
             if (last <= first) { print "✗ the live log did not grow" > "/dev/stderr"; exit 1 }
-        }'
+        }'; then
+        echo "  every sample (time phase caddy-mounts page log log-bytes):" >&2
+        printf '%s\n' "$samples" >&2
+        return 1
+    fi
 }
 
 # assert_only_maintenance_folder: after the upgrade, Caddy mounts the
 # maintenance folder and nothing from tmp/, and the paths earlier releases
 # used for Caddy are gone.
 assert_only_maintenance_folder() {
-    local mounts
+    local mounts left
     mounts=$(VM_EXEC bash -c 'cd ~/statbus && docker inspect --format "{{range .Mounts}}{{.Source}}:{{.Destination}} {{end}}" "$(docker compose ps -q proxy)"')
     echo "  Caddy mounts: $mounts"
     case " $mounts" in *"/home/statbus/statbus/maintenance:/statbus-maintenance "*) ;; *) echo "✗ Caddy does not mount ~/statbus/maintenance" >&2; return 1 ;; esac
     case "$mounts" in *statbus/tmp*|*/home/statbus/statbus-maintenance:*) echo "✗ Caddy still mounts an earlier path" >&2; return 1 ;; esac
-    VM_EXEC bash -c 'for p in ~/statbus-maintenance ~/statbus/tmp/logs ~/statbus/tmp/upgrade-progress.log ~/statbus/tmp/monitor.json ~/statbus/tmp/monitor.critical; do if [ -e "$p" ] || [ -L "$p" ]; then echo "✗ earlier path still there: $p" >&2; exit 1; fi; done' || return 1
+    left=$(VM_EXEC bash -c 'ls -d ~/statbus-maintenance ~/statbus/tmp/logs ~/statbus/tmp/upgrade-progress.log ~/statbus/tmp/monitor.json ~/statbus/tmp/monitor.critical 2>/dev/null || true')
+    [ -z "$left" ] || { echo "✗ earlier paths still there: $left" >&2; return 1; }
     VM_EXEC bash -c 'ls ~/statbus/maintenance/logs/*.log >/dev/null' || { echo "✗ no run logs in ~/statbus/maintenance/logs" >&2; return 1; }
     echo "  ✓ Caddy serves only ~/statbus/maintenance; earlier paths removed; run logs kept"
 }
