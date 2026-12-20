@@ -160,7 +160,7 @@ func Setup(packageName string) (cleanup func(), err error) {
 	if err := pinGoCaches(); err != nil {
 		return fail("pin Go caches before moving HOME: %v", err)
 	}
-	if err := os.Setenv("HOME", privateHome); err != nil {
+	if err := moveHome(privateHome); err != nil {
 		return fail("set live-database fixture home: %v", err)
 	}
 	homeChanged = true
@@ -218,6 +218,33 @@ func copyFile(src, dst string, mode os.FileMode) error {
 		return err
 	}
 	return out.Close()
+}
+
+// moveHome points HOME at dir for the rest of the test process, and turns Go
+// telemetry off in it. Go keeps its telemetry under the user config
+// directory, which follows HOME, and writes there on every go command; a
+// detached telemetry process can keep writing after the command returns, so
+// whoever removes dir would race it (93qhr5: t.TempDir cleanup failed with
+// "directory not empty" under load). With the mode file saying off, a go
+// command writes nothing into dir.
+func moveHome(dir string) error {
+	if err := os.Setenv("HOME", dir); err != nil {
+		return err
+	}
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return fmt.Errorf("user config dir under the moved HOME: %w", err)
+	}
+	// With XDG_CONFIG_HOME set, the config dir is not under dir: telemetry
+	// then writes elsewhere and dir needs nothing.
+	if rel, err := filepath.Rel(dir, config); err != nil || strings.HasPrefix(rel, "..") {
+		return nil
+	}
+	modeDir := filepath.Join(config, "go", "telemetry")
+	if err := os.MkdirAll(modeDir, 0o755); err != nil {
+		return fmt.Errorf("create %s: %w", modeDir, err)
+	}
+	return os.WriteFile(filepath.Join(modeDir, "mode"), []byte("off"), 0o644)
 }
 
 // pinGoCaches fixes Go's module cache, build cache and GOPATH to the directories the
