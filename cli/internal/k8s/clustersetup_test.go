@@ -229,6 +229,12 @@ func TestVolumeShareFault(t *testing.T) {
 	if !strings.Contains(f, "longhorn") || !strings.Contains(f, "db.storageClass") {
 		t.Fatalf("fault %q", f)
 	}
+	// Hetzner CSI on one node: the db's read-only mount of upgrader-home
+	// beside the upgrader's read-write one.
+	busy := "FailedMount db-0 MountVolume.SetUp failed for volume \"pvc-2\" : rpc error: code = Internal desc = failed to publish volume: mount failed: exit status 255 ... mount: mounting /dev/sdb on /var/lib/kubelet/pods/x/mount failed: Resource busy"
+	if f := VolumeShareFault(busy, "hcloud-volumes"); !strings.Contains(f, "hcloud-volumes") || !strings.Contains(f, "db.storageClass") {
+		t.Fatalf("Resource busy fault %q", f)
+	}
 	if VolumeShareFault("Normal Scheduled pod/statbus-upgrader-x", "longhorn") != "" {
 		t.Fatal("no attach error, no fault")
 	}

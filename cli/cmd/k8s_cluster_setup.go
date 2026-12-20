@@ -342,8 +342,8 @@ func storageClassName(class string) (string, error) {
 }
 
 // probePod is a check pod in ns running script, on node when given,
-// mounting claim at /v when given.
-func probePod(ns, name, image, script, node, claim string) []byte {
+// mounting claim at /v when given, read-only with readOnly.
+func probePod(ns, name, image, script, node, claim string, readOnly bool) []byte {
 	m := map[string]any{
 		"apiVersion": "v1", "kind": "Pod",
 		"metadata": map[string]any{"name": name, "namespace": ns, "labels": map[string]string{"app.kubernetes.io/name": checkLabel}},
@@ -361,8 +361,8 @@ func probePod(ns, name, image, script, node, claim string) []byte {
 		spec["nodeName"] = node
 	}
 	if claim != "" {
-		spec["volumes"] = []map[string]any{{"name": "v", "persistentVolumeClaim": map[string]string{"claimName": claim}}}
-		spec["containers"].([]map[string]any)[0]["volumeMounts"] = []map[string]string{{"name": "v", "mountPath": "/v"}}
+		spec["volumes"] = []map[string]any{{"name": "v", "persistentVolumeClaim": map[string]any{"claimName": claim, "readOnly": readOnly}}}
+		spec["containers"].([]map[string]any)[0]["volumeMounts"] = []map[string]any{{"name": "v", "mountPath": "/v", "readOnly": readOnly}}
 	}
 	b, _ := json.Marshal(m)
 	return b
@@ -396,11 +396,25 @@ func waitLog(ns, pod, want string, within time.Duration) string {
 	}
 }
 
+// The storage check's claim and pods.
+const storageClaim, storageWriter, storageReader = "statbus-check-volume", "statbus-check-writer", "statbus-check-reader"
+
+// storageProbePod is the storage check's writer or reader. The reader
+// mounts the claim read-only beside the writer's read-write mount, as the
+// db mounts upgrader-home beside the upgrader
+// (helm/statbus/templates/db.yaml), so the check meets what the site will.
+func storageProbePod(ns, name, image, node string) []byte {
+	if name == storageReader {
+		return probePod(ns, name, image, k8s.StorageProbeReader, node, storageClaim, true)
+	}
+	return probePod(ns, name, image, k8s.StorageProbeWriter, node, storageClaim, false)
+}
+
 // storageProbe tests class: a writer pod holds a ReadWriteOnce claim, a
 // reader on its node reads what it wrote, and the claim's file system
 // size shows whether the class enforces it.
 func storageProbe(ns, class, image string) (k8s.StorageResult, error) {
-	const claim, writer, reader = "statbus-check-volume", "statbus-check-writer", "statbus-check-reader"
+	const claim, writer, reader = storageClaim, storageWriter, storageReader
 	pvc, _ := json.Marshal(map[string]any{
 		"apiVersion": "v1", "kind": "PersistentVolumeClaim",
 		"metadata": map[string]any{"name": claim, "namespace": ns, "labels": map[string]string{"app.kubernetes.io/name": checkLabel}},
@@ -410,7 +424,7 @@ func storageProbe(ns, class, image string) (k8s.StorageResult, error) {
 	if err := kubectl(pvc, "apply", "-f", "-"); err != nil {
 		return k8s.StorageResult{}, err
 	}
-	if err := kubectl(probePod(ns, writer, image, k8s.StorageProbeWriter, "", claim), "apply", "-f", "-"); err != nil {
+	if err := kubectl(storageProbePod(ns, writer, image, ""), "apply", "-f", "-"); err != nil {
 		return k8s.StorageResult{}, err
 	}
 	out := waitLog(ns, writer, "writer:", 3*time.Minute)
@@ -421,7 +435,7 @@ func storageProbe(ns, class, image string) (k8s.StorageResult, error) {
 	if err != nil {
 		return k8s.StorageResult{}, err
 	}
-	if err := kubectl(probePod(ns, reader, image, k8s.StorageProbeReader, node, claim), "apply", "-f", "-"); err != nil {
+	if err := kubectl(storageProbePod(ns, reader, image, node), "apply", "-f", "-"); err != nil {
 		return k8s.StorageResult{}, err
 	}
 	out += "\n" + waitLog(ns, reader, "reader:", 2*time.Minute)
@@ -452,7 +466,7 @@ func quantityKiB(q string) int64 {
 // AppArmor profile, as the site's pods get.
 func signalProbe(ns, image string) (string, error) {
 	const pod = "statbus-check-signal"
-	if err := kubectl(probePod(ns, pod, image, k8s.SignalProbe, "", ""), "apply", "-f", "-"); err != nil {
+	if err := kubectl(probePod(ns, pod, image, k8s.SignalProbe, "", "", false), "apply", "-f", "-"); err != nil {
 		return "", err
 	}
 	out := waitLog(ns, pod, "signal-", 3*time.Minute)

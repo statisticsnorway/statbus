@@ -624,13 +624,16 @@ func waitPodInstalled(ns, version string, within time.Duration) error {
 			fmt.Printf("Installed: the statbus-upgrader pod runs %s.\n", version)
 			return nil
 		}
-		// The upgrader mounts the db's volumes beside the db: a class that
-		// cannot share them leaves it waiting for ever.
-		events, _ := kubectlOut("-n", ns, "get", "events", "--field-selector", "reason=FailedAttachVolume",
-			"-o", "jsonpath={range .items[*]}{.involvedObject.name} {.message}{\"\\n\"}{end}")
-		if strings.Contains(events, "statbus-upgrader") {
+		// The upgrader and the db mount each other's volumes: a class that
+		// cannot share them leaves one waiting for ever.
+		for _, reason := range []string{"FailedAttachVolume", "FailedMount"} {
+			events, _ := kubectlOut("-n", ns, "get", "events", "--field-selector", "reason="+reason,
+				"-o", "jsonpath={range .items[*]}{.involvedObject.name} {.message}{\"\\n\"}{end}")
+			if !strings.Contains(events, "statbus-upgrader") && !strings.Contains(events, "db-0") {
+				continue
+			}
 			class, _ := kubectlOut("-n", ns, "get", "pvc", "db-data", "-o", "jsonpath={.spec.storageClassName}")
-			if f := k8s.VolumeShareFault("FailedAttachVolume "+events, class); f != "" {
+			if f := k8s.VolumeShareFault(reason+" "+events, class); f != "" {
 				return errors.New(f)
 			}
 		}

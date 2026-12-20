@@ -346,7 +346,10 @@ func JudgeSignal(out string) string {
 // VolumeShareFault is what install.sh --k8s says when the upgrader pod's
 // events show it cannot attach the db's volumes: "" when they do not.
 func VolumeShareFault(events, class string) string {
-	if !strings.Contains(events, "Multi-Attach error") && !strings.Contains(events, "FailedAttachVolume") {
+	// Multi-Attach: the volume is attached to another node. Resource busy:
+	// the driver cannot mount the device read-only beside its read-write
+	// mount on one node (Hetzner CSI).
+	if !strings.Contains(events, "Multi-Attach error") && !strings.Contains(events, "FailedAttachVolume") && !strings.Contains(events, "Resource busy") {
 		return ""
 	}
 	if class == "" {
