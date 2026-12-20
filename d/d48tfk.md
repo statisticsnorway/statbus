@@ -1,15 +1,21 @@
 ---
 id: d48tfk
 title: "k8s: install.sh --k8s ends by reaching the site through its own name"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["seedling"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
+doing_since: "2026-12-19T21:57"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["seedling"]
 ---
 
 ## Goal
@@ -33,3 +39,7 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 - [ ] The full k8s gate set passes on argo and flux; design rows L4, L6, L10 record it
 
 ## Notes
+
+
+## History
+- 2026-12-19T21:57 todo -> doing/active (take)
