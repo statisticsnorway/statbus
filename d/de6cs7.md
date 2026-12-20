@@ -1,0 +1,33 @@
+---
+id: de6cs7
+title: "Two ladder runs on one commit race to build the same LXD base"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-20
+updated: 2026-12-20
+---
+
+## Goal
+Smoke, fleet and arcs dispatched together on one commit share each candidate base: one builds it, the others wait and reuse it.
+
+## Purpose
+snail's smoke 50693206491 at 81938928d refused 'unsnapshotted base ... exists' because the fault fleet (group lxd-fork-fleet) was building it; a cancelled run then left a half-built base that blocks the next try.
+
+## Principle
+Give _lxd_build_base_for_candidate the claim, wait and reclaim protocol arc A and demo bases already use (lxc copy/launch with user.statbus.builder, host-locked reclaim when the builder's marker is gone); no workflow-wide lock that would serialize faults and arcs.
+
+## Details
+test/install-recovery/lib/lxd-backend.sh:607 refuses an existing base without a checkpoint. lxd_demo_ensure (~line 812) and the arc A path (~1128, _lxd_arc_a_reclaim_script under /root/fleet-run.lock) already claim with a builder key, wait for the checkpoint, and reclaim only a base whose builder marker is gone. 2026-12-20 23:13 on statbus-lxd-fleet: fleet 50693210040 built s2-base-81938928-hardened-nothing-installed (checkpoint 23:15), smoke refused at 23:13:51; the fleet's cancel left s2-base-81938928-installed-v2026-09-0-standalone running with no checkpoint (hibiscus deleted it under the lock).
+
+## Depends on
+
+## Acceptance
+- [ ] A harness self-test runs two base builds of one candidate at once: one builds, the other waits and reuses the checkpoint, red on the current refusal
+- [ ] A half-built base whose builder marker is gone is reclaimed and rebuilt, shown by the same self-test
+- [ ] Smoke and fleet dispatched together on one commit both pass on the real fleet host
+
+## Notes
