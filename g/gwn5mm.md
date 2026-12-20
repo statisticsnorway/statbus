@@ -155,6 +155,7 @@ landed 910a205 on master 2026-12-18: import: a processing failure is stored once
 landed 71dfbb6 on master 2026-12-18: test(app): the processing-failure e2e clicks Details by its exact name (gwn5mm)
 landed c077d0b on master 2026-12-18: db: the import's design decisions are stated at their definitions (gwn5mm)
 landed 77b6a0e on master 2026-12-18: app: a processing failure asks to be reported with the details below (gwn5mm…
+Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07z9tt.
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
@@ -204,3 +205,4 @@ landed 77b6a0e on master 2026-12-18: app: a processing failure asks to be report
   Yes, merge it.
 - 2026-12-18T18:39 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:39 answer 3 acknowledged by hibiscus
+- 2026-12-20T13:08 hibiscus read the answer: hug task note gwn5mm "Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07z9tt."
