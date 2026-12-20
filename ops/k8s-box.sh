@@ -47,6 +47,15 @@
 #                                       mark a job active on the box (a file
 #                                       under /root/k8s-active), so reap
 #                                       leaves it alone; release on exit
+#   ops/k8s-box.sh <flavour>   claim ID | unclaim ID
+#                                       take the box for one job that changes
+#                                       it, refusing (exit 43, naming the
+#                                       holder) while another job has it
+#                                       (ops/k8s/box-claim.sh). site-up, the
+#                                       gate scripts, up, rebuild and down
+#                                       claim it themselves, under
+#                                       K8S_BOX_CLAIM when a parent job set
+#                                       it.
 #   ops/k8s-box.sh <flavour>   reap     delete the box only when it is idle:
 #                                       no held job and no use for
 #                                       K8S_BOX_IDLE_S (default 1 hour:
@@ -109,6 +118,21 @@ git_dir="$secrets_dir/git"
 # side by side cannot drop each other's key from a shared file.
 known_hosts="$secrets_dir/known_hosts"
 box_ssh() { ssh -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new "$@"; }
+# claim_box claim|unclaim JOB: the box's exclusive claim (ops/k8s/box-claim.sh,
+# run on the box), for jobs that change the box.
+claim_box() { box_ssh -o BatchMode=yes "root@$ip" "bash -s $1 $2" < "$(dirname "$0")/k8s/box-claim.sh"; }
+# own_claim IP: up, rebuild and down change the box, so they claim it, under
+# the parent job's claim (K8S_BOX_CLAIM) or their own, given up on exit.
+own_claim() {
+    ip=$1
+    if [ -n "${K8S_BOX_CLAIM:-}" ]; then claim_box claim "$K8S_BOX_CLAIM" || exit
+    else
+        local job=k8s-box-$cmd-$$
+        claim_box claim "$job" || exit
+        # shellcheck disable=SC2064
+        trap "claim_box unclaim $job >/dev/null 2>&1 || true" EXIT
+    fi
+}
 # The stack: argo and flux are their own; manual's is chosen at up and
 # rebuild (K8S_BOX_STACK, default argo) and recorded in its secrets folder,
 # so every later command, and a rebuild without K8S_BOX_STACK, follows it.
@@ -490,6 +514,7 @@ up)
     fi
     require_ours "$server"
     wait_for_ssh "$(ip_of "$server")"
+    own_claim "$(ip_of "$server")"
     provision "$(ip_of "$server")"
     save_secrets "$(ip_of "$server")"
     tunnel_up "$(ip_of "$server")"
@@ -550,6 +575,12 @@ hold|release)
         box_ssh -o BatchMode=yes "root@$ip" "rm -f /root/k8s-active/$job && date +%s > /root/last-k8s-activity"
     fi
     ;;
+claim|unclaim)
+    job=${3:?Usage: ops/k8s-box.sh $flavour $cmd JOB_ID}
+    [[ "$job" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Job id may hold only letters, digits, . _ -" >&2; exit 2; }
+    require_server
+    claim_box "$cmd" "$job"
+    ;;
 reap)
     server=$(describe)
     [ -n "$server" ] || { echo "No server '$name'; nothing to reap."; exit 0; }
@@ -572,6 +603,7 @@ REMOTE
     ;;
 rebuild)
     require_server
+    own_claim "$ip"
     hcloud server rebuild "$name" --image "$image" >/dev/null
     wait_for_ssh "$ip"
     provision "$ip"
@@ -586,6 +618,7 @@ down)
     [ -n "$server" ] || { echo "No server '$name'; nothing to delete."; exit 0; }
     require_ours "$server"
     ip=$(ip_of "$server")
+    own_claim "$ip"
     tunnel_down
     hcloud server delete "$name" >/dev/null
     rm -f "$secrets_dir/argocd-admin-password" "$env_file" "$secrets_dir/kubeconfig" "$known_hosts"

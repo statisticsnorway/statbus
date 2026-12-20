@@ -46,6 +46,13 @@ earlier version in place, as a server cannot), with fixtures from
 test/k8s/gates.sh <flux|argo> FROM HAPPY FRAME FAILING NOIMG UNSIGNED RUNSHA
 ```
 
+One job changes a box at a time: `gates.sh`, `gate-mirror.sh`,
+`ops/k8s/site-up.sh` and `ops/k8s-box.sh` up, rebuild and down claim the
+box (`ops/k8s-box.sh <box> claim|unclaim JOB`), and while another job holds
+it they refuse with exit 43, naming the holder. A gate set's site-ups run
+under the set's claim (`K8S_BOX_CLAIM`). `test/k8s/box-claim-test.sh` tests
+the claim without a box.
+
 Before paying for a box, `test/k8s/selftest.sh` runs every scenario of
 `run.sh` against a fake cluster (a `kubectl` and `curl` on `PATH` whose
 upgrader plays the log lines the real one writes and parks at armed fault

@@ -53,6 +53,15 @@ repo=${STATBUS_K8S_SITE_REPO:-$site-repo}
 ns=statbus
 : "${SOPS_AGE_KEY_FILE:?source ops/k8s-box.sh $flavour env first}"
 step() { printf '\n== %s\n' "$*"; }
+# site-up changes the box: it claims it (ops/k8s-box.sh claim), under the
+# gate set's claim (K8S_BOX_CLAIM) or its own, given up on exit.
+if [ -n "${K8S_BOX_CLAIM:-}" ]; then
+    "$root/ops/k8s-box.sh" "$flavour" claim "$K8S_BOX_CLAIM"
+else
+    claim=site-up-$flavour-$$
+    "$root/ops/k8s-box.sh" "$flavour" claim "$claim"
+    trap '"$root/ops/k8s-box.sh" "$flavour" unclaim "$claim" >/dev/null 2>&1 || true' EXIT
+fi
 
 step "The box's site name and certificate (.env.config in $site)"
 # The site's name follows the box: a rebuilt box has a new IP, so the

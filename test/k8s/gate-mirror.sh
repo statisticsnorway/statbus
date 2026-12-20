@@ -26,6 +26,12 @@ mkdir -p tmp/k8s-gate; log=tmp/k8s-gate/$fl-mirror-${to:0:8}.log; : > "$log"
 say() { printf '%s %s\n' "$(date -u +%T)" "$*" | tee -a "$log"; }
 fail() { say "FAIL: $*"; exit 1; }
 export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env
+# The gate changes the box's site: it claims the box (ops/k8s-box.sh claim)
+# and gives it up on exit.
+claim=gate-mirror-$fl-$$
+ops/k8s-box.sh "$fl" claim "$claim" || exit
+trap 'ops/k8s-box.sh "$fl" unclaim "$claim" >/dev/null 2>&1 || true' EXIT
+export K8S_BOX_CLAIM=$claim
 set -a; eval "$(ops/k8s-box.sh "$fl" env)" >/dev/null; set +a
 if [ "$fl" = flux ]; then site=tmp/k8s-prototype/site-flux-parrot; else site=tmp/k8s-prototype/site-argo; fi
 ns=statbus

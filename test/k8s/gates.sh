@@ -11,7 +11,7 @@
 # placed beside run.sh so it finds the checkout, and never edit a script a run
 # is executing: git show SHA:test/k8s/gates.sh > test/k8s/.gates-SHA.sh.
 # GATES="a b" selects gates. K8S_GATE_AIRGAP=1 runs them at air-gap level 1.
-# The first failing gate stops the run, leaving its site and the box's hold
+# The first failing gate stops the run, leaving its site and the box's claim
 # in place for diagnosis by hand.
 {
 set -u
@@ -35,11 +35,16 @@ set -a; eval "$(ops/k8s-box.sh "$fl" env)" >/dev/null; set +a
 if [ "$fl" = flux ]; then site=tmp/k8s-prototype/site-flux-parrot; else site=tmp/k8s-prototype/site-argo; fi
 siteup="test/k8s/gate-site.sh $fl"
 job=gates-$fl-$$
-release() { STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh "$fl" release $job >/dev/null 2>&1 || true; }
-hold() { STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh "$fl" hold $job >/dev/null 2>&1 || echo "  hold $job on $fl failed" >> "$sum"; }
-trap release EXIT
+# The set changes the box from its first site-up to its last gate: it
+# claims the box for the whole run (ops/k8s-box.sh claim; its site-ups claim
+# under K8S_BOX_CLAIM), and another job's claim stops it before it starts.
+export K8S_BOX_CLAIM=$job
+release() { STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh "$fl" unclaim $job >/dev/null 2>&1 || true; }
+reclaim() { STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh "$fl" claim $job >/dev/null 2>&1 || echo "  claim $job on $fl failed" >> "$sum"; }
 mkdir -p tmp/k8s-gate
 sum=tmp/k8s-gate/summary-$fl.txt; : > "$sum"
+claim_err=$(STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env ops/k8s-box.sh "$fl" claim $job 2>&1) || { echo "NOT STARTED: $claim_err" >> "$sum"; cat "$sum"; exit 43; }
+trap release EXIT
 psqlc() { kubectl -n statbus exec db-0 -- psql -U postgres -d "$(grep -E '^POSTGRES_APP_DB=' $site/.env | cut -d= -f2)" -Atc "$1"; }
 # endstate: why the site is not in the clean, serving state a gate must leave ("" when it is).
 endstate() {
@@ -71,7 +76,7 @@ airgap() {
 }
 gate() { # scenario to
   case " ${GATES:-$1} " in *" $1 "*) ;; *) return;; esac
-  hold
+  reclaim
   timeout 1200 bash $siteup "$FROM" > "tmp/k8s-gate/siteup-$fl-$1.log" 2>&1 || { r="SITE NOT READY at ${FROM:0:8}: $(tail -1 "tmp/k8s-gate/siteup-$fl-$1.log") (log tmp/k8s-gate/siteup-$fl-$1.log)"; echo "$1: $r" >> "$sum"; trap - EXIT; echo "STOPPED at $1 (site-up): box $fl held as $job" >> "$sum"; cat "$sum"; exit 1; }
   # gate-site.sh read the mirror into its own environment; the judge needs it too.
   # shellcheck source=/dev/null
@@ -87,7 +92,7 @@ gate() { # scenario to
   # run.sh's last line is "HH:MM:SS PASS: ..." for a pass.
   if [ -n "$e" ] || case "$r" in *" PASS: "*) false ;; *) true ;; esac; then
      trap - EXIT
-     echo "STOPPED at $1: the site is left as it failed, box $fl held as $job (release: ops/k8s-box.sh $fl release $job)" >> "$sum"
+     echo "STOPPED at $1: the site is left as it failed, box $fl held as $job (release: ops/k8s-box.sh $fl unclaim $job)" >> "$sum"
      cat "$sum"; exit 1
   fi
 }
