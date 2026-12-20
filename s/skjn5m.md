@@ -49,6 +49,7 @@ check 3: workstation-rerun PASS argo 01:34 + flux 01:17 at b9b98cc3 (tmp/skjn5m-
 check 4: pod-setting-survives-upgrade PASS argo 01:42 + flux 01:26 at b9b98cc3
 check 5: happy-upgrade asserts X-K8s-Gate served from new Caddyfile + sealed: PASS argo 01:16 + flux 01:01 at b9b98cc3
 check 6: full gate set PASS on argo (13/13 incl missing-images 02:34) and flux (13/13) at b9b98cc3; doc/kubernetes-install.md 'Changing a setting'; L2 row d0e76a7f7
+smoke run 50570596286 at 0784e837c (from v2026.12.2-rc.05): success. Boxes down, test refs + gate copies removed.
 ## History
 - 2026-12-19T16:08 todo -> doing/active (take)
 - 2026-12-19T21:34 doing/active -> doing/review (review: seedling ticked the last own check)
@@ -57,3 +58,4 @@ check 6: full gate set PASS on argo (13/13 incl missing-images 02:34) and flux (
   > review by hibiscus
   looks right: one home in the pod's checkout, the private key never in the cluster, and every check has red/green or argo+flux gate evidence at b9b98cc3.
 - 2026-12-19T21:45 answer 1 not delivered to seedling: seedling's jcode session session_seedling_1797687557082_f7aceef9688c9c56 is closed; seedling's session session_seedling_1797714506978_646cb5e08022f73d in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-19T21:57 seedling read the answer: hug task note skjn5m "smoke run 50570596286 at 0784e837c (from v2026.12.2-rc.05): success. Boxes down, test refs + gate copies removed."
