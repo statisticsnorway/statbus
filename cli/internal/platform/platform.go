@@ -57,8 +57,11 @@ type Detection struct {
 	Platform Platform
 	// InPod is the statbus-upgrader pod: Kubernetes, at the site's host.
 	InPod    bool
-	Evidence []string
-	Err      error
+	// Ambiguous: both kinds of evidence; an interactive caller asks which
+	// (sb install's platform question, as install.sh asks it).
+	Ambiguous bool
+	Evidence  []string
+	Err       error
 }
 
 // Detect names the platform from env. The upgrader pod's variable decides
@@ -82,7 +85,7 @@ func Detect(env Env) Detection {
 	evidence := append(append([]string{}, server...), k8s...)
 	switch {
 	case len(server) > 0 && len(k8s) > 0:
-		return Detection{Evidence: evidence, Err: fmt.Errorf(
+		return Detection{Evidence: evidence, Ambiguous: true, Err: fmt.Errorf(
 			"this machine looks like both a server (%s) and a Kubernetes workstation (%s): say which with --server or --k8s",
 			strings.Join(server, ", "), strings.Join(k8s, ", "))}
 	case len(server) > 0:

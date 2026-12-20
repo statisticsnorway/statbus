@@ -32,6 +32,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/invariants"
 	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/unitfloor"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 	"golang.org/x/term"
@@ -330,6 +331,11 @@ install NEVER changes which version is on disk. To change the version:
 		// their errors here.
 		k8sHere, err := kubernetesHere()
 		if err != nil {
+			if p, ok := askInstallPlatform(); ok {
+				k8sHere, err = p == platform.Kubernetes, nil
+			}
+		}
+		if err != nil {
 			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "Error: %v\n", err)
 			return err
 		}
@@ -355,6 +361,35 @@ var (
 	installServerPath = runInstall
 	installK8sPath    = installKubernetes
 )
+
+// askInstallPlatform asks the platform where detection found both a
+// server and a Kubernetes workstation, as install.sh asks it, and makes the
+// answer the process's platform (as --server or --k8s would). Only an
+// interactive install asks; --non-interactive keeps detection's error,
+// which names the flags.
+func askInstallPlatform() (platform.Platform, bool) {
+	c, _ := platform.Current()
+	if c.Detection == nil || !c.Detection.Ambiguous || nonInteractive || !stdinIsTerminal() {
+		return "", false
+	}
+	fmt.Println("This machine looks like both a server and a Kubernetes workstation:")
+	for _, e := range c.Detection.Evidence {
+		fmt.Println("  " + e)
+	}
+	fmt.Println("Where will StatBus run?")
+	fmt.Println("  server: on this computer, with Docker")
+	fmt.Println("  k8s: on a Kubernetes cluster, installed from this workstation with kubectl")
+	for {
+		switch prompt("Platform (server/k8s)", "") {
+		case "server":
+			platform.Force(platform.Server)
+			return platform.Server, true
+		case "k8s":
+			platform.Force(platform.Kubernetes)
+			return platform.Kubernetes, true
+		}
+	}
+}
 
 // reportInstallFailure is the operator boundary for runInstall's error. The
 // raw error goes to the installation diagnostics file (crash-recovery errors
