@@ -10,10 +10,13 @@ rank: "zzzzzzzzzzyq"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+waiting_on: "check 12 runs after the owner cuts the next release candidate"
+waiting_since: "2026-12-20T16:18"
+waiting_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -206,3 +209,4 @@ Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07
 - 2026-12-18T18:39 answer 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-18T18:39 answer 3 acknowledged by hibiscus
 - 2026-12-20T13:08 hibiscus read the answer: hug task note gwn5mm "Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07z9tt."
+- 2026-12-20T16:18 doing/active -> doing/waiting (wait)
