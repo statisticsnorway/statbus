@@ -30,8 +30,9 @@ set -a; eval "$(ops/k8s-box.sh "$fl" env)" >/dev/null; set +a
 if [ "$fl" = flux ]; then site=tmp/k8s-prototype/site-flux-parrot; else site=tmp/k8s-prototype/site-argo; fi
 ns=statbus
 mirror=http://soft-serve-http.git.svc.cluster.local:23232/statbus.git
-# The admin's Soft Serve over the tunnel (ops/k8s-box.sh git).
-git_dir=tmp/statbus-k8s-$fl/git
+# The admin's Soft Serve over the tunnel (ops/k8s-box.sh git). Absolute:
+# push runs ssh from inside tmp/fixture-clone (git -C).
+git_dir=$root/tmp/statbus-k8s-$fl/git
 port=${STATBUS_SITE_PUSH_URL#ssh://localhost:}; port=${port%%/*}
 admin_ssh="ssh -i $git_dir/admin_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ControlMaster=no -o ControlPath=none"
 soft() { $admin_ssh -p "$port" localhost "$@"; }
