@@ -11,13 +11,11 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T13:09"
-stage: "review"
+stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat"]
-review_since: "2026-12-20T17:49"
-review_by: "snail"
 ---
 
 ## Goal
@@ -69,3 +67,6 @@ check 3: herb's full gate sets at 7996f129 (after 47bfe805c), every site prepare
 - 2026-12-20T15:15 outcome 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-20T17:49 doing/active -> doing/review (review: bat ticked the last own check)
 - 2026-12-20T17:49 review 2 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T18:03 answered review, by snail, for bat (doing/review -> doing/active):
+  > review by snail
+  looks right: reviewed cluster-setup (plan, ask, apply on yes, checks, send-back), the storage judgement (only sharing is a fault, size is reported, per L5), the read-only reader matching db.yaml, and the evidence per check including the real two-node Hetzner red/green for check 6. Open item outside this task: the argo 20:50 'make the StatBus administrator's token: exit status 1' during check 3's set, being diagnosed by herb on its own task.
