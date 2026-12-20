@@ -78,6 +78,26 @@ internet:
   `imagePullPolicy: Always`, so when the internet is blocked a controller
   restart fails with `ImagePullBackOff` unless its images come through the mirror.
 
+### Optional: a Git mirror of the StatBus repository
+
+With a mirror of the StatBus repository on your own Git host, the site
+reaches nothing on github.com. The upgrader clones and fetches StatBus from
+the mirror, and takes each release's images, `./sb` included, from the
+registry mirror. A mirror cannot slip in code: the upgrader refuses any
+version that no trusted signer has signed.
+
+- Mirror `https://github.com/statisticsnorway/statbus.git` with its tags,
+  for example Soft Serve's `soft repo import --mirror statbus
+  https://github.com/statisticsnorway/statbus.git`, or GitLab's pull
+  mirroring. It must allow anonymous read access, or the URL must carry
+  read access.
+- **Send back:** the mirror's clone URL as the cluster reaches it (`https://`
+  or `http://` inside the cluster). The StatBus administrator sets it as
+  `STATBUS_REPOSITORY` for `./sb install --k8s`, which writes
+  `upgrader.statbusRepository` in the site repository. The egress proxy
+  then allows that host in place of GitHub. A mirror inside the cluster
+  is reached directly and also goes in `egressProxy.upgraderEgress`.
+
 ## 6. Nodes: AppArmor check
 
 On each node, after a StatBus database pod has started:
