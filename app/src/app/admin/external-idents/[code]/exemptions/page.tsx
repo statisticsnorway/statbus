@@ -14,7 +14,7 @@ const PAGE_SIZE = 50;
 
 /**
  * A type's exemptions (public.external_ident_exemption): counted, searched by value and paged by
- * the database. Add exemption records a value the rule refuses, with its reason, ahead of an
+ * the database. Add, at the end of the search row, opens Add exemption, which records a value the rule refuses, with its reason, ahead of an
  * import; the database refuses a value that passes or is already exempt
  * (admin.external_ident_exemption_add_guard). Remove asks first and is refused, naming the unit,
  * while a unit still stores the value (public.removal_refusal).
@@ -40,6 +40,8 @@ export default function ExemptionsPage({
   const [newReason, setNewReason] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  // Add exemption opens from the [Add] button at the end of the search row (07z9tt check 16).
+  const [addOpen, setAddOpen] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [refusals, setRefusals] = useState<Record<number, string>>({});
 
@@ -68,6 +70,7 @@ export default function ExemptionsPage({
     setPage(0);
     setNewValue("");
     setNewReason("");
+    setAddOpen(false);
     await changed();
   };
 
@@ -121,47 +124,7 @@ export default function ExemptionsPage({
         },
       ]}
     >
-      <form
-        onSubmit={add}
-        className="grid gap-2 rounded-md border bg-gray-50 p-3 md:grid-cols-[12rem_1fr_auto] md:items-end"
-        data-testid="add-exemption"
-      >
-        <div className="grid gap-1">
-          <Label htmlFor="exemption-value" className="text-xs">
-            Value
-          </Label>
-          <Input
-            id="exemption-value"
-            className="font-mono bg-white"
-            value={newValue}
-            onChange={(event) => setNewValue(event.target.value)}
-            required
-          />
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor="exemption-reason" className="text-xs">
-            Reason
-          </Label>
-          <Input
-            id="exemption-reason"
-            className="bg-white"
-            placeholder="e.g. Issued by the old register, still in use"
-            value={newReason}
-            onChange={(event) => setNewReason(event.target.value)}
-            required
-          />
-        </div>
-        <Button type="submit" disabled={adding || typeId === null}>
-          Add exemption
-        </Button>
-        {addError && (
-          <p role="alert" className="text-sm text-red-700 md:col-span-3">
-            {addError}
-          </p>
-        )}
-      </form>
-
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center gap-4">
         <Input
           aria-label="Search by value"
           placeholder="Search by value"
@@ -172,14 +135,75 @@ export default function ExemptionsPage({
             setPage(0);
           }}
         />
-        <span className="text-sm text-gray-600" data-testid="exemption-count">
+        <span className="ml-auto text-sm text-gray-600" data-testid="exemption-count">
           {count === 0
             ? search.trim() === ""
               ? "No exemptions"
               : "No exemptions match"
             : `${first}–${last} of ${count} exemptions`}
         </span>
+        <Button
+          type="button"
+          variant={addOpen ? "secondary" : "default"}
+          onClick={() => setAddOpen((open) => !open)}
+          aria-expanded={addOpen}
+          aria-controls="add-exemption"
+        >
+          Add
+        </Button>
       </div>
+      {addOpen && (
+        <form
+          id="add-exemption"
+          onSubmit={add}
+          className="grid gap-2 rounded-md border bg-gray-50 p-3 md:grid-cols-[12rem_1fr_auto_auto] md:items-end"
+          data-testid="add-exemption"
+        >
+          <div className="grid gap-1">
+            <Label htmlFor="exemption-value" className="text-xs">
+              Value
+            </Label>
+            <Input
+              id="exemption-value"
+              className="font-mono bg-white"
+              value={newValue}
+              onChange={(event) => setNewValue(event.target.value)}
+              required
+            />
+          </div>
+          <div className="grid gap-1">
+            <Label htmlFor="exemption-reason" className="text-xs">
+              Reason
+            </Label>
+            <Input
+              id="exemption-reason"
+              className="bg-white"
+              placeholder="e.g. Issued by the old register, still in use"
+              value={newReason}
+              onChange={(event) => setNewReason(event.target.value)}
+              required
+            />
+          </div>
+          <Button type="submit" disabled={adding || typeId === null}>
+            Add exemption
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setAddOpen(false);
+              setAddError(null);
+            }}
+          >
+            Cancel
+          </Button>
+          {addError && (
+            <p role="alert" className="text-sm text-red-700 md:col-span-4">
+              {addError}
+            </p>
+          )}
+        </form>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error.message}

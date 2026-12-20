@@ -3,12 +3,17 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getBrowserRestClient } from "@/context/RestClientStore";
+import { useAtomValue } from "jotai";
+import { importDownloadContextAtom } from "@/atoms/import-download-context";
+import { suggestAnalyseAgain } from "@/lib/import-job-analyse-again";
 
 /**
  * In an import cell refused by its identifier rule, for an admin: exempts that one value
  * (public.external_ident_exemption) with a reason asked here. The database refuses a value that
- * passes or is already exempt (admin.external_ident_exemption_add_guard). The row itself is
- * imported by running the job again, e.g. a clone with its uploaded rows.
+ * passes or is already exempt (admin.external_ident_exemption_add_guard). Once exempt, the job
+ * shown is analysed again to take it (tvnn99): the cell offers Analyse again, which opens the command
+ * palette on it (suggestAnalyseAgain), when the job may be (ImportDownloadContext.canAnalyseAgain).
+ * A job past review runs its rows again as a clone with its upload.
  */
 export function ExemptValueAction({
   typeId,
@@ -21,11 +26,30 @@ export function ExemptValueAction({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const importJob = useAtomValue(importDownloadContextAtom);
 
   if (done) {
+    if (importJob?.canAnalyseAgain) {
+      return (
+        <div className="grid gap-2" role="status" data-testid="exempted">
+          <p className="text-green-800">
+            {value} is exempt. Analyse the job again to take it.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7 justify-self-start bg-white"
+            onClick={suggestAnalyseAgain}
+          >
+            Analyse again…
+          </Button>
+        </div>
+      );
+    }
     return (
       <p className="text-green-800" role="status" data-testid="exempted">
-        {value} is exempt. Import the row again to store it.
+        {value} is exempt. Clone the job with its upload to import the row.
       </p>
     );
   }

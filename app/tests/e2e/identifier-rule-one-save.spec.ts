@@ -192,7 +192,10 @@ test("a rule saves with its exemptions in one step, and an exemption shows where
     );
 
     // Add exemption: a value the rule refuses, with its reason, ahead of an import. A value that
-    // passes, or one already exempt, is refused in short words.
+    // passes, or one already exempt, is refused in short words. Its fields open from [Add] at the
+    // end of the search row.
+    await expect(page.getByTestId("add-exemption")).toHaveCount(0);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
     const add = page.getByTestId("add-exemption");
     await add.getByLabel("Value").fill("123456785");
     await add.getByLabel("Reason").fill("Not needed");

@@ -3,9 +3,11 @@ import { test, expect, rest, endImportJobs } from "./fixtures";
 
 /**
  * 07z9tt: an import cell refused by its identifier rule offers an admin "Exempt this value". It
- * asks for a reason and writes the exemption (public.external_ident_exemption), so a new import of
- * that value is accepted. The test makes its own identifier type with a rule, imports one value
- * that fails it, exempts it from the cell, and deletes the type and job after.
+ * asks for a reason and writes the exemption (public.external_ident_exemption). The cell then
+ * suggests analysing the job again (tvnn99): its button opens the command palette on Analyse again,
+ * and the job analysed again accepts the value. The test makes its own identifier type with a rule,
+ * imports one value that fails it into a job that waits for review, exempts it from the cell,
+ * analyses the job again, and deletes the type and job after.
  */
 
 const psql = (sql: string) =>
@@ -39,7 +41,7 @@ test("a refused import cell exempts its value with a reason", async ({
     psql(`
       INSERT INTO public.import_job (slug, definition_id, default_valid_from, default_valid_to, review,
                                      user_id, edit_comment)
-      SELECT '${slug}', id, '2026-01-01', 'infinity', 'never',
+      SELECT '${slug}', id, '2026-01-01', 'infinity', 'always',
              (SELECT id FROM auth.user WHERE email = 'e2e.admin@statbus.org'), '07z9tt cell ${e2eMarker}'
         FROM public.import_definition WHERE slug = 'legal_unit_job_provided';
       SELECT count(*) FROM public.import_job_accept_upload_columns(
@@ -47,11 +49,11 @@ test("a refused import cell exempts its value with a reason", async ({
       INSERT INTO public.${slug}_upload (${code}, name) VALUES ('45903', 'Old number ${code}');
     `);
     await expect(async () => {
-      const [job] = await rest<{ state: string }[]>(
+      const [job] = await rest<{ state: string; error_count: number }[]>(
         page,
-        `import_job?select=state&slug=eq.${slug}`
+        `import_job?select=state,error_count&slug=eq.${slug}`
       );
-      expect(job.state).toBe("finished");
+      expect(job).toEqual({ state: "waiting_for_review", error_count: 1 });
     }).toPass({ timeout: 180_000, intervals: [2000] });
 
     await page.goto(`/import/jobs/${slug}/data`);
@@ -63,8 +65,9 @@ test("a refused import cell exempts its value with a reason", async ({
       .getByLabel("Reason for the exemption")
       .fill("Confirmed with the old register");
     await form.getByRole("button", { name: "Exempt 45903" }).click();
-    await expect(page.getByTestId("exempted")).toHaveText(
-      "45903 is exempt. Import the row again to store it."
+    const exempted = page.getByTestId("exempted");
+    await expect(exempted).toContainText(
+      "45903 is exempt. Analyse the job again to take it."
     );
     expect(
       await rest<{ ident: string; reason: string }[]>(
@@ -72,6 +75,21 @@ test("a refused import cell exempts its value with a reason", async ({
         `external_ident_exemption?type_id=eq.${identType.id}&select=ident,reason`
       )
     ).toEqual([{ ident: "45903", reason: "Confirmed with the old register" }]);
+
+    // The suggestion opens the palette on Analyse again; Enter takes it.
+    await exempted.getByRole("button", { name: "Analyse again…" }).click();
+    await expect(
+      page.getByRole("option", { name: /Analyse again/ })
+    ).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(async () => {
+      const [job] = await rest<
+        { state: string; error_count: number; analysis_stop_at: string | null }[]
+      >(page, `import_job?select=state,error_count,analysis_stop_at&slug=eq.${slug}`);
+      expect(job.state).toBe("waiting_for_review");
+      expect(job.analysis_stop_at).not.toBeNull();
+      expect(job.error_count).toBe(0);
+    }).toPass({ timeout: 180_000, intervals: [2000] });
   } finally {
     await endImportJobs(page, e2eMarker);
     const exemptions = await page.request.delete(
