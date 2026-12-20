@@ -11,7 +11,7 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T18:03"
-stage: "active"
+stage: "depends"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
@@ -32,6 +32,7 @@ Seen once: argo gate site-up at 7996f129, 20:50 2026-12-20, cluster-setup stoppe
 
 ## Depends on
 
+- j2bceg
 ## Acceptance
 - [ ] The failure is reproduced with kubectl's stderr and its cause recorded
 - [ ] A test fails before the fix and passes after (tmp/<id>-*-{red,green}.log)
