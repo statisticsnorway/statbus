@@ -1,15 +1,21 @@
 ---
 id: h1dzn7
 title: "k8s cluster-setup: diagnose 'make the administrator's token: exit status 1'"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["herb"]
 labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_since: "2026-12-20T18:03"
+stage: "active"
+model: "claude-opus-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["herb"]
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ kubectl -n NS create token statbus-site-admin --duration=720h at cli/cmd/k8s_clu
 - [ ] A loop of fresh re-sites on a box passes with no token failure
 
 ## Notes
+
+
+## History
+- 2026-12-20T18:03 todo -> doing/active (take)
