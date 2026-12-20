@@ -123,14 +123,15 @@ box_ssh() { ssh -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=ac
 claim_box() { box_ssh -o BatchMode=yes "root@$ip" "bash -s $1 $2" < "$(dirname "$0")/k8s/box-claim.sh"; }
 # own_claim IP: up, rebuild and down change the box, so they claim it, under
 # the parent job's claim (K8S_BOX_CLAIM) or their own, given up on exit.
+# claim_job names it, for rebuild to claim the wiped box again.
 own_claim() {
     ip=$1
-    if [ -n "${K8S_BOX_CLAIM:-}" ]; then claim_box claim "$K8S_BOX_CLAIM" || exit
+    if [ -n "${K8S_BOX_CLAIM:-}" ]; then claim_job=$K8S_BOX_CLAIM; claim_box claim "$claim_job" || exit
     else
-        local job=k8s-box-$cmd-$$
-        claim_box claim "$job" || exit
+        claim_job=k8s-box-$cmd-$$
+        claim_box claim "$claim_job" || exit
         # shellcheck disable=SC2064
-        trap "claim_box unclaim $job >/dev/null 2>&1 || true" EXIT
+        trap "claim_box unclaim $claim_job >/dev/null 2>&1 || true" EXIT
     fi
 }
 # The stack: argo and flux are their own; manual's is chosen at up and
@@ -606,6 +607,8 @@ rebuild)
     own_claim "$ip"
     hcloud server rebuild "$name" --image "$image" >/dev/null
     wait_for_ssh "$ip"
+    # The rebuild wiped the claim with the disk: claim the new system at once.
+    claim_box claim "$claim_job" || exit
     provision "$ip"
     save_secrets "$ip"
     tunnel_down
