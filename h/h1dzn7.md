@@ -11,7 +11,7 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T18:03"
-stage: "depends"
+stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
@@ -46,3 +46,4 @@ Possible cause (snail): nothing stops two agents running site-up/gates/stack/reb
 Exclusive box claim landed (j2bceg, eae1076b): a concurrent box-changing job is now refused naming its holder. Whether cp-repro (bat, 20:44-20:47Z) hit the argo box is being checked by snail/bat.
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
+- 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
