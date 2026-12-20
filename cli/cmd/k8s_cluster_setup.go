@@ -171,6 +171,11 @@ func runClusterSetup() error {
 		}
 	}
 	in.PostgresEntrypoint = pg == "yes"
+	if cs.check && pg == "" {
+		// --check reports the entrypoint the cluster holds.
+		v, _ := kubectlOut("-n", "kube-system", "get", "helmchartconfig", "traefik", "-o", "jsonpath={.spec.valuesContent}")
+		in.PostgresEntrypoint = strings.Contains(v, "postgres:")
+	}
 	if pg != "" && pg != "yes" && pg != "no" {
 		return fmt.Errorf("--postgres-entrypoint %q: yes or no", pg)
 	}
