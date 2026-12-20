@@ -34,7 +34,7 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 
 ## Acceptance
 - [x] Unit tests, red before the fix, show each named missing step and the success path
-- [ ] On argo (Traefik passthrough) and flux (LoadBalancer) boxes, install.sh --k8s ends with HTTPS and psql over TLS on 5432 through the site's name
+- [x] On argo (Traefik passthrough) and flux (LoadBalancer) boxes, install.sh --k8s ends with HTTPS and psql over TLS on 5432 through the site's name
 - [ ] A gate breaks one step (e.g. 5432 not answering) and install.sh --k8s names it and exits non-zero
 - [ ] The full k8s gate set passes on argo and flux; design rows L4, L6, L10 record it
 
@@ -42,5 +42,6 @@ Missing steps to name: the name does not resolve publicly; it resolves elsewhere
 
 
 check 1: 35576530f TestK8sReachNamesTheMissingStep (no public resolution, resolves elsewhere, no 443, no 5432, no address, success) + TestK8sReachProbesSpeakTLSAsAVisitor; red tmp/d48tfk-reach-red.log, green tmp/d48tfk-reach-green.log
+check 2: at 35576530f every site-up's install.sh --k8s ended 'The site answers through its name' on 443 and 5432: argo (Traefik passthrough, 2.31.178.250) tmp/d48tfk-siteup-argo.log, flux (LoadBalancer, 78.18.40.24) tmp/d48tfk-siteup-flux.log
 ## History
 - 2026-12-19T21:57 todo -> doing/active (take)
