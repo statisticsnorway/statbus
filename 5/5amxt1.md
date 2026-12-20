@@ -44,5 +44,6 @@ check 1: 2b6da8e10 (local in tmp/5amxt1-tree, on master+branch merge, awaiting c
 Manual box (argo stack, fsn1), interactive install at afd47f3a, upgrade to 86f7e0fc scheduled through the UI's RPC (test/k8s/ui-schedule.sh) completed in ~70s. Watch every ~5s (tmp/5amxt1-watch/index.txt): during it / served 503 '<title>StatBus — Upgrading' page referencing upgrade-progress.log; /upgrade-progress.log 200 growing 926->1589->2210->2638->4076->4872 bytes ending 'Upgrade to 86f7e0fc complete.'; /monitor 200 status 'upgrading' throughout. After: / 307 again. Argo+flux gate runs still owed for check 2.
 
 
+taking over from bird
 ## History
 - 2026-12-20T17:58 todo -> doing/active (take)
