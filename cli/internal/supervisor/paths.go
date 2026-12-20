@@ -10,6 +10,9 @@ import (
 
 // RunDir holds the control and notify sockets: $STATBUS_UPGRADER_RUN_DIR,
 // default /run/statbus-upgrader (created by the image for statbus).
+// The variable exists for statbus-upgrader's main_test.go, which runs the
+// supervisor as a child process outside the image, where /run is not
+// writable; the chart never sets it.
 func RunDir() string {
 	if d := os.Getenv("STATBUS_UPGRADER_RUN_DIR"); d != "" {
 		return d
