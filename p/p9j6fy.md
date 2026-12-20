@@ -1,15 +1,22 @@
 ---
 id: p9j6fy
 title: "k8s: the health reading measures each volume against its own size"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["bird"]
 labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_since: "2026-12-20T13:26"
+doing_with: "cdmzy6"
+stage: "active"
+model: "claude-opus-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["bird"]
 ---
 
 ## Goal
@@ -33,3 +40,7 @@ cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader 
 ## Notes
 
 snail 2026-12-20: dep on 7xqqtt dropped for the code; the box proof needs 7xqqtt's db-backups volume, so it runs after 7xqqtt is done. Assigned to bird.
+
+
+## History
+- 2026-12-20T13:26 todo -> doing/active (take with cdmzy6)
