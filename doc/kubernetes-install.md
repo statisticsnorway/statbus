@@ -22,11 +22,13 @@ hand](kubernetes-try-it.md).
 | Compose service | Kubernetes object | Notes |
 |---|---|---|
 | db | StatefulSet `db` (PVC `db-data`) | PostgreSQL itself is the main process; the same image as Compose, its server files from the upgrader's checkout; follows the upgrader pod's node |
-| (host) | Deployment `statbus-upgrader` (PVCs `upgrader-home`, `db-data`, `db-snapshots`, `db-backups`) | the counterpart of a server's host ([design](design/k8s-host-pod.md)): the checkout `~/statbus` and its `./sb`, the upgrader's unit under a small supervisor. Never switched off; installs at its first start and runs each upgrade |
+| (host) | Deployment `statbus-upgrader` (PVCs `upgrader-home`, `db-data`, `db-snapshots`, `db-backups`, `maintenance`) | the counterpart of a server's host ([design](design/k8s-host-pod.md)): the checkout `~/statbus` and its `./sb`, the upgrader's unit under a small supervisor. Never switched off; installs at its first start and runs each upgrade |
 | rest | Deployment `rest` | PostgREST image taken from `docker-compose.rest.yml` |
 | app | Deployment `app` | |
 | worker | Deployment `worker` | |
-| proxy | Deployment `proxy`, Service `proxy` (80, 443, 5432) | Caddy holds the TLS certificate |
+| proxy | Deployment `proxy`, Service `proxy` (80, 443, 5432) (PVCs `proxy-data`, `maintenance` read-only) | Caddy holds the TLS certificate and serves the maintenance folder; follows the upgrader pod's node |
+
+Every pod runs on Linux nodes (`nodeSelector: kubernetes.io/os: linux`).
 
 Each workload's environment is exactly the environment Compose gives that
 service, in Secret `statbus-env-<service>`. No configuration is typed into
@@ -111,7 +113,7 @@ in `helm/statbus/values.yaml`): `registry`, `dockerHubRegistry`,
 `appArmorProfiles`, `db.memory`, `db.storage`, `db.storageClass`,
 `db.shmSize`, `db.snapshotsStorage`, `db.backupsStorage`, `proxy.serviceType`, `proxy.dataStorage`,
 `upgrader` (`repo`, `gitops`, `siteURL`, `version`, `homeStorage`,
-`statbusRepository`), `traefikPassthrough`
+`maintenanceStorage`, `statbusRepository`), `traefikPassthrough`
 (Traefik in front, with `proxy.serviceType: ClusterIP`), `egressProxy`.
 `commitShort` and `postgrestImage` are written by `sb k8s seal`.
 
@@ -134,10 +136,14 @@ Volumes and sizes in `values-site.yaml`: `db.storage` (`db-data`, default
 `20Gi`), `db.snapshotsStorage` (`db-snapshots`, default `40Gi`, room for a
 copy of the database), `db.backupsStorage` (`db-backups`, default `40Gi`,
 room for the retained dumps, `BACKUP_RETENTION`), `upgrader.homeStorage`
-(`upgrader-home`, default `5Gi`) and `proxy.dataStorage` (default `1Gi`).
+(`upgrader-home`, default `5Gi`), `upgrader.maintenanceStorage`
+(`maintenance`, default `1Gi`: what Caddy serves while the app is down)
+and `proxy.dataStorage` (`proxy-data`, default `1Gi`).
 Each is its own volume, so a full backup disk never stops an upgrade's
 snapshot, given storage that enforces the sizes
 ([cluster team](kubernetes-cluster-admin.md#run-this-then-send-back-its-directory)).
+The health reading (`/monitor`) judges each of the upgrader's volumes by
+its own fill: above 80% a warning, above 90% critical, naming the volume.
 
 Database memory: `db.memory` in `values-site.yaml` (default `8Gi`, the
 minimum; `12Gi` recommended for production, as a 16 GB server gives the
@@ -159,6 +165,8 @@ export STATBUS_SITE_DEPLOY_KEY=~/statbus-site/deploy_key
 export STATBUS_SITE_KNOWN_HOSTS=~/statbus-site/known_hosts
 export SOPS_AGE_KEY_FILE=~/age.key           # the age private key
 export SOPS_AGE_RECIPIENTS=age1...           # its public key
+# Only with a Git mirror of the StatBus repository (cluster team's page):
+# export STATBUS_REPOSITORY=https://git.example.org/statbus.git
 curl -fsSL https://statbus.org/install.sh | bash -s -- --k8s
 ```
 
@@ -222,7 +230,7 @@ unset or `0` means none). It is not `timeout.reconciliation` in
 `argocd-cm`, which is the repository poll interval. Without it, a sync
 that waits on a resource that never becomes healthy runs until the
 upgrader ends it, which needs the grant. The cluster team sets it
-([what we need from the cluster team](kubernetes-cluster-admin.md#2-gitops-tool-objects-argo-cd-or-flux));
+([what we need from the cluster team](kubernetes-cluster-admin.md#run-this-then-send-back-its-directory));
 `sb k8s cluster-setup` asks for it, sets it and restarts the controller;
 its `--check` fails while it is unset. It must exceed the longest migration.
 
@@ -267,7 +275,7 @@ Outbound hosts per component:
 
 | Component | Host | Why | Path |
 |---|---|---|---|
-| upgrader | `api.github.com`, `github.com`, `codeload.github.com` | release list, chart and version files | egress proxy |
+| upgrader | `api.github.com`, `github.com`, `codeload.github.com` | the StatBus repository: versions and tags (`git fetch`); none with a [Git mirror](kubernetes-cluster-admin.md#optional-a-git-mirror-of-the-statbus-repository), whose host is allowed instead (one inside the cluster goes in `upgraderEgress`) | egress proxy |
 | upgrader | site repository (e.g. your GitLab) | upgrade commits | direct, `upgraderEgress` |
 | upgrader | registry (`registry` value, e.g. Harbor or `ghcr.io`) | preflight: the target's images exist | direct, `upgraderEgress` |
 | upgrader | Kube API | refresh and watch the GitOps tool | direct, `upgraderEgress` |
@@ -334,8 +342,11 @@ The `statbus-upgrader` pod (values `upgrader.*`) is the site's host, as
 a server is ([design](design/k8s-host-pod.md)). Its home volume
 `upgrader-home` holds the checkout `~/statbus` and its `./sb`; it mounts
 `db-data` (PostgreSQL's `pgdata/`), `db-snapshots` (pre-upgrade
-snapshots, at `~/statbus-upgrade-snapshots`) and `db-backups` (scheduled
-`pg_dump` backups, at `~/statbus/dbdumps`), each where a server keeps them, uses ServiceAccount
+snapshots, at `~/statbus-upgrade-snapshots`), `db-backups` (scheduled
+`pg_dump` backups, at `~/statbus/dbdumps`) and `maintenance` (at
+`~/statbus/maintenance`: the maintenance marker, live upgrade log, logs
+and the `/monitor` health reading, which Caddy serves from the same
+volume), each where a server keeps them, uses ServiceAccount
 `statbus-upgrader` and the site repository's deploy key from Secret
 `statbus-site-deploy-key`. Its supervisor runs the upgrader's unit,
 `./sb upgrade service`, as systemd does on a server. Start an upgrade

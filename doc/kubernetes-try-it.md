@@ -29,7 +29,8 @@ kubectl get nodes
 ```
 
 The box is a cx43 (8 cores, 16 GB), about EUR 0.03 an hour, billed by the
-hour. `up` also starts Soft Serve on the box, standing in for the site's Git
+hour; when Hetzner has no cx43 left in `hel1` (`resource_unavailable`), run
+`up` with `K8S_BOX_LOCATION=fsn1`. `up` also starts Soft Serve on the box, standing in for the site's Git
 host, and writes its address and deploy key into the env file
 (`STATBUS_SITE_REPO_URL`, `STATBUS_SITE_DEPLOY_KEY`,
 `STATBUS_SITE_KNOWN_HOSTS`), together with the age key that seals the site's
@@ -130,7 +131,10 @@ In the Argo CD UI the application `statbus` appears and syncs.
 - **The site repository:** `git -C ~/statbus-try-repo log --oneline` shows
   the install's commit (`StatBus <version>`); every later change, upgrades
   included, adds commits there.
-- **The volumes:** `kubectl -n statbus get pvc`.
+- **The volumes:** `kubectl -n statbus get pvc`: `db-data`, `db-snapshots`,
+  `db-backups`, `upgrader-home`, `maintenance` and `proxy-data`.
+- **The health reading:** `https://statbus.<box-address>.sslip.io/monitor`,
+  as on a server; its disk check names each volume's fill.
 - **The upgrader:** `kubectl -n statbus exec -it deploy/statbus-upgrader --
   bash`, then `cd ~/statbus && ./sb upgrade list`, as on a server. The list
   fills at the next check for new versions (`UPGRADE_CHECK_INTERVAL`, 6 h).
@@ -151,8 +155,8 @@ cd ~/statbus
 
 The upgrader commits each step to the site repository and the GitOps tool
 applies it: maintenance page, snapshot, new images, migrations, back up.
-Follow it in the browser (the maintenance page; its live progress log, as on
-a server, comes with hug task 5amxt1), in
+Follow it in the browser (the maintenance page with its live progress log,
+as on a server), in
 `kubectl -n statbus get pods -w`, and in the Argo CD UI.
 
 ## 6. Done
