@@ -208,6 +208,7 @@ func TestUpstreamReleaseRepositoryHostFollowsConfiguration(t *testing.T) {
 		"http://soft-serve-http.git.svc.cluster.local:23232/statbus.git": "soft-serve-http.git.svc.cluster.local:23232",
 		"http://git.example.org/statbus.git":                             "git.example.org:80",
 		"ssh://git@git.example.org/statbus.git":                          "git.example.org:22",
+		"git@git.example.org:statbus/statbus.git":                        "git.example.org:22",
 	} {
 		t.Setenv("STATBUS_REPOSITORY", repository)
 		if got := UpstreamReleaseRepositoryHost(); got != want {

@@ -22,7 +22,19 @@ const UpstreamReleaseHost = "github.com:443"
 // STATBUS_REPOSITORY names one (cdmzy6), else UpstreamReleaseHost. A site
 // with a mirror reaches nothing on github.com, so its probe asks the mirror.
 func UpstreamReleaseRepositoryHost() string {
-	u, err := url.Parse(OriginURL())
+	origin := OriginURL()
+	// Git's scp-like form, [user@]host:path, is ssh on port 22.
+	if !strings.Contains(origin, "://") {
+		if hostPart, _, ok := strings.Cut(origin, ":"); ok {
+			if _, host, found := strings.Cut(hostPart, "@"); found {
+				hostPart = host
+			}
+			if hostPart != "" && !strings.Contains(hostPart, "/") {
+				return net.JoinHostPort(hostPart, "22")
+			}
+		}
+	}
+	u, err := url.Parse(origin)
 	if err != nil || u.Hostname() == "" {
 		return UpstreamReleaseHost
 	}
