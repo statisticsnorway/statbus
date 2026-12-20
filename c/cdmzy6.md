@@ -40,5 +40,6 @@ Boxes run charmcli/soft-serve v0.12.4 (ops/k8s/soft-serve.yaml, anon no-access).
 
 
 bird: 020dbe1b6 Runtime.ReleaseFromRegistry (k8s tags take ./sb from statbus-sb:<commit>, no GitHub Release), OriginURL()=STATBUS_REPOSITORY (install no longer resets origin to github.com), chart allowlist derived from statbusRepository host; unit tests red->green (tmp/test-cdmzy6-*.log). 36d58fd11 test/k8s/gate-mirror.sh. Pending: k8s-box.sh soft settings hunk, install_k8s.go STATBUS_REPOSITORY->values, box runs.
+install_k8s.go STATBUS_REPOSITORY -> upgrader.statbusRepository landed in bat's 7e87ee610; k8s-box.sh soft settings hunk landed with snail's commit; doc section bc20a47b8.
 ## History
 - 2026-12-20T13:08 todo -> doing/active (take)
