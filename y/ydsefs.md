@@ -1,7 +1,7 @@
 ---
 id: ydsefs
 title: "k8s: one command for the cluster team, sb k8s cluster-setup"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["bat"]
@@ -10,12 +10,11 @@ rank: "zzzzzzzzzzzl"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
-doing_since: "2026-12-20T13:09"
-stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat"]
+done_at: "2026-12-20T18:06"
 ---
 
 ## Goal
@@ -55,6 +54,7 @@ Check 6 trigger: a node drained or cordoned while the db runs there, on attachab
 Check 6 live (box statbus-k8s-check6 cx33 + k3s agent cx23, Hetzner CSI hcloud-volumes default): real failure is not Multi-Attach but FailedMount 'Resource busy' on ONE node: the db's read-only mount of upgrader-home beside the upgrader's read-write one. RED: cluster-setup at 1b0cbfc7 judged hcloud-volumes 'shares: yes' (its reader mounted rw), and install --k8s timed out after 30m without naming the class (tmp/check6-red-install-timeout.log, tmp/check6-red-events.txt). FIX 001b5636d: the reader mounts read-only like the db; install also reads FailedMount 'Resource busy'. GREEN: --check now says shares: no + fault naming hcloud-volumes and db.storageClass, exit 1 (tmp/check6-check-green.log); unit tests red/green tmp/check6-unit-{red,green}.log. Install-side live run waits for 001b5636d images. Also: 1b0cbfc71 check-object cleanup by label, 36dbe1337 kubectl stderr in errors, d0da3cec2/49f3d1344 defects 2/3.
 check 6: Live on Hetzner (k3s server + agent, Hetzner CSI hcloud-volumes): at 001b5636d install --k8s stops: 'the statbus-upgrader pod cannot mount the db's volumes: StorageClass hcloud-volumes ... Set db.storageClass' (tmp/check6-green-install.log); cluster-setup --check names the same fault, exit 1 (tmp/check6-check-green.log). Red at 1b0cbfc7: check said shares yes, install timed out 30m unnamed (tmp/check6-red-install-timeout.log). The real failure is FailedMount 'Resource busy' on one node (db ro mount beside upgrader rw), fixed 001b5636d.
 check 3: herb's full gate sets at 7996f129 (after 47bfe805c), every site prepared by site-up through sb k8s cluster-setup with no hand step: flux all 12 gates PASS (tmp/k8s-gate/summary-flux.txt, 20:39-22:16); argo all 12 PASS (summary-argo.txt 21:05-22:48 plus missing-images 20:41 and unsigned-target 20:50 in argo-missing-images-67e83bdd.log / argo-unsigned-target-77ff412b.log from the same set before its token-step rerun, now diagnosable via 36dbe1337). Site-admin install path proven on fresh argo+flux boxes at 001b5636 (tmp/sa-siteup-{argo,flux}.log, 4e1c69182).
+Reflection (open, 2026-12-20, bat): The instructions held up. One gap: 'Agents share one checkout' never says how to tell whether another agent's long-running script is still active. My ps check missed herb's gate processes, so I landed a site-up change mid-run and killed a pid that may have been his. A rule to ask the owner of a run before touching shared scripts or pids, rather than inferring from ps, would have prevented both.
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
 - 2026-12-20T15:03 doing/active -> doing/review (review)
@@ -72,3 +72,5 @@ check 3: herb's full gate sets at 7996f129 (after 47bfe805c), every site prepare
   looks right: reviewed cluster-setup (plan, ask, apply on yes, checks, send-back), the storage judgement (only sharing is a fault, size is reported, per L5), the read-only reader matching db.yaml, and the evidence per check including the real two-node Hetzner red/green for check 6. Open item outside this task: the argo 20:50 'make the StatBus administrator's token: exit status 1' during check 3's set, being diagnosed by herb on its own task.
 - 2026-12-20T18:03 answer 2 not delivered to bat: no jcode session named bat works in /Users/jhf/ssb/statbus_c; bat's session session_bat_1797790099779_407b8f7b12fcfde5 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-20T18:03 answer 2 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T18:06 doing/active -> done (done); was doing_since: 2026-12-20T13:09
+- 2026-12-20T18:06 bat read the answer: hug task done ydsefs
