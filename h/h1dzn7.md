@@ -22,13 +22,13 @@ held_by: ["herb"]
 sb k8s cluster-setup makes the StatBus administrator's token every time on a freshly re-sited namespace, or fails naming why
 
 ## Purpose
-Argo gate site-up at 7996f129 stopped once at 20:50 2026-12-20 in cluster-setup with 'make the StatBus administrator's token: exit status 1' (tmp/7xqqtt-argo-siteup-token.log); we diagnose every failure
+Every cluster-setup failure is diagnosed to its cause, so a site's first install never stops on an unexplained error
 
 ## Principle
 Reproduce first with kubectl's stderr shown (36dbe1337); fix the cause, not a blind retry; minimal change
 
 ## Details
-kubectl -n NS create token statbus-site-admin --duration=720h at cli/cmd/k8s_cluster_setup.go after the checks. Hypotheses: check pods' timing, namespace just recreated (old one Terminating), ServiceAccount not yet readable. Repro: loop cluster-setup's sequence on one fresh box, then delete it.
+Seen once: argo gate site-up at 7996f129, 20:50 2026-12-20, cluster-setup stopped after the checks with 'make the StatBus administrator's token: exit status 1' (tmp/7xqqtt-argo-siteup-token.log); earlier site-ups in the run passed. The call: kubectl -n NS create token statbus-site-admin --duration=720h (cli/cmd/k8s_cluster_setup.go writeSiteKubeconfig); 36dbe1337 shows kubectl's stderr. Hypotheses: check pods' timing, namespace just recreated (old one Terminating), ServiceAccount not yet readable, tunnel. Repro: loop cluster-setup's sequence on the manual box (stack argo), then delete it.
 
 ## Depends on
 
