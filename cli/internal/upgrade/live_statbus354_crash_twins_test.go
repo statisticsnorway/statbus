@@ -55,7 +55,7 @@ func statbus354InsertUpgrade(t *testing.T, d *Service, ctx context.Context, suff
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		_ = os.Remove(flagFilePath(d.projDir))
-		_ = os.Remove(maintenanceFlagHostPath(projDir))
+		_ = os.Remove(maintenanceFlagHostPath(d.projDir))
 		_, _ = d.liftReadOnlyWindow("STATBUS-354 live twin cleanup")
 		_, _ = d.queryConn.Exec(cleanupCtx, "DELETE FROM public.upgrade_state_log WHERE upgrade_id = $1", id)
 		_, _ = d.queryConn.Exec(cleanupCtx, "DELETE FROM public.upgrade WHERE id = $1", id)

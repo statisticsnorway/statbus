@@ -40,7 +40,7 @@ func TestUpgradeFlaglessBehindRowServingFailureKeepsDatabaseUp(t *testing.T) {
 
 func runFlaglessBehindRollback(t *testing.T, servingFails bool) {
 	realProjDir := findProjDir(t)
-	for _, path := range []string{flagFilePath(realProjDir), filepath.Join(realProjDir, "sb.old"), maintenanceFlagHostPath(projDir)} {
+	for _, path := range []string{flagFilePath(realProjDir), filepath.Join(realProjDir, "sb.old"), maintenanceFlagHostPath(realProjDir)} {
 		if _, err := os.Stat(path); err == nil {
 			t.Fatalf("%s exists; refusing to run beside a live upgrade", path)
 		}
