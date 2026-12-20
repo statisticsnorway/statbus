@@ -91,8 +91,23 @@ func (f firstStart) Do() error {
 	fresh := false
 	if _, err := os.Stat(filepath.Join(dir, ".git")); os.IsNotExist(err) {
 		fresh = true
-		// ~/statbus is always created by git clone, as by install.sh.
-		if err := f.run("first-start", f.home, "git", "clone", "--quiet", "--no-checkout", f.repo, dir); err != nil {
+		// ~/statbus is always created by git clone, as by install.sh. Its
+		// dbdumps/ is volume db-backups' mount point, so the directory exists
+		// already: the clone is made beside it and its .git moved in.
+		clone := filepath.Join(f.home, ".statbus-clone")
+		if err := os.RemoveAll(clone); err != nil {
+			return err
+		}
+		if err := f.run("first-start", f.home, "git", "clone", "--quiet", "--no-checkout", f.repo, clone); err != nil {
+			return err
+		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+		if err := os.Rename(filepath.Join(clone, ".git"), filepath.Join(dir, ".git")); err != nil {
+			return err
+		}
+		if err := os.Remove(clone); err != nil {
 			return err
 		}
 		if err := f.run("first-start", dir, "git", "checkout", "--quiet", "--detach", commitShort+"^{commit}"); err != nil {

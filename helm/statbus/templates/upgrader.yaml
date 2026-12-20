@@ -81,6 +81,7 @@ spec:
             - {name: home, mountPath: /home/statbus}
             - {name: data, mountPath: /var/lib/postgresql/data}
             - {name: snapshots, mountPath: /home/statbus/statbus-upgrade-snapshots}
+            - {name: backups, mountPath: /home/statbus/statbus/dbdumps}
             - {name: git, mountPath: /git, readOnly: true}
             - {name: project-files, mountPath: /project-files, readOnly: true}
             - {name: custom-certs, mountPath: /custom-certs, readOnly: true}
@@ -100,6 +101,8 @@ spec:
           persistentVolumeClaim: {claimName: db-data}
         - name: snapshots
           persistentVolumeClaim: {claimName: db-snapshots}
+        - name: backups
+          persistentVolumeClaim: {claimName: db-backups}
         - name: git
           secret: {secretName: statbus-site-deploy-key, defaultMode: 0400}
         - name: project-files

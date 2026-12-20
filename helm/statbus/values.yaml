@@ -48,7 +48,8 @@ db:
   # sizes itself from (shared_buffers 1/4, effective_cache_size 3/4).
   # 8Gi minimum; 12Gi recommended for production (servers give 12G of 16 GB).
   memory: 8Gi
-  backupStorage: 40Gi           # snapshot volume for upgrade rollback (L8)
+  snapshotsStorage: 40Gi        # db-snapshots: pre-upgrade snapshots for rollback (L8)
+  backupsStorage: 40Gi          # db-backups: scheduled pg_dump backups (dbdumps/)
 proxy:
   serviceType: LoadBalancer     # ClusterIP behind an ingress with TLS passthrough
   dataStorage: 1Gi

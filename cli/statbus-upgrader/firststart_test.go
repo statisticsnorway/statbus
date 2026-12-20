@@ -63,6 +63,15 @@ func TestFirstStartInstallsOnce(t *testing.T) {
 	if err := os.Symlink("..2026", filepath.Join(certs, "..data")); err != nil {
 		t.Fatal(err)
 	}
+	// Volume db-backups is mounted at ~/statbus/dbdumps (the chart), so the
+	// checkout's directory exists before the clone, holding the dumps.
+	dump := filepath.Join(home, "statbus", "dbdumps", "x_2026.pg_dump")
+	if err := os.MkdirAll(filepath.Dir(dump), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dump, []byte("DUMP"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	var fetched, ran []string
 	f := firstStart{
 		home: home, repo: repo, registry: "registry.example.org/statbus", projectFiles: sealed, customCerts: certs, arch: "amd64", user: "statbus",
@@ -86,10 +95,13 @@ func TestFirstStartInstallsOnce(t *testing.T) {
 	if err != nil || strings.TrimSpace(string(head)) != short {
 		t.Fatalf("HEAD %q %v, want %s", head, err, short)
 	}
-	for _, name := range []string{".env", ".env.credentials", ".users.yml"} {
+	for _, name := range []string{".env", ".env.credentials", ".users.yml", "README"} {
 		if _, err := os.Stat(filepath.Join(checkout, name)); err != nil {
 			t.Fatalf("%s not seeded: %v", name, err)
 		}
+	}
+	if data, err := os.ReadFile(dump); err != nil || string(data) != "DUMP" {
+		t.Fatalf("the backups volume's dump: %q %v", data, err)
 	}
 	if data, err := os.ReadFile(filepath.Join(checkout, "caddy", "data", "custom-certs", "site.crt")); err != nil || string(data) != "CERT" {
 		t.Fatalf("certificate not seeded where sb cert install puts it: %q %v", data, err)

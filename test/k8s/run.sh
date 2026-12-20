@@ -457,11 +457,15 @@ happy-upgrade)
     bundle_has_journal || fail "the support bundle in the upgrader pod lacks the upgrader's journal: $(head -2 "$log.bundle-journal" 2>/dev/null | cut -c1-160)"
     # Scheduled logical backups run in the upgrader pod (due at its start
     # when the newest dump is older than BACKUP_INTERVAL, 24h) and land on
-    # the snapshot volume: after the upgrade a dump younger than 24h is there.
-    fresh_dump() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'find "$HOME"/statbus-upgrade-snapshots/dbdumps -name "*.pg_dump" -mmin -1440 | grep -q .' >/dev/null 2>&1; }
+    # the backups volume db-backups at the checkout's dbdumps/, as on a
+    # server: after the upgrade a dump younger than 24h is there, and the
+    # snapshots volume holds none.
+    fresh_dump() { kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'mountpoint -q "$HOME"/statbus/dbdumps && find "$HOME"/statbus/dbdumps -name "*.pg_dump" -mmin -1440 | grep -q .' >/dev/null 2>&1; }
     for _ in $(seq 120); do fresh_dump && break; sleep 2; done
-    fresh_dump || fail "no dump younger than 24h on the snapshot volume: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
-    pass "runs $to, data kept, serving, scheduled backup on the snapshot volume, $frame"
+    fresh_dump || fail "no dump younger than 24h on the backups volume: $(upgrader_logs | grep 'Scheduled backup' | tail -1)"
+    snapshot_dumps=$(kubectl -n "$ns" exec deploy/statbus-upgrader -- sh -c 'find "$HOME"/statbus-upgrade-snapshots -name "*.pg_dump" | wc -l' 2>&1)
+    [ "$snapshot_dumps" = 0 ] || fail "the snapshots volume holds dumps: $snapshot_dumps"
+    pass "runs $to, data kept, serving, scheduled backup on the backups volume, $frame"
     ;;
 missing-images)
     # As on a server, a version without published images is held: the row

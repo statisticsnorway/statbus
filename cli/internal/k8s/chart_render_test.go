@@ -12,6 +12,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/statisticsnorway/statbus/cli/internal/dbdump"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
@@ -180,5 +181,73 @@ egressProxy:
 	}
 	if len(pods) < 7 {
 		t.Fatalf("rendered %d workloads %v, want db, rest, app, worker, proxy, upgrader and egress", len(pods), pods)
+	}
+}
+
+// Scheduled pg_dump backups live where a server keeps them, the checkout's
+// dbdumps/ (dbdump.DumpsDir), on their own volume db-backups, apart from the
+// upgrade snapshots on db-snapshots: a full backup disk never stops an
+// upgrade's snapshot (owner decision 2026-12-20).
+func TestBackupsHaveTheirOwnVolumeAtTheServersPath(t *testing.T) {
+	g := &GitRuntime{Upgrade: &Upgrade{ProjDir: "/home/statbus/statbus", Home: "/home/statbus"}}
+	if got, want := g.DumpsDir(), dbdump.DumpsDir("/home/statbus/statbus"); got != want {
+		t.Fatalf("DumpsDir = %s, want the server's %s", got, want)
+	}
+	_, helmErr := exec.LookPath("helm")
+	needTool(t, helmErr == nil, "helm is not installed")
+	site := filepath.Join(t.TempDir(), "values-site.yaml")
+	if err := os.WriteFile(site, []byte(`commitShort: "aaaa1111"
+upgraderDigest: "sha256:`+strings.Repeat("c", 64)+`"
+postgrestImage: "postgrest/postgrest:v16.6"
+db: {snapshotsStorage: 41Gi, backupsStorage: 42Gi}
+upgrader:
+  repo: "ssh://git.example.org/site.git"
+  siteURL: "https://statbus.example.org"
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("helm", "template", "statbus", "../../../helm/statbus", "-f", site).CombinedOutput()
+	if err != nil {
+		t.Fatalf("helm template: %v\n%s", err, out)
+	}
+	claims := map[string]string{}
+	var upgrader map[string]any
+	dec := yaml.NewDecoder(bytes.NewReader(out))
+	for {
+		var doc map[string]any
+		if err := dec.Decode(&doc); err == io.EOF {
+			break
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		meta, _ := doc["metadata"].(map[string]any)
+		switch {
+		case doc["kind"] == "PersistentVolumeClaim":
+			spec := doc["spec"].(map[string]any)
+			claims[meta["name"].(string)] = spec["resources"].(map[string]any)["requests"].(map[string]any)["storage"].(string)
+		case doc["kind"] == "Deployment" && meta["name"] == "statbus-upgrader":
+			upgrader = doc
+		}
+	}
+	if claims["db-backups"] != "42Gi" || claims["db-snapshots"] != "41Gi" {
+		t.Fatalf("claims %v, want db-backups 42Gi (db.backupsStorage) and db-snapshots 41Gi (db.snapshotsStorage)", claims)
+	}
+	pod := upgrader["spec"].(map[string]any)["template"].(map[string]any)["spec"].(map[string]any)
+	volClaim := map[string]string{}
+	for _, v := range pod["volumes"].([]any) {
+		v := v.(map[string]any)
+		if pvc, ok := v["persistentVolumeClaim"].(map[string]any); ok {
+			volClaim[v["name"].(string)] = pvc["claimName"].(string)
+		}
+	}
+	mounts := map[string]string{}
+	for _, m := range pod["containers"].([]any)[0].(map[string]any)["volumeMounts"].([]any) {
+		m := m.(map[string]any)
+		if c, ok := volClaim[m["name"].(string)]; ok {
+			mounts[c] = m["mountPath"].(string)
+		}
+	}
+	if mounts["db-backups"] != g.DumpsDir() || mounts["db-snapshots"] != upgrade.SnapshotRoot("/home/statbus") {
+		t.Fatalf("upgrader mounts %v, want db-backups at %s and db-snapshots at %s", mounts, g.DumpsDir(), upgrade.SnapshotRoot("/home/statbus"))
 	}
 }

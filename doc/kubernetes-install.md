@@ -19,7 +19,7 @@ Others on request.
 | Compose service | Kubernetes object | Notes |
 |---|---|---|
 | db | StatefulSet `db` (PVC `db-data`) | PostgreSQL itself is the main process; the same image as Compose, its server files from the upgrader's checkout; follows the upgrader pod's node |
-| (host) | Deployment `statbus-upgrader` (PVCs `upgrader-home`, `db-data`, `db-snapshots`) | the counterpart of a server's host ([design](design/k8s-host-pod.md)): the checkout `~/statbus` and its `./sb`, the upgrader's unit under a small supervisor. Never switched off; installs at its first start and runs each upgrade |
+| (host) | Deployment `statbus-upgrader` (PVCs `upgrader-home`, `db-data`, `db-snapshots`, `db-backups`) | the counterpart of a server's host ([design](design/k8s-host-pod.md)): the checkout `~/statbus` and its `./sb`, the upgrader's unit under a small supervisor. Never switched off; installs at its first start and runs each upgrade |
 | rest | Deployment `rest` | PostgREST image taken from `docker-compose.rest.yml` |
 | app | Deployment `app` | |
 | worker | Deployment `worker` | |
@@ -106,7 +106,7 @@ Chart values a site may set in `values-site.yaml` (defaults and comments
 in `helm/statbus/values.yaml`): `registry`, `dockerHubRegistry`,
 `imagePullSecrets`, `registryCA`, `imagePullPolicy`, `appArmorProfile`,
 `appArmorProfiles`, `db.memory`, `db.storage`, `db.storageClass`,
-`db.shmSize`, `db.backupStorage`, `proxy.serviceType`, `proxy.dataStorage`,
+`db.shmSize`, `db.snapshotsStorage`, `db.backupsStorage`, `proxy.serviceType`, `proxy.dataStorage`,
 `upgrader` (`repo`, `gitops`, `siteURL`, `version`, `homeStorage`,
 `statbusRepository`), `traefikPassthrough`
 (Traefik in front, with `proxy.serviceType: ClusterIP`), `egressProxy`.
@@ -126,6 +126,15 @@ in `values-site.yaml` (the pods whose processes signal each other; see
 `helm/statbus/values.yaml`). Proxy and egress keep `RuntimeDefault`. Leave the global `appArmorProfile` alone: `Unconfined`
 lets the node's own path-attached profiles confine programs in containers
 (Ubuntu's `tinyproxy` profile breaks the egress proxy).
+
+Volumes and sizes in `values-site.yaml`: `db.storage` (`db-data`, default
+`20Gi`), `db.snapshotsStorage` (`db-snapshots`, default `40Gi`, room for a
+copy of the database), `db.backupsStorage` (`db-backups`, default `40Gi`,
+room for the retained dumps, `BACKUP_RETENTION`), `upgrader.homeStorage`
+(`upgrader-home`, default `5Gi`) and `proxy.dataStorage` (default `1Gi`).
+Each is its own volume, so a full backup disk never stops an upgrade's
+snapshot, given storage that enforces the sizes
+([cluster team](kubernetes-cluster-admin.md#7-storage)).
 
 Database memory: `db.memory` in `values-site.yaml` (default `8Gi`, the
 minimum; `12Gi` recommended for production, as a 16 GB server gives the
@@ -327,8 +336,9 @@ Our test boxes use Zot the same way (`ops/k8s/zot-up.sh`: on-demand sync of
 The `statbus-upgrader` pod (values `upgrader.*`) is the site's host, as
 a server is ([design](design/k8s-host-pod.md)). Its home volume
 `upgrader-home` holds the checkout `~/statbus` and its `./sb`; it mounts
-`db-data` (PostgreSQL's `pgdata/`) and `db-snapshots` (at
-`~/statbus-upgrade-snapshots`, as on a server), uses ServiceAccount
+`db-data` (PostgreSQL's `pgdata/`), `db-snapshots` (pre-upgrade
+snapshots, at `~/statbus-upgrade-snapshots`) and `db-backups` (scheduled
+`pg_dump` backups, at `~/statbus/dbdumps`), each where a server keeps them, uses ServiceAccount
 `statbus-upgrader` and the site repository's deploy key from Secret
 `statbus-site-deploy-key`. Its supervisor runs the upgrader's unit,
 `./sb upgrade service`, as systemd does on a server. Start an upgrade

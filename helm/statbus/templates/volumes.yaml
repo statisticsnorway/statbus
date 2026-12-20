@@ -7,9 +7,12 @@
 #   checkout ~/statbus (its tmp/ holds the upgrade marker), the upgrader's
 #   unit, the site's configuration once seeded (doc/design/k8s-host-pod.md).
 # db-data: pgdata/ (PostgreSQL's PGDATA).
-# db-snapshots: only pre-upgrade snapshots, mounted by the upgrader where a
+# db-snapshots: pre-upgrade snapshots, mounted by the upgrader where a
 #   server keeps them ($HOME/statbus-upgrade-snapshots); its own size, so a
-#   snapshot never shares a disk-full with data.
+#   snapshot never shares a disk-full with data or backups.
+# db-backups: scheduled pg_dump backups, mounted by the upgrader where a
+#   server keeps them (the checkout's dbdumps/); its own size, so a full
+#   backup disk never stops an upgrade's snapshot.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -38,7 +41,22 @@ spec:
   {{- with (include "statbus.db" . | fromYaml).storageClass }}
   storageClassName: {{ . }}
   {{- end }}
-  resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).backupStorage }}}}
+  resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).snapshotsStorage }}}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-backups
+  labels: {{- include "statbus.labels" (dict "name" "upgrader") | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with (include "statbus.db" . | fromYaml).storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: {requests: {storage: {{ (include "statbus.db" . | fromYaml).backupsStorage }}}}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

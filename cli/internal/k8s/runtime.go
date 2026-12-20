@@ -127,10 +127,9 @@ func (g *GitRuntime) QuiesceClients(ctx context.Context) ([]string, error) {
 	return stop, nil
 }
 
-// DumpsDir is dbdumps/ on the snapshot volume, which outlives every pod
-// (the upgrade snapshots there are pre-upgrade-* directories, so the two
-// never meet).
-func (g *GitRuntime) DumpsDir() string { return filepath.Join(g.snapshotRoot(), "dbdumps") }
+// DumpsDir is the server's, the checkout's dbdumps/ (dbdump.DumpsDir),
+// where the chart mounts volume db-backups.
+func (g *GitRuntime) DumpsDir() string { return dbdump.DumpsDir(g.ProjDir) }
 
 // DumpDatabase runs pg_dump in this pod (the db image carries it) against
 // the db Service, with the connection sb uses for migrations

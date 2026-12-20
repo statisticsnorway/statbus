@@ -94,6 +94,18 @@ administrator sets `Unconfined` in `appArmorProfiles` for the db, upgrader,
 app and worker pods, whose processes signal each other. Proxy and egress
 keep `RuntimeDefault`.
 
+## 7. Storage
+
+StatBus claims five volumes in its namespace, each with its own size:
+`db-data`, `db-snapshots`, `db-backups`, `upgrader-home` and `proxy-data`
+(ReadWriteOnce, the default StorageClass unless `db.storageClass` names
+one). Separate volumes keep a full disk to what filled it (a full backup
+volume never stops an upgrade's snapshot) only when the StorageClass
+enforces the requested sizes, as block storage does. k3s's `local-path`
+does not: every volume shares the node's disk.
+
+**Send back:** the StorageClass to use, and whether it enforces sizes.
+
 ## Checklist to return
 
 | Item | Value |
@@ -107,3 +119,4 @@ keep `RuntimeDefault`.
 | Registry mirror host, pull credentials, CA | `…` |
 | GitOps tool images mirrored | yes |
 | AppArmor signal denials on nodes | yes or no |
+| StorageClass, and whether it enforces sizes | `…`, yes or no |

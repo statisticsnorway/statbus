@@ -107,7 +107,8 @@ app.kubernetes.io/component: {{ .name }}
 storage: {{ default "20Gi" $d.storage }}
 storageClass: {{ default "" $d.storageClass | quote }}
 shmSize: {{ default "1Gi" $d.shmSize }}
-backupStorage: {{ default "40Gi" $d.backupStorage }}
+snapshotsStorage: {{ default "40Gi" $d.snapshotsStorage }}
+backupsStorage: {{ default "40Gi" $d.backupsStorage }}
 memory: {{ default "8Gi" $d.memory }}
 {{- end }}
 
