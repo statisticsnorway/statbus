@@ -1,7 +1,7 @@
 ---
 id: 5yatnm
 title: "lxd-stop-running-jobs test: completed-before precondition failed once"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["jcode-d"]
@@ -9,12 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-20
 updated: 2026-12-20
-doing_since: "2026-12-20T15:38"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
+done_at: "2026-12-20T15:38"
 ---
 
 ## Goal
@@ -48,5 +47,7 @@ landed 7a92856 on master 2026-12-20: fix(harness): lxd-stop-running-jobs complet
 Harness Selftest on 7a92856b1: success (run 50676368304).
 
 
+Reflection (open, 2026-12-20, bug): The ticket's hypothesis pointed at timing ('reaped or dropped'), so under load I expected a race. The real cause was locale: `jobs` text is translated by bash 5, and which bash runs depends on PATH, which differs between an agent's foreground and background shells. A note that test fixtures parsing builtin output need LC_ALL=C would have found it at once.
 ## History
 - 2026-12-20T15:38 todo -> doing/active (take)
+- 2026-12-20T15:38 doing/active -> done (done); was doing_since: 2026-12-20T15:38
