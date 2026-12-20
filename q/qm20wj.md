@@ -1,15 +1,22 @@
 ---
 id: qm20wj
 title: "k8s health reading: services, api and site probes are compose-only"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["bird"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_with: "cdmzy6"
+doing_since: "2026-12-20T15:25"
+stage: "active"
+model: "claude-opus-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["bird"]
 ---
 
 ## Goal
@@ -31,3 +38,7 @@ DefaultProbes (cli/internal/monitor/probes.go) uses ComposeServicesProbe, PostgR
 - [ ] On a box, a healthy site's /monitor reads ok for services, api and site, and stopping rest turns api critical
 
 ## Notes
+
+
+## History
+- 2026-12-20T15:25 todo -> doing/active (take with cdmzy6)
