@@ -33,7 +33,7 @@ Today: helm/statbus/templates/volumes.yaml has db-data, db-snapshots (its commen
 ## Depends on
 
 ## Acceptance
-- [ ] Unit test, red before: the k8s runtime's dumps directory is the server's <checkout>/dbdumps, and the chart mounts PVC db-backups there in the upgrader pod
+- [x] Unit test, red before: the k8s runtime's dumps directory is the server's <checkout>/dbdumps, and the chart mounts PVC db-backups there in the upgrader pod
 - [ ] On argo and flux boxes happy-upgrade finds a dump younger than 24 h on db-backups and none on db-snapshots; full k8s gate set passes on both
 - [ ] Smoke green with -f from=v2026.12.2-rc.05 at the tip
 - [ ] volumes.yaml, doc/kubernetes-install.md, doc/kubernetes-cluster-admin.md and design row L5 describe the volumes as built
@@ -41,5 +41,6 @@ Today: helm/statbus/templates/volumes.yaml has db-data, db-snapshots (its commen
 ## Notes
 
 
+check 1: 0cd5e64c: TestBackupsHaveTheirOwnVolumeAtTheServersPath red tmp/7xqqtt-unit-red.log (DumpsDir at snapshot volume) green tmp/7xqqtt-unit-green.log; first start clones beside the db-backups mount: TestFirstStartInstallsOnce red tmp/7xqqtt-firststart-red.log (clone into non-empty ~/statbus) green tmp/7xqqtt-firststart-green.log
 ## History
 - 2026-12-20T11:56 todo -> doing/active (take)
