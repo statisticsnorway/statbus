@@ -13,6 +13,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 )
 
 // The last step of install.sh --k8s (design rows L4, L6, L10): reach the
@@ -28,6 +30,10 @@ import (
 type siteFront struct {
 	addrs []net.IP
 	what  string // how the cluster gave it, for the messages
+	// unverifiable: the address is not readable with the site
+	// administrator's namespace rights and cluster-setup recorded none; the
+	// check then probes where public DNS sends the name.
+	unverifiable bool
 }
 
 // k8sReach is what the reach check uses; tests substitute each part.
@@ -54,6 +60,9 @@ func (r k8sReach) reachSite(domain string) error {
 		return fmt.Errorf("%s does not resolve publicly (%s): add a DNS record sending %s to %s, %s", domain, reason, domain, joinIPs(front.addrs), front.what)
 	}
 	var at net.IP
+	if front.unverifiable {
+		at = ips[0]
+	}
 	for _, ip := range ips {
 		if containsIP(front.addrs, ip) {
 			at = ip
@@ -143,24 +152,47 @@ func clusterFront(namespace string) (siteFront, error) {
 	if proxy.Spec.Type == "LoadBalancer" {
 		what := "the address the cluster gave Caddy (Service proxy, type LoadBalancer)"
 		if ips := proxy.addrs(); len(ips) > 0 {
-			return siteFront{ips, what}, nil
+			return siteFront{addrs: ips, what: what}, nil
 		}
 		return siteFront{}, fmt.Errorf("the cluster gave Caddy no address: Service proxy (type LoadBalancer) in %s has none; the cluster needs a LoadBalancer provider (the cloud's, k3s ServiceLB, MetalLB or kube-vip)", namespace)
 	}
+	info, _ := clusterInfo(namespace)
+	if f := frontFrom(proxy, info); !f.unverifiable {
+		return f, nil
+	}
+	// A cluster administrator's credentials read Traefik's Service directly.
 	out, err = kubectlOut("get", "service", "-A", "-l", "app.kubernetes.io/name=traefik", "-o", "json")
-	if err != nil {
-		return siteFront{}, fmt.Errorf("read Traefik's Service, which passes TLS through to Caddy: %w", err)
-	}
-	var list struct{ Items []k8sService }
-	if err := json.Unmarshal([]byte(out), &list); err != nil {
-		return siteFront{}, err
-	}
-	for _, svc := range list.Items {
-		if ips := svc.addrs(); len(ips) > 0 {
-			return siteFront{ips, fmt.Sprintf("the address the cluster gave Traefik, which passes TLS through to Caddy (Service %s/%s)", svc.Metadata.Namespace, svc.Metadata.Name)}, nil
+	if err == nil {
+		var list struct{ Items []k8sService }
+		if json.Unmarshal([]byte(out), &list) == nil {
+			for _, svc := range list.Items {
+				if ips := svc.addrs(); len(ips) > 0 {
+					return siteFront{addrs: ips, what: fmt.Sprintf("the address the cluster gave Traefik, which passes TLS through to Caddy (Service %s/%s)", svc.Metadata.Namespace, svc.Metadata.Name)}, nil
+				}
+			}
 		}
 	}
-	return siteFront{}, fmt.Errorf("the cluster gave Traefik, which passes TLS through to Caddy, no address: no Service labelled app.kubernetes.io/name=traefik has a LoadBalancer address")
+	return frontFrom(proxy, nil), nil
+}
+
+// frontFrom is the front Caddy is reached through, from what the site's
+// administrator may read: the proxy Service, or the Traefik addresses sb k8s
+// cluster-setup recorded in the site's namespace (k8s.ClusterInfo). Neither
+// there, the front is unverifiable from here.
+func frontFrom(proxy k8sService, info map[string]string) siteFront {
+	if ips := proxy.addrs(); proxy.Spec.Type == "LoadBalancer" && len(ips) > 0 {
+		return siteFront{addrs: ips, what: "the address the cluster gave Caddy (Service proxy, type LoadBalancer)"}
+	}
+	var ips []net.IP
+	for _, a := range strings.Split(info["traefikAddresses"], ",") {
+		if ip := net.ParseIP(strings.TrimSpace(a)); ip != nil {
+			ips = append(ips, ip)
+		}
+	}
+	if len(ips) > 0 {
+		return siteFront{addrs: ips, what: fmt.Sprintf("the address the cluster gave Traefik, which passes TLS through to Caddy (ConfigMap %s, from sb k8s cluster-setup)", k8s.ClusterInfo)}
+	}
+	return siteFront{what: "where public DNS sends it; the cluster's address is not verifiable from here", unverifiable: true}
 }
 
 const siteReachTimeout = 10 * time.Second

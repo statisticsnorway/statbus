@@ -26,7 +26,7 @@ func TestK8sReachNamesTheMissingStep(t *testing.T) {
 	base := func() k8sReach {
 		return k8sReach{
 			front: func() (siteFront, error) {
-				return siteFront{[]net.IP{front}, "the address the cluster gave Caddy (Service proxy, type LoadBalancer)"}, nil
+				return siteFront{addrs: []net.IP{front}, what: "the address the cluster gave Caddy (Service proxy, type LoadBalancer)"}, nil
 			},
 			lookup:   func(context.Context, string) ([]net.IP, error) { return []net.IP{front}, nil },
 			https:    ok,

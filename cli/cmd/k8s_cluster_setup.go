@@ -121,6 +121,12 @@ func runClusterSetup() error {
 	if _, err := k8s.GitOpsNamespace(in.GitOps); err != nil {
 		return err
 	}
+	// The address the cluster gave Traefik, which passes TLS through to
+	// Caddy: recorded for the StatBus administrator (k8s.ClusterInfo), who
+	// may not read kube-system.
+	if ips, _ := kubectlOut("get", "service", "-A", "-l", "app.kubernetes.io/name=traefik", "-o", "jsonpath={.items[*].status.loadBalancer.ingress[*].ip}"); ips != "" {
+		in.FrontAddresses = strings.Join(strings.Fields(ips), ",")
+	}
 	if in.GitOps == "argocd" {
 		in.ArgoSyncTimeout, _ = kubectlOut("-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "jsonpath={.data.controller\\.sync\\.timeout\\.seconds}")
 		in.ArgoKnownHosts, _ = kubectlOut("-n", "argocd", "get", "configmap", "argocd-ssh-known-hosts-cm", "-o", "jsonpath={.data.ssh_known_hosts}")
