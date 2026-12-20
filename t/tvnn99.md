@@ -45,6 +45,10 @@ Fixes can be an exemption (07z9tt), a code, or a definition. Candidates: (1) Ana
 - 2026-12-20T13:54 question 1 by hibiscus to jhf:
   Approve Analyse again? shots-1 (3 shots, README) at b22139317: a job waiting for review warns about two unknown sector codes (01); once they exist, the command palette offers 'Analyse again: all rows, replaces this analysis' next to the clone actions (02); after it, the same job has 4 OK rows and waits for review again, nothing processed (03). The database allows it only for a job waiting for review or whose analysis failed, and it uses the import definition as it is now. Test 480 shows the re-analysed job equals a fresh copy after a code fix and a definition fix. On yes: merge after 07z9tt, then the exemption flow suggests it.
 
+## Requests
+- 2026-12-20T14:45 request 1 by jhf:
+  Still missing the interaction with exemption for invalid identifiers, as suggested in the other ticket.
+
 ## Notes
 
 Owner direction (console, 2026-12-20 18:00): Analyse again in place, restarting analysis for all rows (no subset: avoids dependency and change tracking). Available from the command palette, and suggested once an exemption has been made. Open: whether the earlier result is kept anywhere (check 2).
@@ -70,3 +74,4 @@ For 07z9tt check 15: after an exemption is made from a refused cell on the job's
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
 - 2026-12-20T13:54 doing/active -> doing/asked (ask)
+- 2026-12-20T14:45 request 1 by jhf
