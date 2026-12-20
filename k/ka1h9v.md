@@ -11,11 +11,13 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T15:03"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat"]
+review_by: "hibiscus"
+review_since: "2026-12-20T15:04"
 ---
 
 ## Goal
@@ -53,5 +55,7 @@ check 1: k3s v1.37.2+k3s1/containerd v2.3.7-k3s1: journal signal DENIED; cluster
 check 2: k3s v1.37.4+k3s1/containerd v2.3.8-k3s1, no appArmorProfiles: install, failed-migration rollback, happy-upgrade PASS, 0 signal denials (tmp/ka1h9v-green-gates.log)
 
 
+check 1: k3s v1.37.2+k3s1/containerd v2.3.7-k3s1: journal signal DENIED; cluster-setup --check 'AppArmor signal denials | yes' + fault (tmp/ka1h9v-red-check.log)
 ## History
 - 2026-12-20T15:03 todo -> doing/active (take)
+- 2026-12-20T15:04 doing/active -> doing/review (review: bat ticked the last own check)
