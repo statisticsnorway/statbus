@@ -82,6 +82,9 @@ spec:
             - {name: STATBUS_PROJECT_FILES, value: /project-files}
             - {name: STATBUS_CUSTOM_CERTS, value: /custom-certs}
             - {name: STATBUS_SITE_REPO, value: {{ .repo | quote }}}
+            # Set by the chart from the site's gitops value (argocd or flux),
+            # which the install takes from ConfigMap statbus-cluster; the pod's
+            # channel, not an operator input.
             - {name: STATBUS_GITOPS, value: {{ .gitops | quote }}}
             # The registry with statbus-sb:<commit> and the images the
             # preflight checks: the site's (a mirror such as Zot or Harbor),

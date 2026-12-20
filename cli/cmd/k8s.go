@@ -99,7 +99,7 @@ func sealUpgraderDigest(repo, version string) error {
 // ones the chart sets at each start.
 var (
 	k8sUpgradeRepo     = os.Getenv("STATBUS_SITE_REPO")                 // site repository URL (ssh://...)
-	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")              // GitOps tool that applies the site repository: argocd or flux
+	k8sUpgradeGitOps   = envOr("STATBUS_GITOPS", "argocd")              // GitOps tool that applies the site repository: argocd or flux; in the upgrader pod the chart sets STATBUS_GITOPS from the site's gitops value (helm/statbus/templates/upgrader.yaml), not an operator input
 	k8sUpgradeTimeout  = 20 * time.Minute                               // longest wait for the new version to be applied and migrated
 	k8sUpgradeSiteURL  = os.Getenv("SITE_URL")                          // the site's public URL (maintenance page check)
 	k8sUpgradeRegistry = envOr("STATBUS_REGISTRY", k8s.ReleaseRegistry) // registry of the StatBus images (chart value registry)
