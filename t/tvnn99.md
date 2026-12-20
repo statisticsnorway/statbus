@@ -15,7 +15,7 @@ updated: 2026-12-20
 After fixing the system, a user analyses an import job's rows again in one step and compares with the earlier result.
 
 ## Purpose
-Owner, 2026-12-20, from 07z9tt: analysis serves a real purpose and records nothing, so after fixing the system the natural next step is to analyse again; today the only ways are cloning with the uploaded rows from the command palette, or approving and re-uploading the refused rows.
+Owner, 2026-12-20, from 07z9tt: analysis serves a real purpose and writes nothing, so after fixing the system (an exemption, a code, a definition) the natural next step is to analyse the same rows again.
 
 ## Principle
 Analysis and processing stay separate explicit steps. Earlier errors stay visible for comparison. No partial re-analysis of a subset of rows, since rows depend on each other within a job.
