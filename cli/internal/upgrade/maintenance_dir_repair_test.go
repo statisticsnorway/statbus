@@ -2,8 +2,8 @@ package upgrade
 
 import (
 	"errors"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -11,13 +11,11 @@ import (
 // TestSetMaintenanceRepairsViaEnsureWritable pins the STATBUS-431 daemon
 // behaviour: before writing the flag, setMaintenance routes the directory
 // through the shared ensure/repair (not a bare MkdirAll), so an existing
-// root-owned ~/statbus-maintenance gets fixed instead of failing the upgrade
+// root-owned maintenance folder gets fixed instead of failing the upgrade
 // at "write maintenance flag ...: permission denied" (rc.01 smoke run
 // 36851924215).
 func TestSetMaintenanceRepairsViaEnsureWritable(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	dir := filepath.Join(home, maintenanceFlagDir)
+	t.Setenv("HOME", t.TempDir())
 
 	var gotProjDir, gotDir string
 	calls := 0
@@ -30,6 +28,7 @@ func TestSetMaintenanceRepairsViaEnsureWritable(t *testing.T) {
 	t.Cleanup(func() { ensureHostDirWritable = orig })
 
 	projDir := t.TempDir()
+	dir := maintenance.Dir(projDir)
 	d := NewService(projDir, false, "test", "")
 	if err := d.setMaintenance(true, "upgrade to v2099.01.0-rc.01"); err != nil {
 		t.Fatalf("setMaintenance: %v", err)
@@ -40,7 +39,7 @@ func TestSetMaintenanceRepairsViaEnsureWritable(t *testing.T) {
 	if gotProjDir != projDir || gotDir != dir {
 		t.Errorf("ensureHostDirWritable(%q, %q), want (%q, %q)", gotProjDir, gotDir, projDir, dir)
 	}
-	content, err := os.ReadFile(maintenanceFlagHostPath())
+	content, err := os.ReadFile(maintenanceFlagHostPath(projDir))
 	if err != nil {
 		t.Fatalf("flag not written: %v", err)
 	}

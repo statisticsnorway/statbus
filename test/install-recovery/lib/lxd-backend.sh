@@ -1612,7 +1612,7 @@ fi
 # supplies a pre-existing .env.config skips them, on real boxes too, not
 # just this harness) is filed as STATBUS-431; keep this mkdir here until
 # that lands product-side.
-install -d -m 0755 "$HOME/statbus-maintenance"
+install -d -m 0755 "$HOME/statbus/maintenance"
 install -d -m 0755 "$HOME/statbus-upgrade-snapshots"
 cp /tmp/env-config "$HOME/statbus/.env.config"
 if [ -f /tmp/env-credentials ]; then
@@ -1807,7 +1807,7 @@ fi
 # install_statbus_at_sha's no-tag branch): see the first occurrence's full
 # comment above (install_statbus_in_vm) for the root cause. Same fix here.
 # Harness workaround only - product gap filed as STATBUS-431.
-install -d -m 0755 "$HOME/statbus-maintenance"
+install -d -m 0755 "$HOME/statbus/maintenance"
 install -d -m 0755 "$HOME/statbus-upgrade-snapshots"
 cp /tmp/env-config "$HOME/statbus/.env.config"
 if [ -f /tmp/env-credentials ]; then

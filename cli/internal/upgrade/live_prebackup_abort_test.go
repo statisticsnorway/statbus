@@ -29,7 +29,7 @@ import (
 // go test -tags livedb -count=1 ./internal/upgrade ./internal/install
 func TestUpgradeAbortBeforeBackupLeavesRowFailedWithNoBackupPath(t *testing.T) {
 	projDir := findProjDir(t)
-	for _, p := range []string{flagFilePath(projDir), maintenanceFlagHostPath()} {
+	for _, p := range []string{flagFilePath(projDir), maintenanceFlagHostPath(projDir)} {
 		if _, err := os.Stat(p); err == nil {
 			t.Fatalf("%s exists; refusing to run beside a live upgrade", p)
 		}
@@ -70,7 +70,7 @@ func TestUpgradeAbortBeforeBackupLeavesRowFailedWithNoBackupPath(t *testing.T) {
 				t.Errorf("cleanup row: %v", err)
 			}
 			_ = os.Remove(flagFilePath(projDir))
-			_ = os.Remove(maintenanceFlagHostPath())
+			_ = os.Remove(maintenanceFlagHostPath(projDir))
 			_, _ = d.liftReadOnlyWindow("live test cleanup")
 			matches, _ := filepath.Glob(filepath.Join(projDir, "tmp", "upgrade-logs", strconv.Itoa(id)+"-live-probe-*"))
 			for _, m := range matches {
@@ -109,7 +109,7 @@ func TestUpgradeAbortBeforeBackupLeavesRowFailedWithNoBackupPath(t *testing.T) {
 			WHERE x.datname = current_database() AND s.setrole = 0), false)`).Scan(&readOnlyOn); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := os.Stat(maintenanceFlagHostPath()); err == nil {
+		if _, err := os.Stat(maintenanceFlagHostPath(projDir)); err == nil {
 			t.Error("maintenance flag still present after the unwind")
 		}
 		return

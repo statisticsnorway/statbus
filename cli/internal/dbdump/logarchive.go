@@ -9,7 +9,7 @@
 // actually written).
 //
 // Contents (member paths are rooted at the project dir):
-//   - tmp/logs/** and tmp/upgrade-logs/** — everything EXCEPT symlinks (the `latest`
+//   - maintenance/logs/** and tmp/upgrade-logs/** — everything EXCEPT symlinks (the `latest`
 //     convenience link would dangle on the restore side). This directory is
 //     already bounded by pruneUpgradeLogs(20).
 //   - tmp/install-logs/** — ONLY the files referenced by the dumped
@@ -28,6 +28,7 @@ import (
 	"compress/gzip"
 	"context"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"io"
 	"os"
 	"os/exec"
@@ -148,16 +149,17 @@ type companionMember struct {
 }
 
 // collectLogsCompanionMembers builds the deterministic member set:
-// tmp/logs/** and tmp/upgrade-logs/** regular files (symlinks excluded — never ship a
+// maintenance/logs/** and tmp/upgrade-logs/** regular files (symlinks excluded — never ship a
 // dangling link) plus the referenced tmp/install-logs/ files that actually
 // exist. Missing directories are not an error.
 func collectLogsCompanionMembers(projDir string, installLogRefs []string) []companionMember {
 	members := map[string]companionMember{}
 
-	// tmp/logs holds every run log since ac9968; tmp/upgrade-logs holds those
-	// of earlier releases until the upgrade service renames them into tmp/logs.
-	for _, dir := range []string{"logs", "upgrade-logs"} {
-		_ = filepath.Walk(filepath.Join(projDir, "tmp", dir), func(path string, info os.FileInfo, err error) error {
+	// The maintenance folder's logs/ (maintenance.LogsDir) holds every run
+	// log; tmp/upgrade-logs holds those of earlier releases until the upgrade
+	// service renames them into it.
+	for _, dir := range []string{maintenance.LogsDir(projDir), filepath.Join(projDir, "tmp", "upgrade-logs")} {
+		_ = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return nil // best-effort: an unreadable entry is skipped, not fatal
 			}
@@ -295,11 +297,15 @@ func writeTar(w io.Writer, members []companionMember) error {
 	return nil
 }
 
+// oldRunLogsMember is where archives made before the maintenance folder keep
+// run logs.
+var oldRunLogsMember = filepath.Join("tmp", "logs") + string(os.PathSeparator)
+
 // RestoreLogsCompanion unpacks the companion next to dumpPath into the
-// project's tmp/, MERGING: existing unrelated files are left alone,
+// project's tmp/ and the maintenance folder's logs/, MERGING: existing unrelated files are left alone,
 // same-named files are overwritten, nothing is deleted. found is false (and
 // err nil) when no companion exists — absence is not an error. Extraction
-// refuses absolute paths, traversal, and anything outside tmp/, and never
+// refuses absolute paths, traversal, and anything else, and never
 // recreates symlinks (the source archive excludes them, but a hand-crafted
 // archive is untrusted input).
 func RestoreLogsCompanion(projDir, dumpPath string) (found bool, fileCount int, err error) {
@@ -370,8 +376,15 @@ func extractTarMerging(projDir string, r io.Reader) (int, error) {
 		if filepath.IsAbs(name) || strings.HasPrefix(name, "..") {
 			return count, fmt.Errorf("companion archive contains unsafe member path %q — refusing to extract", hdr.Name)
 		}
-		if name != "tmp" && !strings.HasPrefix(name, "tmp"+string(os.PathSeparator)) {
-			return count, fmt.Errorf("companion archive member %q is outside tmp/ — refusing to extract", hdr.Name)
+		// Archives made before the maintenance folder carry run logs as
+		// tmp/logs/<name>; they belong in the folder's logs/ now.
+		if rest, ok := strings.CutPrefix(name, oldRunLogsMember); ok {
+			name = filepath.Join(maintenance.FolderName, maintenance.LogsName, rest)
+		}
+		inTmp := strings.HasPrefix(name, "tmp"+string(os.PathSeparator))
+		inLogs := strings.HasPrefix(name, filepath.Join(maintenance.FolderName, maintenance.LogsName)+string(os.PathSeparator))
+		if !inTmp && !inLogs {
+			return count, fmt.Errorf("companion archive member %q is outside tmp/ and the maintenance folder's logs/ — refusing to extract", hdr.Name)
 		}
 		dest := filepath.Join(projDir, name)
 		if err := os.MkdirAll(filepath.Dir(dest), 0755); err != nil {

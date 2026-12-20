@@ -5,6 +5,7 @@ import (
 	"encoding/base32"
 	"errors"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"io"
 	"os"
 	"path/filepath"
@@ -70,17 +71,11 @@ type ProgressLog struct {
 	deferGating atomic.Bool
 }
 
-// logsDirName is the directory under <projDir>/tmp that holds every run log
-// (ac9968): one file per upgrade row, named by RowLogName, which Caddy serves
-// as plain files at /logs/<name>. The name is the access control: its random
-// part cannot be guessed, so a log is public to whoever was given its link.
-const logsDirName = "logs"
-
-// LogsDir is <projDir>/tmp/logs, the directory of run logs and their support
-// bundles.
-func LogsDir(projDir string) string {
-	return filepath.Join(projDir, "tmp", logsDirName)
-}
+// LogsDir is the folder of run logs and their support bundles, defined at
+// maintenance.LogsDir: one file per upgrade row, named by RowLogName, served
+// by Caddy at /logs/<name>. The name is the access control: its random part
+// cannot be guessed, so a log is public to whoever was given its link.
+func LogsDir(projDir string) string { return maintenance.LogsDir(projDir) }
 
 func upgradeLogsDir(projDir string) string { return LogsDir(projDir) }
 
@@ -211,7 +206,7 @@ func createProgressLogFile(projDir string, id int64, version string, startTime t
 // A row that already has a log appends to it with AppendProgressLog instead.
 func NewUpgradeLog(projDir string, id int64, version string, startTime time.Time) *ProgressLog {
 	p := createProgressLogFile(projDir, id, version, startTime)
-	refreshLegacySymlink(projDir, p.relPath)
+	refreshLiveLogLink(projDir, p.relPath)
 	return p
 }
 
@@ -240,18 +235,17 @@ func AppendProgressLog(projDir, relPath string) *ProgressLog {
 		return nil
 	}
 	writeRunHeader(f)
-	refreshLegacySymlink(projDir, relPath)
+	refreshLiveLogLink(projDir, relPath)
 	return &ProgressLog{projDir: projDir, relPath: relPath, absPath: absPath, file: f}
 }
 
-// refreshLegacySymlink keeps <projDir>/tmp/upgrade-progress.log, which the
-// maintenance page reads at the public /upgrade-progress.log (see ProgressLog),
-// pointing at the currently active row log. Best-effort: symlink errors are
-// non-fatal.
-func refreshLegacySymlink(projDir, relPath string) {
-	symlinkPath := filepath.Join(projDir, "tmp", "upgrade-progress.log")
-	_ = os.Remove(symlinkPath)                                       // best-effort, see doc comment above
-	_ = os.Symlink(filepath.Join(logsDirName, relPath), symlinkPath) // best-effort, see doc comment above
+// refreshLiveLogLink points the live log link (maintenance.LiveLogLinkPath),
+// which the maintenance page reads at /upgrade-progress.log, at the currently
+// active row log. Best-effort: link errors are non-fatal.
+func refreshLiveLogLink(projDir, relPath string) {
+	linkPath := maintenance.LiveLogLinkPath(projDir)
+	_ = os.Remove(linkPath)                                                // best-effort, see doc comment above
+	_ = os.Symlink(filepath.Join(maintenance.LogsName, relPath), linkPath) // best-effort, see doc comment above
 }
 
 // RelPath returns the basename of the log file — the value stored on

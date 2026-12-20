@@ -84,7 +84,7 @@ func TestInstallDirectoriesStepLeavesSnapshotsOfARecordedUpgrade(t *testing.T) {
 }
 
 func TestInstallerManagedHomeDirsNameTheSnapshotFolder(t *testing.T) {
-	want := []string{"statbus-maintenance", "statbus-upgrade-snapshots"}
+	want := []string{"statbus-upgrade-snapshots"}
 	if strings.Join(installerManagedHomeDirs, ",") != strings.Join(want, ",") {
 		t.Fatalf("installerManagedHomeDirs = %v, want %v", installerManagedHomeDirs, want)
 	}

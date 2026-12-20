@@ -26,7 +26,7 @@ import (
 // go test -tags livedb -count=1 ./internal/upgrade ./internal/install
 func TestRecoveryStaleActorCannotRecreateMarker(t *testing.T) {
 	projDir := findProjDir(t)
-	for _, path := range []string{flagFilePath(projDir), filepath.Join(projDir, "sb.old"), maintenanceFlagHostPath()} {
+	for _, path := range []string{flagFilePath(projDir), filepath.Join(projDir, "sb.old"), maintenanceFlagHostPath(projDir)} {
 		if _, err := os.Stat(path); err == nil {
 			t.Fatalf("%s exists; refusing to run beside a live upgrade", path)
 		}
@@ -79,7 +79,7 @@ esac
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cleanupCancel()
 		_ = os.Remove(flagFilePath(projDir))
-		_ = os.Remove(maintenanceFlagHostPath())
+		_ = os.Remove(maintenanceFlagHostPath(projDir))
 		_, _ = d.liftReadOnlyWindow("live stale recovery cleanup")
 		if _, err := d.queryConn.Exec(cleanupCtx, "DELETE FROM public.upgrade_state_log WHERE upgrade_id = $1", id); err != nil {
 			t.Errorf("cleanup state log: %v", err)

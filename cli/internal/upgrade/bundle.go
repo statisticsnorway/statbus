@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"io"
 	"os"
 	"os/exec"
@@ -242,7 +243,7 @@ func bundleContainerLogsBody(projDir, logAbsPath string) string {
 		return "(no log path — pre-connect failure path)"
 	}
 	base := strings.TrimSuffix(filepath.Base(logAbsPath), filepath.Ext(logAbsPath))
-	dirRel := filepath.Join("tmp", logsDirName, base+".containers")
+	dirRel := filepath.Join(maintenance.FolderName, maintenance.LogsName, base+".containers")
 	dirAbs := filepath.Join(projDir, dirRel)
 	entries, err := os.ReadDir(dirAbs)
 	if err != nil {

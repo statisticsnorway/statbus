@@ -30,12 +30,15 @@ services:
       # Using local bind mount allows easy inspection and custom cert placement
       - ./data:/data
       - caddy_logs:/var/log/caddy
-      # Maintenance mode: the upgrader creates the active file here
-      - ${HOME}/statbus-maintenance:/statbus-maintenance:ro
+      # The maintenance folder, ~/statbus/maintenance: everything StatBus
+      # writes for Caddy to serve while the database and the app may be down
+      # (defined in cli/internal/maintenance). It holds the maintenance
+      # marker "active", the live log link upgrade-progress.log, the run logs
+      # in logs/, and the health reading monitor.json with monitor.critical.
+      # Read-only: Caddy only serves it.
+      - ../maintenance:/statbus-maintenance:ro
       # Maintenance HTML page
       - ../ops/maintenance:/maintenance-page:ro
-      # Upgrade progress log for live display
-      - ../tmp:/statbus-tmp:ro
     environment:
       APP_BIND_ADDRESS: http://app:3000
       REST_BIND_ADDRESS: http://rest:3000

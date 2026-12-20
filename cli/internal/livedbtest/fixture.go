@@ -47,9 +47,9 @@ func Setup(packageName string) (cleanup func(), err error) {
 		return nil, fmt.Errorf("create live-database fixture root: %w", err)
 	}
 	projectDir := filepath.Join(fixtureRoot, "project")
-	// Maintenance flags are written under $HOME, not the project directory.
-	// Compose can create $HOME/statbus-maintenance as root on CI; using the
-	// runner's HOME both fails there and risks touching an operator's real flag.
+	// Turning maintenance off also removes the marker earlier releases wrote
+	// under $HOME (maintenance.OldMarkerPath); using the runner's HOME risks
+	// touching an operator's real marker.
 	// Package tests and their subprocesses must share a private writable HOME.
 	originalHome, hadHome := os.LookupEnv("HOME")
 	privateHome := filepath.Join(fixtureRoot, "home")

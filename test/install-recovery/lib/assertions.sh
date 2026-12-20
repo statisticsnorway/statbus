@@ -56,7 +56,7 @@ assert_monitor_answers() {
 
 # assert_progress_log_serves_row_log: the maintenance page reads the live log
 # at the fixed public address /upgrade-progress.log (ops/maintenance/
-# maintenance.html). Caddy must serve there the row's own log, tmp/logs/<name>
+# maintenance.html). Caddy must serve there the row's own log, maintenance/logs/<name>
 # from public.upgrade.log_relative_file_path, while the site is in maintenance.
 # The served bytes are compared with the file right after: the log may grow in
 # between, so the file must begin with exactly what was served.
@@ -71,10 +71,10 @@ assert_progress_log_serves_row_log() {
     size=$(VM_EXEC stat -c %s "$served" 2>/dev/null | tr -d ' \r\n') || size=0
     [ "$code" = 200 ] && [ "${size:-0}" -gt 0 ] \
         || { echo "✗ /upgrade-progress.log $when: HTTP $code, ${size:-0} bytes" >&2; return 1; }
-    VM_EXEC bash -c "head -c $size ~/statbus/tmp/logs/$row_log | cmp -s - $served" \
-        || { echo "✗ /upgrade-progress.log $when: the $size bytes served are not the start of tmp/logs/$row_log" >&2; return 1; }
+    VM_EXEC bash -c "head -c $size ~/statbus/maintenance/logs/$row_log | cmp -s - $served" \
+        || { echo "✗ /upgrade-progress.log $when: the $size bytes served are not the start of maintenance/logs/$row_log" >&2; return 1; }
     VM_EXEC rm -f "$served" || true
-    echo "  ✓ /upgrade-progress.log $when serves the row's log tmp/logs/$row_log ($size bytes)"
+    echo "  ✓ /upgrade-progress.log $when serves the row's log maintenance/logs/$row_log ($size bytes)"
 }
 
 # assert_maintenance_page_serves (STATBUS-588): with the upgrader's maintenance
@@ -83,15 +83,15 @@ assert_progress_log_serves_row_log() {
 # back.
 assert_maintenance_page_serves() {
     local vm_name="$1" root login after
-    VM_EXEC touch /home/statbus/statbus-maintenance/active
+    VM_EXEC touch /home/statbus/statbus/maintenance/active
     root=$(site_status_code /)
     login=$(site_status_code /login)
     echo "  maintenance marker present: / $root, /login $login"
     if ! assert_monitor_answers "$vm_name" "during maintenance"; then
-        VM_EXEC rm -f /home/statbus/statbus-maintenance/active
+        VM_EXEC rm -f /home/statbus/statbus/maintenance/active
         return 1
     fi
-    VM_EXEC rm -f /home/statbus/statbus-maintenance/active
+    VM_EXEC rm -f /home/statbus/statbus/maintenance/active
     after=$(site_status_code /login)
     echo "  marker removed: /login $after"
     [ "$root" = 503 ] && [ "$login" = 503 ] || { echo "✗ the maintenance marker did not give the maintenance page (/ $root, /login $login)" >&2; return 1; }

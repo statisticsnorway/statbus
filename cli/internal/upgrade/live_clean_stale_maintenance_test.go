@@ -43,7 +43,7 @@ func TestCleanStaleMaintenanceKeepsTheSiteClosedWhileAnUpgradeMarkerIsHeld(t *te
 	d.projDir = t.TempDir()
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	maintenance := maintenanceFlagHostPath()
+	maintenance := maintenanceFlagHostPath(projDir)
 	if err := os.MkdirAll(filepath.Dir(maintenance), 0o755); err != nil {
 		t.Fatal(err)
 	}

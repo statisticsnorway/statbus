@@ -279,3 +279,48 @@ func TestFindLogsCompanion(t *testing.T) {
 		t.Errorf("zstd companion is preferred → want %q, got %q", zst, got)
 	}
 }
+
+// TestLogsCompanion_RunLogsTravelInTheMaintenanceFolder: run logs ship from
+// the maintenance folder's logs/ and come back there; an archive made before
+// the folder, carrying tmp/logs/<name>, also restores into the folder.
+func TestLogsCompanion_RunLogsTravelInTheMaintenanceFolder(t *testing.T) {
+	proj := t.TempDir()
+	dump := filepath.Join(DumpsDir(proj), "no_20261219_120000.pg_dump")
+	touchDumpAt(t, dump)
+	writeLogFixture(t, filepath.Join(proj, "maintenance", "logs"), "run-new.log", "NEW")
+
+	if _, count, err := WriteLogsCompanion(proj, dump, nil); err != nil || count != 1 {
+		t.Fatalf("WriteLogsCompanion: count=%d err=%v, want the folder's run log", count, err)
+	}
+	dest := t.TempDir()
+	if _, _, err := RestoreLogsCompanion(dest, dump); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(filepath.Join(dest, "maintenance", "logs", "run-new.log")); err != nil || string(b) != "NEW" {
+		t.Fatalf("restored run log = %q err=%v, want NEW in maintenance/logs", b, err)
+	}
+
+	old := filepath.Join(DumpsDir(proj), "no_20261101_120000.pg_dump")
+	touchDumpAt(t, old)
+	archive := LogsCompanionPathFor(old, false)
+	f, err := os.Create(archive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := writeLogFixture(t, t.TempDir(), "run-old.log", "OLD")
+	if err := writeCompressedTar(archive+".tmp", f, []companionMember{{name: "tmp/logs/run-old.log", absPath: src}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := RestoreLogsCompanion(dest, old); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(filepath.Join(dest, "maintenance", "logs", "run-old.log")); err != nil || string(b) != "OLD" {
+		t.Fatalf("earlier archive's run log = %q err=%v, want OLD in maintenance/logs", b, err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "tmp", "logs")); !os.IsNotExist(err) {
+		t.Fatalf("restore recreated tmp/logs: %v", err)
+	}
+}

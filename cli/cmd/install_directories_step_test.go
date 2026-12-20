@@ -13,20 +13,22 @@ import (
 func TestCheckDirectoriesDone(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	projDir := t.TempDir()
+	maintenanceDir := filepath.Join(projDir, "maintenance", "logs")
 
-	if checkDirectoriesDone("") {
+	if checkDirectoriesDone(projDir) {
 		t.Fatal("done with both directories missing")
 	}
-	if err := os.MkdirAll(filepath.Join(home, "statbus-maintenance"), 0o755); err != nil {
+	if err := os.MkdirAll(maintenanceDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if checkDirectoriesDone("") {
+	if checkDirectoriesDone(projDir) {
 		t.Fatal("done with statbus-upgrade-snapshots missing")
 	}
 	if err := os.MkdirAll(filepath.Join(home, "statbus-upgrade-snapshots"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if !checkDirectoriesDone("") {
+	if !checkDirectoriesDone(projDir) {
 		t.Fatal("not done with both directories present, owned and writable")
 	}
 
@@ -37,7 +39,7 @@ func TestCheckDirectoriesDone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "statbus-upgrade-snapshots"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if checkDirectoriesDone("") {
+	if checkDirectoriesDone(projDir) {
 		t.Fatal("done with statbus-upgrade-snapshots as a regular file")
 	}
 	if err := os.Remove(filepath.Join(home, "statbus-upgrade-snapshots")); err != nil {
@@ -50,12 +52,12 @@ func TestCheckDirectoriesDone(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root ignores directory permission bits; cannot force the unwritable case")
 	}
-	if err := os.Chmod(filepath.Join(home, "statbus-maintenance"), 0o555); err != nil {
+	if err := os.Chmod(maintenanceDir, 0o555); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Chmod(filepath.Join(home, "statbus-maintenance"), 0o755) })
-	if checkDirectoriesDone("") {
-		t.Fatal("done with statbus-maintenance present but not writable")
+	t.Cleanup(func() { _ = os.Chmod(maintenanceDir, 0o755) })
+	if checkDirectoriesDone(projDir) {
+		t.Fatal("done with the maintenance folder present but not writable")
 	}
 }
 
@@ -67,20 +69,21 @@ func TestRunEnsureDirectoriesCreatesBoth(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	if err := runEnsureDirectories(t.TempDir()); err != nil {
+	projDir := t.TempDir()
+	if err := runEnsureDirectories(projDir); err != nil {
 		t.Fatalf("runEnsureDirectories: %v", err)
 	}
-	for _, name := range installerManagedHomeDirs {
-		info, err := os.Stat(filepath.Join(home, name))
+	for _, dir := range []string{filepath.Join(home, "statbus-upgrade-snapshots"), filepath.Join(projDir, "maintenance", "logs")} {
+		info, err := os.Stat(dir)
 		if err != nil || !info.IsDir() {
-			t.Fatalf("%s not created: %v", name, err)
+			t.Fatalf("%s not created: %v", dir, err)
 		}
 	}
-	if !checkDirectoriesDone("") {
+	if !checkDirectoriesDone(projDir) {
 		t.Fatal("checkDirectoriesDone false after runEnsureDirectories")
 	}
 	// Idempotent: a second run on the now-existing directories is a no-op.
-	if err := runEnsureDirectories(t.TempDir()); err != nil {
+	if err := runEnsureDirectories(projDir); err != nil {
 		t.Fatalf("runEnsureDirectories second run: %v", err)
 	}
 }

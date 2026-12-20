@@ -52,7 +52,7 @@ It is designed for remote servers where SSH access may be limited. Operators can
 
 - **Advisory lock** prevents multiple service instances from running simultaneously.
 - **Database-backed state** in the `public.upgrade` table means the service can restart without losing track of pending upgrades.
-- **File-based maintenance mode** (`~/statbus-maintenance/active`) lets Caddy serve the maintenance page without any service involvement during the actual downtime window.
+- **File-based maintenance mode** (`~/statbus/maintenance/active`) lets Caddy serve the maintenance page without any service involvement during the actual downtime window.
 - **Stale maintenance cleanup** on service startup removes leftover maintenance files from interrupted upgrades.
 
 ## Configuration
@@ -224,12 +224,19 @@ Re-dispatch through the normal scheduling path -- never by editing the table by 
 
 During an upgrade, users see a maintenance page instead of the application.
 
+**The maintenance folder.** `~/statbus/maintenance/` holds exactly what StatBus writes for Caddy to serve while the database and the app may be down. Caddy mounts it read-only, and nothing else from the host besides the static page in `ops/maintenance/`. The folder is defined in `cli/internal/maintenance`, and every writer takes its path from there. It holds:
+
+- `active`: the maintenance marker. While it exists, every page answers with the maintenance page and HTTP 503.
+- `upgrade-progress.log`: a link to the current upgrade's log, served at `/upgrade-progress.log`.
+- `logs/`: run logs and support bundles, served at `/logs/<name>`. Each name has an unguessable part, which keeps a log private to whoever was given its link.
+- `monitor.json`, `monitor.status` and `monitor.critical`: the health reading served at `/monitor`.
+
 **How it works:**
 
-1. The upgrader creates `~/statbus-maintenance/active` (a plain text file).
+1. The upgrader creates `~/statbus/maintenance/active` (a plain text file).
 2. Caddy checks for this file on every request via a `file` matcher in the Caddyfile.
 3. If the file exists, Caddy serves `ops/maintenance/maintenance.html` with HTTP 503.
-4. The `/upgrade-progress.log` path is excluded from maintenance mode -- Caddy serves `tmp/upgrade-progress.log`, a link to the current upgrade's log, so the maintenance page can show live progress. It is public on purpose: during an upgrade the database and app are down, so there is no login, and whoever opens the site must see what the upgrade is doing. Earlier upgrade logs are private under `/logs/`, by their unguessable names.
+4. The `/upgrade-progress.log` path is excluded from maintenance mode, so the maintenance page can show live progress. It is public on purpose: during an upgrade the database and app are down, so there is no login, and whoever opens the site must see what the upgrade is doing. Earlier upgrade logs are private under `/logs/`, by their unguessable names.
 5. The maintenance page auto-refreshes every 5 seconds and checks if the app is back. Once it gets a non-503 response, it redirects the user automatically.
 6. If the upgrade takes longer than 10 minutes, the maintenance page shows a warning.
 
@@ -237,10 +244,11 @@ During an upgrade, users see a maintenance page instead of the application.
 
 ```yaml
 volumes:
-  - ${HOME}/statbus-maintenance:/statbus-maintenance:ro   # Active file
-  - ../ops/maintenance:/maintenance-page:ro               # HTML page
-  - ../tmp:/statbus-tmp:ro                                # Progress log
+  - ../maintenance:/statbus-maintenance:ro      # The maintenance folder
+  - ../ops/maintenance:/maintenance-page:ro     # HTML page
 ```
+
+**The upgrade that introduces the folder.** Earlier releases kept the marker in `~/statbus-maintenance/` and the live log and run logs in `tmp/`. During that upgrade the running Caddy keeps the earlier mounts until the upgrade recreates it, so the new release, when it starts, hard-links every run log into the folder (one file under two names, so the old Caddy still shows the lines it appends), copies the marker, and makes the live log link, and it leaves the old paths in place. Once the upgrade has completed, the post-upgrade install removes `~/statbus-maintenance`, `tmp/logs`, `tmp/upgrade-progress.log` and `tmp/monitor.*`. Until Caddy is recreated, `/monitor` shows the last reading the earlier release wrote. A rollback before completion finds the old paths intact, and turning maintenance off removes the marker in both places.
 
 **Stale cleanup:** On startup, the service checks if a maintenance file exists but no upgrade is actually in progress. If so, it removes the file.
 
@@ -334,13 +342,13 @@ docker compose restart db
 Check the progress log:
 
 ```bash
-cat tmp/upgrade-progress.log
+cat maintenance/upgrade-progress.log
 ```
 
 If the service crashed mid-upgrade, the maintenance file may be stale. The service cleans it automatically on next startup. To clean manually:
 
 ```bash
-rm ~/statbus-maintenance/active
+rm ~/statbus/maintenance/active
 ```
 
 ### GitHub rate limiting
