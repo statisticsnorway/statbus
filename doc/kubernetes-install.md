@@ -14,6 +14,9 @@ such a site could start, but never upgrade or roll back.
 Supported stacks: k3s with Flux, and k3s 1.37 with Argo CD 3.3 and Traefik.
 Others on request.
 
+To see it first on a throwaway cluster: [Trying StatBus on Kubernetes by
+hand](kubernetes-try-it.md).
+
 ## What runs
 
 | Compose service | Kubernetes object | Notes |
