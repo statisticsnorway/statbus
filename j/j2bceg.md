@@ -1,15 +1,21 @@
 ---
 id: j2bceg
 title: "k8s test boxes: one box-changing job at a time (exclusive claim)"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["herb"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
+doing_since: "2026-12-20T18:55"
+stage: "active"
+model: "claude-opus-5"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["herb"]
 ---
 
 ## Goal
@@ -41,3 +47,7 @@ check 1: eae1076b. On a fresh manual box: before, two site-ups started 1 s apart
 check 2: eae1076b: red tmp/claim-unit-red.log, green tmp/claim-unit-green.log (8 ok)
 
 Review fix 0bc08ae0: rebuild claims the rebuilt box again right after wait_for_ssh under the same job. Manual box: before, a second job's claim during rebuild succeeded (tmp/claim-rebuild-red.log, exit 0); after, refused naming k8s-box-rebuild-83983, exit 43 (tmp/claim-rebuild-green.log). Box deleted.
+
+
+## History
+- 2026-12-20T18:55 todo -> doing/active (take)
