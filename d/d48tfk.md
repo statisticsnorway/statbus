@@ -53,3 +53,5 @@ smoke 50585350344 (from v2026.12.2-rc.05) success. Boxes down, test refs and gat
 - 2026-12-20T00:30 answered review, by snail, for seedling (doing/review -> doing/active):
   > review by snail
   looks right (snail): verified tmp/d48tfk-summary-{argo,flux}.txt, 13 runs each all PASS (12 scenarios incl. unreachable-5432, happy-upgrade twice), no scenario dropped vs skjn5m; reach tests green; smoke 50585350344 success at 35576530f; boxes down, no test refs. Red log is a build failure (new function), the behavioural proof is the unreachable-5432 gate.
+- 2026-12-20T00:30 answer 1 not delivered to seedling: no jcode session named seedling works in /Users/jhf/ssb/statbus_c; seedling's session session_seedling_1797714506978_646cb5e08022f73d in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T00:30 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
