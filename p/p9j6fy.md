@@ -12,11 +12,13 @@ updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T13:26"
 doing_with: "cdmzy6"
-stage: "active"
+stage: "review"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bird"]
+review_by: "hibiscus"
+review_since: "2026-12-20T15:21"
 ---
 
 ## Goal
@@ -35,7 +37,7 @@ cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader 
 
 ## Acceptance
 - [x] Unit test, red before: in the k8s runtime the disk check reports each mounted volume and flags one above 80% as warning and above 90% as critical
-- [ ] On a box, filling db-backups past 90% turns the reading critical naming db-backups, and freeing it returns to ok
+- [x] On a box, filling db-backups past 90% turns the reading critical naming db-backups, and freeing it returns to ok
 
 ## Notes
 
@@ -43,5 +45,7 @@ snail 2026-12-20: dep on 7xqqtt dropped for the code; the box proof needs 7xqqtt
 
 
 check 1: 5120286f2: TestDiskCheckJudgesEachVolumeByItsOwnFill red without the volume branch (tmp/test-p9j6fy-red.log: ok "0 GB free" for 85%/95%), green after; GitRuntime.Volumes names upgrader-home, db-data, db-snapshots, db-backups (TestHealthReadingMeasuresEachMountedVolume); upgrader wiring TestMonitorProbesMeasureTheRuntimesVolumes
+check 2: Manual box (fsn1, argo stack) at afd47f3a, installed interactively. local-path does not enforce sizes, so db-backups' PV dir was given its own 1G loop ext4 on the node and the upgrader restarted. dd 860M -> df 96%; /monitor at 20:18:42 disk critical 'db-backups 95% full (0 GB free)' (tmp/p9j6fy-monitor-full.json). rm -> /monitor at 20:20:42 disk ok '5 volumes, fullest upgrader-home 6% full' (tmp/p9j6fy-monitor-freed.json).
 ## History
 - 2026-12-20T13:26 todo -> doing/active (take with cdmzy6)
+- 2026-12-20T15:21 doing/active -> doing/review (review: bird ticked the last own check)
