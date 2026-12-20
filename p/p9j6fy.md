@@ -31,3 +31,5 @@ cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader 
 - [ ] On a box, filling db-backups past 90% turns the reading critical naming db-backups, and freeing it returns to ok
 
 ## Notes
+
+snail 2026-12-20: dep on 7xqqtt dropped for the code; the box proof needs 7xqqtt's db-backups volume, so it runs after 7xqqtt is done. Assigned to bird.
