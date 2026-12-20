@@ -853,9 +853,10 @@ EOF
 # size, and which host folders the running Caddy mounts.
 # assert_maintenance_samples then requires that every sample showing the
 # maintenance page (503) also served the live log (200, non-empty), that the
-# page and log were served both while Caddy had the earlier mounts after the
-# new binary started and after Caddy was recreated with the folder, and that
-# the log grew.
+# page and log were served while Caddy had the earlier mounts after the new
+# binary started, and that the log grew. The recreated Caddy serves during
+# maintenance for about a second (it is recreated just before maintenance
+# ends), so assert_recreated_caddy_serves_live_log proves it after the upgrade.
 MAINTENANCE_SAMPLES=/tmp/maintenance-samples.txt
 start_maintenance_sampler() {
     local domain="${HARNESS_SITE_DOMAIN:-statbus-test.local}" script b64
@@ -900,7 +901,6 @@ assert_maintenance_samples() {
             printf "  samples: %d, maintenance page shown: %d, with the earlier Caddy after the new binary started: %d, with the recreated Caddy: %d, live log %d -> %d bytes\n", n, shown, old_after_swap, folder, first, last
             if (bad) exit 1
             if (!old_after_swap) { print "✗ no sample served the page and live log from the earlier Caddy after the new binary started" > "/dev/stderr"; exit 1 }
-            if (!folder) { print "✗ no sample served the page and live log from the recreated Caddy" > "/dev/stderr"; exit 1 }
             if (last <= first) { print "✗ the live log did not grow" > "/dev/stderr"; exit 1 }
         }'; then
         echo "  every sample (time phase caddy-mounts page log log-bytes):" >&2
@@ -922,4 +922,21 @@ assert_only_maintenance_folder() {
     [ -z "$left" ] || { echo "✗ earlier paths still there: $left" >&2; return 1; }
     VM_EXEC bash -c 'ls ~/statbus/maintenance/logs/*.log >/dev/null' || { echo "✗ no run logs in ~/statbus/maintenance/logs" >&2; return 1; }
     echo "  ✓ Caddy serves only ~/statbus/maintenance; earlier paths removed; run logs kept"
+}
+
+# assert_recreated_caddy_serves_live_log: after the upgrade, with Caddy
+# recreated on the maintenance folder, turning maintenance on shows the
+# maintenance page and serves the upgrade's own log at /upgrade-progress.log.
+assert_recreated_caddy_serves_live_log() {
+    local commit_sha="$1" row_log root
+    row_log=$(VM_EXEC bash -c "cd ~/statbus && echo \"SELECT log_relative_file_path FROM public.upgrade WHERE commit_sha = '$commit_sha' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" | tr -d ' \r\n')
+    VM_EXEC touch /home/statbus/statbus/maintenance/active
+    root=$(site_status_code /)
+    if [ "$root" != 503 ] || ! assert_progress_log_serves_row_log "from the recreated Caddy" "$row_log"; then
+        VM_EXEC rm -f /home/statbus/statbus/maintenance/active
+        echo "✗ the recreated Caddy did not serve the maintenance page ($root) with the live log" >&2
+        return 1
+    fi
+    VM_EXEC rm -f /home/statbus/statbus/maintenance/active
+    echo "  ✓ the recreated Caddy serves the maintenance page (503) and the live log from ~/statbus/maintenance"
 }

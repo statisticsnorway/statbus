@@ -392,6 +392,7 @@ echo "  ✓ exactly one unit file remains: statbus-upgrader@.service"
 # The post-upgrade install, which ran by now (the unit rename is its tail),
 # removed the paths earlier releases used for Caddy.
 assert_only_maintenance_folder
+assert_recreated_caddy_serves_live_log "$HEAD_SHA"
 STATUS_OUT=$(VM_EXEC bash -c 'cd ~/statbus && ./sb upgrader status' 2>&1) \
     || { echo "✗ ./sb upgrader status failed: $STATUS_OUT" >&2; exit 1; }
 echo "$STATUS_OUT" | sed 's/^/    /'
