@@ -123,7 +123,16 @@ step "./sb install --k8s"
 # server (--trust-github-user). STATBUS_K8S_TRUST_GITHUB_USER names it.
 # The install ends by reaching the site through its name; the box's site
 # certificate is from the test CA, which STATBUS_K8S_SITE_CA names.
-(cd "$site" && STATBUS_GITOPS=$gitops STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns STATBUS_K8S_SITE_CA=$ca_dir/ca.crt \
+# It runs as the StatBus administrator does: with the namespace-only
+# kubeconfig cluster-setup sent back, taking the GitOps tool and Traefik's
+# address from the ConfigMap statbus-cluster it wrote. A version from
+# before that runs with the box's root kubeconfig and STATBUS_GITOPS.
+admin_env=(STATBUS_GITOPS=$gitops)
+if [ -s "$repo-send-back/statbus-admin.kubeconfig" ] && kubectl -n "$ns" get configmap statbus-cluster >/dev/null 2>&1; then
+    admin_env=(KUBECONFIG="$repo-send-back/statbus-admin.kubeconfig")
+    echo "As the StatBus administrator: $repo-send-back/statbus-admin.kubeconfig (namespace $ns only)"
+fi
+(cd "$site" && env "${admin_env[@]}" STATBUS_K8S_SITE_REPO=$repo STATBUS_K8S_NAMESPACE=$ns STATBUS_K8S_SITE_CA=$ca_dir/ca.crt \
     ./sb install --k8s --non-interactive --trust-github-user "${STATBUS_K8S_TRUST_GITHUB_USER:-jhf}")
 
 step "The site answers and its administrator logs in"
