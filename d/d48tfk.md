@@ -1,7 +1,7 @@
 ---
 id: d48tfk
 title: "k8s: install.sh --k8s ends by reaching the site through its own name"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["seedling"]
@@ -10,12 +10,11 @@ rank: "zzzzzzzzzzzz"
 created: 2026-12-19
 updated: 2026-12-19
 parent: "3rpv14"
-doing_since: "2026-12-19T21:57"
-stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["seedling"]
+done_at: "2026-12-20T00:30"
 ---
 
 ## Goal
@@ -55,3 +54,5 @@ smoke 50585350344 (from v2026.12.2-rc.05) success. Boxes down, test refs and gat
   looks right (snail): verified tmp/d48tfk-summary-{argo,flux}.txt, 13 runs each all PASS (12 scenarios incl. unreachable-5432, happy-upgrade twice), no scenario dropped vs skjn5m; reach tests green; smoke 50585350344 success at 35576530f; boxes down, no test refs. Red log is a build failure (new function), the behavioural proof is the unreachable-5432 gate.
 - 2026-12-20T00:30 answer 1 not delivered to seedling: no jcode session named seedling works in /Users/jhf/ssb/statbus_c; seedling's session session_seedling_1797714506978_646cb5e08022f73d in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-20T00:30 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T00:30 doing/active -> done (done); was doing_since: 2026-12-19T21:57
+- 2026-12-20T00:30 seedling read the answer: hug task done d48tfk
