@@ -25,6 +25,8 @@ source "$LIB/lxd-backend.sh"
 # shellcheck disable=SC1091
 source "$ROOT/test/install-recovery/tests/fake-lxc.sh"
 mk_fake_env "$TMP/env"; S=$FAKE_STORE
+# The builder holds its marker on the host, as every fleet job does (de6cs7).
+export LXD_MARKER_ID=job-556 FLEET_ACTIVE_DIR=$TMP/env/root/fleet-active; touch "$FLEET_ACTIVE_DIR/$LXD_MARKER_ID"
 CMDS=$TMP/cmds; : > "$CMDS"
 _lxd_mark() { :; }
 _lxd_upload() { :; }; _lxd_push() { :; }

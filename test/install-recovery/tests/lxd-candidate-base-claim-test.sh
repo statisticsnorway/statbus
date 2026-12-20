@@ -88,4 +88,19 @@ if [ "$rc" = 1 ] && [ -d "$S/$inst" ] && [ "$(cat "$S/$inst/user.statbus.builder
 else
     nope "a live builder's base was not respected ($rc): $(cat "$TMP/w.log")"
 fi
+
+# 4. A builder whose marker is held under another name, or not set at all,
+# cannot claim: a waiter would see "builder marker gone" and reclaim its base
+# mid-build. The claim fails loud and creates nothing.
+lxc delete "$inst" --force; lxc delete "$hard" --force
+touch "$FLEET_ACTIVE_DIR/job-c-held"
+for who in job-c-other ""; do
+    rc=0; LXD_MARKER_ID=$who lxd_base_for_candidate "$LXD_CANDIDATE" hardened-nothing-installed > "$TMP/m.log" 2>&1 || rc=$?
+    if [ "$rc" != 0 ] && [ ! -d "$S/$hard" ] && grep -q "REFUSE" "$TMP/m.log"; then
+        pass "a builder named '${who:-<unset>}' with no held marker refuses to claim"
+    else
+        nope "builder '${who:-<unset>}' without a held marker claimed ($rc, exists=$([ -d "$S/$hard" ] && echo yes || echo no)): $(cat "$TMP/m.log")"
+    fi
+    lxc delete "$hard" --force 2>/dev/null || true
+done
 exit "$fail"

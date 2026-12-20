@@ -214,6 +214,8 @@ done
 
 lxd_marker_acquire "$LXD_HOST" "$MARKER_ID"
 MARKER_HELD=1
+# The held marker is this run's builder name for shared bases (de6cs7).
+export LXD_MARKER_ID=$MARKER_ID
 
 # arc_lineage_for SLUG — the SAME mapping upgrade-arc-harness.yaml's
 # "Resolve fixture lineage for the scenario" step encodes (kept textually

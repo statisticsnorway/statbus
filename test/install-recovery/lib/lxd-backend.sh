@@ -542,7 +542,7 @@ CONFIG
 # ubuntu:26.04 image, the full setup an operator runs with every stage, and a
 # checkpoint. Every installed base and scenario copies this checkpoint.
 _lxd_harden_fresh_guest() {
-    local base=$1 start=$2 builder=${3:-${LXD_MARKER_ID:-manual-$LXD_STAGE_ID}} host_staging
+    local base=$1 start=$2 builder=$3 host_staging
     _lxd_mark "launch $base ubuntu:26.04 nesting=true cpu=2 memory=6GiB builder=$builder"
     # The launch is the claim (de6cs7): LXD refuses an existing name, and the
     # builder key lands with the instance.
@@ -573,6 +573,16 @@ _lxd_harden_fresh_guest() {
     _lxd_host lxc exec "$base" -- test ! -e /home/statbus/statbus || return
     _lxd_host lxc stop "$base" || return
     _lxd_host lxc snapshot "$base" checkpoint
+}
+# _lxd_claim_builder: the builder name a shared-base claim records. It must be
+# a marker this job holds on the host (lxd_marker_acquire): the reclaim script
+# deletes a half-built base whose builder has no marker, so a claim under any
+# other name would be reclaimed mid-build by the next waiter (de6cs7).
+_lxd_claim_builder() {
+    [ -n "${LXD_MARKER_ID:-}" ] || { echo "REFUSE: claiming a shared base needs LXD_MARKER_ID, the marker this job holds in /root/fleet-active" >&2; return 2; }
+    _lxd_host bash -c 'test -e "${FLEET_ACTIVE_DIR:-/root/fleet-active}/$1"' _ "$LXD_MARKER_ID" || {
+        echo "REFUSE: builder $LXD_MARKER_ID holds no marker in /root/fleet-active; a waiter would reclaim its base mid-build" >&2; return 2; }
+    printf '%s\n' "$LXD_MARKER_ID"
 }
 _lxd_build_base_for_candidate() {
     local tag=$1 checkpoint=${2:-installed-$1-standalone} base start fixture channel host_staging
@@ -611,7 +621,6 @@ _lxd_build_base_for_candidate() {
     # the others wait for its checkpoint and reuse it. A half-built base is
     # reclaimed under the host lock only when its builder's marker is gone.
     local hard builder out waited=0 budget=${BASE_BUILD_WAIT_S:-3600} legacy=${ARC_A_LEGACY_STALE_S:-3600}
-    builder=${LXD_MARKER_ID:-manual-$LXD_STAGE_ID}
     hard=$(_lxd_name "$tag-hardened-nothing-installed")
     # STATBUS-556: every installed base is the candidate's hardened base plus
     # an install. Copy its checkpoint (building it first when this is the
@@ -626,6 +635,7 @@ _lxd_build_base_for_candidate() {
             return
         fi
         if ! _lxd_host lxc info "$base" >/dev/null 2>&1; then
+            builder=$(_lxd_claim_builder) || return
             start=$(date +%s)
             if [ "$checkpoint" = hardened-nothing-installed ]; then
                 if _lxd_harden_fresh_guest "$base" "$start" "$builder"; then return 0; fi
@@ -850,7 +860,6 @@ lxd_demo_ensure() {
     [[ "$parent" == installed-*-standalone ]] || { echo "Invalid demo parent checkpoint: $parent" >&2; return 2; }
     base=$(_lxd_checkpoint_base "$tag" "$parent-demo")
     parent_base=$(_lxd_name "$tag-$parent")
-    builder=${LXD_MARKER_ID:-manual-$LXD_STAGE_ID}
     _lxd_arc_a_has_checkpoint "$parent_base" || { echo "No checkpoint $parent_base/checkpoint to build the demo layer from" >&2; return 1; }
     while :; do
         if _lxd_arc_a_has_checkpoint "$base"; then
@@ -860,6 +869,7 @@ lxd_demo_ensure() {
             return 0
         fi
         if ! _lxd_host lxc info "$base" >/dev/null 2>&1; then
+            builder=$(_lxd_claim_builder) || return
             if _lxd_host lxc copy "$parent_base/checkpoint" "$base" -c "user.statbus.builder=$builder" 2>/dev/null; then
                 _lxd_demo_build "$tag" "$base" "$parent_base" && return 0
                 _lxd_host lxc delete "$base" --force || true
@@ -1187,7 +1197,7 @@ if [ $((now - epoch)) -ge "$min_age" ]; then lxc delete "$base" --force; echo "d
 '
 lxd_arc_a_ensure() {
     local tag=$1 sha=$2 base hard out waited=0 budget=${ARC_A_BUILD_WAIT_S:-2400} legacy=${ARC_A_LEGACY_STALE_S:-3600}
-    [ -n "${LXD_MARKER_ID:-}" ] || { echo "REFUSE: building an arc A checkpoint needs LXD_MARKER_ID (the builder's ownership marker)" >&2; return 2; }
+    _lxd_claim_builder >/dev/null || return
     base=$(_lxd_arc_a_base "$tag" "$sha") || return
     hard=$(_lxd_name "$tag-hardened-nothing-installed")
     _lxd_arc_a_has_checkpoint "$hard" || { echo "No checkpoint $hard/checkpoint (smoke's hardened base) to build arc A from" >&2; return 1; }

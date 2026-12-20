@@ -35,6 +35,8 @@ source "$ROOT/ops/lxd-fleet/admission.sh"
 MARKER_ID=$(lxd_marker_id "$TAG" "smoke-${SCENARIO}")
 lxd_marker_acquire_wait "$LXD_HOST" "$MARKER_ID"
 trap 'lxd_marker_release "$LXD_HOST" "$MARKER_ID"' EXIT
+# The held marker is this job's builder name for shared bases (de6cs7).
+export LXD_MARKER_ID=$MARKER_ID
 case "$SCENARIO" in
     hardened-base)
         # STATBUS-556: the smoke ramp job builds the candidate's hardened base
