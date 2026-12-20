@@ -1,0 +1,32 @@
+---
+id: 5amxt1
+title: "k8s: Caddy reads the maintenance folder from its own volume, as on a server"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-20
+updated: 2026-12-20
+---
+
+## Goal
+On Kubernetes Caddy serves the maintenance page, live upgrade log, logs and health reading from a maintenance volume the upgrader writes.
+
+## Purpose
+Owner 2026-12-20 (L12/L13): Kubernetes mirrors the server's one maintenance folder (404pxw); today Kubernetes has a ConfigMap marker but no live log and no health reading.
+
+## Principle
+Mirror the server: the folder ~/statbus/maintenance/ is its own volume (separation and containment), written by the upgrader, mounted read-only by Caddy; Caddy runs on the db's node. Remove the ConfigMap statbus-maintenance and cli/internal/k8s/maintenance.go, no compatibility path.
+
+## Details
+Waits for 404pxw on master (hibiscus's worker evergreen, branch feat/404pxw-maintenance-folder); rebase onto it first. Chart: PVC maintenance, upgrader mounts it at the checkout's maintenance/, proxy mounts it read-only with affinity to the db node. The upgrade that adds it must handle a live site: the folder starts empty.
+
+## Depends on
+
+## Acceptance
+- [ ] Unit test, red before: the chart renders a maintenance PVC mounted read-write by the upgrader and read-only by the proxy, and no ConfigMap statbus-maintenance
+- [ ] On argo and flux boxes, during happy-upgrade the site's maintenance page shows the live upgrade log and /monitor returns the health reading; full gate set passes
+
+## Notes
