@@ -1,0 +1,10 @@
+{
+  "sha": "7996f129a7f550596e5812ea5a5eb3294e2042e5",
+  "workflow": "test-smoke.yaml",
+  "name": "Test Smoke",
+  "run_id": 50685291526,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50685291526",
+  "finished_at": "2026-12-20T22:15:11Z"
+}
