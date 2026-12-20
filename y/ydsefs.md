@@ -26,7 +26,6 @@ Sections of doc/kubernetes-cluster-admin.md: 1 namespace + admin kubeconfig (tod
 
 ## Depends on
 
-- 7xqqtt
 ## Acceptance
 - [ ] ~~x~~ (not relevant: placeholder from a failed create, snail, 2026-12-20)
 - [ ] Unit tests, red before: the plan lists every object per GitOps tool; the YAML-only mode writes exactly what apply creates; each check names what is missing
