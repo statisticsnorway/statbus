@@ -5,6 +5,8 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 )
 
 // CanonicalRefspecs is what remote.origin.fetch must be on every box, however
@@ -74,8 +76,13 @@ const CanonicalOriginURL = "https://github.com/statisticsnorway/statbus.git"
 // upgrader pod's first start clones from it; install keeps origin there so
 // tag discovery and upgrades fetch from the mirror and never github.com
 // (task cdmzy6). A mirror cannot slip in code: the upgrader refuses a target
-// no trusted signer signed. A server sets no STATBUS_REPOSITORY.
+// no trusted signer signed. A server sets no STATBUS_REPOSITORY. The
+// administrator's ./sb install --k8s also has it, for the chart; its own
+// checkout keeps CanonicalOriginURL, as the mirror's URL is the cluster's.
 func OriginURL() string {
+	if os.Getenv(platform.PodVariable) != platform.PodValue {
+		return CanonicalOriginURL
+	}
 	if u := strings.TrimSpace(os.Getenv("STATBUS_REPOSITORY")); u != "" {
 		return u
 	}

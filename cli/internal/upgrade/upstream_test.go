@@ -211,6 +211,7 @@ func TestUpstreamReleaseRepositoryHostFollowsConfiguration(t *testing.T) {
 		"git@git.example.org:statbus/statbus.git":                        "git.example.org:22",
 	} {
 		t.Setenv("STATBUS_REPOSITORY", repository)
+		t.Setenv("STATBUS_PLATFORM", "kubernetes")
 		if got := UpstreamReleaseRepositoryHost(); got != want {
 			t.Errorf("STATBUS_REPOSITORY=%q: %s, want %s", repository, got, want)
 		}

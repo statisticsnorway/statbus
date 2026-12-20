@@ -245,6 +245,7 @@ func TestNormalizeOriginURLRewritesSSHEraRemotes(t *testing.T) {
 func TestNormalizeOriginURLKeepsTheSiteRepository(t *testing.T) {
 	const mirror = "http://soft-serve.git.svc.cluster.local:23232/statbus.git"
 	t.Setenv("STATBUS_REPOSITORY", mirror)
+	t.Setenv("STATBUS_PLATFORM", "kubernetes")
 	dir := newRepoWithRefspecs(t)
 	setOriginURL(t, dir, "git@github.com:statisticsnorway/statbus.git")
 
@@ -253,6 +254,24 @@ func TestNormalizeOriginURLKeepsTheSiteRepository(t *testing.T) {
 	}
 	if got := originURLOf(t, dir); got != mirror {
 		t.Errorf("origin = %q, want %q", got, mirror)
+	}
+}
+
+// The administrator's checkout runs ./sb install --k8s with
+// STATBUS_REPOSITORY naming the site's mirror for the chart. The mirror's
+// URL is the cluster's (often a Service name), so that checkout keeps the
+// canonical origin; only the upgrader pod's (STATBUS_PLATFORM) takes it.
+func TestNormalizeOriginURLOutsideThePodIgnoresTheSiteRepository(t *testing.T) {
+	t.Setenv("STATBUS_REPOSITORY", "http://soft-serve.git.svc.cluster.local:23232/statbus.git")
+	t.Setenv("STATBUS_PLATFORM", "")
+	dir := newRepoWithRefspecs(t)
+	setOriginURL(t, dir, "git@github.com:statisticsnorway/statbus.git")
+
+	if err := NormalizeOriginURL(dir); err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+	if got := originURLOf(t, dir); got != CanonicalOriginURL {
+		t.Errorf("origin = %q, want %q", got, CanonicalOriginURL)
 	}
 }
 
