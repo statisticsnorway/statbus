@@ -22,7 +22,7 @@ Two agents changing one box at once undo each other's work and make failures une
 One claim per box on the box itself; a gate set's site-ups run under its claim; minimal change to the scripts
 
 ## Details
-Box-changing jobs: site-up, gates.sh, gate-mirror, k8s-box up/rebuild/down. ops/k8s/box-claim.sh runs on the box (mkdir-atomic /root/k8s-claim, also a hold reap honours, 8 h stale takeover); ops/k8s-box.sh claim|unclaim; K8S_BOX_CLAIM passes a parent's claim. gate-site.sh (bat's) runs under gates.sh's claim.
+Box-changing jobs: site-up, gates.sh, gate-mirror, k8s-box up/rebuild/down. ops/k8s/box-claim.sh runs on the box: mkdir-atomic /root/k8s-claim; the claim also writes /root/k8s-active/JOB, so ops/k8s-box.sh reap does not delete a claimed box; a claim older than 8 h is taken over by the next claimant. ops/k8s-box.sh claim|unclaim; K8S_BOX_CLAIM passes a parent's claim. gate-site.sh (bat's) runs under gates.sh's claim.
 
 ## Depends on
 
