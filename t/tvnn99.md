@@ -10,11 +10,13 @@ rank: "zzzzzzzzzzzr"
 created: 2026-12-20
 updated: 2026-12-20
 doing_since: "2026-12-20T13:09"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
+review_by: "hibiscus"
+review_since: "2026-12-20T15:38"
 ---
 
 ## Goal
@@ -90,3 +92,4 @@ check 5: 6cba755c7: test 480 step 9 analyses an all-green job (review always, 0 
   For testing purposes, and for correctness testing I wonder if we should allow Analyse again even if all is green, as long as no processing has happened, and we are still waiting for review.
 - 2026-12-20T14:50 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-20T14:51 answer 1 acknowledged by hibiscus
+- 2026-12-20T15:38 doing/active -> doing/review (review)
