@@ -59,3 +59,4 @@ check 1: k3s v1.37.2+k3s1/containerd v2.3.7-k3s1: journal signal DENIED; cluster
 ## History
 - 2026-12-20T15:03 todo -> doing/active (take)
 - 2026-12-20T15:04 doing/active -> doing/review (review: bat ticked the last own check)
+- 2026-12-20T15:04 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
