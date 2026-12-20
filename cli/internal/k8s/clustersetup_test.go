@@ -35,6 +35,7 @@ func TestClusterPlanListsEveryObjectPerTool(t *testing.T) {
 	}
 	want := []string{
 		"Namespace statbus",
+		"ConfigMap statbus/statbus-cluster",
 		"ServiceAccount statbus/statbus-site-admin",
 		"RoleBinding statbus/statbus-site-admin",
 		"Secret argocd/repo-statbus-site",
@@ -53,6 +54,7 @@ func TestClusterPlanListsEveryObjectPerTool(t *testing.T) {
 	}
 	want = []string{
 		"Namespace statbus",
+		"ConfigMap statbus/statbus-cluster",
 		"ServiceAccount statbus/statbus-site-admin",
 		"RoleBinding statbus/statbus-site-admin",
 		"Secret flux-system/statbus-site-git",
@@ -72,6 +74,14 @@ func TestClusterPlanListsEveryObjectPerTool(t *testing.T) {
 	}
 	if _, err := ClusterPlan(clusterInput("rancher")); err == nil {
 		t.Fatal("an unknown GitOps tool must be refused")
+	}
+	// The StatBus administrator reads the cluster team's choices in the
+	// site's namespace (ClusterInfo).
+	in = clusterInput("argocd")
+	in.FrontAddresses = "203.0.113.10"
+	steps, _ := ClusterPlan(in)
+	if m := string(steps[1].Manifest); !strings.Contains(m, `gitops: "argocd"`) || !strings.Contains(m, `traefikAddresses: "203.0.113.10"`) {
+		t.Fatalf("ClusterInfo:\n%s", m)
 	}
 }
 

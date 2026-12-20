@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -24,7 +25,7 @@ type k8sSite struct {
 	PushURL    string // STATBUS_SITE_PUSH_URL: where this machine pushes (default RepoURL)
 	RepoDir    string // STATBUS_K8S_SITE_REPO: the local clone (default <checkout>-repo)
 	Age        string // SOPS_AGE_RECIPIENTS: age recipient for a new site repository
-	GitOps     string // STATBUS_GITOPS: argocd or flux
+	GitOps     string // STATBUS_GITOPS: argocd or flux; unset, the cluster team's choice (resolveGitOps)
 	Namespace  string // STATBUS_K8S_NAMESPACE: the site's namespace (default statbus)
 	// A site registry mirror (doc/kubernetes-install.md, Registry mirror):
 	// STATBUS_REGISTRY, STATBUS_DOCKERHUB_REGISTRY, the pull secret's
@@ -70,7 +71,6 @@ func readK8sSite(projDir string, getenv func(string) string) (k8sSite, error) {
 		{"STATBUS_SITE_REPO_URL (the site repository's ssh URL, as the cluster reaches it)", s.RepoURL},
 		{"STATBUS_SITE_DEPLOY_KEY (a private key file with write access to it)", s.DeployKey},
 		{"STATBUS_SITE_KNOWN_HOSTS (a known_hosts file with its host's key)", s.KnownHosts},
-		{"STATBUS_GITOPS (argocd or flux)", s.GitOps},
 		{"SOPS_AGE_KEY_FILE (the age key that decrypts the site's Secrets)", getenv("SOPS_AGE_KEY_FILE")},
 	} {
 		if r.value == "" {
@@ -88,10 +88,56 @@ func readK8sSite(projDir string, getenv func(string) string) (k8sSite, error) {
 	if len(missing) > 0 {
 		return s, fmt.Errorf("sb install --k8s needs, in the environment:\n  %s\n(doc/kubernetes-install.md, Install)", strings.Join(missing, "\n  "))
 	}
+	if s.GitOps == "" {
+		return s, nil
+	}
 	if _, err := k8s.GitOpsNamespace(s.GitOps); err != nil {
 		return s, fmt.Errorf("STATBUS_GITOPS: %w", err)
 	}
 	return s, nil
+}
+
+// resolveGitOps is the site's GitOps tool, the cluster team's choice: the
+// STATBUS_GITOPS value env when given, else the one sb k8s cluster-setup
+// recorded in the site's namespace (info, k8s.ClusterInfo), else the
+// operator's answer (ask). Unattended (ask nil) and unknown, it refuses
+// naming the setting.
+func resolveGitOps(env string, info func() (map[string]string, error), ask func() (string, error)) (string, error) {
+	g := env
+	if g == "" {
+		if data, err := info(); err == nil {
+			g = data["gitops"]
+		}
+	}
+	if g == "" {
+		if ask == nil {
+			return "", fmt.Errorf("the GitOps tool is not known here: the cluster team's sb k8s cluster-setup records it in ConfigMap %s, which this namespace lacks; set STATBUS_GITOPS (argocd or flux)", k8s.ClusterInfo)
+		}
+		var err error
+		if g, err = ask(); err != nil {
+			return "", err
+		}
+	}
+	if _, err := k8s.GitOpsNamespace(g); err != nil {
+		return "", fmt.Errorf("STATBUS_GITOPS: %w", err)
+	}
+	return g, nil
+}
+
+// clusterInfo reads what sb k8s cluster-setup recorded for the StatBus
+// administrator in the site's namespace (k8s.ClusterInfo).
+func clusterInfo(ns string) (map[string]string, error) {
+	out, err := kubectlOut("-n", ns, "get", "configmap", k8s.ClusterInfo, "-o", "jsonpath={.data}")
+	if err != nil {
+		return nil, err
+	}
+	data := map[string]string{}
+	if out != "" {
+		if err := json.Unmarshal([]byte(out), &data); err != nil {
+			return nil, err
+		}
+	}
+	return data, nil
 }
 
 // writeSiteValues writes the values of the site repository at repo that
@@ -221,6 +267,19 @@ func runK8sWorkstationInstall() error {
 	}
 	s, err := readK8sSite(projDir, os.Getenv)
 	if err != nil {
+		return err
+	}
+	var ask func() (string, error)
+	if !nonInteractive && stdinIsTerminal() {
+		ask = func() (string, error) {
+			for {
+				if g := prompt("GitOps tool the cluster team set up (argocd/flux)", ""); g == "argocd" || g == "flux" {
+					return g, nil
+				}
+			}
+		}
+	}
+	if s.GitOps, err = resolveGitOps(s.GitOps, func() (map[string]string, error) { return clusterInfo(s.Namespace) }, ask); err != nil {
 		return err
 	}
 

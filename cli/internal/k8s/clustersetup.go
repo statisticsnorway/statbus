@@ -35,7 +35,16 @@ type ClusterInput struct {
 	// The Traefik entrypoint postgres on 5432 (k3s's bundled Traefik), for
 	// sites that expose PostgreSQL.
 	PostgresEntrypoint bool
+	// FrontAddresses: the LoadBalancer addresses the cluster gave Traefik,
+	// which a namespace-only administrator may not read (ClusterInfo).
+	FrontAddresses string
 }
+
+// ClusterInfo is the ConfigMap in the site's namespace where cluster-setup
+// records the cluster team's choices for the StatBus administrator, who
+// reads it with namespace rights only: install --k8s takes the GitOps tool
+// (key gitops) and Traefik's addresses (key traefikAddresses) from it.
+const ClusterInfo = "statbus-cluster"
 
 // ClusterStep is one object the cluster team applies.
 type ClusterStep struct {
@@ -90,6 +99,8 @@ func ClusterPlan(in ClusterInput) ([]ClusterStep, error) {
 	steps := []ClusterStep{
 		{Title: "The site's namespace", Kind: "Namespace", Name: ns,
 			Manifest: []byte(fmt.Sprintf("apiVersion: v1\nkind: Namespace\nmetadata: {name: %s}\n", ns))},
+		{Title: "The cluster team's choices, for the StatBus administrator to read", Kind: "ConfigMap", Namespace: ns, Name: ClusterInfo,
+			Manifest: []byte(fmt.Sprintf("apiVersion: v1\nkind: ConfigMap\nmetadata: {name: %s, namespace: %s}\ndata:\n  gitops: %q\n  traefikAddresses: %q\n", ClusterInfo, ns, in.GitOps, in.FrontAddresses))},
 		{Title: "The StatBus administrator's account", Kind: "ServiceAccount", Namespace: ns, Name: SiteAdminAccount,
 			Manifest: []byte(fmt.Sprintf("apiVersion: v1\nkind: ServiceAccount\nmetadata: {name: %s, namespace: %s}\n", SiteAdminAccount, ns))},
 		{Title: "Its rights: the built-in admin role, in this namespace only", Kind: "RoleBinding", Namespace: ns, Name: SiteAdminAccount,

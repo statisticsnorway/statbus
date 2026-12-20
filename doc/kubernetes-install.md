@@ -157,11 +157,16 @@ From a workstation with `kubectl` (its current context the site's cluster),
 export STATBUS_SITE_REPO_URL=ssh://git@git.example.org/statbus-site.git
 export STATBUS_SITE_DEPLOY_KEY=~/statbus-site/deploy_key
 export STATBUS_SITE_KNOWN_HOSTS=~/statbus-site/known_hosts
-export STATBUS_GITOPS=argocd                 # or flux
 export SOPS_AGE_KEY_FILE=~/age.key           # the age private key
 export SOPS_AGE_RECIPIENTS=age1...           # its public key
 curl -fsSL https://statbus.org/install.sh | bash -s -- --k8s
 ```
+
+The install takes the GitOps tool and Traefik's address from ConfigMap
+`statbus-cluster`, which `sb k8s cluster-setup` writes in the site's
+namespace. Without it, the install asks, or, unattended, needs
+`STATBUS_GITOPS=argocd` (or `flux`), and checks the site where public DNS
+sends its name.
 
 Without `--k8s` the installer asks server or Kubernetes. It fetches the
 version's `./sb` and checkout into `~/statbus`, and `./sb install --k8s`
