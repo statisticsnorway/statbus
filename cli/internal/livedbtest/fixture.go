@@ -160,7 +160,7 @@ func Setup(packageName string) (cleanup func(), err error) {
 	if err := pinGoCaches(); err != nil {
 		return fail("pin Go caches before moving HOME: %v", err)
 	}
-	if err := os.Setenv("HOME", privateHome); err != nil {
+	if err := moveHome(privateHome); err != nil {
 		return fail("set live-database fixture home: %v", err)
 	}
 	homeChanged = true
@@ -218,6 +218,11 @@ func copyFile(src, dst string, mode os.FileMode) error {
 		return err
 	}
 	return out.Close()
+}
+
+// moveHome points HOME at dir for the rest of the test process.
+func moveHome(dir string) error {
+	return os.Setenv("HOME", dir)
 }
 
 // pinGoCaches fixes Go's module cache, build cache and GOPATH to the directories the
