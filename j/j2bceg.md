@@ -1,0 +1,32 @@
+---
+id: j2bceg
+title: "k8s test boxes: one box-changing job at a time (exclusive claim)"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-20
+updated: 2026-12-20
+---
+
+## Goal
+Only one job changes a k8s test box at a time; a second is refused, naming the holder.
+
+## Purpose
+Two agents changing one box at once undo each other's work and make failures unexplainable (possible cause of h1dzn7)
+
+## Principle
+One claim per box on the box itself; a gate set's site-ups run under its claim; minimal change to the scripts
+
+## Details
+Box-changing jobs: site-up, gates.sh, gate-mirror, k8s-box up/rebuild/down. ops/k8s/box-claim.sh runs on the box (mkdir-atomic /root/k8s-claim, also a hold reap honours, 8 h stale takeover); ops/k8s-box.sh claim|unclaim; K8S_BOX_CLAIM passes a parent's claim. gate-site.sh (bat's) runs under gates.sh's claim.
+
+## Depends on
+
+## Acceptance
+- [ ] Two site-ups at once on one box both proceed before the change and the second refuses after it (tmp/claim-box-{red,green}.log)
+- [ ] test/k8s/box-claim-test.sh fails before and passes after (tmp/claim-unit-{red,green}.log)
+
+## Notes
