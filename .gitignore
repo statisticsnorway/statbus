@@ -106,4 +106,7 @@ cli/dist/
 ops/maintenance/contact.js
 
 # The maintenance folder (cli/internal/maintenance): runtime files Caddy serves.
-/maintenance/
+# The folder itself is tracked through .gitkeep, so every checkout has it owned
+# by whoever cloned it; Docker would otherwise create the mount source as root.
+/maintenance/*
+!/maintenance/.gitkeep
