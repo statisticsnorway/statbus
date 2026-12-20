@@ -39,5 +39,6 @@ test/install-recovery/lib/lxd-backend.sh:607 refuses an existing base without a 
 ## Notes
 
 
+landed a3d091d on master 2026-12-20: fix(harness): candidate base builds claim, wait and reclaim like arc A, so smoke…
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
