@@ -34,7 +34,7 @@ cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader 
 ## Depends on
 
 ## Acceptance
-- [ ] Unit test, red before: in the k8s runtime the disk check reports each mounted volume and flags one above 80% as warning and above 90% as critical
+- [x] Unit test, red before: in the k8s runtime the disk check reports each mounted volume and flags one above 80% as warning and above 90% as critical
 - [ ] On a box, filling db-backups past 90% turns the reading critical naming db-backups, and freeing it returns to ok
 
 ## Notes
@@ -42,5 +42,6 @@ cli/internal/monitor/probes.go DiskProbe and monitor.go diskCheck; the upgrader 
 snail 2026-12-20: dep on 7xqqtt dropped for the code; the box proof needs 7xqqtt's db-backups volume, so it runs after 7xqqtt is done. Assigned to bird.
 
 
+check 1: 5120286f2: TestDiskCheckJudgesEachVolumeByItsOwnFill red without the volume branch (tmp/test-p9j6fy-red.log: ok "0 GB free" for 85%/95%), green after; GitRuntime.Volumes names upgrader-home, db-data, db-snapshots, db-backups (TestHealthReadingMeasuresEachMountedVolume); upgrader wiring TestMonitorProbesMeasureTheRuntimesVolumes
 ## History
 - 2026-12-20T13:26 todo -> doing/active (take with cdmzy6)
