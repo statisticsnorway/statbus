@@ -5,7 +5,7 @@ state: todo
 type: bug
 priority: ""
 assignee: []
-labels: []
+labels: ["import-bugs"]
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
