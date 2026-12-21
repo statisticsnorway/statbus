@@ -90,6 +90,7 @@ cc98d4524: the Download menu names the failed-row sections the same way the erro
 To design with conflicts (from hibiscus): the cross-type clash message 'Identifier already used by a Establishment: {"tax_ident_raw": ...}' (test 300 row 3, master's text) doesn't lead with a kind or name the unit yet.
 CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests 47459889079, Go Test 47459893049 and app build & lint 47459863708 all completed with success.
 Owner request 3 (2026-12-20): on hold until other work is done; then rebase on master, and he reviews and rethinks it.
+Owner decision 2026-12-21 (console): B. Rebase the whole branch fix-invalid-identifiers onto master first, then clean up, split and merge incrementally according to the owner's findings. Rebase delegated to a worker on slot d (no remote boxes).
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
