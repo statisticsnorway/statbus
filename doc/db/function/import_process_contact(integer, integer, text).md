@@ -42,6 +42,11 @@ BEGIN
     ELSIF v_job_mode = 'establishment_informal' THEN
         v_select_lu_id_expr := 'NULL::INTEGER';
         v_select_est_id_expr := 'dt.establishment_id';
+    ELSIF v_job_mode = 'generic_unit' THEN
+        -- The row's identifiers found its legal unit or its establishment (import.analyse_external_idents),
+        -- as for statistical variables (import.process_statistical_variables).
+        v_select_lu_id_expr := 'dt.legal_unit_id';
+        v_select_est_id_expr := 'dt.establishment_id';
     ELSE
         RAISE EXCEPTION '[Job %] process_contact: Unhandled job mode % for unit ID selection.', p_job_id, v_job_mode;
     END IF;

@@ -1063,6 +1063,55 @@ Describing table for definition: generic_unit_stats_update_job_provided (Job: t5
  person_ident_raw           | text                      |           |          | 
  data_source_code_raw       | text                      |           |          | 
  data_source_id             | integer                   |           |          | 
+ physical_address_part1_raw | text                      |           |          | 
+ physical_address_part1     | text                      |           |          | 
+ physical_address_part2_raw | text                      |           |          | 
+ physical_address_part2     | text                      |           |          | 
+ physical_address_part3_raw | text                      |           |          | 
+ physical_address_part3     | text                      |           |          | 
+ physical_postcode_raw      | text                      |           |          | 
+ physical_postcode          | text                      |           |          | 
+ physical_postplace_raw     | text                      |           |          | 
+ physical_postplace         | text                      |           |          | 
+ latitude_raw               | text                      |           |          | 
+ longitude_raw              | text                      |           |          | 
+ altitude_raw               | text                      |           |          | 
+ physical_region_code_raw   | text                      |           |          | 
+ physical_country_iso_2_raw | text                      |           |          | 
+ physical_location_id       | integer                   |           |          | 
+ physical_region_id         | integer                   |           |          | 
+ physical_country_id        | integer                   |           |          | 
+ latitude                   | numeric(9,6)              |           |          | 
+ longitude                  | numeric(9,6)              |           |          | 
+ altitude                   | numeric(6,1)              |           |          | 
+ postal_address_part1_raw   | text                      |           |          | 
+ postal_address_part1       | text                      |           |          | 
+ postal_address_part2_raw   | text                      |           |          | 
+ postal_address_part2       | text                      |           |          | 
+ postal_address_part3_raw   | text                      |           |          | 
+ postal_address_part3       | text                      |           |          | 
+ postal_postcode_raw        | text                      |           |          | 
+ postal_postcode            | text                      |           |          | 
+ postal_postplace_raw       | text                      |           |          | 
+ postal_postplace           | text                      |           |          | 
+ postal_region_code_raw     | text                      |           |          | 
+ postal_country_iso_2_raw   | text                      |           |          | 
+ postal_location_id         | integer                   |           |          | 
+ postal_region_id           | integer                   |           |          | 
+ postal_country_id          | integer                   |           |          | 
+ web_address_raw            | text                      |           |          | 
+ web_address                | text                      |           |          | 
+ email_address_raw          | text                      |           |          | 
+ email_address              | text                      |           |          | 
+ phone_number_raw           | text                      |           |          | 
+ phone_number               | text                      |           |          | 
+ landline_raw               | text                      |           |          | 
+ landline                   | text                      |           |          | 
+ mobile_number_raw          | text                      |           |          | 
+ mobile_number              | text                      |           |          | 
+ fax_number_raw             | text                      |           |          | 
+ fax_number                 | text                      |           |          | 
+ contact_id                 | integer                   |           |          | 
  employees_raw              | text                      |           |          | 
  employees                  | integer                   |           |          | 
  stat_for_unit_employees_id | integer                   |           |          | 
@@ -1137,6 +1186,55 @@ Describing table for definition: generic_unit_stats_update_source_dates (Job: t5
  person_ident_raw           | text                      |           |          | 
  data_source_code_raw       | text                      |           |          | 
  data_source_id             | integer                   |           |          | 
+ physical_address_part1_raw | text                      |           |          | 
+ physical_address_part1     | text                      |           |          | 
+ physical_address_part2_raw | text                      |           |          | 
+ physical_address_part2     | text                      |           |          | 
+ physical_address_part3_raw | text                      |           |          | 
+ physical_address_part3     | text                      |           |          | 
+ physical_postcode_raw      | text                      |           |          | 
+ physical_postcode          | text                      |           |          | 
+ physical_postplace_raw     | text                      |           |          | 
+ physical_postplace         | text                      |           |          | 
+ latitude_raw               | text                      |           |          | 
+ longitude_raw              | text                      |           |          | 
+ altitude_raw               | text                      |           |          | 
+ physical_region_code_raw   | text                      |           |          | 
+ physical_country_iso_2_raw | text                      |           |          | 
+ physical_location_id       | integer                   |           |          | 
+ physical_region_id         | integer                   |           |          | 
+ physical_country_id        | integer                   |           |          | 
+ latitude                   | numeric(9,6)              |           |          | 
+ longitude                  | numeric(9,6)              |           |          | 
+ altitude                   | numeric(6,1)              |           |          | 
+ postal_address_part1_raw   | text                      |           |          | 
+ postal_address_part1       | text                      |           |          | 
+ postal_address_part2_raw   | text                      |           |          | 
+ postal_address_part2       | text                      |           |          | 
+ postal_address_part3_raw   | text                      |           |          | 
+ postal_address_part3       | text                      |           |          | 
+ postal_postcode_raw        | text                      |           |          | 
+ postal_postcode            | text                      |           |          | 
+ postal_postplace_raw       | text                      |           |          | 
+ postal_postplace           | text                      |           |          | 
+ postal_region_code_raw     | text                      |           |          | 
+ postal_country_iso_2_raw   | text                      |           |          | 
+ postal_location_id         | integer                   |           |          | 
+ postal_region_id           | integer                   |           |          | 
+ postal_country_id          | integer                   |           |          | 
+ web_address_raw            | text                      |           |          | 
+ web_address                | text                      |           |          | 
+ email_address_raw          | text                      |           |          | 
+ email_address              | text                      |           |          | 
+ phone_number_raw           | text                      |           |          | 
+ phone_number               | text                      |           |          | 
+ landline_raw               | text                      |           |          | 
+ landline                   | text                      |           |          | 
+ mobile_number_raw          | text                      |           |          | 
+ mobile_number              | text                      |           |          | 
+ fax_number_raw             | text                      |           |          | 
+ fax_number                 | text                      |           |          | 
+ contact_id                 | integer                   |           |          | 
  employees_raw              | text                      |           |          | 
  employees                  | integer                   |           |          | 
  stat_for_unit_employees_id | integer                   |           |          | 

@@ -312,8 +312,11 @@ BEGIN
 
     -- Step 1: Materialize the batch data into a temp table for performance.
     -- The unit id of the job's mode finds the unit's stored location (import.location_row_sql).
+    -- A generic_unit row names its legal unit or its establishment, so it carries both columns.
     v_unit_id_column := CASE (v_job.definition_snapshot->'import_definition'->>'mode')
-        WHEN 'legal_unit' THEN 'legal_unit_id' ELSE 'establishment_id' END;
+        WHEN 'legal_unit' THEN 'dt.legal_unit_id'
+        WHEN 'generic_unit' THEN 'dt.legal_unit_id, dt.establishment_id'
+        ELSE 'dt.establishment_id' END;
     IF to_regclass('pg_temp.t_batch_data') IS NOT NULL THEN DROP TABLE t_batch_data; END IF;
     v_sql := format($$
         CREATE TEMP TABLE t_batch_data ON COMMIT DROP AS
@@ -324,11 +327,11 @@ BEGIN
             dt.latitude_raw, dt.longitude_raw, dt.altitude_raw,
             dt.%3$I_address_part1_raw, dt.%3$I_address_part2_raw, dt.%3$I_address_part3_raw,
             dt.%3$I_postcode_raw, dt.%3$I_postplace_raw,
-            dt.valid_from, dt.valid_until, dt.%2$I
+            dt.valid_from, dt.valid_until, %2$s
         FROM %1$I dt
         WHERE dt.batch_seq = $1
           AND dt.action IS DISTINCT FROM 'skip';
-    $$, v_data_table_name /* %1$I */, v_unit_id_column /* %2$I */, v_prefix /* %3$I */);
+    $$, v_data_table_name /* %1$I */, v_unit_id_column /* %2$s */, v_prefix /* %3$I */);
     EXECUTE v_sql USING p_batch_seq;
 
     ANALYZE t_batch_data;

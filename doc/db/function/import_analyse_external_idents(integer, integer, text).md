@@ -902,6 +902,9 @@ BEGIN
                       -- With identifiers pointing at different units there is no one existing unit to
                       -- compare with; the conflict message says what each identifier points at.
                       AND obe.distinct_lu_ids <= 1 AND obe.distinct_est_ids <= 1
+                      -- Nor with one identifier at a legal unit and another at an establishment: the
+                      -- ambiguity message below says so.
+                      AND (obe.final_lu_id IS NULL OR obe.final_est_id IS NULL)
                 ) AS unstable_identifier_errors_jsonb,
                 (
                     COALESCE(
@@ -957,7 +960,7 @@ BEGIN
                     COALESCE(
                         (SELECT jsonb_object_agg(code, 'Identifier(s) ambiguously resolve to both a Legal Unit and an Establishment')
                          FROM unnest(obe.all_input_ident_codes_with_value) code
-                         WHERE obe.final_lu_id IS NOT NULL AND obe.final_est_id IS NOT NULL AND obe.final_lu_id != obe.final_est_id),
+                         WHERE obe.final_lu_id IS NOT NULL AND obe.final_est_id IS NOT NULL),
                         '{}'::jsonb
                     ) ||
                     COALESCE(obe.cross_type_conflict_errors, '{}'::jsonb) ||

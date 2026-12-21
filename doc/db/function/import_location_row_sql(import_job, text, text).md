@@ -6,8 +6,12 @@ CREATE OR REPLACE FUNCTION import.location_row_sql(p_job import_job, p_step_code
 AS $function$
 DECLARE
     v_prefix text := CASE p_step_code WHEN 'physical_location' THEN 'physical' WHEN 'postal_location' THEN 'postal' END;
-    v_unit text := CASE p_job.definition_snapshot->'import_definition'->>'mode'
-                       WHEN 'legal_unit' THEN 'legal_unit_id' ELSE 'establishment_id' END;
+    -- The unit id columns of the job's mode: a generic_unit row names its legal unit or its
+    -- establishment (import.analyse_external_idents sets the one its identifiers found).
+    v_units text[] := CASE p_job.definition_snapshot->'import_definition'->>'mode'
+                       WHEN 'legal_unit' THEN ARRAY['legal_unit_id']
+                       WHEN 'generic_unit' THEN ARRAY['legal_unit_id', 'establishment_id']
+                       ELSE ARRAY['establishment_id'] END;
     v_listed text[] := import.listed_raw_columns(p_job);
     v_clears boolean := p_job.empty_cells = 'upsert';
     v_columns jsonb;
@@ -62,8 +66,8 @@ BEGIN
       FROM jsonb_each(v_columns) AS c
      WHERE NOT (c.value #>> '{}') = ANY (v_listed);
 
-    -- The unit's stored location of this type over the row's period, found by the unit's own column and
-    -- IS NULL on the other, which the partial indexes (type, legal_unit_id) and (type, establishment_id)
+    -- The unit's stored location of this type over the row's period, found by the unit's own column (either, for a
+    -- generic_unit row) and IS NULL on the other, which the partial indexes (type, legal_unit_id) and (type, establishment_id)
     -- answer: whether it overlaps the period, is abroad anywhere in it, and keeps a value in a column the
     -- file does not give. A stretch the merge adds where none is stored takes its country from the row,
     -- its region, or the location.country_id default, the domestic country (tgy816).
@@ -71,15 +75,17 @@ BEGIN
         SELECT min(l.id) AS id,
                count(*) > 0 AS overlaps,
                COALESCE(bool_or(l.country_id <> (SELECT st.country_id FROM public.settings AS st LIMIT 1)), false) AS abroad,
-               %5$s AS keeps_values
+               %4$s AS keeps_values
           FROM public.location AS l
          WHERE l.type = %2$L::public.location_type
-           AND l.%3$I = %1$s.%3$I AND l.%4$I IS NULL
+           AND (%3$s)
            AND l.valid_range && daterange(%1$s.valid_from, %1$s.valid_until))$stored$,
-        p_row /* %1$s */, v_prefix /* %2$L */, v_unit /* %3$I */,
-        CASE v_unit WHEN 'legal_unit_id' THEN 'establishment_id' ELSE 'legal_unit_id' END /* %4$I */,
+        p_row /* %1$s */, v_prefix /* %2$L */,
+        (SELECT string_agg(format('l.%1$I = %2$s.%1$I AND l.%3$I IS NULL', u, p_row,
+                                  CASE u WHEN 'legal_unit_id' THEN 'establishment_id' ELSE 'legal_unit_id' END), ' OR ')
+           FROM unnest(v_units) AS u) /* %3$s */,
         CASE WHEN v_unlisted IS NULL THEN 'false'
-             ELSE format('COALESCE(bool_or(num_nonnulls(%s) > 0), false)', v_unlisted) END /* %5$s */);
+             ELSE format('COALESCE(bool_or(num_nonnulls(%s) > 0), false)', v_unlisted) END /* %4$s */);
 
     -- Under Empty clears, a row that leaves every column of the stored location empty, its country
     -- included, removes the location for its period (owner 2026-12-01 10:11, 2026-12-02 09:34).
