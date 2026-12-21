@@ -11,11 +11,13 @@ created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
 doing_since: "2026-12-21T13:54"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["dove"]
+review_by: "hibiscus"
+review_since: "2026-12-21T13:57"
 ---
 
 ## Goal
@@ -33,10 +35,12 @@ cli/internal/k8s/runtime.go:528,562-590,600-622. Read from code, not reproduced.
 ## Depends on
 
 ## Acceptance
-- [ ] Unit test: writeSettings twice with the commit failing in between reseals on the second run (red before, green after)
+- [x] Unit test: writeSettings twice with the commit failing in between reseals on the second run (red before, green after)
 
 ## Notes
 
 
+check 1: TestGitRuntimeRecreateResealsAfterACommitThatNeverLanded: push refused by pre-receive hook, retry; red sealed project-files stale (tmp/2twyrx-red.log), green (tmp/2twyrx-green.log); internal/k8s ok; commit c30c862cf
 ## History
 - 2026-12-21T13:54 todo -> doing/active (take)
+- 2026-12-21T13:57 doing/active -> doing/review (review: dove ticked the last own check)
