@@ -43,8 +43,9 @@ exit 0
 	t.Setenv("PATH", shimDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("STATBUS_TEST_DOCKER_LOG", dockerLog)
 
-	// config generate and migrate up run the checkout's ./sb; a no-op stands
-	// in, and the real development binary is put back afterwards.
+	// config generate and migrate up run the checkout's ./sb; a stand-in that
+	// reports no pending migrations (the count applyNewSbUpgrading reads from
+	// migrate up) replaces it, and the fixture's binary is put back afterwards.
 	sbPath := filepath.Join(projDir, "sb")
 	sbBytes, err := os.ReadFile(sbPath)
 	if err != nil {
@@ -54,7 +55,7 @@ exit 0
 	if err != nil {
 		t.Fatalf("stat sb: %v", err)
 	}
-	if err := os.WriteFile(sbPath, []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+	if err := os.WriteFile(sbPath, []byte("#!/bin/sh\ncase \"$*\" in 'migrate up --verbose') echo STATBUS_MIGRATE_PENDING_COUNT=0;; esac\nexit 0\n"), 0o755); err != nil {
 		t.Fatalf("write sb shim: %v", err)
 	}
 	t.Cleanup(func() {
