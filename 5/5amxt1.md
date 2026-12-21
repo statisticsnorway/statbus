@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["snail"]
 labels: []
-rank: "zzzzzzzzzzzo"
+rank: "zzzzzzzzzzzl"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
