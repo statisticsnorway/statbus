@@ -1,7 +1,7 @@
 ---
 id: 76rbaw
 title: "Per-type update imports: legal_unit_update and establishment_update"
-state: todo
+state: "dropped"
 type: feature
 priority: ""
 assignee: []
@@ -9,6 +9,8 @@ labels: []
 rank: "zzzzzzzzzzzt"
 created: 2026-12-21
 updated: 2026-12-21
+dropped_reason: "Already built: Upload Legal Units / Establishments \u003e Advanced \u003e Update only, with dbmsxy changing only the given columns. Master PG Tests 50870439277 at be8bd1731: 426 (only given columns, LU and ES), 427 (coordinates only, update_only), 436 (an update-only file needs only an identifier), 448 (Advanced: Create and update or Update only) and 452 all ok. The palette items moved to 8p81cc check 9 (owner 2026-12-21)."
+dropped_at: "2026-12-21T14:22"
 ---
 
 ## Goal
@@ -36,3 +38,7 @@ Three update kinds: legal_unit_update and establishment_update with all their ty
 Owner 2026-12-21 (console): legal_unit_update and establishment_update are the specialised choices on the import menu's Advanced > Update page, beside 'Any unit' (8p81cc). They are added to that page when built.
 
 Agreed with the owner 2026-12-21 19:17 (console): each upload page gets an Advanced tab: on Upload Legal Units it offers 'only update existing legal units' (legal_unit_update), on Upload Establishments the same for establishments. The combined update (8p81cc) stays palette-only; the per-type ones are in the palette as well. Supersedes the note above.
+
+
+## History
+- 2026-12-21T14:22 todo -> dropped (drop)
