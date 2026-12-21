@@ -134,7 +134,9 @@ In the Argo CD UI the application `statbus` appears and syncs.
 - **The volumes:** `kubectl -n statbus get pvc`: `db-data`, `db-snapshots`,
   `db-backups`, `upgrader-home`, `maintenance` and `proxy-data`.
 - **The health reading:** `https://statbus.<box-address>.sslip.io/monitor`,
-  as on a server; its disk check names each volume's fill.
+  as on a server; its disk check names the fullest of the upgrader's
+  volumes. A new site reads `critical` with "no backups yet" until its
+  first backup, as a new server does.
 - **The upgrader:** `kubectl -n statbus exec -it deploy/statbus-upgrader --
   bash`, then `cd ~/statbus && ./sb upgrade list`, as on a server. The list
   fills at the next check for new versions (`UPGRADE_CHECK_INTERVAL`, 6 h).
@@ -149,7 +151,7 @@ its release tag:
 kubectl -n statbus exec -it deploy/statbus-upgrader -c statbus-upgrader -- bash
 cd ~/statbus
 ./sb upgrade register <commit_short>    # a commit is registered first; a release tag is found by the check
-./sb upgrade schedule <commit_short>
+./sb upgrade schedule <commit_short>    # asks an operator name for the audit log (Enter skips)
 ./sb upgrade list
 ```
 
