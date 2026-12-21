@@ -4,13 +4,7 @@ title: "power-group-viewpoints: enterprise group or sphere of influence per repo
 state: "todo"
 assignee: []
 updated_date: '2026-10-20 20:45'
-labels:
-  - feature-next
-  - power-groups
-  - design
-  - reporting
-  - architect-plan
-  - not-install-upgrade
+labels: ["feature-next","power-groups","design","reporting","architect-plan","not-install-upgrade","half-done"]
 rank: "zzzzzzzzyq"
 dependencies: []
 priority: medium
