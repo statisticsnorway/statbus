@@ -1,15 +1,21 @@
 ---
 id: nk07xf
 title: "Supervisor loads a unit file with keys it does not know"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["dove"]
 labels: []
 rank: "zzzzzzzzzzzw"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
+doing_since: "2026-12-21T13:57"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["dove"]
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ cli/internal/supervisor/unit.go:247, manager.go:317-338, upgrade/service.go:1175
 - [ ] Unit test: ops/statbus-upgrader.service plus an unknown key loads through supervisor, the key journaled (red before, green after)
 
 ## Notes
+
+
+## History
+- 2026-12-21T13:57 todo -> doing/active (take)
