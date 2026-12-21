@@ -30,7 +30,7 @@ Every cluster-setup failure is diagnosed to its cause, so a site's first install
 Reproduce first with kubectl's stderr shown (36dbe1337); fix the cause, not a blind retry; minimal change
 
 ## Details
-Seen once: argo gate site-up at 7996f129, 20:50 2026-12-20, cluster-setup stopped after the checks with 'make the StatBus administrator's token: exit status 1' (tmp/7xqqtt-argo-siteup-token.log); earlier site-ups in the run passed. The call: kubectl -n NS create token statbus-site-admin --duration=720h (cli/cmd/k8s_cluster_setup.go writeSiteKubeconfig); 36dbe1337 shows kubectl's stderr. Hypotheses: check pods' timing, namespace just recreated (old one Terminating), ServiceAccount not yet readable, tunnel. Repro: loop cluster-setup's sequence on the manual box (stack argo), then delete it.
+Seen once: argo site-up at 7996f129 (20:50 2026-12-20) stopped at 'make the StatBus administrator's token: exit status 1' (tmp/7xqqtt-argo-siteup-token.log). Cause, reproduced on the manual box: a tunnel refresh while the Argo UI port-forward was dead killed the whole tunnel, refusing in-flight kubectl calls (red 17/38, tmp/h1dzn7-tunnel-red.log). Fix 8593e19ff splits the tunnel so a refresh keeps the API ssh: test/k8s/tunnel-refresh-test.sh red 16/34, green 0/25; 15/15 re-sites under 22 refreshes (tmp/h1dzn7-loop3.log). Box deleted. Carried by tonight's full gates at cce5bd545.
 
 ## Depends on
 
