@@ -1,0 +1,31 @@
+---
+id: 2twyrx
+title: "k8s settings reseal survives a crash between Secret write and push"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+## Goal
+After a crash between writing a Secret and pushing, the next run reseals it so the site repository matches the cluster.
+
+## Purpose
+owl's review 2026-12-21, tmp/k8s-review-findings.md finding 3: reseal runs only when resourceVersion moved in this call; a retry PUTs the same content, nothing reseals, and a later sb install --k8s restores old settings.
+
+## Principle
+Changed means the repository has not recorded this resourceVersion; one record per object, as values-site.yaml already keeps <svc>Settings.
+
+## Details
+cli/internal/k8s/runtime.go:528,562-590,600-622. Read from code, not reproduced.
+
+## Depends on
+
+## Acceptance
+- [ ] Unit test: writeSettings twice with the commit failing in between reseals on the second run (red before, green after)
+
+## Notes
