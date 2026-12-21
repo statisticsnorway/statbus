@@ -1,14 +1,20 @@
 ---
 id: 1pmypn
 title: "Arc harness: a rerun of failed jobs says to dispatch the scenario instead"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzy"
 created: 2026-12-21
 updated: 2026-12-21
+doing_since: "2026-12-21T11:09"
+stage: "active"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["hibiscus"]
 ---
 
 ## Goal
@@ -29,3 +35,7 @@ Fixture refs are named test/upgrade-arc-<fixture>-<runid> and deleted by the 'Te
 - [ ] A harness self-test of the arc job's first step with run_attempt=2 refuses with the dispatch command and does no git fetch; red before (today it proceeds to the fetch)
 
 ## Notes
+
+
+## History
+- 2026-12-21T11:09 todo -> doing/active (take)
