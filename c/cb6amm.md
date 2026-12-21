@@ -13,7 +13,7 @@ labels:
   - upgrade
   - release
   - norway
-rank: "000000000080"
+rank: "0000000000th"
 dependencies: []
 references:
   - cli/internal/upgrade/exec.go

@@ -9,7 +9,7 @@ updated_date: '2026-09-23 15:10'
 labels:
   - git-hygiene
   - not-install-upgrade
-rank: "000000000021"
+rank: "0000000000c"
 dependencies: []
 references:
   - .github/workflows/

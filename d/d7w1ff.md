@@ -5,8 +5,8 @@ state: "doing"
 type: feature
 priority: ""
 assignee: ["crocodile"]
-labels: []
-rank: "zzzzzzzzzzzv"
+labels: ["plan"]
+rank: "000000000003"
 created: 2026-12-21
 updated: 2026-12-21
 doing_since: "2026-12-21T11:10"

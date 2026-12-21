@@ -11,7 +11,7 @@ labels:
   - upgrade
   - ledger
   - bug
-rank: "000000000094"
+rank: "0000000000x8"
 dependencies: []
 references:
   - tmp/architect-047B2-upgrade-offered.md

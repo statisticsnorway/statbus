@@ -9,7 +9,7 @@ updated_date: '2026-06-30 20:40'
 labels:
   - upgrade
   - cli
-rank: "000000000055"
+rank: "0000000000m"
 dependencies: []
 references:
   - cli/internal/upgrade/upgrade.go

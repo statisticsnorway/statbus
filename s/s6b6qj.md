@@ -10,7 +10,7 @@ labels:
   - release-bug
   - ci
   - dx
-rank: "000000000036"
+rank: "0000000000h"
 dependencies:
   - STATBUS-368
 priority: medium

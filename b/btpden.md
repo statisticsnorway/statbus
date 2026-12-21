@@ -7,7 +7,7 @@ updated_date: '2026-06-11 08:34'
 labels:
   - upgrade
   - rollback
-rank: "000000000047"
+rank: "0000000000jq"
 dependencies: []
 references:
   - test/install-recovery/scenarios/2-preswap-backup-kill.sh

@@ -11,7 +11,7 @@ labels:
   - product
   - diagnostics
   - low-priority
-rank: "000000000064"
+rank: "0000000000o8"
 dependencies: []
 references:
   - cli/internal/upgrade/bundle.go

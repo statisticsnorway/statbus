@@ -5,8 +5,8 @@ state: "doing"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
-labels: []
-rank: "zzzzzzzzzzva"
+labels: ["plan"]
+rank: "000000000008"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"

@@ -14,7 +14,7 @@ labels:
   - design
   - needs-king-ratification
   - operator-ux
-rank: "000000000090"
+rank: "0000000000w8"
 dependencies: []
 references:
   - STATBUS-039

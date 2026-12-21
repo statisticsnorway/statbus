@@ -11,7 +11,7 @@ labels:
   - install-recovery
   - diagrams
   - upgrade
-rank: "000000000046"
+rank: "0000000000jh"
 dependencies: []
 references:
   - test/install-recovery/scenarios/3-postswap-archivebackup-resume.sh

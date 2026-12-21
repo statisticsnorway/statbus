@@ -11,7 +11,7 @@ labels:
   - ci
   - test
   - tech-debt
-rank: "000000000069"
+rank: "0000000000q"
 dependencies: []
 priority: high
 origin: "backlog:STATBUS-024"

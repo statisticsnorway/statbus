@@ -10,7 +10,7 @@ labels:
   - install-recovery
   - recovery
   - needs-king-decision
-rank: "000000000059"
+rank: "0000000000n"
 dependencies: []
 references:
   - test/install-recovery/scenarios/3-postswap-archivebackup-resume.sh

@@ -11,7 +11,7 @@ labels:
   - operator-ux
   - safety
   - standalone
-rank: "000000000081"
+rank: "0000000000tq"
 dependencies: []
 references:
   - standalone.sh

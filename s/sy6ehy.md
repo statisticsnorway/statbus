@@ -11,7 +11,7 @@ labels:
   - upgrade
   - install-log-honesty
   - operator-ux
-rank: "000000000097"
+rank: "0000000000y"
 dependencies: []
 references:
   - cli/internal/upgrade/containers.go

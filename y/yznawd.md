@@ -10,7 +10,7 @@ labels:
   - release
   - ops
   - upgrade
-rank: "000000000024"
+rank: "0000000000dh"
 dependencies: []
 references:
   - .github/workflows/release-fleet-orchestrator.yaml

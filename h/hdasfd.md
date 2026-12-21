@@ -12,7 +12,7 @@ labels:
   - product
   - needs-king-decision
   - operator-ux
-rank: "000000000063"
+rank: "0000000000o"
 dependencies: []
 references:
   - cli/cmd/seed.go

@@ -8,7 +8,7 @@ labels:
   - install-recovery
   - rename
   - review
-rank: "000000000048"
+rank: "0000000000k"
 dependencies: []
 references:
   - test/install-recovery/scenarios/

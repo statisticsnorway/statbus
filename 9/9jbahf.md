@@ -12,7 +12,7 @@ labels:
   - testing
   - battery
   - upgrade
-rank: "000000000088"
+rank: "0000000000vq"
 dependencies: []
 references:
   - test/install-recovery/scenarios/3-postswap-resume-died-rollback.sh

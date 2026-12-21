@@ -12,7 +12,7 @@ labels:
   - product-bug
   - needs-king-decision
   - rune-wedge
-rank: "000000000062"
+rank: "0000000000nq"
 dependencies: []
 references:
   - 'cli/internal/upgrade/service.go:1644'

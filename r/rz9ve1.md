@@ -9,7 +9,7 @@ labels:
   - docs
   - hygiene
   - db
-rank: "000000000089"
+rank: "0000000000w"
 dependencies: []
 references:
   - .claude/hooks/doc-db-freshness.sh

@@ -11,7 +11,7 @@ labels:
   - docs
   - upgrade
   - diagrams
-rank: "000000000086"
+rank: "0000000000v8"
 dependencies: []
 modified_files:
   - doc/upgrade-timeline.md

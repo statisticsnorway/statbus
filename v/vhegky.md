@@ -7,7 +7,7 @@ updated_date: '2026-09-29 08:04'
 labels:
   - release-bug
   - install
-rank: "00000000000x"
+rank: "00000000008h"
 dependencies:
   - STATBUS-408
   - STATBUS-411

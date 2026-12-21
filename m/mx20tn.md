@@ -9,7 +9,7 @@ labels:
   - upgrade
   - recovery
   - cli
-rank: "000000000034"
+rank: "0000000000g"
 dependencies:
   - STATBUS-527
 priority: high

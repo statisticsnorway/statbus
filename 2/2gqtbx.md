@@ -12,7 +12,7 @@ labels:
   - upgrade
   - install
   - install-log-honesty
-rank: "000000000095"
+rank: "0000000000xh"
 dependencies: []
 references:
   - tmp/architect-047C-two-pass-flag-lifecycle.md

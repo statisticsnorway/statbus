@@ -17,7 +17,7 @@ labels:
   - architect-plan
   - needs-king-ratification
   - norway
-rank: "000000000083"
+rank: "0000000000u8"
 dependencies: []
 references:
   - cli/internal/install/state.go

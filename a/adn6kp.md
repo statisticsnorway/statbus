@@ -11,7 +11,7 @@ labels:
   - upgrade
   - recovery
   - product
-rank: "000000000057"
+rank: "0000000000mh"
 dependencies: []
 references:
   - cli/internal/upgrade/service.go

@@ -10,7 +10,7 @@ labels:
   - install-recovery
   - harness
   - inject
-rank: "000000000067"
+rank: "0000000000p"
 dependencies: []
 priority: medium
 origin: "backlog:STATBUS-022"

@@ -12,7 +12,7 @@ labels:
   - recovery
   - product
   - audit
-rank: "000000000076"
+rank: "0000000000sh"
 dependencies: []
 references:
   - STATBUS-039

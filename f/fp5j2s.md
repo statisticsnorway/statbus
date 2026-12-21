@@ -9,7 +9,7 @@ labels:
   - install-recovery
   - rename
   - ci
-rank: "000000000051"
+rank: "0000000000kq"
 dependencies: []
 references:
   - .github/workflows/install-recovery-harness.yaml

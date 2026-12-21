@@ -9,7 +9,7 @@ labels:
   - install-recovery
   - ci
   - observability
-rank: "000000000056"
+rank: "0000000000m8"
 dependencies: []
 references:
   - test/install-recovery/lib/vm-bootstrap.sh

@@ -6,7 +6,7 @@ type: bug
 priority: "high"
 assignee: ["rabbit"]
 labels: []
-rank: "00000000000o"
+rank: "00000000005"
 created: 2026-11-22
 updated: 2026-11-22
 model: "claude-opus-5-5"

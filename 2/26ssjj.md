@@ -9,7 +9,7 @@ updated_date: '2026-07-06 16:14'
 labels:
   - upgrade
   - investigate
-rank: "000000000054"
+rank: "0000000000lh"
 dependencies: []
 references:
   - cli/internal/upgrade/service.go

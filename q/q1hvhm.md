@@ -8,7 +8,7 @@ labels:
   - harness
   - testing
   - upgrade
-rank: "000000000040"
+rank: "0000000000iq"
 dependencies:
   - STATBUS-361
 priority: medium

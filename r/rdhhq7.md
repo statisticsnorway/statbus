@@ -8,7 +8,7 @@ labels:
   - install-recovery
   - rename
   - review
-rank: "000000000049"
+rank: "0000000000k8"
 dependencies: []
 references:
   - test/install-recovery/lib/

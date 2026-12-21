@@ -11,7 +11,7 @@ labels:
   - postgrest
   - dependencies
   - deferred
-rank: "000000000098"
+rank: "0000000000yh"
 dependencies: []
 references:
   - docker-compose.rest.yml

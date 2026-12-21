@@ -10,7 +10,7 @@ updated_date: '2026-06-18 08:20'
 labels:
   - install-recovery
   - harness
-rank: "000000000074"
+rank: "0000000000s"
 dependencies: []
 priority: medium
 origin: "backlog:STATBUS-029"
