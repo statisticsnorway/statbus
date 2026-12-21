@@ -20,6 +20,11 @@ func useKubernetes(d *upgrade.Service) error {
 	return err
 }
 
+// podRuntime is how newUpgradeService gives a Service the upgrader pod's
+// runtime: useKubernetes, a variable so a test outside a cluster can stand
+// in for it.
+var podRuntime = useKubernetes
+
 // useKubernetesRuntime gives d the pod's Git runtime, from the chart's
 // environment; outside the pod it says where to run the verb.
 func useKubernetesRuntime(d *upgrade.Service) (*k8s.Upgrade, error) {

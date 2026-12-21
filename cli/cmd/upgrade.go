@@ -102,7 +102,11 @@ upgrader still auto-discovers on its own poll using the same register path.`,
 		// follow its channel at all, say so before showing results that would
 		// otherwise look reassuring.
 		announceUnitFloor()
-		return newUpgradeService(config.ProjectDir()).RunCheck(context.Background())
+		svc, err := newUpgradeService(config.ProjectDir())
+		if err != nil {
+			return err
+		}
+		return svc.RunCheck(context.Background())
 	},
 }
 
@@ -124,7 +128,11 @@ Examples:
   sb upgrade register 1e5b5434d25a8b1efca94901fc0a9d4ddb2f64f5`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return newUpgradeService(config.ProjectDir()).RunRegister(context.Background(), args[0])
+		svc, err := newUpgradeService(config.ProjectDir())
+		if err != nil {
+			return err
+		}
+		return svc.RunRegister(context.Background(), args[0])
 	},
 }
 
@@ -156,7 +164,10 @@ Examples:
 		recreate, _ := cmd.Flags().GetBool("recreate")
 		operatorFlag, _ := cmd.Flags().GetString("operator")
 		ctx := context.Background()
-		svc := newUpgradeService(config.ProjectDir())
+		svc, err := newUpgradeService(config.ProjectDir())
+		if err != nil {
+			return err
+		}
 		if err := svc.RunApply(ctx, args[0], recreate, resolveOperator(operatorFlag)); err != nil {
 			return err
 		}
@@ -210,7 +221,11 @@ Examples:
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		operatorFlag, _ := cmd.Flags().GetString("operator")
-		return newUpgradeService(config.ProjectDir()).RunDismiss(context.Background(), args[0], resolveOperator(operatorFlag))
+		svc, err := newUpgradeService(config.ProjectDir())
+		if err != nil {
+			return err
+		}
+		return svc.RunDismiss(context.Background(), args[0], resolveOperator(operatorFlag))
 	},
 }
 
@@ -352,7 +367,11 @@ is present to prompt for it.`,
 		// operator repairs the box with ./sb install.
 		announceUnitFloor()
 		operatorFlag, _ := cmd.Flags().GetString("operator")
-		return newUpgradeService(config.ProjectDir()).RunSchedule(context.Background(), args[0], recreateFlag, resolveOperator(operatorFlag))
+		svc, err := newUpgradeService(config.ProjectDir())
+		if err != nil {
+			return err
+		}
+		return svc.RunSchedule(context.Background(), args[0], recreateFlag, resolveOperator(operatorFlag))
 	},
 }
 
@@ -483,7 +502,10 @@ file changes needed.`,
 		// site — the old psql `ANY(commit_tags)` lookup — moves onto ResolveToCommit
 		// so there is ONE resolution shape for every tag→commit read). Resolve ONCE and
 		// reuse for the deployed_commit emit (below) and the already-at-target skip.
-		svc := newUpgradeService(projDir)
+		svc, err := newUpgradeService(projDir)
+		if err != nil {
+			return err
+		}
 		var resolvedCommit string
 		if resolved, rerr := svc.ResolveToCommit(context.Background(), latestVersion); rerr == nil {
 			resolvedCommit = string(resolved)
@@ -572,7 +594,7 @@ func latestTagForChannel(tagsOutput, channel string) string {
 // service version (a git-checkout-able ref) from the ldflags. Shared by the
 // upgrader daemon (`sb upgrader run`, plus its hidden `sb upgrade service`
 // alias) and the one-shot verbs (register / schedule / check).
-func newUpgradeService(projDir string) *upgrade.Service {
+func newUpgradeService(projDir string) (*upgrade.Service, error) {
 	// Derive serviceVersion — a valid git ref the service can git-checkout.
 	// version is cmd.version: git-describe output verbatim, which carries the
 	// leading "v" (the canonical CommitVersion form). Rules (priority order):
@@ -636,19 +658,25 @@ func newUpgradeService(projDir string) *upgrade.Service {
 				"behave as if no channel is set and may match nothing. Run `./sb config generate`.\n",
 			projDir, err)
 	}
-	return d
+	// In the upgrader pod the Service drives the pod's runtime, for the
+	// one-shot verbs as for the daemon, so a verb judges what the daemon
+	// judges (task 93hw46: a tag registered by hand was judged as a server's).
+	k8sHere, err := kubernetesHere()
+	if err != nil {
+		return nil, err
+	}
+	if k8sHere {
+		if err := podRuntime(d); err != nil {
+			return nil, err
+		}
+	}
+	return d, nil
 }
 
 var upgradeServiceRunE = func(cmd *cobra.Command, args []string) error {
-	d := newUpgradeService(config.ProjectDir())
-	k8sHere, err := kubernetesHere()
+	d, err := newUpgradeService(config.ProjectDir())
 	if err != nil {
 		return err
-	}
-	if k8sHere {
-		if err := useKubernetes(d); err != nil {
-			return err
-		}
 	}
 	return d.Run(context.Background())
 }
