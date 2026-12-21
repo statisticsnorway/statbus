@@ -94,6 +94,8 @@ A measured number is missing when its check could not measure it, and during an 
   expr: time() - statbus_reading_timestamp_seconds > 180
 ```
 
+On Kubernetes the reading goes stale while the upgrader pod is replaced, which may take up to its 960 s grace period (`helm/statbus/templates/upgrader.yaml`), so this example fires during such a replacement; raise the threshold there or silence the alert while an upgrade runs.
+
 ## Notifications from upgrades
 
 Upgrades can also announce themselves: `UPGRADE_CALLBACK` in `.env.config` runs a command on every upgrade start, success, failure and park. `ops/notify-slack.sh` is a ready example for Slack.

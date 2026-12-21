@@ -437,7 +437,11 @@ func (g *GitRuntime) waitSite(want503 bool) error {
 			}
 		}
 		if time.Now().After(deadline) {
-			return fmt.Errorf("site did not switch maintenance=%v within 3m (last: %v %v)", want503, resp, err)
+			last := fmt.Sprint(err)
+			if err == nil {
+				last = resp.Status
+			}
+			return fmt.Errorf("site did not switch maintenance=%v within 3m (last answer: %s)", want503, last)
 		}
 		time.Sleep(3 * time.Second)
 	}
