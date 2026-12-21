@@ -38,6 +38,7 @@ sleep() { printf '%s\n' "$1" >> "$TMP/sleeps"; }
 _lxd_host() {
     case "$1" in
         flock) "$@" ;;
+        bash) "$@" ;;
         lxc) case "$2" in
             snapshot)
                 [ "${FAIL_AT:-}" != snapshot ] || return 73

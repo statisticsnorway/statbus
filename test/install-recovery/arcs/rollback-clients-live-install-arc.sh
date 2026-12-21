@@ -46,7 +46,7 @@ _arc_cleanup() {
 trap 'RC=$?; _arc_cleanup; cleanup_vm "$VM_NAME"; exit $RC' EXIT
 row_field() { VM_EXEC bash -c "cd ~/statbus && echo \"SELECT $1 FROM public.upgrade WHERE commit_sha = '$B_FULL' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n'; }
 flag_field() { VM_EXEC bash -c "python3 -c \"import json; print(json.load(open('/home/statbus/statbus/tmp/upgrade-in-progress.json')).get('$1',''))\"" 2>/dev/null | tr -d '\r\n'; }
-progress_has() { VM_EXEC bash -c "grep -qF \"$1\" ~/statbus/tmp/upgrade-progress.log 2>/dev/null && echo yes || echo no" 2>/dev/null | tr -d ' \r\n'; }
+progress_has() { VM_EXEC bash -c "grep -qF \"$1\" ~/statbus/maintenance/upgrade-progress.log 2>/dev/null && echo yes || echo no" 2>/dev/null | tr -d ' \r\n'; }
 service_running() { VM_EXEC bash -c "cd ~/statbus && docker compose ps --status running --services | grep -qx '$1'"; }
 
 arc_prepare_box
@@ -82,8 +82,8 @@ done
 [ "$(flag_field rollback_failure_code)" = ROLLBACK_FAILED_SERVICES_NOT_STOPPED ] || { echo "✗ marker failure code '$(flag_field rollback_failure_code)', want ROLLBACK_FAILED_SERVICES_NOT_STOPPED" >&2; exit 1; }
 [ "$(flag_field step)" = rollback ] || { echo "✗ marker step '$(flag_field step)', want rollback" >&2; exit 1; }
 for svc in app worker rest; do ! service_running "$svc" || { echo "✗ $svc is running during the hold" >&2; exit 1; }; done
-VM_EXEC bash -c 'test -e ~/statbus-maintenance/active' || { echo '✗ maintenance is off during the hold' >&2; exit 1; }
-VM_EXEC bash -c 'grep -qF "ROLLBACK_FAILED_SERVICES_NOT_STOPPED" ~/statbus/tmp/upgrade-progress.log' || { echo '✗ the progress log does not name ROLLBACK_FAILED_SERVICES_NOT_STOPPED' >&2; exit 1; }
+VM_EXEC bash -c 'test -e ~/statbus/maintenance/active' || { echo '✗ maintenance is off during the hold' >&2; exit 1; }
+VM_EXEC bash -c 'grep -qF "ROLLBACK_FAILED_SERVICES_NOT_STOPPED" ~/statbus/maintenance/upgrade-progress.log' || { echo '✗ the progress log does not name ROLLBACK_FAILED_SERVICES_NOT_STOPPED' >&2; exit 1; }
 echo "  ✓ held: marker rollback-clients-live (ROLLBACK_FAILED_SERVICES_NOT_STOPPED), clients stopped, maintenance on"
 # The maintenance page shows the live log from /upgrade-progress.log: during
 # the hold that is this row's own log, served by Caddy with the app stopped.
@@ -102,7 +102,7 @@ assert_flag_file_absent "$VM_NAME"
 # Install quiesced the enabled upgrader before recovery; it owns starting it
 # again, also when the rollback ends in exit 75 (pzrav8).
 arc_wait_unit_active 90 "$UPGRADE_UNIT" "$INSTALL_T0" || exit 1
-VM_EXEC bash -c 'test ! -e ~/statbus-maintenance/active' || { echo '✗ maintenance still on after the retry' >&2; exit 1; }
+VM_EXEC bash -c 'test ! -e ~/statbus/maintenance/active' || { echo '✗ maintenance still on after the retry' >&2; exit 1; }
 assert_health_passes "$VM_NAME"
 [ "$(site_status_code /rest/rpc/auth_status)" = 200 ] || { echo "✗ /rest/rpc/auth_status answers $(site_status_code /rest/rpc/auth_status), want 200" >&2; exit 1; }
 [ "$(VM_EXEC bash -c 'cd ~/statbus && git rev-parse HEAD')" = "$BASE_SHA" ] || { echo '✗ the source tree was not restored' >&2; exit 1; }

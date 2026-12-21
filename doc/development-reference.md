@@ -61,8 +61,11 @@ set -o pipefail
 ./dev.sh test pg 2>&1 | tee tmp/test-fast.log
 ./dev.sh test 015_my_test 2>&1 | tee tmp/test-015_my_test.log
 ./dev.sh diff-fail-all pipe
+./dev.sh test release-gate 2>&1 | tee tmp/test-release-gate.log  # 9xx only
 ./dev.sh test all 2>&1 | tee tmp/test-all.log  # Slow full suite
 ```
+
+A test's number decides its CI tier (rule and reason: `is_release_gate_test` in `dev.sh`). 9xx tests (long real-data imports, speed floors) gate release candidates in RC Speed Tests. Every other test runs per push in PG Tests. Give a new test the next free number below 900, or the next free 9xx number if it is long-running.
 
 Compare `test/results/*.out` with `test/expected/*.out`. Do not rerun slow tests just to recover uncaptured output. Avoid concurrent test runs sharing database resources.
 

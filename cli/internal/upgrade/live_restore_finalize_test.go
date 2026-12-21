@@ -33,8 +33,8 @@ func TestRollbackFinalizeHealthyTailCommitsAndUnlinks(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(projDir, "sb.old")); err == nil {
 		t.Fatal("./sb.old exists; restoreBinary would replace ./sb — refusing")
 	}
-	if _, err := os.Stat(maintenanceFlagHostPath()); err == nil {
-		t.Fatalf("a real maintenance flag exists at %s; refusing", maintenanceFlagHostPath())
+	if _, err := os.Stat(maintenanceFlagHostPath(projDir)); err == nil {
+		t.Fatalf("a real maintenance flag exists at %s; refusing", maintenanceFlagHostPath(projDir))
 	}
 
 	// docker shim: first on PATH for this process and its children.
@@ -88,7 +88,7 @@ esac
 			t.Errorf("cleanup row: %v", err)
 		}
 		_ = os.Remove(flagFilePath(projDir))
-		_ = os.Remove(maintenanceFlagHostPath())
+		_ = os.Remove(maintenanceFlagHostPath(projDir))
 		_, _ = d.liftReadOnlyWindow("live test cleanup")
 		// The real log + bundle land under tmp/upgrade-logs/<id>-live-probe-*; remove them.
 		matches, _ := filepath.Glob(filepath.Join(projDir, "tmp", "upgrade-logs", strconv.Itoa(id)+"-live-probe-*"))
@@ -137,7 +137,7 @@ esac
 		"Unblocking SQL writes ... ok",
 		`ran: ALTER DATABASE "`,
 		"Lifting maintenance mode ... ok",
-		"removed: ~/statbus-maintenance/active",
+		"removed: " + homeRelativePath(maintenanceFlagHostPath(projDir)),
 		"Rollback to the previous version complete.",
 	} {
 		idx := strings.Index(logText, want)
@@ -172,7 +172,7 @@ esac
 	if d.flagLock != nil {
 		t.Error("service still holds the flock after a complete rollback")
 	}
-	if _, err := os.Stat(maintenanceFlagHostPath()); !os.IsNotExist(err) {
+	if _, err := os.Stat(maintenanceFlagHostPath(projDir)); !os.IsNotExist(err) {
 		t.Errorf("maintenance flag still on disk: %v", err)
 	}
 	var readOnlyOn bool

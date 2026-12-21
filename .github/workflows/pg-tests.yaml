@@ -157,11 +157,11 @@ jobs:
           fi
           echo "stale=$stale" >> "$GITHUB_OUTPUT"
 
-  # 10wcf9: PG Tests runs every test except 4xx/5xx (dev.sh `fast`). The import
-  # speed tests 400_import_benchmark and 401_import_jobs_for_brreg_selection no
-  # longer run here per push: their absolute rows/s floors sit inside the spread
-  # between shared runners. They gate each release candidate instead, in
-  # .github/workflows/rc-speed-tests.yaml (RC Speed Tests), required by `./sb release stable`.
+  # 10wcf9: PG Tests runs `./dev.sh test pg`: every SQL test except 9xx. The
+  # tier follows from the test number by one rule, is_release_gate_test in
+  # dev.sh, where the reason is written. 9xx (long imports and speed floors)
+  # gate each release candidate in .github/workflows/rc-speed-tests.yaml
+  # (RC Speed Tests), required by `./sb release stable`.
 
   pg-tests:
     needs: classify
@@ -170,10 +170,12 @@ jobs:
       cancel-in-progress: true
     name: pg_regress PG suite
     runs-on: ubuntu-24.04
-    # Published images (push, workflow_run) start services in seconds and fit
-    # 30 minutes. Build-local events (workflow_dispatch, pull_request) spend
-    # about 12 minutes in Start services, so they get 50 (ae3nek).
-    timeout-minutes: ${{ (github.event_name == 'workflow_run' || github.event_name == 'push') && 30 || 50 }}
+    # Published images (push, workflow_run) start services in seconds; since
+    # 10wcf9 the suite holds every non-9xx test: 219 tests measured at 16 min
+    # for the suite step (run 50661900802), about 24 min per run, so they get
+    # 45 to keep a real margin. Build-local events (workflow_dispatch, pull_request)
+    # spend about 12 minutes in Start services (36 min job), so they get 50 (ae3nek).
+    timeout-minutes: ${{ (github.event_name == 'workflow_run' || github.event_name == 'push') && 45 || 50 }}
     # Skip if Images failed (only applies to the workflow_run trigger).
     if: >-
       github.event_name != 'workflow_run' ||

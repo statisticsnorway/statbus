@@ -304,7 +304,7 @@ Options go after `bash -s --`, for example `| bash -s -- --version v2026.11.0`.
 
 To remove the installation later, run
 `curl -fsSL https://statbus.org/uninstall.sh | bash` as the same service user. It removes
-`~/statbus`, `~/statbus-maintenance` and the upgrade snapshots in
+`~/statbus` (with its maintenance folder) and the upgrade snapshots in
 `~/statbus-upgrade-snapshots`. It asks whether to keep the users and
 credentials (moved to `~/statbus.users.yml` and `~/statbus.env.credentials`)
 and, when there are any, the database backups (moved to `~/statbus.dbdumps/`).
@@ -631,7 +631,7 @@ StatBus keeps two kinds of database copy, each named for what it is
 **Upgrade logs travel with the backup** (STATBUS-456): `./sb db backup create` and
 `./sb db download <code>` also write a companion archive
 `dbdumps/<stem>.logs.tar.zst` (gzip when the `zstd` binary is unavailable)
-beside the `.pg_dump`. It carries `tmp/logs/` and any `tmp/upgrade-logs/` of
+beside the `.pg_dump`. It carries `maintenance/logs/` and any `tmp/upgrade-logs/` of
 an earlier release (minus the `latest` symlink) plus only the `tmp/install-logs/`
 files the dumped database actually references, so a restored copy can show the logs its `public.upgrade` rows
 point at. `./sb db restore <file>` unpacks the companion into `tmp/`,
@@ -1100,7 +1100,7 @@ Configure upgrade behavior in `.env.config`, then run `./sb config generate`:
 ./sb upgrade list
 ```
 
-**Logs**: each upgrade has one log file, `tmp/logs/<UTC time>-<id>-<version>-<16 random characters>.log`. The upgrade service and `./sb install` both add to it, and each run starts with its own header. `ls tmp/logs` lists the logs in time order. Caddy serves them as plain files at `/logs/<name>`, so a log can be read while the database and app are down. The random part of the name keeps a log private: only someone given its link can find it. `/admin/upgrades` links each upgrade's log.
+**Logs**: each upgrade has one log file, `maintenance/logs/<UTC time>-<id>-<version>-<16 random characters>.log`. The upgrade service and `./sb install` both add to it, and each run starts with its own header. `ls maintenance/logs` lists the logs in time order. Caddy serves them as plain files at `/logs/<name>`, so a log can be read while the database and app are down. The random part of the name keeps a log private: only someone given its link can find it. `/admin/upgrades` links each upgrade's log.
 
 ### Manual Trigger
 

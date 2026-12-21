@@ -279,4 +279,39 @@ EOF
   fi
 fi
 
+# ── Check 4 (10wcf9): a new 9xx SQL test is a release-gate test on purpose ──
+# A test numbered 9xx runs only at release candidates, never per push
+# (test/release-gate-test.sh defines the rule). A test given the next free
+# number there by accident would silently leave the per-push suite, so a commit
+# that adds (or renames into) a 9xx test names it on a Release-gate-test: line.
+# shellcheck source=test/release-gate-test.sh
+source "$(cd "$(dirname "$0")" && pwd)/../test/release-gate-test.sh"
+MISSING_GATE=""
+while IFS= read -r file; do
+  [[ -n "$file" ]] || continue
+  name=$(basename "$file" .sql)
+  is_release_gate_test "$name" || continue
+  gate_lines=$(grep '^Release-gate-test:' "$COMMIT_MSG_FILE" || true)
+  if [[ "$gate_lines" != *"$name"* ]]; then
+    MISSING_GATE="${MISSING_GATE}  ${file}"$'\n'
+  fi
+done < <(git diff --cached --name-only --diff-filter=AR -- 'test/sql/*.sql' 2>/dev/null || true)
+
+if [[ -n "$MISSING_GATE" ]]; then
+  cat >&2 <<EOF
+COMMIT-MSG BLOCKED: this commit adds a SQL test numbered 9xx:
+${MISSING_GATE}
+A 9xx test runs only at release candidates (RC Speed Tests), never on a push,
+so a test numbered there by accident would drop out of the per-push suite.
+
+If it is a slow test that belongs at the release gate, say so with one line per
+test in the commit message:
+
+  Release-gate-test: <test name> is slow (<why>) and runs only at release candidates
+
+Otherwise give it the next free number below 900 (test/release-gate-test.sh).
+EOF
+  exit 1
+fi
+
 exit 0

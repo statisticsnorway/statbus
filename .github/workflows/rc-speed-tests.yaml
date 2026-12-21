@@ -1,22 +1,24 @@
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 name: RC Speed Tests
 
-# 10wcf9: the import speed tests gate each release candidate, not each push.
-#   400_import_benchmark                 analysis/processing ms within limits
-#   401_import_jobs_for_brreg_selection  LU/ES rows/s at or above floors
-# Their absolute floors sit inside the spread between shared runners, so a
-# per-push verdict was noise. Here they run once per RC tag on one fixed runner
-# type (ubuntu-24.04, the type their floors were measured on), and
-# `./sb release stable` requires this workflow green at the RC's commit
-# (release.WorkflowRCSpeedTests, checkStableWorkflowGate). PG Tests excludes
-# them (all 4xx/5xx, see dev.sh `fast`).
+# 10wcf9: every 9xx SQL test gates each release candidate, not each push.
+# Which tests those are is decided by one rule, is_release_gate_test in dev.sh
+# (`./dev.sh test release-gate`); this workflow names no test. Today 9xx holds
+# the long real-data imports and the speed floors (900 import benchmark,
+# 901 BRREG selection rows/s, 902 Norway history, 904 Albania import). The
+# floors sit inside the spread between shared runners and the imports are
+# slow, so a per-push verdict was noise or latency. Here they run once per RC
+# tag on one fixed runner type (ubuntu-24.04, the type the floors were measured
+# on), and `./sb release stable` requires this workflow green at the RC's
+# commit (release.WorkflowRCSpeedTests, checkStableWorkflowGate). PG Tests runs
+# every other test (`./dev.sh test pg`).
 #
 # Runner: the repo's only self-hosted runner is niue, the production cloud
 # host; an import benchmark there would both load the tenants and be timed
 # against their load. No larger hosted runner is configured. So the steady
 # machine is one fixed hosted type, ubuntu-24.04, never ubuntu-latest.
 #
-# Each failing test's diff is printed and uploaded: both tests run in one
+# Each failing test's diff is printed and uploaded: all 9xx tests run in one
 # migrate-and-test, and a later pg_regress child removes regression.diffs, so
 # the diffs are taken from test/results/<test>.out per test.
 
@@ -41,12 +43,11 @@ concurrency:
 
 jobs:
   speed-tests:
-    name: import speed tests 400 and 401
+    name: release-gate tests 9xx
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
       PUBLISHED: ${{ github.event_name == 'push' || inputs.images == 'published' }}
-      TESTS: 400_import_benchmark 401_import_jobs_for_brreg_selection
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,7 +115,7 @@ jobs:
           docker compose logs db | tail -30
           exit 1
 
-      - name: Run import speed tests
+      - name: Run release-gate tests
         id: speed_tests
         env:
           STATBUS_DB_SEED_NO_FETCH: ${{ (github.event_name == 'push' || inputs.images == 'published') && '0' || '1' }}
@@ -123,10 +124,10 @@ jobs:
           lscpu | grep -E 'Model name|^CPU\(s\)' || true
           start=$(date +%s)
           status=0
-          # shellcheck disable=SC2086
-          ./dev.sh migrate-and-test $TESTS || status=$?
+          ./dev.sh migrate-and-test release-gate || status=$?
           echo "elapsed_s=$(( $(date +%s) - start ))"
-          for f in test/expected/performance/400_import_benchmark.perf test/expected/performance/401_import_benchmark.perf; do
+          grep -E '^(ok|not ok)' test/regression.out || true
+          for f in test/expected/performance/9[0-9][0-9]_*.perf; do
             echo "=== $f ==="; sed -n 1,60p "$f" || true
           done
           exit "$status"
@@ -141,11 +142,9 @@ jobs:
           docker compose exec -T --workdir /statbus db tar -cf - -C /statbus/test results > "$out/results.tar"
           tar --no-same-owner -xf "$out/results.tar" -C "$out"
           status=0
-          for t in $TESTS; do
-            result="$out/results/$t.out"
-            if [ ! -f "$result" ]; then
-              echo "::error::$t produced no output"; status=1; continue
-            fi
+          # The tests that ran are the ones pg_regress left results for.
+          for result in "$out"/results/*.out; do
+            t=$(basename "$result" .out)
             d=0
             diff -u --label "test/expected/$t.out" --label "results/$t.out" \
               "test/expected/$t.out" "$result" > "$out/diffs/$t.diff" || d=$?

@@ -9,32 +9,25 @@
 -- - ES depends on LU external_idents which are created during LU processing
 --
 -- Performance benchmark data is written to:
---   test/expected/performance/401_import_benchmark.perf
+--   test/expected/performance/901_import_benchmark.perf
 --
+
 -- ============================================================================
 -- PHASE 0: SETUP
 -- ============================================================================
 -- Note: No reset needed - 4xx tests run in isolated databases from template
+
 \echo 'Pausing background worker for test duration'
-Pausing background worker for test duration
 SELECT worker.pause('1 hour'::interval);
- pause 
--------
- 
-(1 row)
 
 -- ============================================================================
 -- PHASE 1: SETUP (in transaction so setup.sql helpers work)
 -- ============================================================================
 BEGIN;
+
 \i test/setup.sql
-\echo -- test/setup.sql output suppressed for cleaner test output
--- test/setup.sql output suppressed for cleaner test output
-\set ECHO none
-\echo -- test/setup.sql done, test output follows
--- test/setup.sql done, test output follows
+
 \echo "Setting up Statbus (Norway) and BRREG import definitions (2024)"
-"Setting up Statbus (Norway) and BRREG import definitions (2024)"
 -- Suppress the verbatim echo of these shared includes. Their content is not
 -- what this test asserts, and echoing it would couple the expected file to
 -- files that churn (any edit to them would break this test's expected
@@ -42,26 +35,25 @@ BEGIN;
 -- output. (STATBUS-175: the standard pattern for tests that \i shared files.)
 \o /dev/null
 \set ECHO none
+\i samples/norway/getting-started.sql
+\i samples/norway/brreg/create-import-definition-hovedenhet-2024.sql
+\i samples/norway/brreg/create-import-definition-underenhet-2024.sql
+\o
+\set ECHO all
+
 \echo "Switch to test admin user"
-"Switch to test admin user"
 CALL test.set_user_from_email('test.admin@statbus.org');
+
 \echo "Verify import definitions exist"
-"Verify import definitions exist"
 SELECT slug, name, mode
   FROM public.import_definition
  WHERE slug IN ('brreg_hovedenhet_2024','brreg_underenhet_2024')
  ORDER BY slug;
-         slug          |                     name                      |         mode         
------------------------+-----------------------------------------------+----------------------
- brreg_hovedenhet_2024 | Import of BRREG Hovedenhet using 2024 columns | legal_unit
- brreg_underenhet_2024 | Import of BRREG Underenhet using 2024 columns | establishment_formal
-(2 rows)
 
 -- ============================================================================
 -- Create import jobs - LU first, then ES (upload order = processing priority)
 -- ============================================================================
 \echo "Create import job for LU (hovedenhet) - uploaded FIRST for priority"
-"Create import job for LU (hovedenhet) - uploaded FIRST for priority"
 WITH def_he AS (
   SELECT id FROM public.import_definition WHERE slug = 'brreg_hovedenhet_2024'
 )
@@ -87,18 +79,11 @@ SELECT
 FROM def_he
 ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
-NOTICE:  identifier "import_hovedenhet_2025_selection_upload_check_state_before_insert" will be truncated to "import_hovedenhet_2025_selection_upload_check_state_before_inse"
-NOTICE:  identifier "import_hovedenhet_2025_selection_upload_update_state_after_insert" will be truncated to "import_hovedenhet_2025_selection_upload_update_state_after_inse"
-               slug               |       state        
-----------------------------------+--------------------
- import_hovedenhet_2025_selection | waiting_for_upload
-(1 row)
 
 \echo "Load LU data FIRST"
-"Load LU data FIRST"
 \copy public.import_hovedenhet_2025_selection_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/legal_unit/enheter-selection.csv' WITH CSV HEADER
+
 \echo "Create import job for ES (underenhet) - uploaded SECOND"
-"Create import job for ES (underenhet) - uploaded SECOND"
 WITH def_ue AS (
   SELECT id FROM public.import_definition WHERE slug = 'brreg_underenhet_2024'
 )
@@ -124,198 +109,57 @@ SELECT
 FROM def_ue
 ON CONFLICT (slug) DO NOTHING
 RETURNING slug, state;
-NOTICE:  identifier "import_underenhet_2025_selection_upload_check_state_before_insert" will be truncated to "import_underenhet_2025_selection_upload_check_state_before_inse"
-NOTICE:  identifier "import_underenhet_2025_selection_upload_update_state_after_insert" will be truncated to "import_underenhet_2025_selection_upload_update_state_after_inse"
-               slug               |       state        
-----------------------------------+--------------------
- import_underenhet_2025_selection | waiting_for_upload
-(1 row)
 
 \echo "Load ES data SECOND (lower priority than LU)"
-"Load ES data SECOND (lower priority than LU)"
 \copy public.import_underenhet_2025_selection_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/establishment/underenheter-selection.csv' WITH CSV HEADER
+
 \echo "Check import job state before processing"
-"Check import job state before processing"
 SELECT slug, state, total_rows, imported_rows
   FROM public.import_job
  WHERE slug LIKE 'import_%_selection'
  ORDER BY slug;
-               slug               |      state       | total_rows | imported_rows 
-----------------------------------+------------------+------------+---------------
- import_hovedenhet_2025_selection | upload_completed |       4924 |             0
- import_underenhet_2025_selection | upload_completed |      24027 |             0
-(2 rows)
 
 COMMIT;
+
 -- ============================================================================
 -- PHASE 2: PROCESSING (outside transaction - worker commits per task)
 -- ============================================================================
 \echo "Processing import jobs (LU processes first due to upload order)"
-"Processing import jobs (LU processes first due to upload order)"
 CALL worker.process_tasks(p_queue => 'import');
+
 -- ============================================================================
 -- PHASE 3: VERIFICATION AND BENCHMARK
 -- ============================================================================
 BEGIN;
+
 \echo 'Check the states of the import job tasks'
-Check the states of the import job tasks
 SELECT queue, t.command, state, error
   FROM worker.tasks AS t
   JOIN worker.command_registry AS c on t.command = c.command
  WHERE t.command = 'import_job_process'
  ORDER BY priority;
- queue  |      command       |   state   | error 
---------+--------------------+-----------+-------
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
- import | import_job_process | completed | 
-(97 rows)
 
 \echo 'Check import job state after processing (deterministic)'
-Check import job state after processing (deterministic)
 SELECT slug, state, error IS NOT NULL AS failed, total_rows, imported_rows, import_completed_pct
   FROM public.import_job
  WHERE slug LIKE 'import_%_selection'
  ORDER BY slug;
-               slug               |  state   | failed | total_rows | imported_rows | import_completed_pct 
-----------------------------------+----------+--------+------------+---------------+----------------------
- import_hovedenhet_2025_selection | finished | f      |       4924 |          4924 |               100.00
- import_underenhet_2025_selection | finished | f      |      24027 |         24026 |               100.00
-(2 rows)
 
 \echo 'Check data row states after import'
-Check data row states after import
 SELECT state, count(*) FROM public.import_hovedenhet_2025_selection_data GROUP BY state ORDER BY state;
-   state   | count 
------------+-------
- processed |  4924
-(1 row)
-
 SELECT state, count(*) FROM public.import_underenhet_2025_selection_data GROUP BY state ORDER BY state;
-   state   | count 
------------+-------
- processed | 24026
- error     |     1
-(2 rows)
 
 \echo 'Show any error rows from import data tables (first 10)'
-Show any error rows from import data tables (first 10)
 SELECT row_id, errors, merge_status FROM public.import_hovedenhet_2025_selection_data WHERE state = 'error' ORDER BY row_id LIMIT 10;
- row_id | errors | merge_status 
---------+--------+--------------
-(0 rows)
-
 SELECT row_id, errors, merge_status FROM public.import_underenhet_2025_selection_data WHERE state = 'error' ORDER BY row_id LIMIT 10;
- row_id |                                                          errors                                                           | merge_status 
---------+---------------------------------------------------------------------------------------------------------------------------+--------------
-  21817 | {"physical_country_iso_2_raw": "Country is required and must be valid when other physical address details are provided."} | {}
-(1 row)
 
 -- ============================================================================
 -- SCALING ANALYSIS (Deterministic classification)
 -- ============================================================================
 \echo ''
-
 \echo '--- Scaling Analysis (Deterministic) ---'
---- Scaling Analysis (Deterministic) ---
 \echo 'Comparing LU (~5K rows) vs ES (~24K rows) performance.'
-Comparing LU (~5K rows) vs ES (~24K rows) performance.
 \echo 'ES has ~5x more rows - if time ratio >> 5, scaling is non-linear.'
-ES has ~5x more rows - if time ratio >> 5, scaling is non-linear.
 \echo ''
 
 -- Calculate scaling classification (deterministic output only)
@@ -331,7 +175,7 @@ WITH job_metrics AS (
     WHERE slug LIKE 'import_%_selection'
 )
 -- Floors: each phase must reach at least these rows/s on the CI runner
--- (job "import speed tests 400 and 401" in .github/workflows/fast-tests.yaml).
+-- (job "release-gate tests 9xx" in .github/workflows/rc-speed-tests.yaml).
 -- Set at 90% of the slowest CI runner, 4 runs (v7pn9g, 2026-12-02), whose rates varied by 1-3%:
 --   LU analysis 1457-1475, processing 597-614; ES analysis 1373-1407, processing 334-340.
 -- A floor, not a band: a faster runner passes; an import more than about a tenth slower fails.
@@ -343,26 +187,20 @@ SELECT
     analysis_rows_per_sec >= CASE phase WHEN 'LU' THEN 1310 ELSE 1235 END AS analysis_meets_floor
 FROM job_metrics
 ORDER BY phase;
- phase | total_rows | processing_meets_floor | analysis_meets_floor 
--------+------------+------------------------+----------------------
- ES    |      24027 | t                      | t
- LU    |       4924 | t                      | t
-(2 rows)
 
 \echo ''
-
 \echo 'Target: sql_saga achieves ~5000 rows/sec. Anything below 100 rows/sec needs investigation.'
-Target: sql_saga achieves ~5000 rows/sec. Anything below 100 rows/sec needs investigation.
-\echo 'See test/expected/performance/401_import_benchmark.perf for detailed timing.'
-See test/expected/performance/401_import_benchmark.perf for detailed timing.
+\echo 'See test/expected/performance/901_import_benchmark.perf for detailed timing.'
 \echo ''
 
 COMMIT;
+
 -- ============================================================================
 -- WRITE PERFORMANCE DATA TO FILE (Variable timing)
 -- ============================================================================
 BEGIN;
-\set perf_file test/expected/performance/401_import_benchmark.perf
+
+\set perf_file test/expected/performance/901_import_benchmark.perf
 \pset tuples_only on
 \pset footer off
 \o :perf_file
@@ -384,6 +222,7 @@ SELECT
 FROM public.import_job
 WHERE slug LIKE 'import_%_selection'
 ORDER BY slug;
+
 \pset tuples_only on
 SELECT '';
 \pset tuples_only off
@@ -396,6 +235,7 @@ SELECT
 FROM public.import_job
 WHERE slug LIKE 'import_%_selection'
 ORDER BY slug;
+
 \pset tuples_only on
 SELECT '';
 \pset tuples_only off
@@ -425,10 +265,13 @@ SELECT
              NULLIF((SELECT processing_ms_per_row FROM metrics WHERE phase = 'LU'), 0) < 3.0 THEN 'SUBLINEAR'
         ELSE 'NON-LINEAR (investigate)'
     END AS scaling_assessment;
+
 \o
 \pset footer on
 \pset tuples_only off
+
 COMMIT;
+
 -- ============================================================================
 -- PHASE 3B: ANALYTICS (enabled for performance testing)
 -- ============================================================================
@@ -436,56 +279,38 @@ COMMIT;
 -- 1. units: derive_statistical_unit, derive_statistical_history_facet_delta (one concurrent child per hash range,
 --    staging new minus old history deltas), statistical_unit_flush_staging
 -- 2. reports: derive_statistical_unit_facet + reduce, then statistical_history_facet_delta_reduce (STATBUS-558)
+
 BEGIN;
+
 \echo Check the state of all tasks before running analytics.
-Check the state of all tasks before running analytics.
 SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registry AS c ON t.command = c.command WHERE c.queue != 'maintenance' GROUP BY queue,state ORDER BY queue,state;
-   queue   |   state   | count 
------------+-----------+-------
- analytics | pending   |     1
- import    | completed |    99
-(2 rows)
 
 COMMIT;
+
 -- Run analytics outside transaction
 CALL worker.process_tasks(p_queue => 'analytics');
+
 BEGIN;
+
 \echo Check the state of all tasks after running analytics.
-Check the state of all tasks after running analytics.
 SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registry AS c ON t.command = c.command WHERE c.queue != 'maintenance' GROUP BY queue,state ORDER BY queue,state;
-   queue   |   state   | count 
------------+-----------+-------
- analytics | completed |   100
- import    | completed |    99
-(2 rows)
 
 COMMIT;
+
 -- Run any remaining tasks outside transaction
 CALL worker.process_tasks();
+
 BEGIN;
+
 \echo Check the state of all tasks after final processing.
-Check the state of all tasks after final processing.
 SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registry AS c ON t.command = c.command WHERE c.queue != 'maintenance' GROUP BY queue,state ORDER BY queue,state;
-   queue   |   state   | count 
------------+-----------+-------
- analytics | completed |   100
- import    | completed |    99
-(2 rows)
 
 COMMIT;
+
 -- ============================================================================
 -- PHASE 4: CLEANUP
 -- ============================================================================
 \echo 'Resuming background worker'
-Resuming background worker
 SELECT worker.resume();
- resume 
---------
- 
-(1 row)
 
 \i test/cleanup_unless_persist_is_specified.sql
-\echo -- test/cleanup_unless_persist_is_specified.sql output suppressed
--- test/cleanup_unless_persist_is_specified.sql output suppressed
-\set ECHO none
-Isolated test database - skipping cleanup (database will be dropped)

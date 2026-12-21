@@ -28,6 +28,12 @@ if ! grep -q '^ensure_bouncer_registered()' "$SCRIPT"; then
     nope "the script defines ensure_bouncer_registered (the key step is still 'create only when empty')"
     exit 1
 fi
+# shellcheck source=test/install-recovery/lib/host-shell.sh
+source "$ROOT/test/install-recovery/lib/host-shell.sh"
+if [ -z "$BASH4" ]; then
+    nope "a bash 4 or newer is on PATH (the script is written for Ubuntu's bash; macOS's /bin/bash is 3.2)"
+    exit 1
+fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/setup-bouncer-key.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
@@ -76,7 +82,7 @@ run_key_step() { # label config -> sets rc out
     export CSCLI_LOG="$work/cscli-$label.log" SYSTEMCTL_LOG="$work/systemctl-$label.log"
     : > "$CSCLI_LOG"
     : > "$SYSTEMCTL_LOG"
-    out=$(PATH="$work/bin:$PATH" bash -c '
+    out=$(PATH="$work/bin:$PATH" "$BASH4" -c '
         set -u
         source "$1"
         ensure_bouncer_registered "$2"

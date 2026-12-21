@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"io"
 	"log"
 	"net"
@@ -3397,6 +3398,12 @@ func (d *Service) Run(ctx context.Context) error {
 	d.runningAsService = true
 	// Only this process talks to systemd; see takeNotifySocket.
 	takeNotifySocket()
+	// Before anything opens a run log: bring what an earlier release left for
+	// Caddy into the maintenance folder, keeping the old paths for the Caddy
+	// that still has the earlier mounts (see maintenance.MoveIntoFolder).
+	if err := maintenance.MoveIntoFolder(d.projDir); err != nil {
+		return fmt.Errorf("move into the maintenance folder %s: %w", maintenance.Dir(d.projDir), err)
+	}
 	if err := loadOperatorCredentials(d.projDir); err != nil {
 		return fmt.Errorf("load operator credentials: %w", err)
 	}
@@ -6020,7 +6027,7 @@ func (d *Service) cleanStaleMaintenance(ctx context.Context) {
 	}
 	// Same flag-file path the writer (setMaintenance) uses — see the
 	// maintenance path convention in exec.go (STATBUS-089).
-	maintenanceFile := maintenanceFlagHostPath()
+	maintenanceFile := maintenanceFlagHostPath(d.projDir)
 	if _, err := os.Stat(maintenanceFile); os.IsNotExist(err) {
 		return
 	}
@@ -8977,7 +8984,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	} else {
 		progress.Write("Entering maintenance mode (browsers redirect to the progress page, APIs get HTTP 503 Service Unavailable) ... ok")
 		progress.Write("  wrote: %s (%q; file contains the psql command for the live row)",
-			homeRelativePath(maintenanceFlagHostPath()), maintenanceFlagHeadline(claim))
+			homeRelativePath(maintenanceFlagHostPath(d.projDir)), maintenanceFlagHeadline(claim))
 	}
 	progress.Write("Stopping services:")
 	// tbs0cr: say what the worker's stop interrupts, read while the upgrader is still connected.
@@ -11626,7 +11633,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	// no-ops past (recovery-arc-flaw-timeoutstartsec.md §4a — the ordering
 	// invariant; its original motivating slow tail, a post-completion forensic
 	// tar, was removed in STATBUS-112).
-	finishing := newSuccessfulUpgradeFinishingNarrative(displayName, maintenanceFlagHostPath(), d.flagPath())
+	finishing := newSuccessfulUpgradeFinishingNarrative(displayName, maintenanceFlagHostPath(d.projDir), d.flagPath())
 	finishingClean := true
 	var finishingErr error
 	progress.Write("%s", finishing.heading())
@@ -12677,7 +12684,7 @@ func (d *Service) resumeNewSb(ctx context.Context, flag UpgradeFlag) error {
 					finishingErr = errors.Join(finishingErr, fmt.Errorf("lift maintenance mode: %w", err))
 					progress.Write("  Lifting maintenance mode ... failed: %v", err)
 				} else {
-					writeProgressLines(progress, newSuccessfulUpgradeFinishingNarrative(flag.Label(), maintenanceFlagHostPath(), d.flagPath()).maintenanceLines()...)
+					writeProgressLines(progress, newSuccessfulUpgradeFinishingNarrative(flag.Label(), maintenanceFlagHostPath(d.projDir), d.flagPath()).maintenanceLines()...)
 				}
 				// STATBUS-071 P5: lift the read-only window. This self-heal is the
 				// THIRD completed writer (alongside the applyNewSbUpgrading completion
@@ -13348,7 +13355,7 @@ func captureContainerLogs(projDir string, progress *ProgressLog, services []stri
 		return
 	}
 	base := strings.TrimSuffix(progress.RelPath(), filepath.Ext(progress.RelPath()))
-	dirRel := filepath.Join("tmp", logsDirName, base+".containers")
+	dirRel := filepath.Join(maintenance.FolderName, maintenance.LogsName, base+".containers")
 	dirAbs := filepath.Join(projDir, dirRel)
 	if err := os.MkdirAll(dirAbs, 0755); err != nil {
 		progress.Write("Warning: could not create container log dir %s: %v", dirRel, err)
@@ -14020,7 +14027,7 @@ func (d *Service) restoreAndFinalize(ctx context.Context, id int, version string
 		return true, nil
 	}
 	progress.Write("  Lifting maintenance mode ... ok")
-	progress.Write("    removed: %s", homeRelativePath(maintenanceFlagHostPath()))
+	progress.Write("    removed: %s", homeRelativePath(maintenanceFlagHostPath(d.projDir)))
 
 	finalized, finalErr := d.finalizePendingRollback(ctx, id, LabelRolledBackNormal)
 	if finalErr != nil {

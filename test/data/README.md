@@ -12,7 +12,7 @@ that is not public.
 
 ### 318_albania_legal_units.csv and 318_albania_establishments.csv
 
-Read by test 404 (`test/sql/404_regression_albania_import.sql`), which
+Read by test 904 (`test/sql/904_regression_albania_import.sql`), which
 reproduces an import analysis hang with an Albania-shaped register:
 333 legal unit rows (300 units) and 8,439 establishment rows.
 

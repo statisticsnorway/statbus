@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/maintenance"
 	"os"
 	"path/filepath"
 	"sort"
@@ -136,12 +137,13 @@ func writeSupportBundle(projDir, outPath string, trig upgrade.Trigger) error {
 }
 
 // latestUpgradeLog returns the absolute path of the most recent upgrade log.
-// Uses the upgrade-progress.log symlink if it resolves to an existing file,
-// otherwise picks the last .log file in tmp/logs/, whose names sort by time.
+// Uses the live log link (maintenance.LiveLogLinkPath) if it resolves to an
+// existing file, otherwise picks the last .log file in the run logs folder,
+// whose names sort by time.
 // Returns an empty string if no log is found (WriteBundleSections will
 // insert a "(log unavailable)" placeholder for that section).
 func latestUpgradeLog(projDir string) string {
-	symlinkPath := filepath.Join(projDir, "tmp", "upgrade-progress.log")
+	symlinkPath := maintenance.LiveLogLinkPath(projDir)
 	if resolved, err := filepath.EvalSymlinks(symlinkPath); err == nil {
 		if _, err := os.Stat(resolved); err == nil {
 			return resolved

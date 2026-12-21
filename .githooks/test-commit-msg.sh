@@ -254,6 +254,46 @@ assert_reject_staged "mixed ERROR+WARNING, only expected-error provided → REJE
 
 expected-error: test/expected/check2.out:2 — intentional error for negative test."
 
+echo "── Check 4: a new 9xx SQL test is acknowledged as a release-gate test ──"
+
+# _with_new_test NAME MSG: a repo where the commit adds test/sql/NAME.sql.
+_with_new_test() {
+  local name="$1" msg="$2" _repo _msgfile _rc=0
+  _repo=$(mktemp -d)
+  _msgfile="$TMPDIR/gate-msg-$$.txt"
+  printf '%s\n\nModel: human\n' "$msg" > "$_msgfile"
+  git -C "$_repo" init -q 2>/dev/null
+  git -C "$_repo" config user.email "test@test.com"
+  git -C "$_repo" config user.name "Tester"
+  git -C "$_repo" config commit.gpgsign false
+  git -C "$_repo" commit -q --allow-empty -m "initial" 2>/dev/null
+  mkdir -p "$_repo/test/sql"
+  printf 'SELECT 1;\n' > "$_repo/test/sql/$name.sql"
+  git -C "$_repo" add "test/sql/$name.sql"
+  (cd "$_repo" && bash "$HOOK" "$_msgfile") 2>/tmp/commit-msg.err || _rc=$?
+  rm -rf "$_repo"
+  return "$_rc"
+}
+
+gate_case() {
+  local want="$1" label="$2" name="$3" msg="$4" exit_code=0
+  _with_new_test "$name" "$msg" || exit_code=$?
+  if [[ "$want" == pass && $exit_code -eq 0 ]] || [[ "$want" == reject && $exit_code -ne 0 ]]; then
+    PASS=$((PASS+1)); printf '[%-6s OK] %s\n' "$want" "$label"
+  else
+    FAIL=$((FAIL+1)); printf '[FAIL     ] %s  (want %s, exit %d)\n' "$label" "$want" "$exit_code"
+  fi
+}
+
+gate_case reject "new 9xx test without Release-gate-test: → REJECT" 905_slow_import "test: a slow import"
+gate_case pass "new 9xx test with Release-gate-test: naming it → PASS" 905_slow_import "test: a slow import
+
+Release-gate-test: 905_slow_import is slow (a full real-data import) and runs only at release candidates"
+gate_case reject "Release-gate-test: naming another test → REJECT" 905_slow_import "test: a slow import
+
+Release-gate-test: 906_other is slow and runs only at release candidates"
+gate_case pass "new ordinary test below 900 needs no line → PASS" 480_ordinary "test: an ordinary test"
+
 # hug's Model: trailer gate; runs only where it is installed (hug task install commit-msg).
 if [[ -x "$(git rev-parse --git-common-dir)/hooks/hug-commit-msg" ]]; then
   exit_code=0; run_hook_raw $'docs: a message with no Model trailer\n' || exit_code=$?

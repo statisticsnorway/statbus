@@ -54,7 +54,7 @@ lines = text.split('\n')
 
 copy_line_re = re.compile(r'cp /tmp/env-config\b')
 block_open_re = re.compile(r'^\s*VM_SCRIPT_INLINE\b')
-mkdir_maintenance_re = re.compile(r'install -d .*statbus-maintenance')
+mkdir_maintenance_re = re.compile(r'install -d .*statbus[-/]maintenance')
 
 copy_sites = [i for i, l in enumerate(lines) if copy_line_re.search(l)]
 if len(copy_sites) != 3:
@@ -119,7 +119,7 @@ import re, sys
 src, dst = sys.argv[1], sys.argv[2]
 lines = open(src).read().split('\n')
 copy_line_re = re.compile(r'cp /tmp/env-config\b')
-mkdir_re = re.compile(r'install -d .*statbus-maintenance')
+mkdir_re = re.compile(r'install -d .*statbus[-/]maintenance')
 copy_sites = [i for i, l in enumerate(lines) if copy_line_re.search(l)]
 last_site = copy_sites[-1]
 # Remove the nearest preceding mkdir line to the LAST copy site only.
@@ -135,7 +135,7 @@ text = open(sys.argv[1]).read()
 lines = text.split('\n')
 copy_line_re = re.compile(r'cp /tmp/env-config\b')
 block_open_re = re.compile(r'^\s*VM_SCRIPT_INLINE\b')
-mkdir_maintenance_re = re.compile(r'install -d .*statbus-maintenance')
+mkdir_maintenance_re = re.compile(r'install -d .*statbus[-/]maintenance')
 copy_sites = [i for i, l in enumerate(lines) if copy_line_re.search(l)]
 for site in copy_sites:
     block_start = 0
@@ -173,7 +173,7 @@ lines = open(sys.argv[1]).read().split('\n')
 
 envconfig_re = re.compile(r"cat > \.env\.config <<'ENVCONFIG'")
 block_open_re = re.compile(r"cat > \"\$script\" <<SCRIPT$")
-mkdir_re = re.compile(r'install -d .*statbus-maintenance')
+mkdir_re = re.compile(r'install -d .*statbus[-/]maintenance')
 backups_re = re.compile(r'install -d .*statbus-backups')
 
 sites = [i for i, l in enumerate(lines) if envconfig_re.search(l)]
@@ -210,7 +210,7 @@ import re, sys
 src, dst = sys.argv[1], sys.argv[2]
 lines = open(src).read().split('\n')
 envconfig_re = re.compile(r"cat > \.env\.config <<'ENVCONFIG'")
-mkdir_re = re.compile(r'install -d .*statbus-maintenance')
+mkdir_re = re.compile(r'install -d .*statbus[-/]maintenance')
 site = [i for i, l in enumerate(lines) if envconfig_re.search(l)][0]
 for j in range(site, -1, -1):
     if mkdir_re.search(lines[j]):
@@ -223,7 +223,7 @@ import re, sys
 lines = open(sys.argv[1]).read().split('\n')
 envconfig_re = re.compile(r"cat > \.env\.config <<'ENVCONFIG'")
 block_open_re = re.compile(r"cat > \"\$script\" <<SCRIPT$")
-mkdir_re = re.compile(r'install -d .*statbus-maintenance')
+mkdir_re = re.compile(r'install -d .*statbus[-/]maintenance')
 site = [i for i, l in enumerate(lines) if envconfig_re.search(l)][0]
 block_start = 0
 for j in range(site, -1, -1):

@@ -5,17 +5,20 @@
 -- Enables AUTO EXPLAIN and pg_stat_monitor to identify slow queries.
 --
 -- Output files:
---   test/expected/performance/400_import_benchmark.perf - timing summary
---   test/expected/performance/400_import_benchmark_queries.perf - slow query analysis
+--   test/expected/performance/900_import_benchmark.perf - timing summary
+--   test/expected/performance/900_import_benchmark_queries.perf - slow query analysis
 --
-
 -- ============================================================================
 -- PHASE 0: SETUP AND ENABLE PROFILING
 -- ============================================================================
 -- Note: No reset needed - 4xx tests run in isolated databases from template
-
 \echo 'Pausing background worker for test duration'
+Pausing background worker for test duration
 SELECT worker.pause('1 hour'::interval);
+ pause 
+-------
+ 
+(1 row)
 
 -- Enable AUTO EXPLAIN for slow queries (logs to PostgreSQL log)
 -- This captures EXPLAIN ANALYZE for queries taking > 100ms
@@ -25,7 +28,6 @@ SET auto_explain.log_analyze = true;
 SET auto_explain.log_buffers = true;
 SET auto_explain.log_timing = true;
 SET auto_explain.log_nested_statements = true;
-
 -- Reset pg_stat_monitor if available (for query statistics)
 DO $$
 BEGIN
@@ -34,17 +36,19 @@ BEGIN
     END IF;
 END;
 $$;
-
 -- ============================================================================
 -- PHASE 1: SETUP (in transaction)
 -- ============================================================================
 BEGIN;
-
 \i test/setup.sql
-
+\echo -- test/setup.sql output suppressed for cleaner test output
+-- test/setup.sql output suppressed for cleaner test output
+\set ECHO none
+\echo -- test/setup.sql done, test output follows
+-- test/setup.sql done, test output follows
 CALL test.set_user_from_email('test.admin@statbus.org');
-
 \echo 'Setting up Statbus for Norway (output suppressed)'
+Setting up Statbus for Norway (output suppressed)
 -- Suppress the verbatim echo of these shared includes. Their content is not
 -- what this test asserts, and echoing it would couple the expected file to
 -- files that churn (any edit to them would break this test's expected
@@ -52,12 +56,6 @@ CALL test.set_user_from_email('test.admin@statbus.org');
 -- output. (STATBUS-175: the standard pattern for tests that \i shared files.)
 \o /dev/null
 \set ECHO none
-\i samples/norway/getting-started.sql
-\i samples/norway/brreg/create-import-definition-hovedenhet-2024.sql
-\i samples/norway/brreg/create-import-definition-underenhet-2024.sql
-\o
-\set ECHO all
-
 -- Create benchmark results table
 CREATE TEMP TABLE benchmark_results (
     phase TEXT NOT NULL,
@@ -69,97 +67,109 @@ CREATE TEMP TABLE benchmark_results (
     analysis_rows_per_sec NUMERIC,
     processing_rows_per_sec NUMERIC
 ) ON COMMIT PRESERVE ROWS;
-
 -- Per year jobs for hovedenhet (LU)
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_hovedenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_lu_2015_bench', '2015-01-01'::DATE, 'infinity'::DATE,
        'Benchmark LU 2015', 'Benchmark test', 'LU 2015'
 FROM def;
-
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_hovedenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_lu_2016_bench', '2016-01-01'::DATE, 'infinity'::DATE,
        'Benchmark LU 2016', 'Benchmark test', 'LU 2016'
 FROM def;
-
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_hovedenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_lu_2017_bench', '2017-01-01'::DATE, 'infinity'::DATE,
        'Benchmark LU 2017', 'Benchmark test', 'LU 2017'
 FROM def;
-
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_hovedenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_lu_2018_bench', '2018-01-01'::DATE, 'infinity'::DATE,
        'Benchmark LU 2018', 'Benchmark test', 'LU 2018'
 FROM def;
-
 -- Per year jobs for underenhet (ES)
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_underenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_es_2015_bench', '2015-01-01'::DATE, 'infinity'::DATE,
        'Benchmark ES 2015', 'Benchmark test', 'ES 2015'
 FROM def;
-
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_underenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_es_2016_bench', '2016-01-01'::DATE, 'infinity'::DATE,
        'Benchmark ES 2016', 'Benchmark test', 'ES 2016'
 FROM def;
-
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_underenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_es_2017_bench', '2017-01-01'::DATE, 'infinity'::DATE,
        'Benchmark ES 2017', 'Benchmark test', 'ES 2017'
 FROM def;
-
 WITH def AS (SELECT id FROM public.import_definition WHERE slug = 'brreg_underenhet_2024')
 INSERT INTO public.import_job (definition_id, slug, default_valid_from, default_valid_to, description, note, edit_comment)
 SELECT def.id, 'import_es_2018_bench', '2018-01-01'::DATE, 'infinity'::DATE,
        'Benchmark ES 2018', 'Benchmark test', 'ES 2018'
 FROM def;
-
 -- Load all LU data first (upload order determines processing priority)
 \echo 'Loading LU data (oldest first)'
+Loading LU data (oldest first)
 \copy public.import_lu_2015_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2015-enheter.csv' WITH CSV HEADER
 \copy public.import_lu_2016_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2016-enheter.csv' WITH CSV HEADER
 \copy public.import_lu_2017_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2017-enheter.csv' WITH CSV HEADER
 \copy public.import_lu_2018_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","forretningsadresse.adresse","forretningsadresse.poststed","forretningsadresse.postnummer","forretningsadresse.kommune","forretningsadresse.kommunenummer","forretningsadresse.land","forretningsadresse.landkode","institusjonellSektorkode.kode","institusjonellSektorkode.beskrivelse","sisteInnsendteAarsregnskap",registreringsdatoenhetsregisteret,stiftelsesdato,"registrertIMvaRegisteret","frivilligMvaRegistrertBeskrivelser","registrertIFrivillighetsregisteret","registrertIForetaksregisteret","registrertIStiftelsesregisteret",konkurs,konkursdato,"underAvvikling","underAvviklingDato","underTvangsavviklingEllerTvangsopplosning","tvangsopplostPgaManglendeDagligLederDato","tvangsopplostPgaManglendeRevisorDato","tvangsopplostPgaManglendeRegnskapDato","tvangsopplostPgaMangelfulltStyreDato","tvangsavvikletPgaManglendeSlettingDato","overordnetEnhet",maalform,vedtektsdato,"vedtektsfestetFormaal",aktivitet) FROM 'samples/norway/small-history/2018-enheter.csv' WITH CSV HEADER
-
 -- Load all ES data after LU (ES depends on LU external_idents)
 \echo 'Loading ES data (oldest first, AFTER all LU)'
+Loading ES data (oldest first, AFTER all LU)
 \copy public.import_es_2015_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2015-underenheter.csv' WITH CSV HEADER
 \copy public.import_es_2016_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2016-underenheter.csv' WITH CSV HEADER
 \copy public.import_es_2017_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2017-underenheter.csv' WITH CSV HEADER
 \copy public.import_es_2018_bench_upload(organisasjonsnummer,navn,"organisasjonsform.kode","organisasjonsform.beskrivelse","naeringskode1.kode","naeringskode1.beskrivelse","naeringskode2.kode","naeringskode2.beskrivelse","naeringskode3.kode","naeringskode3.beskrivelse","hjelpeenhetskode.kode","hjelpeenhetskode.beskrivelse","harRegistrertAntallAnsatte","antallAnsatte",hjemmeside,"postadresse.adresse","postadresse.poststed","postadresse.postnummer","postadresse.kommune","postadresse.kommunenummer","postadresse.land","postadresse.landkode","beliggenhetsadresse.adresse","beliggenhetsadresse.poststed","beliggenhetsadresse.postnummer","beliggenhetsadresse.kommune","beliggenhetsadresse.kommunenummer","beliggenhetsadresse.land","beliggenhetsadresse.landkode","registreringsdatoIEnhetsregisteret","frivilligMvaRegistrertBeskrivelser","registrertIMvaregisteret",oppstartsdato,"datoEierskifte","overordnetEnhet",nedleggelsesdato) FROM 'samples/norway/small-history/2018-underenheter.csv' WITH CSV HEADER
-
 \echo 'Jobs created and data loaded'
+Jobs created and data loaded
 SELECT slug, state, total_rows FROM public.import_job WHERE slug LIKE 'import_%_bench' ORDER BY slug;
+         slug         |      state       | total_rows 
+----------------------+------------------+------------
+ import_es_2015_bench | upload_completed |          4
+ import_es_2016_bench | upload_completed |          6
+ import_es_2017_bench | upload_completed |          4
+ import_es_2018_bench | upload_completed |          5
+ import_lu_2015_bench | upload_completed |          4
+ import_lu_2016_bench | upload_completed |          6
+ import_lu_2017_bench | upload_completed |          5
+ import_lu_2018_bench | upload_completed |          6
+(8 rows)
 
 COMMIT;
-
 -- ============================================================================
 -- PHASE 2: PROCESSING (outside transaction - worker commits per task)
 -- ============================================================================
 \echo ''
+
 \echo '================================================================================'
+================================================================================
 \echo 'IMPORT BENCHMARK: Performance Measurement with Query Profiling'
+IMPORT BENCHMARK: Performance Measurement with Query Profiling
 \echo '================================================================================'
+================================================================================
 \echo ''
 
 -- Process all import jobs
 \echo 'Processing all import jobs...'
+Processing all import jobs...
 CALL worker.process_tasks(p_queue => 'import');
-
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
+NOTICE:  sql_saga: disable_temporal_triggers left native temporal foreign keys enabled (they have no sql_saga triggers); they are DEFERRABLE, defer them in this transaction with: SET CONSTRAINTS public.activity_establishment_id_valid, public.activity_legal_unit_id_valid, public.contact_establishment_id_valid, public.contact_legal_unit_id_valid, public.establishment_legal_unit_id_valid, public.legal_relationship_influenced_id_valid, public.legal_relationship_influencing_id_valid, public.location_establishment_id_valid, public.location_legal_unit_id_valid, public.person_for_unit_establishment_id_valid, public.person_for_unit_legal_unit_id_valid, public.power_root_custom_root_legal_unit_id_valid, public.power_root_derived_root_legal_unit_id_valid, public.stat_for_unit_establishment_id_valid, public.stat_for_unit_legal_unit_id_valid DEFERRED
 -- ============================================================================
 -- PHASE 3: COLLECT BENCHMARK RESULTS
 -- ============================================================================
 BEGIN;
-
 \echo ''
-\echo 'Collecting benchmark results...'
 
+\echo 'Collecting benchmark results...'
+Collecting benchmark results...
 -- Insert timing data from import_job table
 INSERT INTO benchmark_results (phase, job_slug, total_rows, analysis_ms, processing_ms, total_ms, analysis_rows_per_sec, processing_rows_per_sec)
 SELECT
@@ -174,12 +184,13 @@ SELECT
 FROM public.import_job
 WHERE slug LIKE 'import_%_bench'
 ORDER BY slug;
-
 -- ============================================================================
 -- DETERMINISTIC OUTPUT: Job states and row counts
 -- ============================================================================
 \echo ''
+
 \echo '--- Job Completion Status (Deterministic) ---'
+--- Job Completion Status (Deterministic) ---
 SELECT
     slug,
     state,
@@ -189,29 +200,93 @@ SELECT
 FROM public.import_job
 WHERE slug LIKE 'import_%_bench'
 ORDER BY slug;
+         slug         |  state   | total_rows | imported_rows | status 
+----------------------+----------+------------+---------------+--------
+ import_es_2015_bench | finished |          4 |             4 | OK
+ import_es_2016_bench | finished |          6 |             6 | OK
+ import_es_2017_bench | finished |          4 |             4 | OK
+ import_es_2018_bench | finished |          5 |             5 | OK
+ import_lu_2015_bench | finished |          4 |             4 | OK
+ import_lu_2016_bench | finished |          6 |             6 | OK
+ import_lu_2017_bench | finished |          5 |             5 | OK
+ import_lu_2018_bench | finished |          6 |             6 | OK
+(8 rows)
 
 \echo ''
+
 \echo '--- Data Row States (Deterministic) ---'
+--- Data Row States (Deterministic) ---
 SELECT state, count(*) AS count FROM public.import_lu_2015_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     4
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_lu_2016_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     6
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_lu_2017_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     5
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_lu_2018_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     6
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_es_2015_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     4
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_es_2016_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     6
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_es_2017_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     4
+(1 row)
+
 SELECT state, count(*) AS count FROM public.import_es_2018_bench_data GROUP BY state ORDER BY state;
+   state   | count 
+-----------+-------
+ processed |     5
+(1 row)
 
 \echo ''
+
 \echo '--- Error Rows (Deterministic) ---'
+--- Error Rows (Deterministic) ---
 SELECT row_id, state, errors FROM public.import_lu_2015_bench_data WHERE state = 'error' ORDER BY row_id;
+ row_id | state | errors 
+--------+-------+--------
+(0 rows)
+
 SELECT row_id, state, errors FROM public.import_es_2015_bench_data WHERE state = 'error' ORDER BY row_id;
+ row_id | state | errors 
+--------+-------+--------
+(0 rows)
 
 -- ============================================================================
 -- SCALING ANALYSIS (Deterministic classification)
 -- ============================================================================
 \echo ''
+
 \echo '--- Scaling Analysis (Deterministic) ---'
+--- Scaling Analysis (Deterministic) ---
 \echo 'Comparing LU vs ES performance to detect O(n²) regressions.'
+Comparing LU vs ES performance to detect O(n²) regressions.
 \echo ''
 
 -- Calculate aggregate stats per phase
@@ -226,11 +301,10 @@ SELECT
     CASE WHEN SUM(processing_ms) > 0 THEN ROUND(SUM(total_rows) / (SUM(processing_ms) / 1000.0), 1) END AS processing_rows_per_sec
 FROM benchmark_results
 GROUP BY phase;
-
--- Time limits per job on the CI runner (job "import speed tests 400 and 401" in
--- .github/workflows/fast-tests.yaml). Each job here has 4-6 rows, so its time is the fixed cost of
+-- Time limits per job on the CI runner (job "release-gate tests 9xx" in
+-- .github/workflows/rc-speed-tests.yaml). Each job here has 4-6 rows, so its time is the fixed cost of
 -- running an import job's steps (setting up each step, its tables, ANALYZE), not a speed per row;
--- 401 measures speed per row. Every job analyses within 490 ms and processes within 620 ms: the
+-- 901 measures speed per row. Every job analyses within 490 ms and processes within 620 ms: the
 -- slowest job on the slowest CI runner (analysis 443 ms, processing 560 ms; 4 runs, v7pn9g,
 -- 2026-12-02) at 90% of its speed (time / 0.9). A faster runner passes; a job whose fixed cost
 -- grows by more than about a tenth fails. A loaded developer machine may exceed them; that is
@@ -241,20 +315,32 @@ SELECT
     processing_ms <= 620 AS processing_within_limit
 FROM benchmark_results
 ORDER BY job_slug;
+       job_slug       | analysis_within_limit | processing_within_limit 
+----------------------+-----------------------+-------------------------
+ import_es_2015_bench | t                     | t
+ import_es_2016_bench | t                     | t
+ import_es_2017_bench | t                     | t
+ import_es_2018_bench | t                     | t
+ import_lu_2015_bench | t                     | t
+ import_lu_2016_bench | t                     | t
+ import_lu_2017_bench | t                     | t
+ import_lu_2018_bench | t                     | t
+(8 rows)
 
 \echo ''
-\echo 'See test/expected/performance/400_import_benchmark.perf for detailed timing.'
+
+\echo 'See test/expected/performance/900_import_benchmark.perf for detailed timing.'
+See test/expected/performance/900_import_benchmark.perf for detailed timing.
 \echo 'Check PostgreSQL logs for AUTO EXPLAIN output of slow queries.'
+Check PostgreSQL logs for AUTO EXPLAIN output of slow queries.
 \echo ''
 
 COMMIT;
-
 -- ============================================================================
 -- WRITE PERFORMANCE DATA TO FILE (Variable timing)
 -- ============================================================================
 BEGIN;
-
-\set perf_file test/expected/performance/400_import_benchmark.perf
+\set perf_file test/expected/performance/900_import_benchmark.perf
 \pset tuples_only on
 \pset footer off
 \o :perf_file
@@ -275,7 +361,6 @@ SELECT
     ROUND(processing_rows_per_sec, 1) AS processing_rows_per_sec
 FROM benchmark_results
 ORDER BY job_slug;
-
 \pset tuples_only on
 SELECT '';
 \pset tuples_only off
@@ -290,7 +375,6 @@ SELECT
     ROUND(processing_rows_per_sec, 1) AS processing_rows_per_sec
 FROM phase_summary
 ORDER BY phase;
-
 \pset tuples_only on
 SELECT '';
 \pset tuples_only off
@@ -307,19 +391,15 @@ SELECT
 FROM public.import_job
 WHERE slug LIKE 'import_%_bench'
 ORDER BY slug;
-
 \o
 \pset footer on
 \pset tuples_only off
-
 COMMIT;
-
 -- ============================================================================
 -- COLLECT pg_stat_monitor DATA (if available)
 -- ============================================================================
 BEGIN;
-
-\set queries_file test/expected/performance/400_import_benchmark_queries.perf
+\set queries_file test/expected/performance/900_import_benchmark_queries.perf
 \pset tuples_only on
 \pset footer off
 \o :queries_file
@@ -328,7 +408,6 @@ SELECT '# Queries sorted by total execution time';
 SELECT '#';
 SELECT '';
 \pset tuples_only off
-
 -- Output top slow queries if pg_stat_monitor is available
 DO $$
 BEGIN
@@ -361,20 +440,25 @@ BEGIN
     END IF;
 END;
 $$;
-
 SELECT '# Top queries by total execution time:' as "header";
 SELECT * FROM temp_query_stats ORDER BY total_exec_time_ms DESC;
-
 \o
 \pset footer on
 \pset tuples_only off
-
 COMMIT;
-
 -- ============================================================================
 -- CLEANUP
 -- ============================================================================
 \echo 'Resuming background worker'
+Resuming background worker
 SELECT worker.resume();
+ resume 
+--------
+ 
+(1 row)
 
 \i test/cleanup_unless_persist_is_specified.sql
+\echo -- test/cleanup_unless_persist_is_specified.sql output suppressed
+-- test/cleanup_unless_persist_is_specified.sql output suppressed
+\set ECHO none
+Isolated test database - skipping cleanup (database will be dropped)

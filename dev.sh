@@ -1368,11 +1368,15 @@ EOS
             echo "Available tests:"
             echo "all"
             echo "pg"
-            echo "benchmarks"
+            echo "release-gate"
             echo "failed"
             basename -s .sql "$PG_REGRESS_DIR/sql"/*.sql
             exit 0
         fi
+
+        # The CI tier of a SQL test follows from its number (test/release-gate-test.sh).
+        # shellcheck source=test/release-gate-test.sh
+        source "$WORKSPACE/test/release-gate-test.sh"
 
         # STATBUS-157: ONE shared predicate for "is this the full PG suite" —
         # used by BOTH the dirty-tree withhold guard and the stamp-write gate
@@ -1404,7 +1408,7 @@ EOS
             TEST_BASENAMES=""
             for test in $ALL_TESTS; do
                 exclude=false
-                if [[ "$test" == 4* ]] || [[ "$test" == 5* ]]; then
+                if is_release_gate_test "$test"; then
                     exclude=true
                 fi
                 if [ "$exclude" = "false" ]; then
@@ -1419,12 +1423,12 @@ EOS
                     TEST_BASENAMES="$TEST_BASENAMES $test"
                 fi
             done
-        elif [ "${TEST_ARGS[0]}" = "benchmarks" ]; then
+        elif [ "${TEST_ARGS[0]}" = "release-gate" ]; then
             ALL_TESTS=$(basename -s .sql "$PG_REGRESS_DIR/sql"/*.sql)
             TEST_BASENAMES=""
             for test in $ALL_TESTS; do
                 exclude=false
-                if [[ "$test" != 4* ]]; then
+                if ! is_release_gate_test "$test"; then
                     exclude=true
                 fi
                 if [ "$exclude" = "false" ]; then
@@ -1475,8 +1479,8 @@ EOS
             echo ""
             echo "Available tests:"
             echo "  all    - Run all tests"
-            echo "  pg         - The PG suite: all tests except 4xx/5xx (large imports)"
-            echo "  benchmarks - Run only 4xx tests (performance benchmarks)"
+            echo "  pg           - The PG suite: every test except 9xx (runs per push in PG Tests)"
+            echo "  release-gate - Only 9xx tests (long imports and speed floors; RC Speed Tests)"
             echo "  failed - Re-run previously failed tests"
             echo ""
             echo "Individual tests:"
@@ -1569,7 +1573,9 @@ EOS
                 esac
             fi
 
-            if [[ "$test_basename" == 4* ]] || [[ "$test_basename" == 5* ]]; then
+            # Prefix isolation: 4xx/5xx tests were written as one-database-per-test
+            # (they ran only one by one until 10wcf9), and 9xx are long imports.
+            if [[ "$test_basename" == [459]* ]]; then
                 ISOLATED_TESTS="$ISOLATED_TESTS $test_basename"
                 ISOLATION_REASONS="$ISOLATION_REASONS|$test_basename (prefix)"
             elif [ "$_isolate_by_marker" = "yes" ]; then
@@ -3987,7 +3993,7 @@ EOS
       echo "  reset-db-structure                 Roll back + re-apply all migrations"
       echo ""
       echo "Testing:"
-      echo "  test <all|pg|benchmarks|name>    Run pg_regress tests (check-don't-fix preconditions)"
+      echo "  test <all|pg|release-gate|name>    Run pg_regress tests (check-don't-fix preconditions)"
       echo "  migrate-and-test <args...>         CI-friendly: bootstrap seed + test template, then test"
       echo "  test-isolated <name>               Run single test in isolated database"
       echo "  continous-integration-test [branch] [commit]  Local equivalent of GitHub PG Tests run"

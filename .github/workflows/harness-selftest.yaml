@@ -93,7 +93,7 @@ jobs:
         run: bash test/install-recovery/tests/lxd-staging-path-test.sh
       - name: Prove bootstrap_install_test_vm routes on VM name, never on whether INSTALL_VERSION is empty
         run: bash test/install-recovery/tests/lxd-bootstrap-discriminator-test.sh
-      - name: Prove every env-config pre-copy install path creates ~/statbus-maintenance first
+      - name: Prove every env-config pre-copy install path creates the maintenance folder first
         run: bash test/install-recovery/tests/lxd-maintenance-dir-ownership-test.sh
       - name: Prove run-arcs.sh's fixture-lineage mapping never drifts from upgrade-arc-harness.yaml's
         run: bash test/install-recovery/tests/lxd-arc-lineage-parity-test.sh
@@ -155,6 +155,8 @@ jobs:
         run: bash test/install-recovery/tests/setup-stage-selection-test.sh
       - name: Prove the test fleet hardens one base with every setup stage and installed bases copy it (STATBUS-556)
         run: bash test/install-recovery/tests/lxd-hardened-base-once-test.sh
+      - name: Prove jobs on one commit share each candidate base, claim, wait and reclaim a dead builder's half-built base (de6cs7)
+        run: bash test/install-recovery/tests/lxd-candidate-base-claim-test.sh
       - name: Prove the setup script enables automatic reboots and announces the configured hour (STATBUS-496)
         run: bash test/install-recovery/tests/setup-auto-reboot-test.sh
       - name: Prove the setup script's options for a server without StatBus secure the LXD test server (8mpx7a)

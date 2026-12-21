@@ -140,7 +140,7 @@ func parkedSourceOperabilityService(t *testing.T, projDir string) (*Service, str
 	srv, _ := sourceStackHealthServer(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	maintenancePath := maintenanceFlagHostPath()
+	maintenancePath := maintenanceFlagHostPath(projDir)
 	if err := os.MkdirAll(filepath.Dir(maintenancePath), 0o755); err != nil {
 		t.Fatal(err)
 	}

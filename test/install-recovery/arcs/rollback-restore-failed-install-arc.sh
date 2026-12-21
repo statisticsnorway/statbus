@@ -57,7 +57,7 @@ arc_install_dispatch_with_inject "$INJECT_CLASS" || true
 [ "$(flag_field phase)" = rollback-restore-failed ] || { echo "✗ marker phase '$(flag_field phase)', want rollback-restore-failed" >&2; exit 1; }
 [ "$(flag_field step)" = rollback ] || { echo "✗ marker step '$(flag_field step)', want rollback" >&2; exit 1; }
 for svc in app worker rest; do VM_EXEC bash -c "cd ~/statbus && ! docker compose ps --status running --services | grep -qx '$svc'" || { echo "✗ $svc is running during the hold" >&2; exit 1; }; done
-VM_EXEC bash -c 'test -e ~/statbus-maintenance/active' || { echo '✗ maintenance is off during the hold' >&2; exit 1; }
+VM_EXEC bash -c 'test -e ~/statbus/maintenance/active' || { echo '✗ maintenance is off during the hold' >&2; exit 1; }
 echo "  ✓ held: row failed (ROLLBACK_FAILED_DB_RESTORE), marker rollback-restore-failed, clients stopped, maintenance on"
 # The maintenance page shows the live log from /upgrade-progress.log: during
 # the hold that is this row's own log, served by Caddy with the app stopped.
@@ -76,7 +76,7 @@ assert_flag_file_absent "$VM_NAME"
 # Install quiesced the enabled upgrader before recovery; it owns starting it
 # again, also when the rollback ends in exit 75 (pzrav8).
 arc_wait_unit_active 90 "$UPGRADE_UNIT" "$INSTALL_T0" || exit 1
-VM_EXEC bash -c 'test ! -e ~/statbus-maintenance/active' || { echo '✗ maintenance still on after the retry' >&2; exit 1; }
+VM_EXEC bash -c 'test ! -e ~/statbus/maintenance/active' || { echo '✗ maintenance still on after the retry' >&2; exit 1; }
 assert_health_passes "$VM_NAME"
 [ "$(site_status_code /rest/rpc/auth_status)" = 200 ] || { echo "✗ /rest/rpc/auth_status answers $(site_status_code /rest/rpc/auth_status), want 200" >&2; exit 1; }
 [ "$(VM_EXEC bash -c 'cd ~/statbus && git rev-parse HEAD')" = "$BASE_SHA" ] || { echo '✗ the source tree was not restored' >&2; exit 1; }

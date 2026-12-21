@@ -542,9 +542,11 @@ CONFIG
 # ubuntu:26.04 image, the full setup an operator runs with every stage, and a
 # checkpoint. Every installed base and scenario copies this checkpoint.
 _lxd_harden_fresh_guest() {
-    local base=$1 start=$2 host_staging
-    _lxd_mark "launch $base ubuntu:26.04 nesting=true cpu=2 memory=6GiB"
-    _lxd_host lxc launch ubuntu:26.04 "$base" --config security.nesting=true --config limits.cpu=2 --config limits.memory=6GiB || return
+    local base=$1 start=$2 builder=$3 host_staging
+    _lxd_mark "launch $base ubuntu:26.04 nesting=true cpu=2 memory=6GiB builder=$builder"
+    # The launch is the claim (de6cs7): LXD refuses an existing name, and the
+    # builder key lands with the instance.
+    _lxd_host lxc launch ubuntu:26.04 "$base" --config security.nesting=true --config limits.cpu=2 --config limits.memory=6GiB --config "user.statbus.builder=$builder" || return
     LXD_BASE_OWNED_BY_THIS_BUILD=1
     # First boot's cloud-init re-renders /etc/apt/sources.list.d/ubuntu.sources
     # LATE. https-sources rewrites http:// URIs to HTTPS and immediately
@@ -571,6 +573,16 @@ _lxd_harden_fresh_guest() {
     _lxd_host lxc exec "$base" -- test ! -e /home/statbus/statbus || return
     _lxd_host lxc stop "$base" || return
     _lxd_host lxc snapshot "$base" checkpoint
+}
+# _lxd_claim_builder: the builder name a shared-base claim records. It must be
+# a marker this job holds on the host (lxd_marker_acquire): the reclaim script
+# deletes a half-built base whose builder has no marker, so a claim under any
+# other name would be reclaimed mid-build by the next waiter (de6cs7).
+_lxd_claim_builder() {
+    [ -n "${LXD_MARKER_ID:-}" ] || { echo "REFUSE: claiming a shared base needs LXD_MARKER_ID, the marker this job holds in /root/fleet-active" >&2; return 2; }
+    _lxd_host bash -c 'test -e "${FLEET_ACTIVE_DIR:-/root/fleet-active}/$1"' _ "$LXD_MARKER_ID" || {
+        echo "REFUSE: builder $LXD_MARKER_ID holds no marker in /root/fleet-active; a waiter would reclaim its base mid-build" >&2; return 2; }
+    printf '%s\n' "$LXD_MARKER_ID"
 }
 _lxd_build_base_for_candidate() {
     local tag=$1 checkpoint=${2:-installed-$1-standalone} base start fixture channel host_staging
@@ -603,23 +615,55 @@ _lxd_build_base_for_candidate() {
         fi
         _lxd_mark "$base/checkpoint exists, reusing candidate catalog entry (channel=${cached_channel:-$channel})"; return 0
     fi
-    if _lxd_host lxc info "$base" >/dev/null 2>&1; then
-        echo "REFUSE: unsnapshotted base $base exists. Inspect or delete explicitly before retry." >&2; return 1
-    fi
-    start=$(date +%s)
-    if [ "$checkpoint" = hardened-nothing-installed ]; then
-        _lxd_harden_fresh_guest "$base" "$start"
-        return
-    fi
+    # de6cs7: smoke, fleet and arcs on one commit build the same bases. Claim,
+    # wait and reclaim are arc A's (lxd_arc_a_ensure): the claim is ONE atomic
+    # launch/copy carrying user.statbus.builder, so exactly one job builds;
+    # the others wait for its checkpoint and reuse it. A half-built base is
+    # reclaimed under the host lock only when its builder's marker is gone.
+    local hard builder out waited=0 budget=${BASE_BUILD_WAIT_S:-3600} legacy=${ARC_A_LEGACY_STALE_S:-3600}
+    hard=$(_lxd_name "$tag-hardened-nothing-installed")
     # STATBUS-556: every installed base is the candidate's hardened base plus
     # an install. Copy its checkpoint (building it first when this is the
     # candidate's first base) instead of hardening another guest.
-    local hard
-    hard=$(_lxd_name "$tag-hardened-nothing-installed")
-    _lxd_build_base_for_candidate "$tag" hardened-nothing-installed || return
-    _lxd_mark "copy $hard/checkpoint -> $base"
-    _lxd_host lxc copy "$hard/checkpoint" "$base" || return
-    LXD_BASE_OWNED_BY_THIS_BUILD=1
+    if [ "$checkpoint" != hardened-nothing-installed ]; then
+        _lxd_build_base_for_candidate "$tag" hardened-nothing-installed || return
+    fi
+    while :; do
+        if _lxd_arc_a_has_checkpoint "$base"; then
+            _lxd_mark "$base/checkpoint published by another job, reusing it"
+            _lxd_build_base_for_candidate "$tag" "$checkpoint"
+            return
+        fi
+        if ! _lxd_host lxc info "$base" >/dev/null 2>&1; then
+            builder=$(_lxd_claim_builder) || return
+            start=$(date +%s)
+            if [ "$checkpoint" = hardened-nothing-installed ]; then
+                if _lxd_harden_fresh_guest "$base" "$start" "$builder"; then return 0; fi
+                [ "${LXD_BASE_OWNED_BY_THIS_BUILD:-0}" = 1 ] && return 1
+            else
+                _lxd_mark "copy $hard/checkpoint -> $base"
+                if _lxd_host lxc copy "$hard/checkpoint" "$base" -c "user.statbus.builder=$builder" 2>/dev/null; then
+                    LXD_BASE_OWNED_BY_THIS_BUILD=1
+                    _lxd_install_candidate_base "$tag" "$checkpoint" "$base" "$channel"
+                    return
+                fi
+            fi
+            # Lost the race (another job created it): wait. Anything else
+            # left no base: fail loud.
+            _lxd_host lxc info "$base" >/dev/null 2>&1 || {
+                echo "REFUSE: could not claim $base (create with builder config failed and nothing was created)" >&2; return 1; }
+        else
+            out=$(_lxd_host flock /root/fleet-run.lock bash -c "$_lxd_arc_a_reclaim_script" _ "$base" "$legacy" 2>/dev/null || true)
+            case "$out" in deleted*) _lxd_mark "candidate base $base: $out"; continue ;; esac
+        fi
+        [ "$waited" -lt "$budget" ] || { echo "candidate base $base not ready within ${budget}s (builder $(_lxd_host lxc config get "$base" user.statbus.builder 2>/dev/null))" >&2; return 1; }
+        sleep 15; waited=$((waited + 15))
+    done
+}
+# _lxd_install_candidate_base <tag> <checkpoint> <base> <channel>: the claimed
+# copy of the hardened checkpoint gets its install, then its checkpoint.
+_lxd_install_candidate_base() {
+    local tag=$1 checkpoint=$2 base=$3 channel=$4 start fixture host_staging
     _lxd_host lxc start "$base" || return
     _lxd_host lxc exec "$base" -- cloud-init status --wait || true
     local install_tag=${checkpoint#installed-}
@@ -737,8 +781,10 @@ SCRIPT
     _lxd_host lxc exec "$base" -- sudo -i -u statbus bash -lc 'cd ~/statbus && ./sb --version && ./sb ps'
     start=$(date +%s)
     _lxd_host lxc stop "$base" || return
-    _lxd_host lxc snapshot "$base" checkpoint || return
+    # The channel lands before the checkpoint: the checkpoint is what waiting
+    # jobs observe as ready, and they check the channel on reuse.
     _lxd_host lxc config set "$base" user.statbus.channel "$channel" || return
+    _lxd_host lxc snapshot "$base" checkpoint || return
     _lxd_mark "snapshot $base/checkpoint $(($(date +%s)-start))s"
 }
 lxd_base_for_candidate() {
@@ -814,7 +860,6 @@ lxd_demo_ensure() {
     [[ "$parent" == installed-*-standalone ]] || { echo "Invalid demo parent checkpoint: $parent" >&2; return 2; }
     base=$(_lxd_checkpoint_base "$tag" "$parent-demo")
     parent_base=$(_lxd_name "$tag-$parent")
-    builder=${LXD_MARKER_ID:-manual-$LXD_STAGE_ID}
     _lxd_arc_a_has_checkpoint "$parent_base" || { echo "No checkpoint $parent_base/checkpoint to build the demo layer from" >&2; return 1; }
     while :; do
         if _lxd_arc_a_has_checkpoint "$base"; then
@@ -824,6 +869,7 @@ lxd_demo_ensure() {
             return 0
         fi
         if ! _lxd_host lxc info "$base" >/dev/null 2>&1; then
+            builder=$(_lxd_claim_builder) || return
             if _lxd_host lxc copy "$parent_base/checkpoint" "$base" -c "user.statbus.builder=$builder" 2>/dev/null; then
                 _lxd_demo_build "$tag" "$base" "$parent_base" && return 0
                 _lxd_host lxc delete "$base" --force || true
@@ -1151,7 +1197,7 @@ if [ $((now - epoch)) -ge "$min_age" ]; then lxc delete "$base" --force; echo "d
 '
 lxd_arc_a_ensure() {
     local tag=$1 sha=$2 base hard out waited=0 budget=${ARC_A_BUILD_WAIT_S:-2400} legacy=${ARC_A_LEGACY_STALE_S:-3600}
-    [ -n "${LXD_MARKER_ID:-}" ] || { echo "REFUSE: building an arc A checkpoint needs LXD_MARKER_ID (the builder's ownership marker)" >&2; return 2; }
+    _lxd_claim_builder >/dev/null || return
     base=$(_lxd_arc_a_base "$tag" "$sha") || return
     hard=$(_lxd_name "$tag-hardened-nothing-installed")
     _lxd_arc_a_has_checkpoint "$hard" || { echo "No checkpoint $hard/checkpoint (smoke's hardened base) to build arc A from" >&2; return 1; }
@@ -1612,7 +1658,7 @@ fi
 # supplies a pre-existing .env.config skips them, on real boxes too, not
 # just this harness) is filed as STATBUS-431; keep this mkdir here until
 # that lands product-side.
-install -d -m 0755 "$HOME/statbus-maintenance"
+install -d -m 0755 "$HOME/statbus/maintenance"
 install -d -m 0755 "$HOME/statbus-upgrade-snapshots"
 cp /tmp/env-config "$HOME/statbus/.env.config"
 if [ -f /tmp/env-credentials ]; then
@@ -1807,7 +1853,7 @@ fi
 # install_statbus_at_sha's no-tag branch): see the first occurrence's full
 # comment above (install_statbus_in_vm) for the root cause. Same fix here.
 # Harness workaround only - product gap filed as STATBUS-431.
-install -d -m 0755 "$HOME/statbus-maintenance"
+install -d -m 0755 "$HOME/statbus/maintenance"
 install -d -m 0755 "$HOME/statbus-upgrade-snapshots"
 cp /tmp/env-config "$HOME/statbus/.env.config"
 if [ -f /tmp/env-credentials ]; then

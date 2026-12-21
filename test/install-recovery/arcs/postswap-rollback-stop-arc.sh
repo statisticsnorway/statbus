@@ -76,7 +76,7 @@ echo "  A=${BASE_SHA:0:8}  B=${B_FULL:0:8}  trigger=V_fail  inject=${INJECT_CLAS
 echo "════════════════════════════════════════════════════════════════"
 
 row_state()    { VM_EXEC bash -c "cd ~/statbus && echo \"SELECT $UPGRADE_ROW_STATE_SQL FROM public.upgrade WHERE commit_sha = '$B_FULL' ORDER BY id DESC LIMIT 1;\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n' || echo "?"; }
-progress_has() { VM_EXEC bash -c "grep -qF \"$1\" ~/statbus/tmp/upgrade-progress.log 2>/dev/null && echo yes || echo no" 2>/dev/null | tr -d ' \r\n' || echo "no"; }
+progress_has() { VM_EXEC bash -c "grep -qF \"$1\" ~/statbus/maintenance/upgrade-progress.log 2>/dev/null && echo yes || echo no" 2>/dev/null | tr -d ' \r\n' || echo "no"; }
 flag_field()   { VM_EXEC bash -c "jq -r '.$1 // \"\"' ~/statbus/tmp/upgrade-in-progress.json 2>/dev/null || echo '(flag absent)'" 2>/dev/null | tr -d '\r' || echo "?"; }
 unit_active()  { VM_EXEC systemctl --user is-active "$(upgrade_unit_name)" 2>/dev/null | tr -d ' \r\n' || true; }
 
@@ -124,7 +124,7 @@ while [ "$(unit_active)" != "inactive" ] && [ "$(unit_active)" != "failed" ]; do
 done
 echo "[OBSERVE] the stopped process exited after $(( $(date +%s) - ST_TS ))s; unit $(unit_active)"
 echo "[OBSERVE] marker after the stop: step=$(flag_field step) phase=$(flag_field phase) rollback_failure_code=$(flag_field rollback_failure_code)"
-VM_EXEC bash -c "cd ~/statbus && tail -8 tmp/upgrade-progress.log" || true
+VM_EXEC bash -c "cd ~/statbus && tail -8 maintenance/upgrade-progress.log" || true
 
 # The stopped process left the rollback for its successor: no failure recorded.
 [ "$(flag_field step)" = "rollback" ] || { echo "✗ marker step is '$(flag_field step)', want 'rollback' (the successor continues the rollback)" >&2; exit 1; }
@@ -152,7 +152,7 @@ echo ""
 echo "── assert the source version serves again, with the data of before ──"
 assert_health_passes "$VM_NAME"
 assert_flag_file_absent "$VM_NAME"
-VM_EXEC bash -c "test ! -e /home/statbus/statbus-maintenance/active" || { echo "✗ maintenance is still on" >&2; exit 1; }
+VM_EXEC bash -c "test ! -e /home/statbus/statbus/maintenance/active" || { echo "✗ maintenance is still on" >&2; exit 1; }
 echo "  ✓ maintenance off"
 [ "$(site_status_code /rest/rpc/auth_status)" = "200" ] || { echo "✗ /rest/rpc/auth_status answers $(site_status_code /rest/rpc/auth_status), want 200" >&2; exit 1; }
 echo "  ✓ /rest/rpc/auth_status 200"

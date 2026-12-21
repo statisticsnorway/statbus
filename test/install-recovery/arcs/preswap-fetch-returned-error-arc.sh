@@ -75,7 +75,7 @@ wait "$DISPATCH_PID"
 assert_flag_file_absent "$VM_NAME"
 [ "$(sb_version)" = "$SB_VERSION_BEFORE" ] || { echo "✗ baseline binary changed on returned fetch error" >&2; exit 1; }
 VM_EXEC bash -c "test ! -e ~/statbus/tmp/maintenance.html && test ! -e ~/statbus/tmp/maintenance"
-VM_EXEC bash -c "test ! -e ~/statbus-maintenance/active"
+VM_EXEC bash -c "test ! -e ~/statbus/maintenance/active"
 
 # Health and data SELECTs can both pass while PostgreSQL is read-only. Use a
 # fresh ordinary ./sb psql session to assert the inherited default and perform
