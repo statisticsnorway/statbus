@@ -29,6 +29,7 @@ Three update kinds: legal_unit_update and establishment_update with all their ty
 - [ ] [Owner] jhf chooses new modes or update definitions of the existing modes, recorded in Details
 - [ ] A legal-unit update file sets sector and legal form on existing legal units only; an identifier that finds an establishment is refused with the reason; SQL test
 - [ ] An establishment update file sets its establishment-only columns on existing establishments only; an identifier that finds a legal unit is refused; SQL test
+- [ ] Upload Legal Units and Upload Establishments each have an Advanced tab offering 'only update existing' units of that type, and the command palette offers both; shown in screenshots the owner approves
 
 ## Notes
 
