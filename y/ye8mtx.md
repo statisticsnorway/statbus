@@ -11,11 +11,13 @@ created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
 doing_since: "2026-12-21T13:52"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","dove"]
+review_by: "hibiscus"
+review_since: "2026-12-21T13:53"
 ---
 
 ## Goal
@@ -33,10 +35,12 @@ cli/statbus-upgrader/firststart.go:91-116,127. Read from code, not reproduced.
 ## Depends on
 
 ## Acceptance
-- [ ] firststart_test: a home with .git and no checkout ends at the same state as a fresh home (red before, green after)
+- [x] firststart_test: a home with .git and no checkout ends at the same state as a fresh home (red before, green after)
 
 ## Notes
 
 
+check 1: TestFirstStartAfterInterruptedCheckout: red HEAD on default branch (tmp/ye8mtx-red.log), green after fix (tmp/ye8mtx-green.log); package ok; commit ca3f277a8
 ## History
 - 2026-12-21T13:52 todo -> doing/active (take)
+- 2026-12-21T13:53 doing/active -> doing/review (review: dove ticked the last own check)
