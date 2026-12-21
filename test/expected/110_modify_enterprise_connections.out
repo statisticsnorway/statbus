@@ -68,8 +68,8 @@ SELECT slug, name, valid, validation_error FROM public.import_definition ORDER B
  establishment_for_lu_source_dates      | Establishments for LU (Source Dates)      | t     | 
  establishment_without_lu_job_provided  | Establishments w/o LU (Job Provided Time) | t     | 
  establishment_without_lu_source_dates  | Establishments w/o LU (Source Dates)      | t     | 
- generic_unit_stats_update_job_provided | Unit Stats Update (Job Provided Time)     | t     | 
- generic_unit_stats_update_source_dates | Unit Stats Update (Source Dates)          | t     | 
+ generic_unit_stats_update_job_provided | Unit Update (Job Provided Time)           | t     | 
+ generic_unit_stats_update_source_dates | Unit Update (Source Dates)                | t     | 
  legal_relationship_job_provided        | Legal Relationships (Job Provided Time)   | t     | 
  legal_relationship_source_dates        | Legal Relationships (Source Dates)        | t     | 
  legal_unit_job_provided                | Legal Units (Job Provided Time)           | t     | 

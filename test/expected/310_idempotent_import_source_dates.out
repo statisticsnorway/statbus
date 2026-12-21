@@ -44,14 +44,14 @@ SELECT
 \echo "Available import definitions for data with source dates, and for turnover updates:"
 "Available import definitions for data with source dates, and for turnover updates:"
 SELECT slug, name, valid_time_from FROM public.import_definition WHERE valid_time_from = 'source_columns' OR slug LIKE '%update%' ORDER BY slug;
-                  slug                  |                 name                  | valid_time_from 
-----------------------------------------+---------------------------------------+-----------------
- establishment_for_lu_source_dates      | Establishments for LU (Source Dates)  | source_columns
- establishment_without_lu_source_dates  | Establishments w/o LU (Source Dates)  | source_columns
- generic_unit_stats_update_job_provided | Unit Stats Update (Job Provided Time) | job_provided
- generic_unit_stats_update_source_dates | Unit Stats Update (Source Dates)      | source_columns
- legal_relationship_source_dates        | Legal Relationships (Source Dates)    | source_columns
- legal_unit_source_dates                | Legal Units (Source Dates)            | source_columns
+                  slug                  |                 name                 | valid_time_from 
+----------------------------------------+--------------------------------------+-----------------
+ establishment_for_lu_source_dates      | Establishments for LU (Source Dates) | source_columns
+ establishment_without_lu_source_dates  | Establishments w/o LU (Source Dates) | source_columns
+ generic_unit_stats_update_job_provided | Unit Update (Job Provided Time)      | job_provided
+ generic_unit_stats_update_source_dates | Unit Update (Source Dates)           | source_columns
+ legal_relationship_source_dates        | Legal Relationships (Source Dates)   | source_columns
+ legal_unit_source_dates                | Legal Units (Source Dates)           | source_columns
 (6 rows)
 
 -- Create Import Job for Legal Units (Demo CSV with source dates)
@@ -239,7 +239,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
 -----------+-----------+-------
  analytics | pending   |     1
  analytics | completed |    96
- import    | completed |   348
+ import    | completed |   357
 (3 rows)
 
 \echo "Checking import job statuses for Turnover Update"
@@ -257,7 +257,7 @@ SELECT queue, state, count(*) FROM worker.tasks AS t JOIN worker.command_registr
    queue   |   state   | count 
 -----------+-----------+-------
  analytics | completed |   153
- import    | completed |   348
+ import    | completed |   357
 (2 rows)
 
 \echo "Idempotency Check: Re-running turnover update should result in no changes."
