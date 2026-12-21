@@ -1,0 +1,31 @@
+---
+id: 1pmypn
+title: "Arc harness: a rerun of failed jobs says to dispatch the scenario instead"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzy"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+## Goal
+Rerunning a failed Upgrade Arc Harness job stops at once with a message naming the single-scenario dispatch that works.
+
+## Purpose
+gh run rerun --failed cannot work: the first attempt's teardown deletes the test/* fixture refs, so the rerun fails late with git rc=128 and no hint (snail, run 50731248907 attempt 2).
+
+## Principle
+Refuse a rerun (github.run_attempt > 1) before any paid side effect, with the exact 'gh workflow run upgrade-arc-harness.yaml ... scenarios=<name>' to use; keeping fixtures alive until an unknown last attempt would leave refs behind.
+
+## Details
+Fixture refs are named test/upgrade-arc-<fixture>-<runid> and deleted by the 'Teardown (delete test/* branches)' job. A rerun of failed jobs reruns only the failed matrix jobs, not Construct, so the refs are gone: 'couldn't find remote ref test/upgrade-arc-working-migration-<runid>'.
+
+## Depends on
+
+## Acceptance
+- [ ] A harness self-test of the arc job's first step with run_attempt=2 refuses with the dispatch command and does no git fetch; red before (today it proceeds to the fetch)
+
+## Notes
