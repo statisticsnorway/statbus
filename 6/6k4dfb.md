@@ -1,0 +1,34 @@
+---
+id: 6k4dfb
+title: "Erik's doc branches: land or close each one"
+state: todo
+type: docs
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzx"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+## Goal
+Each of Erik Søberg's unticketed doc branches is either landed on master or closed with its content kept in a bundle.
+
+## Purpose
+The owner wants no half-done branch without a ticket and a decision (2026-12-21); these branches have no ticket of their own.
+
+## Principle
+One decision per branch by the owner; a closed branch is bundled into tmp/ref-archive before deletion; Erik is told where his work went.
+
+## Details
+Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-report-significant-activity (2026-11-15, 1 commit, 2 JS sample files, 320 lines, merges clean, closest 2gpcs7). doc/norway-region-coordinates (2026-11-16, 6 commits, interactive maps doc/map/*.html for units and regions plus Norway region centre coordinates, merges clean, closest r39dqb/s2wvf7). doc/api-reference (2026-11-13, 5 commits, REST API reference for data consumers; master already has doc/integration/api-reference.md, 2 conflicts). doc/norway-unit-coordinates (1.84M-line CSVs) is NOT here: r39dqb keeps that data out of git. feat/course-certificate is asked on b01kp0.
+
+## Depends on
+
+## Acceptance
+- [ ] [Owner] doc/sample-report-significant-activity: land or close, decided
+- [ ] [Owner] doc/norway-region-coordinates: land or close, decided
+- [ ] [Owner] doc/api-reference: land (merged into master's doc/integration/api-reference.md) or close, decided
+- [ ] Each branch is landed or bundled and deleted as decided; Erik is told on the board where each went
+
+## Notes
