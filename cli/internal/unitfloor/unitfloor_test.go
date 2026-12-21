@@ -289,3 +289,12 @@ func TestInstanceNameFollowsDeploymentUser(t *testing.T) {
 		}
 	}
 }
+
+// On a server the floor read is-active's exit status before the upgrader
+// had a Kubernetes manager: reloading exits 0, so a reloading unit is
+// running, as it was.
+func TestServerReloadingUnitIsRunning(t *testing.T) {
+	if got := classifyActivity("reloading"); got != activityReady {
+		t.Fatalf("classifyActivity(reloading) = %v, want activityReady", got)
+	}
+}

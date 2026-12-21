@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 )
 
 // A firewall that silently drops packets: the dial never answers. The probe
@@ -134,10 +136,13 @@ func TestFetchReleaseTagsOfflineFailsFastWithoutFetching(t *testing.T) {
 	}
 }
 
-// Behind an egress proxy (HTTPS_PROXY on a Kubernetes site) the probe asks
-// the proxy for a tunnel to the host, as git does, and the proxy's answer is
-// the reachability verdict.
-func TestProbeUpstreamGoesThroughTheEnvironmentProxy(t *testing.T) {
+// Behind a proxy the environment names (HTTPS_PROXY/NO_PROXY), on a server
+// as on a Kubernetes site behind its egress proxy, the probe asks the proxy
+// for a tunnel to the host, as git does, and the proxy's answer is the
+// reachability verdict. A server used to dial directly; since the probe
+// follows the proxy, a server behind one probes the path git takes.
+func TestServerProbeUpstreamGoesThroughTheEnvironmentProxy(t *testing.T) {
+	t.Setenv(platform.PodVariable, "")
 	var asked []string
 	allow := true
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -192,9 +197,20 @@ func TestUpstreamImageRegistryHostFollowsConfiguration(t *testing.T) {
 		"registry.example.org/statisticsnorway": "registry.example.org:443",
 	} {
 		t.Setenv("STATBUS_REGISTRY", registry)
+		t.Setenv(platform.PodVariable, platform.PodValue)
 		if got := UpstreamImageRegistryHost(); got != want {
 			t.Errorf("STATBUS_REGISTRY=%q: %s, want %s", registry, got, want)
 		}
+	}
+}
+
+// A server probes ghcr.io whatever STATBUS_REGISTRY its environment holds:
+// the variable is the Kubernetes chart's, as STATBUS_REPOSITORY (OriginURL).
+func TestServerUpstreamImageRegistryHostIsGhcr(t *testing.T) {
+	t.Setenv(platform.PodVariable, "")
+	t.Setenv("STATBUS_REGISTRY", "registry.example.org/statisticsnorway")
+	if got := UpstreamImageRegistryHost(); got != UpstreamImageHost {
+		t.Fatalf("server with STATBUS_REGISTRY set: %s, want %s", got, UpstreamImageHost)
 	}
 }
 

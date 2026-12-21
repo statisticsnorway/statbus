@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"net"
 	"net/http"
 	"net/url"
@@ -52,9 +53,13 @@ func UpstreamReleaseRepositoryHost() string {
 const UpstreamImageHost = "ghcr.io:443"
 
 // UpstreamImageRegistryHost is the host:port of the configured image
-// registry: STATBUS_REGISTRY (the chart value registry on a Kubernetes site,
-// its mirror when it has one), else UpstreamImageHost, as on a server.
+// registry: in the upgrader pod STATBUS_REGISTRY (the chart value registry,
+// the site's mirror when it has one), else UpstreamImageHost, as on a
+// server, which sets no STATBUS_REGISTRY (as OriginURL).
 func UpstreamImageRegistryHost() string {
+	if !platform.InUpgraderPod() {
+		return UpstreamImageHost
+	}
 	registry := os.Getenv("STATBUS_REGISTRY")
 	if registry == "" {
 		return UpstreamImageHost

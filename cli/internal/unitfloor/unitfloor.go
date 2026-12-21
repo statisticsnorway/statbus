@@ -275,12 +275,13 @@ const (
 )
 
 // classifyActivity reads an ActiveState: activating is startup progress,
-// active is ready, anything else is not running.
+// active and reloading (is-active exits 0 for both) are ready, anything else
+// is not running.
 func classifyActivity(state string) activity {
 	switch state {
 	case "activating":
 		return activityActivating
-	case "active":
+	case "active", "reloading":
 		return activityReady
 	}
 	return activityInactive
