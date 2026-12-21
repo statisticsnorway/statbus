@@ -1,15 +1,21 @@
 ---
 id: ye8mtx
 title: "k8s first start finishes after a stop between .git move and checkout"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode"]
 labels: []
 rank: "zzzzzzzzzzzu"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
+doing_since: "2026-12-21T13:52"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["jcode"]
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ cli/statbus-upgrader/firststart.go:91-116,127. Read from code, not reproduced.
 - [ ] firststart_test: a home with .git and no checkout ends at the same state as a fresh home (red before, green after)
 
 ## Notes
+
+
+## History
+- 2026-12-21T13:52 todo -> doing/active (take)
