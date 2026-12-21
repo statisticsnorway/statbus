@@ -45,9 +45,18 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
   - **B. Close it:** bundle and delete, and tell Erik.
   
   No recommendation from me. It depends on whether you want example pages in the repository.
+- 2026-12-21T17:49 question 2 by hibiscus to jhf (check 2):
+  **Land or close?** doc/norway-region-coordinates (Erik, 2026-11-16).
+  
+  It adds map/statistical_units.html (617 lines) and map/regions_on_map.html (178 lines): interactive maps over the REST API, with an API key read from a gitignored config.js. It merges clean. Master already has Reports > Map in the app (ppvxg2), which covers much of the same ground.
+  - **A. Land it** under doc/integration as an integrator example.
+  - **B. Close it:** the app's Reports > Map replaces it. Bundle, delete, and tell Erik.
+  
+  I lean towards B, because the app now shows units and regions on a map itself.
 
 ## Notes
 
 
 ## History
 - 2026-12-21T17:49 todo -> todo/design (ask)
+- 2026-12-21T17:49 asked question 2 of jhf, 2 open (todo/design -> todo/design)
