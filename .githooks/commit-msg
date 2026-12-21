@@ -284,13 +284,19 @@ fi
 # (test/release-gate-test.sh defines the rule). A test given the next free
 # number there by accident would silently leave the per-push suite, so a commit
 # that adds (or renames into) a 9xx test names it on a Release-gate-test: line.
+# A merge brings in 9xx tests its other parent already has; the commit that added each named it
+# there, so a test present in MERGE_HEAD is not new to this commit.
 # shellcheck source=test/release-gate-test.sh
 source "$(cd "$(dirname "$0")" && pwd)/../test/release-gate-test.sh"
+MERGE_PARENT=$(git rev-parse -q --verify MERGE_HEAD 2>/dev/null || true)
 MISSING_GATE=""
 while IFS= read -r file; do
   [[ -n "$file" ]] || continue
   name=$(basename "$file" .sql)
   is_release_gate_test "$name" || continue
+  if [[ -n "$MERGE_PARENT" ]] && git cat-file -e "$MERGE_PARENT:$file" 2>/dev/null; then
+    continue
+  fi
   gate_lines=$(grep '^Release-gate-test:' "$COMMIT_MSG_FILE" || true)
   if [[ "$gate_lines" != *"$name"* ]]; then
     MISSING_GATE="${MISSING_GATE}  ${file}"$'\n'

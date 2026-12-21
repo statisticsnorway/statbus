@@ -294,6 +294,35 @@ gate_case reject "Release-gate-test: naming another test → REJECT" 905_slow_im
 Release-gate-test: 906_other is slow and runs only at release candidates"
 gate_case pass "new ordinary test below 900 needs no line → PASS" 480_ordinary "test: an ordinary test"
 
+# _merge_brings_test NAME: a merge whose other parent already has test/sql/NAME.sql (its own commit
+# named it); the merge brings it in and its message has no Release-gate-test: line.
+_merge_brings_test() {
+  local name="$1" _repo _msgfile _rc=0
+  _repo=$(mktemp -d)
+  _msgfile="$TMPDIR/gate-merge-msg-$$.txt"
+  printf 'Merge master into feature\n\nModel: human\n' > "$_msgfile"
+  git -C "$_repo" init -q -b main 2>/dev/null
+  git -C "$_repo" config user.email "test@test.com"
+  git -C "$_repo" config user.name "Tester"
+  git -C "$_repo" config commit.gpgsign false
+  git -C "$_repo" commit -q --allow-empty -m "initial"
+  git -C "$_repo" switch -q -c feature
+  git -C "$_repo" commit -q --allow-empty -m "feature work"
+  git -C "$_repo" switch -q main
+  mkdir -p "$_repo/test/sql"
+  printf 'SELECT 1;\n' > "$_repo/test/sql/$name.sql"
+  git -C "$_repo" add "test/sql/$name.sql"
+  git -C "$_repo" commit -q --no-verify -m "test: $name"
+  git -C "$_repo" switch -q feature
+  git -C "$_repo" merge -q --no-commit --no-ff main >/dev/null 2>&1
+  (cd "$_repo" && bash "$HOOK" "$_msgfile") 2>/tmp/commit-msg.err || _rc=$?
+  rm -rf "$_repo"
+  return "$_rc"
+}
+exit_code=0; _merge_brings_test 905_slow_import || exit_code=$?
+if [[ $exit_code -eq 0 ]]; then PASS=$((PASS+1)); printf '[pass   OK] merge bringing a 9xx test its other parent has → PASS\n'
+else FAIL=$((FAIL+1)); printf '[FAIL     ] merge bringing a 9xx test its other parent has  (want pass, exit %d)\n' "$exit_code"; fi
+
 # hug's Model: trailer gate; runs only where it is installed (hug task install commit-msg).
 if [[ -x "$(git rev-parse --git-common-dir)/hooks/hug-commit-msg" ]]; then
   exit_code=0; run_hook_raw $'docs: a message with no Model trailer\n' || exit_code=$?
