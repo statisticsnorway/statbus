@@ -113,5 +113,6 @@ At closing, decide: memory (the monthly job layout and the per-row valid_from ru
 2026-11-19 (hibiscus, from e1z8va, owner's decision): 454,278 legal_unit rows (227,139 units) on rune carry Ø, Å and Æ garbled as two characters (e.g. '24T RÃ˜RSERVICE AS KONKURSBO'), written by Erik's uploads import_job_10 and import_job_11 on 2026-11-13 (edit_by_user_id Erik Søberg); same counts on rune, read only. The owner decided the repair belongs to this task's repopulation of the instance, not to e1z8va. Count query: tmp/hug/mojibake-count.sql in the main checkout. The monthly loader's own files are not affected; from e1z8va on, an upload with this pattern is refused before the import.
 
 
+Owner 2026-12-21: not in progress; it waits until the next release candidate lands, with no agent assigned until then. Set back to todo, assignee cleared, tagged after-release (hibiscus).
 ## History
 - 2026-12-21T17:55 doing -> todo/ready (give back; was assignee: @rabbit)
