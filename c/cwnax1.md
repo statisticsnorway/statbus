@@ -9,6 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-21
 updated: 2026-12-21
+design_question: "**Vet PR #325** (Erik's standalone map pages: units with clustering and a stat toggle, and regions on a map).\n\nOn the PR you wrote that it stays open as reference until the app map replaces it (z2qt08). z2qt08, Units on a map, is now done.\n- **A. Close it now:** the app covers it. I comment on the PR with where each part lives in the app, and bundle the branch.\n- **B. Keep it open for the parts the app lacks:** name them (e.g. clustering, the stat variable toggle, legend sums), and each becomes its own ticket.\n\nI recommend that you open Reports \u003e Map and a unit's map once, then choose. I have not compared feature by feature."
+design_for: "jhf"
+design_since: "2026-12-21T17:53"
+design_asked_by: "hibiscus"
+stage: "design"
 ---
 
 ## Goal
@@ -29,4 +34,18 @@ PR https://github.com/statisticsnorway/statbus/pull/325, branch doc/norway-regio
 - [ ] [Owner] Decides whether the app's map covers PR #325 (clustering, stat toggle, popups, legend sums), or which parts are still missing; recorded here
 - [ ] PR #325 is closed on GitHub with a comment linking this ticket and naming where each part lives in the app, or kept open with the missing parts as their own tickets; the branch is bundled before deletion
 
+## Questions
+- 2026-12-21T17:53 question 1 by hibiscus to jhf (check 1):
+  **Vet PR #325** (Erik's standalone map pages: units with clustering and a stat toggle, and regions on a map).
+  
+  On the PR you wrote that it stays open as reference until the app map replaces it (z2qt08). z2qt08, Units on a map, is now done.
+  - **A. Close it now:** the app covers it. I comment on the PR with where each part lives in the app, and bundle the branch.
+  - **B. Keep it open for the parts the app lacks:** name them (e.g. clustering, the stat variable toggle, legend sums), and each becomes its own ticket.
+  
+  I recommend that you open Reports > Map and a unit's map once, then choose. I have not compared feature by feature.
+
 ## Notes
+
+
+## History
+- 2026-12-21T17:53 todo -> todo/design (ask)
