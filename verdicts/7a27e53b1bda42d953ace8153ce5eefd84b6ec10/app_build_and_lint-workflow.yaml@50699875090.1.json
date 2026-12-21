@@ -1,0 +1,10 @@
+{
+  "sha": "7a27e53b1bda42d953ace8153ce5eefd84b6ec10",
+  "workflow": "app_build_and_lint-workflow.yaml",
+  "name": "app build & lint",
+  "run_id": 50699875090,
+  "run_attempt": 1,
+  "conclusion": "cancelled",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50699875090",
+  "finished_at": "2026-12-21T00:20:04Z"
+}
