@@ -5,7 +5,7 @@ state: todo
 type: feature
 priority: ""
 assignee: []
-labels: []
+labels: ["half-done"]
 rank: "zzzzzzzzzzzq"
 created: 2026-12-21
 updated: 2026-12-21
