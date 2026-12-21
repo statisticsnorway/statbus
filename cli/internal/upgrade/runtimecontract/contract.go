@@ -290,7 +290,7 @@ var Cases = []Case{
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "--no-deps", "app", "worker", "rest", "proxy"}},
 	},
 	{
-		Step: 6, Site: "service.go:11527", SiteProof: "read", Name: "start the serving tier (upgrade step 11)",
+		Step: 6, Site: "service.go:11527", SiteProof: "TestApplyNewSbUpgradingStartsServingTierAfterMigrations", Name: "start the serving tier (upgrade step 11)",
 		Meaning:    "As service.go:5255.",
 		World:      World{Stopped: serving},
 		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true}}},
