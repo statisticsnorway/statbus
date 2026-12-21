@@ -29,9 +29,9 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 - af1ykw
 ## Acceptance
 - [ ] The shared upgrade code has no Docker field: dockerApply and dockerRunMode are gone
-- [ ] Every server call site's docker argv is unchanged, each proven by a driven or named test that asserts its exact docker line (the parked-successor pattern: the flow's own test over the docker log shim); no site closes this check as 'read'
+- [ ] Every server call site's docker argv is unchanged, each proven by a driven or named test that asserts its exact docker line (the parked-successor pattern: the flow's own test over the docker log shim); no site closes this check as 'read'. Three named proofs are livedb-only (5255 TestInlineInterruptedReconciliation, 14500 TestRestoreReattemptSecondActorCannotRestoreAgain, 11527 TestApplyNewSbUpgradingStartsServingTierAfterMigrations): a plain go test does not compile them, so each step commit touching those sites records a local ./dev.sh test-livedb run (log in tmp/) in its red/green
 - [ ] af1ykw's contract table passes on both runtimes with the agreed Runtime API
-- [ ] Server ladder green (smoke, fleet, arcs) and the k8s gate set green on argo and flux at the change
+- [ ] Server ladder green (smoke, fleet, arcs), the k8s gate set green on argo and flux, and a pg-tests run (which runs ./dev.sh test-livedb) green, all at the final tip
 - [ ] [Owner] The Runtime API is approved and recorded in Notes before any step commit: owl's eight step methods (Desired removed) or the neutral-fields cut (Desired kept, Docker field gone)
 - [ ] [Owner] Each of the four af1ykw drifts has a decision in Notes that sets its step's design
 
