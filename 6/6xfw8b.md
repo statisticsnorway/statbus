@@ -10,14 +10,10 @@ rank: "000000000008"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
-asked_for: "jhf"
-asked_since: "2026-12-19T08:51"
-asked_by: "hibiscus"
-asked_what: "How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live."
 held_by: ["hibiscus"]
 ---
 
@@ -67,6 +63,8 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
 ## Questions
 - 2026-12-19T08:51 question 1 by hibiscus to jhf:
   How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live.
+  answered 2026-12-21T17:44 by hibiscus:
+    Superseded (recorded by hibiscus): jhf decided B in the console on 2026-12-21: rebase the whole branch onto master first, then review it on slot d and decide part by part what lands, what is cleaned up and what is dropped. Checks 6 and 7 were rewritten for that.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -109,3 +107,6 @@ Owner decision 2026-12-21 (console): B. Rebase the whole branch fix-invalid-iden
 - 2026-12-20T14:52 request 3 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-20T14:52 resolved request 3 by hibiscus
 - 2026-12-20T14:52 request 3 acknowledged by hibiscus
+- 2026-12-21T17:44 answered asked, by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live.
+  Superseded (recorded by hibiscus): jhf decided B in the console on 2026-12-21: rebase the whole branch onto master first, then review it on slot d and decide part by part what lands, what is cleaned up and what is dropped. Checks 6 and 7 were rewritten for that.
