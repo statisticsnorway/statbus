@@ -197,3 +197,62 @@ func TestFirstStartNeedsTheSealedVersion(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// A first start stopped after the clone's .git was moved into ~/statbus and
+// before the checkout: the next start reaches the site's version with its
+// tree, as an uninterrupted first start does. The repository's default
+// branch has moved past the site's version, as it has on a real site.
+func TestFirstStartAfterInterruptedCheckout(t *testing.T) {
+	repo, short := fixtureRepo(t)
+	if err := os.WriteFile(filepath.Join(repo, "NEWER"), []byte("later\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"add", "NEWER"}, {"-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "later"}} {
+		if out, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	home := t.TempDir()
+	sealed := t.TempDir()
+	_ = os.WriteFile(filepath.Join(sealed, ".env"), []byte("COMMIT_SHORT="+short+"\n"), 0o600)
+	_ = os.WriteFile(filepath.Join(sealed, ".env.credentials"), []byte("S=1\n"), 0o600)
+	// The state the stopped pod left: .git in place, nothing checked out.
+	checkout := filepath.Join(home, "statbus")
+	clone := filepath.Join(home, ".statbus-clone")
+	if out, err := exec.Command("git", "clone", "--quiet", "--no-checkout", repo, clone).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v\n%s", err, out)
+	}
+	if err := os.MkdirAll(checkout, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(clone, ".git"), filepath.Join(checkout, ".git")); err != nil {
+		t.Fatal(err)
+	}
+	var fetched []string
+	f := firstStart{
+		home: home, repo: repo, registry: "r", projectFiles: sealed, arch: "amd64", user: "statbus",
+		run: func(ident, dir string, argv ...string) error {
+			if argv[0] == "./sb" {
+				return nil
+			}
+			return runDirect(ident, dir, argv...)
+		},
+		fetchSb: func(ref, arch, dest string) error {
+			fetched = append(fetched, ref)
+			return os.WriteFile(dest, nil, 0o755)
+		},
+	}
+	if err := f.Do(); err != nil {
+		t.Fatal(err)
+	}
+	head, err := exec.Command("git", "-C", checkout, "rev-parse", "--short=8", "HEAD").Output()
+	if err != nil || strings.TrimSpace(string(head)) != short {
+		t.Fatalf("HEAD %q %v, want %s", head, err, short)
+	}
+	if data, err := os.ReadFile(filepath.Join(checkout, "README")); err != nil || string(data) != "statbus\n" {
+		t.Fatalf("README not checked out: %q %v", data, err)
+	}
+	if len(fetched) != 1 || fetched[0] != "r/statbus-sb:"+short {
+		t.Fatalf("fetched %v", fetched)
+	}
+}

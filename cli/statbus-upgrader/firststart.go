@@ -110,9 +110,14 @@ func (f firstStart) Do() error {
 		if err := os.Remove(clone); err != nil {
 			return err
 		}
-		if err := f.run("first-start", dir, "git", "checkout", "--quiet", "--detach", commitShort+"^{commit}"); err != nil {
-			return fmt.Errorf("check out the site's version %s: %w", commitShort, err)
-		}
+	}
+	// Until the upgrader is installed the checkout holds the site's version
+	// with its tree, whatever a stopped earlier start left: a start stopped
+	// between the .git move and this checkout left .git on the clone's
+	// default branch and an empty tree. --force restores the tracked files
+	// and keeps the untracked ones (the seeded configuration, sb).
+	if err := f.run("first-start", dir, "git", "checkout", "--quiet", "--force", "--detach", commitShort+"^{commit}"); err != nil {
+		return fmt.Errorf("check out the site's version %s: %w", commitShort, err)
 	}
 	// The checkout fetches from the chart's repository (STATBUS_REPOSITORY),
 	// the site's mirror when it has one (cdmzy6), also when a pod of an older
