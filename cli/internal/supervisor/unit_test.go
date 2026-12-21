@@ -67,7 +67,6 @@ func TestParseUnitRefusesUnsupported(t *testing.T) {
 		"[Service]\nExecStart=-/bin/true\n":                     "prefix",
 		"[Service]\nExecStart=/bin/true %n\n":                   "%n",
 		"[Service]\nExecStart=/bin/true\nRestartSec=infinity\n": "RestartSec",
-		"[Timer]\nOnCalendar=daily\n":                           "[Timer]",
 		"[Service]\nType=notify\n":                              "no ExecStart",
 	}
 	for text, want := range cases {

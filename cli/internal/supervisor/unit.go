@@ -82,7 +82,7 @@ const (
 
 // ParseUnit reads a unit file in systemd syntax for the unit name, expanding
 // specifiers. It accepts the sections and keys the supervisor implements,
-// and records a key it does not know in Unit.Ignored;
+// and records a section or key it does not know in Unit.Ignored;
 // presentation-only keys (StandardOutput=journal, SyslogIdentifier, the
 // [Install] section) are read and need no action, as the supervisor's
 // journal is the unit's output.
@@ -147,7 +147,9 @@ func (u *Unit) read(name, text string, spec Specifiers) error {
 			switch section {
 			case "Unit", "Service", "Install":
 			default:
-				return fmt.Errorf("%s line %d: section [%s] is not supported", name, lineNo, section)
+				// As systemd does: the section is noted and its keys,
+				// unknown to set, are ignored one by one.
+				u.Ignored = append(u.Ignored, fmt.Sprintf("%s line %d: section [%s] unknown, ignoring", name, lineNo, section))
 			}
 			continue
 		}

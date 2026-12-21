@@ -280,3 +280,27 @@ func TestUnitFileWithAnUnknownKeyLoads(t *testing.T) {
 		t.Errorf("the unknown key is not journaled:\n%s", j)
 	}
 }
+
+// A section the supervisor does not know loads as systemd loads it: the
+// section and its keys are journaled and ignored, the rest applies.
+func TestUnitFileWithAnUnknownSectionLoads(t *testing.T) {
+	m, unitDir := managerFixture(t, "ready-sleep")
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "ops", "statbus-upgrader.service"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := string(text) + "\n[X-Later]\nSomething=1\n"
+	if err := os.WriteFile(filepath.Join(unitDir, "statbus-upgrader@.service"), []byte(later), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u, _, err := m.parse(instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Type != "notify" || u.Restart != "always" {
+		t.Errorf("Type=%s Restart=%s, want the file's notify always", u.Type, u.Restart)
+	}
+	if j := journalText(m); !strings.Contains(j, "[X-Later]") {
+		t.Errorf("the unknown section is not journaled:\n%s", j)
+	}
+}
