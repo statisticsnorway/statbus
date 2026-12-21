@@ -53,3 +53,4 @@ Follow-up filed: qm20wj (services/api/site probes are compose-only on k8s; /moni
 - 2026-12-20T22:40 answered review, by snail, for hibiscus (doing/review -> doing/active):
   > review by snail
   looks right: volumesCheck judges each volume by its own fill, names every volume past 80% fullest first, critical past 90%; box proof named db-backups. (bat's try-it note 'names only the fullest' describes the ok case.)
+- 2026-12-20T22:40 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
