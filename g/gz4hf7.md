@@ -33,7 +33,8 @@ cli/internal/monitor: Reading/Check hold status and Detail text; numbers (volume
 
 ## Acceptance
 - [x] Unit test: a Reading renders to Prometheus text that promtool check metrics accepts, one statbus_check_status per check
-- [ ] On a server and on a Kubernetes site, curl /metrics answers 200 text/plain with the same statuses as /monitor, also during maintenance
+- [ ] On a server, curl /metrics answers 200 text/plain with the statuses of /monitor and the numbers its details name, also during maintenance
+- [ ] On a Kubernetes site, curl /metrics answers 200 text/plain with the statuses of /monitor and the numbers its details name, also during maintenance
 - [ ] [Owner] Q6.1 in doc/design/kubernetes-helm-argo.md records, dated, whether StatBus promises /monitor and /metrics (this branch ships) or /monitor only (the /metrics commits are reverted)
 
 ## Notes
