@@ -1,21 +1,20 @@
 ---
 id: d7w1ff
 title: "Upgrade image pulls ride out brief ghcr refusals instead of rolling back"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["crocodile"]
-labels: ["plan"]
+labels: []
 rank: "000000000003"
 created: 2026-12-21
 updated: 2026-12-21
-doing_since: "2026-12-21T11:10"
-stage: "active"
 model: "claude-opus-4"
 effort: "low"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["crocodile"]
+done_at: "2026-12-21T12:54"
 ---
 
 ## Goal
@@ -50,6 +49,7 @@ check 2: Same commit: TestImagePullLastingRefusalRollsBackWithRegistryMessage: l
 ced8d6405 (branch feat/d7w1ff-pull-retry): per hibiscus review, the pre-stage pull (pullImagesForCommitShort, used by executeUpgrade and preDownloadImages) now goes through the same pullRidingOutRegistryRefusals (10-min per-attempt timeout kept). TestPreStagePull* red before (tmp/d7w1ff/red-prestage.log), green after (green-prestage.log); full internal/upgrade green, lint 0, vet + vet livedb clean. Go Test run 50857828638 success. PG Tests on 7e26ca960 failed only 478_identifier_rule_saves_in_one_step... (SQL, unrelated; master's PG Tests on bb0f1b51/389442fa also fail).
 Rebased onto master 68eb5616d and fast-forwarded master to 7822f0d31 (2026-12-21, hibiscus). Branch PG Tests failure on 7e26ca9 was test 478's date, fixed on master in 68eb5616d. Go Test 50857828638 green on the branch; master CI on 7822f0d31 running.
 Master CI fully green at 7822f0d31: PG Tests 50859370518, Go Test 50858697845, Harness Selftest 50858697893, app build, Images. Branch and worktree removed; logs kept in statbus_b/tmp/d7w1ff.
+Reflection (open, 2026-12-21, hibiscus): nothing: the principle (retry only refusals known to pass, bounded, logged) guided crocodile; review found the uncovered pre-stage pull, now covered.
 ## History
 - 2026-12-21T11:09 request 1 by jhf
 - 2026-12-21T11:09 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
@@ -66,3 +66,4 @@ Master CI fully green at 7822f0d31: PG Tests 50859370518, Go Test 50858697845, H
 - 2026-12-21T12:30 crocodile read the answer: hug task note d7w1ff "ced8d6405 (branch feat/d7w1ff-pull-retry): per hibiscus review, the pre-stage pull (pullImagesForCommitShort, used by e…"
 - 2026-12-21T12:30 outcome 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-21T12:30 outcome 1 acknowledged by hibiscus
+- 2026-12-21T12:54 doing/active -> done (done); was doing_since: 2026-12-21T11:10
