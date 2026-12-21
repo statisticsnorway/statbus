@@ -419,3 +419,19 @@ func ApplyFailed(stage applyStage, err error, output string) error {
 // UseRuntime makes the service drive rt instead of the server runtime: the
 // upgrader pod passes the Git implementation.
 func (d *Service) UseRuntime(rt Runtime) { d.rt = rt }
+
+// FailureStage names the stage of an Apply failure ("stop", "verify",
+// "pull", "start") or an Observe failure ("build", "run", "parse"), and ""
+// for any other error. The runtime contract suite (runtimecontract) reads
+// it to hold both runtimes to the same stage.
+func FailureStage(err error) string {
+	var ae *applyError
+	if errors.As(err, &ae) {
+		return [...]string{"stop", "verify", "pull", "start"}[ae.stage]
+	}
+	var oe *observeError
+	if errors.As(err, &oe) {
+		return [...]string{"build", "run", "parse"}[oe.stage]
+	}
+	return ""
+}
