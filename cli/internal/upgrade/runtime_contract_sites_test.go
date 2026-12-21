@@ -120,10 +120,25 @@ func TestRuntimeContractSites(t *testing.T) {
 				return
 			case "driven":
 			default:
+				// A named test proves the site only if its body asserts each of
+				// the case's docker lines, as the flow's own shim log records them.
+				head := "\nfunc " + c.SiteProof + "(t *testing.T) {"
 				for _, f := range testFiles {
-					if src, err := os.ReadFile(f); err == nil && strings.Contains(string(src), "\nfunc "+c.SiteProof+"(t *testing.T) {") {
-						return
+					src, err := os.ReadFile(f)
+					if err != nil {
+						continue
 					}
+					_, body, found := strings.Cut(string(src), head)
+					if !found {
+						continue
+					}
+					body, _, _ = strings.Cut(body, "\n}\n")
+					for _, argv := range c.DockerArgv {
+						if line := strings.Join(argv, " "); !strings.Contains(body, `"`+line) {
+							t.Fatalf("named test %s does not assert the docker line %q", c.SiteProof, line)
+						}
+					}
+					return
 				}
 				t.Fatalf("SiteProof names test %s, which this package does not have", c.SiteProof)
 			}
