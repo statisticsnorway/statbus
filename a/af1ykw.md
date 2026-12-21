@@ -3,7 +3,7 @@ id: af1ykw
 title: "Runtime contract suite: one table through dockerRuntime and GitRuntime"
 state: todo
 type: feature
-priority: "low"
+priority: "high"
 assignee: []
 labels: []
 rank: "zzzzzzzzzzzs"
