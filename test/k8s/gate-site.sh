@@ -35,7 +35,8 @@ if [ -n "${K8S_BOX_CLAIM:-}" ]; then
 else
     claim=gate-site-$fl-$$
     ops/k8s-box.sh "$fl" claim "$claim"
-    trap 'ops/k8s-box.sh "$fl" unclaim "$claim" >/dev/null 2>&1 || true' EXIT
+    own_claim=$claim   # given up by keep_evidence, the EXIT trap below
+    trap 'ops/k8s-box.sh "$fl" unclaim "$own_claim" >/dev/null 2>&1 || true' EXIT
     export K8S_BOX_CLAIM=$claim   # site-up below claims under it
 fi
 case $fl in
@@ -151,7 +152,9 @@ keep_evidence() {
     done < "$diag/restarts.txt"
     kubectl -n statbus get events --sort-by=.lastTimestamp > "$diag/events.txt" 2>&1
     echo "gate-site: evidence in $diag"
+    [ -z "${own_claim:-}" ] || ops/k8s-box.sh "$fl" unclaim "$own_claim" >/dev/null 2>&1
 }
+# This trap replaces the claim's: keep_evidence gives the claim up.
 trap keep_evidence EXIT
 ops/k8s/site-up.sh $fl $S "${v:0:8}"
 # site-up returns once the site answers: wait for every workload to run this
