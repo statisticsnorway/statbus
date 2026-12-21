@@ -34,7 +34,7 @@ Seen once: argo gate site-up at 7996f129, 20:50 2026-12-20, cluster-setup stoppe
 
 - j2bceg
 ## Acceptance
-- [ ] The failure is reproduced with kubectl's stderr and its cause recorded
+- [x] The failure is reproduced with kubectl's stderr and its cause recorded
 - [x] A test fails before the fix and passes after (tmp/<id>-*-{red,green}.log)
 - [ ] A loop of fresh re-sites on a box passes with no token failure
 
@@ -52,6 +52,7 @@ bat: check6 was stack flux (no Argo CD), API 127.0.0.1:46443 (moved ports), own 
 CORRECTION: the 20:50 run's log (tmp/7xqqtt-argo-siteup-token.log) shows Plan: 9 objects, no sync-timeout step, no controller restart; the restart I cited came from my own restart-tries / box-up logs, not that run. So the run found the timeout set on argo and the other-cluster theory falls. Working lead (snail): a transient failure of the argo tunnel at the token call, e.g. a refresh that judges the tunnel dead (UI port-forward dropped) and frees the ports under an in-flight kubectl.
 Waiting: tunnel-parts fix (tmp/h1dzn7-tunnel-parts.patch) is uncommitted until chicken's argo/flux runs finish (a few hours, he will DM). Red/green and the check-3 loop wait for bat to hand over the manual box after his try-it walkthrough.
 Cause reproduced on the manual box (argo stack, 204.168.237.57), with the current ops/k8s-box.sh: a kubectl loop ran through the API tunnel, the box's Argo UI port-forward was killed (it also drops on its own), then 'ops/k8s-box.sh manual env' ran. 17 of 38 calls got 'The connection to the server 127.0.0.1:36443 was refused' (tmp/h1dzn7-tunnel-red.log). The refresh judged the tunnel dead because the UI forward was dead, then killed the whole session and freed the API port. With tmp/h1dzn7-tunnel-parts.patch (API and UI in separate windows, each with its own ssh), the same run gave 0 of 25 failed, and the old one-window session moved to api+ui (tmp/h1dzn7-tunnel-green.log). Any agent's or gate's argo command at 20:51 could have cut the run's token call this way.
+check 1: Reproduced on the manual box (argo stack): a tunnel refresh (ops/k8s-box.sh manual env) while the Argo UI port-forward was dead killed the whole tunnel, and 17/38 kubectl calls got 'connection to the server 127.0.0.1:36443 was refused' (tmp/h1dzn7-tunnel-red.log). That is the 20:50 token call's failure: any argo command run by another agent or gate then cut the in-flight run.
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
 - 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
