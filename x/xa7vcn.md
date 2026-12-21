@@ -106,6 +106,7 @@ check 5: jhf approved 2026-12-19 (answer to hibiscus's question): dev rc.05 job 
 check 6: jhf approved 2026-12-19 from shots-2 on master (slot a, afd2491e6): the amber icon on the missing-region cell opens 'missing'; the other row has none. Live on dev follows the next deploy
 check 7: jhf approved 2026-12-19: shots/02 shows the expanded Warnings cell 'physical_region_code' over 'missing'; shots-2/02 shows the cell icon's 'missing' alone
 Owner 2026-12-19 (answer 3): wait for the next RC; dev keeps taking release candidates only. The icon reaches dev with that RC.
+2026-12-21 inventory: dev job 29 (this task's 2-row check) is rejected (e2e.admin, 2026-12-19 19:22); row 1 carries the missing-region warning as intended.
 ## History
 - 2026-12-02T14:16 todo -> doing/active (take)
 - 2026-12-02T17:28 doing/active -> doing/waiting (wait)
