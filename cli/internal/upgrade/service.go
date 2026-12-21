@@ -6181,6 +6181,21 @@ type candidateMeta struct {
 	releaseStatus string // public.release_status_type; only meaningful for tagged candidates
 }
 
+// taggedReleaseBuilds is what a tagged candidate's release_builds_status
+// starts at, judged from where this site gets releases
+// (Runtime.ReleaseFromRegistry). A server waits for the tag's GitHub
+// Release (building, until the discovery sweep finds its manifest). A
+// site that takes releases from its registry has no release builds beyond
+// the commit's images, which docker_images_status tracks: ready, as for an
+// untagged commit, also for a tag that exists only on the site's Git
+// mirror and has no GitHub Release (task 93hw46).
+func (d *Service) taggedReleaseBuilds() ReleaseBuildsStatus {
+	if d.runtime().ReleaseFromRegistry() {
+		return ReleaseBuildsStatusReady
+	}
+	return ReleaseBuildsStatusBuilding
+}
+
 // manifestSweepTags bounds GitHub Release manifest probes to tags that can still
 // become an upgrade on this box. Release artifacts are immutable, and tags at or
 // below the installed version are historical here, so re-probing all of them on
@@ -6226,23 +6241,25 @@ func (d *Service) upsertCandidate(ctx context.Context, sha CommitSHA, meta candi
 			return 0, fmt.Errorf("refusing to register: tag %s points at commit %s in git, not %s — a tag may only be recorded on the commit it points at (STATBUS-169 AC#1)", tag, commitShort(resolved), commitShort(CommitSHA(sha)))
 		}
 		// Tagged: ON CONFLICT appends the tag and promotes release_status
-		// (a newer release shape re-flags release_builds_status='building').
+		// (a newer release shape re-flags release_builds_status to what that
+		// release still waits for, taggedReleaseBuilds).
+		builds := d.taggedReleaseBuilds()
 		ct, err := d.queryConn.Exec(ctx,
-			`INSERT INTO public.upgrade (commit_sha, committed_at, commit_tags, release_status, summary, has_migrations, commit_version)
-			 VALUES ($1, $2, ARRAY[$3]::text[], $4::public.release_status_type, $5, false, $3)
+			`INSERT INTO public.upgrade (commit_sha, committed_at, commit_tags, release_status, summary, has_migrations, commit_version, release_builds_status)
+			 VALUES ($1, $2, ARRAY[$3]::text[], $4::public.release_status_type, $5, false, $3, $6::public.release_builds_status_type)
 			 ON CONFLICT (commit_sha) DO UPDATE SET
 			   commit_tags = CASE WHEN $3 = ANY(upgrade.commit_tags) THEN upgrade.commit_tags
 			                      ELSE array_append(upgrade.commit_tags, $3) END,
 			   release_status = GREATEST(upgrade.release_status, EXCLUDED.release_status),
 			   release_builds_status = CASE
-			       WHEN EXCLUDED.release_status > upgrade.release_status THEN 'building'::public.release_builds_status_type
+			       WHEN EXCLUDED.release_status > upgrade.release_status THEN EXCLUDED.release_builds_status
 			       ELSE upgrade.release_builds_status
 			   END,
 			   commit_version = (CASE WHEN $3 = ANY(upgrade.commit_tags) THEN upgrade.commit_tags
 			                          ELSE array_append(upgrade.commit_tags, $3) END)[1]
 			 WHERE NOT ($3 = ANY(upgrade.commit_tags))
 			    OR upgrade.release_status < EXCLUDED.release_status`,
-			string(sha), meta.committedAt, tag, meta.releaseStatus, meta.summary)
+			string(sha), meta.committedAt, tag, meta.releaseStatus, meta.summary, string(builds))
 		if err != nil {
 			return 0, err
 		}
@@ -6444,20 +6461,19 @@ func (d *Service) discover(ctx context.Context) {
 	// succeeds, all three are published. Commits never have this.
 	// If manifest is missing, check if the release workflow has failed.
 	manifestTags := manifestSweepTags(filtered, currentVersion)
+	if d.runtime().ReleaseFromRegistry() {
+		// A site that takes releases from its registry has no GitHub
+		// Release to wait for: its tagged rows are born ready
+		// (taggedReleaseBuilds).
+		manifestTags = nil
+	}
 	if d.verbose && len(manifestTags) != len(filtered) {
 		fmt.Printf("  Manifest sweep bounded to %d newer tag(s); skipped %d historical tag(s) at or below %s\n",
 			len(manifestTags), len(filtered)-len(manifestTags), currentVersion)
 	}
 	for _, t := range manifestTags {
-		// On a runtime that takes releases from the site's registry, a tag's
-		// builds are its commit's images, which docker_images_status tracks;
-		// there is no GitHub Release to wait for (Runtime.ReleaseFromRegistry).
-		built := d.runtime().ReleaseFromRegistry()
-		if !built {
-			_, err := fetchManifest(t.TagName)
-			built = err == nil
-		}
-		if built {
+		_, err := fetchManifest(t.TagName)
+		if built := err == nil; built {
 			// Best-effort; same self-correcting shape as the enrichment
 			// UPDATE above — retried on the next discovery cycle.
 			_ = d.execObserved(ctx, "discover: mark release builds ready",

@@ -299,7 +299,7 @@ var rewindAudit = map[siteKey]rewindDisposition{
 		Class: classSelfHealing, Count: 1,
 		Why: "Image-build failure annotation; re-derived by the next image check.",
 	},
-	{"cli/internal/upgrade/service.go", "INSERT", "commit_sha,committed_at,commit_tags,release_status,summary,has_migrations,commit_version"}: {
+	{"cli/internal/upgrade/service.go", "INSERT", "commit_sha,committed_at,commit_tags,release_status,summary,has_migrations,commit_version,release_builds_status"}: {
 		Class: classSelfHealing, Count: 1,
 		Why: "Discovery's own candidate registration — re-derived wholesale on the next tick.",
 	},
