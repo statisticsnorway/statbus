@@ -1,0 +1,10 @@
+{
+  "sha": "c3b587514616bc9ec77c5ea5d79ae80029d8f53a",
+  "workflow": "lxd-fleet.yaml",
+  "name": "LXD fault fleet de6cs7-check3: all scenarios",
+  "run_id": 50701198124,
+  "run_attempt": 1,
+  "conclusion": "success",
+  "html_url": "https://github.com/statisticsnorway/statbus/actions/runs/50701198124",
+  "finished_at": "2026-12-21T01:03:50Z"
+}
