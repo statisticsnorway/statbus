@@ -3,7 +3,7 @@ id: 3zj8jk
 title: "Runtime step 3: Desired says what, not how (collapse Desired.Docker)"
 state: todo
 type: feature
-priority: "low"
+priority: "high"
 assignee: []
 labels: []
 rank: "zzzzzzzzzzzv"
