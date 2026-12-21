@@ -4,7 +4,7 @@ title: "k8s: Caddy reads the maintenance folder from its own volume, as on a ser
 state: "doing"
 type: feature
 priority: ""
-assignee: ["chicken"]
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzp"
 created: 2026-12-20
@@ -12,10 +12,10 @@ updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T17:58"
 stage: "active"
-model: "claude-opus-5"
+model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode","chicken"]
+held_by: ["jcode","chicken","snail"]
 ---
 
 ## Goal
@@ -46,6 +46,7 @@ Manual box (argo stack, fsn1), interactive install at afd47f3a, upgrade to 86f7e
 
 taking over from bird
 check 2: FROM=RUNSHA c6bd3e2e, air-gap level 1, argo and flux: full gate set PASS (tmp/k8s-gate/summary-{argo,flux}.txt, tmp/chicken/final-gates-*.out); during each happy-upgrade the site served 503 'StatBus — Upgrading' referencing upgrade-progress.log, /upgrade-progress.log 200 with lines advancing live, /monitor 'upgrading' (tmp/chicken/final-watch-{argo,flux}.txt, watcher tmp/chicken/maint-watch.sh)
+handed over from chicken (claude-opus-5) to snail (claude-opus-5-5): worker session ended; reviewed by snail
 ## History
 - 2026-12-20T17:58 todo -> doing/active (take)
 - 2026-12-20T22:31 doing/active -> doing/review (review: chicken ticked the last own check)
