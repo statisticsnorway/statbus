@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getBrowserRestClient } from "@/context/RestClientStore";
@@ -14,6 +15,10 @@ import { suggestAnalyseAgain } from "@/lib/import-job-analyse-again";
  * shown is analysed again to take it (tvnn99): the cell offers Analyse again, which opens the command
  * palette on it (suggestAnalyseAgain), when the job may be (ImportDownloadContext.canAnalyseAgain).
  * A job past review runs its rows again as a clone with its upload.
+ *
+ * Whether the value is exempt is read from public.external_ident_exemption each time the cell's
+ * error opens, and again after an insert, so the cell shows the same state however the value was
+ * exempted (here, on the type's exemptions page, or before a reload).
  */
 export function ExemptValueAction({
   typeId,
@@ -25,15 +30,45 @@ export function ExemptValueAction({
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [exempt, setExempt] = useState<boolean | null>(null);
   const importJob = useAtomValue(importDownloadContextAtom);
 
-  if (done) {
+  const readExempt = useCallback(async () => {
+    const client = await getBrowserRestClient();
+    const { data, error } = await client
+      .from("external_ident_exemption")
+      .select("ident")
+      .eq("type_id", typeId)
+      .eq("ident", value)
+      .limit(1);
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    setExempt(data.length > 0);
+  }, [typeId, value]);
+
+  useGuardedEffect(
+    () => {
+      void readExempt();
+    },
+    [readExempt],
+    "ExemptValueAction:readExempt"
+  );
+
+  if (exempt === null) {
+    return error ? (
+      <p role="alert" className="text-red-700">
+        {error}
+      </p>
+    ) : null;
+  }
+  if (exempt) {
     if (importJob?.canAnalyseAgain) {
       return (
         <div className="grid gap-2" role="status" data-testid="exempted">
           <p className="text-green-800">
-            {value} is exempt. Analyse the job again to take it.
+            {value} is exempt. Run the Import Analysis again to clear the error.
           </p>
           <Button
             type="button"
@@ -66,7 +101,7 @@ export function ExemptValueAction({
       </Button>
     );
   }
-  const exempt = async (event: React.FormEvent) => {
+  const addExemption = async (event: React.FormEvent) => {
     event.preventDefault();
     const client = await getBrowserRestClient();
     const { error } = await client
@@ -76,10 +111,14 @@ export function ExemptValueAction({
       setError(error.message);
       return;
     }
-    setDone(true);
+    await readExempt();
   };
   return (
-    <form onSubmit={exempt} className="grid gap-1" data-testid="exempt-value">
+    <form
+      onSubmit={addExemption}
+      className="grid gap-1"
+      data-testid="exempt-value"
+    >
       <Input
         aria-label="Reason for the exemption"
         placeholder="Reason, e.g. confirmed with the register"
