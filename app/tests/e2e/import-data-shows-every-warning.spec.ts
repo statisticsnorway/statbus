@@ -12,6 +12,21 @@ test("the data page shows a warning with no value and marks its cell", async ({
   e2eMarker,
 }) => {
   test.setTimeout(240_000);
+  // The instance is set up as getting-started does (samples/norway/getting-started.sql): Norway is
+  // the home country, which is what makes a missing region a warning, and Oslo (0301) is a known
+  // region, so the row with it has none.
+  const [setting] = await rest<{ country: { iso_2: string } | null }[]>(
+    page,
+    "settings?select=country(iso_2)"
+  );
+  expect(
+    setting?.country?.iso_2,
+    "public.settings names Norway as the home country (getting-started)"
+  ).toBe("NO");
+  expect(
+    await rest<{ code: string }[]>(page, "region?select=code&code=eq.0301"),
+    "region 0301 (Oslo) is loaded (getting-started)"
+  ).toEqual([{ code: "0301" }]);
   const [lu] = await rest<{ ident: string }[]>(
     page,
     "external_ident?select=ident,type:external_ident_type!inner(code)&type.code=eq.tax_ident&legal_unit_id=not.is.null&limit=1"
