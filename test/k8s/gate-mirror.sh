@@ -69,7 +69,8 @@ git -C tmp/fixture-clone tag -d "$tag" >/dev/null
 upg "git fetch -q --tags origin && ./sb upgrade apply $tag" >> "$log" 2>&1 || fail "./sb upgrade apply $tag"
 state=""
 for _ in $(seq 180); do
-    state=$(db "select state from public.upgrade where commit_sha = '$to' order by id desc limit 1")
+    # The upgrade switches db off and on: db-0 is absent for a while.
+    state=$(db "select state from public.upgrade where commit_sha = '$to' order by id desc limit 1" 2>/dev/null || true)
     case "$state" in completed|failed|rolled_back) break ;; esac
     sleep 10
 done
