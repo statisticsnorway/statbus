@@ -748,12 +748,22 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
+      - name: Stop superseded candidate before scenario VM boot
+        id: freshness
+        uses: ./.github/actions/scenario-superseded
+        with:
+          candidate-ref: ${{ github.ref_name }}
+          scenario: ${{ matrix.scenario }}
+
       - name: Refuse a rerun of failed arc jobs
         id: rerun
+        if: steps.freshness.outputs.superseded != 'true'
         # 1pmypn: the first attempt's Teardown job deleted this run's
         # test/upgrade-arc-*-<run_id> fixture refs, and a rerun of failed jobs
         # does not run Construct again, so attempt 2+ cannot fetch them. Stop
-        # here, before the box key, fixture fetch or slot wait, and name the
+        # here, right after the freshness guard (STATBUS-416 keeps it first; it
+        # only publishes a marker) and before the box key, fixture fetch or
+        # slot wait, and name the
         # single-scenario dispatch that builds fresh fixtures. A refused
         # attempt started nothing, so the always() upload and reap steps below
         # skip on it (steps.rerun.outcome).
@@ -774,13 +784,6 @@ jobs:
           echo "::error title=Rerun of failed arc jobs::Attempt $RUN_ATTEMPT cannot run: the first attempt's teardown deleted this run's fixture branches. Dispatch the scenario again instead:"
           echo "  $cmd"
           exit 1
-
-      - name: Stop superseded candidate before scenario VM boot
-        id: freshness
-        uses: ./.github/actions/scenario-superseded
-        with:
-          candidate-ref: ${{ github.ref_name }}
-          scenario: ${{ matrix.scenario }}
 
       - name: Install LXD fleet box key
         if: steps.freshness.outputs.superseded != 'true'

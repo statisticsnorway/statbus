@@ -17,8 +17,9 @@ trap 'rm -rf "$TMP"' EXIT
 fails=0
 fail() { echo "FAIL: $*" >&2; fails=$((fails + 1)); }
 
-# The guard is the run-arc job's step right after Checkout, so it stops a
-# rerun before the box key, fixture fetch or slot wait.
+# The guard is the run-arc job's step right after Checkout and the freshness
+# guard (STATBUS-416 keeps that one first), so it stops a rerun before the box
+# key, fixture fetch or slot wait.
 python3 - "$WORKFLOW" "$STEP_NAME" "$TMP" <<'PY' || { echo "FAIL: run-arc has no usable '$STEP_NAME' step" >&2; exit 1; }
 import sys, yaml
 path, name, out = sys.argv[1:4]
@@ -27,8 +28,8 @@ names = [s.get("name") for s in steps]
 if name not in names:
     sys.exit(f"no step named {name!r}; steps: {names}")
 idx = names.index(name)
-if idx != 1 or names[0] != "Checkout":
-    sys.exit(f"{name!r} is step {idx}, after {names[:idx]}; it must follow Checkout directly")
+if names[:idx] != ["Checkout", "Stop superseded candidate before scenario VM boot"]:
+    sys.exit(f"{name!r} is step {idx}, after {names[:idx]}; it must follow Checkout and the freshness guard directly")
 step = steps[idx]
 open(f"{out}/run.sh", "w").write(step["run"])
 open(f"{out}/env", "w").write("\n".join(sorted(step.get("env", {}))) + "\n")
