@@ -41,6 +41,7 @@ cli/internal/supervisor/unit.go:247, manager.go:317-338, upgrade/service.go:1175
 
 
 check 1: TestUnitFileWithAnUnknownKeyLoads: ops/statbus-upgrader.service + ProtectSystem=strict through Manager.parse; red refused (tmp/nk07xf-red.log), green loads and journals '[Service] ProtectSystem' (tmp/nk07xf-green.log); supervisor pkg ok; commit 70bc05ac3
+snail: unknown sections too, 7c8bc5258 (owl's residual); red/green tmp/nk07xf-section-{red,green}.log.
 ## History
 - 2026-12-21T13:57 todo -> doing/active (take)
 - 2026-12-21T13:59 doing/active -> doing/review (review: dove ticked the last own check)
