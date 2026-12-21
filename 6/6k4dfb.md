@@ -53,6 +53,8 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
   - **B. Close it:** the app's Reports > Map replaces it. Bundle, delete, and tell Erik.
   
   I lean towards B, because the app now shows units and regions on a map itself.
+  answered 2026-12-21T17:53 by hibiscus:
+    Moved by hibiscus: this branch is PR #325, now asked on its own ticket cwnax1; check 2 struck.
 - 2026-12-21T17:49 question 3 by hibiscus to jhf (check 3):
   **Land or close?** doc/api-reference (Erik, 2026-11-13).
   
@@ -73,3 +75,12 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
 - 2026-12-21T17:49 todo -> todo/design (ask)
 - 2026-12-21T17:49 asked question 2 of jhf, 2 open (todo/design -> todo/design)
 - 2026-12-21T17:49 asked question 3 of jhf, 3 open (todo/design -> todo/design)
+- 2026-12-21T17:53 answered design (question 2, check 2), by hibiscus, for hibiscus (todo/design -> todo/design):
+  > **Land or close?** doc/norway-region-coordinates (Erik, 2026-11-16).
+  >
+  > It adds map/statistical_units.html (617 lines) and map/regions_on_map.html (178 lines): interactive maps over the REST API, with an API key read from a gitignored config.js. It merges clean. Master already has Reports > Map in the app (ppvxg2), which covers much of the same ground.
+  > - **A. Land it** under doc/integration as an integrator example.
+  > - **B. Close it:** the app's Reports > Map replaces it. Bundle, delete, and tell Erik.
+  >
+  > I lean towards B, because the app now shows units and regions on a map itself.
+  Moved by hibiscus: this branch is PR #325, now asked on its own ticket cwnax1; check 2 struck.
