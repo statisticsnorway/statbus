@@ -28,6 +28,16 @@ fl=$1; v=$(git rev-parse "$2")
 # zot-up.sh) after its export lines, and site-up must see it.
 export STATBUS_CREDENTIALS_FILE=tmp/k8s-prototype/hcloud.env
 case $fl in flux|argo) set -a; eval "$(ops/k8s-box.sh "$fl" env)" >/dev/null; set +a ;; esac
+# gate-site removes the box's site: it claims the box (ops/k8s-box.sh claim),
+# under the gate set's claim (K8S_BOX_CLAIM) or its own, given up on exit.
+if [ -n "${K8S_BOX_CLAIM:-}" ]; then
+    ops/k8s-box.sh "$fl" claim "$K8S_BOX_CLAIM"
+else
+    claim=gate-site-$fl-$$
+    ops/k8s-box.sh "$fl" claim "$claim"
+    trap 'ops/k8s-box.sh "$fl" unclaim "$claim" >/dev/null 2>&1 || true' EXIT
+    export K8S_BOX_CLAIM=$claim   # site-up below claims under it
+fi
 case $fl in
 flux)
     S=tmp/k8s-prototype/site-flux-parrot
@@ -60,7 +70,12 @@ fi
 if [ "${K8S_BOX_STACK:-$fl}" = argo ]; then
     kubectl -n argocd delete application statbus --ignore-not-found --wait=true >/dev/null
 else
+    # The GitRepository goes too: kept, it still holds the removed site's
+    # artifact, and the HelmRelease that cluster-setup recreates builds
+    # that old revision before the next poll sees the recreated, empty
+    # repository. cluster-setup (site-up.sh) recreates it.
     kubectl -n flux-system delete helmrelease statbus --ignore-not-found --wait=true >/dev/null
+    kubectl -n flux-system delete gitrepository statbus-site --ignore-not-found --wait=true >/dev/null
 fi
 kubectl delete namespace statbus --ignore-not-found --wait=true --timeout=10m >/dev/null
 for _ in $(seq 60); do
