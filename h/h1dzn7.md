@@ -58,6 +58,7 @@ check 1: Reproduced on the manual box (argo stack): a tunnel refresh (ops/k8s-bo
 check 3: 15/15 fresh re-sites passed (cluster-setup at dcd0c407c with the tunnel-parts patch), while the UI forward was killed and the tunnel refreshed every 40 s, 22 times (tmp/h1dzn7-loop3.log, tries tmp/h1dzn7-try3-*.log). test/k8s/tunnel-refresh-test.sh: red 16/34 refused (tmp/h1dzn7-refreshtest-red.log), green 0/25 with the API ssh kept (tmp/h1dzn7-refreshtest-green.log). Manual box deleted.
 Remaining: commit tmp/h1dzn7-tunnel-parts.patch + test/k8s/tunnel-refresh-test.sh after chicken's go-ahead (his argo/flux runs), then chicken brings his tunnels up fresh.
 handed over from herb (claude-opus-5) to snail (claude-opus-5-5): worker session ended; snail landed the remaining commit and closes it
+snail: patch + test committed as 8593e19ff (rebased); proven by herb on the manual box.
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
 - 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
