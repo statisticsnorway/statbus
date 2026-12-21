@@ -18,6 +18,7 @@ asked_for: "jhf"
 asked_since: "2026-12-19T08:51"
 asked_by: "hibiscus"
 asked_what: "How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live."
+held_by: ["hibiscus"]
 ---
 
 ## Goal
@@ -42,13 +43,13 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
 ## Depends on
 
 ## Acceptance
-- [x] [Owner] jhf approves the agreed flow in Details; approval starts the build
-- [x] A failed job's 'Identifier clashes' download (CSV and Excel) holds only clash rows with the columns in Details 3; 'Errors without identifier clashes' holds the other error rows (SQL and vitest)
+- [x] [Owner] jhf approves the flow agreed on 2026-12-03 (this file's git history); approval starts the build
+- [x] A failed job's Identifier mismatch download (CSV and Excel) holds only mismatch rows with the columns in Details B; Other errors holds the remaining error rows (SQL and vitest)
 - [x] A correction job changes identifiers incl. a swap and adds notes; a missing new value or note, or a mismatched existing value or unit_type, is an error; under Empty clears an empty new value removes the identifier; the demo example file imports as designed (SQL test red then green)
 - [x] Rerunning the failed job with clone settings and upload imports the rows that failed before (SQL test)
 - [x] The data page Download menu, the palette Download sub-page and 'Create job to correct identifiers' observed in Chromium and Firefox, screenshots read and attached
-- [ ] [Owner] jhf and hibiscus settle the design interactively: which of A-F land, in what order, and how conflicts are handled; the decision is recorded here
-- [ ] The branch lands as agreed: rebased onto master, the parts kept split into reviewable commits or branches, full SQL suite and e2e green, owner approves from fresh screenshots
+- [ ] [Owner] After the whole branch is rebased onto master (owner decision 2026-12-21), jhf reviews it on slot d and decides part by part (A-F) what lands, what is cleaned up first and what is dropped; each decision is recorded here and leads to that part's landing in check 7
+- [ ] The parts jhf keeps land as he decides in check 6, one reviewable change at a time: full SQL suite and e2e green, owner approves from fresh screenshots
 
 ## Requests
 - 2026-12-17T17:23 request 1 by jhf (see qtx2xm request 1):
