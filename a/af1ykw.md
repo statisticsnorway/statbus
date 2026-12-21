@@ -4,7 +4,7 @@ title: "Runtime contract suite: one table through dockerRuntime and GitRuntime"
 state: "doing"
 type: feature
 priority: "high"
-assignee: ["jcode"]
+assignee: ["ladybug"]
 labels: []
 rank: "zzzzzzzzzzzs"
 created: 2026-12-21
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode"]
+held_by: ["jcode","ladybug"]
 ---
 
 ## Goal
