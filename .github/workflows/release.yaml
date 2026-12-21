@@ -268,7 +268,8 @@ jobs:
               "worker": "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-worker:${{ needs.metadata.outputs.commit_short }}",
               "proxy": "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-proxy:${{ needs.metadata.outputs.commit_short }}",
               "sb": "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-sb:${{ needs.metadata.outputs.commit_short }}",
-              "upgrader": "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-upgrader:${{ needs.metadata.outputs.commit_short }}"
+              "upgrader": "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-upgrader:${{ needs.metadata.outputs.commit_short }}",
+              "egress": "${{ env.REGISTRY }}/${{ env.ORG }}/statbus-egress:${{ needs.metadata.outputs.commit_short }}"
             },
             "binaries": {
               "linux-amd64": { "url": "https://github.com/${{ env.ORG }}/statbus/releases/download/${{ needs.metadata.outputs.version_tag }}/sb-linux-amd64", "sha256": "$(sha256sum dist/sb-linux-amd64 | cut -d' ' -f1)" },

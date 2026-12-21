@@ -37,11 +37,12 @@ var requiredAssets = []string{
 
 // dockerServices are the images verified by CheckManifests: the four runtime
 // services, the commit-addressed sb binary used by install/upgrade, the seed,
-// and statbus-upgrader, the Kubernetes upgrader pod's frame each release
-// carries. All seven must be anonymously pullable: authenticated CI
+// statbus-upgrader, the Kubernetes upgrader pod's frame each release
+// carries, and statbus-egress, the egress proxy the upgrader requires where a
+// site enables it. All eight must be anonymously pullable: authenticated CI
 // readability is not a deployability proof for the clean, uncredentialed
 // customer host.
-var dockerServices = []string{"app", "db", "worker", "proxy", "sb", "seed", "upgrader"}
+var dockerServices = []string{"app", "db", "worker", "proxy", "sb", "seed", "upgrader", "egress"}
 
 // CheckAssets verifies that all expected GitHub Release assets for the given
 // tag are present. tag must be a full version string (e.g. "v2026.04.0-rc.9").
@@ -49,9 +50,9 @@ func CheckAssets(tag string) []CheckResult {
 	return checkAssetsAt("https://api.github.com", tag)
 }
 
-// CheckManifests verifies that all seven Docker images for the given tag exist
+// CheckManifests verifies that all eight Docker images for the given tag exist
 // and are publicly pullable on ghcr.io: the four runtime service images plus
-// statbus-sb, statbus-seed and statbus-upgrader.
+// statbus-sb, statbus-seed, statbus-upgrader and statbus-egress.
 // Checks run in parallel.
 //
 // Image lookup strategy (rc.63+):
