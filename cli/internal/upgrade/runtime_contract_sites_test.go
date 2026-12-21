@@ -40,7 +40,9 @@ func overContractShim(call func(ctx context.Context, d *Service, progress *Progr
 		defer cancel()
 		func() {
 			// The steps after Apply (failUpgrade, reconnect) need a database
-			// this test has none of; the site's Desired is already kept.
+			// this test has none of; the site's Desired is already kept. A
+			// panic before Apply leaves applied empty, which the caller's
+			// "want 1 Desired" check reports, so recover hides nothing.
 			defer func() { _ = recover() }()
 			call(ctx, d, progress)
 		}()
