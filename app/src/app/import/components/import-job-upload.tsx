@@ -3,7 +3,7 @@
 import { dateFormatChoices, dateFormatLabel, startsInAdvanced } from "@/lib/import-date-format";
 import React, { useState, useCallback, useRef } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { AlertTriangle, FileSpreadsheet, Upload, X } from "lucide-react";
@@ -36,6 +36,7 @@ import {
 import { useTimeFrame } from "@/atoms/app-derived";
 import { useDetailsPageData } from "@/atoms/edits";
 import { summarizeJob } from "@/lib/import-job-summary";
+import { DefinitionColumns } from "./definition-columns";
 
 type ImportJob = Tables<"import_job">;
 
@@ -86,10 +87,15 @@ export function ImportJobUpload({
   // imports with; Advanced lets this job choose (owner 2026-12-02 13:44): Create and update
   // (insert_or_update) or Update only (update_only), before the file's header is checked against it.
   const definitionStrategy: Enums<"import_strategy"> = definition?.strategy ?? "insert_or_update";
-  const [strategy, setStrategy] = useState<Enums<"import_strategy">>(job?.strategy ?? definitionStrategy);
+  // ?strategy=update_only (the command palette's 'Update legal units' and 'Update establishments',
+  // 8p81cc) opens this page in Advanced with Update only chosen.
+  const requestedStrategy = useSearchParams().get("strategy") === "update_only" ? "update_only" : null;
+  const [strategy, setStrategy] = useState<Enums<"import_strategy">>(
+    requestedStrategy ?? job?.strategy ?? definitionStrategy
+  );
   // Simple (default) imports as the definition says. Advanced lets this job answer otherwise; it opens
-  // by itself for a job that already answers otherwise than its definition.
-  const [advanced, setAdvanced] = useState(startsInAdvanced(job, definition));
+  // by itself for a job that already answers otherwise than its definition, or that the URL asks for.
+  const [advanced, setAdvanced] = useState(requestedStrategy !== null || startsInAdvanced(job, definition));
   // dbmsxy (owner 2026-11-30 06:33): columns the definition does not know are confirmed, never dropped
   // silently; Upload waits until the person ticks "Upload without them".
   const [unknownConfirmed, setUnknownConfirmed] = useState(false);
@@ -775,15 +781,8 @@ export function ImportJobUpload({
         )}
       </div>
 
-      {allowUpload && phase === "idle" && !job.time_frame_ident && (
-        <div className="border rounded-md p-4">
-          <div className="text-sm text-gray-700 space-y-2">
-            <p className="font-medium">
-              This import requires valid_from and valid_to date columns in ISO
-              format (YYYY-MM-DD).
-            </p>
-          </div>
-        </div>
+      {allowUpload && phase === "idle" && definition && (
+        <DefinitionColumns definition={definition} />
       )}
 
       {error && (

@@ -8,7 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { TimeFramePanel, type ValidityChoice } from "@/components/time-frame-panel";
 
 interface ImportTimeFrameSelectorProps {
-  unitType: "legal-units" | "establishments" | "establishments-without-legal-unit" | "legal-relationships";
+  unitType: "legal-units" | "unit-updates" | "establishments" | "establishments-without-legal-unit" | "legal-relationships";
 }
 
 /**

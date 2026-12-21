@@ -640,6 +640,30 @@ export function CommandPalette() {
                         <span>Upload Legal Relationships</span>
                       </CommandItem>
                       <CommandItem
+                        onSelect={() => navigate("/import/unit-updates")}
+                        value="Update Units"
+                        keywords={["location", "coordinates", "contact", "statistics"]}
+                      >
+                        <Upload className="mr-2 h-4 w-4" />
+                        <span>Update Units</span>
+                      </CommandItem>
+                      <CommandItem
+                        onSelect={() => navigate("/import/legal-units?strategy=update_only")}
+                        value="Update legal units"
+                        keywords={["update only", "existing"]}
+                      >
+                        <Upload className="mr-2 h-4 w-4" />
+                        <span>Update legal units</span>
+                      </CommandItem>
+                      <CommandItem
+                        onSelect={() => navigate("/import/establishments?strategy=update_only")}
+                        value="Update establishments"
+                        keywords={["update only", "existing"]}
+                      >
+                        <Upload className="mr-2 h-4 w-4" />
+                        <span>Update establishments</span>
+                      </CommandItem>
+                      <CommandItem
                         onSelect={() => navigate("/import/jobs")}
                         value="Import Jobs"
                       >

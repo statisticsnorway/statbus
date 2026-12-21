@@ -79,7 +79,9 @@ export function ImportJobCreator({ importMode, uploadPath, unitType, onJobCreate
       const job = await createImportJob();
       if (job) {
         onJobCreated?.();
-        router.push(`${uploadPath}/${job.slug}`);
+        // The start page's query (e.g. ?strategy=update_only from the command palette's
+        // 'Update legal units') goes on to the upload page, which opens with that answer.
+        router.push(`${uploadPath}/${job.slug}${window.location.search}`);
       } else {
         creatingRef.current = false;
         setError("Failed to create import job");

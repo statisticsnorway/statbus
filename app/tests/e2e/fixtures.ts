@@ -93,6 +93,11 @@ export const LEGAL_UNITS: ImportKind = {
   idPrefix: "import-legal-units",
   label: "Legal Units",
 };
+export const UNIT_UPDATES: ImportKind = {
+  path: "/import/unit-updates",
+  idPrefix: "import-unit-updates",
+  label: "Unit Updates",
+};
 
 /**
  * Creates an import job named by its comment through the page and opens its upload page. A press

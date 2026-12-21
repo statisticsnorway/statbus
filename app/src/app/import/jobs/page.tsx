@@ -2,6 +2,7 @@
 
 export const dynamic = "force-dynamic";
 
+import { getUploadPath } from "@/lib/import-mode-paths";
 import React, { useMemo, useRef, useState } from "react";
 import { useGuardedEffect } from "@/hooks/use-guarded-effect";
 import { useSWRConfig } from "swr";
@@ -141,19 +142,7 @@ const parseAsJobStatus = {
 
 const getUploadPathForJob = (job: ImportJob): string => {
   const mode = job.import_definition?.mode;
-  if (!mode) return "/import/jobs";
-
-  switch (mode) {
-    case "legal_unit":
-      return `/import/legal-units/upload/${job.slug}`;
-    case "establishment_formal":
-      return `/import/establishments/upload/${job.slug}`;
-    case "establishment_informal":
-      return `/import/establishments-without-legal-unit/upload/${job.slug}`;
-    default:
-      // For custom jobs, we don't have a specific upload page, link back to jobs list.
-      return `/import/jobs`;
-  }
+  return mode ? getUploadPath(mode, job.slug) : "/import/jobs";
 };
 
 const fetcher = async (
