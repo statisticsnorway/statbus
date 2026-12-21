@@ -21,7 +21,7 @@ Owner 2026-12-21 (8p81cc answer 1): beside the generic unit update on shared col
 Three update kinds: legal_unit_update and establishment_update with all their type's columns, and the generic unit_update (8p81cc) with only shared columns; identifier matching stays in one place; only given columns change (dbmsxy).
 
 ## Details
-8p81cc does the generic one by extending generic_unit with locations and contact (owner request 1: A2 for simplicity). Whether these are new modes or update definitions of the existing legal_unit and establishment modes is a design question for the owner once 8p81cc lands.
+8p81cc does the generic one by extending generic_unit with locations and contact (owner request 1: A2 for simplicity). Owner 2026-12-21 19:18: the upload page's Advanced section already exists and is expanded, not replaced. It already offers, per job: which units it may touch (Create and update = insert_or_update, Update only = update_only, owner 2026-12-02), what empty cells do, and the date format (app/src/app/import/components/import-job-upload.tsx). With dbmsxy only the given columns change. So 'only update existing legal units' may already be Upload Legal Units > Advanced > Update only: first verify what a Legal Unit file in Update only still requires (name? dates?) and what it can set; then expand Advanced only where a legal-unit-only or establishment-only update still falls short. The combined update stays palette-only (8p81cc).
 
 ## Depends on
 
