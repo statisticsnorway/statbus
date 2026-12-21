@@ -3,7 +3,7 @@ id: 4adjhc
 title: "Registry-only release source for servers and Kubernetes"
 state: todo
 type: feature
-priority: ""
+priority: "low"
 assignee: []
 labels: []
 rank: "zzzzzzzzzzsh"
@@ -18,10 +18,10 @@ Any StatBus site, Docker or Kubernetes, discovers, verifies and fetches upgrades
 Owner 2026-12-03 08:52: air gap in principle for every site, one upgrader path; Kubernetes-only source rejected (two release paths).
 
 ## Principle
-One release source logic for both runtimes; same SSH signer trust as git verify-commit; servers' checkout files come from images too; done on master after the current release work, then rebased onto the k8s branch.
+Build only when a site with a registry but no Git host asks (owner 2026-12-21: the Git mirror makes it diminishing returns). Then statbus-git: one image holding a git clone, fetched like origin.
 
 ## Details
-Design input: doc/design/registry-only-release.md (guppy, on feat/k8s-prototype), whose Kubernetes-only recommendation is superseded. Items: release tags on images, revision annotation, signature as OCI referrer or sha256-<digest> tag (ghcr has no referrers API), manifest, sb binary, chart, server compose/Caddy/migrations from images. Harbor tags/list lists upstream, Zot only cached.
+Design: doc/design/registry-only-release.md. Direction (owner 2026-12-21): a statbus-git image carries a bare git clone of StatBus (tags and signed commits); the upgrader pulls it through the site registry and fetches from it instead of github.com, so checkout, channels, discovery and git verify-commit stay as they are. Same path on servers and Kubernetes. Superseded: statbus-source tree image, image-digest SSH signatures, tags/list discovery, manifest annotations. Today the Git mirror (cdmzy6, STATBUS_REPOSITORY) takes a Kubernetes site off github.com; a server sets no STATBUS_REPOSITORY and still fetches from GitHub.
 
 ## Depends on
 
