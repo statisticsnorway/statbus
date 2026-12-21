@@ -27,10 +27,10 @@ One table of Desired and ObserveQuery cases runs through both runtimes, so a cha
 owl's review 2026-12-21: each runtime has its own tests; nothing fails when the server's and Kubernetes's runtimes drift in meaning.
 
 ## Principle
-Kubernetes mirrors the server: the server's runtime defines the meaning, the pod's must match it. Recorded argv for Docker, a fake API server for Kubernetes; no boxes.
+Kubernetes mirrors the server: the server's runtime defines the meaning, the pod's must match it.
 
 ## Details
-cli/internal/upgrade/runtime.go (interface), dockerRuntime in upgrade, GitRuntime in cli/internal/k8s/runtime.go. Desired.Docker (step 3) is the remaining place where the interface knows an implementation.
+cli/internal/upgrade/runtime.go (interface), dockerRuntime in upgrade, GitRuntime in cli/internal/k8s/runtime.go. Desired.Docker (step 3) is the remaining place where the interface knows an implementation. Recorded argv for Docker, a fake API server for Kubernetes; no boxes.
 
 ## Depends on
 
