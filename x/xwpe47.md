@@ -1,0 +1,33 @@
+---
+id: xwpe47
+title: "Unit Update row for a unit not yet valid fails processing with an FK error"
+state: todo
+type: bug
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+## Goal
+A Unit Update row whose unit is not valid for the whole job time frame is refused in analysis with a clear reason, not a processing crash.
+
+## Purpose
+On slot b (giraffe, 2026-12-21) job 35 failed the whole job in processing with a foreign-key error; the user sees a failed job instead of one refused row with a reason.
+
+## Principle
+Analysis refuses what processing cannot do, with a reason on the row (as 2tsdqp: analysis refuses rows processing would fail); processing never fails a job for a row-level data condition.
+
+## Details
+Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job Provided Time), time frame Live frame (2026) 2026-01-01 to present, 2 rows, analysis 2 ok, then state failed: import_job.error processing_failed step physical_location, detail 'Key is not present in table "establishment".', from temporal_merge's INSERT of the location over 2026-01-01..infinity. The file named establishment id 1 (ident 811545082), whose valid_range starts 2026-11-07, so the location's range starts before its establishment exists. Rerun with another establishment (job 38) finished. Likely the same for a legal unit and for Legal Units/Establishments Update-only jobs; to be checked. Shot: 8p81cc shots-2/10-jobs-list.png (job 35 Failed).
+
+## Depends on
+
+## Acceptance
+- [ ] The cause is recorded with a reproduction (a SQL test with a Unit Update job naming a unit whose validity starts after the job's valid_from)
+- [ ] That SQL test shows the row refused in analysis with a reason naming the unit's start date, and the job finishing for its other rows; red before the fix, green after
+- [ ] The same holds for an Update-only Legal Units job (SQL test)
+
+## Notes
