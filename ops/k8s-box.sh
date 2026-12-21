@@ -290,24 +290,14 @@ tunnel_alive() {
     done
 }
 
-# Free our local ports from leftover ssh processes (only ssh; anything else
-# on the port is reported, never killed).
+# Free our local ports from this box's own leftover tunnel ssh; another box's
+# tunnel or any other program on them is reported, never killed
+# (ops/k8s/tunnel-ports.sh).
+# shellcheck source=k8s/tunnel-ports.sh
+. "$(dirname "$0")/k8s/tunnel-ports.sh"
 free_ports() {
-    local port pid
-    for port in $api_port $ui_port $git_port; do
-        pid=$(listener_pid "$port")
-        [ -n "$pid" ] || continue
-        # ps names a shared-connection master "ssh: <path> [mux]"; it counts.
-        case "$(ps -o comm= -p "$pid")" in
-        ssh*)
-            kill "$pid" 2>/dev/null || true
-            ;;
-        *)
-            echo "Port $port is used by $(ps -o comm= -p "$pid") (pid $pid), not by an ssh tunnel; set it free first." >&2
-            return 1
-            ;;
-        esac
-    done
+    # shellcheck disable=SC2086 # empty ports drop out
+    free_box_ports "$known_hosts" $api_port $ui_port $git_port
 }
 
 # Start the tunnel unless it already works. The tmux window runs ssh in a
