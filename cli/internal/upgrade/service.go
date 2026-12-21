@@ -6785,7 +6785,7 @@ func (d *Service) preDownloadImages(ctx context.Context) {
 	}
 
 	fmt.Printf("Pre-downloading images for %s (newest candidate newer than installed %s)...\n", chosen.Version, d.version)
-	if err := d.pullImagesForCommitShort(ShortForDisplay(chosen.CommitSHA)); err != nil {
+	if err := d.pullImagesForCommitShort(ShortForDisplay(chosen.CommitSHA), nil); err != nil {
 		fmt.Printf("Pre-download failed for %s: %v\n", chosen.Version, err)
 		return
 	}
@@ -8819,7 +8819,7 @@ func (d *Service) executeUpgrade(ctx context.Context, claim upgradeClaimSnapshot
 	// fetched now, before the swap, and a missing-image failure surfaces here —
 	// before any destructive step — rather than after. (The old form passed the
 	// display name to a VERSION-only override, which fetched current images.)
-	pullErr := d.pullImagesForCommitShort(ShortForDisplay(commitSHA))
+	pullErr := d.pullImagesForCommitShort(ShortForDisplay(commitSHA), progress)
 	close(pullDone)
 	if pullErr != nil {
 		d.failUpgradeCoded(ctx, id, ErrDockerUpFailed, fmt.Sprintf("Failed to pull images for %s: %v", displayName, pullErr), progress)

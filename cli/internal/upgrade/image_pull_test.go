@@ -117,3 +117,56 @@ func TestImagePullDoesNotRetryUnknownFailures(t *testing.T) {
 		t.Fatalf("err=%v attempts=%d, want failure on attempt 1", err, stub.attempts)
 	}
 }
+
+func withCommitRegistryStub(t *testing.T, stub *registryStub) {
+	t.Helper()
+	orig := runCommitImagePull
+	runCommitImagePull = func(_, _ string) (string, error) { return stub.pull("", nil) }
+	t.Cleanup(func() { runCommitImagePull = orig })
+}
+
+// d7w1ff review: executeUpgrade's pre-stage pull (before the swap) rides out
+// the same 502-then-denied as the post-handover pull, and logs each attempt.
+func TestPreStagePullRidesOutBriefRegistryRefusals(t *testing.T) {
+	stub := &registryStub{refusals: []string{stub502, stubDenied}}
+	withCommitRegistryStub(t, stub)
+	fastPullRetries(t)
+	progress, logPath := stubProgressLog(t)
+	d := &Service{projDir: t.TempDir()}
+	if err := d.pullImagesForCommitShort("fb592e82", progress); err != nil {
+		t.Fatalf("pre-stage pull failed the upgrade on a brief refusal: %v", err)
+	}
+	if stub.attempts != 3 {
+		t.Fatalf("attempts = %d, want 3", stub.attempts)
+	}
+	log, _ := os.ReadFile(logPath)
+	for _, want := range []string{
+		"The image registry refused the pull (attempt 1): " + stub502,
+		"The image registry refused the pull (attempt 2): " + stubDenied,
+		"succeeded on attempt 3",
+	} {
+		if !strings.Contains(string(log), want) {
+			t.Errorf("upgrade log lacks %q:\n%s", want, log)
+		}
+	}
+}
+
+// d7w1ff review: a pre-stage refusal past the bound fails with the registry's
+// words; preDownloadImages (no progress log) takes the same rule.
+func TestPreStagePullLastingRefusalFailsWithRegistryMessage(t *testing.T) {
+	refusals := make([]string, 1000)
+	for i := range refusals {
+		refusals[i] = stubDenied
+	}
+	stub := &registryStub{refusals: refusals}
+	withCommitRegistryStub(t, stub)
+	fastPullRetries(t)
+	d := &Service{projDir: t.TempDir()}
+	err := d.pullImagesForCommitShort("fb592e82", nil)
+	if err == nil || !strings.Contains(err.Error(), "error from registry: denied") {
+		t.Fatalf("err = %v, want the registry's refusal", err)
+	}
+	if stub.attempts < 2 || stub.attempts == len(refusals) {
+		t.Fatalf("attempts = %d: want retries within the bound, then a stop", stub.attempts)
+	}
+}

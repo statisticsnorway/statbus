@@ -51,19 +51,32 @@ func registryRefusalLine(stderrTail string) string {
 	return ""
 }
 
-// pullUpgradeImages pulls the target release's images (upgrade step 8).
+// pullUpgradeImages pulls the target release's images after the handover
+// (upgrade step 8), under the retry rule of pullRidingOutRegistryRefusals.
+func pullUpgradeImages(projDir string, progress *ProgressLog) (string, error) {
+	return pullRidingOutRegistryRefusals(progress, func() (string, error) {
+		return runImagePull(projDir, progress)
+	})
+}
+
+// pullRidingOutRegistryRefusals runs pull until it succeeds or fails in a
+// way that will not pass. Every image pull in the upgrade goes through it:
+// the pre-stage pull before the swap (pullImagesForCommitShort, also used by
+// preDownloadImages) and the post-handover pull (pullUpgradeImages).
 //
 // Retry rule (d7w1ff): only a registry refusal known to pass is retried, a
 // 5xx or 'denied' (see registryRefusalPasses for why 'denied' qualifies), and
-// only within imagePullRetryBound from the first attempt. Every refused
-// attempt is written to the upgrade log in plain words with the registry's
-// message. Any other failure (a missing tag, a full disk, a timeout) returns
-// at once, as does a refusal still standing at the bound; the caller then
-// rolls back, and the returned error carries the registry's words.
-func pullUpgradeImages(projDir string, progress *ProgressLog) (string, error) {
+// only within imagePullRetryBound from the first attempt; each attempt keeps
+// its own timeout inside pull. Every refused attempt is written to the
+// upgrade log (when there is one; progress may be nil) in plain words with
+// the registry's message. Any other failure (a missing tag, a full disk, a
+// timeout) returns at once, as does a refusal still standing at the bound;
+// the caller then fails or rolls back the upgrade, and the returned error
+// carries the registry's words.
+func pullRidingOutRegistryRefusals(progress *ProgressLog, pull func() (string, error)) (string, error) {
 	start := imagePullNow()
 	for attempt := 1; ; attempt++ {
-		stderrTail, err := runImagePull(projDir, progress)
+		stderrTail, err := pull()
 		if err == nil {
 			if attempt > 1 {
 				progress.Write("Pulling updated images ... succeeded on attempt %d", attempt)

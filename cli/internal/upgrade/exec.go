@@ -405,23 +405,36 @@ func explainGitFailure(name, out string, err error) error {
 // services and pulls nothing. --quiet suppresses progress bars that cause
 // excessive pipe output under systemd. 10-minute timeout: registry pulls can be
 // slow on shared servers. VERSION is left to .env (display/build-arg only; it
-// does not affect which image tag is pulled).
-func (d *Service) pullImagesForCommitShort(commitShort string) error {
+// does not affect which image tag is pulled). The 10-minute timeout is per
+// attempt: brief registry refusals are retried under the rule documented at
+// pullRidingOutRegistryRefusals, logged to progress when it is non-nil.
+func (d *Service) pullImagesForCommitShort(commitShort string, progress *ProgressLog) error {
+	_, err := pullRidingOutRegistryRefusals(progress, func() (string, error) {
+		return runCommitImagePull(d.projDir, commitShort)
+	})
+	return err
+}
+
+// runCommitImagePull runs one pre-stage pull of the images tagged
+// commitShort and returns the tail of its stderr (the registry's words). It is
+// a variable so tests can stand in for the registry.
+var runCommitImagePull = func(projDir, commitShort string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	cmd, buildErr := commandContext(ctx, d.projDir, "docker", "compose", "--profile", fullServiceComposeProfile, "pull", "--quiet")
+	cmd, buildErr := commandContext(ctx, projDir, "docker", "compose", "--profile", fullServiceComposeProfile, "pull", "--quiet")
 	if buildErr != nil {
-		return buildErr
+		return "", buildErr
 	}
+	tail := &tailBuffer{max: 4096}
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = io.MultiWriter(os.Stderr, tail)
 	cmd.Env = append(os.Environ(), "COMMIT_SHORT="+commitShort)
 	prepareCmd(cmd)
 	err := cmd.Run()
 	if ctx.Err() == context.DeadlineExceeded {
-		return fmt.Errorf("docker compose pull timed out after 10 minutes")
+		return tail.String(), fmt.Errorf("docker compose pull timed out after 10 minutes")
 	}
-	return err
+	return tail.String(), err
 }
 
 // The maintenance marker is maintenance.MarkerPath: the upgrader writes it on
