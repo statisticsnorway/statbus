@@ -51,3 +51,4 @@ check 2: FROM=RUNSHA c6bd3e2e, air-gap level 1, argo and flux: full gate set PAS
 ## History
 - 2026-12-20T17:58 todo -> doing/active (take)
 - 2026-12-20T22:31 doing/active -> doing/review (review: chicken ticked the last own check)
+- 2026-12-20T22:31 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
