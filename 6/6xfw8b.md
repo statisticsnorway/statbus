@@ -5,7 +5,7 @@ state: "doing"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
-labels: ["plan"]
+labels: ["plan","next-release"]
 rank: "000000000008"
 created: 2026-12-03
 updated: 2026-12-03
