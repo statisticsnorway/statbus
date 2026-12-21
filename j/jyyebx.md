@@ -30,3 +30,5 @@ helm/statbus/templates/rest.yaml:36-44, networkpolicy.yaml. Needs a box (k3s fla
 - [ ] On argo and flux: a pod in another namespace cannot reach rest:3000/3001 or db:5432; site, probes and gates still pass
 
 ## Notes
+
+snail: PostgREST v16.6 admin port 3001 (local statbus-a-rest, read-only GETs): /live 200, /ready 200, /schema_cache 200, /metrics 200, /config 404. So a pod elsewhere in the cluster can read the schema cache and PostgREST's metrics, no secrets. Severity low-medium; db:5432 still needs a password. Needs a box for the policy itself.
