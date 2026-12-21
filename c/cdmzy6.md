@@ -4,7 +4,7 @@ title: "k8s: a site can fetch StatBus source from its own Git mirror"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["chicken"]
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzo"
 created: 2026-12-20
@@ -12,10 +12,10 @@ updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T13:08"
 stage: "active"
-model: "claude-opus-5"
+model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["cdmzy6-worker","bird","chicken"]
+held_by: ["cdmzy6-worker","bird","chicken","snail"]
 ---
 
 ## Goal
@@ -47,6 +47,7 @@ handed over from bird (claude-opus-5) to chicken (claude-opus-5): bird stopped; 
 gate-mirror at FROM 2ac7ee655 TO 8c425b7cd (RUNSHA a92b8e69c): red on both. argo: upgrade failed 'cannot reach github.com' (probe hardcoded); flux: origin github.com (flux rolled out the previous cached site revision first; its pod cloned from github; resume kept origin). Fixed ac2b4275f (+ gate script fixes b5a9a9c37, 81938928d); logs tmp/chicken/mirror3-*.out, unit red tmp/chicken/firststart-red.log. Rerun at FROM ac2b4275f.
 gate-mirror PASS on argo and flux: FROM d497782ce TO 5709170ff, gate copy test/k8s/.gate-mirror-dcd0c407.sh; logs tmp/chicken/mirror7-{argo,flux}.out, tmp/k8s-gate/{argo,flux}-mirror-5709170f.log. Product fixes on the way: ac2b4275f (probe the mirror host; first start sets origin), 2c3c5b525 (scp form), fb30800f8 (admin checkout keeps canonical origin). release_builds_status assertion dropped until 93hw46 (bat) lands; then restore and rerun.
 check 1: argo and flux, egress proxy on, air-gap level 1: install from Soft Serve mirror and upgrade to mirror-only tag PASS at FROM d497782ce TO 5709170f (tmp/chicken/mirror7-*.out); at FROM c6bd3e2e TO 02da3499 install+upgrade completed again, only 93hw46's restored release_builds_status assertion fails (tmp/chicken/final-mirror-*.out, tracked on 93hw46). Defects fixed on the way: ac2b4275f, 2c3c5b525, fb30800f8; gate fixes b5a9a9c37, 81938928d, 3a305d96, dcd0c407
+handed over from chicken (claude-opus-5) to snail (claude-opus-5-5): worker session ended; snail reviewed it (looks right) and closes it
 ## History
 - 2026-12-20T13:08 todo -> doing/active (take)
 - 2026-12-20T22:33 doing/active -> doing/review (review: chicken ticked the last own check)
