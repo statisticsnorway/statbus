@@ -9,11 +9,7 @@ labels: ["import-bugs","next-release"]
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
-design_question: "**Next release?** xwpe47: a Unit Update row for a unit that is not valid yet fails the whole job with a foreign-key error.\n\ngiraffe found it while taking 8p81cc's shots. Job 35 (shot 10) named an establishment valid from 2026-11-07 in a job whose time frame starts 2026-01-01. Analysis passed both rows, and then processing failed the job on the location insert. It probably affects Update-only jobs too.\n- **A. Yes, tag next-release:** analysis refuses such a row with its reason, and the rest of the job finishes. That needs a SQL test red then green, on slot a.\n- **B. Wait:** a user meets a failed job and has to guess why.\n\nI recommend A. It's the same kind of fix as 2tsdqp (analysis refuses what processing would fail), and the new Unit Update invites exactly such files."
-design_for: "jhf"
-design_since: "2026-12-21T17:57"
-design_asked_by: "hibiscus"
-stage: "design"
+stage: "ready"
 ---
 
 ## Goal
@@ -44,9 +40,20 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
   - **B. Wait:** a user meets a failed job and has to guess why.
   
   I recommend A. It's the same kind of fix as 2tsdqp (analysis refuses what processing would fail), and the new Unit Update invites exactly such files.
+  answered 2026-12-21T18:24 by jhf:
+    A
 
 ## Notes
 
 
 ## History
 - 2026-12-21T17:57 todo -> todo/design (ask)
+- 2026-12-21T18:24 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
+  > **Next release?** xwpe47: a Unit Update row for a unit that is not valid yet fails the whole job with a foreign-key error.
+  >
+  > giraffe found it while taking 8p81cc's shots. Job 35 (shot 10) named an establishment valid from 2026-11-07 in a job whose time frame starts 2026-01-01. Analysis passed both rows, and then processing failed the job on the location insert. It probably affects Update-only jobs too.
+  > - **A. Yes, tag next-release:** analysis refuses such a row with its reason, and the rest of the job finishes. That needs a SQL test red then green, on slot a.
+  > - **B. Wait:** a user meets a failed job and has to guess why.
+  >
+  > I recommend A. It's the same kind of fix as 2tsdqp (analysis refuses what processing would fail), and the new Unit Update invites exactly such files.
+  A
