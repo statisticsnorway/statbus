@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["chick"]
 labels: []
-rank: "zzzzzzzzzzzs"
+rank: "zzzzzzzzzzzr"
 created: 2026-12-20
 updated: 2026-12-20
 model: "claude-opus-5"

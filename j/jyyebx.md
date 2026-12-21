@@ -1,0 +1,31 @@
+---
+id: jyyebx
+title: "k8s ingress NetworkPolicy: rest 3001 and db 5432 not cluster-wide"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzz"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+## Goal
+Only StatBus's own pods reach rest and db in the namespace; PostgREST's admin port answers no pod at all.
+
+## Purpose
+owl's review 2026-12-21, tmp/k8s-review-findings.md finding 5: the chart has only egress policies, so any pod in the cluster reaches rest:3001 (admin) and db:5432; on a server the admin port is loopback.
+
+## Principle
+Mirror the server: admin loopback-equivalent, db and rest for the namespace only. First confirm what PostgREST's admin server answers (/live, /ready, /config?).
+
+## Details
+helm/statbus/templates/rest.yaml:36-44, networkpolicy.yaml. Needs a box (k3s flannel+kube-router enforces NetworkPolicy).
+
+## Depends on
+
+## Acceptance
+- [ ] On argo and flux: a pod in another namespace cannot reach rest:3000/3001 or db:5432; site, probes and gates still pass
+
+## Notes
