@@ -10,13 +10,11 @@ rank: "zzzzzzzzzzzk"
 created: 2026-12-20
 updated: 2026-12-20
 doing_since: "2026-12-20T13:09"
-stage: "review"
+stage: "active"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
-review_by: "hibiscus"
-review_since: "2026-12-20T15:38"
 ---
 
 ## Goal
@@ -93,3 +91,7 @@ check 5: 6cba755c7: test 480 step 9 analyses an all-green job (review always, 0 
 - 2026-12-20T14:50 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-20T14:51 answer 1 acknowledged by hibiscus
 - 2026-12-20T15:38 doing/active -> doing/review (review)
+- 2026-12-20T19:52 answered review, by hibiscus, for jcode-d (doing/review -> doing/active):
+  > review by hibiscus
+  looks right: checks 1-5 ticked with evidence (test 480 red/green, all-green case at step 9, palette and exemption suggestion shown in 07z9tt shots-5). It merges together with 07z9tt on the owner's approval of 07z9tt question 3.
+- 2026-12-20T19:52 answer 1 in progress by hibiscus: hug task answer tvnn99 "looks right: checks 1-5 ticked with evidence (test 480 red/green, all-green case at step 9, palette and exemption sugge…"
