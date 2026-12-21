@@ -10,13 +10,11 @@ rank: "zzzzzzzzzzzw"
 created: 2026-12-20
 updated: 2026-12-20
 doing_since: "2026-12-20T18:22"
-stage: "review"
+stage: "active"
 model: "claude-opus-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["chick"]
-review_by: "hibiscus"
-review_since: "2026-12-20T20:05"
 ---
 
 ## Goal
@@ -55,3 +53,6 @@ check 3: Smoke 50701194728 and LXD Fork Fleet 50701198124 dispatched together 00
 - 2026-12-20T20:05 doing/active -> doing/review (review: chick ticked the last own check)
 - 2026-12-20T20:06 review 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-20T20:06 review 1 acknowledged by hibiscus
+- 2026-12-20T20:06 answered review, by hibiscus, for chick (doing/review -> doing/active):
+  > review by hibiscus
+  looks right
