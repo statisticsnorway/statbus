@@ -32,6 +32,8 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 ## Requests
 - 2026-12-21T11:09 request 1 by jhf:
   This would probably be done by some delegated to a local agent whenever I am online and the left is running as I'm traveling.
+  resolved 2026-12-21T11:10 by hibiscus:
+    Details now say: a worker agent on your machine does it while the laptop runs, proven by a local registry-stub test with no paid fleet boxes. I'll start it after 1pmypn (the arc rerun gap), which I'm doing now for the next RC. If you meant something else by 'local agent' (for example a registry mirror on the server), say so and I'll change it.
 
 ## Notes
 
@@ -39,3 +41,4 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 ## History
 - 2026-12-21T11:09 request 1 by jhf
 - 2026-12-21T11:09 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-21T11:10 resolved request 1 by hibiscus
