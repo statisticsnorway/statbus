@@ -27,13 +27,14 @@ Kubernetes sites usually run Prometheus; a blackbox probe of /monitor gives only
 One source: the upgrader writes monitor.prom next to monitor.json from the same Reading; Caddy serves it as a file like /monitor, on servers and Kubernetes alike. No exporter process, no second probe run.
 
 ## Details
-cli/internal/monitor: Reading/Check hold status and Detail text; numbers (volume use, backup age, worker counts) sit only in Detail, so Check gains numeric values the probes already measure. Gauges: statbus_check_status{check} (0 ok,1 warning,2 critical,3 unknown), statbus_reading_timestamp_seconds (staleness), statbus_info{version}, plus the numbers. Caddy: handle /metrics in the three templates and the Kubernetes rendering, outside maintenance like /monitor. doc/monitoring.md gets a Prometheus section. Q6.1 records the decision once the owner agrees.
+cli/internal/monitor: Reading/Check hold status and Detail text; numbers (volume use, backup age, worker counts) sit only in Detail, so Check gains numeric values the probes already measure. Gauges: statbus_check_status{check} (0 ok,1 warning,2 critical,3 unknown), statbus_reading_timestamp_seconds (staleness), statbus_info{version}, plus the numbers. Caddy: handle /metrics in the three templates and the Kubernetes rendering, outside maintenance like /monitor. doc/monitoring.md gets a Prometheus section.
 
 ## Depends on
 
 ## Acceptance
 - [x] Unit test: a Reading renders to Prometheus text that promtool check metrics accepts, one statbus_check_status per check
 - [ ] On a server and on a Kubernetes site, curl /metrics answers 200 text/plain with the same statuses as /monitor, also during maintenance
+- [ ] [Owner] Q6.1 in doc/design/kubernetes-helm-argo.md records, dated, whether StatBus promises /monitor and /metrics (this branch ships) or /monitor only (the /metrics commits are reverted)
 
 ## Notes
 
