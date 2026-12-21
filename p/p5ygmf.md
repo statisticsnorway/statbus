@@ -9,10 +9,14 @@ labels: []
 rank: "zzzzzzzzzzwl"
 created: 2026-12-06
 updated: 2026-12-06
-stage: "ready"
+stage: "design"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+design_question: "**Next release?** p5ygmf: tests leave files in scratch.\n\nCheck 1 is on master (the procurement test's 2 GB per run is fixed). Check 2 covers the tests that still leave their temporary files:\n- lxd-backend's ssh-control and ssh-shim folders;\n- app-build.test.ts;\n- demo-publication;\n- stop-running-jobs;\n- livedbtest's TestPinned.\n\nThe options:\n- **A. Yes, tag next-release:** add an exit cleanup to each, shown by a count before and after. It is test hygiene, with no product change.\n- **B. Wait:** scratch grows until someone clears it by hand.\n\nI recommend A. It is small and keeps the machine's disk free while you travel."
+design_for: "jhf"
+design_since: "2026-12-21T17:48"
+design_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -33,6 +37,23 @@ Fixed here: test/dev-sb-procurement-test.sh, test/dev-run-bounded-test.sh. Still
 - [x] A run of dev-sb-procurement-test.sh and dev-run-bounded-test.sh leaves no new directory in scratch, red before and green after
 - [ ] A run of each remaining named test leaves no new entry in scratch
 
+## Questions
+- 2026-12-21T17:48 question 1 by hibiscus to jhf (check 2):
+  **Next release?** p5ygmf: tests leave files in scratch.
+  
+  Check 1 is on master (the procurement test's 2 GB per run is fixed). Check 2 covers the tests that still leave their temporary files:
+  - lxd-backend's ssh-control and ssh-shim folders;
+  - app-build.test.ts;
+  - demo-publication;
+  - stop-running-jobs;
+  - livedbtest's TestPinned.
+  
+  The options:
+  - **A. Yes, tag next-release:** add an exit cleanup to each, shown by a count before and after. It is test hygiene, with no product change.
+  - **B. Wait:** scratch grows until someone clears it by hand.
+  
+  I recommend A. It is small and keeps the machine's disk free while you travel.
+
 ## Notes
 
 
@@ -46,3 +67,4 @@ Parked (hibiscus): piglet's session ended before starting; master harness defect
 ## History
 - 2026-12-06T16:29 todo -> doing/active (take with ck1crs)
 - 2026-12-17T16:36 doing/active -> todo/ready (give back; was assignee: hibiscus); was doing_since: 2026-12-06T16:29; doing_with: ck1crs
+- 2026-12-21T17:48 todo/ready -> todo/design (ask)
