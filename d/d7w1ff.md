@@ -29,4 +29,12 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 - [ ] A test with a registry stub that refuses twice (502, then denied) and then serves shows the upgrade pulls and completes, with each attempt in the upgrade log
 - [ ] A refusal that lasts past the bound rolls back with the registry's message, shown by the same test
 
+## Requests
+- 2026-12-21T11:09 request 1 by jhf:
+  This would probably be done by some delegated to a local agent whenever I am online and the left is running as I'm traveling.
+
 ## Notes
+
+
+## History
+- 2026-12-21T11:09 request 1 by jhf
