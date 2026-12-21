@@ -95,3 +95,4 @@ check 5: 6cba755c7: test 480 step 9 analyses an all-green job (review always, 0 
   > review by hibiscus
   looks right: checks 1-5 ticked with evidence (test 480 red/green, all-green case at step 9, palette and exemption suggestion shown in 07z9tt shots-5). It merges together with 07z9tt on the owner's approval of 07z9tt question 3.
 - 2026-12-20T19:52 answer 1 in progress by hibiscus: hug task answer tvnn99 "looks right: checks 1-5 ticked with evidence (test 480 red/green, all-green case at step 9, palette and exemption sugge…"
+- 2026-12-20T19:52 answer 2 not delivered to jcode-d: no jcode session named jcode-d on this machine
