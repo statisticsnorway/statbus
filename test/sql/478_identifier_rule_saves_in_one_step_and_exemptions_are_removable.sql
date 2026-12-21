@@ -106,7 +106,10 @@ SELECT public.external_ident_type_save(
   FROM public.external_ident_type WHERE code = 'tax_ident';
 INSERT INTO public.external_ident_exemption (type_id, ident, reason)
 SELECT id, '123456789', 'Mistyped at the source' FROM public.external_ident_type WHERE code = 'tax_ident';
-SELECT ex.ident, ex.reason FROM public.external_ident_exemption AS ex
+-- The saved rule's reason names the day it was saved; <today> stands for it so the
+-- expected output holds on any day.
+SELECT ex.ident, replace(ex.reason, to_char(current_date, 'YYYY-MM-DD'), '<today>') AS reason
+  FROM public.external_ident_exemption AS ex
   JOIN public.external_ident_type AS t ON t.id = ex.type_id WHERE t.code = 'tax_ident' ORDER BY ex.ident;
 
 \echo "478.11 a value already exempt is refused in short words"
