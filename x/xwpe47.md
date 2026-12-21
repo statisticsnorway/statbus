@@ -52,6 +52,7 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 ## Notes
 
 
+Owner 2026-12-21 23:27 (console): 'in that unit update row you need to fix the full gap. That's implied in the ticket.' Read by hibiscus as: every part of the job's time frame the unit does not cover (late start, early end, a hole in between), not only the late-start case; check 4 added. Owner may correct this reading.
 ## History
 - 2026-12-21T17:57 todo -> todo/design (ask)
 - 2026-12-21T18:24 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
