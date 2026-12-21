@@ -363,7 +363,7 @@ type dockerRuntime struct {
 	projDir    string
 	removePath func(path string) error
 	// upgrader is the service whose binary procurement, systemd mode and
-	// inherited upgrade lock the server Handover uses.
+	// inherited upgrade lock the server's exit-42 handoff uses.
 	upgrader *Service
 }
 

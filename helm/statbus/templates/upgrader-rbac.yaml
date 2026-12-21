@@ -1,5 +1,5 @@
-# The in-cluster upgrader's permissions (design D5). It runs `sb k8s
-# upgrade` in the upgrader pod (see doc/kubernetes-install.md, "Upgrade").
+# The in-cluster upgrader's permissions (design D5). It runs `sb upgrade
+# service` in the upgrader pod (see doc/kubernetes-install.md, "Upgrade").
 # Inside the site namespace it may read the pods and workloads it waits on
 # (the maintenance marker is a file in its maintenance volume). Patching the GitOps object lives
 # in that tool's namespace and is granted there by the cluster administrator

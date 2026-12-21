@@ -514,14 +514,7 @@ func (d *Service) setDatabaseReadOnly(ctx context.Context, readOnly bool) (strin
 	if d.queryConn == nil {
 		return "", nil
 	}
-	return SetDatabaseReadOnly(ctx, d.queryConn, readOnly)
-}
-
-// SetDatabaseReadOnly turns the read-only upgrade window on or off for the
-// database conn is connected to (see setDatabaseReadOnly). conn must exempt
-// itself (SET default_transaction_read_only = off) to turn the window off.
-// Shared with the Kubernetes upgrader (cli/internal/k8s).
-func SetDatabaseReadOnly(ctx context.Context, conn *pgx.Conn, readOnly bool) (string, error) {
+	conn := d.queryConn
 	var dbName string
 	if err := conn.QueryRow(ctx, "SELECT current_database()").Scan(&dbName); err != nil {
 		return "", err
@@ -593,10 +586,6 @@ const (
 	backupActiveName  = "pre-upgrade-active"
 	backupSyncingName = "pre-upgrade-syncing"
 )
-
-// BackupActiveName is backupActiveName for the Kubernetes upgrader, which
-// publishes and restores the same snapshot directory.
-const BackupActiveName = backupActiveName
 
 // isManagedBackupDir reports whether name is one of the two CHANGE-2 managed
 // dirs (active/syncing). Both reconcileBackupDir's orphan pass and pruneBackups
@@ -692,14 +681,7 @@ func syncTree(root string) error {
 // The caller rsyncs into the returned dir, fsyncs it, then commits via
 // rename(syncing→active).
 func (d *Service) prepareBackupSnapshotDir(progress *ProgressLog) (string, error) {
-	return PrepareSnapshotDir(d.backupRoot(), progress)
-}
-
-// PrepareSnapshotDir is prepareBackupSnapshotDir for any snapshot root: the
-// server's $HOME/statbus-upgrade-snapshots, and the Kubernetes upgrader pod's
-// backup volume mounted at the same path (cli/internal/k8s). progress may be
-// nil.
-func PrepareSnapshotDir(root string, progress *ProgressLog) (string, error) {
+	root := d.backupRoot()
 	activeDir := filepath.Join(root, backupActiveName)
 	syncingDir := filepath.Join(root, backupSyncingName)
 

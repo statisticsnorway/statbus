@@ -671,13 +671,6 @@ type UpgradeFlag struct {
 	// two consecutive deaths at the SAME step (deterministic hang → park early).
 	Step           string `json:"step,omitempty"`
 	PriorDeathStep string `json:"prior_death_step,omitempty"`
-	// Source and RollbackStep are written only by the Kubernetes upgrader
-	// (cli/internal/k8s, Holder "k8s-upgrader"), which keeps its progress in
-	// this same marker format: the version it upgrades from, and how far a
-	// rollback got (old version off, restored, all on). A server never sets
-	// them, so its marker bytes are unchanged.
-	Source       string `json:"source,omitempty"`
-	RollbackStep string `json:"rollback_step,omitempty"`
 	// RetreatedToSourceAt (STATBUS-229) records a FACT that the Phase vocabulary
 	// cannot express: this attempt's park restoration SUCCEEDED, so the box was
 	// brought all the way back to the source version and nothing is in flight any
@@ -11606,7 +11599,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	inject.KillHere("killed-after-health-before-completed-write")
 
 	// No second handoff here: Option C hands over right after the binary
-	// swap in executeUpgrade (Runtime.Handover), so the current process is
+	// swap in executeUpgrade (exit 42), so the current process is
 	// already running the target binary. A second exit-42 would be a no-op
 	// systemd restart costing ~30s of extra downtime for nothing.
 
@@ -14711,7 +14704,7 @@ func (d *Service) rollback(ctx context.Context, id int, version, restoreTargetSH
 	//   - 0  : true success (no rollback ran)
 	//   - 1  : catastrophic ABORT (rollback itself failed, system in
 	//          undefined state — see the runtime branch above)
-	//   - 42 : successful-upgrade handoff to systemd (Runtime.Handover)
+	//   - 42 : successful-upgrade handoff to systemd
 	// install.sh branches on this code to render a "UPGRADE FAILED,
 	// ROLLED BACK" banner instead of either silent success or the
 	// SYSTEM UNUSABLE banner — operator instantly sees that the upgrade

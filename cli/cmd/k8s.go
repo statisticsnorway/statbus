@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/spf13/cobra"
 	"github.com/statisticsnorway/statbus/cli/internal/k8s"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
@@ -130,10 +129,10 @@ func k8sUpgrader(projDir string) (*k8s.Upgrade, error) {
 	case "flux":
 		g = k8s.Flux{Kube: kube, Namespace: "flux-system", GitRepo: "statbus-site", HelmRelease: "statbus"}
 	default:
-		return nil, fmt.Errorf("--gitops must be argocd or flux")
+		return nil, fmt.Errorf("STATBUS_GITOPS must be argocd or flux, not %q", k8sUpgradeGitOps)
 	}
 	if k8sUpgradeRepo == "" {
-		return nil, fmt.Errorf("--repo (or STATBUS_SITE_REPO) is required")
+		return nil, fmt.Errorf("STATBUS_SITE_REPO is required")
 	}
 	repoDir := filepath.Join(os.TempDir(), "site")
 	return &k8s.Upgrade{
@@ -160,22 +159,6 @@ func k8sUpgrader(projDir string) (*k8s.Upgrade, error) {
 		// The server's step 11: the same migrate.Up, whose psql sessions
 		// exempt themselves from the read-only window (migrate psqlEnv).
 		Migrate: func() error { return migrate.Up(projDir, 0, true, true) },
-		DB: func(ctx context.Context) (*pgx.Conn, error) {
-			dsn, err := migrate.AdminConnStr(projDir)
-			if err != nil {
-				return nil, err
-			}
-			conn, err := pgx.Connect(ctx, dsn)
-			if err != nil {
-				return nil, err
-			}
-			// Exempt from the read-only window, as the server's sessions.
-			if _, err := conn.Exec(ctx, "SET default_transaction_read_only = off"); err != nil {
-				_ = conn.Close(ctx)
-				return nil, err
-			}
-			return conn, nil
-		},
 	}, nil
 }
 

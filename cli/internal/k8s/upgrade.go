@@ -1,7 +1,6 @@
 package k8s
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -10,8 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -44,9 +41,6 @@ type Upgrade struct {
 	Registry string
 	// Migrate applies the pending migrations of this image (sb migrate up).
 	Migrate func() error
-	// DB opens an admin session to the site's database, exempt from the
-	// read-only window.
-	DB func(ctx context.Context) (*pgx.Conn, error)
 
 	noGrant bool   // the GitOps object answered 403; logged once
 	pushed  string // the last revision this upgrader pushed: the desired state
