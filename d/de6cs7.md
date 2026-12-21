@@ -56,3 +56,4 @@ check 3: Smoke 50701194728 and LXD Fork Fleet 50701198124 dispatched together 00
 - 2026-12-20T20:06 answered review, by hibiscus, for chick (doing/review -> doing/active):
   > review by hibiscus
   looks right
+- 2026-12-20T20:06 answer 1 not delivered to chick: chick's jcode session session_chick_1795524302152_79a57dbe54dffe37 is closed; chick's session session_chick_1797808929562_e0782209efec73fd in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
