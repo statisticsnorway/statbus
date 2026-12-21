@@ -1,9 +1,8 @@
 ---
 id: "senzch"
 title: "Norway takes in BRREG monthly; units leaving the register stop counting"
-state: "doing"
-assignee:
-  - '@rabbit'
+state: "todo"
+assignee: []
 updated_date: '2026-11-10T08:47:00Z'
 labels:
   - import
@@ -18,6 +17,8 @@ aliases: ["STATBUS-600","norway-takes-brreg-register"]
 backlog_type: "feature"
 created: "2026-11-09T18:50:00Z"
 updated: "2026-11-10T08:47:00Z"
+held_by: ["@rabbit"]
+stage: "ready"
 ---
 
 ## Goal
@@ -113,3 +114,7 @@ At closing, decide: memory (the monthly job layout and the per-row valid_from ru
 
 ## Notes
 2026-11-19 (hibiscus, from e1z8va, owner's decision): 454,278 legal_unit rows (227,139 units) on rune carry Ø, Å and Æ garbled as two characters (e.g. '24T RÃ˜RSERVICE AS KONKURSBO'), written by Erik's uploads import_job_10 and import_job_11 on 2026-11-13 (edit_by_user_id Erik Søberg); same counts on rune, read only. The owner decided the repair belongs to this task's repopulation of the instance, not to e1z8va. Count query: tmp/hug/mojibake-count.sql in the main checkout. The monthly loader's own files are not affected; from e1z8va on, an upload with this pattern is refused before the import.
+
+
+## History
+- 2026-12-21T17:55 doing -> todo/ready (give back; was assignee: @rabbit)
