@@ -63,13 +63,36 @@ func TestCaddyTemplates_MonitorRoute(t *testing.T) {
 				}
 			}
 
+			// gz4hf7: /metrics serves the same reading's Prometheus text
+			// (monitor.prom) with the exposition format's content type.
+			metrics := strings.Index(body, "handle /metrics {")
+			if metrics < 0 {
+				t.Fatalf("%s: no handle /metrics route", name)
+			}
+			metricsRoute := body[metrics:]
+			if end := strings.Index(metricsRoute, "\n    }"); end >= 0 {
+				metricsRoute = metricsRoute[:end]
+			}
+			for _, wanted := range []string{
+				"root * /statbus-maintenance",
+				"rewrite * /monitor.prom",
+				`header Content-Type "text/plain; version=0.0.4; charset=utf-8"`,
+				"file_server",
+			} {
+				if !strings.Contains(metricsRoute, wanted) {
+					t.Errorf("%s: /metrics route missing %q", name, wanted)
+				}
+			}
+
 			maintenance := strings.Index(body, "@maintenance {")
 			if maintenance >= 0 {
-				if monitor > maintenance {
-					t.Errorf("%s: /monitor route is below the maintenance handler", name)
+				if monitor > maintenance || metrics > maintenance {
+					t.Errorf("%s: /monitor or /metrics route is below the maintenance handler", name)
 				}
-				if !strings.Contains(body[maintenance:], "not path /monitor") {
-					t.Errorf("%s: maintenance matcher does not exclude /monitor", name)
+				for _, path := range []string{"not path /monitor", "not path /metrics"} {
+					if !strings.Contains(body[maintenance:], path) {
+						t.Errorf("%s: maintenance matcher lacks %q", name, path)
+					}
 				}
 			}
 		})

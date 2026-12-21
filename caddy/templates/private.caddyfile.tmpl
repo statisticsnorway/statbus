@@ -147,6 +147,17 @@ http://{{.Domain}} {
         }
     }
 
+    # gz4hf7: the same reading in the Prometheus text format, for a
+    # Prometheus server to scrape. The upgrader writes monitor.prom next to
+    # monitor.json from one reading; always 200 while it exists (the
+    # statuses are in the gauges), also during maintenance.
+    handle /metrics {
+        root * /statbus-maintenance
+        rewrite * /monitor.prom
+        header Content-Type "text/plain; version=0.0.4; charset=utf-8"
+        file_server
+    }
+
     # Maintenance mode: while the upgrader's marker "active" exists in the
     # maintenance folder,
     # All other routes return the maintenance page with 503
@@ -161,6 +172,7 @@ http://{{.Domain}} {
         not path /upgrade-progress.log
         not path /logs/*
         not path /monitor
+        not path /metrics
     }
     handle @maintenance {
         root * /maintenance-page
