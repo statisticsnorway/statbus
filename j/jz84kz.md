@@ -4,8 +4,7 @@ title: Define when installed release metadata supersedes a newer failed upgrade
 state: "todo"
 assignee: []
 updated_date: '2026-10-20 20:45'
-labels:
-  - upgrade
+labels: ["upgrade","release-check"]
 rank: "000000000435"
 dependencies: []
 priority: high
