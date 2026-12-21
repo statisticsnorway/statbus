@@ -4,10 +4,7 @@ title: "Norway takes in BRREG monthly; units leaving the register stop counting"
 state: "todo"
 assignee: [""]
 updated_date: '2026-11-10T08:47:00Z'
-labels:
-  - import
-  - norway
-  - brreg
+labels: ["import","norway","brreg","after-release"]
 rank: "000000000577"
 dependencies: []
 priority: high
