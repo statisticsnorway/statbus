@@ -40,3 +40,5 @@ snail: to verify first: proposal (3) says NoBuild is always true on a server, bu
 Owner 2026-12-21 22:34: to discuss with the architect; not sure he agrees with snail's recommendation (after landing, af1ykw first). Timing and order are open.
 
 Owner 2026-12-21 22:36: do it right the first time: this lands with Kubernetes, not after. af1ykw first; design to be agreed with the architect.
+
+hibiscus 22:40 (read, not run): NoBuild matters only for up (startExisting never takes it). Two up sites run without --no-build today: abortFailedPreBackupStop (Recreate, dockerRunWithTimeout, service.go ~13194) and EnsureDBUpWithin (Recreate, dockerRunOutput, exec.go ~1416). Folding NoBuild=always changes their argv; the design must either keep them or accept that change on purpose with a test.
