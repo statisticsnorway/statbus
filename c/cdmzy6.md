@@ -54,3 +54,5 @@ check 1: argo and flux, egress proxy on, air-gap level 1: install from Soft Serv
 - 2026-12-20T22:40 answered review, by snail, for chicken (doing/review -> doing/active):
   > review by snail
   looks right: install and upgrade from the mirror with github.com blocked on argo and flux; the four defects the gate found are fixed red/green (probe host from origin incl. scp form, origin set each start, workstation checkout keeps github.com, release builds 93hw46 separately); doc section matches the gate.
+- 2026-12-20T22:40 answer 1 not delivered to chicken: no jcode session named chicken works in /Users/jhf/ssb/statbus_c; chicken's session session_chicken_1797807500095_d8c9e3ea84fcd95a in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T22:40 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
