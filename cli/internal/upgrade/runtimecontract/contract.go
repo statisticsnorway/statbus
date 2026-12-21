@@ -180,7 +180,7 @@ var Cases = []Case{
 	// passes today. Sites within a step differ in argv; they are recorded,
 	// not unified.
 	{
-		Step: 1, Site: "service.go:9046", SiteProof: "read", Name: "stop the clients before the backup",
+		Step: 1, Site: "service.go:9046", SiteProof: "TestExecuteUpgradePreBackupStopsClientsThenDatabase", Name: "stop the clients before the backup",
 		Meaning:    "The clients stop; the database and proxy keep running.",
 		Call:       Call{Apply: &Apply{Stop: []string{"app", "worker", "rest"}}},
 		Want:       Outcome{Running: []string{"db", "proxy"}},
@@ -195,7 +195,7 @@ var Cases = []Case{
 		DockerArgv: [][]string{{"compose", "stop", "app", "worker", "rest"}, psAll},
 	},
 	{
-		Step: 2, Site: "service.go:9056", SiteProof: "read", Name: "stop the database before the backup",
+		Step: 2, Site: "service.go:9056", SiteProof: "TestExecuteUpgradePreBackupStopsClientsThenDatabase", Name: "stop the database before the backup",
 		Meaning:    "The database stops after its clients.",
 		World:      World{Stopped: clients},
 		Call:       Call{Apply: &Apply{Stop: []string{"db"}}},
@@ -266,7 +266,7 @@ var Cases = []Case{
 		DockerArgv: [][]string{{"compose", "up", "-d", "db"}},
 	},
 	{
-		Step: 6, Site: "service.go:5255", SiteProof: "read", Name: "start the serving tier (appended upgrade)",
+		Step: 6, Site: "service.go:5255", SiteProof: "TestInlineInterruptedReconciliation", Name: "start the serving tier (appended upgrade)",
 		Meaning:    "The serving tier runs at the checkout's version.",
 		World:      World{Stopped: serving},
 		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true}}},

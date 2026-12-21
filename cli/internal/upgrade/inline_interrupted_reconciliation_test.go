@@ -334,6 +334,9 @@ esac
 			if selected, audits := snapshot(candidateID); selected != "scheduled" || audits != candidateAudits {
 				t.Fatal("recovery touched candidate")
 			}
+			if served, err := os.ReadFile(tracePath); err != nil || !strings.Contains(string(served), "compose up -d --no-build app worker rest proxy\n") {
+				t.Fatalf("at-target completion must start the serving tier with its exact argv: %q %v", served, err)
+			}
 			t.Logf("actual authorized old completion: id=%d sha=%s audit_delta=1 synthetic serving probes=%d; candidate untouched", oldID, repo.oldSHA, httpCalls)
 		})
 	}
