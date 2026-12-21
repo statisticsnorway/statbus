@@ -4,12 +4,7 @@ title: "go-worker: the worker in Go, then delete cli/src/ and end the Crystal ov
 state: "todo"
 assignee: []
 updated_date: '2026-10-26 13:19'
-labels:
-  - feature-next
-  - tooling
-  - worker
-  - go-port
-  - not-install-upgrade
+labels: ["feature-next","tooling","worker","go-port","not-install-upgrade","half-done"]
 rank: "zzzzzzzzzzh3"
 dependencies: []
 type: "feature"
