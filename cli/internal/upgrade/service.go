@@ -11251,7 +11251,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 		return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil, reason, progress)
 	}
 	pullStart := time.Now()
-	if stderrTail, err := runCommandToLogCapture(projDir, 5*time.Minute, progress.File(), "docker-compose", progress.bump, "docker", "compose", "--profile", fullServiceComposeProfile, "pull"); err != nil {
+	if stderrTail, err := pullUpgradeImages(projDir, progress); err != nil {
 		// ENOSPC backstop: disk filled DURING the pull (past the pre-check) → C park.
 		if classifyDockerFailure(err, stderrTail) == classResource {
 			return d.parkForDeterministicFailure(ctx, id, displayName, restoreTargetSHA, commitSHA, backupPath, nil,
