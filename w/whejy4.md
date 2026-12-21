@@ -5,7 +5,7 @@ state: "doing"
 type: feature
 priority: ""
 assignee: ["kestrel"]
-labels: []
+labels: ["release-check"]
 rank: "zzzzzzzzzzs3"
 created: 2026-12-03
 updated: 2026-12-03
