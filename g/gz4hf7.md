@@ -32,10 +32,13 @@ cli/internal/monitor: Reading/Check hold status and Detail text; numbers (volume
 ## Depends on
 
 ## Acceptance
-- [ ] Unit test: a Reading renders to Prometheus text that promtool check metrics accepts, one statbus_check_status per check
+- [x] Unit test: a Reading renders to Prometheus text that promtool check metrics accepts, one statbus_check_status per check
 - [ ] On a server and on a Kubernetes site, curl /metrics answers 200 text/plain with the same statuses as /monitor, also during maintenance
 
 ## Notes
+
+
+check 1: a799cdcc0: prom_test.go TestRenderPrometheus* red (tmp/gz4hf7-red-render.log, undefined RenderPrometheus) then green (tmp/gz4hf7-green-render.log); one statbus_check_status per check asserted; promtool check metrics core (client_golang promlint, offline since proxy.golang.org EOF) first flagged 3 unit/suffix problems (tmp/gz4hf7-promlint.log), fixed to base units, now 'no problems' (tmp/gz4hf7-promlint-green.log)
 
 
 ## History
