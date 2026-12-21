@@ -1,15 +1,21 @@
 ---
 id: 2twyrx
 title: "k8s settings reseal survives a crash between Secret write and push"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["dove"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
+doing_since: "2026-12-21T13:54"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["dove"]
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ cli/internal/k8s/runtime.go:528,562-590,600-622. Read from code, not reproduced.
 - [ ] Unit test: writeSettings twice with the commit failing in between reseals on the second run (red before, green after)
 
 ## Notes
+
+
+## History
+- 2026-12-21T13:54 todo -> doing/active (take)
