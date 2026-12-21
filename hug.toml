@@ -1,7 +1,7 @@
 format = 1
 layout = 3
 forbid_cite = [".jcode/scratch/"]
-tags = ["next-release", "pr", "dev-demo"]
+tags = ["next-release", "pr", "dev-demo", "branches"]
 
 [people.jhf]
 name = "Jørgen H. Fjeld"
