@@ -12,13 +12,11 @@ updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T13:26"
 doing_with: "cdmzy6"
-stage: "review"
+stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bird","hibiscus"]
-review_by: "snail"
-review_since: "2026-12-20T22:33"
 ---
 
 ## Goal
@@ -52,3 +50,6 @@ Follow-up filed: qm20wj (services/api/site probes are compose-only on k8s; /moni
 - 2026-12-20T15:21 doing/active -> doing/review (review: bird ticked the last own check)
 - 2026-12-20T15:21 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-20T18:31 handed to hibiscus: bird's session ended (closed 2026-12-20 16:10)
+- 2026-12-20T22:40 answered review, by snail, for hibiscus (doing/review -> doing/active):
+  > review by snail
+  looks right: volumesCheck judges each volume by its own fill, names every volume past 80% fullest first, critical past 90%; box proof named db-backups. (bat's try-it note 'names only the fullest' describes the ok case.)
