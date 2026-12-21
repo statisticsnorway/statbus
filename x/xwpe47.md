@@ -9,12 +9,17 @@ labels: ["import-bugs","next-release"]
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
-stage: "active"
+stage: "asked"
 doing_since: "2026-12-21T18:25"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-a"]
+asked_for: "jhf"
+asked_since: "2026-12-21T18:28"
+asked_by: "hibiscus"
+asked_check: "4"
+asked_what: "**'Fix the full gap': refuse the row, or apply it over the part the unit covers?**\n\nram has written failing tests (test 486) for all three gaps: a late start, an early end, and a hole inside the time frame. What the code allows:\n- **A. Refuse the row in analysis,** naming the period the unit does not cover; the rest of the job finishes. This covers all three gaps with one check in analyse_external_idents, next to the existing Update-only refusal. ram is building this now, per your first answer.\n- **B. Apply the row over the part the unit covers:** clip its range to the unit's validity. That works for a late start or an early end. A hole needs the row split into several ranges, which the per-row merge does not do today, so it is a bigger change.\n- **C. B for a late start and an early end, A for a hole.**\n\nI recommend A. It is one rule for all gaps, and the user sees exactly which period was not covered."
 ---
 
 ## Goal
@@ -48,6 +53,15 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
   I recommend A. It's the same kind of fix as 2tsdqp (analysis refuses what processing would fail), and the new Unit Update invites exactly such files.
   answered 2026-12-21T18:24 by jhf:
     A
+- 2026-12-21T18:28 question 2 by hibiscus to jhf (check 4):
+  **'Fix the full gap': refuse the row, or apply it over the part the unit covers?**
+  
+  ram has written failing tests (test 486) for all three gaps: a late start, an early end, and a hole inside the time frame. What the code allows:
+  - **A. Refuse the row in analysis,** naming the period the unit does not cover; the rest of the job finishes. This covers all three gaps with one check in analyse_external_idents, next to the existing Update-only refusal. ram is building this now, per your first answer.
+  - **B. Apply the row over the part the unit covers:** clip its range to the unit's validity. That works for a late start or an early end. A hole needs the row split into several ranges, which the per-row merge does not do today, so it is a bigger change.
+  - **C. B for a late start and an early end, A for a hole.**
+  
+  I recommend A. It is one rule for all gaps, and the user sees exactly which period was not covered.
 
 ## Notes
 
@@ -68,3 +82,4 @@ Owner 2026-12-21 23:27 (console): 'in that unit update row you need to fix the f
 - 2026-12-21T18:24 answer 1 acknowledged by hibiscus
 - 2026-12-21T18:25 todo/ready -> doing/active (take)
 - 2026-12-21T18:27 hibiscus read the answer: hug task set xwpe47
+- 2026-12-21T18:28 doing/active -> doing/asked (ask)
