@@ -44,6 +44,10 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/upgradermanager"
 )
 
+// ProjDir is the project directory the Service works in, the checkout
+// holding .env, the upgrade marker and the migrations.
+func (d *Service) ProjDir() string { return d.projDir }
+
 // markTerminal pins invariants.MarkTerminal to this service's projDir.
 // Every fail-fast guard site in this file calls markTerminal before
 // returning/continuing so the support bundle's install-terminal.txt has

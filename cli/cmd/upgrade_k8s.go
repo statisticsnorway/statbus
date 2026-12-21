@@ -34,7 +34,7 @@ func useKubernetesRuntime(d *upgrade.Service) (*k8s.Upgrade, error) {
 	k8sUpgradeRepo = envOr("STATBUS_SITE_REPO", k8sUpgradeRepo)
 	k8sUpgradeGitOps = envOr("STATBUS_GITOPS", k8sUpgradeGitOps)
 	k8sUpgradeSiteURL = envOr("SITE_URL", k8sUpgradeSiteURL)
-	u, err := k8sUpgrader()
+	u, err := k8sUpgrader(d.ProjDir())
 	if err != nil {
 		return nil, fmt.Errorf("upgrader pod: %w", err)
 	}

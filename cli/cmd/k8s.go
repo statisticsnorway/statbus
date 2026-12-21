@@ -113,13 +113,13 @@ func envOr(key, def string) string {
 	return def
 }
 
-// k8sUpgrader builds the upgrader as the upgrader pod runs it: project
-// directory the checkout ~/statbus on the home volume (its tmp/ holds the
+// k8sUpgrader builds the upgrader as the upgrader pod runs it: projDir,
+// the Service's checkout ~/statbus on the home volume (its tmp/ holds the
 // upgrade marker, as on a server), the data volume at k8sUpgradeDataDir,
 // snapshots under $HOME as on a server, the site repository from the pod's
 // environment, the target's chart fetched from the StatBus repository.
-func k8sUpgrader() (*k8s.Upgrade, error) {
-	kube, err := k8s.InCluster()
+func k8sUpgrader(projDir string) (*k8s.Upgrade, error) {
+	kube, err := kubeInCluster()
 	if err != nil {
 		return nil, err
 	}
@@ -134,10 +134,6 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 	}
 	if k8sUpgradeRepo == "" {
 		return nil, fmt.Errorf("--repo (or STATBUS_SITE_REPO) is required")
-	}
-	projDir, err := os.Getwd()
-	if err != nil {
-		return nil, err
 	}
 	repoDir := filepath.Join(os.TempDir(), "site")
 	return &k8s.Upgrade{
@@ -182,6 +178,10 @@ func k8sUpgrader() (*k8s.Upgrade, error) {
 		},
 	}, nil
 }
+
+// kubeInCluster is the pod's API client, a variable so a test outside a
+// cluster can stand in for it.
+var kubeInCluster = k8s.InCluster
 
 func init() {
 	k8sCmd.PersistentFlags().StringVarP(&k8sNamespace, "namespace", "n", "statbus", "Kubernetes namespace of the site")
