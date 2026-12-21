@@ -748,6 +748,33 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
+      - name: Refuse a rerun of failed arc jobs
+        id: rerun
+        # 1pmypn: the first attempt's Teardown job deleted this run's
+        # test/upgrade-arc-*-<run_id> fixture refs, and a rerun of failed jobs
+        # does not run Construct again, so attempt 2+ cannot fetch them. Stop
+        # here, before the box key, fixture fetch or slot wait, and name the
+        # single-scenario dispatch that builds fresh fixtures. A refused
+        # attempt started nothing, so the always() upload and reap steps below
+        # skip on it (steps.rerun.outcome).
+        # Proven by test/install-recovery/tests/arc-rerun-refused-test.sh.
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          ARC_SCENARIO: ${{ matrix.scenario }}
+          ARC_REF: ${{ github.ref_name }}
+          ARC_FROM: ${{ inputs.from }}
+          ARC_TO: ${{ inputs.to }}
+          ARC_BASE_SHA: ${{ inputs.base_sha }}
+        run: |
+          [ "$RUN_ATTEMPT" -gt 1 ] || exit 0
+          cmd="gh workflow run upgrade-arc-harness.yaml --ref $ARC_REF -f scenarios=$ARC_SCENARIO"
+          [ -z "$ARC_FROM" ] || cmd="$cmd -f from=$ARC_FROM"
+          [ -z "$ARC_TO" ] || cmd="$cmd -f to=$ARC_TO"
+          [ -z "$ARC_BASE_SHA" ] || cmd="$cmd -f base_sha=$ARC_BASE_SHA"
+          echo "::error title=Rerun of failed arc jobs::Attempt $RUN_ATTEMPT cannot run: the first attempt's teardown deleted this run's fixture branches. Dispatch the scenario again instead:"
+          echo "  $cmd"
+          exit 1
+
       - name: Stop superseded candidate before scenario VM boot
         id: freshness
         uses: ./.github/actions/scenario-superseded
@@ -955,7 +982,7 @@ jobs:
           [ "$verdict" = PASS ]
 
       - name: Upload arc log
-        if: ${{ always() && steps.freshness.outputs.superseded != 'true' }}
+        if: ${{ always() && steps.rerun.outcome == 'success' && steps.freshness.outputs.superseded != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: upgrade-arc-log-${{ matrix.scenario }}-${{ github.run_id }}
@@ -972,7 +999,7 @@ jobs:
         # local process group, and only then releases its slots and marker
         # (lxd_arc_reap_own). If the group cannot be shown empty the marker and
         # slots stay held and the step goes red, never silently freeing them.
-        if: ${{ always() && steps.freshness.outputs.superseded != 'true' }}
+        if: ${{ always() && steps.rerun.outcome == 'success' && steps.freshness.outputs.superseded != 'true' }}
         env:
           SCENARIO: ${{ matrix.scenario }}
           LXD_HOST: root@${{ needs.ramp.outputs.ip }}

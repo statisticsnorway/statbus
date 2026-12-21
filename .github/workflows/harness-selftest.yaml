@@ -209,6 +209,7 @@ jobs:
         run: |
           set -euo pipefail
           for t in \
+            arc-rerun-refused-test.sh \
             arc-state-assertions-test.sh \
             c-rollback-resurrection-fixture-test.sh \
             concurrent-install-observation-test.sh \
