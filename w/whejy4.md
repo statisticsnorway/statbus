@@ -11,10 +11,15 @@ created: 2026-12-03
 updated: 2026-12-03
 doing_with: "ey4h3k"
 doing_since: "2026-12-03T14:32"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "pipeline-fixes"
 worktree: "/Users/jhf/ssb/statbus_k"
+asked_what: "**Next release?** whejy4: a cancelled fleet run's marker no longer blocks other candidates for 4 hours.\n\nThe fix is on master (4717665, 2026-12-03), with self-tests that went red and then green. Only check 3 is open: one real cancelled fleet or smoke run on the LXD host leaves no marker behind. No new code is needed.\n\n- **A. Yes, tag next-release:** checked during that release's ladder by cancelling one smoke run on purpose and starting the next one. It costs one smoke run, which we'd run anyway.\n- **B. Wait:** it stays open until a cancel happens by chance.\n\nI recommend A, since it costs almost nothing."
+asked_for: "jhf"
+asked_since: "2026-12-21T17:47"
+asked_by: "hibiscus"
+asked_check: "3"
 ---
 
 ## Goal
@@ -36,6 +41,17 @@ Marker format: <safe-tag>.<run-id>-<job>-<pid>. Wait step: 'Wait only for a DIFF
 - [x] A selftest with a marker whose run is in_progress still reports busy
 - [ ] A real cancelled fleet or smoke run on the LXD host leaves no marker that blocks the next candidate's run
 
+## Questions
+- 2026-12-21T17:47 question 1 by hibiscus to jhf (check 3):
+  **Next release?** whejy4: a cancelled fleet run's marker no longer blocks other candidates for 4 hours.
+  
+  The fix is on master (4717665, 2026-12-03), with self-tests that went red and then green. Only check 3 is open: one real cancelled fleet or smoke run on the LXD host leaves no marker behind. No new code is needed.
+  
+  - **A. Yes, tag next-release:** checked during that release's ladder by cancelling one smoke run on purpose and starting the next one. It costs one smoke run, which we'd run anyway.
+  - **B. Wait:** it stays open until a cancel happens by chance.
+  
+  I recommend A, since it costs almost nothing.
+
 ## Notes
 
 
@@ -45,3 +61,4 @@ Check 3 needs a real cancelled fleet/smoke run on the LXD host; left open per co
 landed 4717665 on master 2026-12-03: lxd-fleet: a cancelled run's marker no longer blocks other candidates (whejy4)
 ## History
 - 2026-12-03T14:32 todo -> doing/active (take with ey4h3k)
+- 2026-12-21T17:47 doing/active -> doing/asked (ask)
