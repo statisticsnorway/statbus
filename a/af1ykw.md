@@ -1,15 +1,21 @@
 ---
 id: af1ykw
 title: "Runtime contract suite: one table through dockerRuntime and GitRuntime"
-state: todo
+state: "doing"
 type: feature
 priority: "high"
-assignee: []
+assignee: ["jcode"]
 labels: []
 rank: "zzzzzzzzzzzs"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
+doing_since: "2026-12-21T17:37"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["jcode"]
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ cli/internal/upgrade/runtime.go (interface), dockerRuntime in upgrade, GitRuntim
 - [ ] A shared test table runs against both runtimes and passes; a deliberate drift in one runtime makes it fail (shown red once)
 
 ## Notes
+
+
+## History
+- 2026-12-21T17:37 todo -> doing/active (take)
