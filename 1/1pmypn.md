@@ -32,10 +32,11 @@ Fixture refs are named test/upgrade-arc-<fixture>-<runid> and deleted by the 'Te
 ## Depends on
 
 ## Acceptance
-- [ ] A harness self-test of the arc job's first step with run_attempt=2 refuses with the dispatch command and does no git fetch; red before (today it proceeds to the fetch)
+- [x] A harness self-test of the arc job's first step with run_attempt=2 refuses with the dispatch command and does no git fetch; red before (today it proceeds to the fetch)
 
 ## Notes
 
 
+check 1: arc-rerun-refused-test.sh runs run-arc's real step from the workflow: attempt 1 passes silently; attempts 2 and 3 exit 1 with an ::error annotation and the gh workflow run line (scenario, plus from/to/base_sha for a ladder run). Red before at b01e290f2 (no such step; tmp/1pmypn/red.log in statbus_b), green at 389442fa2. Refused attempts also skip the always() upload and reap steps. Registered in Harness Selftest; master CI running.
 ## History
 - 2026-12-21T11:09 todo -> doing/active (take)
