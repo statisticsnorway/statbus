@@ -15,6 +15,11 @@ aliases: ["STATBUS-435"]
 backlog_type: "spike"
 created: "2026-09-29 21:23"
 updated: "2026-10-20 20:45"
+design_question: "**Next release?** jz84kz: when an installed release may supersede a newer failed upgrade.\n\nI found check 2 already done on master (migration 20261001163000, pg_regress test 130) and ticked it. Only check 3 is open: the two LXD arcs, rollback-pair-terminal and restore-broke-reattempt, assert your 2026-10-01 rule without depending on live GitHub discovery.\n- **A. Yes, tag next-release:** edit the two arcs' assertions and prove them in one arc run on the candidate. The run is paid, so it waits until you are back.\n- **B. Wait:** the rule is enforced and tested in SQL already; only the arcs' assertions lag.\n\nI recommend B. The product behaviour is done, and what is left needs a paid run."
+design_for: "jhf"
+design_since: "2026-12-21T17:48"
+design_asked_by: "hibiscus"
+stage: "design"
 ---
 
 ## Goal
@@ -61,5 +66,19 @@ This is shipped SQL semantics: forward migration only, with pg_regress covering 
 - Verified `rollback-pair-terminal-arc.sh` and `restore-broke-reattempt-arc.sh` already assert `failed` after sequences where no newer candidate is scheduled. No arc changes were needed.
 
 
+## Questions
+- 2026-12-21T17:48 question 1 by hibiscus to jhf (check 3):
+  **Next release?** jz84kz: when an installed release may supersede a newer failed upgrade.
+  
+  I found check 2 already done on master (migration 20261001163000, pg_regress test 130) and ticked it. Only check 3 is open: the two LXD arcs, rollback-pair-terminal and restore-broke-reattempt, assert your 2026-10-01 rule without depending on live GitHub discovery.
+  - **A. Yes, tag next-release:** edit the two arcs' assertions and prove them in one arc run on the candidate. The run is paid, so it waits until you are back.
+  - **B. Wait:** the rule is enforced and tested in SQL already; only the arcs' assertions lag.
+  
+  I recommend B. The product behaviour is done, and what is left needs a paid run.
+
 ## Notes
 check 2: Done on master by 20261001163000_statbus_435_version_first_upgrade_supersession (upgrade_supersede_older orders by (version key, committed_at); release_status no longer ranks) with pg_regress test/sql/130_statbus_435_version_first_upgrade_supersession.sql; found by hibiscus 2026-12-21 triage
+
+
+## History
+- 2026-12-21T17:48 todo -> todo/design (ask)
