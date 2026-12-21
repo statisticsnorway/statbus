@@ -32,6 +32,8 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 - [ ] Recorded-argv tests show every server call site runs the same docker argv as before
 - [ ] af1ykw's contract table passes on both runtimes with the new Desired
 - [ ] Server ladder green (smoke, fleet, arcs) and the k8s gate set green on argo and flux at the change
+- [ ] [Owner] The Runtime step names and signatures (owl's eight steps, or the neutral-fields cut) are approved and recorded in Notes before any step commit
+- [ ] [Owner] Each of the four af1ykw drifts has a decision in Notes that sets its step's design
 
 ## Notes
 
