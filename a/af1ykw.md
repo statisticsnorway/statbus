@@ -11,11 +11,13 @@ created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
 doing_since: "2026-12-21T17:37"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","ladybug"]
+review_by: "hibiscus"
+review_since: "2026-12-21T17:52"
 ---
 
 ## Goal
@@ -33,10 +35,12 @@ cli/internal/upgrade/runtime.go (interface), dockerRuntime in upgrade, GitRuntim
 ## Depends on
 
 ## Acceptance
-- [ ] A shared test table runs against both runtimes and passes; a deliberate drift in one runtime makes it fail (shown red once)
+- [x] A shared test table runs against both runtimes and passes; a deliberate drift in one runtime makes it fail (shown red once)
 
 ## Notes
 
 
+check 1: 87f2b30e8: runtimecontract table (8 Apply steps x 20 sites at 2259b731f, Observe, Logs, KilledForMemory, Snapshot/Restore, maintenance) passes through dockerRuntime (recorded argv) and GitRuntime (fake API); red by dropping --no-deps in composeUpArgs: tmp/af1ykw-red.log; green: tmp/af1ykw-green.log
 ## History
 - 2026-12-21T17:37 todo -> doing/active (take)
+- 2026-12-21T17:52 doing/active -> doing/review (review: ladybug ticked the last own check)
