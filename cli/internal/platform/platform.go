@@ -43,6 +43,15 @@ const (
 	PodValue    = "kubernetes"
 )
 
+// InUpgraderPod is whether this process runs in the statbus-upgrader pod,
+// the site's host on Kubernetes. The verbs that run at the site's host
+// (upgrade, the upgrader daemon, support, cert, the upgrade's post-upgrade
+// fixup) ask only this, so a server takes the server path whatever else is
+// on PATH: an operator's kubectl with a current context leaves a server a
+// server. Full detection (Current), with its ambiguity error and question,
+// is for the verbs run from a workstation: sb install and sb k8s.
+func InUpgraderPod() bool { return os.Getenv(PodVariable) == PodValue }
+
 // Env is what detection reads: the process environment, programs on PATH
 // and files. OS is the real one; tests give their own.
 type Env interface {

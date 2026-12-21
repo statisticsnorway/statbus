@@ -328,8 +328,13 @@ install NEVER changes which version is on disk. To change the version:
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// installCmd silences Cobra's error print (runInstall reports its
 		// own), so the platform's choice and the Kubernetes install print
-		// their errors here.
-		k8sHere, err := kubernetesHere()
+		// their errors here. The upgrade's own post-upgrade fixup installs
+		// where its upgrader runs, so only the pod's variable decides it
+		// (platform.InUpgraderPod); an operator's install detects.
+		k8sHere, err := platform.InUpgraderPod(), error(nil)
+		if !postUpgradeFixup {
+			k8sHere, err = kubernetesHere()
+		}
 		if err != nil {
 			if p, ok := askInstallPlatform(); ok {
 				k8sHere, err = p == platform.Kubernetes, nil

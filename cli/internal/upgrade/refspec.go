@@ -80,7 +80,7 @@ const CanonicalOriginURL = "https://github.com/statisticsnorway/statbus.git"
 // administrator's ./sb install --k8s also has it, for the chart; its own
 // checkout keeps CanonicalOriginURL, as the mirror's URL is the cluster's.
 func OriginURL() string {
-	if os.Getenv(platform.PodVariable) != platform.PodValue {
+	if !platform.InUpgraderPod() {
 		return CanonicalOriginURL
 	}
 	if u := strings.TrimSpace(os.Getenv("STATBUS_REPOSITORY")); u != "" {

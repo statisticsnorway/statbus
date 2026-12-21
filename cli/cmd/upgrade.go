@@ -17,6 +17,7 @@ import (
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/dotenv"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/selfupdate"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
@@ -661,11 +662,8 @@ func newUpgradeService(projDir string) (*upgrade.Service, error) {
 	// In the upgrader pod the Service drives the pod's runtime, for the
 	// one-shot verbs as for the daemon, so a verb judges what the daemon
 	// judges (task 93hw46: a tag registered by hand was judged as a server's).
-	k8sHere, err := kubernetesHere()
-	if err != nil {
-		return nil, err
-	}
-	if k8sHere {
+	// Only the pod's variable decides (platform.InUpgraderPod).
+	if platform.InUpgraderPod() {
 		if err := podRuntime(d); err != nil {
 			return nil, err
 		}

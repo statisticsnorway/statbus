@@ -150,7 +150,7 @@ Output fields:
 // from the checkout (doc/kubernetes-install.md, Changing a setting). On a
 // server it is "": the command restarts the local Caddy itself.
 func certInstallInPod() string {
-	if os.Getenv(platform.PodVariable) != platform.PodValue {
+	if !platform.InUpgraderPod() {
 		return ""
 	}
 	return "Next: " + installcmd.ForRunningBinary() + ", which carries the certificate to the proxy pod."

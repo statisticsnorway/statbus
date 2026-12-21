@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/statisticsnorway/statbus/cli/internal/config"
 	"github.com/statisticsnorway/statbus/cli/internal/migrate"
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
 )
 
@@ -120,13 +121,7 @@ func writeSupportBundle(projDir, outPath string, trig upgrade.Trigger) error {
 	// runtime of where sb runs: Docker on a server, the cluster in the
 	// upgrader pod.
 	svc := upgrade.NewService(projDir, false, version, commit)
-	k8sHere, err := kubernetesHere()
-	if err != nil {
-		_ = f.Close()
-		_ = os.Remove(tmpPath)
-		return err
-	}
-	if k8sHere {
+	if platform.InUpgraderPod() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			_ = f.Close()
 			_ = os.Remove(tmpPath)
