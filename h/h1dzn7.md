@@ -35,7 +35,7 @@ Seen once: argo gate site-up at 7996f129, 20:50 2026-12-20, cluster-setup stoppe
 - j2bceg
 ## Acceptance
 - [ ] The failure is reproduced with kubectl's stderr and its cause recorded
-- [ ] A test fails before the fix and passes after (tmp/<id>-*-{red,green}.log)
+- [x] A test fails before the fix and passes after (tmp/<id>-*-{red,green}.log)
 - [ ] A loop of fresh re-sites on a box passes with no token failure
 
 ## Notes
@@ -45,6 +45,7 @@ Not reproduced: 30/30 fresh re-sites pass on the manual box (stack argo) at 2ac7
 Possible cause (snail): nothing stops two agents running site-up/gates/stack/rebuild on one box at once, and k8s-box stack/rebuild reset argocd-cmd-params-cm, matching the missing sync timeout at 20:50. Exclusive box claim filed as its own task.
 Exclusive box claim landed (j2bceg, eae1076b): a concurrent box-changing job is now refused naming its holder. Whether cp-repro (bat, 20:44-20:47Z) hit the argo box is being checked by snail/bat.
 New fact (tmp/h1dzn7-argo-cm.log): on the argo box (5.222.122.182) argocd-cmd-params-cm still holds controller.sync.timeout.seconds=3600, last written 17:03:36Z (kubectl-patch, provisioning), and argocd-application-controller was last restarted 17:03:36Z (controllerrevision 2, pod since 17:03:37Z). Yet the 20:50 site-up's cluster-setup planned that ConfigMap and printed 'statefulset.apps/argocd-application-controller restarted'. So part of that run's kubectl calls reached another cluster, one with Argo CD and no sync timeout, while its check pods ran on argo (k3s journal, pvc-657850df). bat's check6 box, a fresh argo-stack cluster created 20:49:10Z whose up finished 20:51:51Z, fits. ServiceAccount made on one cluster and token asked on the other would give exactly this failure. Open: how 127.0.0.1:16443 / tmp/statbus-k8s-argo/kubeconfig could reach check6. j2bceg's per-box claim would not stop this cross-wiring (two different boxes).
+check 2: 7a27e53b1: argoSettings red/green tmp/h1dzn7-argoread-{red,green}.log. 93993c919: free_box_ports red (old free_ports killed another box's tunnel) tmp/h1dzn7-tunnelports-red.log, green tmp/h1dzn7-tunnelports-green.log
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
 - 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
