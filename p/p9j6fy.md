@@ -17,8 +17,8 @@ model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bird","hibiscus"]
-review_by: "hibiscus"
-review_since: "2026-12-20T15:21"
+review_by: "snail"
+review_since: "2026-12-20T22:33"
 ---
 
 ## Goal
