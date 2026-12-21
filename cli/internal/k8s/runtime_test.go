@@ -741,7 +741,7 @@ func TestGitRuntimeRecreateWritesAndSealsTheSitesFiles(t *testing.T) {
 	for _, o := range objs {
 		var m struct {
 			Metadata struct{ Name string } `json:"metadata"`
-			Data     map[string]string    `json:"data"`
+			Data     map[string]string     `json:"data"`
 		}
 		if err := json.Unmarshal(o, &m); err != nil {
 			t.Fatal(err)
@@ -1019,6 +1019,58 @@ func TestArgoUnstickTerminatesOnlyASyncOfAnotherRevision(t *testing.T) {
 		srv.Close()
 		if err != nil || ended != c.ended || patched != (c.ended != "") {
 			t.Errorf("%+v: ended %q patched %v err %v", c, ended, patched, err)
+		}
+	}
+}
+
+// A recreate whose commit never reached the site repository (the pod ended
+// after writing the Secrets, here the push refused) leaves the cluster's
+// settings ahead of the sealed copies. The next recreate writes the same
+// Secrets, whose resourceVersions no longer move, and still seals them:
+// the repository has not recorded those versions.
+func TestGitRuntimeRecreateResealsAfterACommitThatNeverLanded(t *testing.T) {
+	g, f, person := newGitRuntime(t)
+	ctx := context.Background()
+	t.Setenv("SOPS_AGE_KEY_FILE", filepath.Join(t.TempDir(), "none"))
+	checkoutAt(t, g.ProjDir, "bbbb2222")
+	if err := os.WriteFile(filepath.Join(g.ProjDir, ".env"), []byte("COMMIT_SHORT=bbbb2222\nNEW_SETTING=on\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	hook := filepath.Join(f.bare, "hooks", "pre-receive")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: Services, Recreate: true}); err == nil {
+		t.Fatal("the refused push was not reported")
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.Apply(ctx, upgrade.Desired{Start: Services, Recreate: true}); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, person, "pull", "-q")
+	t.Setenv("SOPS_AGE_KEY_FILE", f.ageKeyFile)
+	objs, err := Unseal(person)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed := map[string]map[string]string{}
+	for _, o := range objs {
+		var m struct {
+			Metadata struct{ Name string } `json:"metadata"`
+			Data     map[string]string     `json:"data"`
+		}
+		if err := json.Unmarshal(o, &m); err != nil {
+			t.Fatal(err)
+		}
+		sealed[m.Metadata.Name] = m.Data
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, name := range []string{"statbus-project-files", "statbus-caddy-config", "statbus-env-app"} {
+		if !reflect.DeepEqual(sealed[name], f.secrets[name].Data) {
+			t.Fatalf("sealed %s differs from the cluster's", name)
 		}
 	}
 }

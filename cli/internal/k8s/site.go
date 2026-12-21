@@ -231,12 +231,17 @@ func ServiceCommitShort(repo, svc string) (string, error) {
 // (annotation statbus/settings, chart statbus.settingsAnnotation): its
 // <svc>Settings value, empty when the upgrader never wrote one.
 func ServiceSettings(repo, svc string) (string, error) {
+	return Value(repo, settingsKey(svc))
+}
+
+// Value is a top-level scalar key of values-site.yaml, empty when absent.
+func Value(repo, key string) (string, error) {
 	data, err := os.ReadFile(filepath.Join(repo, ValuesFile))
 	if err != nil {
 		return "", err
 	}
 	for _, l := range strings.Split(string(data), "\n") {
-		if v, ok := strings.CutPrefix(l, settingsKey(svc)+":"); ok {
+		if v, ok := strings.CutPrefix(l, key+":"); ok {
 			return strings.Trim(strings.TrimSpace(v), `"'`), nil
 		}
 	}
