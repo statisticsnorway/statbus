@@ -4,7 +4,7 @@ title: "Monitoring: /metrics in Prometheus format from the same reading as /moni
 state: "doing"
 type: feature
 priority: ""
-assignee: ["cricket"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzz5"
 created: 2026-12-21
@@ -14,7 +14,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode","cricket"]
+held_by: ["jcode","cricket","hibiscus"]
 ---
 
 ## Goal
@@ -47,3 +47,4 @@ Commits on feat/k8s-prototype: 2ad4c5361 (monitor.prom from the same Reading, Ch
 snail review: looks right. One Reading feeds monitor.json and monitor.prom (Check.Values, json:"-"); /metrics outside @maintenance on all three templates, Kubernetes via SiteFiles; monitor and config tests ok at f7dda058a. Kubernetes half of check 2 waits for a box (owner traveling).
 ## History
 - 2026-12-21T11:13 todo -> doing/active (take)
+- 2026-12-21T18:25 handed to hibiscus: cricket's session ended (closed 2026-12-21 12:22)

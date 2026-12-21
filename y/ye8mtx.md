@@ -4,7 +4,7 @@ title: "k8s first start finishes after a stop between .git move and checkout"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["dove"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzza"
 created: 2026-12-21
@@ -15,7 +15,7 @@ stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode","dove"]
+held_by: ["jcode","dove","hibiscus"]
 review_by: "hibiscus"
 review_since: "2026-12-21T13:53"
 ---
@@ -45,3 +45,4 @@ check 1: TestFirstStartAfterInterruptedCheckout: red HEAD on default branch (tmp
 - 2026-12-21T13:52 todo -> doing/active (take)
 - 2026-12-21T13:53 doing/active -> doing/review (review: dove ticked the last own check)
 - 2026-12-21T13:53 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-21T18:25 handed to hibiscus: dove's session ended (closed 2026-12-21 14:00)
