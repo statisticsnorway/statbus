@@ -5,7 +5,7 @@ state: todo
 type: docs
 priority: ""
 assignee: []
-labels: []
+labels: ["branches"]
 rank: "zzzzzzzzzzzu"
 created: 2026-12-21
 updated: 2026-12-21
