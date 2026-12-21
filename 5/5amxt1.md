@@ -11,11 +11,13 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T17:58"
-stage: "active"
+stage: "review"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","chicken"]
+review_by: "hibiscus"
+review_since: "2026-12-20T22:31"
 ---
 
 ## Goal
@@ -35,7 +37,7 @@ Rebased onto 404pxw (done). Remove the ConfigMap statbus-maintenance and cli/int
 - 404pxw
 ## Acceptance
 - [x] Unit test, red before: the chart renders a maintenance PVC mounted read-write by the upgrader and read-only by the proxy, and no ConfigMap statbus-maintenance
-- [ ] On argo and flux boxes, during happy-upgrade the site's maintenance page shows the live upgrade log and /monitor returns the health reading; full gate set passes
+- [x] On argo and flux boxes, during happy-upgrade the site's maintenance page shows the live upgrade log and /monitor returns the health reading; full gate set passes
 
 ## Notes
 
@@ -45,5 +47,7 @@ Manual box (argo stack, fsn1), interactive install at afd47f3a, upgrade to 86f7e
 
 
 taking over from bird
+check 2: FROM=RUNSHA c6bd3e2e, air-gap level 1, argo and flux: full gate set PASS (tmp/k8s-gate/summary-{argo,flux}.txt, tmp/chicken/final-gates-*.out); during each happy-upgrade the site served 503 'StatBus — Upgrading' referencing upgrade-progress.log, /upgrade-progress.log 200 with lines advancing live, /monitor 'upgrading' (tmp/chicken/final-watch-{argo,flux}.txt, watcher tmp/chicken/maint-watch.sh)
 ## History
 - 2026-12-20T17:58 todo -> doing/active (take)
+- 2026-12-20T22:31 doing/active -> doing/review (review: chicken ticked the last own check)
