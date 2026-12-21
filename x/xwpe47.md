@@ -1,15 +1,20 @@
 ---
 id: xwpe47
 title: "Unit Update row for a unit not yet valid fails processing with an FK error"
-state: todo
+state: "doing"
 type: bug
 priority: ""
-assignee: []
+assignee: ["jcode-a"]
 labels: ["import-bugs","next-release"]
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
-stage: "ready"
+stage: "active"
+doing_since: "2026-12-21T18:25"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["jcode-a"]
 ---
 
 ## Goal
@@ -59,3 +64,4 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
   A
 - 2026-12-21T18:24 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-21T18:24 answer 1 acknowledged by hibiscus
+- 2026-12-21T18:25 todo/ready -> doing/active (take)
