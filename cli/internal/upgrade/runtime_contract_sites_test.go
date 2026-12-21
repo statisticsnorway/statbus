@@ -133,6 +133,9 @@ func TestRuntimeContractSites(t *testing.T) {
 						continue
 					}
 					body, _, _ = strings.Cut(body, "\n}\n")
+					if strings.HasPrefix(string(src), "//go:build livedb") {
+						t.Logf("named proof %s is livedb-only: a plain go test does not run it; ./dev.sh test-livedb does", c.SiteProof)
+					}
 					for _, argv := range c.DockerArgv {
 						if line := strings.Join(argv, " "); !strings.Contains(body, `"`+line) {
 							t.Fatalf("named test %s does not assert the docker line %q", c.SiteProof, line)
