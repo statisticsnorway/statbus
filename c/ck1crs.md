@@ -5,7 +5,7 @@ state: "todo"
 type: feature
 priority: ""
 assignee: []
-labels: []
+labels: ["release-check"]
 rank: "zzzzzzzzzzqh"
 created: 2026-12-02
 updated: 2026-12-02
