@@ -120,6 +120,50 @@ func argoSettings() (syncTimeout, knownHosts string, err error) {
 	return syncTimeout, knownHosts, nil
 }
 
+// kubectlOptional reads an object the cluster may lack: NotFound (or an
+// empty list) is absent and gives "". Any other failed read is an error
+// naming what and kubectl's words, so a dropped tunnel or refused
+// connection is never taken for a missing object (h1dzn7).
+func kubectlOptional(what string, args ...string) (string, error) {
+	v, err := kubectlOut(args...)
+	if err != nil && !clusterNotFound(err) {
+		return "", fmt.Errorf("%s: %w", what, err)
+	}
+	if err != nil {
+		return "", nil
+	}
+	return v, nil
+}
+
+// traefikAddresses is the address the cluster gave Traefik, comma-separated,
+// or "" when Traefik has none.
+func traefikAddresses() (string, error) {
+	ips, err := kubectlOptional("Traefik's service addresses", "get", "service", "-A", "-l", "app.kubernetes.io/name=traefik", "-o", "jsonpath={.items[*].status.loadBalancer.ingress[*].ip}")
+	return strings.Join(strings.Fields(ips), ","), err
+}
+
+// postgresEntrypointHeld says whether the cluster's Traefik HelmChartConfig
+// holds the postgres entrypoint; --check reports it.
+func postgresEntrypointHeld() (bool, error) {
+	v, err := kubectlOptional("Traefik's HelmChartConfig", "-n", "kube-system", "get", "helmchartconfig", "traefik", "-o", "jsonpath={.spec.valuesContent}")
+	return strings.Contains(v, "postgres:"), err
+}
+
+// checkSyncTimeout reads Argo CD's sync timeout for the checks and gives the
+// fault: its judgement, or "could not read" when the read itself failed.
+func checkSyncTimeout() (value, fault string) {
+	v, err := kubectlOptional("Argo CD's argocd-cmd-params-cm", "-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "jsonpath={.data.controller\\.sync\\.timeout\\.seconds}")
+	if err != nil {
+		return "", "could not read " + err.Error()
+	}
+	return v, k8s.JudgeSyncTimeout(v)
+}
+
+// apiAddresses is the Kubernetes API's addresses and ports for the send-back.
+func apiAddresses() (string, error) {
+	return kubectlOptional("the Kubernetes API's endpoints", "get", "endpoints", "kubernetes", "-n", "default", "-o", "jsonpath={.subsets[*].addresses[*].ip} {.subsets[*].ports[*].port}")
+}
+
 func runClusterSetup() error {
 	cs := &clusterSetup
 	in := k8s.ClusterInput{Namespace: k8sNamespace, GitOps: cs.gitops, RepoURL: cs.repoURL, SyncTimeout: cs.syncTimeout}
@@ -145,8 +189,10 @@ func runClusterSetup() error {
 	// The address the cluster gave Traefik, which passes TLS through to
 	// Caddy: recorded for the StatBus administrator (k8s.ClusterInfo), who
 	// may not read kube-system.
-	if ips, _ := kubectlOut("get", "service", "-A", "-l", "app.kubernetes.io/name=traefik", "-o", "jsonpath={.items[*].status.loadBalancer.ingress[*].ip}"); ips != "" {
-		in.FrontAddresses = strings.Join(strings.Fields(ips), ",")
+	if ips, err := traefikAddresses(); err != nil {
+		return err
+	} else {
+		in.FrontAddresses = ips
 	}
 	if in.GitOps == "argocd" {
 		var err error
@@ -202,8 +248,11 @@ func runClusterSetup() error {
 	in.PostgresEntrypoint = pg == "yes"
 	if cs.check && pg == "" {
 		// --check reports the entrypoint the cluster holds.
-		v, _ := kubectlOut("-n", "kube-system", "get", "helmchartconfig", "traefik", "-o", "jsonpath={.spec.valuesContent}")
-		in.PostgresEntrypoint = strings.Contains(v, "postgres:")
+		on, err := postgresEntrypointHeld()
+		if err != nil {
+			return err
+		}
+		in.PostgresEntrypoint = on
 	}
 	if pg != "" && pg != "yes" && pg != "no" {
 		return fmt.Errorf("--postgres-entrypoint %q: yes or no", pg)
@@ -277,13 +326,17 @@ func clusterCheckAndSendBack(in k8s.ClusterInput, steps []k8s.ClusterStep, kubec
 		faults = append(faults, "missing: "+m)
 	}
 	if in.GitOps == "argocd" {
-		v, _ := kubectlOut("-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "jsonpath={.data.controller\\.sync\\.timeout\\.seconds}")
+		v, f := checkSyncTimeout()
 		sb.SyncTimeout = v
-		if f := k8s.JudgeSyncTimeout(v); f != "" {
+		if f != "" {
 			faults = append(faults, f)
 		}
 	}
-	sb.APIAddresses, _ = kubectlOut("get", "endpoints", "kubernetes", "-n", "default", "-o", "jsonpath={.subsets[*].addresses[*].ip} {.subsets[*].ports[*].port}")
+	if a, err := apiAddresses(); err != nil {
+		faults = append(faults, "could not read "+err.Error())
+	} else {
+		sb.APIAddresses = a
+	}
 	class, err := storageClassName(cs.storageClass)
 	if err != nil {
 		faults = append(faults, err.Error())
