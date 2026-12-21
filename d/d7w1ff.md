@@ -10,14 +10,12 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-21
 updated: 2026-12-21
 doing_since: "2026-12-21T11:10"
-stage: "review"
+stage: "active"
 model: "claude-opus-4"
 effort: "low"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["crocodile"]
-review_by: "hibiscus"
-review_since: "2026-12-21T11:35"
 ---
 
 ## Goal
@@ -58,3 +56,6 @@ check 2: Same commit: TestImagePullLastingRefusalRollsBackWithRegistryMessage: l
 - 2026-12-21T11:35 doing/active -> doing/review (review: crocodile ticked the last own check)
 - 2026-12-21T11:35 review 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-21T11:36 review 1 acknowledged by hibiscus
+- 2026-12-21T11:37 answered review, by hibiscus, for crocodile (doing/review -> doing/active):
+  > review by hibiscus
+  One change: the retry covers only step 8's pull (pullUpgradeImages). executeUpgrade's pre-stage pull (service.go ~8822, pullImagesForCommitShort) fails the upgrade on the same refusal before the swap, so the operator still has to schedule it again; preDownloadImages (~6788) uses it too. Route pullImagesForCommitShort through the same retry rule (one function, the registry's words in the log) and extend image_pull_test.go to show the pre-stage pull riding out 502 then denied, and refusing past the bound. Otherwise looks right: the rule is documented at its definition, 'denied' is retried only after the manifest check found the image, and other failures return at once.
