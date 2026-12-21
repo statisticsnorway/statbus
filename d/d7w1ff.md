@@ -21,7 +21,7 @@ A real upgrade on a server sharing an IP with other pulls can hit the same refus
 Retry only refusals known to pass (5xx, 'denied' on an image the manifest check already found), bounded in time, each attempt in the upgrade log; a lasting refusal still rolls back with the registry's words.
 
 ## Details
-2026-12-21 05:19:36Z, arc 50731248907 (snail, feat/k8s-prototype cce5bd545) postswap-converged-selfheal: post-handover 'docker compose pull' got 'error from registry: denied' for ghcr.io/statisticsnorway/statbus-db:fb592e82, 15 s after the same tag pulled in that job; the upgrade rolled back correctly. Earlier ghcr 502s on the fleet were an open owner question (track or accept). 6b130f made CI's ghcr login retry; this is the product's pull.
+2026-12-21 05:19:36Z, arc 50731248907 (snail, feat/k8s-prototype cce5bd545) postswap-converged-selfheal: post-handover 'docker compose pull' got 'error from registry: denied' for ghcr.io/statisticsnorway/statbus-db:fb592e82, 15 s after the same tag pulled in that job; the upgrade rolled back correctly. Earlier ghcr 502s on the fleet were an open owner question (track or accept). 6b130f made CI's ghcr login retry; this is the product's pull. Owner request 1 (2026-12-21, traveling): delegated to a worker agent on the owner's machine, run while the laptop is on; the proof is a local registry-stub test, no paid fleet boxes.
 
 ## Depends on
 
