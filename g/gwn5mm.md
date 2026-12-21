@@ -10,13 +10,15 @@ rank: "zzzzzzzzzzxl"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "waiting"
+stage: "asked"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-waiting_on: "check 12 runs after the owner cuts the next release candidate"
-waiting_since: "2026-12-20T16:18"
-waiting_asked_by: "hibiscus"
+asked_what: "**Next release?** gwn5mm: Approve OK rows crashed a legal-unit import and left rows behind.\n\nThe fix is on master. Check 12 is open: once the release reaches dev and demo, there are 0 locations and enterprises without a unit there, and your co-worker's file imports with Approve OK rows.\n- **A. Yes, tag next-release:** checked on dev and demo after the upgrade.\n- **B. Wait.**\n\nI recommend A, because the fix only reaches users with a release."
+asked_for: "jhf"
+asked_since: "2026-12-21T17:47"
+asked_by: "hibiscus"
+asked_check: "12"
 ---
 
 ## Goal
@@ -63,6 +65,14 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   Approve to merge? Everything you asked is in: dependent rows carry 'Warning propagated from founding row N' / 'Error propagated from row N', keyed by founding_row_id, with a clickable icon on the cell (shots-2 05-07); a processing failure is stored once on the job, earlier batches stay imported, rows keep 'processing' and the failing batch's rows link to the message, which now ends 'This is a fault in StatBus: please report it with the details below.' (shots-3); the design is written as intent at its definitions; a one-time cleanup removes the 22 enterprises and 2 locations left on dev and demo. On yes: rebase on master, full SQL suite and import e2e, merge, CI.
   answered 2026-12-18T18:39 by jhf:
     Yes, merge it.
+- 2026-12-21T17:47 question 4 by hibiscus to jhf (check 12):
+  **Next release?** gwn5mm: Approve OK rows crashed a legal-unit import and left rows behind.
+  
+  The fix is on master. Check 12 is open: once the release reaches dev and demo, there are 0 locations and enterprises without a unit there, and your co-worker's file imports with Approve OK rows.
+  - **A. Yes, tag next-release:** checked on dev and demo after the upgrade.
+  - **B. Wait.**
+  
+  I recommend A, because the fix only reaches users with a release.
 
 ## Requests
 - 2026-12-18T07:48 request 1 by jhf:
@@ -210,3 +220,4 @@ Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07
 - 2026-12-18T18:39 answer 3 acknowledged by hibiscus
 - 2026-12-20T13:08 hibiscus read the answer: hug task note gwn5mm "Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07z9tt."
 - 2026-12-20T16:18 doing/active -> doing/waiting (wait)
+- 2026-12-21T17:47 doing/waiting -> doing/asked (ask); was waiting_asked_by: hibiscus; waiting_on: check 12 runs after the owner cuts the next release candidate; waiting_since: 2026-12-20T16:18
