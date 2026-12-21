@@ -34,8 +34,6 @@ Box-changing jobs: site-up, gates.sh, gate-mirror, k8s-box up/rebuild/down. ops/
 ## Acceptance
 - [x] Two site-ups at once on one box both proceed before the change and the second refuses after it (tmp/claim-box-{red,green}.log)
 - [x] test/k8s/box-claim-test.sh fails before and passes after (tmp/claim-unit-{red,green}.log)
-- [ ] Two site-ups at once on one box both proceed before the change and the second refuses after it (tmp/claim-box-{red,green}.log)
-- [ ] test/k8s/box-claim-test.sh fails before and passes after (tmp/claim-unit-{red,green}.log)
 - [ ] A second job's claim during rebuild, after wait_for_ssh, is refused with exit 43 (tmp/claim-rebuild-{red,green}.log)
 
 ## Notes
