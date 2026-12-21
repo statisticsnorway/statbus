@@ -29,7 +29,7 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 - af1ykw
 ## Acceptance
 - [ ] The shared upgrade code has no Docker field: dockerApply and dockerRunMode are gone
-- [ ] Recorded-argv tests show every server call site runs the same docker argv as before
+- [ ] Every server call site's docker argv is unchanged, each proven by a driven or named test that asserts its exact docker line (the parked-successor pattern: the flow's own test over the docker log shim); no site closes this check as 'read'
 - [ ] af1ykw's contract table passes on both runtimes with the agreed Runtime API
 - [ ] Server ladder green (smoke, fleet, arcs) and the k8s gate set green on argo and flux at the change
 - [ ] [Owner] The Runtime API is approved and recorded in Notes before any step commit: owl's eight step methods (Desired removed) or the neutral-fields cut (Desired kept, Docker field gone)
