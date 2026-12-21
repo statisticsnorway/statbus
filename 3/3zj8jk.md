@@ -34,3 +34,5 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 - [ ] Server ladder green (smoke, fleet, arcs) and the k8s gate set green on argo and flux at the change
 
 ## Notes
+
+snail: to verify first: proposal (3) says NoBuild is always true on a server, but service.go:10811 passes NoBuild/NoDeps only when recreated; read why before folding them.
