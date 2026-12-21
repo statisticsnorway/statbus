@@ -33,3 +33,5 @@ Three update kinds: legal_unit_update and establishment_update with all their ty
 ## Notes
 
 Owner 2026-12-21 (console): legal_unit_update and establishment_update are the specialised choices on the import menu's Advanced > Update page, beside 'Any unit' (8p81cc). They are added to that page when built.
+
+Agreed with the owner 2026-12-21 19:17 (console): each upload page gets an Advanced tab: on Upload Legal Units it offers 'only update existing legal units' (legal_unit_update), on Upload Establishments the same for establishments. The combined update (8p81cc) stays palette-only; the per-type ones are in the palette as well. Supersedes the note above.
