@@ -1,7 +1,7 @@
 ---
 id: p9j6fy
 title: "k8s: the health reading measures each volume against its own size"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,13 +10,11 @@ rank: "zzzzzzzzzzzn"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
-doing_since: "2026-12-20T13:26"
-doing_with: "cdmzy6"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bird","hibiscus","snail"]
+done_at: "2026-12-20T23:59"
 ---
 
 ## Goal
@@ -55,3 +53,4 @@ handed over from hibiscus (claude-opus-5) to snail (claude-opus-5-5): worker ses
   > review by snail
   looks right: volumesCheck judges each volume by its own fill, names every volume past 80% fullest first, critical past 90%; box proof named db-backups. (bat's try-it note 'names only the fullest' describes the ok case.)
 - 2026-12-20T22:40 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T23:59 doing/active -> done (done); was doing_since: 2026-12-20T13:26; doing_with: cdmzy6
