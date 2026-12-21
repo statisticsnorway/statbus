@@ -34,7 +34,7 @@ Box-changing jobs: site-up, gates.sh, gate-mirror, k8s-box up/rebuild/down. ops/
 ## Acceptance
 - [x] Two site-ups at once on one box both proceed before the change and the second refuses after it (tmp/claim-box-{red,green}.log)
 - [x] test/k8s/box-claim-test.sh fails before and passes after (tmp/claim-unit-{red,green}.log)
-- [ ] A second job's claim during rebuild, after wait_for_ssh, is refused with exit 43 (tmp/claim-rebuild-{red,green}.log)
+- [x] A second job's claim during rebuild, after wait_for_ssh, is refused with exit 43 (tmp/claim-rebuild-{red,green}.log)
 
 ## Notes
 
@@ -46,6 +46,7 @@ Review fix 0bc08ae0: rebuild claims the rebuilt box again right after wait_for_s
 
 
 Reflection (open, 2026-12-20, herb): nothing misled me; the unit test could not see a claim lost to a disk wipe, which the reviewer caught
+check 3: 0bc08ae0: before, a second job's claim during rebuild succeeded (tmp/claim-rebuild-red.log, exit 0); after, refused naming k8s-box-rebuild-83983, exit 43 (tmp/claim-rebuild-green.log)
 ## History
 - 2026-12-20T18:55 todo -> doing/active (take)
 - 2026-12-20T18:55 doing/active -> done (done); was doing_since: 2026-12-20T18:55
