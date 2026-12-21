@@ -78,6 +78,22 @@ type Check struct {
 	Name   string `json:"name"`
 	Status Status `json:"status"`
 	Detail string `json:"detail"`
+	// Values are the numbers the check measured (backup age, volume fill,
+	// worker counts), rendered as Prometheus gauges in monitor.prom
+	// (RenderPrometheus). They stay out of the public JSON, whose contract
+	// is name, status and detail; a reading rebuilt from monitor.json (the
+	// upgrading reading) therefore carries statuses without numbers.
+	Values []Value `json:"-"`
+}
+
+// Value is one measured number of a check: Metric is the full Prometheus
+// metric name, Label an optional single label (name=value) such as the
+// volume a fill belongs to.
+type Value struct {
+	Metric     string
+	LabelName  string
+	LabelValue string
+	Number     float64
 }
 
 // Reading is one complete health reading, cached by the upgrader and read by
@@ -301,7 +317,10 @@ func servicesCheck(ctx context.Context, probe func(context.Context) (ServiceResu
 	if result.Running < result.Total || !result.DBHealthy {
 		status = StatusCritical
 	}
-	return Check{Name: CheckServices, Status: status, Detail: detail}
+	return Check{Name: CheckServices, Status: status, Detail: detail, Values: []Value{
+		{Metric: "statbus_services_running", Number: float64(result.Running)},
+		{Metric: "statbus_services_required", Number: float64(result.Total)},
+	}}
 }
 
 func apiCheck(ctx context.Context, probe func(context.Context) (bool, error)) Check {
@@ -332,13 +351,14 @@ func siteCheck(ctx context.Context, probe func(context.Context) (SiteResult, err
 	if !result.HasCert {
 		return Check{Name: CheckSite, Status: StatusOK, Detail: "site answered"}
 	}
+	values := []Value{{Metric: "statbus_certificate_expiry_seconds", Number: float64(result.CertDays) * 86400}}
 	switch {
 	case result.CertDays <= certCriticalDays:
-		return Check{Name: CheckSite, Status: StatusCritical, Detail: fmt.Sprintf("certificate expires in %d days", result.CertDays)}
+		return Check{Name: CheckSite, Status: StatusCritical, Detail: fmt.Sprintf("certificate expires in %d days", result.CertDays), Values: values}
 	case result.CertDays <= certWarningDays:
-		return Check{Name: CheckSite, Status: StatusWarning, Detail: fmt.Sprintf("certificate expires in %d days", result.CertDays)}
+		return Check{Name: CheckSite, Status: StatusWarning, Detail: fmt.Sprintf("certificate expires in %d days", result.CertDays), Values: values}
 	default:
-		return Check{Name: CheckSite, Status: StatusOK, Detail: fmt.Sprintf("certificate %d days left", result.CertDays)}
+		return Check{Name: CheckSite, Status: StatusOK, Detail: fmt.Sprintf("certificate %d days left", result.CertDays), Values: values}
 	}
 }
 
@@ -354,13 +374,14 @@ func diskCheck(ctx context.Context, probe func(context.Context) (DiskResult, err
 		return volumesCheck(result.Volumes)
 	}
 	detail := fmt.Sprintf("%d GB free", result.FreeGB)
+	values := []Value{{Metric: "statbus_disk_free_bytes", Number: float64(result.FreeGB) * gibibyte}}
 	switch {
 	case result.FreeGB < result.MinimumGB:
-		return Check{Name: CheckDisk, Status: StatusCritical, Detail: detail}
+		return Check{Name: CheckDisk, Status: StatusCritical, Detail: detail, Values: values}
 	case result.FreeGB < result.RecommendedGB:
-		return Check{Name: CheckDisk, Status: StatusWarning, Detail: detail}
+		return Check{Name: CheckDisk, Status: StatusWarning, Detail: detail, Values: values}
 	default:
-		return Check{Name: CheckDisk, Status: StatusOK, Detail: detail}
+		return Check{Name: CheckDisk, Status: StatusOK, Detail: detail, Values: values}
 	}
 }
 
@@ -373,6 +394,12 @@ func volumesCheck(volumes []VolumeUsage) Check {
 	describe := func(v VolumeUsage) string {
 		return fmt.Sprintf("%s %d%% full (%d GB free)", v.Name, int(v.Used*100), v.FreeGB)
 	}
+	var values []Value
+	for _, v := range sorted {
+		values = append(values,
+			Value{Metric: "statbus_volume_used_ratio", LabelName: "volume", LabelValue: v.Name, Number: v.Used},
+			Value{Metric: "statbus_volume_free_bytes", LabelName: "volume", LabelValue: v.Name, Number: float64(v.FreeGB) * gibibyte})
+	}
 	var full []string
 	for _, v := range sorted {
 		if v.Used > volumeWarnFill {
@@ -381,11 +408,11 @@ func volumesCheck(volumes []VolumeUsage) Check {
 	}
 	switch {
 	case sorted[0].Used > volumeCriticalFill:
-		return Check{Name: CheckDisk, Status: StatusCritical, Detail: strings.Join(full, ", ")}
+		return Check{Name: CheckDisk, Status: StatusCritical, Detail: strings.Join(full, ", "), Values: values}
 	case len(full) > 0:
-		return Check{Name: CheckDisk, Status: StatusWarning, Detail: strings.Join(full, ", ")}
+		return Check{Name: CheckDisk, Status: StatusWarning, Detail: strings.Join(full, ", "), Values: values}
 	default:
-		return Check{Name: CheckDisk, Status: StatusOK, Detail: fmt.Sprintf("%d volumes, fullest %s", len(sorted), describe(sorted[0]))}
+		return Check{Name: CheckDisk, Status: StatusOK, Detail: fmt.Sprintf("%d volumes, fullest %s", len(sorted), describe(sorted[0])), Values: values}
 	}
 }
 
@@ -415,13 +442,14 @@ func backupsCheck(ctx context.Context, probe func(context.Context) (BackupResult
 		age = 0
 	}
 	detail := fmt.Sprintf("newest backup %dh ago", int(age.Hours()))
+	values := []Value{{Metric: "statbus_backup_age_seconds", Number: age.Seconds()}}
 	switch {
 	case age > 2*interval+backupGrace:
-		return Check{Name: CheckBackups, Status: StatusCritical, Detail: detail}
+		return Check{Name: CheckBackups, Status: StatusCritical, Detail: detail, Values: values}
 	case age > interval+backupGrace:
-		return Check{Name: CheckBackups, Status: StatusWarning, Detail: detail}
+		return Check{Name: CheckBackups, Status: StatusWarning, Detail: detail, Values: values}
 	default:
-		return Check{Name: CheckBackups, Status: StatusOK, Detail: detail}
+		return Check{Name: CheckBackups, Status: StatusOK, Detail: detail, Values: values}
 	}
 }
 
@@ -457,15 +485,19 @@ func workerCheck(ctx context.Context, probe func(context.Context) (WorkerResult,
 		return unknownCheck(CheckWorker, "not measured")
 	}
 	detail := fmt.Sprintf("%d failed in the last hour, %d stuck", result.FailedLastHour, result.Stuck)
+	values := []Value{
+		{Metric: "statbus_worker_tasks_failed_last_hour", Number: float64(result.FailedLastHour)},
+		{Metric: "statbus_worker_tasks_stuck", Number: float64(result.Stuck)},
+	}
 	switch {
 	case result.Stuck >= workerStuckWarning:
-		return Check{Name: CheckWorker, Status: StatusCritical, Detail: detail}
+		return Check{Name: CheckWorker, Status: StatusCritical, Detail: detail, Values: values}
 	case result.FailedLastHour > workerFailedWarning:
-		return Check{Name: CheckWorker, Status: StatusCritical, Detail: detail}
+		return Check{Name: CheckWorker, Status: StatusCritical, Detail: detail, Values: values}
 	case result.FailedLastHour > 0:
-		return Check{Name: CheckWorker, Status: StatusWarning, Detail: detail}
+		return Check{Name: CheckWorker, Status: StatusWarning, Detail: detail, Values: values}
 	default:
-		return Check{Name: CheckWorker, Status: StatusOK, Detail: detail}
+		return Check{Name: CheckWorker, Status: StatusOK, Detail: detail, Values: values}
 	}
 }
 

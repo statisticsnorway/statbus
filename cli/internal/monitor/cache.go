@@ -60,7 +60,8 @@ func ReadCache(projectDir string) (Reading, error) {
 	return reading, nil
 }
 
-// WriteReading writes the reading and its companion marker files atomically:
+// WriteReading writes the reading, its Prometheus rendering (monitor.prom,
+// served at /metrics) and its companion marker files atomically:
 // each file is written under a temporary name in the same directory and
 // renamed into place, so Caddy and the CLI never read a partial JSON document.
 // The critical marker is created for critical and unknown only, which means a
@@ -75,6 +76,9 @@ func WriteReading(projectDir string, reading Reading) error {
 	}
 	data = append(data, '\n')
 	if err := atomicWrite(projectDir, readingFileName, data); err != nil {
+		return err
+	}
+	if err := atomicWrite(projectDir, metricsFileName, []byte(RenderPrometheus(reading))); err != nil {
 		return err
 	}
 	if err := atomicWrite(projectDir, statusFileName, []byte(string(reading.Status)+"\n")); err != nil {
