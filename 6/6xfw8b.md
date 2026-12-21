@@ -10,11 +10,16 @@ rank: "000000000008"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["hibiscus"]
+asked_what: "**Ready for your part-by-part review** (check 6). The identifier-clash branch is rebased onto master and green.\n\nBranch fix-invalid-identifiers at ba00de85a: PG Tests 50917774753, app build and lint 50917769934, and Go Test 50878357269 (at dd08f6ab8) all pass. Slot d runs it on a fresh database at https://d.localhost:3071. hamster's note on this ticket has the conflict resolutions and logs.\n\nThe parts, as named in the 2026-12-19 question:\n- **A:** downloads named by error kind.\n- **C:** the correction job for stored identifiers.\n- **D:** the derived copy of a failed job, with Apply / Not now and Derived from.\n- **E:** the unit-page identifier edit with a note.\n- **F:** small fixes.\n\nFor each part, answer one of:\n- **land:** it lands as its own change, with screenshots;\n- **clean up first:** say what;\n- **drop.**\n\nWhen you want to look, I can bring screenshots of any part, or walk through it with you live."
+asked_for: "jhf"
+asked_since: "2026-12-21T18:18"
+asked_by: "hibiscus"
+asked_check: "6"
 ---
 
 ## Goal
@@ -65,6 +70,24 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live.
   answered 2026-12-21T17:44 by hibiscus:
     Superseded (recorded by hibiscus): jhf decided B in the console on 2026-12-21: rebase the whole branch onto master first, then review it on slot d and decide part by part what lands, what is cleaned up and what is dropped. Checks 6 and 7 were rewritten for that.
+- 2026-12-21T18:18 question 2 by hibiscus to jhf (check 6):
+  **Ready for your part-by-part review** (check 6). The identifier-clash branch is rebased onto master and green.
+  
+  Branch fix-invalid-identifiers at ba00de85a: PG Tests 50917774753, app build and lint 50917769934, and Go Test 50878357269 (at dd08f6ab8) all pass. Slot d runs it on a fresh database at https://d.localhost:3071. hamster's note on this ticket has the conflict resolutions and logs.
+  
+  The parts, as named in the 2026-12-19 question:
+  - **A:** downloads named by error kind.
+  - **C:** the correction job for stored identifiers.
+  - **D:** the derived copy of a failed job, with Apply / Not now and Derived from.
+  - **E:** the unit-page identifier edit with a note.
+  - **F:** small fixes.
+  
+  For each part, answer one of:
+  - **land:** it lands as its own change, with screenshots;
+  - **clean up first:** say what;
+  - **drop.**
+  
+  When you want to look, I can bring screenshots of any part, or walk through it with you live.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -111,3 +134,4 @@ Rebased branch fix-invalid-identifiers now at ba00de85a (on dd08f6ab8 by fish). 
 - 2026-12-21T17:44 answered asked, by hibiscus, for hibiscus (doing/asked -> doing/active):
   > How should the identifier-clash branch land? My proposal: land A (downloads named by error kind), E (unit-page identifier edit with a note) and F (small fixes) first, each on its own; keep C (the correction job) only for changing stored identifiers, and when the file was wrong you fix the file and rerun with clone settings and upload, as agreed on 2026-12-03; drop D (the derived copy of the failed job, its Apply / Not now panel and Derived from), where most of the tangle is; conflicts (a row finding two units) are fixed on the unit page (E) for now, with no design of their own. Yes, or which parts differ? I am also available to talk it through live.
   Superseded (recorded by hibiscus): jhf decided B in the console on 2026-12-21: rebase the whole branch onto master first, then review it on slot d and decide part by part what lands, what is cleaned up and what is dropped. Checks 6 and 7 were rewritten for that.
+- 2026-12-21T18:18 doing/active -> doing/asked (ask)
