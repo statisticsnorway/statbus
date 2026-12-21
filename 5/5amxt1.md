@@ -1,7 +1,7 @@
 ---
 id: 5amxt1
 title: "k8s: Caddy reads the maintenance folder from its own volume, as on a server"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,12 +10,11 @@ rank: "zzzzzzzzzzzp"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
-doing_since: "2026-12-20T17:58"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","chicken","snail"]
+done_at: "2026-12-21T00:09"
 ---
 
 ## Goal
@@ -56,3 +55,4 @@ handed over from chicken (claude-opus-5) to snail (claude-opus-5-5): worker sess
   looks right (snail, reviewing in place of hibiscus per the owner's team split): PVC maintenance rw in the upgrader at the checkout's maintenance/, ro in the proxy with affinity to the upgrader's node; ConfigMap and maintenance.go gone, no compatibility path; the ro-beside-rw mount is the same storage need cluster-setup checks (ydsefs). Box proof on argo+flux: 503 upgrading page, live progress log, /monitor upgrading.
 - 2026-12-21T00:09 answer 1 not delivered to chicken: no jcode session named chicken works in /Users/jhf/ssb/statbus_c
 - 2026-12-21T00:09 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-21T00:09 doing/active -> done (done); was doing_since: 2026-12-20T17:58
