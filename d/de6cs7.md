@@ -53,3 +53,4 @@ check 3: Smoke 50701194728 and LXD Fork Fleet 50701198124 dispatched together 00
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
 - 2026-12-20T20:05 doing/active -> doing/review (review: chick ticked the last own check)
+- 2026-12-20T20:06 review 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
