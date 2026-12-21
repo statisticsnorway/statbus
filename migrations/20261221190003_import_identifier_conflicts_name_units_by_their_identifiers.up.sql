@@ -916,6 +916,9 @@ BEGIN
                       -- With identifiers pointing at different units there is no one existing unit to
                       -- compare with; the conflict message says what each identifier points at.
                       AND obe.distinct_lu_ids <= 1 AND obe.distinct_est_ids <= 1
+                      -- Nor with one identifier at a legal unit and another at an establishment: the
+                      -- ambiguity message below says so.
+                      AND (obe.final_lu_id IS NULL OR obe.final_est_id IS NULL)
                 ) AS unstable_identifier_errors_jsonb,
                 (
                     COALESCE(
@@ -973,7 +976,7 @@ BEGIN
                     COALESCE(
                         (SELECT jsonb_object_agg(code, 'Identifier(s) ambiguously resolve to both a Legal Unit and an Establishment')
                          FROM unnest(obe.all_input_ident_codes_with_value) code
-                         WHERE obe.final_lu_id IS NOT NULL AND obe.final_est_id IS NOT NULL AND obe.final_lu_id != obe.final_est_id),
+                         WHERE obe.final_lu_id IS NOT NULL AND obe.final_est_id IS NOT NULL),
                         '{}'::jsonb
                     ) ||
                     COALESCE(obe.cross_type_conflict_errors, '{}'::jsonb) ||
@@ -1048,8 +1051,9 @@ BEGIN
                     CASE
                         WHEN pe.final_error_jsonb != '{}'::jsonb THEN pe.final_error_jsonb
                         ELSE jsonb_build_object(
-                                 COALESCE((SELECT value->>'column_name' FROM jsonb_array_elements(%4$L) value WHERE value->>'purpose' = 'source_input' LIMIT 1), 'propagated_error'),
-                                 'An error on a related new entity row caused this row to be skipped. Source error row(s): ' || array_to_string(pe.entity_error_source_row_ids, ', ')
+                                 'founding_row_id',
+                                 'Error propagated from ' || CASE WHEN cardinality(pe.entity_error_source_row_ids) > 1 THEN 'rows ' ELSE 'row ' END
+                                     || array_to_string(pe.entity_error_source_row_ids, ', ')
                              )
                     END
                 -- Strategy mismatch: row operation doesn't match the required strategy.

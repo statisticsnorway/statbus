@@ -1,4 +1,4 @@
--- Migration 20261205011002: identifier mismatches and the identifier correction job (6xfw8b)
+-- Migration 20261221190002: identifier mismatches and the identifier correction job (6xfw8b)
 --
 -- A failed job's identifier mismatches (public.import_job_identifier_mismatches) are downloaded as a file
 -- and settled by an identifier_correction job, which changes or removes stored identifiers with a
@@ -632,7 +632,7 @@ RETURNS integer
 LANGUAGE sql
 STABLE
 AS $identifier_mismatch_count$
-    SELECT CASE WHEN job.state IN ('finished', 'waiting_for_review', 'approved', 'rejected', 'processing_data', 'stopped')
+    SELECT CASE WHEN job.state IN ('finished', 'failed', 'waiting_for_review', 'approved', 'rejected', 'processing_data', 'stopped')
                      AND job.error_count > 0
                 THEN (SELECT count(*)::integer FROM public.import_job_identifier_mismatches(job.id))
                 ELSE 0 END;
@@ -646,7 +646,7 @@ RETURNS integer
 LANGUAGE sql
 STABLE
 AS $identifier_conflict_count$
-    SELECT CASE WHEN job.state IN ('finished', 'waiting_for_review', 'approved', 'rejected', 'processing_data', 'stopped')
+    SELECT CASE WHEN job.state IN ('finished', 'failed', 'waiting_for_review', 'approved', 'rejected', 'processing_data', 'stopped')
                      AND job.error_count > 0
                 THEN (SELECT count(*)::integer FROM public.import_job_identifier_conflicts(job.id))
                 ELSE 0 END;

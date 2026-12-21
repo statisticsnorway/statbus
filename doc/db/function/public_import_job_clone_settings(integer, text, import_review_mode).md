@@ -18,7 +18,7 @@ BEGIN
     INSERT INTO public.import_job (
         slug, description, note, time_frame_ident, default_valid_from, default_valid_to,
         default_data_source_code, analysis_batch_size, processing_batch_size, review,
-        edit_comment, definition_id, empty_cells, strategy, date_format
+        edit_comment, definition_id, empty_cells, strategy, date_format, derived_from_job_id
     ) VALUES (
         p_slug,
         'Clone of job #' || v_source_job.id || ': ' || COALESCE(v_source_job.description, ''),
@@ -36,7 +36,8 @@ BEGIN
         v_source_job.definition_id,
         v_source_job.empty_cells,
         v_source_job.strategy,
-        v_source_job.date_format
+        v_source_job.date_format,
+        v_source_job.id
     ) RETURNING * INTO v_new_job;
     RETURN v_new_job;
 END;

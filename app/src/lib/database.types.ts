@@ -1474,6 +1474,7 @@ export type Database = {
           default_valid_to: string | null
           definition_id: number
           definition_snapshot: Json | null
+          derived_from_job_id: number | null
           description: string | null
           edit_comment: string | null
           empty_cells: Database["public"]["Enums"]["import_empty_cells"]
@@ -1533,6 +1534,7 @@ export type Database = {
           default_valid_to?: string | null
           definition_id: number
           definition_snapshot?: Json | null
+          derived_from_job_id?: number | null
           description?: string | null
           edit_comment?: string | null
           empty_cells: Database["public"]["Enums"]["import_empty_cells"]
@@ -1592,6 +1594,7 @@ export type Database = {
           default_valid_to?: string | null
           definition_id?: number
           definition_snapshot?: Json | null
+          derived_from_job_id?: number | null
           description?: string | null
           edit_comment?: string | null
           empty_cells?: Database["public"]["Enums"]["import_empty_cells"]
@@ -1636,6 +1639,13 @@ export type Database = {
             columns: ["definition_id"]
             isOneToOne: false
             referencedRelation: "import_definition"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_job_derived_from_job_id_fkey"
+            columns: ["derived_from_job_id"]
+            isOneToOne: false
+            referencedRelation: "import_job"
             referencedColumns: ["id"]
           },
           {
@@ -13024,6 +13034,18 @@ export type Database = {
         }
         Returns: Json
       },
+      corrections_applied_job: {
+        Args: {
+          job?: Database["public"]["Tables"]["import_job"]["Row"]
+        }
+        Returns: Database["public"]["Tables"]["import_job"]["Row"][]
+        SetofOptions: {
+          from: "import_job"
+          to: "import_job"
+          isOneToOne: true
+          isSetofReturn: true
+        }
+      },
       country_hierarchy: {
         Args: {
           country_id?: number
@@ -15501,7 +15523,13 @@ export type Database = {
         }
         Returns: string
       },
-      identifier_clash_count: {
+      identifier_conflict_count: {
+        Args: {
+          job?: Database["public"]["Tables"]["import_job"]["Row"]
+        }
+        Returns: number
+      },
+      identifier_mismatch_count: {
         Args: {
           job?: Database["public"]["Tables"]["import_job"]["Row"]
         }
@@ -15541,6 +15569,13 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
       },
+      import_job_apply_identifier_corrections: {
+        Args: {
+          p_job_id?: number
+          p_correction_job_id?: number
+        }
+        Returns: Database["public"]["Tables"]["import_job"]["Row"]
+      },
       import_job_clone_settings: {
         Args: {
           p_source_job_id?: number
@@ -15554,22 +15589,35 @@ export type Database = {
           p_source_job_id?: number
           p_slug?: string
           p_review?: Database["public"]["Enums"]["import_review_mode"]
+          p_row_ids?: number[]
         }
         Returns: Database["public"]["Tables"]["import_job"]["Row"]
       },
-      import_job_identifier_clash_columns: {
+      import_job_identifier_conflicts: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: number[]
+      },
+      import_job_identifier_error_rows: {
+        Args: {
+          p_job_id?: number
+        }
+        Returns: number[]
+      },
+      import_job_identifier_mismatch_columns: {
         Args: {
           p_job_id?: number
         }
         Returns: string[]
       },
-      import_job_identifier_clash_file: {
+      import_job_identifier_mismatch_file: {
         Args: {
           p_job_id?: number
         }
         Returns: Record<string, unknown>[]
       },
-      import_job_identifier_clashes: {
+      import_job_identifier_mismatches: {
         Args: {
           p_job_id?: number
         }

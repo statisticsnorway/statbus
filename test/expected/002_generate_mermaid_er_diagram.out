@@ -383,6 +383,7 @@ erDiagram
 		integer stopped_by_user_id
 		import_date_format date_format
 		integer rejected_by_user_id
+		integer derived_from_job_id
 	}
 	import_job_column["import_job_column"] {
 		integer job_id
@@ -1766,6 +1767,7 @@ erDiagram
 	import_job }o--o| auth_user : import_job_stopped_by_user_id_fkey
 	import_job }o--o| auth_user : import_job_user_id_fkey
 	import_job }o--|| import_definition : import_job_definition_id_fkey
+	import_job }o--o| import_job : import_job_derived_from_job_id_fkey
 	import_job_column }|--|| import_job : import_job_column_job_id_fkey
 	import_job_step }|--|| import_job : import_job_step_job_id_fkey
 	import_job_step }|--|| import_step : import_job_step_step_id_fkey
