@@ -1,14 +1,20 @@
 ---
 id: gz4hf7
 title: "Monitoring: /metrics in Prometheus format from the same reading as /monitor"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["jcode"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
+doing_since: "2026-12-21T11:13"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["jcode"]
 ---
 
 ## Goal
@@ -30,3 +36,7 @@ cli/internal/monitor: Reading/Check hold status and Detail text; numbers (volume
 - [ ] On a server and on a Kubernetes site, curl /metrics answers 200 text/plain with the same statuses as /monitor, also during maintenance
 
 ## Notes
+
+
+## History
+- 2026-12-21T11:13 todo -> doing/active (take)
