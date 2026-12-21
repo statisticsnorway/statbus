@@ -32,7 +32,7 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
 
 ## Acceptance
 - [ ] [Owner] doc/sample-report-significant-activity: land or close, decided
-- [ ] [Owner] doc/norway-region-coordinates: land or close, decided
+- [ ] ~~[Owner] doc/norway-region-coordinates: land or close, decided~~ (not relevant: Branch doc/norway-region-coordinates is PR #325, vetted on its own ticket cwnax1 (each PR has its own ticket), hibiscus, 2026-12-21)
 - [ ] [Owner] doc/api-reference: land (merged into master's doc/integration/api-reference.md) or close, decided
 - [ ] Each branch is landed or bundled and deleted as decided; Erik is told on the board where each went
 
