@@ -45,5 +45,6 @@ check 2: bc20a47b8: doc/kubernetes-cluster-admin.md §5 'Optional: a Git mirror 
 taking over from bird
 handed over from bird (claude-opus-5) to chicken (claude-opus-5): bird stopped; chicken takes over
 gate-mirror at FROM 2ac7ee655 TO 8c425b7cd (RUNSHA a92b8e69c): red on both. argo: upgrade failed 'cannot reach github.com' (probe hardcoded); flux: origin github.com (flux rolled out the previous cached site revision first; its pod cloned from github; resume kept origin). Fixed ac2b4275f (+ gate script fixes b5a9a9c37, 81938928d); logs tmp/chicken/mirror3-*.out, unit red tmp/chicken/firststart-red.log. Rerun at FROM ac2b4275f.
+gate-mirror PASS on argo and flux: FROM d497782ce TO 5709170ff, gate copy test/k8s/.gate-mirror-dcd0c407.sh; logs tmp/chicken/mirror7-{argo,flux}.out, tmp/k8s-gate/{argo,flux}-mirror-5709170f.log. Product fixes on the way: ac2b4275f (probe the mirror host; first start sets origin), 2c3c5b525 (scp form), fb30800f8 (admin checkout keeps canonical origin). release_builds_status assertion dropped until 93hw46 (bat) lands; then restore and rerun.
 ## History
 - 2026-12-20T13:08 todo -> doing/active (take)
