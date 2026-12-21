@@ -10,11 +10,13 @@ rank: "zzzzzzzzzzzw"
 created: 2026-12-20
 updated: 2026-12-20
 doing_since: "2026-12-20T18:22"
-stage: "active"
+stage: "review"
 model: "claude-opus-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["chick"]
+review_by: "hibiscus"
+review_since: "2026-12-20T20:05"
 ---
 
 ## Goal
@@ -34,7 +36,7 @@ test/install-recovery/lib/lxd-backend.sh:607 refuses an existing base without a 
 ## Acceptance
 - [x] A harness self-test runs two base builds of one candidate at once: one builds, the other waits and reuses the checkpoint, red on the current refusal
 - [x] A half-built base whose builder marker is gone is reclaimed and rebuilt, shown by the same self-test
-- [ ] Smoke and fleet dispatched together on one commit both pass on the real fleet host
+- [x] Smoke and fleet dispatched together on one commit both pass on the real fleet host
 
 ## Notes
 
@@ -47,5 +49,7 @@ Check 3 needs a paid smoke+fleet dispatch on one commit; awaiting hibiscus go-ah
 hibiscus review of a3d091d07: run-smoke.sh holds MARKER_ID but does not export LXD_MARKER_ID, so smoke's base claim uses builder=manual-<stage> with no /root/fleet-active entry; a fleet job waiting on the same base would reclaim (delete) it mid-build. Paid check 3 held until chick exports the marker, makes a claim without a held marker fail loud, and covers it in the self-test (red/green).
 landed 1b9b5dc on master 2026-12-20: fix(harness): smoke and run-arcs export their held marker as builder; a…
 landed c3b5875 on master 2026-12-20: test(harness): the staging-path probe builds as a job holding its marker…
+check 3: Smoke 50701194728 and LXD Fork Fleet 50701198124 dispatched together 00:29 UTC on c3b587514 (from v2026.12.1), both success. Smoke launched s2-base-c3b58751-hardened-nothing-installed at 00:31 with builder=its marker; fleet logged 00:32:41 'hardened-nothing-installed/checkpoint published by another job, reusing it', then copied it for its installed bases. No REFUSE.
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
+- 2026-12-20T20:05 doing/active -> doing/review (review: chick ticked the last own check)
