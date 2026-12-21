@@ -59,6 +59,7 @@ check 3: 15/15 fresh re-sites passed (cluster-setup at dcd0c407c with the tunnel
 Remaining: commit tmp/h1dzn7-tunnel-parts.patch + test/k8s/tunnel-refresh-test.sh after chicken's go-ahead (his argo/flux runs), then chicken brings his tunnels up fresh.
 handed over from herb (claude-opus-5) to snail (claude-opus-5-5): worker session ended; snail landed the remaining commit and closes it
 snail: patch + test committed as 8593e19ff (rebased); proven by herb on the manual box.
+snail: 8593e19ff carried through tonight's full gate set at cce5bd545 on argo and flux (13/13 each, gate-mirror on both), all over the split tunnel; no refused kubectl call.
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
 - 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
