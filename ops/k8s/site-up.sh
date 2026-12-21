@@ -41,10 +41,13 @@ case "$head" in
 esac
 # A site is made as the cluster team and the StatBus administrator make
 # it: sb k8s cluster-setup, then install --k8s with the namespace-only
-# kubeconfig, reading the cluster team's ConfigMap statbus-cluster. That
-# ConfigMap came with d0da3cec2; an older version cannot be made this way.
-if ! git -C "$site" merge-base --is-ancestor d0da3cec2 HEAD 2>/dev/null; then
-    echo "site-up: $version is older than d0da3cec2, which brought cluster-setup's ConfigMap statbus-cluster; use a version from d0da3cec2 on" >&2
+# kubeconfig, reading the cluster team's ConfigMap statbus-cluster. The
+# version must define that ConfigMap (ClusterInfo in
+# cli/internal/k8s/clustersetup.go); one without it cannot be made this
+# way. The check reads the tree, not a commit's ancestry, so a rebase that
+# rewrites the commit that brought it still finds it.
+if ! git -C "$site" grep -q 'ClusterInfo = "statbus-cluster"' HEAD -- cli/internal/k8s/clustersetup.go 2>/dev/null; then
+    echo "site-up: $version has no cluster-setup ConfigMap statbus-cluster (ClusterInfo in cli/internal/k8s/clustersetup.go); use a version that has it" >&2
     exit 2
 fi
 here=$(cd "$(dirname "$0")" && pwd)

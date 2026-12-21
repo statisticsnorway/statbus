@@ -21,10 +21,13 @@ root=$(cd "$(dirname "$0")/../.." && pwd); cd "$root" || exit
 export PATH=$root/test/k8s/bin:$PATH
 fl=$1; FROM=$2; HAPPY=$3; FRAME=$4; FAILING=$5; NOIMG=$6; UNSIGNED=$7; RUNSHA=$8
 # Every gate site is made through sb k8s cluster-setup and the cluster
-# team's ConfigMap statbus-cluster (ops/k8s/site-up.sh), which came with
-# d0da3cec2: an older FROM is refused before the first gate.
-if ! git merge-base --is-ancestor d0da3cec2 "$FROM" 2>/dev/null; then
-    echo "gates: FROM $FROM is older than d0da3cec2, which brought cluster-setup's ConfigMap statbus-cluster; use a FROM from d0da3cec2 on" >&2
+# team's ConfigMap statbus-cluster (ops/k8s/site-up.sh): FROM must define
+# it (ClusterInfo in cli/internal/k8s/clustersetup.go), or it is refused
+# before the first gate. The check reads FROM's tree, not a commit's
+# ancestry, so a rebase that rewrites the commit that brought it still
+# finds it.
+if ! git grep -q 'ClusterInfo = "statbus-cluster"' "$FROM" -- cli/internal/k8s/clustersetup.go 2>/dev/null; then
+    echo "gates: FROM $FROM has no cluster-setup ConfigMap statbus-cluster (ClusterInfo in cli/internal/k8s/clustersetup.go); use a FROM that has it" >&2
     exit 2
 fi
 # Beside run.sh: it resolves the checkout as ../.. of itself.
