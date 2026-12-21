@@ -137,6 +137,12 @@ exit 0
 		actorA.Close()
 		t.Fatalf("actor A reattempt: %v", err)
 	}
+	// The reattempt stopped every client and the database, then verified them
+	// stopped, before it restored (service.go:14500).
+	requireDockerLinesInOrder(t, siteFlowDockerLines(t, dockerLog),
+		"compose stop app worker rest db",
+		"compose ps -a --format json",
+	)
 	// restoreAndFinalize reconnects and acquires the daemon advisory lock on
 	// actor A's session. Closing it models the completed first install process.
 	actorA.Close()

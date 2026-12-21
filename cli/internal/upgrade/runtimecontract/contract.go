@@ -204,21 +204,21 @@ var Cases = []Case{
 		Differs:    "As step 1: Kubernetes always waits for no pod.",
 	},
 	{
-		Step: 3, Site: "service.go:14500", SiteProof: "read", Name: "stop everything and verify before a restore",
+		Step: 3, Site: "service.go:14500", SiteProof: "TestRestoreReattemptSecondActorCannotRestoreAgain", Name: "stop everything and verify before a restore",
 		Meaning:    "Clients and database stop and are observed stopped; the proxy keeps serving the maintenance page.",
 		Call:       Call{Apply: &Apply{Stop: preRestore, VerifyStoppedWithin: 30 * time.Second}},
 		Want:       Outcome{Running: []string{"proxy"}},
 		DockerArgv: [][]string{{"compose", "stop", "app", "worker", "rest", "db"}, psAll},
 	},
 	{
-		Step: 3, Site: "service.go:14623", SiteProof: "read", Name: "stop everything and verify before a restore (recovery)",
+		Step: 3, Site: "service.go:14623", SiteProof: "TestRollbackStopsEverythingAndVerifiesBeforeRestore", Name: "stop everything and verify before a restore (recovery)",
 		Meaning:    "As service.go:14500.",
 		Call:       Call{Apply: &Apply{Stop: preRestore, VerifyStoppedWithin: 30 * time.Second}},
 		Want:       Outcome{Running: []string{"proxy"}},
 		DockerArgv: [][]string{{"compose", "stop", "app", "worker", "rest", "db"}, psAll},
 	},
 	{
-		Step: 4, Site: "service.go:11207", SiteProof: "read", Name: "fetch the version's images",
+		Step: 4, Site: "service.go:11207", SiteProof: "TestApplyNewSbUpgradingPullsThenStartsDatabase", Name: "fetch the version's images",
 		Meaning:    "The checkout's version's images are available before anything starts; nothing else changes.",
 		Call:       Call{Apply: &Apply{Pull: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "output-file"}}},
 		Want:       Outcome{Running: all},
@@ -226,7 +226,7 @@ var Cases = []Case{
 		Differs:    "Kubernetes pulls nothing (the nodes pull): Pull checks each image is published in the site's registry.",
 	},
 	{
-		Step: 4, Site: "service.go:11207", SiteProof: "read", Name: "fetch an unpublished version's images",
+		Step: 4, Site: "service.go:11207", SiteProof: "TestApplyNewSbUpgradingUnpublishedImagesFailAtPull", Name: "fetch an unpublished version's images",
 		Meaning:    "A version whose images cannot be had fails at stage pull.",
 		World:      World{MissingImages: true},
 		Call:       Call{Apply: &Apply{Pull: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "output-file"}}},
@@ -242,7 +242,7 @@ var Cases = []Case{
 		Differs:    "Kubernetes checks the checkout's version, not CommitShort: 3zj8jk must carry the commit in Desired if they can differ.",
 	},
 	{
-		Step: 5, Site: "service.go:11231", SiteProof: "read", Name: "start the database at the checkout's version",
+		Step: 5, Site: "service.go:11231", SiteProof: "TestApplyNewSbUpgradingPullsThenStartsDatabase", Name: "start the database at the checkout's version",
 		Meaning:    "The database runs at the checkout's version.",
 		World:      World{Stopped: preRestore},
 		Call:       Call{Apply: &Apply{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-ctx", NoBuild: true}}},
