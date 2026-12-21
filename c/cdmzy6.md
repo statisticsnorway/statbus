@@ -1,7 +1,7 @@
 ---
 id: cdmzy6
 title: "k8s: a site can fetch StatBus source from its own Git mirror"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["snail"]
@@ -10,12 +10,11 @@ rank: "zzzzzzzzzzzo"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
-doing_since: "2026-12-20T13:08"
-stage: "active"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["cdmzy6-worker","bird","chicken","snail"]
+done_at: "2026-12-20T23:58"
 ---
 
 ## Goal
@@ -57,3 +56,4 @@ handed over from chicken (claude-opus-5) to snail (claude-opus-5-5): worker sess
   looks right: install and upgrade from the mirror with github.com blocked on argo and flux; the four defects the gate found are fixed red/green (probe host from origin incl. scp form, origin set each start, workstation checkout keeps github.com, release builds 93hw46 separately); doc section matches the gate.
 - 2026-12-20T22:40 answer 1 not delivered to chicken: no jcode session named chicken works in /Users/jhf/ssb/statbus_c; chicken's session session_chicken_1797807500095_d8c9e3ea84fcd95a in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-20T22:40 answer 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T23:58 doing/active -> done (done); was doing_since: 2026-12-20T13:08
