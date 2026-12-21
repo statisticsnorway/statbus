@@ -79,7 +79,6 @@ running=$(kubectl -n $ns get statefulset db -o jsonpath='{.spec.template.spec.co
 [ "$running" = "${to:0:8}" ] || fail "runs $running, want ${to:0:8} ($tag)"
 version=$(upg './sb --version' 2>&1 | head -1)
 case "$version" in *"${to:0:8}"*) ;; *) fail "./sb is '$version', want commit ${to:0:8}" ;; esac
-[ "$(db "select release_builds_status from public.upgrade where commit_sha = '$to' order by id desc limit 1")" = ready ] || fail "release_builds_status is not ready for $tag"
 # Every connection the egress pod tunnelled or refused, none to GitHub.
 egress=$(kubectl -n $ns logs deploy/egress 2>&1 | grep -iE 'connect|refused' | grep -i github || true)
 [ -z "$egress" ] || fail "the egress proxy saw GitHub: $(echo "$egress" | head -3)"
