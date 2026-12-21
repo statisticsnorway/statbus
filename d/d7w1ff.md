@@ -10,12 +10,14 @@ rank: "zzzzzzzzzzzv"
 created: 2026-12-21
 updated: 2026-12-21
 doing_since: "2026-12-21T11:10"
-stage: "active"
+stage: "review"
 model: "claude-opus-4"
 effort: "low"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["crocodile"]
+review_by: "hibiscus"
+review_since: "2026-12-21T11:35"
 ---
 
 ## Goal
@@ -34,7 +36,7 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 
 ## Acceptance
 - [x] A test with a registry stub that refuses twice (502, then denied) and then serves shows the upgrade pulls and completes, with each attempt in the upgrade log
-- [ ] A refusal that lasts past the bound rolls back with the registry's message, shown by the same test
+- [x] A refusal that lasts past the bound rolls back with the registry's message, shown by the same test
 
 ## Requests
 - 2026-12-21T11:09 request 1 by jhf:
@@ -46,9 +48,11 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 
 
 check 1: 7e26ca960 on feat/d7w1ff-pull-retry: TestImagePullRidesOutBriefRegistryRefusals (stub: 502, then 'error from registry: denied', then serves) red before (tmp/d7w1ff/red.log: rolled back on attempt 1), green after (tmp/d7w1ff/green.log): 3 attempts, each refusal in the upgrade log with the registry's words, then 'succeeded on attempt 3'
+check 2: Same commit: TestImagePullLastingRefusalRollsBackWithRegistryMessage: lasting 'denied' retried 8 times within the 3 min bound, then the pull fails (upgrade rolls back) with 'image registry still refused after 8 attempts over 2m50s: ... error from registry: denied'; red before (error was only 'exit status 18'). TestImagePullDoesNotRetryUnknownFailures: 'manifest unknown' fails at attempt 1. Rule documented at pullUpgradeImages/registryRefusalPasses in cli/internal/upgrade/image_pull.go
 ## History
 - 2026-12-21T11:09 request 1 by jhf
 - 2026-12-21T11:09 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-21T11:10 resolved request 1 by hibiscus
 - 2026-12-21T11:10 request 1 acknowledged by hibiscus
 - 2026-12-21T11:10 todo -> doing/active (take)
+- 2026-12-21T11:35 doing/active -> doing/review (review: crocodile ticked the last own check)
