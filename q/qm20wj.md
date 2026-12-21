@@ -4,7 +4,7 @@ title: "k8s health reading: services, api and site probes are compose-only"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["chicken"]
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzt"
 created: 2026-12-20
@@ -13,10 +13,10 @@ parent: "3rpv14"
 doing_with: "cdmzy6"
 doing_since: "2026-12-20T15:25"
 stage: "active"
-model: "claude-opus-5"
+model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["bird","chicken"]
+held_by: ["bird","chicken","snail"]
 ---
 
 ## Goal
@@ -45,6 +45,7 @@ taking over from bird
 handed over from bird (claude-opus-5) to chicken (claude-opus-5): bird stopped; chicken takes over
 On-box at FROM d497782ce (after gate-mirror): healthy /monitor ok with services/api/site ok on argo and flux (tmp/qm20wj-{argo,flux}-healthy.json); app scaled to 0 -> services critical 'down: app' on flux and argo (argo with Argo CD selfHeal paused for the read; selfHeal restores app in 1s: tmp/chicken/qm20wj-argo.out vs qm20wj-argo2.out). Check 2's 'stop rest -> api critical' still to run after the final gate set.
 check 2: argo and flux at FROM c6bd3e2e after the final gate set: healthy /monitor ok with services/api/site ok (tmp/qm20wj-{argo,flux}-healthy.json); rest scaled to 0 -> api critical 'API not ready' and services critical 'down: rest' (tmp/chicken/qm20wj-rest-{argo,flux}.out, tmp/chicken/qm20wj-*-rest-stopped.json); argo read with Argo CD selfHeal paused, restored after
+handed over from chicken (claude-opus-5) to snail (claude-opus-5-5): worker session ended; snail reviewed it (looks right) and closes it
 ## History
 - 2026-12-20T15:25 todo -> doing/active (take with cdmzy6)
 - 2026-12-20T22:33 doing/active -> doing/review (review: chicken ticked the last own check)
