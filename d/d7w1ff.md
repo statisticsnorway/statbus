@@ -1,14 +1,21 @@
 ---
 id: d7w1ff
 title: "Upgrade image pulls ride out brief ghcr refusals instead of rolling back"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["crocodile"]
 labels: []
 rank: "zzzzzzzzzzzx"
 created: 2026-12-21
 updated: 2026-12-21
+doing_since: "2026-12-21T11:10"
+stage: "active"
+model: "claude-opus-4"
+effort: "low"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus"
+held_by: ["crocodile"]
 ---
 
 ## Goal
@@ -43,3 +50,4 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 - 2026-12-21T11:09 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-21T11:10 resolved request 1 by hibiscus
 - 2026-12-21T11:10 request 1 acknowledged by hibiscus
+- 2026-12-21T11:10 todo -> doing/active (take)
