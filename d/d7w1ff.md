@@ -50,6 +50,8 @@ ced8d6405 (branch feat/d7w1ff-pull-retry): per hibiscus review, the pre-stage pu
 Rebased onto master 68eb5616d and fast-forwarded master to 7822f0d31 (2026-12-21, hibiscus). Branch PG Tests failure on 7e26ca9 was test 478's date, fixed on master in 68eb5616d. Go Test 50857828638 green on the branch; master CI on 7822f0d31 running.
 Master CI fully green at 7822f0d31: PG Tests 50859370518, Go Test 50858697845, Harness Selftest 50858697893, app build, Images. Branch and worktree removed; logs kept in statbus_b/tmp/d7w1ff.
 Reflection (open, 2026-12-21, hibiscus): nothing: the principle (retry only refusals known to pass, bounded, logged) guided crocodile; review found the uncovered pre-stage pull, now covered.
+landed 88e7fb6 on master 2026-12-21: upgrade: image pull rides out brief ghcr refusals (5xx, denied) within 3 min…
+landed 7822f0d on master 2026-12-21: upgrade: pre-stage image pull rides out the same registry refusals as the…
 ## History
 - 2026-12-21T11:09 request 1 by jhf
 - 2026-12-21T11:09 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock

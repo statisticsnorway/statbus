@@ -41,6 +41,7 @@ landed b01e290 on master 2026-12-21: test(harness): a rerun of failed arc jobs i
 landed 389442f on master 2026-12-21: fix(harness): a rerun of failed arc jobs stops at once and names the scenario…
 Master CI fully green at 7822f0d31 (contains bb0f1b51f): PG Tests 50859370518, Go Test 50858697845, Harness Selftest 50858697893, app build, Images. The PG failure on bb0f1b51f was test 478's date (fixed in 68eb5616d).
 Reflection (open, 2026-12-21, hibiscus): One gap: I changed a workflow without running the Go tests that read it (cli/cmd workflow tests); AGENTS.md's 'Run the relevant regression suite' did not tell me that workflow YAML has Go tests. A line in the install/upgrade testing guide naming cli/cmd's workflow tests for .github/workflows edits would have caught it before push.
+landed bb0f1b5 on master 2026-12-21: fix(harness): the arc rerun guard follows the freshness guard (1pmypn)
 ## History
 - 2026-12-21T11:09 todo -> doing/active (take)
 - 2026-12-21T12:54 doing/active -> done (done); was doing_since: 2026-12-21T11:09
