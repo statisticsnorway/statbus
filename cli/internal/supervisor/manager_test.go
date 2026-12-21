@@ -252,3 +252,31 @@ func TestDropInsApplyAfterTheUnitFile(t *testing.T) {
 		t.Errorf("TimeoutStopSec=%s, want the unit file's 2s: the instance's inject.conf replaces the template's, which set 5s", u.TimeoutStopSec)
 	}
 }
+
+// A unit file from a later release may carry a directive this supervisor
+// does not know. The server's unit file with one added loads, as systemd
+// loads it: the key is journaled and ignored, and the rest reads as before.
+func TestUnitFileWithAnUnknownKeyLoads(t *testing.T) {
+	m, unitDir := managerFixture(t, "ready-sleep")
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "ops", "statbus-upgrader.service"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := strings.Replace(string(text), "[Service]\n", "[Service]\nProtectSystem=strict\n", 1)
+	if later == string(text) {
+		t.Fatal("ops/statbus-upgrader.service has no [Service] line")
+	}
+	if err := os.WriteFile(filepath.Join(unitDir, "statbus-upgrader@.service"), []byte(later), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u, _, err := m.parse(instance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Type != "notify" || u.Restart != "always" {
+		t.Errorf("Type=%s Restart=%s, want the file's notify always", u.Type, u.Restart)
+	}
+	if j := journalText(m); !strings.Contains(j, "[Service] ProtectSystem") {
+		t.Errorf("the unknown key is not journaled:\n%s", j)
+	}
+}

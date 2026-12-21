@@ -14,6 +14,7 @@ package supervisor
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -55,6 +56,12 @@ type Unit struct {
 	WatchdogSec     time.Duration //nolint:staticcheck // 0: no watchdog
 	TimeoutStartSec time.Duration //nolint:staticcheck // notify: READY=1 within this, else stopped and failed
 	TimeoutStopSec  time.Duration //nolint:staticcheck // SIGTERM, then SIGKILL after this
+
+	// Ignored names each key the supervisor does not know, with its file
+	// and line. systemd logs an unknown key and loads the unit without it,
+	// so a server's unit file gaining a directive in a later release still
+	// loads here; the manager journals these at each load.
+	Ignored []string
 }
 
 // Specifiers are the values of the unit specifiers the file uses: %h the
@@ -74,7 +81,8 @@ const (
 )
 
 // ParseUnit reads a unit file in systemd syntax for the unit name, expanding
-// specifiers. It accepts the sections and keys the supervisor implements;
+// specifiers. It accepts the sections and keys the supervisor implements,
+// and records a key it does not know in Unit.Ignored;
 // presentation-only keys (StandardOutput=journal, SyslogIdentifier, the
 // [Install] section) are read and need no action, as the supervisor's
 // journal is the unit's output.
@@ -152,7 +160,9 @@ func (u *Unit) read(name, text string, spec Specifiers) error {
 		if err != nil {
 			return fmt.Errorf("%s line %d (%s): %w", name, lineNo, key, err)
 		}
-		if err := u.set(section, key, value); err != nil {
+		if err := u.set(section, key, value); errors.Is(err, errUnknownKey) {
+			u.Ignored = append(u.Ignored, fmt.Sprintf("%s line %d: %v", name, lineNo, err))
+		} else if err != nil {
 			return fmt.Errorf("%s line %d: %w", name, lineNo, err)
 		}
 	}
@@ -244,13 +254,18 @@ func (u *Unit) set(section, key, value string) error {
 			return fmt.Errorf("%s=%s is not supported (default.target)", where, value)
 		}
 	default:
-		return fmt.Errorf("%s is not supported by the statbus-upgrader supervisor", where)
+		return fmt.Errorf("%s: %w", where, errUnknownKey)
 	}
 	if err != nil {
 		return fmt.Errorf("%s=%s: %w", where, value, err)
 	}
 	return nil
 }
+
+// errUnknownKey marks a key the supervisor does not know: read() records
+// it in Unit.Ignored and loads the rest, as systemd does. A known key with
+// a value the supervisor does not implement fails the load.
+var errUnknownKey = errors.New("unknown key, ignoring")
 
 func addStatuses(set map[int]bool, value string) error {
 	for _, f := range strings.Fields(value) {

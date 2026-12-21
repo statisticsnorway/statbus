@@ -58,11 +58,11 @@ func TestParseUnitShippedFile(t *testing.T) {
 	}
 }
 
-// A setting the supervisor does not implement fails the load with its name.
+// A value the supervisor does not implement fails the load with its name;
+// a key it does not know is ignored (TestUnitFileWithAnUnknownKeyLoads).
 func TestParseUnitRefusesUnsupported(t *testing.T) {
 	spec := Specifiers{Home: "/h", User: "u", Instance: "u"}
 	cases := map[string]string{
-		"[Service]\nExecStart=/bin/true\nKillMode=process\n":    "[Service] KillMode",
 		"[Service]\nExecStart=/bin/true\nRestart=on-abnormal\n": "Restart=on-abnormal",
 		"[Service]\nExecStart=-/bin/true\n":                     "prefix",
 		"[Service]\nExecStart=/bin/true %n\n":                   "%n",

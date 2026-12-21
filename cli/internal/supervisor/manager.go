@@ -82,6 +82,11 @@ func (m *Manager) parse(name string) (*Unit, string, error) {
 	spec := m.Spec
 	spec.Instance = instance
 	u, err := parseUnitFiles(name, files, spec)
+	if err == nil {
+		for _, msg := range u.Ignored {
+			m.Journal.Supervisor(name, msg)
+		}
+	}
 	return u, path, err
 }
 
