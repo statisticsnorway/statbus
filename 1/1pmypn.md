@@ -40,5 +40,6 @@ Fixture refs are named test/upgrade-arc-<fixture>-<runid> and deleted by the 'Te
 check 1: arc-rerun-refused-test.sh runs run-arc's real step from the workflow: attempt 1 passes silently; attempts 2 and 3 exit 1 with an ::error annotation and the gh workflow run line (scenario, plus from/to/base_sha for a ladder run). Red before at b01e290f2 (no such step; tmp/1pmypn/red.log in statbus_b), green at 389442fa2. Refused attempts also skip the always() upload and reap steps. Registered in Harness Selftest; master CI running.
 landed b01e290 on master 2026-12-21: test(harness): a rerun of failed arc jobs is refused with the dispatch that…
 landed 389442f on master 2026-12-21: fix(harness): a rerun of failed arc jobs stops at once and names the scenario…
+Master CI fully green at 7822f0d31 (contains bb0f1b51f): PG Tests 50859370518, Go Test 50858697845, Harness Selftest 50858697893, app build, Images. The PG failure on bb0f1b51f was test 478's date (fixed in 68eb5616d).
 ## History
 - 2026-12-21T11:09 todo -> doing/active (take)
