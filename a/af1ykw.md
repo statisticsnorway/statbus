@@ -1,7 +1,7 @@
 ---
 id: af1ykw
 title: "Runtime contract suite: one table through dockerRuntime and GitRuntime"
-state: "doing"
+state: "done"
 type: feature
 priority: "high"
 assignee: ["jcode"]
@@ -10,14 +10,11 @@ rank: "zzzzzzzzzzzs"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
-doing_since: "2026-12-21T17:37"
-stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","ladybug"]
-review_by: "hibiscus"
-review_since: "2026-12-21T17:52"
+done_at: "2026-12-21T18:14"
 ---
 
 ## Goal
@@ -50,3 +47,4 @@ owl re-reviewed 75ae81be6: good (TestRuntimeContract* ok in upgrade, runtimecont
 - 2026-12-21T17:37 todo -> doing/active (take)
 - 2026-12-21T17:52 doing/active -> doing/review (review: ladybug ticked the last own check)
 - 2026-12-21T17:52 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-21T18:14 doing/review -> done (done); was doing_since: 2026-12-21T17:37; review_by: hibiscus; review_since: 2026-12-21T17:52
