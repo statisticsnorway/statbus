@@ -3,12 +3,13 @@ id: af1ykw
 title: "Runtime contract suite: one table through dockerRuntime and GitRuntime"
 state: todo
 type: feature
-priority: ""
+priority: "low"
 assignee: []
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
+parent: "3rpv14"
 ---
 
 ## Goal
