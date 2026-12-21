@@ -4,7 +4,7 @@ title: "Monitoring: /metrics in Prometheus format from the same reading as /moni
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode"]
+assignee: ["cricket"]
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
@@ -14,7 +14,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode"]
+held_by: ["jcode","cricket"]
 ---
 
 ## Goal
