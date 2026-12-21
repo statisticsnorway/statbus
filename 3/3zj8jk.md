@@ -26,6 +26,7 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 
 ## Depends on
 
+- af1ykw
 ## Acceptance
 - [ ] Desired has no Docker field; dockerApply and dockerRunMode are gone
 - [ ] Recorded-argv tests show every server call site runs the same docker argv as before
