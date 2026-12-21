@@ -2,7 +2,7 @@
 id: "senzch"
 title: "Norway takes in BRREG monthly; units leaving the register stop counting"
 state: "todo"
-assignee: []
+assignee: [""]
 updated_date: '2026-11-10T08:47:00Z'
 labels:
   - import
