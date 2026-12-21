@@ -4,7 +4,7 @@ title: "k8s first start finishes after a stop between .git move and checkout"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["jcode"]
+assignee: ["dove"]
 labels: []
 rank: "zzzzzzzzzzzu"
 created: 2026-12-21
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["jcode"]
+held_by: ["jcode","dove"]
 ---
 
 ## Goal
