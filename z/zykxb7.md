@@ -87,3 +87,7 @@ MINED FROM THE BRANCH as deployment mechanics (not design): the custom image + S
 ## Reconciliation 2026-09-23
 
 Classification: OPEN. Evidence: feature/pgadmin remains the stated foundation; no shipped pgAdmin deployment found. No part of the item's own done-when is complete beyond any design already recorded above.
+
+
+## Notes
+branch feature/pgadmin: unlanded and stale, 17 conflicts, built on retired manage-statbus.sh
