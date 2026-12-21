@@ -3,12 +3,13 @@ id: xnyajz
 title: "k8s KilledForMemory reports the current run's start, as on a server"
 state: todo
 type: feature
-priority: ""
+priority: "medium"
 assignee: []
 labels: []
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
+parent: "3rpv14"
 ---
 
 ## Goal
