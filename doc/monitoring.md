@@ -57,6 +57,43 @@ command[check_statbus]=/home/statbus/statbus/sb monitor status
 
 The site serves the reading at `https://<your StatBus address>/monitor`. It answers 200 when StatBus is ok, warning or upgrading, and 503 when it is critical or unknown, so an HTTP monitor needs no agent on the server. The address stays reachable during maintenance. `./sb monitor template uptime` prints the address and the statuses to expect.
 
+### Prometheus
+
+The site serves the same reading in the Prometheus text format at `https://<your StatBus address>/metrics`, on a server and on Kubernetes alike. The upgrader writes it next to `/monitor`'s reading every minute, so both always agree; there is no exporter to run. It answers 200 whenever a reading exists, also during maintenance and when StatBus is critical; the statuses are in the values, not the HTTP code.
+
+```yaml
+scrape_configs:
+  - job_name: statbus
+    metrics_path: /metrics
+    scheme: https
+    static_configs:
+      - targets: ['statbus.example.org']
+```
+
+| Metric | Meaning |
+|--------|---------|
+| `statbus_check_status{check}` | One per check in the table above: 0 ok, 1 warning, 2 critical, 3 unknown |
+| `statbus_status` | The overall status, the worst check (an upgrade counts as 1) |
+| `statbus_upgrading` | 1 while a planned upgrade is applied |
+| `statbus_reading_timestamp_seconds` | When the reading was measured |
+| `statbus_info{version}` | Always 1; the label is the running version |
+| `statbus_services_running`, `statbus_services_required` | Required services running, and how many there are |
+| `statbus_certificate_expiry_seconds` | Time left on the TLS certificate, in whole days |
+| `statbus_disk_free_bytes` | Free disk on a server |
+| `statbus_volume_used_ratio{volume}`, `statbus_volume_free_bytes{volume}` | Fill and free space of each volume on Kubernetes |
+| `statbus_backup_age_seconds` | Age of the newest backup |
+| `statbus_worker_tasks_failed_last_hour`, `statbus_worker_tasks_stuck` | The worker's failed and stuck tasks |
+
+A measured number is missing when its check could not measure it, and during an upgrade, when only the statuses carry over. Alert on a stale reading as well as on the statuses, for example:
+
+```yaml
+- alert: StatBusUnhealthy
+  expr: statbus_check_status >= 2
+  for: 5m
+- alert: StatBusReadingStale
+  expr: time() - statbus_reading_timestamp_seconds > 180
+```
+
 ## Notifications from upgrades
 
 Upgrades can also announce themselves: `UPGRADE_CALLBACK` in `.env.config` runs a command on every upgrade start, success, failure and park. `ops/notify-slack.sh` is a ready example for Slack.
