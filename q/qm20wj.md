@@ -43,5 +43,6 @@ DefaultProbes (cli/internal/monitor/probes.go) uses ComposeServicesProbe, PostgR
 check 1: 6eaa22f8e: TestServingProbesReadTheWorkloads (k8s), TestMonitorProbesTakeTheRuntimesServingProbes (upgrade), TestServicesCheckNamesTheServicesThatAreDown (monitor); red tmp/test-qm20wj-red.log (build failed: no ServingProbes/Down), green tmp/test-qm20wj-green.log (monitor, k8s, upgrade ok).
 taking over from bird
 handed over from bird (claude-opus-5) to chicken (claude-opus-5): bird stopped; chicken takes over
+On-box at FROM d497782ce (after gate-mirror): healthy /monitor ok with services/api/site ok on argo and flux (tmp/qm20wj-{argo,flux}-healthy.json); app scaled to 0 -> services critical 'down: app' on flux and argo (argo with Argo CD selfHeal paused for the read; selfHeal restores app in 1s: tmp/chicken/qm20wj-argo.out vs qm20wj-argo2.out). Check 2's 'stop rest -> api critical' still to run after the final gate set.
 ## History
 - 2026-12-20T15:25 todo -> doing/active (take with cdmzy6)
