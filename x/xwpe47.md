@@ -35,6 +35,7 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 - [ ] The cause is recorded with a reproduction (a SQL test with a Unit Update job naming a unit whose validity starts after the job's valid_from)
 - [ ] That SQL test shows the row refused in analysis with a reason naming the unit's start date, and the job finishing for its other rows; red before the fix, green after
 - [ ] The same holds for an Update-only Legal Units job (SQL test)
+- [ ] Every gap between the job's time frame and the unit's validity is handled, not only a late start (owner 2026-12-21: 'fix the full gap'): a unit that starts after the job's valid_from, ends before its valid_to, or has a hole in its validity inside the frame; a SQL test per case shows the row refused in analysis with a reason naming the uncovered period, red before and green after
 
 ## Questions
 - 2026-12-21T17:57 question 1 by hibiscus to jhf:
@@ -65,3 +66,4 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 - 2026-12-21T18:24 answer 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-21T18:24 answer 1 acknowledged by hibiscus
 - 2026-12-21T18:25 todo/ready -> doing/active (take)
+- 2026-12-21T18:27 hibiscus read the answer: hug task set xwpe47
