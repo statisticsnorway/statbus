@@ -315,7 +315,7 @@ What tells Argo which version to run, from most to least GitOps:
 | U5 | operator ClusterRole or namespaced Role for its kinds + VolumeSnapshots | none | full control of own namespace |
 | U7 actions | Argo server's own rights, gated by Argo RBAC | none | as configured |
 
-Mitigation common to all: AppProject restricts `sourceRepos` to our official chart registry and destinations to the StatBus namespace; chart and images signed (cosign) and verified.
+Mitigation common to all: AppProject restricts `sourceRepos` to the site repository and destinations to the StatBus namespace; target commits are signed and verified (Q7.1: no chart registry). As built, the upgrader verifies signed targets; the Application uses project `default`, so the AppProject restriction is the cluster team's choice.
 
 ### Open: where the upgrader runs and how it shares state with Caddy
 
@@ -385,7 +385,7 @@ Today: `./sb monitor`, public `/monitor` (200/503), Zabbix/Nagios/Uptime templat
 - Chart in this repo (`helm/statbus/`), version = StatBus release version, `appVersion` = commit.
 - As built: no chart registry. The chart travels in the version's tagged tree; the install copies `helm/statbus` of that version into the site repository, and the upgrader takes it from the target commit ([install guide](../kubernetes-install.md)). The earlier proposal was an OCI artifact on ghcr signed with cosign.
 - Channels map to chart versions: stable tags, prerelease tags; per-commit charts for dev.
-- **Q7.1** OCI on ghcr, or also a classic `index.yaml` Helm repo on GitHub Pages for older tooling? *As built: no chart registry, owner to confirm (3rpv14).*
+- **Q7.1** OCI on ghcr, or also a classic `index.yaml` Helm repo on GitHub Pages for older tooling? *Decided (owner, 2026-12-21): no chart registry.* A registry would be a second upgrade channel beside the upgrader, which already takes the chart from the target commit with its backup, migrations and rollback.
 
 ## 8. Release gates and testing
 
