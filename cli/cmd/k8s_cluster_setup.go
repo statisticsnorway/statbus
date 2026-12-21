@@ -99,6 +99,27 @@ func clusterNotFound(err error) bool {
 	return errors.As(err, &ee) && strings.Contains(string(ee.Stderr), "NotFound")
 }
 
+// argoSettings reads the cluster team's Argo CD settings that cluster-setup
+// plans against: the sync timeout and the known hosts. A ConfigMap the
+// cluster lacks is unset; any other failed read is an error, so a run that
+// cannot read them never plans a change to them.
+func argoSettings() (syncTimeout, knownHosts string, err error) {
+	read := func(cm, path string) (string, error) {
+		v, err := kubectlOut("-n", "argocd", "get", "configmap", cm, "-o", "jsonpath={"+path+"}")
+		if err != nil && !clusterNotFound(err) {
+			return "", fmt.Errorf("read Argo CD's %s: %w", cm, err)
+		}
+		return v, nil
+	}
+	if syncTimeout, err = read("argocd-cmd-params-cm", ".data.controller\\.sync\\.timeout\\.seconds"); err != nil {
+		return "", "", err
+	}
+	if knownHosts, err = read("argocd-ssh-known-hosts-cm", ".data.ssh_known_hosts"); err != nil {
+		return "", "", err
+	}
+	return syncTimeout, knownHosts, nil
+}
+
 func runClusterSetup() error {
 	cs := &clusterSetup
 	in := k8s.ClusterInput{Namespace: k8sNamespace, GitOps: cs.gitops, RepoURL: cs.repoURL, SyncTimeout: cs.syncTimeout}
@@ -128,8 +149,10 @@ func runClusterSetup() error {
 		in.FrontAddresses = strings.Join(strings.Fields(ips), ",")
 	}
 	if in.GitOps == "argocd" {
-		in.ArgoSyncTimeout, _ = kubectlOut("-n", "argocd", "get", "configmap", "argocd-cmd-params-cm", "-o", "jsonpath={.data.controller\\.sync\\.timeout\\.seconds}")
-		in.ArgoKnownHosts, _ = kubectlOut("-n", "argocd", "get", "configmap", "argocd-ssh-known-hosts-cm", "-o", "jsonpath={.data.ssh_known_hosts}")
+		var err error
+		if in.ArgoSyncTimeout, in.ArgoKnownHosts, err = argoSettings(); err != nil {
+			return err
+		}
 	}
 	pg := cs.postgres
 	if !cs.check {
