@@ -3,6 +3,17 @@
 Status: design input for 4adjhc, not built. First proposed 2026-12-03;
 aligned 2026-12-17 with the host-pod model and the owner's decisions below.
 
+**Decided (owner, 2026-12-21): deferred, and simpler when built.** The Git
+mirror (cdmzy6) already takes a Kubernetes site with its own Git host off
+github.com, so level 2 has diminishing returns: it waits until a site with a
+registry but no Git host asks. Then it is `statbus-git`: one image holding a
+bare git clone of StatBus (its tags and signed commits). The upgrader pulls it
+through the site registry and fetches from it as it fetches from GitHub today,
+so the checkout, channels, discovery and `git verify-commit` stay unchanged on
+servers and Kubernetes alike. That replaces the source tree image, image-digest
+signatures, `tags/list` discovery and manifest annotations proposed below,
+which stay as the record of what was weighed.
+
 **Owner decisions since the proposal:**
 
 - 2026-12-03 (4adjhc): one release source for every site, Docker server or

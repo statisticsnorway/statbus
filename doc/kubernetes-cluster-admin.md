@@ -72,8 +72,9 @@ version that no trusted signer has signed.
 - Mirror `https://github.com/statisticsnorway/statbus.git` with its tags,
   for example Soft Serve's `soft repo import --mirror statbus
   https://github.com/statisticsnorway/statbus.git`, or GitLab's pull
-  mirroring. It must allow anonymous read access, or the URL must carry
-  read access.
+  mirroring (a GitLab Premium feature; on GitLab Free, a scheduled CI job
+  that fetches from GitHub and pushes branches and tags does the same). It
+  must allow anonymous read access, or the URL must carry read access.
 - **Send back:** the mirror's clone URL as the cluster reaches it (`https://`
   or `http://` inside the cluster). The StatBus administrator sets it as
   `STATBUS_REPOSITORY` for `./sb install --k8s`, which writes
