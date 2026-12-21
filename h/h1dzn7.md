@@ -4,7 +4,7 @@ title: "k8s cluster-setup: diagnose 'make the administrator's token: exit status
 state: "doing"
 type: feature
 priority: ""
-assignee: ["herb"]
+assignee: ["snail"]
 labels: []
 rank: "zzzzzzzzzzzv"
 created: 2026-12-20
@@ -12,10 +12,10 @@ updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T18:03"
 stage: "review"
-model: "claude-opus-5"
+model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["herb"]
+held_by: ["herb","snail"]
 review_by: "hibiscus"
 review_since: "2026-12-20T20:02"
 ---
@@ -57,6 +57,7 @@ Cause reproduced on the manual box (argo stack, 204.168.237.57), with the curren
 check 1: Reproduced on the manual box (argo stack): a tunnel refresh (ops/k8s-box.sh manual env) while the Argo UI port-forward was dead killed the whole tunnel, and 17/38 kubectl calls got 'connection to the server 127.0.0.1:36443 was refused' (tmp/h1dzn7-tunnel-red.log). That is the 20:50 token call's failure: any argo command run by another agent or gate then cut the in-flight run.
 check 3: 15/15 fresh re-sites passed (cluster-setup at dcd0c407c with the tunnel-parts patch), while the UI forward was killed and the tunnel refreshed every 40 s, 22 times (tmp/h1dzn7-loop3.log, tries tmp/h1dzn7-try3-*.log). test/k8s/tunnel-refresh-test.sh: red 16/34 refused (tmp/h1dzn7-refreshtest-red.log), green 0/25 with the API ssh kept (tmp/h1dzn7-refreshtest-green.log). Manual box deleted.
 Remaining: commit tmp/h1dzn7-tunnel-parts.patch + test/k8s/tunnel-refresh-test.sh after chicken's go-ahead (his argo/flux runs), then chicken brings his tunnels up fresh.
+handed over from herb (claude-opus-5) to snail (claude-opus-5-5): worker session ended; snail landed the remaining commit and closes it
 ## History
 - 2026-12-20T18:03 todo -> doing/active (take)
 - 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
