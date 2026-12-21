@@ -1,7 +1,7 @@
 ---
 id: de6cs7
 title: "Two ladder runs on one commit race to build the same LXD base"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["chick"]
@@ -9,12 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzw"
 created: 2026-12-20
 updated: 2026-12-20
-doing_since: "2026-12-20T18:22"
-stage: "active"
 model: "claude-opus-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["chick"]
+done_at: "2026-12-20T20:06"
 ---
 
 ## Goal
@@ -48,6 +47,7 @@ hibiscus review of a3d091d07: run-smoke.sh holds MARKER_ID but does not export L
 landed 1b9b5dc on master 2026-12-20: fix(harness): smoke and run-arcs export their held marker as builder; a…
 landed c3b5875 on master 2026-12-20: test(harness): the staging-path probe builds as a job holding its marker…
 check 3: Smoke 50701194728 and LXD Fork Fleet 50701198124 dispatched together 00:29 UTC on c3b587514 (from v2026.12.1), both success. Smoke launched s2-base-c3b58751-hardened-nothing-installed at 00:31 with builder=its marker; fleet logged 00:32:41 'hardened-nothing-installed/checkpoint published by another job, reusing it', then copied it for its installed bases. No REFUSE.
+Reflection (open, 2026-12-20, hibiscus): nothing: the ticket's principle (reuse arc A's claim/wait/reclaim, no workflow-wide lock) guided the fix; the review found the one gap (an unheld builder name), now refused.
 ## History
 - 2026-12-20T18:22 todo -> doing/active (take)
 - 2026-12-20T20:05 doing/active -> doing/review (review: chick ticked the last own check)
@@ -57,3 +57,4 @@ check 3: Smoke 50701194728 and LXD Fork Fleet 50701198124 dispatched together 00
   > review by hibiscus
   looks right
 - 2026-12-20T20:06 answer 1 not delivered to chick: chick's jcode session session_chick_1795524302152_79a57dbe54dffe37 is closed; chick's session session_chick_1797808929562_e0782209efec73fd in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-20T20:06 doing/active -> done (done); was doing_since: 2026-12-20T18:22
