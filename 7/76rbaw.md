@@ -31,3 +31,5 @@ Three update kinds: legal_unit_update and establishment_update with all their ty
 - [ ] An establishment update file sets its establishment-only columns on existing establishments only; an identifier that finds a legal unit is refused; SQL test
 
 ## Notes
+
+Owner 2026-12-21 (console): legal_unit_update and establishment_update are the specialised choices on the import menu's Advanced > Update page, beside 'Any unit' (8p81cc). They are added to that page when built.
