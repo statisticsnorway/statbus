@@ -285,27 +285,33 @@ delete_upgrader_parked_at() {
 # the data and the checkout and regenerated the source's settings (the step
 # before it starts the source's services), no app or worker pod runs: the
 # upgrade stopped them before its handover, and they never meet the
-# database between. Runs in the background; its verdict is in
-# $log.services.
+# database between. Each round reads the pods first and the log after, so
+# pods seen running while the later log still lacks the restore ran before
+# it. A read that fails (a dropped tunnel) tells nothing, and the next round
+# reads again. Runs in the background; its verdict is in $log.services.
 watch_rollback_services() {
     : > "$log.services"
     (
         wait_log "Rolling back to the previous version" || exit 0
+        restored="Regenerating source-version configuration with ./sb.old ... ok"
         for _ in $(seq 900); do
-            if upgrader_logged "Regenerating source-version configuration with ./sb.old ... ok"; then
+            if ! pods=$(kubectl -n "$ns" get pods -l 'app.kubernetes.io/component in (app,worker)' --field-selector=status.phase=Running -o name); then
+                sleep 2; continue
+            fi
+            read_ok=1
+            pod_now=$(kubectl -n "$ns" logs --since-time="$t0" deploy/statbus-upgrader 2>/dev/null) || read_ok=0
+            if { cat "$pod_log" "$parked_log"; printf '%s\n' "$pod_now"; } | grep -F -- "$restored" >/dev/null; then
                 echo "source restored" >> "$log.services"
                 exit 0
             fi
-            if ! n=$(kubectl -n "$ns" get pods -l 'app.kubernetes.io/component in (app,worker)' --field-selector=status.phase=Running -o name | wc -l); then
-                echo "could not list the app/worker pods during the rollback" >> "$log.services"
-                exit 0
-            fi
+            [ "$read_ok" -eq 1 ] || { sleep 2; continue; }
+            n=$(printf '%s' "$pods" | grep -c . || true)
             [ "$n" -eq 0 ] || echo "app/worker running before the source was restored: $n" >> "$log.services"
             sleep 2
         done
     ) &
 }
-services_stayed_off() { grep -q "source restored" "$log.services" && ! grep -q -e "running before" -e "could not list" "$log.services"; }
+services_stayed_off() { grep -q "source restored" "$log.services" && ! grep -q "running before" "$log.services"; }
 
 # A rollback switches the db off with the image's stop signal (SIGINT, a
 # fast shutdown, 1qdkwf): db_off_seconds prints how long the rollback's

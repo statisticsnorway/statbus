@@ -21,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 run=${1:-$here/run.sh}
 [ $# -gt 0 ] && shift
-scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation workstation-rerun+rerun-unapplied pod-setting-survives-upgrade+sealed-stale unreachable-5432 unreachable-5432+unnamed unreachable-5432+reached-blocked}
+scenarios=${*:-happy-upgrade missing-images unsigned-target killed-after-commit killed-during-binary-swap failed-migration killed-during-rollback drifted-role-password install-repairs-rollback failed-migration+services-early failed-migration+db-sigkill killed-during-binary-swap+sb-left drifted-role-password+install-no-sync drifted-role-password+upgrader-stays-activating install-repairs-rollback+install-no-repair happy-upgrade+settings-stale happy-upgrade+bundle-no-logs happy-upgrade+bundle-no-journal happy-upgrade+frame-same happy-upgrade+frame-stale happy-upgrade+frame-restart failed-migration+settings-kept killed-during-rollback+api-drops killed-during-rollback+follow-stops failed-migration+restore-between-reads workstation-rerun pod-setting-survives-upgrade happy-upgrade+caddy-stale happy-upgrade+sealed-stale workstation-rerun+rerun-from-workstation workstation-rerun+rerun-unapplied pod-setting-survives-upgrade+sealed-stale unreachable-5432 unreachable-5432+unnamed unreachable-5432+reached-blocked}
 from=from0001 to=to000001
 base=$root/tmp/k8s-selftest
 mkdir -p "$base/bin"
@@ -135,6 +135,14 @@ sim() {
             log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ..."
         fi
         step restoring || true
+        # FAKE_FAULT=restore-between-reads: the restore and the source's
+        # services start just as the harness asks which pods run (the pods
+        # handler below): a harness that read the log before the pods sees
+        # them running with no restore logged.
+        if [ "${FAKE_FAULT:-}" = restore-between-reads ]; then
+            touch "$S/restore-waits"
+            for _ in $(seq 300); do [ -e "$S/pods-asked" ] && break; sleep 0.2; done
+        fi
         cp "$S/snapshot" "$S/probe"
         log "Restoring database from statbus-upgrade-snapshots/pre-upgrade ... ok"
         log "  Regenerating source-version configuration with ./sb.old ... ok"
@@ -142,6 +150,7 @@ sim() {
         # target's stay, the pod before 9ffe6m).
         [ "${FAKE_FAULT:-}" = settings-kept ] || cp "$S/settings.source" "$S/settings"
         touch "$S/serving"
+        touch "$S/restore-done"
         log "  Starting services for the previous version ... ok"
         rm -f "$S/maint" "$S/marker"; row "$v" rolled_back
         echo done > "$S/step"
@@ -208,7 +217,12 @@ case "$a" in
 "get deploy "*readyReplicas*) [ ! -e "$S/serving" ] || echo 1 ;;
 "get pods -l app.kubernetes.io/component=upgrader -o jsonpath="*) [ -e "$S/pods/$(pod).deleted" ] || echo "$(pod)-uid ghcr.io/statisticsnorway/statbus-upgrader@$(cat "$S/frame") true" ;;
 "get pods -l app.kubernetes.io/component=upgrader "*) [ -e "$S/pods/$(pod).deleted" ] || echo "pod/$(pod)" ;;
-"get pods -l app.kubernetes.io/component in (app,worker) "*) [ ! -e "$S/serving" ] || printf 'pod/app-1\npod/worker-1\n' ;;
+"get pods -l app.kubernetes.io/component in (app,worker) "*)
+    if [ -e "$S/restore-waits" ] && [ ! -e "$S/pods-asked" ]; then
+        touch "$S/pods-asked"
+        for _ in $(seq 50); do [ -e "$S/restore-done" ] && break; sleep 0.2; done
+    fi
+    [ ! -e "$S/serving" ] || printf 'pod/app-1\npod/worker-1\n' ;;
 "rollout status deploy/statbus-upgrader "*)
     for _ in $(seq 50); do [ -e "$S/pods/$(pod).deleted" ] || exit 0; sleep 0.2; done; exit 1 ;;
 "delete pod -l app.kubernetes.io/component=upgrader "*) touch "$S/pods/$(pod).deleted"; cat "$S/step" > "$S/deleted_at" ;;
@@ -433,7 +447,7 @@ want_failure() {
     frame-restart) echo "the frame kept its digest sha256:aaaa" ;;
     frame-same) echo "" ;;
     settings-kept) echo "the services' settings after the rollback differ from before the upgrade in: db K8S_GATE_SETTING" ;;
-    api-drops|follow-stops) echo "" ;;
+    api-drops|follow-stops|restore-between-reads) echo "" ;;
     caddy-stale) echo "the site does not serve the Caddyfile" ;;
     sealed-stale) echo "the site repository's sealed" ;;
     rerun-from-workstation) echo "the workstation's install did not take the site's settings from the site repository" ;;
