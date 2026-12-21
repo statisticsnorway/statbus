@@ -36,3 +36,5 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 ## Notes
 
 snail: to verify first: proposal (3) says NoBuild is always true on a server, but service.go:10811 passes NoBuild/NoDeps only when recreated; read why before folding them.
+
+Owner 2026-12-21 22:34: to discuss with the architect; not sure he agrees with snail's recommendation (after landing, af1ykw first). Timing and order are open.
