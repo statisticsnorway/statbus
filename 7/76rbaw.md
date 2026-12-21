@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: []
-rank: "zzzzzzzzzzzt"
+rank: "zzzzzzzzzzz8"
 created: 2026-12-21
 updated: 2026-12-21
 dropped_reason: "Already built: Upload Legal Units / Establishments \u003e Advanced \u003e Update only, with dbmsxy changing only the given columns. Master PG Tests 50870439277 at be8bd1731: 426 (only given columns, LU and ES), 427 (coordinates only, update_only), 436 (an update-only file needs only an identifier), 448 (Advanced: Create and update or Update only) and 452 all ok. The palette items moved to 8p81cc check 9 (owner 2026-12-21)."

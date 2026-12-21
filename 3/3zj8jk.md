@@ -1,0 +1,34 @@
+---
+id: 3zj8jk
+title: "Runtime step 3: Desired says what, not how (collapse Desired.Docker)"
+state: todo
+type: feature
+priority: ""
+assignee: []
+labels: []
+rank: "zzzzzzzzzzzv"
+created: 2026-12-21
+updated: 2026-12-21
+---
+
+## Goal
+Desired names only runtime-neutral intent; each runtime derives its own runner details, so the shared upgrade code has no Docker field.
+
+## Purpose
+The interface still knows one implementation: 11 server call sites fill Desired.Docker with runner choices kept byte-identical in step 2 (c1b7dx). owl's review 2026-12-21 named it the largest remaining leak.
+
+## Principle
+Minimal intrusion on the server: same docker argv at every site, proven by recorded-argv tests; log and error texts change only where a test names the new text. Do af1ykw (contract suite) first as the safety net. Clean ship, no compat path.
+
+## Details
+Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 5256,10001,10811,10936,11207,11232,11528,13194, exec.go 415,1416,1522) dockerApply holds: Mode (5 runners: output, log, log+stderr tail, timeout-only, unprepared resume), File/Label/Bump (progress streaming), RunnerName (name in timeout text), NoBuild/NoDeps, CommitShort (pull one commit's tags), StartProxyContainer (docker start the existing proxy by ID). Proposed: (1) Progress{Log, Label, Bump} becomes a Desired field both runtimes honour (the pod can stream rollout events too). (2) CommitShort becomes Desired.PullVersion, the version whose images to fetch. (3) NoDeps becomes Desired.OnlyListed (start exactly Start, not its dependencies), which Kubernetes already does; NoBuild is always true on a server (no build contexts in release compose) and goes inside dockerRuntime. (4) StartProxyContainer folds into Recreate=false (resume existing containers), dockerRuntime choosing docker start by ID. (5) Mode and RunnerName go: one runner that streams to Progress when set and keeps the stderr tail, else returns combined output; the timeout text names the command it ran. Risk: these sites are the rollback, recovery and park paths; error and log texts are read by arcs and humans.
+
+## Depends on
+
+## Acceptance
+- [ ] Desired has no Docker field; dockerApply and dockerRunMode are gone
+- [ ] Recorded-argv tests show every server call site runs the same docker argv as before
+- [ ] af1ykw's contract table passes on both runtimes with the new Desired
+- [ ] Server ladder green (smoke, fleet, arcs) and the k8s gate set green on argo and flux at the change
+
+## Notes

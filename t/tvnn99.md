@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["jcode-d"]
 labels: []
-rank: "zzzzzzzzzzzf"
+rank: "zzzzzzzzzzy5"
 created: 2026-12-20
 updated: 2026-12-20
 model: "claude-opus-4"
