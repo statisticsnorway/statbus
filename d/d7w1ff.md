@@ -33,7 +33,7 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 ## Depends on
 
 ## Acceptance
-- [ ] A test with a registry stub that refuses twice (502, then denied) and then serves shows the upgrade pulls and completes, with each attempt in the upgrade log
+- [x] A test with a registry stub that refuses twice (502, then denied) and then serves shows the upgrade pulls and completes, with each attempt in the upgrade log
 - [ ] A refusal that lasts past the bound rolls back with the registry's message, shown by the same test
 
 ## Requests
@@ -45,6 +45,7 @@ Retry only refusals known to pass (5xx, 'denied' on an image the manifest check 
 ## Notes
 
 
+check 1: 7e26ca960 on feat/d7w1ff-pull-retry: TestImagePullRidesOutBriefRegistryRefusals (stub: 502, then 'error from registry: denied', then serves) red before (tmp/d7w1ff/red.log: rolled back on attempt 1), green after (tmp/d7w1ff/green.log): 3 attempts, each refusal in the upgrade log with the registry's words, then 'succeeded on attempt 3'
 ## History
 - 2026-12-21T11:09 request 1 by jhf
 - 2026-12-21T11:09 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
