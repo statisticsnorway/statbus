@@ -261,11 +261,17 @@ write_env() {
 
 port_open() { nc -z -w 2 127.0.0.1 "$1" 2>/dev/null; }
 
-# The ssh process the tunnel session runs right now (a child of the pane's
+# The tunnel session has one window per part: "api" forwards the Kubernetes
+# API and the Git host, "ui" (Argo only) Argo CD's UI port-forward. Each part
+# is its own ssh connection, so a refresh restarts only a dead part: the UI
+# port-forward drops on its own, and restarting it never cuts the API under a
+# kubectl in flight (h1dzn7).
+
+# The ssh process a tunnel window runs right now (a child of the window's
 # loop shell), or nothing.
 tunnel_ssh_pid() {
     local pane
-    pane=$(tmux list-panes -t "=$tunnel_session:" -F '#{pane_pid}' 2>/dev/null | head -1)
+    pane=$(tmux list-panes -t "=$tunnel_session:$1" -F '#{pane_pid}' 2>/dev/null | head -1)
     [ -n "$pane" ] || return 0
     pgrep -P "$pane" -x ssh 2>/dev/null | head -1 || true
 }
@@ -273,21 +279,28 @@ tunnel_ssh_pid() {
 # Which process listens on a local port (empty when none; never fails).
 listener_pid() { lsof -nP -t -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -1 || true; }
 
-# Alive means: the session exists and each tunnel port is served by that
-# session's own ssh. A port held by some other process (a stale ssh from an
+# The local ports a tunnel part answers on (its Git port only listens).
+part_ports() { case $1 in api) echo "$api_port" ;; ui) echo "$ui_port" ;; esac; }
+
+# A part is alive when its window's own ssh serves its ports and they answer
+# HTTPS (any status counts): ssh opens the local ports before anything
+# answers behind them. A port held by another process (a stale ssh from an
 # earlier run) is not our tunnel.
-tunnel_alive() {
+part_alive() {
     local pid port
-    pid=$(tunnel_ssh_pid)
+    pid=$(tunnel_ssh_pid "$1")
     [ -n "$pid" ] || return 1
-    for port in $api_port $ui_port; do
+    for port in $(part_ports "$1"); do
         [ "$(listener_pid "$port")" = "$pid" ] && port_open "$port" || return 1
-    done
-    # ssh opens the local ports before anything answers behind them, so
-    # alive also means both ends answer HTTPS (any status counts).
-    for port in $api_port $ui_port; do
         [ "$(curl -sk -o /dev/null -m 3 -w '%{http_code}' "https://127.0.0.1:$port/" 2>/dev/null)" != 000 ] || return 1
     done
+}
+
+tunnel_parts() { echo api${ui_port:+ ui}; }
+
+tunnel_alive() {
+    local part
+    for part in $(tunnel_parts); do part_alive "$part" || return 1; done
 }
 
 # Free our local ports from this box's own leftover tunnel ssh; another box's
@@ -300,38 +313,41 @@ free_ports() {
     free_box_ports "$known_hosts" $api_port $ui_port $git_port
 }
 
-# Start the tunnel unless it already works. The tmux window runs ssh in a
-# loop, so a dropped connection (laptop sleep, network change) reconnects by
-# itself; ExitOnForwardFailure makes a taken port fail loudly instead of
-# leaving a half tunnel. On Argo the same ssh runs kubectl port-forward for
-# the UI; on Flux it just holds the connection.
-tunnel_up() {
-    local ip=$1 i remote forwards
-    tunnel_alive && return 0
-    tmux kill-session -t "=$tunnel_session" 2>/dev/null || true
-    free_ports
-    forwards="-L $api_port:127.0.0.1:6443 -L $git_port:127.0.0.1:30231"
-    remote='echo "tunnel up $(date -u +%FT%TZ)"; sleep infinity'
-    if [ -n "$ui_port" ]; then
-        forwards="$forwards -L $ui_port:127.0.0.1:8080"
+# Start one tunnel part in its own window, its ssh in a loop so a dropped
+# connection (laptop sleep, network change) reconnects by itself;
+# ExitOnForwardFailure makes a taken port fail loudly instead of leaving a
+# half tunnel.
+part_start() {
+    local part=$1 ip=$2 forwards remote
+    case $part in
+    api)
+        forwards="-L $api_port:127.0.0.1:6443 -L $git_port:127.0.0.1:30231"
+        remote='echo "tunnel up $(date -u +%FT%TZ)"; sleep infinity'
+        # shellcheck disable=SC2086 # empty ports drop out
+        free_box_ports "$known_hosts" $api_port $git_port
+        ;;
+    ui)
+        forwards="-L $ui_port:127.0.0.1:8080"
         # A port-forward left from a dropped connection still holds 8080 on
         # the box; each one records its pid, and the next connection stops
         # the recorded one first (a pattern kill would also match this shell,
         # whose own command line names port-forward).
         remote='f=/run/statbus-argocd-port-forward.pid; [ -s $f ] && kill $(cat $f) 2>/dev/null; sleep 1; echo $$ > $f; KUBECONFIG=/etc/rancher/k3s/k3s.yaml exec kubectl -n argocd port-forward --address 127.0.0.1 svc/argocd-server 8080:443'
-    fi
-    # ControlMaster=no and ControlPath=none: the tunnel is its own connection.
+        free_box_ports "$known_hosts" "$ui_port"
+        ;;
+    esac || return 1
+    # ControlMaster=no and ControlPath=none: each part is its own connection.
     # With connection sharing (ControlMaster in ~/.ssh/config) the forwards
     # would attach to a shared master and outlive this ssh, so the loop could
     # neither see nor restart them.
     # The loop is written to a script file with printf %q quoting, so the
     # remote command reaches ssh byte for byte (nested quotes in a tmux
     # command line do not survive the login shell tmux starts).
-    local loop="$secrets_dir/tunnel.sh"
+    local loop="$secrets_dir/tunnel-$part.sh"
     mkdir -p "$secrets_dir"
     {
         echo '#!/usr/bin/env bash'
-        echo "# Written by ops/k8s-box.sh: the $name tunnel, reconnecting forever."
+        echo "# Written by ops/k8s-box.sh: the $name tunnel's $part part, reconnecting forever."
         printf 'while true; do\n'
         # shellcheck disable=SC2086 # $forwards is split into -L options on purpose
         printf '    ssh'; printf ' %q' -o UserKnownHostsFile="$known_hosts" -o StrictHostKeyChecking=accept-new \
@@ -342,13 +358,33 @@ tunnel_up() {
         printf '    sleep 3\ndone\n'
     } > "$loop"
     chmod 700 "$loop"
-    tmux new-session -d -s "$tunnel_session" -n tunnel "$loop"
+    if tmux has-session -t "=$tunnel_session" 2>/dev/null; then
+        tmux new-window -d -t "=$tunnel_session:" -n "$part" "$loop"
+    else
+        tmux new-session -d -s "$tunnel_session" -n "$part" "$loop"
+    fi
+}
+
+# Bring each dead tunnel part up and leave live ones alone.
+tunnel_up() {
+    local ip=$1 i part
+    tunnel_alive && return 0
+    # A session from before the split runs one "tunnel" window that holds
+    # every port and reconnects forever; it goes before the parts start.
+    tmux kill-window -t "=$tunnel_session:tunnel" 2>/dev/null || true
+    for part in $(tunnel_parts); do
+        part_alive "$part" && continue
+        tmux kill-window -t "=$tunnel_session:$part" 2>/dev/null || true
+        part_start "$part" "$ip" || return 1
+    done
     for ((i = 0; i < 30; i++)); do
         tunnel_alive && return 0
         sleep 1
     done
     echo "Tunnel did not come up within 30s. See: tmux attach -t $tunnel_session" >&2
-    tmux capture-pane -p -t "=$tunnel_session:" | grep -v '^$' | tail -5 >&2
+    for part in $(tunnel_parts); do
+        tmux capture-pane -p -t "=$tunnel_session:$part" 2>/dev/null | grep -v '^$' | tail -5 >&2
+    done
     return 1
 }
 
