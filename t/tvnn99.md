@@ -1,7 +1,7 @@
 ---
 id: tvnn99
 title: "Import job: analyse again after fixing the system"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["jcode-d"]
@@ -9,12 +9,11 @@ labels: []
 rank: "zzzzzzzzzzzk"
 created: 2026-12-20
 updated: 2026-12-20
-doing_since: "2026-12-20T13:09"
-stage: "active"
 model: "claude-opus-4"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-d"]
+done_at: "2026-12-20T21:59"
 ---
 
 ## Goal
@@ -78,6 +77,7 @@ Owner (answer 1): allow Analyse again even when all rows are green, as long as n
 check 4: shots-1 02 and shots-5 05: the palette offers Analyse again. An exemption from a refused cell suggests it (07z9tt 7a9b81e01, shots-5 04-06; e2e identifier-import-cell-exempt).
 check 5: 6cba755c7: test 480 step 9 analyses an all-green job (review always, 0 errors, 0 warnings) again; it waits for review again, analysis_stop_at set, processing_start_at NULL, its row analysed/use. 480 passes.
 Merged to master with 07z9tt at 246fb908b (2026-12-21).
+Reflection (open, 2026-12-20, hibiscus): nothing: the owner's decisions were recorded as checks and the function's rule is stated in its comment.
 ## History
 - 2026-12-20T13:09 todo -> doing/active (take)
 - 2026-12-20T13:54 doing/active -> doing/asked (ask)
@@ -97,3 +97,4 @@ Merged to master with 07z9tt at 246fb908b (2026-12-21).
   looks right: checks 1-5 ticked with evidence (test 480 red/green, all-green case at step 9, palette and exemption suggestion shown in 07z9tt shots-5). It merges together with 07z9tt on the owner's approval of 07z9tt question 3.
 - 2026-12-20T19:52 answer 1 in progress by hibiscus: hug task answer tvnn99 "looks right: checks 1-5 ticked with evidence (test 480 red/green, all-green case at step 9, palette and exemption sugge…"
 - 2026-12-20T19:52 answer 2 not delivered to jcode-d: no jcode session named jcode-d on this machine
+- 2026-12-20T21:59 doing/active -> done (done); was doing_since: 2026-12-20T13:09
