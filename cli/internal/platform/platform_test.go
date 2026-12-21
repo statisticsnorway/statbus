@@ -136,15 +136,15 @@ func TestChooseAutoIsDetection(t *testing.T) {
 	}
 }
 
-// Force sets the process's choice; IsKubernetes follows it.
+// Force sets the process's choice.
 func TestForceSetsTheProcesssChoice(t *testing.T) {
 	t.Cleanup(func() { Force("") })
 	Force(Kubernetes)
-	if c, err := Current(); err != nil || c.Platform != Kubernetes || c.Forced != "--k8s" || !IsKubernetes() {
+	if c, err := Current(); err != nil || c.Platform != Kubernetes || c.Forced != "--k8s" {
 		t.Fatalf("after Force(k8s): %+v, %v", c, err)
 	}
 	Force(Server)
-	if c, err := Current(); err != nil || c.Platform != Server || IsKubernetes() {
+	if c, err := Current(); err != nil || c.Platform != Server {
 		t.Fatalf("after Force(server): %+v, %v", c, err)
 	}
 }

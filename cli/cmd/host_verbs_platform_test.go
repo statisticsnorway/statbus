@@ -5,7 +5,9 @@ package cmd
 import (
 	"testing"
 
+	"github.com/statisticsnorway/statbus/cli/internal/platform"
 	"github.com/statisticsnorway/statbus/cli/internal/upgrade"
+	"github.com/statisticsnorway/statbus/cli/internal/upgradermanager"
 )
 
 // The verbs that run at the site's host (upgrade, the upgrader daemon,
@@ -25,6 +27,21 @@ func TestUpgradeVerbsOnAServerWithKubectlTakeTheServerPath(t *testing.T) {
 	}
 	if given != nil {
 		t.Fatalf("on a server the verbs' Service keeps the server runtime, got the pod runtime")
+	}
+}
+
+// The upgrader's manager is the host's: systemd on a server, even where the
+// operator forced --k8s for a workstation verb; the supervisor only in the
+// statbus-upgrader pod.
+func TestUpgraderManagerOutsideThePodIsSystemd(t *testing.T) {
+	bothPlatformsHere(t)
+	platform.Force(platform.Kubernetes)
+	if _, ok := upgradermanager.ForThisHost().(upgradermanager.Systemd); !ok {
+		t.Fatalf("outside the upgrader pod the manager is %T, want Systemd", upgradermanager.ForThisHost())
+	}
+	t.Setenv(platform.PodVariable, platform.PodValue)
+	if _, ok := upgradermanager.ForThisHost().(upgradermanager.Supervisor); !ok {
+		t.Fatalf("in the upgrader pod the manager is %T, want Supervisor", upgradermanager.ForThisHost())
 	}
 }
 

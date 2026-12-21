@@ -71,15 +71,14 @@ type Manager interface {
 	JournalCommand(unit string) string
 }
 
-// ForThisHost is the manager of the host sb runs on: the supervisor where
-// sb serves Kubernetes (the upgrader pod; internal/platform), systemd
-// elsewhere.
+// ForThisHost is the manager of the host sb runs on: the supervisor in the
+// statbus-upgrader pod (platform.InUpgraderPod), systemd elsewhere.
 func ForThisHost() Manager { return ForThisHostWith(nil) }
 
 // ForThisHostWith is ForThisHost with run as the server's systemctl runner
 // (a test seam; nil runs systemctl).
 func ForThisHostWith(run func(args ...string) (string, error)) Manager {
-	if platform.IsKubernetes() {
+	if platform.InUpgraderPod() {
 		return Supervisor{}
 	}
 	return Systemd{Run: run}
@@ -147,8 +146,9 @@ func (s Systemd) ActiveState(unit string) (string, error) {
 	return "", fmt.Errorf("systemctl --user is-active %s: %v", unit, err)
 }
 
-// EnabledState: systemctl is-enabled prints the state and exits non-zero
-// for any state but enabled.
+// EnabledState: systemctl is-enabled prints the state, whatever its exit
+// status (0 also for static, alias, indirect, generated, transient and
+// enabled-runtime); callers count only the word enabled.
 func (s Systemd) EnabledState(unit string) (string, error) {
 	out, err := s.run("is-enabled", unit)
 	if st := strings.TrimSpace(out); st != "" && !strings.Contains(st, " ") {

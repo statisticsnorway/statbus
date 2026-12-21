@@ -207,11 +207,3 @@ func Current() (Choice, error) {
 	}
 	return *chosen, err
 }
-
-// IsKubernetes is whether the process serves Kubernetes. Where detection
-// cannot name a platform it is false: a verb whose path depends on the
-// platform asks Current first and stops on its error.
-func IsKubernetes() bool {
-	c, e := Current()
-	return e == nil && c.Platform == Kubernetes
-}

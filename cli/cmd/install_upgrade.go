@@ -121,7 +121,7 @@ func runInlineUpgradeScheduled(projDir string, detail *install.Detail) error {
 func runInlineUpgradeScheduledWithLock(projDir string, detail *install.Detail, adopted *upgrade.FlagLock) error {
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
-	if platform.IsKubernetes() {
+	if platform.InUpgraderPod() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			return fmt.Errorf("crash recovery: %w", err)
 		}
@@ -215,7 +215,7 @@ func runInlineRestoreReattemptWithLock(projDir string, detail *install.Detail, a
 	}
 
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
-	if platform.IsKubernetes() {
+	if platform.InUpgraderPod() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			return fmt.Errorf("crash recovery: %w", err)
 		}
@@ -335,7 +335,7 @@ func runCrashRecovery(projDir string, restartIfRecovered *func()) error {
 func runCrashRecoveryWithLock(projDir string, restartIfRecovered *func(), adopted *upgrade.FlagLock) error {
 	ctx := context.Background()
 	svc := upgrade.NewService(projDir, true /* verbose */, version, commit)
-	if platform.IsKubernetes() {
+	if platform.InUpgraderPod() {
 		if _, err := useKubernetesRuntime(svc); err != nil {
 			return fmt.Errorf("crash recovery: %w", err)
 		}
