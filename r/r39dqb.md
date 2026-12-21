@@ -9,6 +9,11 @@ labels: []
 rank: "zv"
 created: 2026-11-18
 updated: 2026-11-18
+design_question: "**Vet PR #326** (Erik's Norway coordinate files, about 50 MB each, 1.84 million lines), and decide where they live (check 1).\n\nSince the PR, two things have landed. dbmsxy lets an update touch only the columns given. 8p81cc's Unit Update takes legal units and establishments in one file, with latitude and longitude. So the coordinates can probably load as one Unit Update job on Norway, after a proof on a slot.\n- **A. Files outside git:** Erik's copy, or a file on rune, loaded on Norway as a Unit Update job. Close PR #326 with that comment. Its regions CSV goes to 4pj9bz.\n- **B. In the repository with Git LFS:** every installation's checkout carries 100 MB it does not use.\n- **C. As a release asset**, downloaded by Norway's getting-started.\n\nI recommend A. It keeps the repository small, and the import path now exists."
+design_for: "jhf"
+design_since: "2026-12-21T17:53"
+design_asked_by: "hibiscus"
+stage: "design"
 ---
 
 ## Goal
@@ -34,6 +39,17 @@ Files: samples/norway/legal_unit/statistical_units_legal_coords.csv and samples/
 - [ ] Norway's units carry the coordinates after the agreed load, shown by a count of units with physical coordinates on the Norway database
 - [ ] PR #326 is closed on GitHub with a comment that links this task and says where the data went
 
+## Questions
+- 2026-12-21T17:53 question 1 by hibiscus to jhf (check 1):
+  **Vet PR #326** (Erik's Norway coordinate files, about 50 MB each, 1.84 million lines), and decide where they live (check 1).
+  
+  Since the PR, two things have landed. dbmsxy lets an update touch only the columns given. 8p81cc's Unit Update takes legal units and establishments in one file, with latitude and longitude. So the coordinates can probably load as one Unit Update job on Norway, after a proof on a slot.
+  - **A. Files outside git:** Erik's copy, or a file on rune, loaded on Norway as a Unit Update job. Close PR #326 with that comment. Its regions CSV goes to 4pj9bz.
+  - **B. In the repository with Git LFS:** every installation's checkout carries 100 MB it does not use.
+  - **C. As a release asset**, downloaded by Norway's getting-started.
+  
+  I recommend A. It keeps the repository small, and the import path now exists.
+
 ## Notes
 
 2026-11-21 (Rabbit) Slack context: Erik could not load his coordinate files on no.statbus (2026-11-11 to 18). Cause and the fix direction are in dbmsxy (update only given columns: PATCH_FOR_PORTION_OF) and 2tsdqp (analysis must refuse rows processing would fail). Loading the coordinates waits on dbmsxy.
@@ -43,3 +59,7 @@ Files: samples/norway/legal_unit/statistical_units_legal_coords.csv and samples/
 2026-11-23 (Rabbit) Coordinate names: jbc5bs (hibiscus, after z2qt08) renames them to latitude, longitude, altitude everywhere (regions drop center_, units drop physical_, postal locations carry none). Use today's names until jbc5bs lands; whichever lands later uses the new names.
 
 PR #326 (https://github.com/statisticsnorway/statbus/pull/326, Erik, 2026-11-14, +1,841,178): samples/norway legal unit and establishment coordinate CSVs (tax_ident,name,physical_latitude,physical_longitude, about 50 MB each) plus samples/norway/regions/norway-regions-2026.csv. Since then: dbmsxy (update only given columns) is done, and 8p81cc's Unit Update (migration 20261221172223) carries physical latitude and longitude for legal units and establishments in one file. hibiscus, 2026-12-21
+
+
+## History
+- 2026-12-21T17:53 todo -> todo/design (ask)
