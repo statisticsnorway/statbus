@@ -11,13 +11,11 @@ created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
 doing_since: "2026-12-20T17:58"
-stage: "review"
+stage: "active"
 model: "claude-opus-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","chicken"]
-review_by: "hibiscus"
-review_since: "2026-12-20T22:31"
 ---
 
 ## Goal
@@ -52,3 +50,6 @@ check 2: FROM=RUNSHA c6bd3e2e, air-gap level 1, argo and flux: full gate set PAS
 - 2026-12-20T17:58 todo -> doing/active (take)
 - 2026-12-20T22:31 doing/active -> doing/review (review: chicken ticked the last own check)
 - 2026-12-20T22:31 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-21T00:09 answered review, by snail, for chicken (doing/review -> doing/active):
+  > review by hibiscus
+  looks right (snail, reviewing in place of hibiscus per the owner's team split): PVC maintenance rw in the upgrader at the checkout's maintenance/, ro in the proxy with affinity to the upgrader's node; ConfigMap and maintenance.go gone, no compatibility path; the ro-beside-rw mount is the same storage need cluster-setup checks (ydsefs). Box proof on argo+flux: 503 upgrading page, live progress log, /monitor upgrading.
