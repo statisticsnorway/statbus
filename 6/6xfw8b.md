@@ -135,6 +135,17 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   - **D. Drop them:** identifiers are then corrected only one unit at a time, on the unit page (part E).
   
   I recommend A. A person can then fill in the lines they are sure of and upload the rest later.
+- 2026-12-22T15:32 question 6 by hibiscus to jhf (check 6):
+  **Part E, correct an identifier on the unit's page: land it?**
+  
+  The pencil beside an identifier lets a person change, remove or add it, with an optional note on why. The unit's notes keep the old value, the new value, who and when. A value that another unit has is refused, and that unit is named. Shots 18 to 22.
+  
+  It works. One defect (finding 2, shot 19): when a save is refused, the typed note is lost, and only the new value stays.
+  - **A. Land it, with the note kept.**
+  - **B. Change something else:** say what.
+  - **C. Drop it.**
+  
+  I recommend A. It is also the only way to fix a stored identifier behind a conflict (a row that finds two units), because the correction file covers only mismatches.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -239,3 +250,4 @@ file:shots-review-1/README.md (7484 bytes, sha256:1c7e97df) replaces sha256:79e9
 - 2026-12-22T15:32 doing/active -> doing/asked (ask)
 - 2026-12-22T15:32 asked question 4 of jhf, 2 open (doing/asked -> doing/asked)
 - 2026-12-22T15:32 asked question 5 of jhf, 3 open (doing/asked -> doing/asked)
+- 2026-12-22T15:32 asked question 6 of jhf, 4 open (doing/asked -> doing/asked)
