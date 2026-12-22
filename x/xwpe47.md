@@ -67,6 +67,7 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 
 
 Owner 2026-12-21 23:27 (console): 'in that unit update row you need to fix the full gap. That's implied in the ticket.' Read by hibiscus as: every part of the job's time frame the unit does not cover (late start, early end, a hole in between), not only the late-start case; check 4 added. Owner may correct this reading.
+Owner 2026-12-22 02:56 (console, after the worked example): 'These are the semantics of UPDATE FOR PORTION OF, but for a related table. So B is the sensible choice.' A late start or early end applies the row over the part the unit covers. The hole: owner suggests A (refuse; uncommon and weird) but asks whether B for a hole is really hard; ram sizes it from the code before the choice is final.
 ## History
 - 2026-12-21T17:57 todo -> todo/design (ask)
 - 2026-12-21T18:24 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
