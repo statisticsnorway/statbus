@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["hibiscus"]
 labels: []
-rank: "00000000000b"
+rank: "00000000000d"
 created: 2026-12-21
 updated: 2026-12-21
 model: "claude-opus-5-5"
