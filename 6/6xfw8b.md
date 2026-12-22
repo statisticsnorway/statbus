@@ -119,6 +119,22 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   - **B. Keep it, with the three findings fixed:** fewer steps for the person, and more kinds of job to understand and maintain.
   
   I recommend A. It is the principle written on this ticket, and most of what felt convoluted is in this part.
+- 2026-12-22T15:32 question 5 by hibiscus to jhf (check 6):
+  **Parts B and C, the mismatch file and the correction job: land them?**
+  
+  The person downloads the mismatch file, writes the right value on each line with a note on why, creates an Identifier correction job from the palette, and uploads the file. Stored identifiers change, and each change goes into the unit's notes. Shots 05 to 10.
+  
+  It works. Two texts are wrong:
+  - finding 1 (shot 08): the page says valid_from and valid_to are required; a correction file has neither;
+  - finding 5 (shots 09, 10): the page says an empty line changes nothing, and also that it is an error.
+  
+  The options:
+  - **A. Land them, with both texts fixed,** and an empty line meaning 'not decided, changes nothing' everywhere. If part D is dropped, the page's text about Apply goes too.
+  - **B. Land them, but an empty line is an error** everywhere, so no line is forgotten.
+  - **C. Change something else:** say what.
+  - **D. Drop them:** identifiers are then corrected only one unit at a time, on the unit page (part E).
+  
+  I recommend A. A person can then fill in the lines they are sure of and upload the rest later.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -222,3 +238,4 @@ file:shots-review-1/README.md (7484 bytes, sha256:1c7e97df) replaces sha256:79e9
   Withdrawn by hibiscus: slot d's database was empty, so there was nothing to review, and part B was missing from the list. Asked again, one question per part, once screenshots are attached.
 - 2026-12-22T15:32 doing/active -> doing/asked (ask)
 - 2026-12-22T15:32 asked question 4 of jhf, 2 open (doing/asked -> doing/asked)
+- 2026-12-22T15:32 asked question 5 of jhf, 3 open (doing/asked -> doing/asked)
