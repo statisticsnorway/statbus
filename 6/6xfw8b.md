@@ -111,6 +111,40 @@ CI on 0f2d1487a (rebased onto master, migrations 20261205011001-005): Fast Tests
 Owner request 3 (2026-12-20): on hold until other work is done; then rebase on master, and he reviews and rethinks it.
 Owner decision 2026-12-21 (console): B. Rebase the whole branch fix-invalid-identifiers onto master first, then clean up, split and merge incrementally according to the owner's findings. Rebase delegated to a worker on slot d (no remote boxes).
 Rebased branch fix-invalid-identifiers now at ba00de85a (on dd08f6ab8 by fish). 108_test_code_gen failed in CI (PG Tests 50878344246) because its expected output was made on slot d after a migration down/up round trip, which used up sequence ids (definition 24, where a fresh migration gives 23). Slot d DB recreated: 108 failed exactly as in CI, the CI output was accepted and 108 passes; the 13 tests the branch changes, 464 included, pass on the fresh DB. App: tsc, lint (0 errors, 5 warnings as on master), 121 suites/824 tests pass. CI at ba00de85a: PG Tests 50917774753 success, app build & lint 50917769934 success; Go Test 50878357269 success at dd08f6ab8. How fish resolved conflicts: the branch's migrations were moved to 20261221190001..005, after master's; master's changed functions (analyse_external_idents, import_job_clone_settings) were taken from master with the branch's changes applied on top; the mismatch/conflict counts now include failed jobs. Logs: statbus_d tmp/6xfw8b/ (rebase-notes.md, test-108-{red,fresh,green}.log, test-branch.log, app-checks.log, ci-art/). Slot d (https://d.localhost:3071) is running the branch for review.
+file:shots-review-1/01-failed-job-page.png (150771 bytes, sha256:14b345c4) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/02-download-menu.png (163734 bytes, sha256:98f643ab) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/03-palette-download.png (151789 bytes, sha256:99fde36f) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/04-download-menu-after-fixes.png (158745 bytes, sha256:546fb1ef) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/05-mismatch-file.png (31591 bytes, sha256:c50203a5) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/06-mismatch-what-now-sheet.png (229186 bytes, sha256:13915203) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/07-palette-create.png (137259 bytes, sha256:046e020d) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/08-correction-upload-page.png (139105 bytes, sha256:ead2c5c4) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/09-correction-file-chosen.png (179564 bytes, sha256:23fbc18f) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/10-line-left-empty.png (85352 bytes, sha256:4687e5a0) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/11-correction-job-panel.png (114461 bytes, sha256:8a8e2477) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/12-not-now-palette.png (117593 bytes, sha256:c09560b3) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/13-applied-job.png (118004 bytes, sha256:fe210387) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/14-correction-job-after.png (95448 bytes, sha256:191f9077) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/15-jobs-list.png (160592 bytes, sha256:f283d562) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/16-pick-a-job-list.png (90183 bytes, sha256:875fb3a7) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/17-right-after-apply.png (110359 bytes, sha256:87381ca7) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/18-unit-edit-with-note.png (121649 bytes, sha256:b26c7a48) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/19-value-on-another-unit.png (137737 bytes, sha256:1f57667e) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/20-remove-value-confirm.png (95945 bytes, sha256:cc14fecf) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/21-saved-note-on-unit.png (128345 bytes, sha256:b83feb7f) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/22-saved-without-note.png (126855 bytes, sha256:b6319c05) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/23-no-clone-identifier-error-rows.png (130597 bytes, sha256:a57b52c4) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/24-what-now-mismatch.png (236247 bytes, sha256:0cb7a18c) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/25-unit-new-tab.png (109490 bytes, sha256:756b18ce) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/26-what-now-conflict.png (252734 bytes, sha256:24df6517) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/27-firefox-new-tab.png (127137 bytes, sha256:f40df456) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/README.md (7127 bytes, sha256:79e9f764) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/files/legal_units_2026-identifier-conflict.csv (2338 bytes, sha256:b415b773) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/files/legal_units_2026-identifier-mismatch-filled.csv (268 bytes, sha256:a94ef13a) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/files/legal_units_2026-identifier-mismatch.csv (200 bytes, sha256:f4f1e600) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/files/legal_units_2026-ok-rows.csv (721 bytes, sha256:baaaa37d) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/files/legal_units_2026-other-errors.csv (785 bytes, sha256:ac889ab7) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/files/standalone-correction.csv (186 bytes, sha256:c4b14b5c) Review part by part on slot d: README, 27 screenshots, CSV files
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)
