@@ -1,7 +1,7 @@
 ---
 id: gz4hf7
 title: "Monitoring: /metrics in Prometheus format from the same reading as /monitor"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -9,12 +9,11 @@ labels: []
 rank: "zzzzzzzzzzz5"
 created: 2026-12-21
 updated: 2026-12-21
-doing_since: "2026-12-21T11:13"
-stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["jcode","cricket","hibiscus"]
+done_at: "2026-12-22T15:09"
 ---
 
 ## Goal
@@ -54,3 +53,4 @@ check 4: Owner 2026-12-22 in chat: yes, promise /metrics alongside /monitor; rec
 ## History
 - 2026-12-21T11:13 todo -> doing/active (take)
 - 2026-12-21T18:25 handed to hibiscus: cricket's session ended (closed 2026-12-21 12:22)
+- 2026-12-22T15:09 doing/active -> done (done); was doing_since: 2026-12-21T11:13
