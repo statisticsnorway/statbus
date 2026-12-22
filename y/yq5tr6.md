@@ -13,13 +13,8 @@ aliases: ["STATBUS-553"]
 backlog_type: "chore"
 created: "2026-10-30T23:21:00Z"
 updated: "2026-11-07T16:39:00Z"
-stage: "asked"
+stage: "active"
 doing_since: "2026-11-18T00:28"
-asked_since: "2026-11-27T00:00"
-asked_what: "Has Albania confirmed its StatBus version? If it is v2026.11.0 or later, tick check 3 (then I delete origin/db-seed, the local branch and the statbus-db-seed worktree, check 4); if not yet, answer with when to ask again."
-asked_for: "jhf"
-asked_check: "3"
-asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -89,3 +84,6 @@ Jørgen H. Fjeld set asked_since 2026-11-27T10:12 here at 2026-11-27T10:12:44+01
 - 2026-11-27T00:05 doing/waiting -> doing/asked (woke: the date 2026-11-27 has come, asked jhf); was waiting_ask_check: 3; waiting_ask_for: jhf; waiting_ask_what: Has Albania confirmed its StatBus version? If it is v2026.11.0 or later, tick check 3 (then I delete origin/db-seed, the local branch and the statbus-db-seed worktree, check 4); if not yet, answer with when to ask again.; waiting_asked_by: hibiscus; waiting_on: the date 2026-11-27, then ask jhf; waiting_since: 2026-11-20T13:22; waiting_until: 2026-11-27
 - 2026-11-27T00:40 doing/waiting -> doing/asked (woke: the date 2026-11-27 has come, asked jhf); was waiting_ask_check: 3; waiting_ask_for: jhf; waiting_ask_what: Has Albania confirmed its StatBus version? If it is v2026.11.0 or later, tick check 3 (then I delete origin/db-seed, the local branch and the statbus-db-seed worktree, check 4); if not yet, answer with when to ask again.; waiting_asked_by: hibiscus; waiting_on: the date 2026-11-27, then ask jhf; waiting_since: 2026-11-20T13:22; waiting_until: 2026-11-27
 - 2026-11-27T10:12 doing/waiting -> doing/asked (woke: the date 2026-11-27 has come, asked jhf); was waiting_ask_check: 3; waiting_ask_for: jhf; waiting_ask_what: Has Albania confirmed its StatBus version? If it is v2026.11.0 or later, tick check 3 (then I delete origin/db-seed, the local branch and the statbus-db-seed worktree, check 4); if not yet, answer with when to ask again.; waiting_asked_by: hibiscus; waiting_on: the date 2026-11-27, then ask jhf; waiting_since: 2026-11-20T13:22; waiting_until: 2026-11-27
+- 2026-12-22T14:19 answered asked (check 3), by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > Has Albania confirmed its StatBus version? If it is v2026.11.0 or later, tick check 3 (then I delete origin/db-seed, the local branch and the statbus-db-seed worktree, check 4); if not yet, answer with when to ask again.
+  Asked again below by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
