@@ -6,7 +6,7 @@ type: chore
 priority: "high"
 assignee: ["rabbit"]
 labels: []
-rank: "000000000068"
+rank: "00000000006h"
 created: 2026-11-22
 updated: 2026-11-22
 model: "claude-opus-5-5"

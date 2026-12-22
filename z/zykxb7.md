@@ -5,7 +5,7 @@ state: "todo"
 assignee: []
 updated_date: '2026-10-20 20:45'
 labels: ["feature-next","standalone","tooling","not-install-upgrade","branches"]
-rank: "00000000000j"
+rank: "00000000000o"
 dependencies: []
 priority: low
 type: "feature"

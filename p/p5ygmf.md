@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: ["half-done"]
-rank: "00000000001q"
+rank: "00000000002c"
 created: 2026-12-06
 updated: 2026-12-06
 stage: "design"
