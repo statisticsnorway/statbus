@@ -10,15 +10,10 @@ rank: "00000000000t"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "asked"
+stage: "active"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_what: "**Next release?** gwn5mm: Approve OK rows crashed a legal-unit import and left rows behind.\n\nThe fix is on master. Check 12 is open: once the release reaches dev and demo, there are 0 locations and enterprises without a unit there, and your co-worker's file imports with Approve OK rows.\n- **A. Yes, tag next-release:** checked on dev and demo after the upgrade.\n- **B. Wait.**\n\nI recommend A, because the fix only reaches users with a release."
-asked_for: "jhf"
-asked_since: "2026-12-21T17:47"
-asked_by: "hibiscus"
-asked_check: "12"
 ---
 
 ## Goal
@@ -73,6 +68,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   - **B. Wait.**
   
   I recommend A, because the fix only reaches users with a release.
+  answered 2026-12-22T14:19 by hibiscus:
+    Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 
 ## Requests
 - 2026-12-18T07:48 request 1 by jhf:
@@ -222,3 +219,12 @@ Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07
 - 2026-12-20T13:08 hibiscus read the answer: hug task note gwn5mm "Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07z9tt."
 - 2026-12-20T16:18 doing/active -> doing/waiting (wait)
 - 2026-12-21T17:47 doing/waiting -> doing/asked (ask); was waiting_asked_by: hibiscus; waiting_on: check 12 runs after the owner cuts the next release candidate; waiting_since: 2026-12-20T16:18
+- 2026-12-22T14:19 answered asked (question 4, check 12), by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > **Next release?** gwn5mm: Approve OK rows crashed a legal-unit import and left rows behind.
+  >
+  > The fix is on master. Check 12 is open: once the release reaches dev and demo, there are 0 locations and enterprises without a unit there, and your co-worker's file imports with Approve OK rows.
+  > - **A. Yes, tag next-release:** checked on dev and demo after the upgrade.
+  > - **B. Wait.**
+  >
+  > I recommend A, because the fix only reaches users with a release.
+  Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
