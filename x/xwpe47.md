@@ -135,3 +135,4 @@ jcode-a: narrowing rule: in analyse_external_idents (mode generic_unit, operatio
   >
   > I recommend A. The crash fix lands now, and the change to the shared procedures gets its own review.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 answer 3 not delivered to jcode-a: no jcode session named jcode-a on this machine
