@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["crocodile"]
 labels: []
-rank: "00000000001q"
+rank: "000000000023"
 created: 2026-12-21
 updated: 2026-12-21
 model: "claude-opus-4"
