@@ -104,6 +104,21 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   - **D. Drop it.**
   
   I recommend A.
+- 2026-12-22T15:32 question 4 by hibiscus to jhf (check 6):
+  **Part D, Apply corrections (a new job made from the failed one): keep it or drop it?**
+  
+  This one decides the most, so it comes before the correction job itself. When a correction job finishes, a panel offers 'Apply corrections to job ...' or 'Not now'. Apply copies the failed job's identifier rows into a new job, with the right values written in, and runs it. Shots 11 to 17 and 23.
+  
+  It works, but three of the seven findings are here:
+  - finding 3: What now? tells the person to choose Clone identifier error rows, and that choice is gone once the units are fixed;
+  - finding 4: a correction job made on its own cannot be applied to a failed job, because the list only has finished ones;
+  - finding 6: right after Apply, the page lacks the definition and the link to the source job.
+  
+  The options:
+  - **A. Drop it:** the person corrects the stored identifiers, then reruns the failed job with Clone settings and upload. That is the flow agreed on 2026-12-03, where the correction job is not linked to the failed job. Where the file was wrong, they fix their own file. The panel, 'Derived from' and the two palette choices go.
+  - **B. Keep it, with the three findings fixed:** fewer steps for the person, and more kinds of job to understand and maintain.
+  
+  I recommend A. It is the principle written on this ticket, and most of what felt convoluted is in this part.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -206,3 +221,4 @@ file:shots-review-1/README.md (7484 bytes, sha256:1c7e97df) replaces sha256:79e9
   > When you want to look, I can bring screenshots of any part, or walk through it with you live.
   Withdrawn by hibiscus: slot d's database was empty, so there was nothing to review, and part B was missing from the list. Asked again, one question per part, once screenshots are attached.
 - 2026-12-22T15:32 doing/active -> doing/asked (ask)
+- 2026-12-22T15:32 asked question 4 of jhf, 2 open (doing/asked -> doing/asked)
