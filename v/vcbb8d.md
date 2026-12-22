@@ -10,10 +10,15 @@ rank: "00000000000v"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T15:39"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
+asked_since: "2026-12-22T14:19"
+asked_by: "hibiscus"
+asked_check: "3"
+asked_what: "**Next release?** vcbb8d: the upgrade progress page names each migration while it runs.\n\nThe code is on master. Only check 3 is open: seeing it on a real upgrade (dev or Norway).\n- **A. Yes, tag next-release:** I watch dev's progress page when that release reaches dev, then tick the check with a screenshot.\n- **B. Wait.**\n\nI recommend A, because the upgrade happens anyway."
+asked_for: "jhf"
 ---
 
 ## Goal
@@ -46,6 +51,14 @@ rune 2026-11-28 (tmp/norway-rc02-progress.log, tmp/norway-rc02-handover-journal.
   I recommend A, because the upgrade happens anyway.
   answered 2026-12-22T14:19 by hibiscus:
     Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 question 2 by hibiscus to jhf (check 3):
+  **Next release?** vcbb8d: the upgrade progress page names each migration while it runs.
+  
+  The code is on master. Only check 3 is open: seeing it on a real upgrade (dev or Norway).
+  - **A. Yes, tag next-release:** I watch dev's progress page when that release reaches dev, then tick the check with a screenshot.
+  - **B. Wait.**
+  
+  I recommend A, because the upgrade happens anyway.
 
 ## Notes
 
@@ -75,3 +88,4 @@ shipped in v2026.12.0 (03f0767)
   > I recommend A, because the upgrade happens anyway.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 - 2026-12-22T14:19 answer 1 not delivered to worker-vcbb8d: no jcode session named worker-vcbb8d on this machine
+- 2026-12-22T14:19 doing/active -> doing/asked (ask)
