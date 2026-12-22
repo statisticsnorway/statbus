@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: ["release-check"]
-rank: "zzzzzzzzzzqh"
+rank: "000000000001"
 created: 2026-12-02
 updated: 2026-12-02
 stage: "design"
