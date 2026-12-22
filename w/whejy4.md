@@ -69,3 +69,4 @@ landed 4717665 on master 2026-12-03: lxd-fleet: a cancelled run's marker no long
   >
   > I recommend A, since it costs almost nothing.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 answer 1 not delivered to kestrel: no jcode session named kestrel on this machine
