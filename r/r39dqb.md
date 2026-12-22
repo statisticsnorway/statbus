@@ -9,7 +9,11 @@ labels: ["pr"]
 rank: "00000000000d"
 created: 2026-11-18
 updated: 2026-11-18
-stage: "ready"
+stage: "design"
+design_question: "**Vet PR #326** (Erik's Norway coordinate files, about 50 MB each, 1.84 million lines), and decide where they live (check 1).\n\nSince the PR, two things have landed. dbmsxy lets an update touch only the columns given. 8p81cc's Unit Update takes legal units and establishments in one file, with latitude and longitude. So the coordinates can probably load as one Unit Update job on Norway, after a proof on a slot.\n- **A. Files outside git:** Erik's copy, or a file on rune, loaded on Norway as a Unit Update job. Close PR #326 with that comment. Its regions CSV goes to 4pj9bz.\n- **B. In the repository with Git LFS:** every installation's checkout carries 100 MB it does not use.\n- **C. As a release asset**, downloaded by Norway's getting-started.\n\nI recommend A. It keeps the repository small, and the import path now exists."
+design_for: "jhf"
+design_since: "2026-12-22T14:19"
+design_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -47,6 +51,15 @@ Files: samples/norway/legal_unit/statistical_units_legal_coords.csv and samples/
   I recommend A. It keeps the repository small, and the import path now exists.
   answered 2026-12-22T14:19 by hibiscus:
     Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 question 2 by hibiscus to jhf (check 1):
+  **Vet PR #326** (Erik's Norway coordinate files, about 50 MB each, 1.84 million lines), and decide where they live (check 1).
+  
+  Since the PR, two things have landed. dbmsxy lets an update touch only the columns given. 8p81cc's Unit Update takes legal units and establishments in one file, with latitude and longitude. So the coordinates can probably load as one Unit Update job on Norway, after a proof on a slot.
+  - **A. Files outside git:** Erik's copy, or a file on rune, loaded on Norway as a Unit Update job. Close PR #326 with that comment. Its regions CSV goes to 4pj9bz.
+  - **B. In the repository with Git LFS:** every installation's checkout carries 100 MB it does not use.
+  - **C. As a release asset**, downloaded by Norway's getting-started.
+  
+  I recommend A. It keeps the repository small, and the import path now exists.
 
 ## Notes
 
@@ -71,3 +84,4 @@ PR #326 (https://github.com/statisticsnorway/statbus/pull/326, Erik, 2026-11-14,
   >
   > I recommend A. It keeps the repository small, and the import path now exists.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 todo/ready -> todo/design (ask)
