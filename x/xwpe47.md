@@ -37,7 +37,7 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 ## Depends on
 
 ## Acceptance
-- [ ] The cause is recorded with a reproduction (a SQL test with a Unit Update job naming a unit whose validity starts after the job's valid_from)
+- [x] The cause is recorded with a reproduction (a SQL test with a Unit Update job naming a unit whose validity starts after the job's valid_from)
 - [ ] That SQL test shows the row refused in analysis with a reason naming the unit's start date, and the job finishing for its other rows; red before the fix, green after
 - [ ] The same holds for an Update-only Legal Units job (SQL test)
 - [ ] Every gap between the job's time frame and the unit's validity is handled, not only a late start (owner 2026-12-21: 'fix the full gap'): a unit that starts after the job's valid_from, ends before its valid_to, or has a hole in its validity inside the frame; a SQL test per case shows the row refused in analysis with a reason naming the uncovered period, red before and green after
@@ -69,6 +69,7 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 Owner 2026-12-21 23:27 (console): 'in that unit update row you need to fix the full gap. That's implied in the ticket.' Read by hibiscus as: every part of the job's time frame the unit does not cover (late start, early end, a hole in between), not only the late-start case; check 4 added. Owner may correct this reading.
 Owner 2026-12-22 02:56 (console, after the worked example): 'These are the semantics of UPDATE FOR PORTION OF, but for a related table. So B is the sensible choice.' A late start or early end applies the row over the part the unit covers. The hole: owner suggests A (refuse; uncommon and weird) but asks whether B for a hole is really hard; ram sizes it from the code before the choice is final.
 ram 02:59 (from the code): each process step feeds temporal_merge from an updatable temp view over the data table, one source row per data row (doc/db/procedure/import_process_location(...).md:131-150, merge 186-201; contact and statistical_variables the same). So B for a late start or early end is a narrowing of the row's valid range in analysis, about as small as A, in one place (analyse_external_idents). B for a hole needs a materialised source table per step (location, contact, stats) with one row per covered segment and identity/feedback mapped back: 3 procedures, about a day with tests, more risk. A for a hole: done, about 40 lines. A Unit Update writes no unit row; in a Legal Units job, a row reaching outside the unit's versions is refused by analyse_legal_unit unless it gives a name (2tsdqp), import_analyse_legal_unit(...).md:144-178.
+check 1: test/sql/486 on branch xwpe47-unit-not-yet-valid (aedb0ee9d): on master schema the Unit Update job fails in processing with location_legal_unit_id_valid FK (tmp/xwpe47/red.log, red-486.diff in slot a)
 ## History
 - 2026-12-21T17:57 todo -> todo/design (ask)
 - 2026-12-21T18:24 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
