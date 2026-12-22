@@ -79,6 +79,18 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
   - **B. Close it:** bundle and delete, and tell Erik.
   
   No recommendation from me. It depends on whether you want example pages in the repository.
+- 2026-12-22T14:19 question 5 by hibiscus to jhf (check 3):
+  **Land or close?** doc/api-reference (Erik, 2026-11-13).
+  
+  Its map pages are an older copy of doc/norway-region-coordinates (question 2). What is its own:
+  - edits to doc/integration/api-reference.md (90 lines, 2 conflicts with master);
+  - samples/norway/regions/norway-regions-2026.csv (418 lines), which relates to 4pj9bz (Norway's regions are the 2026 list).
+  
+  The options:
+  - **A. Take only its own parts:** merge the api-reference.md edits by hand into master's version and move the 2026 regions CSV to 4pj9bz. Then delete the branch.
+  - **B. Close it:** bundle and delete; 4pj9bz builds its regions list again.
+  
+  I recommend A, because the CSV saves 4pj9bz work and the doc edits are Erik's corrections.
 
 ## Notes
 
@@ -119,3 +131,4 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
   >
   > I recommend A, because the CSV saves 4pj9bz work and the doc edits are Erik's corrections.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 asked question 5 of jhf, 2 open (todo/design -> todo/design)
