@@ -59,3 +59,50 @@ spec:
   policyTypes: [Egress]
   egress: {{- toYaml $e.upgraderEgress | nindent 4 }}
 {{- end }}
+---
+# Ingress to the database and PostgREST (task jyyebx), as on a server where
+# they listen on the Compose network only and PostgREST's admin server on
+# loopback. Each policy selects one component's pods, which then accept
+# only what it lists:
+#   db 5432    from rest, worker, proxy (Caddy's PostgreSQL over TLS) and
+#              the upgrader (migrations, backups, its health reading)
+#   rest 3000  from proxy (Caddy routes /rest) and the upgrader (auth_status)
+#   rest 3001  from no pod: the admin server serves the kubelet's probes,
+#              which come from the node and NetworkPolicy does not filter
+# Other namespaces and other pods of this one reach neither. Always
+# rendered: a cluster without a NetworkPolicy controller ignores them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: statbus-ingress-db
+  labels: {{- include "statbus.labels" (dict "name" "db") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "db") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- range list "rest" "worker" "proxy" "upgrader" }}
+        - podSelector:
+            matchLabels: {{- include "statbus.labels" (dict "name" .) | nindent 14 }}
+        {{- end }}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: statbus-ingress-rest
+  labels: {{- include "statbus.labels" (dict "name" "rest") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "statbus.labels" (dict "name" "rest") | nindent 6 }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        {{- range list "proxy" "upgrader" }}
+        - podSelector:
+            matchLabels: {{- include "statbus.labels" (dict "name" .) | nindent 14 }}
+        {{- end }}
+      ports:
+        - {protocol: TCP, port: 3000}

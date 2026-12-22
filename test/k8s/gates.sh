@@ -128,6 +128,11 @@ gate install-repairs-rollback "$FAILING"
 gate drifted-role-password "$FROM"
 # No upgrade: the install names the box's 5432 not answering (d48tfk).
 gate unreachable-5432 "$FROM"
+# No upgrade: db, rest and PostgREST's admin port answer only the pods that
+# use them (jyyebx).
+gate network-policy "$FROM"
+# No upgrade: /metrics carries /monitor's reading, also in maintenance (gz4hf7).
+gate metrics "$FROM"
 cat "$sum"
 exit
 }

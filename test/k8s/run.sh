@@ -45,6 +45,13 @@
 #                        workstation's install at <from> names that step and
 #                        fails; answering again, it reaches the site through
 #                        its name on 443 and 5432 (d48tfk; <to> is unused)
+#   network-policy       a pod in another namespace times out on rest 3000,
+#                        PostgREST's admin 3001 and db 5432; the upgrader
+#                        reaches rest and db; the site serves (jyyebx; <to>
+#                        is unused)
+#   metrics              /metrics answers 200 text/plain with /monitor's
+#                        statuses and the numbers of its checks, serving and
+#                        in maintenance (gz4hf7; <to> is unused)
 #
 # The rollback scenarios also assert the db stops within 30 s (fast
 # shutdown) and starts clean.
@@ -647,6 +654,96 @@ unreachable-5432)
     [ "$(running_version)" = "$from" ] || fail "runs $(running_version), want $from"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
     pass "with 5432 blocked the install named it and failed; unblocked it reached the site on 443 and 5432"
+    ;;
+network-policy)
+    # The chart's ingress policies (jyyebx), as on a server: db 5432 and
+    # rest 3000 answer the StatBus pods that use them, PostgREST's admin
+    # 3001 no pod (its probes come from the node). A pod in another
+    # namespace, which reaches the app, times out on all three; the
+    # upgrader connects to db and rest and times out on the admin port;
+    # rest stays ready and the site serves. No upgrade: <to> is unused.
+    probe_ns=k8s-gate-probe
+    trap 'rc=$?; kubectl delete ns "$probe_ns" --wait=false >> "$log" 2>&1; stop_followers "$rc"' EXIT
+    # The probe runs the db's image, on the node already (and through the
+    # mirror at air-gap level 1); bash's /dev/tcp makes the connection.
+    img=$(kubectl -n "$ns" get statefulset db -o jsonpath='{.spec.template.spec.containers[0].image}')
+    kubectl create ns "$probe_ns" >> "$log" 2>&1 || fail "could not create namespace $probe_ns"
+    kubectl -n "$probe_ns" run probe --image="$img" --image-pull-policy=IfNotPresent --restart=Never --command -- sleep 900 >> "$log" 2>&1 \
+        || fail "could not start the probe pod"
+    kubectl -n "$probe_ns" wait --for=condition=Ready pod/probe --timeout=180s >> "$log" 2>&1 || fail "the probe pod did not become ready"
+    rest_ip=$(kubectl -n "$ns" get pods -l app.kubernetes.io/component=rest -o jsonpath='{.items[0].status.podIP}')
+    [ -n "$rest_ip" ] || fail "no rest pod address"
+    # connect FROM HOST PORT: 'open', 'timeout' (dropped) or 'refused'.
+    connect() {
+        local rc=0
+        case $1 in
+        probe)    kubectl -n "$probe_ns" exec probe -- timeout 5 bash -c "</dev/tcp/$2/$3" >/dev/null 2>&1 || rc=$? ;;
+        upgrader) kubectl -n "$ns" exec deploy/statbus-upgrader -- timeout 5 bash -c "</dev/tcp/$2/$3" >/dev/null 2>&1 || rc=$? ;;
+        esac
+        case $rc in 0) echo open ;; 124) echo timeout ;; *) echo "refused($rc)" ;; esac
+    }
+    expect() { # FROM HOST PORT WANT
+        local got; got=$(connect "$1" "$2" "$3")
+        say "$1 -> $2:$3: $got"
+        [ "$got" = "$4" ] || fail "$1 -> $2:$3 is $got, want $4"
+    }
+    expect probe app.$ns.svc 3000 open
+    expect probe rest.$ns.svc 3000 timeout
+    expect probe "$rest_ip" 3001 timeout
+    expect probe db.$ns.svc 5432 timeout
+    expect upgrader rest.$ns.svc 3000 open
+    expect upgrader db.$ns.svc 5432 open
+    expect upgrader "$rest_ip" 3001 timeout
+    [ "$(kubectl -n "$ns" get deploy rest -o jsonpath='{.status.readyReplicas}')" = 1 ] || fail "rest is not ready: its probes on the admin port fail"
+    [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
+    pass "another namespace's pod reaches the app and times out on rest 3000, the admin 3001 and db 5432; the upgrader reaches rest and db, not the admin port; rest ready, site serving"
+    ;;
+metrics)
+    # /metrics (gz4hf7) answers 200 text/plain with statbus_check_status
+    # equal to /monitor's statuses and the numbers of its checks, also
+    # during maintenance. No upgrade: <to> is unused.
+    get() { curl -s ${K8S_BOX_IP:+--resolve "$domain:443:$K8S_BOX_IP"} --cacert "$root/tmp/statbus-k8s-$flavour/ca/ca.crt" -D "$log.h" -o "$log.$2" "https://$domain$1"; }
+    # same_reading WHEN: /monitor and /metrics read once each, from the same
+    # reading (its timestamp; the upgrader writes a new one every minute, so
+    # a pair can straddle it and is read again).
+    same_reading() {
+        local i mts pts
+        for i in 1 2 3; do
+            get /metrics prom || fail "$1: /metrics did not answer"
+            mcode=$(awk 'NR==1 {print $2}' "$log.h"); mtype=$(tr -d '\r' < "$log.h" | sed -n 's/^[Cc]ontent-[Tt]ype: *//p')
+            get /monitor json || fail "$1: /monitor did not answer"
+            ocode=$(awk 'NR==1 {print $2}' "$log.h")
+            mts=$(jq -r '.checked_at | sub("\\.[0-9]+"; "") | fromdateiso8601' "$log.json")
+            pts=$(awk '$1 == "statbus_reading_timestamp_seconds" {printf "%d", $2}' "$log.prom")
+            [ "$mts" = "$pts" ] && return
+            say "$1: /monitor at $mts, /metrics at $pts: a new reading between them, read again"
+        done
+        fail "$1: /monitor and /metrics never showed the same reading"
+    }
+    judge() {
+        same_reading "$1"
+        say "$1: /metrics $mcode '$mtype', /monitor $ocode"
+        [ "$mcode" = 200 ] || fail "$1: /metrics answers $mcode"
+        case $mtype in text/plain*) ;; *) fail "$1: /metrics is '$mtype', want text/plain" ;; esac
+        jq -r '.checks[] | .name + " " + ({ok: "0", warning: "1", critical: "2", unknown: "3"}[.status] // ("?" + .status))' "$log.json" | sort > "$log.want"
+        sed -n 's/^statbus_check_status{check="\(.*\)"} \(.*\)$/\1 \2/p' "$log.prom" | sort > "$log.got"
+        cat "$log.want" >> "$log"
+        [ -s "$log.want" ] && diff "$log.want" "$log.got" >> "$log" || fail "$1: statbus_check_status is not /monitor's statuses (diff in $log)"
+        # The numbers its checks measure: services and every volume's use.
+        for m in statbus_services_running statbus_services_required 'statbus_volume_used_ratio{volume="db"}'; do
+            grep -qE "^$(printf '%s' "$m" | sed 's/[{}]/\\&/g') [0-9.]+$" "$log.prom" || fail "$1: /metrics has no $m"
+        done
+    }
+    judge serving
+    trap 'rc=$?; kubectl -n "$ns" exec deploy/statbus-upgrader -- rm -f /home/statbus/statbus/maintenance/active >> "$log" 2>&1; stop_followers "$rc"' EXIT
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- touch /home/statbus/statbus/maintenance/active || fail "could not turn maintenance on"
+    [ "$(site_code)" = 503 ] || fail "maintenance on, the site answers $(site_code), want 503"
+    judge maintenance
+    kubectl -n "$ns" exec deploy/statbus-upgrader -- rm -f /home/statbus/statbus/maintenance/active || fail "could not turn maintenance off"
+    trap stop_followers EXIT
+    for _ in $(seq 30); do [ "$(site_code)" = 200 ] && break; sleep 2; done
+    [ "$(site_code)" = 200 ] || fail "maintenance off, site answers $(site_code)"
+    pass "/metrics 200 text/plain with /monitor's statuses and the services and volume numbers, serving and during maintenance"
     ;;
 workstation-rerun)
     # The operator runs the install again from the workstation, whose files

@@ -34,7 +34,8 @@ spec:
           ports:
             - {name: http, containerPort: 3000}
             - {name: admin, containerPort: 3001}
-          # Admin port: probes only, never in the Service (loopback-only rule).
+          # Admin port: probes only, never in the Service (loopback-only
+          # rule), and no pod may connect (NetworkPolicy statbus-ingress-rest).
           readinessProbe:
             httpGet: {path: /ready, port: admin}
             periodSeconds: 5
