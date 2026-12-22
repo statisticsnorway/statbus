@@ -1,7 +1,7 @@
 ---
 id: ka1h9v
 title: "k8s: pods run under RuntimeDefault AppArmor once the containerd signal fix is in"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,14 +10,11 @@ rank: "zzzzzzzzzzyj"
 created: 2026-12-20
 updated: 2026-12-20
 parent: "3rpv14"
-doing_since: "2026-12-20T15:03"
-stage: "review"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["bat","hibiscus"]
-review_by: "hibiscus"
-review_since: "2026-12-20T15:04"
+done_at: "2026-12-22T15:18"
 ---
 
 ## Goal
@@ -63,3 +60,4 @@ check 3: Owner 2026-12-22 in chat: yes, if an official release fixes it; k3s v1.
 - 2026-12-20T15:04 doing/active -> doing/review (review: bat ticked the last own check)
 - 2026-12-20T15:04 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
 - 2026-12-21T11:10 handed to hibiscus: bat's session ended (closed 2026-12-20 20:25)
+- 2026-12-22T15:18 doing/review -> done (done); was doing_since: 2026-12-20T15:03; review_by: hibiscus; review_since: 2026-12-20T15:04
