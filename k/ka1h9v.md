@@ -40,7 +40,7 @@ Decide on evidence from a real node: show the denial on the old pin (red) and it
 ## Acceptance
 - [x] On the old k3s pin the node journal shows apparmor DENIED operation=signal and cluster-setup --check names it
 - [x] On current k3s, a site without Unconfined installs, upgrades and rolls back with no apparmor DENIED in the node journal; containerd version recorded
-- [ ] The owner's decision is recorded, and defaults change only after it
+- [x] The owner's decision is recorded, and defaults change only after it
 
 ## Notes
 
@@ -57,6 +57,7 @@ check 2: k3s v1.37.4+k3s1/containerd v2.3.8-k3s1, no appArmorProfiles: install, 
 
 check 1: k3s v1.37.2+k3s1/containerd v2.3.7-k3s1: journal signal DENIED; cluster-setup --check 'AppArmor signal denials | yes' + fault (tmp/ka1h9v-red-check.log)
 check 2: k3s v1.37.4+k3s1/containerd v2.3.8-k3s1, no appArmorProfiles: install, failed-migration rollback, happy-upgrade PASS, 0 signal denials (tmp/ka1h9v-green-gates.log)
+check 3: Owner 2026-12-22 in chat: yes, if an official release fixes it; k3s v1.37.4+k3s1 (stable channel) and containerd 2.3.8/2.4.3 do. Recorded in doc/design/kubernetes-helm-argo.md N1; defaults changed after it in 792b3844a
 ## History
 - 2026-12-20T15:03 todo -> doing/active (take)
 - 2026-12-20T15:04 doing/active -> doing/review (review: bat ticked the last own check)
