@@ -64,8 +64,9 @@ spec:
 # they listen on the Compose network only and PostgREST's admin server on
 # loopback. Each policy selects one component's pods, which then accept
 # only what it lists:
-#   db 5432    from rest, worker, proxy (Caddy's PostgreSQL over TLS) and
-#              the upgrader (migrations, backups, its health reading)
+#   db 5432    from rest, worker, proxy (Caddy's PostgreSQL over TLS), the
+#              upgrader (migrations, backups, its health reading) and app
+#              (its wait-for-db init container, statbus.afterDb)
 #   rest 3000  from proxy (Caddy routes /rest) and the upgrader (auth_status)
 #   rest 3001  from no pod: the admin server serves the kubelet's probes,
 #              which come from the node and NetworkPolicy does not filter
@@ -82,7 +83,7 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
-        {{- range list "rest" "worker" "proxy" "upgrader" }}
+        {{- range list "rest" "worker" "proxy" "upgrader" "app" }}
         - podSelector:
             matchLabels: {{- include "statbus.labels" (dict "name" .) | nindent 14 }}
         {{- end }}
