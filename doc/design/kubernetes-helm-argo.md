@@ -378,7 +378,7 @@ Today: `./sb monitor`, public `/monitor` (200/503), Zabbix/Nagios/Uptime templat
 - `/monitor` keeps working if its data source runs in-cluster (upgrader Deployment or a small monitor sidecar).
 - Kubernetes-native: liveness/readiness probes, kube-state-metrics, optional Prometheus `ServiceMonitor` and alert rules shipped in the chart.
 - Argo Notifications covers sync failed/succeeded/health degraded to Slack, email or webhook.
-- **Q6.1** Which monitoring do we promise on Kubernetes: `/monitor` only, or also Prometheus metrics and Argo Notifications templates? *As built: `/monitor` only, owner to confirm (3rpv14).*
+- **Q6.1** Which monitoring do we promise on Kubernetes: `/monitor` only, or also Prometheus metrics and Argo Notifications templates? *Decided (owner, 2026-12-22): StatBus promises `/metrics` alongside `/monitor`, on a server and on Kubernetes. The path is the one Prometheus scrapes by default; both serve the same reading ([monitoring](../monitoring.md), gz4hf7). Argo Notifications templates are not built.*
 
 ## 7. Chart packaging, release and supply chain
 
