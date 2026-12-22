@@ -142,25 +142,6 @@ func TestSetRunningKeepsOtherLines(t *testing.T) {
 	}
 }
 
-// The Flux adapter reads the revision formats Flux writes (seen on the box:
-// artifact "main@sha1:<sha>", HelmRelease "0.0.1+<12 hex>.1").
-func TestFluxAppliedMatchesFluxRevisionFormats(t *testing.T) {
-	rev := "433208f7f1f3911df8392ff422d26c81c640a934"
-	git := "main@sha1:" + rev
-	if !fluxApplied(git, "0.0.1+433208f7f1f3.1", rev, true) {
-		t.Error("applied revision not recognised")
-	}
-	if fluxApplied(git, "0.0.1+ec6263d5153e.1", rev, true) {
-		t.Error("previous release taken for the new one")
-	}
-	if fluxApplied(git, "0.0.1+433208f7f1f3.1", rev, false) {
-		t.Error("not-ready release taken as applied")
-	}
-	if fluxApplied("main@sha1:ec6263d5153e2318ce47d5067a35049f64beb23b", "0.0.1+433208f7f1f3.1", rev, true) {
-		t.Error("source at another commit taken as applied")
-	}
-}
-
 // fakeGitOps counts refreshes and answers like a tool without the grant.
 type fakeGitOps struct {
 	refreshes int
@@ -172,7 +153,6 @@ func (f *fakeGitOps) Refresh() error {
 	f.refreshes++
 	return &APIError{Status: 403, Method: "PATCH", Path: "app"}
 }
-func (f *fakeGitOps) Applied(string) (bool, string, error) { return false, "", nil }
 func (f *fakeGitOps) Unstick(desired string) (string, error) {
 	f.unsticks = append(f.unsticks, desired)
 	if f.stuck != "" && f.stuck != desired {

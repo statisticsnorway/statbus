@@ -60,9 +60,6 @@ type GitOps interface {
 	// Refresh asks the tool to read the repository now instead of at its
 	// next poll.
 	Refresh() error
-	// Applied reports whether revision is applied and healthy, and a
-	// one-line state for the log.
-	Applied(revision string) (bool, string, error)
 	// Unstick ends a sync still running on a revision other than desired
 	// (one that waits on resources that will never become healthy), so the
 	// desired commit can be applied; it returns the revision it ended.

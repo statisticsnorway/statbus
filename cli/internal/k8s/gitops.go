@@ -2,7 +2,6 @@ package k8s
 
 import (
 	"fmt"
-	"strings"
 	"time"
 )
 
@@ -20,34 +19,6 @@ func (a ArgoCD) path() string {
 
 func (a ArgoCD) Refresh() error {
 	return a.Kube.MergePatch(a.path(), map[string]any{"metadata": map[string]any{"annotations": map[string]any{"argocd.argoproj.io/refresh": "normal"}}})
-}
-
-func (a ArgoCD) Applied(rev string) (bool, string, error) {
-	var app struct {
-		Status struct {
-			Sync struct {
-				Status   string `json:"status"`
-				Revision string `json:"revision"`
-			} `json:"sync"`
-			Health struct {
-				Status string `json:"status"`
-			} `json:"health"`
-			OperationState struct {
-				Phase      string `json:"phase"`
-				SyncResult struct {
-					Revision string `json:"revision"`
-				} `json:"syncResult"`
-			} `json:"operationState"`
-		} `json:"status"`
-	}
-	if err := a.Kube.Get(a.path(), &app); err != nil {
-		return false, err.Error(), err
-	}
-	st := app.Status
-	state := fmt.Sprintf("argocd %s rev=%.8s sync=%s health=%s op=%s", a.App, st.Sync.Revision, st.Sync.Status, st.Health.Status, st.OperationState.Phase)
-	ok := st.Sync.Revision == rev && st.Sync.Status == "Synced" && st.Health.Status == "Healthy" &&
-		st.OperationState.Phase == "Succeeded" && st.OperationState.SyncResult.Revision == rev
-	return ok, state, nil
 }
 
 // Unstick terminates a sync operation that is still running on a revision
@@ -105,57 +76,6 @@ func (f Flux) Refresh() error {
 		return err
 	}
 	return f.Kube.MergePatch(f.hrPath(), ann)
-}
-
-type fluxStatus struct {
-	Status struct {
-		Artifact struct {
-			Revision string `json:"revision"`
-		} `json:"artifact"`
-		LastAttemptedRevision string `json:"lastAttemptedRevision"`
-		Conditions            []struct {
-			Type, Status, Reason, Message string
-		} `json:"conditions"`
-		History []struct {
-			ChartVersion string `json:"chartVersion"`
-			Status       string `json:"status"`
-		} `json:"history"`
-	} `json:"status"`
-}
-
-func (s fluxStatus) ready() (bool, string) {
-	for _, c := range s.Status.Conditions {
-		if c.Type == "Ready" {
-			return c.Status == "True", c.Reason
-		}
-	}
-	return false, "no Ready condition"
-}
-
-func (f Flux) Applied(rev string) (bool, string, error) {
-	var g, h fluxStatus
-	if err := f.Kube.Get(f.gitPath(), &g); err != nil {
-		return false, err.Error(), err
-	}
-	if err := f.Kube.Get(f.hrPath(), &h); err != nil {
-		return false, err.Error(), err
-	}
-	gitRev := g.Status.Artifact.Revision // "main@sha1:<sha>"
-	hrReady, reason := h.ready()
-	state := fmt.Sprintf("flux git=%s helmrelease ready=%v (%s) attempted=%s", gitRev, hrReady, reason, h.Status.LastAttemptedRevision)
-	ok := fluxApplied(gitRev, h.Status.LastAttemptedRevision, rev, hrReady)
-	return ok, state, nil
-}
-
-// fluxApplied: the GitRepository artifact is "<branch>@sha1:<full sha>"; a
-// HelmRelease built from a Git chart records the chart version as
-// "<chart version>+<first 12 hex of the commit>.<n>". Both must name rev,
-// and the release must be Ready.
-func fluxApplied(gitRev, attempted, rev string, ready bool) bool {
-	if !ready || len(rev) < 12 {
-		return false
-	}
-	return strings.HasSuffix(gitRev, ":"+rev) && strings.Contains(attempted, "+"+rev[:12]+".")
 }
 
 // Unstick has nothing to end with Flux: the HelmRelease does not wait for
