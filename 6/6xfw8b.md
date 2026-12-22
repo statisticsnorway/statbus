@@ -146,6 +146,17 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   - **C. Drop it.**
   
   I recommend A. It is also the only way to fix a stored identifier behind a conflict (a row that finds two units), because the correction file covers only mismatches.
+- 2026-12-22T15:32 question 7 by hibiscus to jhf (check 6):
+  **Part F, 'What now?' on an error: land it?**
+  
+  Opening an identifier error shows 'What now?', with steps for a wrong file and for a wrong stored value, and links that open the units in a new tab. Shots 24 to 27.
+  
+  It works in Chromium and Firefox. Its last step names Clone identifier error rows, which belongs to part D and disappears once the units are fixed (finding 3).
+  - **A. Land it, with the steps matching your answer on part D:** if D is dropped, the last step becomes Clone settings and upload.
+  - **B. Land it with shorter text:** say what should go.
+  - **C. Drop it.**
+  
+  I recommend A.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -251,3 +262,4 @@ file:shots-review-1/README.md (7484 bytes, sha256:1c7e97df) replaces sha256:79e9
 - 2026-12-22T15:32 asked question 4 of jhf, 2 open (doing/asked -> doing/asked)
 - 2026-12-22T15:32 asked question 5 of jhf, 3 open (doing/asked -> doing/asked)
 - 2026-12-22T15:32 asked question 6 of jhf, 4 open (doing/asked -> doing/asked)
+- 2026-12-22T15:32 asked question 7 of jhf, 5 open (doing/asked -> doing/asked)
