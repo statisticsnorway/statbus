@@ -72,6 +72,8 @@ jobs:
         run: bash test/create-installation-heredoc-test.sh
       - name: Prove every page answers with the maintenance page during an upgrade and /monitor stays readable (STATBUS-588)
         run: bash test/caddy-maintenance-route-test.sh
+      - name: Prove the smoke's /metrics assertion passes on one reading and names what differs from /monitor (gz4hf7)
+        run: bash test/install-recovery/tests/metrics-match-monitor-test.sh
       - name: Prove install mutex handoff is gapless and never steals a healthy hold
         run: bash test/install-recovery/tests/install-gapless-handoff-test.sh
       - name: Prove the ladder runs any FROM -> TO commit pair and refuses a backward or image-less pair before paid work (5y6670)

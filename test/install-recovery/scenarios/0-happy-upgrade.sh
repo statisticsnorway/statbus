@@ -436,8 +436,9 @@ assert_upgrade_snapshots_moved "$VM_NAME"
 # page answer with the maintenance page, /monitor keeps answering, and removing
 # the marker brings the site back. This is the candidate's own proxy and config.
 echo ""
-echo "── maintenance page and /monitor on the upgraded box ──"
+echo "── maintenance page, /monitor and /metrics on the upgraded box ──"
 assert_monitor_answers "$VM_NAME" "after the upgrade"
+assert_metrics_match_monitor "after the upgrade"
 assert_maintenance_page_serves "$VM_NAME"
 
 echo ""

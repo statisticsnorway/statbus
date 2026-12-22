@@ -54,6 +54,103 @@ assert_monitor_answers() {
     echo "  ✓ /monitor serves the health reading $when (HTTP $code, status $status${not_ok:+; $not_ok})"
 }
 
+# metrics_match_monitor <monitor-json> <metrics-text>: /metrics is the same
+# reading as /monitor in Prometheus form (gz4hf7, cli/internal/monitor/prom.go).
+# On a match prints how many series were compared and returns 0; otherwise
+# prints each difference on stderr and returns 1. Compared:
+#   - statbus_reading_timestamp_seconds is /monitor's checked_at (same reading),
+#   - statbus_info carries /monitor's version,
+#   - statbus_status and one statbus_check_status{check} per check carry the
+#     severity of /monitor's statuses (0 ok, 1 warning/upgrading, 2 critical,
+#     3 unknown),
+#   - each number a check's detail names has its gauge (services R/T running,
+#     worker F failed and S stuck, disk/volume N GB free, backup Nh old,
+#     certificate N days).
+metrics_match_monitor() {
+    local monitor="$1" metrics="$2" diffs=() checked=0
+    local checked_at version name status detail ts epoch age hours
+    _mm_value() { awk -v k="$1" '$1 == k { print $2; exit }' <<<"$metrics"; }
+    _mm_expect() { # <series> <expected number> <why>
+        local got
+        got=$(_mm_value "$1")
+        if [ -z "$got" ] || ! awk -v a="$got" -v b="$2" 'BEGIN { exit !(a + 0 == b + 0) }'; then
+            diffs+=("$1 is '${got:-absent}', /monitor says $2 ($3)")
+        fi
+        checked=$((checked + 1))
+    }
+    _mm_severity() { case "$1" in ok) echo 0 ;; warning|upgrading) echo 1 ;; critical) echo 2 ;; *) echo 3 ;; esac; }
+
+    jq -e '.checks' <<<"$monitor" >/dev/null 2>&1 || { echo "    /monitor served no reading" >&2; return 1; }
+    checked_at=$(jq -r '.checked_at' <<<"$monitor")
+    # checked_at is RFC 3339 in the box's zone (Go's time.Time): whole seconds
+    # since the epoch, minus the zone's offset.
+    epoch=$(jq -r '.checked_at | capture("^(?<t>[0-9-]+T[0-9:]+)(\\.[0-9]+)?(?<z>Z|[+-][0-9]{2}:[0-9]{2})$")
+        | (.t + "Z" | fromdate) - (if .z == "Z" then 0 else (.z[0:1] + "1" | tonumber) * ((.z[1:3] | tonumber) * 3600 + (.z[4:6] | tonumber) * 60) end)' \
+        <<<"$monitor" 2>/dev/null || echo "?")
+    ts=$(_mm_value statbus_reading_timestamp_seconds)
+    [ -n "$ts" ] && [ "$epoch" = "${ts%%.*}" ] \
+        || diffs+=("statbus_reading_timestamp_seconds is '${ts:-absent}', /monitor checked_at $checked_at ($epoch)")
+    version=$(jq -r '.version' <<<"$monitor")
+    _mm_expect "statbus_info{version=\"$version\"}" 1 "version"
+    _mm_expect statbus_status "$(_mm_severity "$(jq -r '.status' <<<"$monitor")")" "overall status"
+    while IFS=$'\t' read -r name status detail; do
+        _mm_expect "statbus_check_status{check=\"$name\"}" "$(_mm_severity "$status")" "$name $status"
+        if [[ "$detail" =~ ^([0-9]+)/([0-9]+)\ running ]]; then
+            _mm_expect statbus_services_running "${BASH_REMATCH[1]}" "$detail"
+            _mm_expect statbus_services_required "${BASH_REMATCH[2]}" "$detail"
+        fi
+        if [[ "$detail" =~ ^([0-9]+)\ failed\ in\ the\ last\ hour,\ ([0-9]+)\ stuck ]]; then
+            _mm_expect statbus_worker_tasks_failed_last_hour "${BASH_REMATCH[1]}" "$detail"
+            _mm_expect statbus_worker_tasks_stuck "${BASH_REMATCH[2]}" "$detail"
+        fi
+        if [[ "$detail" =~ ^([0-9]+)\ GB\ free ]]; then
+            _mm_expect statbus_disk_free_bytes "$((BASH_REMATCH[1] * 1073741824))" "$detail"
+        fi
+        if [[ "$detail" =~ ([A-Za-z0-9_.-]+)\ [0-9]+%\ full\ \(([0-9]+)\ GB\ free\) ]]; then
+            _mm_expect "statbus_volume_free_bytes{volume=\"${BASH_REMATCH[1]}\"}" "$((BASH_REMATCH[2] * 1073741824))" "$detail"
+        fi
+        if [[ "$detail" =~ certificate\ ([0-9]+)\ days\ left ]] || [[ "$detail" =~ certificate\ expires\ in\ ([0-9]+)\ days ]]; then
+            _mm_expect statbus_certificate_expiry_seconds "$((BASH_REMATCH[1] * 86400))" "$detail"
+        fi
+        if [[ "$detail" =~ newest\ backup\ ([0-9]+)h\ ago ]]; then
+            age=$(_mm_value statbus_backup_age_seconds)
+            hours=$(awk -v a="${age:-x}" 'BEGIN { if (a == "x") print "absent"; else print int(a / 3600) }')
+            [ "$hours" = "${BASH_REMATCH[1]}" ] || diffs+=("statbus_backup_age_seconds is '${age:-absent}' (${hours}h), /monitor says $detail")
+            checked=$((checked + 1))
+        fi
+    done < <(jq -r '.checks[] | [.name, .status, .detail] | @tsv' <<<"$monitor")
+
+    if [ "${#diffs[@]}" -gt 0 ]; then
+        printf '    /metrics differs from /monitor: %s\n' "${diffs[@]}" >&2
+        return 1
+    fi
+    echo "$checked"
+}
+
+# assert_metrics_match_monitor <when>: /metrics answers 200 text/plain with the
+# reading /monitor serves (metrics_match_monitor). The upgrader rewrites both
+# files every minute, so a pair read across a rewrite is read again.
+assert_metrics_match_monitor() {
+    local when="$1" domain="${HARNESS_SITE_DOMAIN:-statbus-test.local}" monitor="" metrics="" code="" ctype="" out="" tail
+    for _ in $(seq 1 6); do
+        monitor=$(VM_EXEC curl --noproxy '*' --silent --cacert /home/statbus/harness-certs/ca.crt --max-time 15 \
+            "https://${domain}/monitor" 2>/dev/null || true)
+        metrics=$(VM_EXEC curl --noproxy '*' --silent --cacert /home/statbus/harness-certs/ca.crt --max-time 15 \
+            --write-out '\n%{http_code} %{content_type}' "https://${domain}/metrics" 2>/dev/null || true)
+        tail="${metrics##*$'\n'}"; metrics="${metrics%$'\n'*}"
+        code="${tail%% *}"; ctype="${tail#* }"
+        if [ "$code" = 200 ] && [[ "$ctype" == text/plain* ]] && out=$(metrics_match_monitor "$monitor" "$metrics" 2>&1); then
+            echo "  ✓ /metrics $when: HTTP 200 $ctype; $out series equal /monitor's statuses and the numbers its details name"
+            return 0
+        fi
+        sleep 10
+    done
+    echo "✗ /metrics $when: HTTP $code '$ctype'${out:+; $out}" >&2
+    echo "  /monitor: $(head -c 800 <<<"$monitor")" >&2
+    echo "  /metrics: $(head -c 1500 <<<"$metrics")" >&2
+    return 1
+}
+
 # assert_progress_log_serves_row_log: the maintenance page reads the live log
 # at the fixed public address /upgrade-progress.log (ops/maintenance/
 # maintenance.html). Caddy must serve there the row's own log, maintenance/logs/<name>
@@ -79,15 +176,16 @@ assert_progress_log_serves_row_log() {
 
 # assert_maintenance_page_serves (STATBUS-588): with the upgrader's maintenance
 # marker present, every page answers 503 with the maintenance page while
-# /monitor still serves the health reading; removing the marker brings the site
-# back.
+# /monitor still serves the health reading and /metrics the same reading in
+# Prometheus form (gz4hf7); removing the marker brings the site back.
 assert_maintenance_page_serves() {
     local vm_name="$1" root login after
     VM_EXEC touch /home/statbus/statbus/maintenance/active
     root=$(site_status_code /)
     login=$(site_status_code /login)
     echo "  maintenance marker present: / $root, /login $login"
-    if ! assert_monitor_answers "$vm_name" "during maintenance"; then
+    if ! assert_monitor_answers "$vm_name" "during maintenance" \
+        || ! assert_metrics_match_monitor "during maintenance"; then
         VM_EXEC rm -f /home/statbus/statbus/maintenance/active
         return 1
     fi
@@ -96,7 +194,7 @@ assert_maintenance_page_serves() {
     echo "  marker removed: /login $after"
     [ "$root" = 503 ] && [ "$login" = 503 ] || { echo "✗ the maintenance marker did not give the maintenance page (/ $root, /login $login)" >&2; return 1; }
     [[ "$after" =~ ^[23][0-9][0-9]$ ]] || { echo "✗ the site did not come back after the marker was removed (/login $after)" >&2; return 1; }
-    echo "  ✓ maintenance page served while the marker is present; /monitor serves the reading; site back after"
+    echo "  ✓ maintenance page served while the marker is present; /monitor and /metrics serve the reading; site back after"
 }
 
 # Test that the app's REST endpoint responds 2xx/3xx. 5-minute budget —
