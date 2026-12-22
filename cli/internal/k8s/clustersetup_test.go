@@ -204,7 +204,7 @@ func TestJudgeSignal(t *testing.T) {
 		t.Fatalf("ok judged %q", f)
 	}
 	for _, out := range []string{"signal-denied\n", ""} {
-		if f := JudgeSignal(out); !strings.Contains(f, "AppArmor") {
+		if f := JudgeSignal(out); !strings.Contains(f, "AppArmor") || !strings.Contains(f, "k3s v1.37.4+k3s1") {
 			t.Fatalf("%q judged %q", out, f)
 		}
 	}

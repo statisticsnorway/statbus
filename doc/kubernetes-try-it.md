@@ -94,8 +94,8 @@ the cluster team's part, then runs the operator's own install:
    (`tmp/statbus-k8s-manual/ca/ca.crt`), so no Let's Encrypt limits apply.
    A real site brings its own certificate or uses ACME.
 3. The box's chart values (`values-site.yaml` in `~/statbus-try-repo`):
-   AppArmor `Unconfined` for the Ubuntu 26.04 node, and on the Argo CD
-   stack Caddy behind Traefik with PostgreSQL passed through.
+   on the Argo CD stack, Caddy behind Traefik with PostgreSQL passed
+   through.
 4. The cluster team's part, `sb k8s cluster-setup`, with the box's root
    kubeconfig standing for their rights
    ([what we need from the cluster team](kubernetes-cluster-admin.md)): it

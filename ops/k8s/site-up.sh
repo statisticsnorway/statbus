@@ -97,7 +97,7 @@ echo "Certificate for $domain from test CA $ca_dir/ca.crt"
 step "The box's chart values ($repo/values-site.yaml)"
 # Values a test box's cluster needs beyond what ./sb install --k8s writes;
 # it keeps them. Pods run under the runtime's AppArmor profile (chart
-# default RuntimeDefault); an older site file's Unconfined line is dropped.
+# default RuntimeDefault); overrides an older run wrote are dropped.
 mkdir -p "$repo"
 values=$repo/values-site.yaml
 touch "$values"
@@ -109,11 +109,7 @@ set_value() {
     sed -i.bak "/^$1:/d" "$values" && rm -f "$values.bak"
     echo "$2" >> "$values"
 }
-sed -i.bak '/^appArmorProfile:/d' "$values" && rm -f "$values.bak"
-# Test boxes are Ubuntu 26.04 nodes, where RuntimeDefault denies signals
-# between processes in one container (helm/statbus/values.yaml
-# appArmorProfiles names, per pod, the signals the kernel log showed denied).
-set_value appArmorProfiles 'appArmorProfiles: {db: Unconfined, upgrader: Unconfined, app: Unconfined, worker: Unconfined}   # Ubuntu 26.04 node, see doc/kubernetes-install.md'
+sed -i.bak -e '/^appArmorProfile:/d' -e '/^appArmorProfiles:/d' "$values" && rm -f "$values.bak"
 stack=${K8S_BOX_STACK:-$flavour}
 if [ "$stack" = argo ]; then
     # k3s's Traefik takes ports 80 and 443 on an argo box: the site's

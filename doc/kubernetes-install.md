@@ -139,19 +139,16 @@ from its inputs `registry`, `dockerHubRegistry`, `imagePullSecrets`,
 `statbusRepository`.
 
 AppArmor: every StatBus pod runs under the container runtime's profiles
-(`RuntimeDefault` for AppArmor and seccomp). On nodes where containerd's
-AppArmor profile is stacked with `unconfined` (seen on Ubuntu 26.04.1,
-kernel 7.0.0-44, k3s v1.37.2 with containerd 2.3.7), signals between
-processes of one container are denied (https://github.com/containerd/containerd/issues/14485): PostgreSQL
-hangs at its first start, the upgrader's rsync backup deadlocks, and
-dumb-init cannot pass a stop to the app and worker. Check a node before installing, as root on it:
-`journalctl -k | grep 'apparmor="DENIED" operation="signal"' | grep 'cri-containerd'`.
-Any line means: set
-`appArmorProfiles: {db: Unconfined, upgrader: Unconfined, app: Unconfined, worker: Unconfined}`
-in `values-site.yaml` (the pods whose processes signal each other; see
-`helm/statbus/values.yaml`). Proxy and egress keep `RuntimeDefault`. Leave the global `appArmorProfile` alone: `Unconfined`
-lets the node's own path-attached profiles confine programs in containers
-(Ubuntu's `tinyproxy` profile breaks the egress proxy).
+(`RuntimeDefault` for AppArmor and seccomp). On Ubuntu 26.04 this needs
+containerd 2.3.8 or 2.4.3, or later; k3s ships it from v1.37.4+k3s1. An
+older containerd denies signals between processes of one container
+(https://github.com/containerd/containerd/issues/14485): PostgreSQL hangs
+at its first start, the upgrader's rsync backup deadlocks, and dumb-init
+cannot pass a stop to the app and worker. `sb k8s cluster-setup --check`
+tests a node for it; the remedy is to update k3s. Leave the global
+`appArmorProfile` alone: `Unconfined` lets the node's own path-attached
+profiles confine programs in containers (Ubuntu's `tinyproxy` profile
+breaks the egress proxy).
 
 Volumes and sizes in `values-site.yaml`: `db.storage` (`db-data`, default
 `20Gi`), `db.snapshotsStorage` (`db-snapshots`, default `40Gi`, room for a

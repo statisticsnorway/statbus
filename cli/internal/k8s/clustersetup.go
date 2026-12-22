@@ -331,7 +331,8 @@ const StorageProbeWriter = `echo statbus-share > /v/marker && echo "writer: df-k
 const StorageProbeReader = `if [ "$(cat /v/marker 2>/dev/null)" = statbus-share ]; then echo "reader: shared"; else echo "reader: not-shared"; fi`
 
 // SignalProbe signals one process from another in one container, as
-// PostgreSQL's processes do; some AppArmor profiles deny it.
+// PostgreSQL's processes do; the AppArmor profile of an older containerd
+// denies it (helm/statbus/values.yaml, appArmorProfiles).
 const SignalProbe = `sleep 60 & p=$!; if kill -TERM $p 2>/dev/null; then echo signal-ok; else echo signal-denied; fi`
 
 // JudgeSignal is the fault in SignalProbe's output, "" when the signal
@@ -340,7 +341,7 @@ func JudgeSignal(out string) string {
 	if strings.Contains(out, "signal-ok") {
 		return ""
 	}
-	return "AppArmor denies one process signalling another in a container (PostgreSQL needs it): the StatBus administrator sets appArmorProfiles to Unconfined for the db, upgrader, app and worker pods"
+	return "AppArmor denies one process signalling another in a container (PostgreSQL needs it): update the node's containerd to 2.3.8 or 2.4.3, or later (k3s v1.37.4+k3s1 or later)"
 }
 
 // VolumeShareFault is what install.sh --k8s says when the upgrader pod's
