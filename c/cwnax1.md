@@ -6,7 +6,7 @@ type: docs
 priority: ""
 assignee: []
 labels: ["pr"]
-rank: "zzzzzzzzzzzx"
+rank: "000000000001"
 created: 2026-12-21
 updated: 2026-12-21
 design_question: "**Vet PR #325** (Erik's standalone map pages: units with clustering and a stat toggle, and regions on a map).\n\nOn the PR you wrote that it stays open as reference until the app map replaces it (z2qt08). z2qt08, Units on a map, is now done.\n- **A. Close it now:** the app covers it. I comment on the PR with where each part lives in the app, and bundle the branch.\n- **B. Keep it open for the parts the app lacks:** name them (e.g. clustering, the stat variable toggle, legend sums), and each becomes its own ticket.\n\nI recommend that you open Reports \u003e Map and a unit's map once, then choose. I have not compared feature by feature."
