@@ -152,7 +152,8 @@ BEGIN
         'hierarchical_depth_mismatch',
         'missing_hierarchical_components',
         'hierarchical_incomplete',
-        'strategy_mismatch'
+        'strategy_mismatch',
+        'unit_not_valid'
     ];
     SELECT array_agg(DISTINCT e) INTO v_error_keys_to_clear_arr FROM unnest(v_error_keys_to_clear_arr) e;
     RAISE DEBUG '[Job %] analyse_external_idents: Error keys to clear for this step: %', p_job_id, v_error_keys_to_clear_arr;
@@ -1049,6 +1050,8 @@ BEGIN
                 WHEN %2$L::public.import_strategy = 'update_only' AND pe.operation != 'update'::public.import_row_operation_type THEN
                     pe.final_error_jsonb || jsonb_build_object('strategy_mismatch',
                         'No unit has these identifiers. This job updates only units that exist (Update only); choose Create and update to add new units.')
+                WHEN uncovered.periods IS NOT NULL THEN
+                    pe.final_error_jsonb || jsonb_build_object('unit_not_valid', uncovered.message)
                 ELSE pe.final_error_jsonb
             END as error_jsonb,
             pe.final_lu_id AS resolved_lu_id,
@@ -1058,10 +1061,58 @@ BEGIN
                 WHEN pe.entity_has_error THEN 'skip'::public.import_row_action_type
                 WHEN %2$L::public.import_strategy = 'insert_only' AND pe.operation != 'insert'::public.import_row_operation_type THEN 'skip'::public.import_row_action_type
                 WHEN %2$L::public.import_strategy = 'update_only' AND pe.operation != 'update'::public.import_row_operation_type THEN 'skip'::public.import_row_action_type
+                WHEN uncovered.periods IS NOT NULL THEN 'skip'::public.import_row_action_type
                 ELSE 'use'::public.import_row_action_type
             END as action,
             pe.actual_founding_row_id AS derived_founding_row_id
-        FROM PropagatedErrors pe;
+        FROM PropagatedErrors pe
+        -- xwpe47: a Unit Update (mode generic_unit) writes a unit's location, contact and statistics
+        -- for the row's valid time where the unit exists, as UPDATE FOR PORTION OF does for the unit
+        -- itself (owner 2026-12-22): a row reaching before the unit's start or after its end is
+        -- narrowed to the stretch the unit covers (below, after Step 3). A row the unit covers nowhere,
+        -- or over two stretches with a gap between them, is refused here with the uncovered period
+        -- named, rather than failing the job's merge on the temporal foreign key. The unit steps of
+        -- legal unit and establishment jobs refuse such rows in their own terms (2tsdqp).
+        LEFT JOIN LATERAL (
+            SELECT gaps.periods,
+                   CASE WHEN gaps.covered_count = 0
+                        THEN 'This ' || gaps.unit_kind || ' has no version ' || gaps.periods || ', the row''s whole time.'
+                             || ' It is valid from ' || gaps.first_valid_from || '. A Unit Update changes a unit only where it exists:'
+                             || ' choose a time frame within the unit''s versions.'
+                        ELSE 'This ' || gaps.unit_kind || ' has no version ' || gaps.periods || ', between its versions in the row''s time.'
+                             || ' A Unit Update changes one stretch of a unit: split the row''s time at the gap.'
+                   END AS message
+            FROM (
+                SELECT unit.unit_kind, unit.first_valid_from, cover.covered_count,
+                       (SELECT string_agg('from ' || lower(gap)
+                                          || CASE WHEN upper_inf(gap) OR upper(gap) = 'infinity'::date THEN ' on'
+                                                  ELSE ' to ' || (upper(gap) - 1) END,
+                                          ', and ' ORDER BY lower(gap))
+                          FROM unnest(CASE WHEN cover.covered_count = 0 THEN cover.row_time
+                                           ELSE datemultirange(range_merge(cover.covered)) - cover.covered END) AS gap
+                       ) AS periods
+                FROM public.%1$I AS dt
+                CROSS JOIN LATERAL (
+                    SELECT 'legal unit'::text AS unit_kind, min(lu.valid_from) AS first_valid_from,
+                           range_agg(daterange(lu.valid_from, lu.valid_until)) AS life
+                      FROM public.legal_unit AS lu WHERE lu.id = pe.final_lu_id AND pe.final_est_id IS NULL
+                    UNION ALL
+                    SELECT 'establishment'::text, min(es.valid_from),
+                           range_agg(daterange(es.valid_from, es.valid_until))
+                      FROM public.establishment AS es WHERE es.id = pe.final_est_id AND pe.final_lu_id IS NULL
+                ) AS unit
+                CROSS JOIN LATERAL (
+                    SELECT datemultirange(daterange(dt.valid_from, dt.valid_until)) AS row_time,
+                           datemultirange(daterange(dt.valid_from, dt.valid_until)) * unit.life AS covered,
+                           (SELECT count(*) FROM unnest(datemultirange(daterange(dt.valid_from, dt.valid_until)) * unit.life)) AS covered_count
+                ) AS cover
+                WHERE dt.row_id = pe.data_row_id
+                  AND %3$L::public.import_mode = 'generic_unit'
+                  AND pe.operation = 'update'::public.import_row_operation_type
+                  AND unit.life IS NOT NULL
+                  AND cover.covered_count <> 1
+            ) AS gaps
+        ) AS uncovered ON TRUE;
     $$,
         v_data_table_name,              /* %1$I */
         v_strategy,                     /* %2$L */
@@ -1113,6 +1164,35 @@ BEGIN
     RAISE DEBUG '[Job %] analyse_external_idents: Updating all rows in a single pass: %', p_job_id, v_sql;
     EXECUTE v_sql;
     GET DIAGNOSTICS v_update_count = ROW_COUNT;
+
+    -- xwpe47: a Unit Update row reaching before its unit's start or after its end takes the
+    -- stretch the unit covers, so every later step writes only where the unit exists. Rows the
+    -- unit covers nowhere or over a gap were refused above.
+    IF v_job_mode = 'generic_unit' THEN
+        v_sql := format($$
+            UPDATE public.%1$I AS dt SET
+                valid_from = lower(cover.covered),
+                valid_until = upper(cover.covered),
+                valid_to = upper(cover.covered) - 1
+            FROM (
+                SELECT r.row_id,
+                       range_merge(datemultirange(daterange(r.valid_from, r.valid_until))
+                                   * range_agg(daterange(u.valid_from, u.valid_until))) AS covered
+                  FROM public.%1$I AS r
+                  JOIN (SELECT lu.id AS legal_unit_id, NULL::integer AS establishment_id, lu.valid_from, lu.valid_until FROM public.legal_unit AS lu
+                        UNION ALL
+                        SELECT NULL, es.id, es.valid_from, es.valid_until FROM public.establishment AS es) AS u
+                    ON u.legal_unit_id = r.legal_unit_id OR u.establishment_id = r.establishment_id
+                 WHERE r.action = 'use' AND r.operation = 'update'
+                   AND EXISTS (SELECT 1 FROM temp_relevant_rows AS tr WHERE tr.data_row_id = r.row_id)
+                 GROUP BY r.row_id, r.valid_from, r.valid_until
+            ) AS cover
+            WHERE dt.row_id = cover.row_id
+              AND NOT isempty(cover.covered)
+              AND cover.covered <> daterange(dt.valid_from, dt.valid_until);
+        $$, v_data_table_name /* %1$I */);
+        EXECUTE v_sql;
+    END IF;
 
     -- Recalculate v_error_count for final logging
     v_sql := format($$SELECT COUNT(*) FROM public.%1$I WHERE (errors ?| %2$L::text[]) AND EXISTS (SELECT 1 FROM temp_relevant_rows tr WHERE tr.data_row_id = row_id)$$,
