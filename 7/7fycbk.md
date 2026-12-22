@@ -13,7 +13,11 @@ aliases: ["STATBUS-093"]
 backlog_type: "enhancement"
 created: "2026-06-18 17:05"
 updated: "2026-10-26 13:19"
-stage: "ready"
+stage: "design"
+design_since: "2026-12-22T14:19"
+design_asked_by: "hibiscus"
+design_question: "**Next release?** 7fycbk: the worker in Go, then delete the Crystal code.\n\n1 of 5 checks is done (the architect's design review). Left:\n- port the worker loop and the derive pipeline;\n- build the image from Go;\n- prove it on a real box;\n- delete cli/src/.\n\nThe options:\n- **A. Yes, tag next-release:** a large port, with a real-box proof (paid or Norway).\n- **B. Wait.**\n\nI recommend B. It is large and risky, and unrelated to landing what is half done."
+design_for: "jhf"
 ---
 
 ## Goal
@@ -116,6 +120,20 @@ Classification: OPEN. Evidence: cli/src, cli/lib, shard.yml, shard.lock and cli/
   I recommend B. It is large and risky, and unrelated to landing what is half done.
   answered 2026-12-22T14:19 by hibiscus:
     Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 question 2 by hibiscus to jhf:
+  **Next release?** 7fycbk: the worker in Go, then delete the Crystal code.
+  
+  1 of 5 checks is done (the architect's design review). Left:
+  - port the worker loop and the derive pipeline;
+  - build the image from Go;
+  - prove it on a real box;
+  - delete cli/src/.
+  
+  The options:
+  - **A. Yes, tag next-release:** a large port, with a real-box proof (paid or Norway).
+  - **B. Wait.**
+  
+  I recommend B. It is large and risky, and unrelated to landing what is half done.
 
 
 ## History
@@ -135,3 +153,4 @@ Classification: OPEN. Evidence: cli/src, cli/lib, shard.yml, shard.lock and cli/
   >
   > I recommend B. It is large and risky, and unrelated to landing what is half done.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 todo/ready -> todo/design (ask)
