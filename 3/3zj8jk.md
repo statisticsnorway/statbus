@@ -13,7 +13,7 @@ parent: "3rpv14"
 ---
 
 ## Goal
-The shared upgrade code asks the runtime for upgrade steps in runtime-neutral terms; each runtime keeps its own runner details, so none is Docker's.
+Shared upgrade code asks the runtime for steps in runtime-neutral terms; runner details, Docker's included, stay inside each runtime.
 
 ## Purpose
 The interface still knows one implementation: 11 server call sites fill Desired.Docker with runner choices kept byte-identical in step 2 (c1b7dx). owl's review 2026-12-21 named it the largest remaining leak.
@@ -109,3 +109,4 @@ Owner 2026-12-22: name 4 decided: EnsureImagesAvailable(ctx, version, timeout, p
 - 2026-12-22T14:15 request 1 by jhf
 - 2026-12-22T14:15 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-22T14:15 request 1 acknowledged by hibiscus
+- 2026-12-22T14:16 request 1 in progress by hibiscus: hug task set 3zj8jk
