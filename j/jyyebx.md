@@ -40,6 +40,7 @@ helm/statbus/templates/rest.yaml:36-44, networkpolicy.yaml. Needs a box (k3s fla
 snail: PostgREST v16.6 admin port 3001 (local statbus-a-rest, read-only GETs): /live 200, /ready 200, /schema_cache 200, /metrics 200, /config 404. So a pod elsewhere in the cluster can read the schema cache and PostgREST's metrics, no secrets. Severity low-medium; db:5432 still needs a password. Needs a box for the policy itself.
 
 
+RED on argo at cce5bd54 (chart without ingress policies), gate network-policy from 4550cad07: probe pod in ns k8s-gate-probe reaches app:3000 (control) and rest.statbus.svc:3000 is open, want timeout (tmp/k8s-gate/rooster-red-argo-network-policy.log). Policies in 4550cad07 helm/statbus/templates/networkpolicy.yaml.
 ## History
 - 2026-12-22T07:11 todo -> doing/active (take)
 - 2026-12-22T07:12 handed to hibiscus: rooster's session went silent (last seen 2026-12-11 20:23)
