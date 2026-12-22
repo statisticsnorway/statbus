@@ -38,7 +38,7 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
 
 ## Acceptance
 - [x] The cause is recorded with a reproduction (a SQL test with a Unit Update job naming a unit whose validity starts after the job's valid_from)
-- [ ] That SQL test shows the row refused in analysis with a reason naming the unit's start date, and the job finishing for its other rows; red before the fix, green after
+- [x] That SQL test shows the row refused in analysis with a reason naming the unit's start date, and the job finishing for its other rows; red before the fix, green after
 - [ ] The same holds for an Update-only Legal Units job (SQL test)
 - [ ] Every gap between the job's time frame and the unit's validity is handled, not only a late start (owner 2026-12-21: 'fix the full gap'): a unit that starts after the job's valid_from, ends before its valid_to, or has a hole in its validity inside the frame; a SQL test per case shows the row refused in analysis with a reason naming the uncovered period, red before and green after
 
@@ -71,6 +71,7 @@ Owner 2026-12-22 02:56 (console, after the worked example): 'These are the seman
 ram 02:59 (from the code): each process step feeds temporal_merge from an updatable temp view over the data table, one source row per data row (doc/db/procedure/import_process_location(...).md:131-150, merge 186-201; contact and statistical_variables the same). So B for a late start or early end is a narrowing of the row's valid range in analysis, about as small as A, in one place (analyse_external_idents). B for a hole needs a materialised source table per step (location, contact, stats) with one row per covered segment and identity/feedback mapped back: 3 procedures, about a day with tests, more risk. A for a hole: done, about 40 lines. A Unit Update writes no unit row; in a Legal Units job, a row reaching outside the unit's versions is refused by analyse_legal_unit unless it gives a name (2tsdqp), import_analyse_legal_unit(...).md:144-178.
 check 1: test/sql/486 on branch xwpe47-unit-not-yet-valid (aedb0ee9d): on master schema the Unit Update job fails in processing with location_legal_unit_id_valid FK (tmp/xwpe47/red.log, red-486.diff in slot a)
 jcode-a: owner chose B for start/end: Unit Update rows are narrowed to the unit's covered stretch in analyse_external_idents (486.1: late units written from 2025-06-01, ending unit until 2025-05-31). Gap inside the row: refused with unit_not_valid naming the gap, pending owner choice. Update-only LU job already refused all three by 2tsdqp name_raw. 486 + all 72 4xx green locally; doc/db regenerated. Committed aedb0ee9d on branch, not pushed yet.
+check 2: PG Tests run 50959980196 on aedb0ee9d (branch xwpe47-unit-not-yet-valid): status completed, conclusion success. Test 486.1 is red on the master schema (Unit Update job fails with location_legal_unit_id_valid FK, tmp/xwpe47/red.log and red-486.diff in slot a) and green after. Per owner B, a late-start row is narrowed to the unit's stretch instead of refused, and the job finishes
 ## History
 - 2026-12-21T17:57 todo -> todo/design (ask)
 - 2026-12-21T18:24 answered design, by jhf, for hibiscus (todo/design -> todo/ready):
