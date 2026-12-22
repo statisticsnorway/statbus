@@ -45,7 +45,7 @@
 #                        workstation's install at <from> names that step and
 #                        fails; answering again, it reaches the site through
 #                        its name on 443 and 5432 (d48tfk; <to> is unused)
-#   network-policy       a pod in another namespace times out on rest 3000,
+#   network-policy       a pod in another namespace is blocked on rest 3000,
 #                        PostgREST's admin 3001 and db 5432; the upgrader
 #                        reaches rest and db; the site serves (jyyebx; <to>
 #                        is unused)
@@ -659,8 +659,8 @@ network-policy)
     # The chart's ingress policies (jyyebx), as on a server: db 5432 and
     # rest 3000 answer the StatBus pods that use them, PostgREST's admin
     # 3001 no pod (its probes come from the node). A pod in another
-    # namespace, which reaches the app, times out on all three; the
-    # upgrader connects to db and rest and times out on the admin port;
+    # namespace, which reaches the app, is blocked on all three; the
+    # upgrader connects to db and rest and is blocked on the admin port;
     # rest stays ready and the site serves. No upgrade: <to> is unused.
     probe_ns=k8s-gate-probe
     trap 'rc=$?; kubectl delete ns "$probe_ns" --wait=false >> "$log" 2>&1; stop_followers "$rc"' EXIT
@@ -673,30 +673,32 @@ network-policy)
     kubectl -n "$probe_ns" wait --for=condition=Ready pod/probe --timeout=180s >> "$log" 2>&1 || fail "the probe pod did not become ready"
     rest_ip=$(kubectl -n "$ns" get pods -l app.kubernetes.io/component=rest -o jsonpath='{.items[0].status.podIP}')
     [ -n "$rest_ip" ] || fail "no rest pod address"
-    # connect FROM HOST PORT: 'open', 'timeout' (dropped) or 'refused'.
+    # connect FROM HOST PORT: 'open', or 'blocked (exit N)' when the
+    # connection fails (kube-router rejects what a policy denies; 124 is a
+    # 5 s timeout, a dropped connection).
     connect() {
         local rc=0
         case $1 in
         probe)    kubectl -n "$probe_ns" exec probe -- timeout 5 bash -c "</dev/tcp/$2/$3" >/dev/null 2>&1 || rc=$? ;;
         upgrader) kubectl -n "$ns" exec deploy/statbus-upgrader -- timeout 5 bash -c "</dev/tcp/$2/$3" >/dev/null 2>&1 || rc=$? ;;
         esac
-        case $rc in 0) echo open ;; 124) echo timeout ;; *) echo "refused($rc)" ;; esac
+        case $rc in 0) echo open ;; *) echo "blocked (exit $rc)" ;; esac
     }
-    expect() { # FROM HOST PORT WANT
+    expect() { # FROM HOST PORT WANT (open or blocked)
         local got; got=$(connect "$1" "$2" "$3")
         say "$1 -> $2:$3: $got"
-        [ "$got" = "$4" ] || fail "$1 -> $2:$3 is $got, want $4"
+        case $got in "$4"*) ;; *) fail "$1 -> $2:$3 is $got, want $4" ;; esac
     }
     expect probe app.$ns.svc 3000 open
-    expect probe rest.$ns.svc 3000 timeout
-    expect probe "$rest_ip" 3001 timeout
-    expect probe db.$ns.svc 5432 timeout
+    expect probe rest.$ns.svc 3000 blocked
+    expect probe "$rest_ip" 3001 blocked
+    expect probe db.$ns.svc 5432 blocked
     expect upgrader rest.$ns.svc 3000 open
     expect upgrader db.$ns.svc 5432 open
-    expect upgrader "$rest_ip" 3001 timeout
+    expect upgrader "$rest_ip" 3001 blocked
     [ "$(kubectl -n "$ns" get deploy rest -o jsonpath='{.status.readyReplicas}')" = 1 ] || fail "rest is not ready: its probes on the admin port fail"
     [ "$(site_code)" = 200 ] || fail "site answers $(site_code)"
-    pass "another namespace's pod reaches the app and times out on rest 3000, the admin 3001 and db 5432; the upgrader reaches rest and db, not the admin port; rest ready, site serving"
+    pass "another namespace's pod reaches the app and is blocked on rest 3000, the admin 3001 and db 5432; the upgrader reaches rest and db, not the admin port; rest ready, site serving"
     ;;
 metrics)
     # /metrics (gz4hf7) answers 200 text/plain with statbus_check_status
@@ -729,10 +731,15 @@ metrics)
         sed -n 's/^statbus_check_status{check="\(.*\)"} \(.*\)$/\1 \2/p' "$log.prom" | sort > "$log.got"
         cat "$log.want" >> "$log"
         [ -s "$log.want" ] && diff "$log.want" "$log.got" >> "$log" || fail "$1: statbus_check_status is not /monitor's statuses (diff in $log)"
-        # The numbers its checks measure: services and every volume's use.
-        for m in statbus_services_running statbus_services_required 'statbus_volume_used_ratio{volume="db"}'; do
-            grep -qE "^$(printf '%s' "$m" | sed 's/[{}]/\\&/g') [0-9.]+$" "$log.prom" || fail "$1: /metrics has no $m"
-        done
+        # The numbers its details name: the services count ("5/5 running")
+        # and a volume's use for each volume the disk check reads.
+        svc=$(jq -r '.checks[] | select(.name == "services") | .detail' "$log.json")
+        want_n=$(printf '%s' "$svc" | sed -n 's|^\([0-9]*\)/\([0-9]*\) .*|\1 \2|p')
+        got_n=$(awk '$1 == "statbus_services_running" {r = $2} $1 == "statbus_services_required" {q = $2} END {print r, q}' "$log.prom")
+        [ -n "$want_n" ] && [ "$want_n" = "$got_n" ] || fail "$1: services '$svc' on /monitor, running/required '$got_n' on /metrics"
+        vols=$(jq -r '.checks[] | select(.name == "disk") | .detail' "$log.json" | sed -n 's/^\([0-9]*\) volumes.*/\1/p')
+        nv=$(grep -c '^statbus_volume_used_ratio{volume="[^"]*"} [0-9.]*$' "$log.prom")
+        [ -n "$vols" ] && [ "$nv" = "$vols" ] || fail "$1: /monitor's disk check reads ${vols:-no} volumes, /metrics has $nv statbus_volume_used_ratio"
     }
     judge serving
     trap 'rc=$?; kubectl -n "$ns" exec deploy/statbus-upgrader -- rm -f /home/statbus/statbus/maintenance/active >> "$log" 2>&1; stop_followers "$rc"' EXIT
