@@ -10,11 +10,16 @@ rank: "000000000033"
 created: 2026-12-03
 updated: 2026-12-03
 doing_since: "2026-12-03T13:06"
-stage: "active"
+stage: "asked"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus"
 held_by: ["hibiscus"]
+asked_for: "jhf"
+asked_since: "2026-12-22T15:32"
+asked_by: "hibiscus"
+asked_check: "6"
+asked_what: "**Part A, downloads by kind of error: land it?**\n\nOn a failed job, Download gives the rows by kind, each with its count, as CSV or Excel: Identifier mismatch, Identifier conflict, Other errors, OK rows, All rows. The palette has the same choices. Shots 01 to 04.\n\nShots are attached as shots-review-1/*. To try it yourself, job 6 on slot d still has its errors: https://d.localhost:3071/import/jobs/try_it_legal_units_2026/data\n\nIt works. One thing confuses (finding 7, shot 04): after the units are corrected, the menu counts against the registry as it is now, while the table still shows the errors from the run. Corrected rows then download under Other errors.\n- **A. Land it, with finding 7 fixed:** the menu uses the errors from the run, like the table.\n- **B. Land it as it is.**\n- **C. Change something else:** say what.\n- **D. Drop it.**\n\nI recommend A."
 ---
 
 ## Goal
@@ -85,6 +90,20 @@ Conflicts (two units) have no correction design yet. The first agreed flow (2026
   When you want to look, I can bring screenshots of any part, or walk through it with you live.
   answered 2026-12-22T14:17 by hibiscus:
     Withdrawn by hibiscus: slot d's database was empty, so there was nothing to review, and part B was missing from the list. Asked again, one question per part, once screenshots are attached.
+- 2026-12-22T15:32 question 3 by hibiscus to jhf (check 6):
+  **Part A, downloads by kind of error: land it?**
+  
+  On a failed job, Download gives the rows by kind, each with its count, as CSV or Excel: Identifier mismatch, Identifier conflict, Other errors, OK rows, All rows. The palette has the same choices. Shots 01 to 04.
+  
+  Shots are attached as shots-review-1/*. To try it yourself, job 6 on slot d still has its errors: https://d.localhost:3071/import/jobs/try_it_legal_units_2026/data
+  
+  It works. One thing confuses (finding 7, shot 04): after the units are corrected, the menu counts against the registry as it is now, while the table still shows the errors from the run. Corrected rows then download under Other errors.
+  - **A. Land it, with finding 7 fixed:** the menu uses the errors from the run, like the table.
+  - **B. Land it as it is.**
+  - **C. Change something else:** say what.
+  - **D. Drop it.**
+  
+  I recommend A.
 
 ## Notes
 2026-12-03: flow agreed with jhf step by step in session piglet. Code facts: helper_process_external_idents never deletes an identifier (MERGE skips empty cells); Empty clears applies only to temporal tables; unit_notes (one row per unit) has no import column today.
@@ -186,3 +205,4 @@ file:shots-review-1/README.md (7484 bytes, sha256:1c7e97df) replaces sha256:79e9
   >
   > When you want to look, I can bring screenshots of any part, or walk through it with you live.
   Withdrawn by hibiscus: slot d's database was empty, so there was nothing to review, and part B was missing from the list. Asked again, one question per part, once screenshots are attached.
+- 2026-12-22T15:32 doing/active -> doing/asked (ask)
