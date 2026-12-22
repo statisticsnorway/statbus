@@ -9,10 +9,14 @@ labels: ["release-check"]
 rank: "00000000001h"
 created: 2026-12-02
 updated: 2026-12-02
-stage: "ready"
+stage: "design"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+design_question: "**Next release?** ck1crs: an upgrade check on a server without internet says so and never wedges.\n\nThe fix is on master: ed5c90a, plus 15068b7f9 for a scheduled run of the installed version. On rc.04's LXD fleet run 47029526158, scenario 0-no-egress passed:\n- an offline Check names 'cannot reach github.com';\n- a schedule made offline fails at once;\n- ./sb install works while the upgrader runs;\n- nothing starts by itself.\n\nIts final upgrade leg was cut then, because recreate upgrades failed (mwrsva, fixed since). Still open:\n- check 1: you watch it on a manual VM;\n- check 4: the gate scenario is green on an RC;\n- checks 5 and 6: ./sb install heals a scheduled row, and the release card shows no stale install log (child n1zaxg).\n\nThe options:\n- **A. Yes, tag next-release, and strike check 1:** the fleet scenario replays what you would have watched. Checks 4 and 5 come from that release's fleet run, and check 6 needs n1zaxg built (small, app and SQL).\n- **B. Yes, but keep check 1:** it waits for a paid manual VM when you are back.\n- **C. Wait.**\n\nI recommend A. The scenario covers your steps without a paid box."
+design_for: "jhf"
+design_since: "2026-12-22T14:19"
+design_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -60,6 +64,26 @@ Timeline as the owner recalls it (to be confirmed by replication): (1) full inst
   I recommend A. The scenario covers your steps without a paid box.
   answered 2026-12-22T14:19 by hibiscus:
     Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 question 2 by hibiscus to jhf:
+  **Next release?** ck1crs: an upgrade check on a server without internet says so and never wedges.
+  
+  The fix is on master: ed5c90a, plus 15068b7f9 for a scheduled run of the installed version. On rc.04's LXD fleet run 47029526158, scenario 0-no-egress passed:
+  - an offline Check names 'cannot reach github.com';
+  - a schedule made offline fails at once;
+  - ./sb install works while the upgrader runs;
+  - nothing starts by itself.
+  
+  Its final upgrade leg was cut then, because recreate upgrades failed (mwrsva, fixed since). Still open:
+  - check 1: you watch it on a manual VM;
+  - check 4: the gate scenario is green on an RC;
+  - checks 5 and 6: ./sb install heals a scheduled row, and the release card shows no stale install log (child n1zaxg).
+  
+  The options:
+  - **A. Yes, tag next-release, and strike check 1:** the fleet scenario replays what you would have watched. Checks 4 and 5 come from that release's fleet run, and check 6 needs n1zaxg built (small, app and SQL).
+  - **B. Yes, but keep check 1:** it waits for a paid manual VM when you are back.
+  - **C. Wait.**
+  
+  I recommend A. The scenario covers your steps without a paid box.
 
 ## Notes
 
@@ -119,3 +143,4 @@ Back to todo: not in active work; it is checked at the next RC together with whe
   >
   > I recommend A. The scenario covers your steps without a paid box.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 todo/ready -> todo/design (ask)
