@@ -96,3 +96,4 @@ jcode-a: narrowing rule: in analyse_external_idents (mode generic_unit, operatio
   >
   > I recommend A. It is one rule for all gaps, and the user sees exactly which period was not covered.
   Recorded by hibiscus from the console, jhf 2026-12-22 02:56: 'These are the semantics of UPDATE FOR PORTION OF - but for a related table. So B is the sensible choice.' B for a late start and an early end (built, aedb0ee9d). For a hole he suggested A but had not settled it; the remaining scope is asked as a new question.
+- 2026-12-22T13:46 answer 2 not delivered to jcode-a: no jcode session named jcode-a on this machine
