@@ -4,7 +4,7 @@ title: "k8s ingress NetworkPolicy: rest 3001 and db 5432 not cluster-wide"
 state: "doing"
 type: feature
 priority: ""
-assignee: ["rooster"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzzj"
 created: 2026-12-21
@@ -15,7 +15,7 @@ stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["rooster"]
+held_by: ["rooster","hibiscus"]
 ---
 
 ## Goal
@@ -42,3 +42,4 @@ snail: PostgREST v16.6 admin port 3001 (local statbus-a-rest, read-only GETs): /
 
 ## History
 - 2026-12-22T07:11 todo -> doing/active (take)
+- 2026-12-22T07:12 handed to hibiscus: rooster's session went silent (last seen 2026-12-11 20:23)
