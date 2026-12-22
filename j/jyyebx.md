@@ -1,15 +1,21 @@
 ---
 id: jyyebx
 title: "k8s ingress NetworkPolicy: rest 3001 and db 5432 not cluster-wide"
-state: todo
+state: "doing"
 type: feature
 priority: ""
-assignee: []
+assignee: ["rooster"]
 labels: []
 rank: "zzzzzzzzzzzj"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
+doing_since: "2026-12-22T07:11"
+stage: "active"
+model: "claude-opus-4"
+branch: "feat/k8s-prototype"
+worktree: "/Users/jhf/ssb/statbus_c"
+held_by: ["rooster"]
 ---
 
 ## Goal
@@ -32,3 +38,7 @@ helm/statbus/templates/rest.yaml:36-44, networkpolicy.yaml. Needs a box (k3s fla
 ## Notes
 
 snail: PostgREST v16.6 admin port 3001 (local statbus-a-rest, read-only GETs): /live 200, /ready 200, /schema_cache 200, /metrics 200, /config 404. So a pod elsewhere in the cluster can read the schema cache and PostgREST's metrics, no secrets. Severity low-medium; db:5432 still needs a password. Needs a box for the policy itself.
+
+
+## History
+- 2026-12-22T07:11 todo -> doing/active (take)
