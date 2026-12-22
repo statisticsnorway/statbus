@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["kestrel"]
 labels: ["release-check"]
-rank: "00000000000a"
+rank: "00000000000d"
 created: 2026-12-03
 updated: 2026-12-03
 doing_with: "ey4h3k"
