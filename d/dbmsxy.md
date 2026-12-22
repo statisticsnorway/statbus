@@ -6,7 +6,7 @@ type: feature
 priority: "high"
 assignee: ["flamingo"]
 labels: []
-rank: "00000000006"
+rank: "00000000006h"
 created: 2026-11-21
 updated: 2026-11-21
 model: "claude-opus-5-5"
