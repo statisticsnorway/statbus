@@ -711,6 +711,8 @@ metrics)
         for i in 1 2 3; do
             get /metrics prom || fail "$1: /metrics did not answer"
             mcode=$(awk 'NR==1 {print $2}' "$log.h"); mtype=$(tr -d '\r' < "$log.h" | sed -n 's/^[Cc]ontent-[Tt]ype: *//p')
+            [ "$mcode" = 200 ] || fail "$1: /metrics answers $mcode"
+            case $mtype in text/plain*) ;; *) fail "$1: /metrics is '$mtype', want text/plain" ;; esac
             get /monitor json || fail "$1: /monitor did not answer"
             ocode=$(awk 'NR==1 {print $2}' "$log.h")
             mts=$(jq -r '.checked_at | sub("\\.[0-9]+"; "") | fromdateiso8601' "$log.json")
@@ -723,8 +725,6 @@ metrics)
     judge() {
         same_reading "$1"
         say "$1: /metrics $mcode '$mtype', /monitor $ocode"
-        [ "$mcode" = 200 ] || fail "$1: /metrics answers $mcode"
-        case $mtype in text/plain*) ;; *) fail "$1: /metrics is '$mtype', want text/plain" ;; esac
         jq -r '.checks[] | .name + " " + ({ok: "0", warning: "1", critical: "2", unknown: "3"}[.status] // ("?" + .status))' "$log.json" | sort > "$log.want"
         sed -n 's/^statbus_check_status{check="\(.*\)"} \(.*\)$/\1 \2/p' "$log.prom" | sort > "$log.got"
         cat "$log.want" >> "$log"
