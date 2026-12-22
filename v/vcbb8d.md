@@ -10,15 +10,10 @@ rank: "00000000000v"
 created: 2026-11-28
 updated: 2026-11-28
 doing_since: "2026-11-28T15:39"
-stage: "asked"
+stage: "active"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_b"
-asked_what: "**Next release?** vcbb8d: the upgrade progress page names each migration while it runs.\n\nThe code is on master. Only check 3 is open: seeing it on a real upgrade (dev or Norway).\n- **A. Yes, tag next-release:** I watch dev's progress page when that release reaches dev, then tick the check with a screenshot.\n- **B. Wait.**\n\nI recommend A, because the upgrade happens anyway."
-asked_for: "jhf"
-asked_since: "2026-12-21T17:48"
-asked_by: "hibiscus"
-asked_check: "3"
 ---
 
 ## Goal
@@ -49,6 +44,8 @@ rune 2026-11-28 (tmp/norway-rc02-progress.log, tmp/norway-rc02-handover-journal.
   - **B. Wait.**
   
   I recommend A, because the upgrade happens anyway.
+  answered 2026-12-22T14:19 by hibiscus:
+    Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 
 ## Notes
 
@@ -68,3 +65,12 @@ shipped in v2026.12.0 (03f0767)
 - 2026-11-28T15:39 todo -> doing/active (take)
 - 2026-11-28T19:53 doing/active -> doing/waiting (wait)
 - 2026-12-21T17:48 doing/waiting -> doing/asked (ask); was waiting_asked_by: rabbit; waiting_on: check 3: seen on a real upgrade; waiting_since: 2026-11-28T19:53
+- 2026-12-22T14:19 answered asked (check 3), by hibiscus, for hibiscus (doing/asked -> doing/active):
+  > **Next release?** vcbb8d: the upgrade progress page names each migration while it runs.
+  >
+  > The code is on master. Only check 3 is open: seeing it on a real upgrade (dev or Norway).
+  > - **A. Yes, tag next-release:** I watch dev's progress page when that release reaches dev, then tick the check with a screenshot.
+  > - **B. Wait.**
+  >
+  > I recommend A, because the upgrade happens anyway.
+  Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
