@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: ["import-bugs"]
-rank: "zzzzzzzzzzzq"
+rank: "000000000001"
 created: 2026-12-21
 updated: 2026-12-21
 design_question: "**Next release?** 4txe0g: import rows warn about data source nlr although it exists (seen on slot b).\n\nNot started yet.\n- **A. Yes, tag next-release:** a worker on slot a finds the cause and fixes it, with a SQL test red then green. Probably small.\n- **B. Wait:** the warning is wrong, but it does not stop an import.\n\nI recommend A, because every import naming that data source shows a false warning."
