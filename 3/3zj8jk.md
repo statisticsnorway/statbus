@@ -37,6 +37,8 @@ Today (cli/internal/upgrade/runtime.go:228-265, exec.go:1691-1810, service.go 52
 ## Requests
 - 2026-12-22T14:15 request 1 by jhf:
   Can you fix the lint error on this task?
+  resolved 2026-12-22T14:16 by hibiscus:
+    Shortened the Goal from 148 to 133 characters (limit 140) with the same meaning; hug task lint 3zj8jk now reports no findings. Nothing else on the ticket changed.
 
 ## Notes
 
@@ -110,3 +112,4 @@ Owner 2026-12-22: name 4 decided: EnsureImagesAvailable(ctx, version, timeout, p
 - 2026-12-22T14:15 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-22T14:15 request 1 acknowledged by hibiscus
 - 2026-12-22T14:16 request 1 in progress by hibiscus: hug task set 3zj8jk
+- 2026-12-22T14:16 resolved request 1 by hibiscus
