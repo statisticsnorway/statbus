@@ -96,17 +96,17 @@ func TestStopAndVerifyRecoveryClientsThroughApply(t *testing.T) {
 	}
 }
 
-// TestComposeUpArgsMatchTheOldCallSites: each routed compose up builds the
-// argv its call site wrote out before Apply existed.
-func TestComposeUpArgsMatchTheOldCallSites(t *testing.T) {
+// TestComposeUpArgsNeverBuild: every compose up the upgrader runs uses the
+// images it fetched (--no-build), whichever call site asks.
+func TestComposeUpArgsNeverBuild(t *testing.T) {
 	cases := []struct {
 		site    string
 		desired Desired
 		want    []string
 	}{
-		{"EnsureDBUp", Desired{Start: []string{"db"}, Recreate: true}, []string{"-d", "db"}},
-		{"applyNewSbUpgrading step 9", Desired{Start: []string{"db"}, Recreate: true, Docker: dockerApply{NoBuild: true}}, []string{"-d", "--no-build", "db"}},
-		{"no-build no-deps serving tier", Desired{Start: []string{"app", "worker"}, Recreate: true, Docker: dockerApply{NoBuild: true, NoDeps: true}}, []string{"-d", "--no-build", "--no-deps", "app", "worker"}},
+		{"EnsureDBUp", Desired{Start: []string{"db"}, Recreate: true}, []string{"-d", "--no-build", "db"}},
+		{"applyNewSbUpgrading step 9", Desired{Start: []string{"db"}, Recreate: true}, []string{"-d", "--no-build", "db"}},
+		{"no-deps serving tier", Desired{Start: []string{"app", "worker"}, Recreate: true, Docker: dockerApply{NoDeps: true}}, []string{"-d", "--no-build", "--no-deps", "app", "worker"}},
 	}
 	for _, c := range cases {
 		if got := composeUpArgs(c.desired); !reflect.DeepEqual(got, c.want) {
@@ -231,7 +231,7 @@ func TestSourceDatabaseConvergeKeepsBuildAndRunTexts(t *testing.T) {
 				t.Fatalf("error = %v, want %q", err, c.want)
 			}
 			want := Desired{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute,
-				Docker: dockerApply{NoBuild: true, NoDeps: true, RunnerName: "docker compose up", Mode: dockerRunOutput}}
+				Docker: dockerApply{NoDeps: true, RunnerName: "docker compose up", Mode: dockerRunOutput}}
 			if len(rt.calls) != 1 || !reflect.DeepEqual(rt.calls[0], want) {
 				t.Fatalf("Apply calls = %+v, want [%+v]", rt.calls, want)
 			}

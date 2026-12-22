@@ -371,7 +371,7 @@ func TestRecoveryFailureClosureHasNoUngatedComposeUp(t *testing.T) {
 		t.Fatalf("typed source convergence order must be derive -> Target case -> compose up -> rederive -> require Source; derive=%d target=%d up=%d postDerive=%d postSource=%d", deriveIdx, targetIdx, upIdx, postDeriveIdx, postSourceIdx)
 	}
 	parkedSuccessor := bodies["convergeParkedServingTierToCurrentTree"].body
-	for _, required := range []string{"NoBuild: true, NoDeps: true", "targetServingContainerEntries", "servingTierRunning", "d.healthCheck("} {
+	for _, required := range []string{"NoDeps: true", "targetServingContainerEntries", "servingTierRunning", "d.healthCheck("} {
 		if !strings.Contains(parkedSuccessor, required) {
 			t.Fatalf("durable displaced-park convergence authority/postcondition is missing %q", required)
 		}

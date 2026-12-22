@@ -167,7 +167,7 @@ func TestParkServiceRecovery_StructuralContracts(t *testing.T) {
 	if !strings.Contains(stack, "recreated := false") || !strings.Contains(stack, "Desired{Start: sourceServingServices, Recreate: recreated,") {
 		t.Error("restoreSourceServices must resume already-source-era serving containers in place")
 	}
-	if !strings.Contains(stack, "case ServingEraTarget:\n\t\trecreated = true") || !strings.Contains(stack, "Docker: dockerApply{NoBuild: recreated, NoDeps: recreated}") {
+	if !strings.Contains(stack, "case ServingEraTarget:\n\t\trecreated = true") || !strings.Contains(stack, "Docker: dockerApply{NoDeps: recreated}") {
 		t.Error("restoreSourceServices must authoritatively recreate a coherently-derived Target tier from the proven source-era template")
 	}
 	for _, required := range []string{"sourceServingExpectedImages", "deriveServingEra", "ServingEraSource", "ServingEraTarget", "sourceServingEraUnknownError"} {

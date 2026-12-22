@@ -107,7 +107,7 @@ func contractDesired(a *rc.Apply) Desired {
 	return Desired{
 		Stop: a.Stop, VerifyStoppedWithin: a.VerifyStoppedWithin, Pull: a.Pull, Start: a.Start,
 		Recreate: a.Recreate, Timeout: a.Timeout, HealthyWithin: a.HealthyWithin,
-		Docker: dockerApply{Mode: mode, File: &bytes.Buffer{}, NoBuild: a.Docker.NoBuild, NoDeps: a.Docker.NoDeps,
+		Docker: dockerApply{Mode: mode, File: &bytes.Buffer{}, NoDeps: a.Docker.NoDeps,
 			CommitShort: a.Docker.CommitShort, StartProxyContainer: a.Docker.StartProxyContainer},
 	}
 }

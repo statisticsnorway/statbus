@@ -253,9 +253,8 @@ type dockerApply struct {
 	// RunnerName is the command name the runner reports in timeouts and
 	// logs; empty means "docker compose up".
 	RunnerName string
-	// NoBuild and NoDeps add --no-build and --no-deps to compose up.
-	NoBuild bool
-	NoDeps  bool
+	// NoDeps adds --no-deps to compose up.
+	NoDeps bool
 	// CommitShort, when set, pulls quietly for that commit's image tag with
 	// output passed through to the process's stdout and stderr.
 	CommitShort string

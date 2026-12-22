@@ -51,7 +51,7 @@ type Apply struct {
 // log as File), "log-ctx", "log-capture", "with-timeout" or "unprepared".
 type DockerDetail struct {
 	Mode                string
-	NoBuild, NoDeps     bool
+	NoDeps              bool
 	CommitShort         string
 	StartProxyContainer bool
 }
@@ -245,7 +245,7 @@ var Cases = []Case{
 		Step: 5, Site: "service.go:11231", SiteProof: "TestApplyNewSbUpgradingPullsThenStartsDatabase", Name: "start the database at the checkout's version",
 		Meaning:    "The database runs at the checkout's version.",
 		World:      World{Stopped: preRestore},
-		Call:       Call{Apply: &Apply{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-ctx", NoBuild: true}}},
+		Call:       Call{Apply: &Apply{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-ctx"}}},
 		Want:       Outcome{Running: []string{"db", "proxy"}},
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "db"}},
 	},
@@ -253,23 +253,23 @@ var Cases = []Case{
 		Step: 5, Site: "service.go:10935", SiteProof: "driven", Name: "start the source database",
 		Meaning:    "As service.go:11231, without its dependencies.",
 		World:      World{Stopped: preRestore},
-		Call:       Call{Apply: &Apply{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true, NoDeps: true}}},
+		Call:       Call{Apply: &Apply{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoDeps: true}}},
 		Want:       Outcome{Running: []string{"db", "proxy"}},
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "--no-deps", "db"}},
 	},
 	{
 		Step: 5, Site: "exec.go:1416", SiteProof: "driven", Name: "ensure the database is up",
-		Meaning:    "As service.go:11231; compose may build.",
+		Meaning:    "As service.go:11231.",
 		World:      World{Stopped: preRestore},
 		Call:       Call{Apply: &Apply{Start: []string{"db"}, Recreate: true, Timeout: 2 * time.Minute, HealthyWithin: 60 * time.Second}},
 		Want:       Outcome{Running: []string{"db", "proxy"}},
-		DockerArgv: [][]string{{"compose", "up", "-d", "db"}},
+		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "db"}},
 	},
 	{
 		Step: 6, Site: "service.go:5255", SiteProof: "TestInlineInterruptedReconciliation", Name: "start the serving tier (appended upgrade)",
 		Meaning:    "The serving tier runs at the checkout's version.",
 		World:      World{Stopped: serving},
-		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true}}},
+		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture"}}},
 		Want:       Outcome{Running: all},
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "app", "worker", "rest", "proxy"}},
 	},
@@ -277,7 +277,7 @@ var Cases = []Case{
 		Step: 6, Site: "service.go:10000", SiteProof: "TestParkedSuccessorConvergenceFailureIsNamedTerminalNoRetry", Name: "start the serving tier (park successor)",
 		Meaning:    "As service.go:5255, without dependencies.",
 		World:      World{Stopped: serving},
-		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true, NoDeps: true}}},
+		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoDeps: true}}},
 		Want:       Outcome{Running: all},
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "--no-deps", "app", "worker", "rest", "proxy"}},
 	},
@@ -285,7 +285,7 @@ var Cases = []Case{
 		Step: 6, Site: "service.go:10810", SiteProof: "TestStartSourceApplicationStackLegacyPreCaptureRecreatesWhenContainersAreAbsent", Name: "start the source serving tier (recreated)",
 		Meaning:    "As service.go:10000.",
 		World:      World{Stopped: serving},
-		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true, NoDeps: true}}},
+		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoDeps: true}}},
 		Want:       Outcome{Running: all},
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "--no-deps", "app", "worker", "rest", "proxy"}},
 	},
@@ -293,17 +293,17 @@ var Cases = []Case{
 		Step: 6, Site: "service.go:11527", SiteProof: "TestApplyNewSbUpgradingStartsServingTierAfterMigrations", Name: "start the serving tier (upgrade step 11)",
 		Meaning:    "As service.go:5255.",
 		World:      World{Stopped: serving},
-		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture", NoBuild: true}}},
+		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "log-capture"}}},
 		Want:       Outcome{Running: all},
 		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "app", "worker", "rest", "proxy"}},
 	},
 	{
 		Step: 6, Site: "service.go:13193", SiteProof: "driven", Name: "restart the clients after a failed client stop",
-		Meaning:    "abortFailedPreBackupStop from 9049: the clients run again at the checkout's version; compose may build.",
+		Meaning:    "abortFailedPreBackupStop from 9049: the clients run again at the checkout's version.",
 		World:      World{Stopped: clients},
 		Call:       Call{Apply: &Apply{Start: []string{"app", "worker", "rest"}, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "with-timeout"}}},
 		Want:       Outcome{Running: all},
-		DockerArgv: [][]string{{"compose", "up", "-d", "app", "worker", "rest"}},
+		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "app", "worker", "rest"}},
 	},
 	{
 		Step: 6, Site: "service.go:13193", SiteProof: "driven", Name: "restart the clients and database after a failed database stop",
@@ -311,15 +311,15 @@ var Cases = []Case{
 		World:      World{Stopped: preRestore},
 		Call:       Call{Apply: &Apply{Start: preRestore, Recreate: true, Timeout: 5 * time.Minute, Docker: DockerDetail{Mode: "with-timeout"}}},
 		Want:       Outcome{Running: all},
-		DockerArgv: [][]string{{"compose", "up", "-d", "app", "worker", "rest", "db"}},
+		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "app", "worker", "rest", "db"}},
 	},
 	{
 		Step: 6, Site: "exec.go:2548", SiteProof: "driven", Name: "restart the serving tier",
-		Meaning:    "As service.go:5255; compose may build.",
+		Meaning:    "As service.go:5255.",
 		World:      World{Stopped: serving},
 		Call:       Call{Apply: &Apply{Start: serving, Recreate: true, Timeout: 5 * time.Minute}},
 		Want:       Outcome{Running: all},
-		DockerArgv: [][]string{{"compose", "up", "-d", "app", "worker", "rest", "proxy"}},
+		DockerArgv: [][]string{{"compose", "up", "-d", "--no-build", "app", "worker", "rest", "proxy"}},
 	},
 	{
 		Step: 7, Site: "service.go:9793", SiteProof: "driven", Name: "resume the serving tier (park target)",

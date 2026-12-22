@@ -1728,7 +1728,7 @@ func (r dockerRuntime) pull(desired Desired) error {
 	return nil
 }
 
-// up runs `docker compose up -d [--no-build] [--no-deps] <Start...>` through
+// up runs `docker compose up -d --no-build [--no-deps] <Start...>` through
 // the runner Docker.Mode names, bounded by Timeout.
 func (r dockerRuntime) up(ctx context.Context, desired Desired) error {
 	args := composeUpArgs(desired)
@@ -1768,12 +1768,12 @@ func runDockerApplyCommand(commandCtx context.Context, cmd *exec.Cmd, desired De
 }
 
 // composeUpArgs is the `docker compose up` argv after "up" for a Desired:
-// -d, then --no-build and --no-deps when set, then the Start services.
+// -d and --no-build, then --no-deps when set, then the Start services.
+// The upgrader runs published images and never builds: an image that is
+// neither local nor in the registry fails here by name, where a build from
+// source would outlast the command's timeout.
 func composeUpArgs(desired Desired) []string {
-	args := []string{"-d"}
-	if desired.Docker.NoBuild {
-		args = append(args, "--no-build")
-	}
+	args := []string{"-d", "--no-build"}
 	if desired.Docker.NoDeps {
 		args = append(args, "--no-deps")
 	}

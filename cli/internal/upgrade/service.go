@@ -5253,7 +5253,7 @@ func (d *Service) completeInProgressUpgrade(ctx context.Context, strictFinishing
 	}
 	logRecover("At-target verified; starting application services to prove %s serves...", displayName)
 	upErr := d.runtime().Apply(ctx, Desired{Start: step11RestartServices, Recreate: true, Timeout: 5 * time.Minute,
-		Docker: dockerApply{Mode: dockerRunLogCapture, File: appendLog.File(), Label: "docker-compose", Bump: appendLog.bump, NoBuild: true}})
+		Docker: dockerApply{Mode: dockerRunLogCapture, File: appendLog.File(), Label: "docker-compose", Bump: appendLog.bump}})
 	stderrTail, cerr := applyErrorOutput(upErr), unwrapApplyError(upErr)
 	if cerr != nil {
 		// STATBUS-192 refinement 3: mirror applyNewSbUpgrading's three-way
@@ -9998,7 +9998,7 @@ func (d *Service) convergeParkedServingTierToCurrentTree(ctx context.Context, pr
 	}
 
 	output, upErr := d.applyWithProgress(ctx, Desired{Start: step11RestartServices, Recreate: true, Timeout: 5 * time.Minute,
-		Docker: dockerApply{NoBuild: true, NoDeps: true}}, progress, "park-successor-docker-compose", "docker compose up")
+		Docker: dockerApply{NoDeps: true}}, progress, "park-successor-docker-compose", "docker compose up")
 	if commandErr := unwrapApplyError(upErr); commandErr != nil {
 		return fmt.Errorf("docker compose up -d --no-build --no-deps app worker rest proxy: %w (%s)", commandErr, strings.TrimSpace(output))
 	}
@@ -10808,7 +10808,7 @@ func (d *Service) startSourceApplicationStack(ctx context.Context, progress *Pro
 		sourceTimeout = 5 * time.Minute
 	}
 	stderrTail, sourceErr := d.applyWithProgress(ctx, Desired{Start: sourceServingServices, Recreate: recreated, Timeout: sourceTimeout,
-		Docker: dockerApply{NoBuild: recreated, NoDeps: recreated}}, progress, "source-docker-compose", "docker compose")
+		Docker: dockerApply{NoDeps: recreated}}, progress, "source-docker-compose", "docker compose")
 	if commandErr := unwrapApplyError(sourceErr); commandErr != nil {
 		operationErr := fmt.Errorf("%s: %w (%s)", operation, commandErr, strings.TrimSpace(stderrTail))
 		if recreated {
@@ -10933,7 +10933,7 @@ func (d *Service) convergeSourceDatabaseContainer(ctx context.Context, progress 
 		d.queryConn = nil
 	}
 	out, upErr := d.applyWithProgress(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute,
-		Docker: dockerApply{NoBuild: true, NoDeps: true}}, progress, "source-db-compose", "docker compose up")
+		Docker: dockerApply{NoDeps: true}}, progress, "source-db-compose", "docker compose up")
 	err := unwrapApplyError(upErr)
 	if err != nil && !applyNotBuilt(upErr) {
 		err = fmt.Errorf("%w (%s)", err, strings.TrimSpace(out))
@@ -11229,7 +11229,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	d.markStep(StepDBUp)
 	dbStart := time.Now()
 	dbUpErr := unwrapApplyError(d.runtime().Apply(ctx, Desired{Start: []string{"db"}, Recreate: true, Timeout: 5 * time.Minute,
-		Docker: dockerApply{Mode: dockerRunLogCtx, File: progress.File(), Label: "docker-compose", Bump: progress.bump, NoBuild: true}}))
+		Docker: dockerApply{Mode: dockerRunLogCtx, File: progress.File(), Label: "docker-compose", Bump: progress.bump}}))
 	if dbUpErr != nil {
 		reason := fmt.Sprintf(
 			"docker compose up -d db: %v\n\n"+
@@ -11525,7 +11525,7 @@ func (d *Service) applyNewSbUpgrading(ctx context.Context, id int, commitSHA, di
 	}
 	servicesStart := time.Now()
 	servicesApplyErr := d.runtime().Apply(ctx, Desired{Start: step11RestartServices, Recreate: true, Timeout: 5 * time.Minute,
-		Docker: dockerApply{Mode: dockerRunLogCapture, File: progress.File(), Label: "docker-compose", Bump: progress.bump, NoBuild: true}})
+		Docker: dockerApply{Mode: dockerRunLogCapture, File: progress.File(), Label: "docker-compose", Bump: progress.bump}})
 	stderrTail, servicesErr := applyErrorOutput(servicesApplyErr), unwrapApplyError(servicesApplyErr)
 	if servicesErr != nil {
 		// ENOSPC backstop: disk filled DURING start (past the pre-check) → C park.
