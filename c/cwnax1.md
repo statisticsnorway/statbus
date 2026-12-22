@@ -9,11 +9,7 @@ labels: ["pr"]
 rank: "00000000000a"
 created: 2026-12-21
 updated: 2026-12-21
-design_question: "**Vet PR #325** (Erik's standalone map pages: units with clustering and a stat toggle, and regions on a map).\n\nOn the PR you wrote that it stays open as reference until the app map replaces it (z2qt08). z2qt08, Units on a map, is now done.\n- **A. Close it now:** the app covers it. I comment on the PR with where each part lives in the app, and bundle the branch.\n- **B. Keep it open for the parts the app lacks:** name them (e.g. clustering, the stat variable toggle, legend sums), and each becomes its own ticket.\n\nI recommend that you open Reports \u003e Map and a unit's map once, then choose. I have not compared feature by feature."
-design_for: "jhf"
-design_since: "2026-12-21T17:53"
-design_asked_by: "hibiscus"
-stage: "design"
+stage: "ready"
 ---
 
 ## Goal
@@ -43,9 +39,20 @@ PR https://github.com/statisticsnorway/statbus/pull/325, branch doc/norway-regio
   - **B. Keep it open for the parts the app lacks:** name them (e.g. clustering, the stat variable toggle, legend sums), and each becomes its own ticket.
   
   I recommend that you open Reports > Map and a unit's map once, then choose. I have not compared feature by feature.
+  answered 2026-12-22T14:19 by hibiscus:
+    Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 
 ## Notes
 
 
 ## History
 - 2026-12-21T17:53 todo -> todo/design (ask)
+- 2026-12-22T14:19 answered design (check 1), by hibiscus, for hibiscus (todo/design -> todo/ready):
+  > **Vet PR #325** (Erik's standalone map pages: units with clustering and a stat toggle, and regions on a map).
+  >
+  > On the PR you wrote that it stays open as reference until the app map replaces it (z2qt08). z2qt08, Units on a map, is now done.
+  > - **A. Close it now:** the app covers it. I comment on the PR with where each part lives in the app, and bundle the branch.
+  > - **B. Keep it open for the parts the app lacks:** name them (e.g. clustering, the stat variable toggle, legend sums), and each becomes its own ticket.
+  >
+  > I recommend that you open Reports > Map and a unit's map once, then choose. I have not compared feature by feature.
+  Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
