@@ -9,7 +9,7 @@ labels:
   - upgrade
   - recovery
   - security
-rank: "00000000001h"
+rank: "00000000002"
 dependencies: []
 references:
   - STATBUS-369
