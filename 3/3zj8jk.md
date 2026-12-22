@@ -108,3 +108,4 @@ Owner 2026-12-22: name 4 decided: EnsureImagesAvailable(ctx, version, timeout, p
 ## History
 - 2026-12-22T14:15 request 1 by jhf
 - 2026-12-22T14:15 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
+- 2026-12-22T14:15 request 1 acknowledged by hibiscus
