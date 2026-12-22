@@ -663,7 +663,9 @@ network-policy)
     # upgrader connects to db and rest and is blocked on the admin port;
     # rest stays ready and the site serves. No upgrade: <to> is unused.
     probe_ns=k8s-gate-probe
-    trap 'rc=$?; kubectl delete ns "$probe_ns" --wait=false >> "$log" 2>&1; stop_followers "$rc"' EXIT
+    # The namespace goes on exit; its output stays out of $log, whose last
+    # line is the verdict gates.sh reads.
+    trap 'rc=$?; kubectl delete ns "$probe_ns" --wait=false >> "$log.probe-ns" 2>&1; stop_followers "$rc"' EXIT
     # The probe runs the db's image, on the node already (and through the
     # mirror at air-gap level 1); bash's /dev/tcp makes the connection.
     img=$(kubectl -n "$ns" get statefulset db -o jsonpath='{.spec.template.spec.containers[0].image}')
@@ -742,7 +744,7 @@ metrics)
         [ -n "$vols" ] && [ "$nv" = "$vols" ] || fail "$1: /monitor's disk check reads ${vols:-no} volumes, /metrics has $nv statbus_volume_used_ratio"
     }
     judge serving
-    trap 'rc=$?; kubectl -n "$ns" exec deploy/statbus-upgrader -- rm -f /home/statbus/statbus/maintenance/active >> "$log" 2>&1; stop_followers "$rc"' EXIT
+    trap 'rc=$?; kubectl -n "$ns" exec deploy/statbus-upgrader -- rm -f /home/statbus/statbus/maintenance/active >> "$log.maint" 2>&1; stop_followers "$rc"' EXIT
     kubectl -n "$ns" exec deploy/statbus-upgrader -- touch /home/statbus/statbus/maintenance/active || fail "could not turn maintenance on"
     [ "$(site_code)" = 503 ] || fail "maintenance on, the site answers $(site_code), want 503"
     judge maintenance
