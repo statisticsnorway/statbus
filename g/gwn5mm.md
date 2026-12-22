@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: ["hibiscus"]
 labels: ["dev-demo","release-check"]
-rank: "000000000005"
+rank: "000000000007"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
