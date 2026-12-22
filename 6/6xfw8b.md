@@ -145,6 +145,7 @@ file:shots-review-1/files/legal_units_2026-identifier-mismatch.csv (200 bytes, s
 file:shots-review-1/files/legal_units_2026-ok-rows.csv (721 bytes, sha256:baaaa37d) Review part by part on slot d: README, 27 screenshots, CSV files
 file:shots-review-1/files/legal_units_2026-other-errors.csv (785 bytes, sha256:ac889ab7) Review part by part on slot d: README, 27 screenshots, CSV files
 file:shots-review-1/files/standalone-correction.csv (186 bytes, sha256:c4b14b5c) Review part by part on slot d: README, 27 screenshots, CSV files
+file:shots-review-1/README.md (7484 bytes, sha256:1c7e97df) replaces sha256:79e9f764 README with finding 7 added
 ## History
 - 2026-12-03T13:06 todo -> doing/active (take)
 - 2026-12-03T15:47 doing/active -> doing/review (review: piglet ticked the last own check)

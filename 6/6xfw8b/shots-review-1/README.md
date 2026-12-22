@@ -20,7 +20,7 @@ The Download button gives one choice per kind of row, with its count, as CSV or 
 The same choices from the command palette, and the message after a download.
 
 ### 04-download-menu-after-fixes
-The same menu on job 5 after parts C to E. The counts follow the registry as it is now: 1 mismatch is left, no conflicts, and 4 rows are under Other errors.
+The same menu on job 5 after parts C to E. The counts follow the registry as it is now: 1 mismatch is left, no conflicts, and 4 rows are under Other errors. See finding 7.
 
 ## Part B: the mismatch file
 
@@ -126,3 +126,4 @@ None of these were fixed.
 4. **A failed job cannot be picked (16).** The list only looks at finished jobs. Job 6 has 2 mismatches but its state is failed, so the list says "No results found" and does not say why.
 5. **An empty line is described in different ways (09, 10).** The page says both that a line left empty changes nothing and that an empty new value is an error to fix. In the job, the line has state error, while the counter says "2 ok".
 6. **Details missing right after Apply (17).** On the page Apply opens, Definition shows a dash and "job 5" is not a link, still so after 15 seconds. Job 8, opened directly (23), shows both.
+7. **The menu and the table disagree (04).** After the fixes, the Download menu on job 5 counts 1 mismatch and no conflicts, while the table still shows 2 mismatches and 2 conflicts. The menu follows the registry as it is now, and the table shows the errors from when the job ran. Rows 1, 3 and 4 are therefore downloaded under Other errors.
