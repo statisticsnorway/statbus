@@ -13,8 +13,13 @@ aliases: ["STATBUS-553"]
 backlog_type: "chore"
 created: "2026-10-30T23:21:00Z"
 updated: "2026-11-07T16:39:00Z"
-stage: "active"
+stage: "asked"
 doing_since: "2026-11-18T00:28"
+asked_what: "**Which StatBus version does Albania run?**\n\nSSB cannot reach their installation, so only you can find out. Two things wait for it: deleting the retired db-seed branch (this ticket) and dropping the recovery for servers wedged by a very old version (5g93bt, next question).\n- **A. v2026.11.0 or later:** I delete origin/db-seed, the local branch and the statbus-db-seed worktree.\n- **B. An older version:** the branch stays until they upgrade.\n- **C. Not known yet:** give a date, and I ask again then."
+asked_for: "jhf"
+asked_since: "2026-12-22T14:19"
+asked_by: "hibiscus"
+asked_check: "3"
 ---
 
 ## Goal
@@ -40,6 +45,15 @@ The seed ships as ghcr.io/.../statbus-seed:<commit> (doc/DEVELOPMENT.md:347), wh
   I think this task is actually waiting for a condition and it should maybe be an ask me and I think there's support for saying wait until a date and then ask me in HugNow so that would be the way to set it and also fix the linting on this task.
   resolved 2026-11-20T13:22 by hibiscus:
     Done: the task now asks you on 2026-11-27 (hug task ask --after) whether Albania runs v2026.11.0 or later (check 3, now an [Owner] check); until then it waits on that date and is out of everyone's lists. Lint fixed (goal is one sentence; details and purpose tidied); hug task lint yq5tr6 reports no findings.
+
+## Questions
+- 2026-12-22T14:19 question 1 by hibiscus to jhf (check 3):
+  **Which StatBus version does Albania run?**
+  
+  SSB cannot reach their installation, so only you can find out. Two things wait for it: deleting the retired db-seed branch (this ticket) and dropping the recovery for servers wedged by a very old version (5g93bt, next question).
+  - **A. v2026.11.0 or later:** I delete origin/db-seed, the local branch and the statbus-db-seed worktree.
+  - **B. An older version:** the branch stays until they upgrade.
+  - **C. Not known yet:** give a date, and I ask again then.
 
 ## Notes
 Grounding 2026-10-31: the branch has been retired since 9ee422652 (2026-06-02, 'the image is the sole seed source'). It was still named in CanonicalRefspecs, which every install and upgrade writes to remote.origin.fetch; the upgrade check runs git fetch with that config. Reproduced in a scratch repo: with the line present and the branch absent, fetch fails with 'couldn't find remote ref refs/heads/db-seed' (exit 128); with the wildcard only, fetch succeeds. So the order is fixed, the same as STATBUS-248: (1) drop the line (done), (2) release it so boxes normalize, (3) only then delete the branch. Done in 14ecf9e42: red tmp/553-red.log (the new test fails on the old list), green tmp/553-green.log (go test ./internal/upgrade ok, go test ./cmd refspec ok, go build ok). Stale comments corrected in .gitignore, install.sh, cli/cmd/seed.go and install-recovery scenario 5; rg check in tmp/553-rg.log. REMAINING, after release: once the stable release that includes 14ecf9e42 is installed on every box, delete the branch and the worktree (AC #3, #4). Do not delete earlier, because boxes still carrying the line would stop discovering upgrades.
@@ -87,3 +101,4 @@ Jørgen H. Fjeld set asked_since 2026-11-27T10:12 here at 2026-11-27T10:12:44+01
 - 2026-12-22T14:19 answered asked (check 3), by hibiscus, for hibiscus (doing/asked -> doing/active):
   > Has Albania confirmed its StatBus version? If it is v2026.11.0 or later, tick check 3 (then I delete origin/db-seed, the local branch and the statbus-db-seed worktree, check 4); if not yet, answer with when to ask again.
   Asked again below by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 doing/active -> doing/asked (ask)
