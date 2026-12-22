@@ -14,7 +14,11 @@ aliases: ["STATBUS-179"]
 backlog_type: "feature"
 created: "2026-07-14 10:00"
 updated: "2026-10-20 20:45"
-stage: "ready"
+stage: "design"
+design_question: "**Next release?** w0sg6y: power-group viewpoints (the enterprise group or the sphere of influence, per report).\n\nThis is design only, and the build is its own later scope. Checks 2 and 3 (the design rulings) are done. Open:\n- check 1: a probe of whether DTPR/DTSO-only links form a power group today, and fixing whichever doc is wrong;\n- check 4: your review of the design.\n\nThe options:\n- **A. Yes, tag next-release:** a SQL probe on a slot and the doc fix, then a design walk-through with you. No code ships.\n- **B. Wait.**\n\nI recommend B. Nothing user-visible ships, and it is not on the import path."
+design_for: "jhf"
+design_since: "2026-12-22T14:19"
+design_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -256,6 +260,18 @@ Remaining: Obtain owner approval, implement the two-scope schema/derivation/view
   I recommend B. Nothing user-visible ships, and it is not on the import path.
   answered 2026-12-22T14:19 by hibiscus:
     Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 question 2 by hibiscus to jhf (check 4):
+  **Next release?** w0sg6y: power-group viewpoints (the enterprise group or the sphere of influence, per report).
+  
+  This is design only, and the build is its own later scope. Checks 2 and 3 (the design rulings) are done. Open:
+  - check 1: a probe of whether DTPR/DTSO-only links form a power group today, and fixing whichever doc is wrong;
+  - check 4: your review of the design.
+  
+  The options:
+  - **A. Yes, tag next-release:** a SQL probe on a slot and the doc fix, then a design walk-through with you. No code ships.
+  - **B. Wait.**
+  
+  I recommend B. Nothing user-visible ships, and it is not on the import path.
 
 
 ## History
@@ -273,3 +289,4 @@ Remaining: Obtain owner approval, implement the two-scope schema/derivation/view
   >
   > I recommend B. Nothing user-visible ships, and it is not on the import path.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 todo/ready -> todo/design (ask)
