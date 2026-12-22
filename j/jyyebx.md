@@ -1,7 +1,7 @@
 ---
 id: jyyebx
 title: "k8s ingress NetworkPolicy: rest 3001 and db 5432 not cluster-wide"
-state: "doing"
+state: "done"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
@@ -10,12 +10,11 @@ rank: "zzzzzzzzzzzj"
 created: 2026-12-21
 updated: 2026-12-21
 parent: "3rpv14"
-doing_since: "2026-12-22T07:11"
-stage: "active"
 model: "claude-opus-4"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
 held_by: ["rooster","hibiscus"]
+done_at: "2026-12-22T11:07"
 ---
 
 ## Goal
@@ -42,6 +41,8 @@ snail: PostgREST v16.6 admin port 3001 (local statbus-a-rest, read-only GETs): /
 
 RED on argo at cce5bd54 (chart without ingress policies), gate network-policy from 4550cad07: probe pod in ns k8s-gate-probe reaches app:3000 (control) and rest.statbus.svc:3000 is open, want timeout (tmp/k8s-gate/rooster-red-argo-network-policy.log). Policies in 4550cad07 helm/statbus/templates/networkpolicy.yaml.
 check 1: argo+flux air-gap L1 at 42c9b38c (chart ea019b56a: db from rest/worker/proxy/upgrader/app; rest 3000 from proxy/upgrader; 3001 none): network-policy PASS on both (probe ns reaches app, blocked on rest 3000, admin 3001, db 5432; upgrader reaches rest+db, not 3001; rest ready, site 200), and all 13 other gates PASS (tmp/k8s-gate/summary-{argo,flux}-42c9b38c-full.txt, 15 PASS each). Red at cce5bd54: rest 3000 open. Boxes deleted (tmp/k8s-gate/rooster-servers-after-down.txt).
+Reflection (open, 2026-12-22, rooster): The ticket said a blocked pod 'times out'; kube-router rejects, so the gate first asserted timeout and needed changing. The chart list of db clients missed app's wait-for-db init; only a full site-up showed it.
 ## History
 - 2026-12-22T07:11 todo -> doing/active (take)
 - 2026-12-22T07:12 handed to hibiscus: rooster's session went silent (last seen 2026-12-11 20:23)
+- 2026-12-22T11:07 doing/active -> done (done); was doing_since: 2026-12-22T07:11
