@@ -132,6 +132,7 @@ QUESTION 2: rest runs but never becomes ready at the serving start (target ab7c2
 - READ, server: 'compose up -d' does not wait for rest (proxy depends on rest with service_started), so step 12's healthCheck gives up after 5 min and parks with ErrHealthcheckRESTDown on the first attempt, naming rest.
 
 Evidence: tmp/start-touches/ in statbus_c: observe.sh (driver), targets.txt, control/, proxy/, rest/ (run.log, pod-watch.txt, site-samples.txt, upgrader.log, row.json, helmrelease.yaml, events.txt; rest/helm-controller.log, rest/marker-at-park.txt), servers-after-down.txt. The laptop slept during the rest run, so rest/site-samples.txt has gaps; the times above are from the box's own logs.
+2026-12-22 flux box, owl 1a (tmp/start-touches/findings.md question 3): the commit that starts the database replaced the upgrader's own pod when its template changed; the new pod resumed forward by itself and the upgrade completed in 1 min 42 s, with no extra recovery attempt. The first database start of the new binary is the boot's (exec.go EnsureDBUpWithin), before step 9, so a step that adopts the chart belongs right after the checkout and config generate, at boot and on the rollback's way back alike. Argo CD not tried.
 ## History
 - 2026-12-22T14:15 request 1 by jhf
 - 2026-12-22T14:15 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
