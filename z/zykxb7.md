@@ -14,11 +14,7 @@ aliases: ["STATBUS-173"]
 backlog_type: "feature"
 created: "2026-07-13 11:39"
 updated: "2026-10-20 20:45"
-design_asked_by: "hibiscus"
-design_question: "**Next release?** zykxb7: a local pgAdmin at /pgadmin, without superadmin.\n\nThe branch feature/pgadmin (2026-03-11, 8 commits) conflicts with master in 17 files and is built on the retired manage-statbus.sh and the Crystal CLI, so landing it means a rewrite. Check 5 says the branch is kept until this ships.\n- **A. Yes, tag next-release:** rewrite it against ./sb, settle the database role, and prove it on a standalone box.\n- **B. Wait, keep the branch.**\n- **C. Wait, and retire the branch:** bundle it into tmp/ref-archive, strike check 5, and the ticket keeps the design.\n\nI recommend C. The branch cannot be merged as it is, and the ticket already holds what matters."
-design_for: "jhf"
-design_since: "2026-12-21T17:48"
-stage: "design"
+stage: "ready"
 ---
 
 ## Goal
@@ -100,6 +96,8 @@ Classification: OPEN. Evidence: feature/pgadmin remains the stated foundation; n
   - **C. Wait, and retire the branch:** bundle it into tmp/ref-archive, strike check 5, and the ticket keeps the design.
   
   I recommend C. The branch cannot be merged as it is, and the ticket already holds what matters.
+  answered 2026-12-22T14:19 by hibiscus:
+    Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 
 ## Notes
 branch feature/pgadmin: unlanded and stale, 17 conflicts, built on retired manage-statbus.sh
@@ -107,3 +105,13 @@ branch feature/pgadmin: unlanded and stale, 17 conflicts, built on retired manag
 
 ## History
 - 2026-12-21T17:48 todo -> todo/design (ask)
+- 2026-12-22T14:19 answered design, by hibiscus, for hibiscus (todo/design -> todo/ready):
+  > **Next release?** zykxb7: a local pgAdmin at /pgadmin, without superadmin.
+  >
+  > The branch feature/pgadmin (2026-03-11, 8 commits) conflicts with master in 17 files and is built on the retired manage-statbus.sh and the Crystal CLI, so landing it means a rewrite. Check 5 says the branch is kept until this ships.
+  > - **A. Yes, tag next-release:** rewrite it against ./sb, settle the database role, and prove it on a standalone box.
+  > - **B. Wait, keep the branch.**
+  > - **C. Wait, and retire the branch:** bundle it into tmp/ref-archive, strike check 5, and the ticket keeps the design.
+  >
+  > I recommend C. The branch cannot be merged as it is, and the ticket already holds what matters.
+  Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
