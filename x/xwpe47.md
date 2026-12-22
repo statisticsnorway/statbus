@@ -9,12 +9,16 @@ labels: ["import-bugs","next-release"]
 rank: "zzzzzzzzzzzz"
 created: 2026-12-21
 updated: 2026-12-21
-stage: "active"
+stage: "asked"
 doing_since: "2026-12-21T18:25"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["jcode-a"]
+asked_what: "**Merge xwpe47 now, or finish the whole FOR PORTION OF rule first?**\n\nBranch xwpe47-unit-not-yet-valid at aedb0ee9d, PG Tests 50959980196 passed, not merged. Done: in a Unit Update, a row that reaches before its unit's start or past its end applies over the part the unit covers. A row over a hole is refused, with the gap's dates.\n\nTwo things would complete the rule:\n- a row over a hole applies on both sides of it (three procedures change: location, contact, statistics, which other imports use too);\n- Update only on legal units clips to the unit's life, where 2tsdqp refuses today.\n\nThe options:\n- **A. Merge now,** and make those two a follow-up ticket tagged next-release.\n- **B. Finish both on this branch,** then merge once.\n- **C. Merge now and leave it there:** a hole stays refused, and Update only keeps 2tsdqp's refusal.\n\nCorrection: the 'about a day' in the notes was too high for agent work. The start/end change took ram about 8 minutes including the 72 import tests, so the two together are more like 1 to 1.5 hours, of which PG Tests on GitHub take about 31 minutes.\n\nI recommend A. The crash fix lands now, and the change to the shared procedures gets its own review."
+asked_for: "jhf"
+asked_since: "2026-12-22T13:46"
+asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -59,6 +63,23 @@ Slot b, branch feat/8p81cc-unit-update-ui at 276b5249e. Job 35, Unit Update (Job
   I recommend A. It is one rule for all gaps, and the user sees exactly which period was not covered.
   answered 2026-12-22T13:46 by hibiscus:
     Recorded by hibiscus from the console, jhf 2026-12-22 02:56: 'These are the semantics of UPDATE FOR PORTION OF - but for a related table. So B is the sensible choice.' B for a late start and an early end (built, aedb0ee9d). For a hole he suggested A but had not settled it; the remaining scope is asked as a new question.
+- 2026-12-22T13:46 question 3 by hibiscus to jhf:
+  **Merge xwpe47 now, or finish the whole FOR PORTION OF rule first?**
+  
+  Branch xwpe47-unit-not-yet-valid at aedb0ee9d, PG Tests 50959980196 passed, not merged. Done: in a Unit Update, a row that reaches before its unit's start or past its end applies over the part the unit covers. A row over a hole is refused, with the gap's dates.
+  
+  Two things would complete the rule:
+  - a row over a hole applies on both sides of it (three procedures change: location, contact, statistics, which other imports use too);
+  - Update only on legal units clips to the unit's life, where 2tsdqp refuses today.
+  
+  The options:
+  - **A. Merge now,** and make those two a follow-up ticket tagged next-release.
+  - **B. Finish both on this branch,** then merge once.
+  - **C. Merge now and leave it there:** a hole stays refused, and Update only keeps 2tsdqp's refusal.
+  
+  Correction: the 'about a day' in the notes was too high for agent work. The start/end change took ram about 8 minutes including the 72 import tests, so the two together are more like 1 to 1.5 hours, of which PG Tests on GitHub take about 31 minutes.
+  
+  I recommend A. The crash fix lands now, and the change to the shared procedures gets its own review.
 
 ## Notes
 
@@ -97,3 +118,4 @@ jcode-a: narrowing rule: in analyse_external_idents (mode generic_unit, operatio
   > I recommend A. It is one rule for all gaps, and the user sees exactly which period was not covered.
   Recorded by hibiscus from the console, jhf 2026-12-22 02:56: 'These are the semantics of UPDATE FOR PORTION OF - but for a related table. So B is the sensible choice.' B for a late start and an early end (built, aedb0ee9d). For a hole he suggested A but had not settled it; the remaining scope is asked as a new question.
 - 2026-12-22T13:46 answer 2 not delivered to jcode-a: no jcode session named jcode-a on this machine
+- 2026-12-22T13:46 doing/active -> doing/asked (ask)
