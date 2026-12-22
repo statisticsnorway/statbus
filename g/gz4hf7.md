@@ -34,7 +34,7 @@ cli/internal/monitor: Reading/Check hold status and Detail text; numbers (volume
 ## Acceptance
 - [x] Unit test: a Reading renders to Prometheus text that client_golang's promlint (run offline, tmp/gz4hf7-promlint-green.log) accepts, one statbus_check_status per check
 - [x] On a server, curl /metrics answers 200 text/plain with the statuses of /monitor and the numbers its details name, also during maintenance
-- [ ] On a Kubernetes site, curl /metrics answers 200 text/plain with the statuses of /monitor and the numbers its details name, also during maintenance
+- [x] On a Kubernetes site, curl /metrics answers 200 text/plain with the statuses of /monitor and the numbers its details name, also during maintenance
 - [ ] [Owner] Q6.1 in doc/design/kubernetes-helm-argo.md records, dated, whether StatBus promises /metrics alongside /monitor, or /monitor only by reverting the /metrics commits
 
 ## Notes
@@ -49,6 +49,7 @@ check 2 server: ec35be7ec adds assert_metrics_match_monitor to the smoke's 0-hap
 check 3 RED on argo at cce5bd54 (before /metrics route): gate metrics (151ceea46 test/k8s/run.sh) fails 'serving: /metrics answers 307' (tmp/k8s-gate/rooster-red-argo-metrics.log). Green run follows at the pushed commit.
 check 2: Test Smoke run 51043979416 at 4550cad07 (0-happy-upgrade, FROM v2026.12.2-rc.05, LXD fleet VM reaped by the workflow) status completed, conclusion success: after the upgrade '/metrics HTTP 200 text/plain; version=0.0.4; charset=utf-8; 16 series equal /monitor's statuses and the numbers its details name', and the same with the maintenance marker present (/ and /login 503, /monitor 503 critical). Assertion ec35be7ec in every smoke run; red offline: tests/metrics-match-monitor-test.sh fails naming the difference for no route (503 text/html as before 55e486e0f), a missing check, a wrong number, another minute (tmp/gz4hf7-smoke-assert-local.log).
 snail verified check 2: run 51043979416 log shows '/metrics after the upgrade' and '/metrics during maintenance' both 200 text/plain, 16 series equal /monitor; tests/metrics-match-monitor-test.sh PASS locally (harness-selftest runs on master only, so first CI run is at landing).
+check 3: metrics gate (test/k8s/run.sh, 55aca5fed) PASS on argo and flux air-gap at 42c9b38c: /metrics 200 'text/plain; version=0.0.4', statbus_check_status equals /monitor's statuses from the same reading (timestamp), services N/M and volume count match /monitor's details, serving and with maintenance/active (site 503). Red at cce5bd54: /metrics 307. Logs tmp/k8s-gate/{argo,flux}-metrics-42c9b38c.log, tmp/k8s-gate/rooster-red-argo-metrics.log
 ## History
 - 2026-12-21T11:13 todo -> doing/active (take)
 - 2026-12-21T18:25 handed to hibiscus: cricket's session ended (closed 2026-12-21 12:22)
