@@ -10,9 +10,9 @@ rank: "00000000000k"
 created: 2026-12-21
 updated: 2026-12-21
 design_for: "jhf"
-design_since: "2026-12-21T17:49"
+design_since: "2026-12-22T14:19"
 design_asked_by: "hibiscus"
-design_question: "**Land or close?** doc/api-reference (Erik, 2026-11-13).\n\nIts map pages are an older copy of doc/norway-region-coordinates (question 2). What is its own:\n- edits to doc/integration/api-reference.md (90 lines, 2 conflicts with master);\n- samples/norway/regions/norway-regions-2026.csv (418 lines), which relates to 4pj9bz (Norway's regions are the 2026 list).\n\nThe options:\n- **A. Take only its own parts:** merge the api-reference.md edits by hand into master's version and move the 2026 regions CSV to 4pj9bz. Then delete the branch.\n- **B. Close it:** bundle and delete; 4pj9bz builds its regions list again.\n\nI recommend A, because the CSV saves 4pj9bz work and the doc edits are Erik's corrections."
+design_question: "**Land or close?** doc/sample-report-significant-activity (Erik, 2026-11-15).\n\nIt adds doc/integration/javascript/legal_units.html (315 lines) and a config.example.js: a browser page that reads legal units through the REST API and reports the most significant activity. It merges clean and has no test.\n- **A. Land it:** an example for integrators next to the API docs. I check that it runs against slot a before merging.\n- **B. Close it:** bundle and delete, and tell Erik.\n\nNo recommendation from me. It depends on whether you want example pages in the repository."
 stage: "design"
 ---
 
@@ -69,6 +69,8 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
   - **B. Close it:** bundle and delete; 4pj9bz builds its regions list again.
   
   I recommend A, because the CSV saves 4pj9bz work and the doc edits are Erik's corrections.
+  answered 2026-12-22T14:19 by hibiscus:
+    Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 - 2026-12-22T14:19 question 4 by hibiscus to jhf (check 1):
   **Land or close?** doc/sample-report-significant-activity (Erik, 2026-11-15).
   
@@ -104,3 +106,16 @@ Triage 2026-12-21 (lobster, ~/ssb/statbus/tmp/triage/branches.md). doc/sample-re
   > No recommendation from me. It depends on whether you want example pages in the repository.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 - 2026-12-22T14:19 asked question 4 of jhf, 2 open (todo/design -> todo/design)
+- 2026-12-22T14:19 answered design (question 3, check 3), by hibiscus, for hibiscus (todo/design -> todo/design):
+  > **Land or close?** doc/api-reference (Erik, 2026-11-13).
+  >
+  > Its map pages are an older copy of doc/norway-region-coordinates (question 2). What is its own:
+  > - edits to doc/integration/api-reference.md (90 lines, 2 conflicts with master);
+  > - samples/norway/regions/norway-regions-2026.csv (418 lines), which relates to 4pj9bz (Norway's regions are the 2026 list).
+  >
+  > The options:
+  > - **A. Take only its own parts:** merge the api-reference.md edits by hand into master's version and move the 2026 regions CSV to 4pj9bz. Then delete the branch.
+  > - **B. Close it:** bundle and delete; 4pj9bz builds its regions list again.
+  >
+  > I recommend A, because the CSV saves 4pj9bz work and the doc edits are Erik's corrections.
+  Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
