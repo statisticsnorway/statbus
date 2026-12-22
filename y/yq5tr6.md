@@ -5,7 +5,7 @@ state: "doing"
 assignee: []
 updated_date: '2026-11-07T16:39:00Z'
 labels: []
-rank: "00000000000j"
+rank: "00000000000o"
 dependencies: []
 type: "chore"
 origin: "backlog:STATBUS-553"

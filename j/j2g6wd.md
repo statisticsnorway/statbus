@@ -6,7 +6,7 @@ type: chore
 priority: "low"
 assignee: ["snail"]
 labels: []
-rank: "000000000018"
+rank: "00000000001h"
 created: 2026-11-18
 updated: 2026-11-18
 model: "claude-opus-5-5"
