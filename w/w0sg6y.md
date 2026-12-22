@@ -5,7 +5,7 @@ state: "todo"
 assignee: []
 updated_date: '2026-10-20 20:45'
 labels: ["feature-next","power-groups","design","reporting","architect-plan","not-install-upgrade","half-done"]
-rank: "000000000018"
+rank: "00000000001h"
 dependencies: []
 priority: medium
 type: "feature"

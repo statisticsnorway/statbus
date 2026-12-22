@@ -5,7 +5,7 @@ state: "todo"
 assignee: []
 updated_date: '2026-10-26 13:19'
 labels: ["feature-next","tooling","worker","go-port","not-install-upgrade","half-done"]
-rank: "00000000001c"
+rank: "00000000001l"
 dependencies: []
 type: "feature"
 origin: "backlog:STATBUS-093"

@@ -6,7 +6,7 @@ type: feature
 priority: ""
 assignee: []
 labels: ["pr"]
-rank: "000000000003"
+rank: "000000000005"
 created: 2026-11-18
 updated: 2026-11-18
 design_question: "**Vet PR #326** (Erik's Norway coordinate files, about 50 MB each, 1.84 million lines), and decide where they live (check 1).\n\nSince the PR, two things have landed. dbmsxy lets an update touch only the columns given. 8p81cc's Unit Update takes legal units and establishments in one file, with latitude and longitude. So the coordinates can probably load as one Unit Update job on Norway, after a proof on a slot.\n- **A. Files outside git:** Erik's copy, or a file on rune, loaded on Norway as a Unit Update job. Close PR #326 with that comment. Its regions CSV goes to 4pj9bz.\n- **B. In the repository with Git LFS:** every installation's checkout carries 100 MB it does not use.\n- **C. As a release asset**, downloaded by Norway's getting-started.\n\nI recommend A. It keeps the repository small, and the import path now exists."
