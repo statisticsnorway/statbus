@@ -107,3 +107,4 @@ owl 2026-12-21, grounding the owner's recollection about dependencies (READ, not
 Owner 2026-12-22: name 4 decided: EnsureImagesAvailable(ctx, version, timeout, progress), not FetchImages. Promise: when it returns nil, every image of version can be used by the start that follows. Server: docker compose pull (as designed for FetchImages: COMMIT_SHORT set to version, nil progress = quiet to the journal). Kubernetes: every image of version is in the site's registry; the nodes download them.
 ## History
 - 2026-12-22T14:15 request 1 by jhf
+- 2026-12-22T14:15 request 1 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
