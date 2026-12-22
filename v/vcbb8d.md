@@ -74,3 +74,4 @@ shipped in v2026.12.0 (03f0767)
   >
   > I recommend A, because the upgrade happens anyway.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
+- 2026-12-22T14:19 answer 1 not delivered to worker-vcbb8d: no jcode session named worker-vcbb8d on this machine
