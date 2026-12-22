@@ -158,6 +158,6 @@ func fluxApplied(gitRev, attempted, rev string, ready bool) bool {
 	return strings.HasSuffix(gitRev, ":"+rev) && strings.Contains(attempted, "+"+rev[:12]+".")
 }
 
-// Unstick is not needed with Flux: a HelmRelease takes the next revision
-// once its remediation (timeout) ends; the upgrader waits on Applied.
+// Unstick has nothing to end with Flux: the HelmRelease does not wait for
+// the workloads (disableWait, clustersetup.go), so no commit holds the next.
 func (f Flux) Unstick(string) (string, error) { return "", nil }

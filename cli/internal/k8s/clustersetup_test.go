@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 func clusterInput(gitops string) ClusterInput {
@@ -65,6 +67,23 @@ func TestClusterPlanListsEveryObjectPerTool(t *testing.T) {
 	}
 	if got := refs(flux); strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("flux plan:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	for _, s := range flux {
+		if s.Kind != "HelmRelease" {
+			continue
+		}
+		type step struct {
+			DisableWait bool `yaml:"disableWait"`
+		}
+		var release struct {
+			Spec struct{ Install, Upgrade step }
+		}
+		if err := yaml.Unmarshal(s.Manifest, &release); err != nil {
+			t.Fatal(err)
+		}
+		if !release.Spec.Install.DisableWait || !release.Spec.Upgrade.DisableWait {
+			t.Fatalf("Flux must take the next commit while a workload is unready:\n%s", s.Manifest)
+		}
 	}
 	in := clusterInput("flux")
 	in.PostgresEntrypoint = true

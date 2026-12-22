@@ -193,6 +193,11 @@ spec:
   syncPolicy: {automated: {prune: false, selfHeal: true}}
 `, ns, repoURL)
 	}
+	// disableWait: Flux applies a commit and is then ready for the next one. By
+	// default it holds a commit until every workload is ready, so a stop
+	// committed after a version that never gets ready waited out the 20 min
+	// timeout (0xx0e8). Whether the workloads run is judged by the upgrader,
+	// from the workloads (GitRuntime.waitRunning).
 	return fmt.Sprintf(`apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata: {name: statbus-site, namespace: flux-system}
@@ -210,6 +215,8 @@ spec:
   releaseName: statbus
   targetNamespace: %s
   timeout: 20m
+  install: {disableWait: true}
+  upgrade: {disableWait: true}
   chart:
     spec:
       chart: ./chart
