@@ -204,6 +204,7 @@ VM_EXEC bash -c "cd ~/statbus && git fetch origin $C_BRANCH && git cat-file -e $
 VM_EXEC bash -c "cd ~/statbus && ./sb upgrade register $C_FULL 2>&1 | tail -20"
 wait_for_upgrade_candidate_ready "$VM_NAME" "$C_FULL" "$TICK_WAIT_S"
 
+arc_record_installed_as_release
 arc_schedule_daemon_down "$C_FULL"
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -339,6 +340,7 @@ FINAL_ATTEMPTS_C=$(row_attempts_for "$C_FULL")
 echo "[OBSERVE] C's row after the 4th dispatch: state=$FINAL_STATE_C attempts=$FINAL_ATTEMPTS_C"
 [ "$FINAL_STATE_C" = "failed" ] || { echo "✗ expected C's row 'failed' (the pair-terminal IS the terminal on a PreSwap route — no replay follows it, STATBUS-228) after the 4th dispatch, got '$FINAL_STATE_C'" >&2; exit 1; }
 echo "  ✓ the row stopped at the pair-terminal's own 'failed' — the human stop, not a replayed 'rolled_back'"
+arc_assert_failed_outlives_installed_release "$C_FULL"
 # recovery_attempts=3 = 2 rollback deaths + the terminal pass. Under the OLD
 # expectation this assertion proved the count SURVIVED the replay's volume
 # rewind (STATBUS-181). No replay runs now, so it proves something narrower and

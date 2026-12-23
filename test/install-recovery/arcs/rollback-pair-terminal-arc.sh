@@ -196,6 +196,7 @@ VM_EXEC bash -c "rm -f $CALLBACK_LOG"
 VM_EXEC bash -c 'cd ~/statbus && (tail -c1 .env.config | grep -q "^$" || printf "\n" >> .env.config) && printf "UPGRADE_CALLBACK=/home/statbus/rollback-pair-terminal-callback.sh\n" >> .env.config'
 VM_EXEC bash -c "grep '^UPGRADE_CALLBACK=' ~/statbus/.env.config" || { echo "✗ UPGRADE_CALLBACK injection did not land in .env.config" >&2; exit 1; }
 
+arc_record_installed_as_release
 arc_schedule_daemon_down "$B_FULL"
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -318,6 +319,7 @@ echo "[OBSERVE] final row: state=$FINAL_STATE"
 [ "$FINAL_STATE" != "completed" ] || { echo "✗ state='completed' — impossible on this route (never a forward attempt); a regression somewhere upstream" >&2; exit 1; }
 [ "$FINAL_STATE" = "failed" ] || { echo "✗ expected terminal 'failed' (the pair-terminal IS the terminal on a PreSwap route — no replay follows it, STATBUS-228), got '$FINAL_STATE'" >&2; exit 1; }
 echo "  ✓ state='failed' — the pair-terminal's own human-stop terminal, with no replay after it"
+arc_assert_failed_outlives_installed_release "$B_FULL"
 
 assert_flag_file_absent "$VM_NAME"
 assert_health_passes "$VM_NAME"

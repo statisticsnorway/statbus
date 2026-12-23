@@ -569,6 +569,33 @@ arc_dump_ledger() {
     VM_EXEC bash -c "cd ~/statbus && git rev-parse HEAD && git tag --points-at HEAD | tr '\n' ' ' && echo && echo \"SELECT id, left(commit_sha,8) AS sha, state, release_status, commit_version, commit_tags, committed_at, superseded_at FROM public.upgrade ORDER BY id;\" | ./sb psql" 2>&1 || echo "  (could not read the ledger)"
 }
 
+# arc_record_installed_as_release — record the installed A (BASE_SHA) as a stable
+# release, the outcome GitHub discovery gives when A carries a stable tag. An arc
+# runs on an untagged commit, and whether discovery reached GitHub is outside its
+# control, so the arc sets the outcome itself and its verdict is the same either
+# way (jz84kz). Call it with the database up, before the upgrade is scheduled.
+# commit_tags is emptied because discovery lowers release_status only on a row
+# whose tags it prunes (service.go pruneDeletedTags).
+arc_record_installed_as_release() {
+    local recorded
+    recorded=$(VM_EXEC bash -c "cd ~/statbus && echo \"UPDATE public.upgrade SET release_status = 'release', commit_tags = '{}' WHERE commit_sha = '$BASE_SHA' AND state = 'completed' RETURNING release_status;\" | ./sb psql -t -A -q" 2>/dev/null | tr -d ' \r\n' || echo "?")
+    [ "$recorded" = "release" ] || { echo "✗ could not record the installed A (${BASE_SHA:0:8}) as a release, got '$recorded'" >&2; return 1; }
+    echo "  ✓ installed A (${BASE_SHA:0:8}) is recorded as a stable release"
+}
+
+# arc_assert_failed_outlives_installed_release <sha> — the owner's rule of
+# 2026-10-01 (upgrade_supersede_older): only a newer version supersedes a failed
+# upgrade, and release_status never ranks. Reads the case the rule is about, A
+# installed and a stable release, <sha> a newer commit, and asserts that <sha>
+# is still 'failed'. Call it after an ./sb install that ran to completion: that
+# install calls upgrade_supersede_older for A (install.go runInstallSupersede).
+arc_assert_failed_outlives_installed_release() {
+    local sha="$1" seen
+    seen=$(VM_EXEC bash -c "cd ~/statbus && echo \"SELECT concat_ws('/', a.state, a.release_status, CASE WHEN f.committed_at > a.committed_at THEN 'newer' ELSE 'not-newer' END, f.state) FROM public.upgrade AS a, public.upgrade AS f WHERE a.commit_sha = '$BASE_SHA' AND f.commit_sha = '$sha';\" | ./sb psql -t -A" 2>/dev/null | tr -d ' \r\n' || echo "?")
+    [ "$seen" = "completed/release/newer/failed" ] || { echo "✗ expected installed A / its release status / the failed commit's age / its state = completed/release/newer/failed, got '$seen'" >&2; return 1; }
+    echo "  ✓ the newer failed upgrade ${sha:0:8} stays 'failed' beside the installed stable release ${BASE_SHA:0:8}"
+}
+
 # arc_wait_unit_active <budget_s> [unit] [after_ts] — poll until the daemon
 # unit reaches systemd state 'active' (sd_notify READY=1 observed) on a boot
 # that STARTED after <after_ts> (a Postgres ::timestamptz-parseable string,

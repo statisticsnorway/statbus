@@ -404,6 +404,9 @@ jobs:
       - name: Arc upgrade-state reader against the real schema (STATBUS-536)
         run: ARC_ROW_STATE_REQUIRE_DB=1 bash test/install-recovery/tests/arc-row-state-pending-finish-test.sh
 
+      - name: Arc check that a failed upgrade outlives an installed release (jz84kz)
+        run: ARC_ROW_STATE_REQUIRE_DB=1 bash test/install-recovery/tests/arc-installed-release-supersession-test.sh
+
       - name: Worker started read-only restores recurring tasks once writable (STATBUS-551)
         run: WORKER_IN_CONTAINER=1 bash test/worker-seed-read-only-test.sh
 
