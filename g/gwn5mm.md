@@ -10,15 +10,10 @@ rank: "00000000000t"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "asked"
+stage: "active"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
-asked_check: "12"
-asked_what: "**Next release?** gwn5mm: Approve OK rows crashed a legal-unit import and left rows behind.\n\nThe fix is on master. Check 12 is open: once the release reaches dev and demo, there are 0 locations and enterprises without a unit there, and your co-worker's file imports with Approve OK rows.\n- **A. Yes, tag next-release:** checked on dev and demo after the upgrade.\n- **B. Wait.**\n\nI recommend A, because the fix only reaches users with a release."
-asked_for: "jhf"
-asked_since: "2026-12-22T14:19"
-asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -83,6 +78,8 @@ Jobs: dev 24-28 and demo 96-99, 2026-12-08, uploaded by hhz@ssb.no. Evidence: st
   - **B. Wait.**
   
   I recommend A, because the fix only reaches users with a release.
+  answered 2026-12-23T13:48 by jhf:
+    A
 
 ## Requests
 - 2026-12-18T07:48 request 1 by jhf:
@@ -243,3 +240,12 @@ Owner 2026-12-23: A, goes into the next release. Check 12 is read on dev and dem
   > I recommend A, because the fix only reaches users with a release.
   Asked again below, word for word, by hibiscus: hug tui lists questions by when they were asked, and this puts them in review order.
 - 2026-12-22T14:19 doing/active -> doing/asked (ask)
+- 2026-12-23T13:48 answered asked (question 5, check 12), by jhf, for hibiscus (doing/asked -> doing/active):
+  > **Next release?** gwn5mm: Approve OK rows crashed a legal-unit import and left rows behind.
+  >
+  > The fix is on master. Check 12 is open: once the release reaches dev and demo, there are 0 locations and enterprises without a unit there, and your co-worker's file imports with Approve OK rows.
+  > - **A. Yes, tag next-release:** checked on dev and demo after the upgrade.
+  > - **B. Wait.**
+  >
+  > I recommend A, because the fix only reaches users with a release.
+  A
