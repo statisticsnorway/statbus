@@ -180,6 +180,7 @@ landed c077d0b on master 2026-12-18: db: the import's design decisions are state
 landed 77b6a0e on master 2026-12-18: app: a processing failure asks to be reported with the details below (gwn5mm…
 Where it stands: check 12 is verified on the next RC on dev; the RC waits for 07z9tt.
 2026-12-21 22:52 read-only inventory (tmp/import-issues/report.md): all 7 failed jobs on dev and demo are this cause. Dev 24 and demo 96: first crash (legal_unit enterprise_id null, then one-and-only-one unit id). Dev 25, 26 and demo 97, 98, 99: location_type_establishment_id_valid exclusion, from the 2 locations left by the first crash. Both servers still have 22 unitless enterprises and 2 unitless locations and run migration 20261203112040, so check 12 is still open.
+Owner 2026-12-23: A, goes into the next release. Check 12 is read on dev and demo after that release has upgraded them (hibiscus).
 ## History
 - 2026-12-17T18:09 todo -> doing/active (take)
 - 2026-12-17T18:33 doing/active -> doing/review (review: bonehound ticked the last own check)
