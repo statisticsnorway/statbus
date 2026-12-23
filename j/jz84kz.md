@@ -87,6 +87,7 @@ This is shipped SQL semantics: forward migration only, with pg_regress covering 
 check 2: Done on master by 20261001163000_statbus_435_version_first_upgrade_supersession (upgrade_supersede_older orders by (version key, committed_at); release_status no longer ranks) with pg_regress test/sql/130_statbus_435_version_first_upgrade_supersession.sql; found by hibiscus 2026-12-21 triage
 
 
+Owner 2026-12-23 20:00: A, goes into the next release, and a paid arc run now (he gave the machine for an hour or two). Branch jz84kz-arcs-assert-rule at 94e55083c: both arcs record the installed A as a stable release (the outcome discovery gives when A has a stable tag) before scheduling, then assert the newer failed upgrade is still 'failed' after the installer applied upgrade_supersede_older. So the verdict no longer depends on GitHub discovery. New test arc-installed-release-supersession-test.sh runs the two helpers on real rows: green now, red under the replaced rule (down migration of 20261001163000), log tmp/test-jz84kz.log in statbus_test. Arc run 51426098177 (base be8bd1731, the two arcs). Limit of the Hetzner comparison evidence: the 21 failed tag fetches were in eight jobs, but the two disputed arcs had no discovery output, so A being 'commit' there was inferred, not seen.
 ## History
 - 2026-12-21T17:48 todo -> todo/design (ask)
 - 2026-12-22T14:19 answered design (check 3), by hibiscus, for hibiscus (todo/design -> todo/ready):
