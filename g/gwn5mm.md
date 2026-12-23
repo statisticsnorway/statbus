@@ -10,10 +10,13 @@ rank: "00000000000t"
 created: 2026-12-17
 updated: 2026-12-17
 doing_since: "2026-12-17T18:09"
-stage: "active"
+stage: "waiting"
 model: "claude-opus-4-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
+waiting_on: "the next release on dev and demo, then its failed imports are checked there"
+waiting_since: "2026-12-23T16:07"
+waiting_asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -251,3 +254,5 @@ Owner 2026-12-23: A, goes into the next release. Check 12 is read on dev and dem
   A
 - 2026-12-23T13:48 answer 5 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-23T13:49 answer 5 acknowledged by hibiscus
+- 2026-12-23T16:07 doing/active -> doing/waiting (wait)
+- 2026-12-23T16:07 hibiscus read the answer: hug task wait gwn5mm "the next release on dev and demo, then its failed imports are checked there"
