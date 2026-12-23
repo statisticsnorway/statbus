@@ -1,8 +1,8 @@
 ---
 id: "jz84kz"
 title: Define when installed release metadata supersedes a newer failed upgrade
-state: "todo"
-assignee: []
+state: "doing"
+assignee: ["hibiscus"]
 updated_date: '2026-10-20 20:45'
 labels: ["upgrade","release-check","next-release"]
 rank: "00000000001l"
@@ -14,7 +14,12 @@ aliases: ["STATBUS-435"]
 backlog_type: "spike"
 created: "2026-09-29 21:23"
 updated: "2026-10-20 20:45"
-stage: "ready"
+stage: "active"
+doing_since: "2026-12-23T16:07"
+model: "claude-opus-5-5"
+branch: "master"
+worktree: "/Users/jhf/ssb/statbus_test"
+held_by: ["hibiscus"]
 ---
 
 ## Goal
@@ -112,3 +117,4 @@ Owner 2026-12-23 20:00: A, goes into the next release, and a paid arc run now (h
 - 2026-12-23T16:00 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
 - 2026-12-23T16:00 answer 2 acknowledged by hibiscus
 - 2026-12-23T16:00 hibiscus read the answer: hug task set jz84kz
+- 2026-12-23T16:07 todo/ready -> doing/active (take)
