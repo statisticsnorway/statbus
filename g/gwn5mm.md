@@ -5,7 +5,7 @@ state: "doing"
 type: feature
 priority: ""
 assignee: ["hibiscus"]
-labels: ["dev-demo","release-check"]
+labels: ["dev-demo","release-check","next-release"]
 rank: "00000000000t"
 created: 2026-12-17
 updated: 2026-12-17
