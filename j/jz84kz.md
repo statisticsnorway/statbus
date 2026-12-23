@@ -14,12 +14,16 @@ aliases: ["STATBUS-435"]
 backlog_type: "spike"
 created: "2026-09-29 21:23"
 updated: "2026-10-20 20:45"
-stage: "active"
+stage: "asked"
 doing_since: "2026-12-23T16:07"
 model: "claude-opus-5-5"
 branch: "master"
 worktree: "/Users/jhf/ssb/statbus_test"
 held_by: ["hibiscus"]
+asked_what: "**Land it?** jz84kz: a failed upgrade must stay failed when an older release is already installed.\n\nThe paid run you gave me the machine for is green. In both arcs, an installed stable release (94e55083) stood beside a newer upgrade that had failed (for example 1c541fa5), and the failed one stayed 'failed'. That is your 2026-10-01 rule.\n\nOnly tests change: 5 files, 97 lines added, no product code. Branch jz84kz-arcs-assert-rule at 94e55083c.\n- **A. Merge it to master now** and close the ticket once master CI is green.\n- **B. Hold it:** say what to change first.\n\nI recommend A."
+asked_for: "jhf"
+asked_since: "2026-12-23T16:41"
+asked_by: "hibiscus"
 ---
 
 ## Goal
@@ -87,6 +91,16 @@ This is shipped SQL semantics: forward migration only, with pg_regress covering 
   I recommend B. The product behaviour is done, and what is left needs a paid run.
   answered 2026-12-23T16:00 by jhf:
     A - let's do the paid run,  you have the machine now and for an hour or two.
+- 2026-12-23T16:41 question 3 by hibiscus to jhf (place 2026-12-22T18:18:59Z jz84kz#3):
+  **Land it?** jz84kz: a failed upgrade must stay failed when an older release is already installed.
+  
+  The paid run you gave me the machine for is green. In both arcs, an installed stable release (94e55083) stood beside a newer upgrade that had failed (for example 1c541fa5), and the failed one stayed 'failed'. That is your 2026-10-01 rule.
+  
+  Only tests change: 5 files, 97 lines added, no product code. Branch jz84kz-arcs-assert-rule at 94e55083c.
+  - **A. Merge it to master now** and close the ticket once master CI is green.
+  - **B. Hold it:** say what to change first.
+  
+  I recommend A.
 
 ## Notes
 check 2: Done on master by 20261001163000_statbus_435_version_first_upgrade_supersession (upgrade_supersede_older orders by (version key, committed_at); release_status no longer ranks) with pg_regress test/sql/130_statbus_435_version_first_upgrade_supersession.sql; found by hibiscus 2026-12-21 triage
@@ -122,3 +136,5 @@ check 3: Arc run 51430870570 on 94e55083c: rollback-pair-terminal and restore-br
 - 2026-12-23T16:00 answer 2 acknowledged by hibiscus
 - 2026-12-23T16:00 hibiscus read the answer: hug task set jz84kz
 - 2026-12-23T16:07 todo/ready -> doing/active (take)
+- 2026-12-23T16:41 doing/active -> doing/asked (ask)
+- 2026-12-23T16:41 moved question 3 for jhf to the top
