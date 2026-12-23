@@ -108,3 +108,4 @@ check 2: Done on master by 20261001163000_statbus_435_version_first_upgrade_supe
   >
   > I recommend B. The product behaviour is done, and what is left needs a paid run.
   A - let's do the paid run,  you have the machine now and for an hour or two.
+- 2026-12-23T16:00 answer 2 delivered to hibiscus (session_hibiscus_1793348926173_ffff8733f4ad20e1): jcode daemon 87753 at /Users/jhf/ssb/.jcode/runtime/jcode.sock
