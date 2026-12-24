@@ -36,6 +36,23 @@ Operators must still see an upgrade failure until a newer upgrade is scheduled t
 Compare versions, not release labels. Keep superseded attempts in history. Tests set release metadata explicitly.
 
 ## Details
+Simple example (A is oldest, C is newest):
+1. A is installed and working. It is a stable release.
+2. We try newer B. B fails and the machine returns to A.
+3. B must still say 'failed'. A being stable does not hide B's failure, even if B is an untagged commit.
+4. Later, we schedule newer C. B can now say 'superseded', meaning replaced by a newer scheduled upgrade. B stays in history. C does not need to finish installing first.
+
+Agreed rule: compare versions, not stable/RC/commit labels. Supersede when a strictly newer upgrade is scheduled. This is the owner's final decision of 2026-10-01 13:24 UTC, replacing the earlier suggestion to wait for successful installation.
+
+Already implemented: the database rule is on master in migration 20261001163000, covered by SQL test 130_statbus_435_version_first_upgrade_supersession.sql.
+
+Remaining change: only tests, on jz84kz-arcs-assert-rule at 94e55083c. Both end-to-end tests explicitly mark installed A as stable before trying B, then check that newer failed B stays failed. They do not rely on GitHub discovering the release label.
+
+Evidence on that commit: PG Tests 51426173091, Test Smoke 51429671875, and both arcs in Upgrade Arc Harness 51430870570 passed. The local regression test fails under the replaced database rule and passes under the current rule. Earlier launches 51426098177 and 51427667441 failed on missing prerequisites and prove nothing about correctness.
+
+Historical limit: discovery output was not captured for the two original September tests. We cannot claim what GitHub discovery returned there. The new tests set the metadata explicitly.
+
+Status: test branch not merged. Awaiting your landing approval in question 3, then master CI before closing.
 ## Simple example
 A, B and C are versions in order from oldest to newest.
 
