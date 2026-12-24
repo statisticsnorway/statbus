@@ -122,6 +122,7 @@ Correction: arc run 51426098177 proved nothing. It stopped in discovery, before 
 Arc run 51427667441 also proved nothing: both arcs were refused in their first minute, before forking a machine, because arcs start from the installed checkpoint that a Test Smoke run (0-happy-install) leaves for the same commit, and 94e55083c had none. Now running Test Smoke 51429671875 with from=v2026.12.1, then the two arcs again.
 PG Tests 51426173091 passed on 94e55083c.
 check 3: Arc run 51430870570 on 94e55083c: rollback-pair-terminal and restore-broke-reattempt both PASS. Each recorded the installed A (94e55083) as a stable release, then found the newer failed upgrade (1c541fa5, b5b76c2c) still 'failed'. So the verdict does not depend on live GitHub discovery. Test Smoke 51429671875 and PG Tests 51426173091 (with the new self-test) passed on the same commit.
+check 3: 94e55083c: both arcs explicitly record installed A as stable, then assert newer failed B remains failed. Both passed in 51430870570. PG Tests 51426173091 and Smoke 51429671875 passed. Historical discovery evidence limits are stated in Details.
 ## History
 - 2026-12-21T17:48 todo -> todo/design (ask)
 - 2026-12-22T14:19 answered design (check 3), by hibiscus, for hibiscus (todo/design -> todo/ready):
