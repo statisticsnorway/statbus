@@ -1,6 +1,6 @@
 ---
 id: "jz84kz"
-title: Define when installed release metadata supersedes a newer failed upgrade
+title: "Keep a failed upgrade visible until a newer upgrade is scheduled"
 state: "doing"
 assignee: ["hibiscus"]
 updated_date: '2026-10-20 20:45'
@@ -27,36 +27,47 @@ asked_by: "hibiscus"
 ---
 
 ## Goal
-It is defined when installed release metadata supersedes a newer failed upgrade, and the LXD arcs assert that rule.
+Prove that an older installed release cannot hide a newer failed upgrade.
 
 ## Purpose
-LXD arcs saw an older installed stable release mark a newer failed upgrade row 'superseded'; the intended rule was undecided.
+Operators must still see an upgrade failure until a newer upgrade is scheduled to replace it.
 
 ## Principle
-The owner decides the contract (recorded 2026-10-01); forward migration only for shipped SQL; arcs give their verdict without live GitHub.
+Compare versions, not release labels. Keep superseded attempts in history. Tests set release metadata explicitly.
 
 ## Details
-Former goal (kept verbatim): Found by the LXD arc run (STATBUS-425 M3b; durable evidence on ci/lxd-arcs at test/install-recovery/lxd/evidence/v2026.09.3-rc.17/). Arcs rollback-pair-terminal and restore-broke-reattempt expect their deliberately failed upgrade row B to stay 'failed'. The LXD ledger instead records 'superseded' after an installer rerun, with the checkout still at A.
+## Simple example
+A, B and C are versions in order from oldest to newest.
 
-Both A and B are Git commits. A=ebe058af was committed on 29 September at 00:30:59 UTC and has both v2026.09.3-rc.17 and v2026.09.3 tags. The owner promoted stable around 07:14 UTC. The test created B=29986056 at 14:40:27 UTC, after promotion; B has no RC or stable tag. The ledger records A as release_status='release' and B as release_status='commit', with B superseded at 14:49:52 UTC. Promotion did not happen between B's creation and failure, and no newer fixing version was installed in this observed sequence.
+1. A is installed and working. It is labelled a stable release.
+2. We try upgrading to newer B. B fails, and the machine returns to A.
+3. B must still say 'failed'. A being stable does not make B's failure go away, even if B is only an untagged commit.
+4. Later, we schedule still newer C. B may now say 'superseded': C replaces it as the upgrade to try. B stays in history. C does not have to finish installing first.
 
-The database's release_status is recognized release metadata, not the Git object type. upgrade_supersede_older ranks that classification before version/date and includes 'failed' rows. Thus older installed stable A outranks newer untagged B. This is observed product behaviour; whether it violates the intended contract is an owner decision, not a proven defect from the red assertions alone. The row is retained with a changed state, not deleted.
+Here, 'superseded' means replaced by a newer scheduled upgrade, not successfully installed or deleted.
 
-Evidence correction from independent review tmp/review-425-m3b.md: 21 failed tag fetches appear across eight Hetzner jobs in 36509925405. The two disputed arcs have no daemon journal/discovery output in that run or rerun 36578946172/artifacts. Failed discovery leaving A classified 'commit' in those two arcs is an inference, not a captured observation. cross-version-rename-handoff recorded successful discovery. Do not claim every Hetzner VM failed authentication.
+## Agreed rule
+Owner's final decision, 2026-10-01 13:24 UTC: supersede at scheduling time, but only with a strictly newer version. Compare version keys, then commit dates where applicable. The stable/RC/commit label is metadata, not a ranking. This final decision replaces the earlier suggestion to wait for a successful installation.
 
-The contract question is whether installed higher-tier release metadata may supersede a newer lower-tier failed attempt, or supersession requires a newer version. Owner agreement that newly installed fixing code resolves an earlier failure does not by itself settle this older-A/newer-B sequence. No change to the procedure or either assertion has been approved.
+## What is implemented
+The database rule is already on master: migration 20261001163000_statbus_435_version_first_upgrade_supersession, covered by SQL test 130_statbus_435_version_first_upgrade_supersession.sql.
 
-**Conditional owner ruling, 2026-10-01 12:24 UTC** (approved in principle, conditional on the presentation matching the details): three facts must not be conflated. (1) What B IS — release_status enrichment when an untagged commit later becomes an RC/release is fine metadata refresh. (2) What HAPPENED to B — it failed; that historical fact is never rewritten. (3) What SUPERSEDES B — only a genuinely newer version that actually gets installed; "the already-installed A is tagged and B is not" is never supersession. A failed row stays failed until something newer succeeds, including B itself succeeding on retry after promotion. Under this rule the arcs' failed-stays-failed assertions are correct and today's tier-first ranking is the bug.
+The remaining branch changes only tests: jz84kz-arcs-assert-rule, commit 94e55083c, five files, 97 added lines. The rollback-pair-terminal and restore-broke-reattempt end-to-end tests explicitly record installed A as a stable release before scheduling B. After B fails, they check that A is still an installed release and newer B is still failed. This makes the test independent of whether GitHub discovers A's release label.
 
-**Owner ruling, 2026-10-01 13:24 UTC (final, supersedes the conditional sketch above): option (i) — supersede at SCHEDULE time, but version-first.** Reasoning: if the only thing you can upgrade to is failing, that is a problem and must stay visible; but once new code is released that replaces the failed attempt, hiding the old failure visually is correct — the row is retained (superseded, never deleted) and inspectable in history, and the operator can run the new upgrade without being stuck on the old failure. Concretely:
+## Evidence
+On commit 94e55083c:
+- PG Tests 51426173091 passed, including the new installed-release supersession self-test.
+- Test Smoke 51429671875 passed.
+- Upgrade Arc Harness 51430870570 passed both end-to-end tests. Both logs confirm that newer B stays failed beside installed stable A.
+- The local regression test was red under the replaced database rule and green under the current rule.
 
-1. Supersession requires a strictly NEWER version/chronology (version key, else committed_at), compared ACROSS tiers — release_status never ranks anything.
-2. It fires at schedule/registration time of the newer candidate, including over 'failed' rows (that is the visual-hide the owner approved).
-3. An older installed release NEVER supersedes a newer failed row (the arc observation — older A superseding newer failed B — remains a bug under this rule and is what the fix removes).
-4. release_status stays pure metadata; enrichment when a commit later becomes an RC/release is fine.
-5. The arcs' failed-stays-failed assertions are correct for sequences where nothing newer has been scheduled, and must be updated only where they assert failed-survives-a-newer-schedule.
+Earlier launches 51426098177 and 51427667441 failed on missing prerequisites, not on this rule. They are not evidence of correctness.
 
-This is shipped SQL semantics: forward migration only, with pg_regress covering installed-release-A vs newer-failed-RC-B (B survives) and newer-C-scheduled supersedes failed B.
+## Historical evidence limit
+The original September run showed older stable A superseding newer failed B. Failed GitHub tag fetches were seen elsewhere in that fleet run, but discovery output was not captured for these two tests. We cannot claim what discovery returned there. The new tests remove that uncertainty by setting A's metadata explicitly.
+
+## Landing
+The test branch has not been merged. Owner approval is required before merging. After approval: merge, inspect master CI, then close the ticket.
 
 ## Acceptance
 - [x] #1 Owner decision recorded (2026-10-01 13:24 UTC): supersede at schedule time, strictly newer version across tiers, release_status never ranks, failed rows superseded only by a newer scheduled candidate, rows retained
