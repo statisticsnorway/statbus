@@ -4,7 +4,7 @@ title: "k8s cluster-setup: diagnose 'make the administrator's token: exit status
 state: "doing"
 type: feature
 priority: ""
-assignee: ["snail"]
+assignee: ["hibiscus"]
 labels: []
 rank: "zzzzzzzzzzyv"
 created: 2026-12-20
@@ -15,7 +15,7 @@ stage: "review"
 model: "claude-opus-5-5"
 branch: "feat/k8s-prototype"
 worktree: "/Users/jhf/ssb/statbus_c"
-held_by: ["herb","snail"]
+held_by: ["herb","snail","hibiscus"]
 review_by: "hibiscus"
 review_since: "2026-12-20T20:02"
 ---
@@ -53,3 +53,4 @@ snail: 8593e19ff carried through the full gate set at cce5bd545 on argo and flux
 - 2026-12-20T18:55 doing/depends -> doing/active (dependency j2bceg)
 - 2026-12-20T20:02 doing/active -> doing/review (review: herb ticked the last own check)
 - 2026-12-20T20:02 review 1 not delivered to hibiscus: no jcode session named hibiscus works in /Users/jhf/ssb/statbus_c; hibiscus's session session_hibiscus_1793348926173_ffff8733f4ad20e1 in /Users/jhf/ssb/statbus works in another repository, which never gets the board's items
+- 2026-12-24T07:59 handed to hibiscus: snail's session went silent (last seen 2026-12-23 07:55)
